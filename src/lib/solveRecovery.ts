@@ -1,7 +1,8 @@
 import type { Session, SessionsData, Solve } from '../types'
 import { createId } from './id'
 import { createSession, restoreSolve } from './sessions'
-import { isActiveTombstone, type Tombstone } from './syncStorage'
+import { isActiveTombstone, loadLocalDeletionsChecked, type Tombstone } from './localDeletions'
+import { getApplicationRepository } from './repository/authority'
 import { parseSolve, type StorageLike } from './storage'
 import { isSiteResetInProgress } from './siteReset'
 
@@ -433,4 +434,52 @@ export function applyPendingSolveRestores(input: {
   }
 
   return { data, remaining, recovered, discarded, aborted }
+}
+
+/**
+ * Finishes a pending Undo in the IndexedDB collection.
+ * Clearing the journal is best-effort: a failed cleanup leaves the record so
+ * the next startup can retry without writing the solve twice.
+ */
+export async function applyPendingSolveRestoresAtStartup(): Promise<
+  { ok: true } | { ok: false; message: string }
+> {
+  const storage = getDefaultStorage()
+  const loaded = loadSolveRecoveryChecked(storage)
+  if (!loaded.ok) return { ok: false, message: loaded.message }
+  if (loaded.data.operations.length === 0) return { ok: true }
+  const repository = getApplicationRepository()
+  if (!repository) return { ok: true }
+  const deletions = loadLocalDeletionsChecked(storage)
+  if (!deletions.ok) {
+    // Leave the journal untouched. Export refuses to omit a pending Undo
+    // while its deletion record cannot be read.
+    return { ok: true }
+  }
+  const applied = applyPendingSolveRestores({
+    data: repository.getSessionsData(),
+    tombstones: deletions.data.tombstones,
+    operations: loaded.data.operations,
+  })
+  if (applied.remaining.length > 0) {
+    return {
+      ok: false,
+      message:
+        'A pending Undo could not be saved. Editing stays closed until browser storage recovers.',
+    }
+  }
+  if (
+    applied.data !== repository.getSessionsData() &&
+    !(await repository.saveSessions(applied.data))
+  ) {
+    return {
+      ok: false,
+      message: 'A pending Undo could not be saved. Free browser storage, then retry.',
+    }
+  }
+  saveSolveRecovery(
+    { version: SOLVE_RECOVERY_VERSION, operations: applied.remaining },
+    storage,
+  )
+  return { ok: true }
 }

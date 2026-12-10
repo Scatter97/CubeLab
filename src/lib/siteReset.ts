@@ -19,6 +19,8 @@
  * JavaScript. The UI must describe that limit rather than claiming otherwise.
  */
 
+import { closeApplicationRepository } from './repository/authority'
+
 export const CUBELAB_STORAGE_PREFIX = 'cubelab:'
 export const SITE_RESET_CHANNEL_NAME = 'cubelab-site-reset'
 export const SITE_RESET_SIGNAL_STORAGE_KEY = 'cubelab:site-reset-signal:v1'
@@ -247,12 +249,15 @@ export function deleteCubeLabStorage(
   if (!storage) return []
   const removed: string[] = []
   try {
-    for (let index = storage.length - 1; index >= 0; index -= 1) {
+    const keys: string[] = []
+    for (let index = 0; index < storage.length; index += 1) {
       const key = storage.key(index)
-      if (key !== null && isCubeLabStorageKey(key)) {
-        storage.removeItem(key)
-        removed.push(key)
-      }
+      if (key !== null && isCubeLabStorageKey(key)) keys.push(key)
+    }
+    for (let index = keys.length - 1; index >= 0; index -= 1) {
+      const key = keys[index]!
+      storage.removeItem(key)
+      removed.push(key)
     }
     for (let index = storage.length - 1; index >= 0; index -= 1) {
       const key = storage.key(index)
@@ -502,6 +507,7 @@ export async function resetSiteStorage(
     result.errors,
   )
 
+  closeApplicationRepository()
   await deleteCubeLabDatabases(
     indexedDbImpl,
     options.databaseBlockedTimeoutMs ?? 750,

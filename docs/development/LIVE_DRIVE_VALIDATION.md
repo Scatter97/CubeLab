@@ -1,0 +1,71 @@
+# Live Google Drive validation
+
+Do not run this procedure unless the owner explicitly authorizes a live account
+check. `npm run validate:drive` refuses to run. The old automated harness was
+removed with the merge protocol. Use a dedicated test Google account, a
+short-lived `drive.appdata` token, and no real solve history. Never print or
+commit the token.
+
+IndexedDB on each browser is the only application-data authority. Drive stores
+immutable `cubelab-full-backup-<uuid>.json.gz` files in the app-data folder.
+Success means the uploaded bytes were read back and marked complete. A failure
+before the restore pointer changes leaves the previous local data in place.
+
+Use two browsers, or one browser with two profiles. Call them Device A and
+Device B. Put a distinctive solve comment on A, such as `live-a`, and a
+different one on B, such as `live-b`. Keep the timer idle before every backup
+or restore.
+
+## 1. Manual upload
+
+On Device A, connect Google Drive from Settings and choose **Backup now**.
+
+Pass when the dialog lists one new `cubelab-full-backup-<uuid>.json.gz` file
+and the status says the upload was verified. The local solves are unchanged.
+Files named `cubelab-backup-*` or `cubelab-training-*`, if any already exist,
+are still present.
+
+## 2. Automatic backup
+
+On Device A, set automatic backup to every 25 solves. Record 24 timer solves,
+including one +2 and one DNF. Confirm that no new backup file appears. Record
+the 25th timer solve.
+
+Pass when exactly one new verified file appears. Record one more solve and
+confirm that file count does not grow. An edit, a delete, an import, or a
+Training attempt must not increase the count. Turn automatic backup off before
+the next section.
+
+## 3. Two-device restoration
+
+On Device B, connect the same account. The list must show A's verified files.
+Do not restore yet: B's `live-b` solve must still be present. Choose A's backup,
+type `RESTORE FROM DRIVE`, and confirm.
+
+Pass when B shows `live-a` and no longer shows `live-b`. Reload B and confirm
+the same result. A is unchanged until A itself restores. Restoring B must not
+upload a new file by itself.
+
+## 4. Retention
+
+On Device A, create verified backups until more than 10 complete
+`cubelab-full-backup-*` files exist. The newest 10 remain. The file just
+verified remains even if that briefly leaves more than 10. No
+`cubelab-backup-*` or `cubelab-training-*` file is deleted. If the file list
+cannot be read, nothing is deleted and the new backup still stands.
+
+## 5. Failed upload recovery
+
+Interrupt one upload after it starts and before the dialog reports verification.
+Use airplane mode, a cancelled request, or a rejected token. Local solves must
+still be the solves from before the attempt.
+
+Pass when the dialog reports a retryable failure, or a mismatch that tells you
+not to replace the unfinished file. Retry **Backup now** after the connection
+returns. The retry either finishes the same prepared file after a matching
+read-back or creates a new verified file. It must not mark a mismatched upload
+complete. Local data must still match the pre-failure solves unless you
+explicitly recorded new ones.
+
+Stop when these five checks are recorded. Disconnect the test account. Do not
+delete unrelated Drive files by hand to make the result look cleaner.

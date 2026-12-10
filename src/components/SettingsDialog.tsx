@@ -18,6 +18,7 @@ import { AppearanceControls } from './AppearanceControls'
 import { LegalLinks } from './LegalLinks'
 import { Select } from './Select'
 import { StorageHealthPanel } from './StorageHealthPanel'
+import type { BackupScheduleMode, BackupScheduleState } from '../lib/backupSchedule'
 import type { CustomAverageSetting, Settings } from '../types'
 import type { TrainingData, TrainingSetId } from '../lib/training/types'
 import type { TrainingDomainSettings } from '../lib/training/types'
@@ -102,10 +103,8 @@ interface SettingsDialogProps {
   deleteAllSessionsDisabledReason?: string | null
   /** Opens the typed-confirmation full local site reset. */
   onRequestResetAllSiteData: () => void
-  /** Current Google Drive synchronization state for the Developer section. */
-  developerSyncStatus: string
-  /** Last successful solve sync, when reliably tracked. */
-  lastSyncAt?: number | null
+  automaticBackup: BackupScheduleState
+  onAutomaticBackupChange: (mode: BackupScheduleMode) => void
   /** Training settings are merged into the main Settings dialog. */
   trainingData?: TrainingData | null
   showUpcomingCase?: boolean
@@ -113,7 +112,7 @@ interface SettingsDialogProps {
   onUpdateTrainingSettings?: (
     domain: TrainingDomainSettings,
     renewals: Record<TrainingSetId, { renewalDays: number; renewalAttempts: number }>,
-  ) => boolean
+  ) => boolean | Promise<boolean>
   onClose: () => void
 }
 
@@ -134,8 +133,8 @@ export function SettingsDialog({
   onRequestDeleteAllSessions,
   deleteAllSessionsDisabledReason,
   onRequestResetAllSiteData,
-  developerSyncStatus,
-  lastSyncAt = null,
+  automaticBackup,
+  onAutomaticBackupChange,
   trainingData = null,
   showUpcomingCase = false,
   onShowUpcomingCaseChange,
@@ -176,8 +175,8 @@ export function SettingsDialog({
           onRequestDeleteAllSessions={onRequestDeleteAllSessions}
           deleteAllSessionsDisabledReason={deleteAllSessionsDisabledReason}
           onRequestResetAllSiteData={onRequestResetAllSiteData}
-          developerSyncStatus={developerSyncStatus}
-          lastSyncAt={lastSyncAt}
+          automaticBackup={automaticBackup}
+          onAutomaticBackupChange={onAutomaticBackupChange}
           trainingData={trainingData}
           showUpcomingCase={showUpcomingCase}
           onShowUpcomingCaseChange={onShowUpcomingCaseChange}
@@ -205,8 +204,8 @@ function SettingsContent({
   onRequestDeleteAllSessions,
   deleteAllSessionsDisabledReason,
   onRequestResetAllSiteData,
-  developerSyncStatus,
-  lastSyncAt = null,
+  automaticBackup,
+  onAutomaticBackupChange,
   trainingData = null,
   showUpcomingCase = false,
   onShowUpcomingCaseChange,
@@ -868,7 +867,7 @@ function SettingsContent({
                 {storageOk ? 'Saved' : 'Unavailable'}
               </span>
             </div>
-            <StorageHealthPanel storageOk={storageOk} lastSyncAt={lastSyncAt} />
+            <StorageHealthPanel storageOk={storageOk} />
             <button
               type="button"
               className="settings-data-button"
@@ -895,7 +894,7 @@ function SettingsContent({
                   <BetaBadge />
                 </span>
                 <span className="settings-data-description">
-                  Sync with your Google account
+                  Save or restore a complete backup
                 </span>
               </span>
               <ChevronRightIcon size={16} />
@@ -914,9 +913,26 @@ function SettingsContent({
               </span>
               <ChevronRightIcon size={16} />
             </button>
+            <label className="settings-field">
+              <span className="settings-field-label">Automatic backup</span>
+              <Select
+                testId="settings-automatic-backup"
+                value={automaticBackup.mode}
+                options={[
+                  { value: 'off', label: 'Off' },
+                  { value: '25', label: 'Every 25 solves' },
+                  { value: '100', label: 'Every 100 solves' },
+                ]}
+                onChange={(value) => onAutomaticBackupChange(value as BackupScheduleMode)}
+              />
+            </label>
             <p className="settings-note">
-              Backups stay on this device. Drive sync uploads data only after
-              you connect an account.
+              {automaticBackup.mode === 'off'
+                ? 'Automatic backup is off. Use Google Drive backup when you want a complete copy.'
+                : `${automaticBackup.pending + automaticBackup.duringSeal} new ${
+                    automaticBackup.pending + automaticBackup.duringSeal === 1 ? 'solve' : 'solves'
+                  } since the last backup. The next backup runs after ${automaticBackup.mode} solves, once the timer is idle.`}
+              {' '}Local backups stay on this device. Google Drive keeps the latest 10 complete backups.
             </p>
           </section>
 
@@ -970,11 +986,9 @@ function SettingsContent({
                     {resetAllDisabledReason}
                   </p>
                 ) : null}
-                <p
-                  className="settings-note"
-                  data-testid="settings-reset-sync-status"
-                >
-                  {developerSyncStatus}
+                <p className="settings-note" data-testid="settings-reset-sync-status">
+                  Deleted solves stay deleted on this browser. A later restore replaces
+                  local history only after you confirm it.
                 </p>
               </div>
 
@@ -989,8 +1003,7 @@ function SettingsContent({
                 <p className="settings-row-description">
                   Deletes all sessions and solves, then creates one empty{' '}
                   <strong>Session 1</strong>. Settings remain.
-                  Deletion records prevent sync from restoring the data; remote
-                  snapshots are retained. Cannot be undone without a backup.
+                  Google Drive files are left in place. Cannot be undone without a backup.
                 </p>
                 <button
                   type="button"
@@ -1182,7 +1195,7 @@ interface TrainingSettingsSectionProps {
   onUpdate: (
     domain: TrainingDomainSettings,
     renewals: Record<TrainingSetId, { renewalDays: number; renewalAttempts: number }>,
-  ) => boolean
+  ) => boolean | Promise<boolean>
 }
 
 function TrainingSettingsSection({
@@ -1200,13 +1213,13 @@ function TrainingSettingsSection({
   }))
   const [error, setError] = useState('')
 
-  const persist = (
+  const persist = async (
     nextDomain: TrainingDomainSettings,
     nextRenewals: Record<
       TrainingSetId,
       { renewalDays: number; renewalAttempts: number }
     >,
-  ): boolean => {
+  ): Promise<boolean> => {
     try {
       assertTrainingDomainSettings(nextDomain)
       for (const renewal of [nextRenewals.oll, nextRenewals.pll]) {
@@ -1221,7 +1234,17 @@ function TrainingSettingsSection({
           )
         }
       }
-      if (!onUpdate(nextDomain, nextRenewals)) {
+      const saved = onUpdate(nextDomain, nextRenewals)
+      if (typeof saved !== 'boolean') {
+        const ok = await saved
+        if (!ok) {
+          setError('Training settings could not be saved. Check Training storage.')
+          return false
+        }
+        setError('')
+        return true
+      }
+      if (!saved) {
         setError('Training settings could not be saved. Check Training storage.')
         return false
       }

@@ -12,8 +12,7 @@ import {
   SESSIONS_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
 } from './storage'
-import { SYNC_STORAGE_KEY } from './syncStorage'
-import { DRIVE_STORAGE_KEY } from './driveStorage'
+import { LEGACY_DRIVE_STORAGE_KEY, LEGACY_SYNC_STORAGE_KEY } from './localDeletions'
 import { TRAINING_STORAGE_KEY } from './training/storage'
 
 class MemoryStorage implements StorageLike {
@@ -40,8 +39,8 @@ function seeded(): MemoryStorage {
   const storage = new MemoryStorage()
   storage.setItem(SESSIONS_STORAGE_KEY, 'old-sessions')
   storage.setItem(SETTINGS_STORAGE_KEY, 'old-settings')
-  storage.setItem(SYNC_STORAGE_KEY, 'old-sync')
-  storage.setItem(DRIVE_STORAGE_KEY, 'old-drive')
+  storage.setItem(LEGACY_SYNC_STORAGE_KEY, 'old-sync')
+  storage.setItem(LEGACY_DRIVE_STORAGE_KEY, 'old-drive')
   storage.setItem(TRAINING_STORAGE_KEY, 'old-training')
   return storage
 }
@@ -69,15 +68,15 @@ describe('durable replacement journal', () => {
 
     storage.setItem(SESSIONS_STORAGE_KEY, 'new-sessions')
     storage.setItem(SETTINGS_STORAGE_KEY, 'new-settings')
-    storage.setItem(SYNC_STORAGE_KEY, 'new-sync')
-    storage.setItem(DRIVE_STORAGE_KEY, 'new-drive')
+    storage.setItem(LEGACY_SYNC_STORAGE_KEY, 'new-sync')
+    storage.setItem(LEGACY_DRIVE_STORAGE_KEY, 'new-drive')
     storage.setItem(TRAINING_STORAGE_KEY, 'new-training')
 
     expect(recoverPendingReplacement(storage)).toEqual({ status: 'rolled-back' })
     expect(storage.getItem(SESSIONS_STORAGE_KEY)).toBe('old-sessions')
     expect(storage.getItem(SETTINGS_STORAGE_KEY)).toBe('old-settings')
-    expect(storage.getItem(SYNC_STORAGE_KEY)).toBe('old-sync')
-    expect(storage.getItem(DRIVE_STORAGE_KEY)).toBe('old-drive')
+    expect(storage.getItem(LEGACY_SYNC_STORAGE_KEY)).toBe('old-sync')
+    expect(storage.getItem(LEGACY_DRIVE_STORAGE_KEY)).toBe('old-drive')
     expect(storage.getItem(TRAINING_STORAGE_KEY)).toBe('old-training')
     expect(journalRaw(storage)).toBeNull()
     expect(replacementBlocksSync(storage)).toBe(false)
@@ -93,8 +92,8 @@ describe('durable replacement journal', () => {
     if (!begun.ok) return
     storage.setItem(SESSIONS_STORAGE_KEY, 'new-sessions')
     storage.setItem(SETTINGS_STORAGE_KEY, 'new-settings')
-    storage.setItem(SYNC_STORAGE_KEY, 'new-sync')
-    storage.setItem(DRIVE_STORAGE_KEY, 'new-drive')
+    storage.setItem(LEGACY_SYNC_STORAGE_KEY, 'new-sync')
+    storage.setItem(LEGACY_DRIVE_STORAGE_KEY, 'new-drive')
     storage.setItem(TRAINING_STORAGE_KEY, 'new-training')
     expect(markReplacementCommitted(begun.journal, storage)).toBe(true)
     expect(replacementBlocksSync(storage)).toBe(false)
@@ -102,8 +101,8 @@ describe('durable replacement journal', () => {
     expect(recoverPendingReplacement(storage)).toEqual({ status: 'committed' })
     expect(storage.getItem(SESSIONS_STORAGE_KEY)).toBe('new-sessions')
     expect(storage.getItem(SETTINGS_STORAGE_KEY)).toBe('new-settings')
-    expect(storage.getItem(SYNC_STORAGE_KEY)).toBe('new-sync')
-    expect(storage.getItem(DRIVE_STORAGE_KEY)).toBe('new-drive')
+    expect(storage.getItem(LEGACY_SYNC_STORAGE_KEY)).toBe('new-sync')
+    expect(storage.getItem(LEGACY_DRIVE_STORAGE_KEY)).toBe('new-drive')
     expect(storage.getItem(TRAINING_STORAGE_KEY)).toBe('new-training')
     expect(journalRaw(storage)).toBeNull()
   })
@@ -117,12 +116,12 @@ describe('durable replacement journal', () => {
       sync: 'old-sync',
     })
     storage.setItem(SESSIONS_STORAGE_KEY, 'new-sessions')
-    storage.setItem(SYNC_STORAGE_KEY, 'new-sync')
+    storage.setItem(LEGACY_SYNC_STORAGE_KEY, 'new-sync')
     storage.setItem(TRAINING_STORAGE_KEY, 'new-training')
 
     expect(recoverPendingReplacement(storage)).toEqual({ status: 'rolled-back' })
     expect(storage.getItem(SESSIONS_STORAGE_KEY)).toBe('old-sessions')
-    expect(storage.getItem(SYNC_STORAGE_KEY)).toBe('old-sync')
+    expect(storage.getItem(LEGACY_SYNC_STORAGE_KEY)).toBe('old-sync')
     // Training was not captured, so rollback must not touch it.
     expect(storage.getItem(TRAINING_STORAGE_KEY)).toBe('new-training')
   })
@@ -143,7 +142,7 @@ describe('durable replacement journal', () => {
     expect(begun.ok).toBe(true)
     if (!begun.ok) return
     storage.setItem(SESSIONS_STORAGE_KEY, 'new-sessions')
-    storage.setItem(SYNC_STORAGE_KEY, 'new-sync')
+    storage.setItem(LEGACY_SYNC_STORAGE_KEY, 'new-sync')
 
     storage.failSet.add(SESSIONS_STORAGE_KEY)
     expect(recoverPendingReplacement(storage).status).toBe('cleanup-pending')
@@ -156,7 +155,7 @@ describe('durable replacement journal', () => {
     const recovered = recoverPendingReplacement(storage)
     expect(recovered.status).toBe('cleanup-pending')
     expect(storage.getItem(SESSIONS_STORAGE_KEY)).toBe('old-sessions')
-    expect(storage.getItem(SYNC_STORAGE_KEY)).toBe('old-sync')
+    expect(storage.getItem(LEGACY_SYNC_STORAGE_KEY)).toBe('old-sync')
     expect(journalRaw(storage)).not.toBeNull()
 
     storage.failRemove.clear()
@@ -176,8 +175,8 @@ describe('durable replacement journal', () => {
     expect(storage.getItem(TRAINING_STORAGE_KEY)).toBe('restored-training')
     expect(storage.getItem(SESSIONS_STORAGE_KEY)).toBe('old-sessions')
     expect(storage.getItem(SETTINGS_STORAGE_KEY)).toBe('old-settings')
-    expect(storage.getItem(SYNC_STORAGE_KEY)).toBe('old-sync')
-    expect(storage.getItem(DRIVE_STORAGE_KEY)).toBe('old-drive')
+    expect(storage.getItem(LEGACY_SYNC_STORAGE_KEY)).toBe('old-sync')
+    expect(storage.getItem(LEGACY_DRIVE_STORAGE_KEY)).toBe('old-drive')
     expect(journalRaw(storage)).toBeNull()
   })
 
@@ -189,7 +188,7 @@ describe('durable replacement journal', () => {
     expect(recoverPendingReplacement(storage)).toEqual({ status: 'rolled-back' })
     expect(storage.getItem(TRAINING_STORAGE_KEY)).toBe('old-training')
     expect(storage.getItem(SESSIONS_STORAGE_KEY)).toBe('old-sessions')
-    expect(storage.getItem(SYNC_STORAGE_KEY)).toBe('old-sync')
+    expect(storage.getItem(LEGACY_SYNC_STORAGE_KEY)).toBe('old-sync')
   })
 
   it('does not start a second transaction while a recovery record exists', () => {

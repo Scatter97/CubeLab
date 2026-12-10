@@ -7,6 +7,7 @@ import { createEmptyTrainingData, TRAINING_STORAGE_KEY } from '../src/lib/traini
 import type { TrainingData } from '../src/lib/training/types'
 import { createBackup } from '../src/lib/backup'
 import { DEFAULT_SETTINGS } from '../src/lib/storage'
+import { readLiveRepository, readLiveSessions, remigrateFromLocalStorage } from './liveRepository'
 
 const TIMER = '[data-testid="timer-surface"]'
 
@@ -26,10 +27,8 @@ async function openBackup(page: Page) {
 }
 
 async function trainingRaw(page: Page): Promise<TrainingData | null> {
-  return page.evaluate((key) => {
-    const raw = localStorage.getItem(key)
-    return raw ? JSON.parse(raw) : null
-  }, TRAINING_STORAGE_KEY)
+  const repository = await readLiveRepository(page)
+  return repository.trainingRaw ? JSON.parse(repository.trainingRaw) as TrainingData : null
 }
 
 function largeTrainingHistory(count: number): TrainingData {
@@ -105,9 +104,10 @@ test('native backup includes Training history and leaves it unchanged without a 
   )
 
   await page.evaluate((key) => localStorage.removeItem(key), TRAINING_STORAGE_KEY)
+  await remigrateFromLocalStorage(page)
   await page.reload()
   await waitForApp(page)
-  expect(await trainingRaw(page)).toBeNull()
+  expect((await trainingRaw(page))?.attempts ?? []).toHaveLength(0)
 
   await openBackup(page)
   const previewStarted = performance.now()
@@ -174,7 +174,7 @@ test('native backup includes Training history and leaves it unchanged without a 
     unknown
   >
   delete withoutTraining.training
-  const before = await page.evaluate((key) => localStorage.getItem(key), TRAINING_STORAGE_KEY)
+  const before = JSON.stringify(await trainingRaw(page))
   await openBackup(page)
   await page.getByTestId('backup-file-input').setInputFiles({
     name: 'cubelab-backup-without-training.json',
@@ -190,9 +190,7 @@ test('native backup includes Training history and leaves it unchanged without a 
   )
   await noTrainingConfirm.getByRole('button', { name: 'Import backup' }).click()
   await expect(page.getByRole('status')).toContainText('Backup imported')
-  expect(
-    await page.evaluate((key) => localStorage.getItem(key), TRAINING_STORAGE_KEY),
-  ).toBe(before)
+  expect(JSON.stringify(await trainingRaw(page))).toBe(before)
 })
 
 test('an open Training decision blocks a Training restore with an explicit reason', async ({ page }) => {
@@ -216,6 +214,7 @@ test('an open Training decision blocks a Training restore with an explicit reaso
   )
   await page.goto('/')
   await waitForApp(page)
+  await expect(page.locator('.training-notice')).toBeVisible()
 
   const backup = createBackup(
     {
@@ -233,10 +232,9 @@ test('an open Training decision blocks a Training restore with an explicit reaso
     },
     DEFAULT_SETTINGS,
     new Date(),
-    undefined,
     closedTrainingHistory(),
   )
-  const before = await page.evaluate((key) => localStorage.getItem(key), TRAINING_STORAGE_KEY)
+  const before = JSON.stringify(await trainingRaw(page))
 
   await openBackup(page)
   await page.getByTestId('backup-file-input').setInputFiles({
@@ -251,9 +249,7 @@ test('an open Training decision blocks a Training restore with an explicit reaso
   await expect(
     page.getByRole('dialog', { name: 'Replace local sessions and Training?' }),
   ).toHaveCount(0)
-  expect(
-    await page.evaluate((key) => localStorage.getItem(key), TRAINING_STORAGE_KEY),
-  ).toBe(before)
+  expect(JSON.stringify(await trainingRaw(page))).toBe(before)
 })
 
 test('a failed Training write during import rolls back every key', async ({ page }) => {
@@ -271,13 +267,8 @@ test('a failed Training write during import rolls back every key', async ({ page
   await page.goto('/')
   await waitForApp(page)
 
-  const trainingBefore = await page.evaluate(
-    (key) => localStorage.getItem(key),
-    TRAINING_STORAGE_KEY,
-  )
-  const sessionsBefore = await page.evaluate(() =>
-    localStorage.getItem('cubelab:sessions:v1'),
-  )
+  const trainingBefore = JSON.stringify(await trainingRaw(page))
+  const sessionsBefore = JSON.stringify(await readLiveSessions(page))
 
   const backup = createBackup(
     {
@@ -295,22 +286,28 @@ test('a failed Training write during import rolls back every key', async ({ page
     },
     { ...DEFAULT_SETTINGS, theme: 'dark' },
     new Date(),
-    undefined,
     training,
   )
 
-  await page.evaluate(
-    ({ key }) => {
-      const original = Storage.prototype.setItem
-      Storage.prototype.setItem = function (storageKey, value) {
-        if (storageKey === key) {
-          throw new DOMException('Synthetic Training failure', 'QuotaExceededError')
-        }
-        original.call(this, storageKey, value)
+  await page.evaluate(() => {
+    const proto = IDBObjectStore.prototype
+    const originalPut = proto.put
+    const originalDelete = proto.delete
+    const trainingStores = new Set(['trainingMeta', 'trainingBlocks'])
+    const fail = function (this: IDBObjectStore) {
+      if (trainingStores.has(this.name)) {
+        throw new DOMException('Synthetic Training failure', 'QuotaExceededError')
       }
-    },
-    { key: TRAINING_STORAGE_KEY },
-  )
+    }
+    proto.put = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
+      fail.call(this)
+      return originalPut.apply(this, args)
+    }
+    proto.delete = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['delete']>) {
+      fail.call(this)
+      return originalDelete.apply(this, args)
+    }
+  })
 
   await openBackup(page)
   await page.getByTestId('backup-file-input').setInputFiles({
@@ -327,12 +324,8 @@ test('a failed Training write during import rolls back every key', async ({ page
   const status = page.getByRole('status')
   await expect(status).toContainText('Training history could not be saved')
   await expect(status).toContainText('Nothing was replaced')
-  expect(
-    await page.evaluate((key) => localStorage.getItem(key), TRAINING_STORAGE_KEY),
-  ).toBe(trainingBefore)
-  expect(
-    await page.evaluate(() => localStorage.getItem('cubelab:sessions:v1')),
-  ).toBe(sessionsBefore)
+  expect(JSON.stringify(await trainingRaw(page))).toBe(trainingBefore)
+  expect(await readLiveSessions(page)).toEqual(JSON.parse(sessionsBefore))
   expect(
     await page.evaluate(() => localStorage.getItem('cubelab:replacement:v1')),
   ).toBeNull()
@@ -414,16 +407,10 @@ test('a synthetic backup above 10 MB exports and restores through checked gzip',
   await page.evaluate(() => {
     ;(window as unknown as { __clearTrainingValue: () => void }).__clearTrainingValue()
   })
+  await remigrateFromLocalStorage(page)
   await page.reload()
   await waitForApp(page)
-  expect(
-    await page.evaluate(() => {
-      const read = (window as unknown as { __trainingValue: () => string | null })
-        .__trainingValue
-      const value = read()
-      return value === null ? null : (JSON.parse(value) as TrainingData).attempts.length
-    }),
-  ).toBeNull()
+  expect((await trainingRaw(page))?.attempts.length ?? 0).toBe(0)
 
   await openBackup(page)
   const previewStarted = performance.now()
@@ -442,25 +429,8 @@ test('a synthetic backup above 10 MB exports and restores through checked gzip',
     type: 'measurement',
     description: `compressed backup ${encoded.byteLength} encoded / ${decoded.byteLength} decoded bytes; export ${exportMs} ms, preview ${previewMs} ms, restore ${restoreMs} ms`,
   })
-  await expect
-    .poll(async () =>
-      page.evaluate(() => {
-        const read = (window as unknown as { __trainingValue: () => string | null })
-          .__trainingValue
-        const value = read()
-        return value === null
-          ? null
-          : (JSON.parse(value) as TrainingData).attempts.length
-      }),
-    )
-    .toBe(10_500)
-  expect(
-    await page.evaluate(() => {
-      const read = (window as unknown as { __trainingValue: () => string | null })
-        .__trainingValue
-      return (JSON.parse(read()!) as TrainingData).activeVisitId
-    }),
-  ).toBeNull()
+  await expect.poll(async () => (await trainingRaw(page))?.attempts.length).toBe(10_500)
+  expect((await trainingRaw(page))?.activeVisitId).toBeNull()
 
   await page.getByTestId('training-nav').click()
   await expect(page.getByRole('main', { name: 'Training Hub' })).toBeVisible()

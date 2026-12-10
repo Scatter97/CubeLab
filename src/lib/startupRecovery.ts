@@ -3,11 +3,13 @@ import {
   getDriveLockManager,
   type DriveLockManager,
 } from './driveCoordination'
+import { getApplicationRepository } from './repository/authority'
 import {
   getDefaultReplacementStorage,
   clearReplacementJournal,
   loadReplacementJournal,
   recoverPendingReplacement,
+  rollbackReplacementDurable,
   type ReplacementJournal,
   type ReplacementRecovery,
 } from './replacement'
@@ -167,6 +169,19 @@ async function recoverPreparedUnderLock(
           }
           return { status: 'ready', recovery: { status: 'rolled-back' } }
         }
+        if (getApplicationRepository()) {
+          if (!(await rollbackReplacementDurable(loaded.journal, storage))) {
+            return { status: 'blocked', message: PREPARED_PENDING_MESSAGE }
+          }
+          if (!clearReplacementJournal(storage)) {
+            return {
+              status: 'blocked',
+              message:
+                'The previous data was restored, but the replacement recovery record could not be cleared. Free browser storage, then retry.',
+            }
+          }
+          return { status: 'ready', recovery: { status: 'rolled-back' } }
+        }
         return recoveryResult(
           recoverPendingReplacement(storage),
           true,
@@ -190,6 +205,30 @@ async function recoverPreparedUnderLock(
  * lock used by the replacement coordinator. Without Web Locks a prepared record
  * stays pending conservatively rather than assuming another writer is gone.
  */
+async function recoverRepositoryReplacement(
+  storage: StorageLike | null,
+): Promise<StartupReplacementResult> {
+  const loaded = loadReplacementJournal(storage)
+  if (loaded.status === 'none') {
+    return { status: 'ready', recovery: { status: 'none' } }
+  }
+  if (loaded.status === 'invalid') return blockedFromLoad(loaded)
+  if (loaded.journal.phase === 'prepared') {
+    const lockManager = getDriveLockManager()
+    if (!storage || !lockManager) {
+      return { status: 'blocked', message: NO_LOCK_MESSAGE }
+    }
+    return recoverPreparedUnderLock(storage, lockManager, undefined)
+  }
+  if (!clearReplacementJournal(storage)) {
+    return {
+      status: 'ready',
+      recovery: { status: 'cleanup-pending', journal: loaded.journal },
+    }
+  }
+  return { status: 'ready', recovery: { status: 'committed' } }
+}
+
 export async function recoverReplacementAtStartup(
   options: StartupReplacementOptions = {},
 ): Promise<StartupReplacementResult> {
@@ -197,6 +236,7 @@ export async function recoverReplacementAtStartup(
     options.storage === undefined
       ? getDefaultReplacementStorage()
       : options.storage
+  if (getApplicationRepository()) return recoverRepositoryReplacement(storage)
   if (!storage) {
     // No storage API means no staged replacement can be observed. Keep the
     // documented memory-only behavior instead of disabling the whole app.

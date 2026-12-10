@@ -1,0 +1,1429 @@
+import type { Session, SessionsData, Settings, Solve } from '../../types'
+import { isSiteResetInProgress } from '../siteReset'
+import {
+  loadSessions,
+  loadSessionsChecked,
+  loadSettingsChecked,
+  parseSessionsData,
+  parseSettingsData,
+  parseSolve,
+  SESSIONS_STORAGE_KEY,
+  SESSIONS_VERSION,
+  serializeSessionsData,
+  serializeSettingsData,
+  SETTINGS_STORAGE_KEY,
+  SETTINGS_STORAGE_VERSION,
+  SOLVES_STORAGE_KEY,
+  type CheckedSettingsResult,
+  type SessionsSnapshot,
+  type StorageLike,
+} from '../storage'
+import {
+  PENDING_COMPLETION_ENTRY_PREFIX,
+  PENDING_COMPLETION_STORAGE_KEY,
+} from '../pendingCompletion'
+import {
+  loadTraining,
+  serializeTrainingData,
+  stageTrainingSnapshot,
+  TRAINING_STORAGE_KEY,
+  type TrainingLoadResult,
+  type TrainingSaveResult,
+} from '../training/storage'
+import { assertTrainingData } from '../training/schema'
+import type { TrainingAttempt, TrainingData } from '../training/types'
+import { archiveChecksum } from '../upgradeArchive'
+import {
+  closeApplicationRepository,
+  installApplicationRepository,
+  projectThemePreference,
+} from './authority'
+import {
+  attemptsFromBlocks,
+  canonicalJson,
+  planAttemptBlocks,
+  planSolveBlocks,
+  solveBlockKey,
+  solvesFromBlocks,
+  type AttemptBlock,
+  type SolveBlock,
+} from './blocks'
+import {
+  isNewerDatabaseError,
+  listRepositoryKeys,
+  openRepositoryDatabase,
+  readRepositoryRecords,
+  readStoreValue,
+  writeRepositoryRecords,
+  type RepositoryWrite,
+} from './idb'
+import {
+  COLLECTION_KEY,
+  GENERATION_FORMAT,
+  GENERATION_KEY,
+  GENERATION_VERSION,
+  generationRecordKey,
+  MIGRATION_FORMAT,
+  MIGRATION_KEY,
+  MIGRATION_VERSION,
+  REPOSITORY_DB_NAME,
+  RESTORE_STAGING_FORMAT,
+  RESTORE_STAGING_KEY,
+  RESTORE_STAGING_VERSION,
+  SETTINGS_KEY,
+  SOURCE_ARCHIVE_FORMAT,
+  SOURCE_ARCHIVE_KEY,
+  SOURCE_ARCHIVE_VERSION,
+  TRAINING_META_KEY,
+} from './schema'
+import { createTrainingBackupSection, parseTrainingBackupSection } from '../training/backupSection'
+import { loadReplacementJournal } from '../replacement'
+
+interface SessionMeta extends Omit<Session, 'solves'> {
+  solveCount: number
+}
+
+interface CollectionRecord {
+  activeSessionId: string
+  sessions: SessionMeta[]
+  customEvents?: SessionsData['customEvents']
+  sessionOrder?: SessionsData['sessionOrder']
+  sessionTransfers?: SessionsData['sessionTransfers']
+}
+
+interface MigrationRecord {
+  format: typeof MIGRATION_FORMAT
+  version: number
+  status: 'staged' | 'active'
+  sourceFingerprint: string
+  archivedAt: number
+}
+
+interface SourceArchiveRecord {
+  format: typeof SOURCE_ARCHIVE_FORMAT
+  version: typeof SOURCE_ARCHIVE_VERSION
+  createdAt: number
+  entries: Record<string, { present: boolean; raw: string | null }>
+}
+
+export interface LoadedRepository {
+  sessions: SessionsData
+  sessionsRaw: string
+  settings: Settings
+  settingsRaw: string
+  training: TrainingData
+  trainingRaw: string | null
+  solveBlocks: Map<string, SolveBlock[]>
+  attemptBlocks: AttemptBlock[]
+  activeGeneration: string | null
+}
+
+export interface PortableRepositoryData {
+  sessions: SessionsData
+  settings: Settings
+  training: TrainingData
+}
+
+export interface ReplacePortableOptions {
+  /** Runs after the inactive generation validates and before the pointer flips. */
+  beforeActivate?: () => void | Promise<void>
+  /** Test hook. Writes every chunk before this index, then keeps the previous generation. */
+  interruptAtChunk?: number
+  /** Test hook. Damages the staged generation so read-back must fail closed. */
+  corruptBeforeReadback?: boolean
+  /** Test hook. Flips the pointer and updates memory, then throws before cleanup. */
+  crashAfterPointer?: boolean
+  chunkSize?: number
+}
+
+export type ReplacePortableResult =
+  | {
+      ok: true
+      sessions: SessionsData
+      settings: Settings
+      training: TrainingData
+      trainingRaw: string
+      cleanupWarning: string | null
+    }
+  | { ok: false; error: string }
+
+export type OpenRepositoryResult =
+  | { status: 'active' }
+  | { status: 'needs-migration'; database: IDBDatabase }
+  | { status: 'blocked'; message: string }
+
+const UNAVAILABLE =
+  'CubeLab could not open its local database. Saved history was not replaced with an empty copy. Retry after the browser allows IndexedDB.'
+
+const CORRUPT =
+  'Saved history in the local database could not be validated. The original data has been kept. Editing stays closed until it can be opened safely.'
+
+const NEWER =
+  'This browser’s CubeLab database was written by a newer version. Editing stays closed so that data is not rewritten.'
+
+/**
+ * An append that keeps every previously saved solve object and changes only
+ * the newest prefix plus `updatedAt`. Those saves validate the new solves
+ * instead of parsing the whole collection again.
+ */
+function referenceStableAppend(previous: SessionsData, next: SessionsData): Solve[] | null {
+  if (previous === next) return []
+  if (previous.sessions.length !== next.sessions.length) return null
+  if (previous.customEvents !== next.customEvents) return null
+  if (previous.sessionOrder !== next.sessionOrder) return null
+  if (previous.sessionTransfers !== next.sessionTransfers) return null
+  const previousById = new Map(previous.sessions.map((session) => [session.id, session]))
+  if (previousById.size !== previous.sessions.length) return null
+  const added: Solve[] = []
+  for (const session of next.sessions) {
+    const before = previousById.get(session.id)
+    if (!before) return null
+    if (session === before) continue
+    if (session.solves.length < before.solves.length) return null
+    const delta = session.solves.length - before.solves.length
+    for (let index = 0; index < before.solves.length; index += 1) {
+      if (before.solves[index] !== session.solves[index + delta]) return null
+    }
+    if (!sameAppendMeta(before, session)) return null
+    const existingIds = delta > 8 ? new Set(before.solves.map((solve) => solve.id)) : null
+    for (let index = 0; index < delta; index += 1) {
+      const solve = session.solves[index]
+      if (!solve) return null
+      const duplicate = existingIds
+        ? existingIds.has(solve.id)
+        : before.solves.some((existing) => existing.id === solve.id)
+      if (duplicate) return null
+      added.push(solve)
+    }
+  }
+  return added
+}
+
+function sameAppendMeta(before: Session, after: Session): boolean {
+  if (!Number.isFinite(after.updatedAt) || after.updatedAt <= 0) return false
+  const beforeMeta = sessionMetaFields(before)
+  const afterMeta = sessionMetaFields(after)
+  const keys = Object.keys(beforeMeta)
+  if (keys.length !== Object.keys(afterMeta).length) return false
+  for (const key of keys) {
+    if (!Object.is(beforeMeta[key], afterMeta[key])) return false
+  }
+  return true
+}
+
+function sessionMetaFields(session: Session): Record<string, unknown> {
+  const { solves: _solves, updatedAt: _updatedAt, ...meta } = session
+  return meta
+}
+
+export class ApplicationRepository {
+  private chain: Promise<void> = Promise.resolve()
+
+  private constructor(
+    private readonly database: IDBDatabase,
+    private sessions: SessionsData,
+    private sessionsRaw: string,
+    private settings: Settings,
+    private settingsRaw: string,
+    private training: TrainingData,
+    private trainingRaw: string | null,
+    private solveBlocks: Map<string, SolveBlock[]>,
+    private attemptBlocks: AttemptBlock[],
+    private activeGeneration: string | null,
+    private dataRevision = 0,
+  ) {}
+
+  /** The committed JSON cache is stale after a validated append. */
+  private sessionsRawDirty = false
+
+  static fromLoaded(database: IDBDatabase, loaded: LoadedRepository): ApplicationRepository {
+    return new ApplicationRepository(
+      database,
+      loaded.sessions,
+      loaded.sessionsRaw,
+      loaded.settings,
+      loaded.settingsRaw,
+      loaded.training,
+      loaded.trainingRaw,
+      loaded.solveBlocks,
+      loaded.attemptBlocks,
+      loaded.activeGeneration,
+    )
+  }
+
+  /** Releases this tab's database connection so a site reset can delete it. */
+  close(): void {
+    this.database.close()
+  }
+
+  contentRevision(): number {
+    return this.dataRevision
+  }
+
+  noteRevision(): Promise<number> {
+    return this.enqueue(async () => this.dataRevision)
+  }
+
+  /** Reads the committed generation after queued writes. Fails if memory and IndexedDB differ. */
+  captureCommitted(): Promise<
+    { ok: true; data: PortableRepositoryData; revision: number } | { ok: false; error: string }
+  > {
+    return this.enqueue(async () => {
+      try {
+        const loaded = await this.readGeneration(this.activeGeneration)
+        if (!sameContent(this.sessions, this.settings, this.training, loaded)) {
+          return {
+            ok: false,
+            error:
+              'Local data did not match the saved database. Reload CubeLab before backing up. No backup was uploaded.',
+          }
+        }
+        return {
+          ok: true,
+          revision: this.dataRevision,
+          data: {
+            sessions: loaded.sessions,
+            settings: loaded.settings,
+            training: loaded.training,
+          },
+        }
+      } catch (error) {
+        return {
+          ok: false,
+          error:
+            error instanceof Error
+              ? `${error.message} No backup was uploaded.`
+              : 'Saved history could not be read for backup. No backup was uploaded.',
+        }
+      }
+    })
+  }
+
+  /** Re-reads the committed Training bytes, including a write from outside this object. */
+  readStoredTrainingRaw(): Promise<string | null> {
+    return this.enqueue(async () => {
+      const loaded = await this.readGeneration(this.activeGeneration)
+      return loaded.trainingRaw
+    })
+  }
+
+  readMeta(key: string): Promise<unknown> {
+    return this.enqueue(() => readStoreValue(this.database, 'meta', key))
+  }
+
+  writeMeta(key: string, value: unknown): Promise<boolean> {
+    return this.enqueue(async () => {
+      try {
+        await writeRepositoryRecords(this.database, [
+          value === null
+            ? { store: 'meta', type: 'delete', key }
+            : { store: 'meta', type: 'put', key, value },
+        ])
+        return true
+      } catch {
+        return false
+      }
+    })
+  }
+
+  /**
+   * Stages a complete sessions/settings/Training copy, validates it, then
+   * points the database at that generation in one transaction. A failure
+   * before the pointer leaves the previous data in place.
+   */
+  replacePortableData(
+    incoming: PortableRepositoryData,
+    expectedRevision: number,
+    options: ReplacePortableOptions = {},
+  ): Promise<ReplacePortableResult> {
+    return this.enqueue(() => this.replacePortableNow(incoming, expectedRevision, options))
+  }
+
+  sessionsSnapshot(): SessionsSnapshot {
+    return {
+      data: this.sessions,
+      raw: this.getCommittedSessionsRaw(),
+      sourceVersion: SESSIONS_VERSION,
+      legacyRaw: null,
+    }
+  }
+
+  settingsSnapshot(): CheckedSettingsResult {
+    return {
+      ok: true,
+      settings: this.settings,
+      raw: this.settingsRaw,
+      sourceVersion: SETTINGS_STORAGE_VERSION,
+      memoryOnly: false,
+    }
+  }
+
+  readTrainingLoad(): TrainingLoadResult {
+    return { ok: true, data: this.training, raw: this.trainingRaw }
+  }
+
+  getSessionsData(): SessionsData {
+    return this.sessions
+  }
+
+  getCommittedSessionsRaw(): string {
+    if (this.sessionsRawDirty) {
+      this.sessionsRaw = serializeSessionsData(this.sessions)
+      this.sessionsRawDirty = false
+    }
+    return this.sessionsRaw
+  }
+
+  getCommittedSettingsRaw(): string {
+    return this.settingsRaw
+  }
+
+  getCommittedTrainingRaw(): string | null {
+    return this.trainingRaw
+  }
+
+  /** Test and diagnostics access to the planned blocks for one session. */
+  sessionBlockCount(sessionId: string): number {
+    return this.solveBlocks.get(sessionId)?.length ?? 0
+  }
+
+  saveSessions(next: SessionsData): Promise<boolean> {
+    if (isSiteResetInProgress()) return Promise.resolve(false)
+    return this.enqueue(() => this.writeSessions(next))
+  }
+
+  /**
+   * Writes only when no other committed edit landed after `revision`.
+   * A backup merge uses this so a stale snapshot cannot replace a later solve.
+   */
+  saveSessionsIfRevision(next: SessionsData, revision: number): Promise<boolean> {
+    if (isSiteResetInProgress()) return Promise.resolve(false)
+    return this.enqueue(async () => {
+      if (this.dataRevision !== revision) return false
+      return this.writeSessions(next)
+    })
+  }
+
+  saveSettings(next: Settings): Promise<boolean> {
+    if (isSiteResetInProgress()) return Promise.resolve(false)
+    return this.enqueue(() => this.writeSettings(next))
+  }
+
+  persistTraining(next: TrainingData, raw: string | null): Promise<boolean> {
+    if (isSiteResetInProgress()) return Promise.resolve(false)
+    return this.enqueue(() => this.writeTraining(next, raw))
+  }
+
+  stageTraining(next: TrainingData): Promise<TrainingSaveResult> {
+    if (isSiteResetInProgress()) {
+      return Promise.resolve({
+        ok: false,
+        reason: 'write',
+        error: 'CubeLab is resetting local site data. Training changes were not saved.',
+      })
+    }
+    const scratch = scratchStorage(this.trainingRaw)
+    const staged = stageTrainingSnapshot(next, scratch)
+    if (!staged.ok) return Promise.resolve(staged)
+    return this.enqueue(async () => {
+      const saved = await this.writeTraining(next, staged.raw)
+      if (!saved) {
+        return {
+          ok: false as const,
+          reason: 'write' as const,
+          error: 'Training history could not be saved. The previous history was kept.',
+        }
+      }
+      return { ok: true as const, raw: staged.raw }
+    })
+  }
+
+  async restoreCanonical(
+    key: 'sessions' | 'settings' | 'training',
+    raw: string | null,
+  ): Promise<boolean> {
+    try {
+      if (key === 'sessions') {
+        if (raw === null) return this.saveSessions(loadSessions(emptyStorage()))
+        const parsed = parseSessionsData(JSON.parse(raw))
+        if (!parsed) return false
+        return this.saveSessions(parsed)
+      }
+      if (key === 'settings') {
+        if (raw === null) {
+          const defaults = loadSettingsChecked(emptyStorage())
+          if (!defaults.ok) return false
+          return this.saveSettings(defaults.settings)
+        }
+        const parsed = JSON.parse(raw) as { settings?: unknown }
+        const settings = parseSettingsData(parsed.settings)
+        if (!settings) return false
+        return this.saveSettings(settings)
+      }
+      if (raw === null) {
+        const empty = loadTraining(emptyStorage())
+        if (!empty.ok) return false
+        return this.persistTraining(empty.data, null)
+      }
+      const training = loadTraining(scratchStorage(raw))
+      if (!training.ok || training.raw === null) return false
+      return this.persistTraining(training.data, training.raw)
+    } catch {
+      return false
+    }
+  }
+
+  private enqueue<T>(work: () => Promise<T>): Promise<T> {
+    const run = this.chain.then(work, work)
+    this.chain = run.then(
+      () => undefined,
+      () => undefined,
+    )
+    return run
+  }
+
+  private async writeSessions(next: SessionsData): Promise<boolean> {
+    const added = referenceStableAppend(this.sessions, next)
+    let raw: string | null = null
+    if (added) {
+      for (const solve of added) {
+        try {
+          if (!parseSolve(JSON.parse(JSON.stringify(solve)))) return false
+        } catch {
+          return false
+        }
+      }
+    } else {
+      try {
+        raw = serializeSessionsData(next)
+        if (!parseSessionsData(JSON.parse(raw))) return false
+      } catch {
+        return false
+      }
+    }
+    const writes: RepositoryWrite[] = [
+      {
+        store: 'collection',
+        type: 'put',
+        key: this.recordKey(),
+        value: collectionFrom(next),
+      },
+    ]
+    const nextIds = new Set(next.sessions.map((session) => session.id))
+    for (const [sessionId, blocks] of this.solveBlocks) {
+      if (nextIds.has(sessionId)) continue
+      for (const block of blocks) {
+        writes.push({
+          store: 'solveBlocks',
+          type: 'delete',
+          key: this.solveStorageKey(sessionId, block.blockIndex),
+        })
+      }
+    }
+    const nextBlocks = new Map<string, SolveBlock[]>()
+    for (const session of next.sessions) {
+      const previous = this.solveBlocks.get(session.id) ?? []
+      const plan = planSolveBlocks(session.id, previous, session.solves)
+      for (const blockIndex of plan.deleteIndexes) {
+        writes.push({
+          store: 'solveBlocks',
+          type: 'delete',
+          key: this.solveStorageKey(session.id, blockIndex),
+        })
+      }
+      for (const block of plan.puts) {
+        writes.push({
+          store: 'solveBlocks',
+          type: 'put',
+          key: this.solveStorageKey(session.id, block.blockIndex),
+          value: this.stampSolve(block),
+        })
+      }
+      nextBlocks.set(session.id, applySolvePlan(previous, plan))
+    }
+    try {
+      await writeRepositoryRecords(this.database, writes)
+    } catch {
+      return false
+    }
+    this.sessions = next
+    if (raw === null) this.sessionsRawDirty = true
+    else {
+      this.sessionsRaw = raw
+      this.sessionsRawDirty = false
+    }
+    this.solveBlocks = nextBlocks
+    this.dataRevision += 1
+    return true
+  }
+
+  private async writeSettings(next: Settings): Promise<boolean> {
+    let settings: Settings
+    let raw: string
+    try {
+      raw = serializeSettingsData(next)
+      const parsed = parseSettingsData(
+        (JSON.parse(raw) as { settings?: unknown }).settings,
+      )
+      if (!parsed) return false
+      settings = parsed
+      raw = serializeSettingsData(settings)
+    } catch {
+      return false
+    }
+    try {
+      await writeRepositoryRecords(this.database, [
+        { store: 'settings', type: 'put', key: this.recordKey(), value: settings },
+      ])
+    } catch {
+      return false
+    }
+    this.settings = settings
+    this.settingsRaw = raw
+    this.dataRevision += 1
+    projectThemePreference(settings.theme)
+    return true
+  }
+
+  private async writeTraining(next: TrainingData, raw: string | null): Promise<boolean> {
+    let attempts: TrainingAttempt[]
+    try {
+      assertTrainingData(next)
+      attempts = [...next.attempts]
+    } catch {
+      return false
+    }
+    const plan = planAttemptBlocks(this.attemptBlocks, attempts)
+    const writes: RepositoryWrite[] = [
+      {
+        store: 'trainingMeta',
+        type: 'put',
+        key: this.recordKey(),
+        value: trainingMeta(next, raw),
+      },
+    ]
+    for (const blockIndex of plan.deleteIndexes) {
+      writes.push({
+        store: 'trainingBlocks',
+        type: 'delete',
+        key: this.attemptStorageKey(blockIndex),
+      })
+    }
+    for (const block of plan.puts) {
+      writes.push({
+        store: 'trainingBlocks',
+        type: 'put',
+        key: this.attemptStorageKey(block.blockIndex),
+        value: this.stampAttempt(block),
+      })
+    }
+    try {
+      await writeRepositoryRecords(this.database, writes)
+    } catch {
+      return false
+    }
+    this.training = next
+    this.trainingRaw = raw
+    this.attemptBlocks = applyAttemptPlan(this.attemptBlocks, plan)
+    this.dataRevision += 1
+    return true
+  }
+
+  private recordKey(): string {
+    return this.activeGeneration ? generationRecordKey(this.activeGeneration) : 'current'
+  }
+
+  private solveStorageKey(sessionId: string, blockIndex: number): string {
+    const base = solveBlockKey(sessionId, blockIndex)
+    return this.activeGeneration ? `g:${this.activeGeneration}:${base}` : base
+  }
+
+  private attemptStorageKey(blockIndex: number): IDBValidKey {
+    return this.activeGeneration ? `g:${this.activeGeneration}:${blockIndex}` : blockIndex
+  }
+
+  private stampSolve(block: SolveBlock): SolveBlock {
+    if (!this.activeGeneration) return block
+    return { ...block, generation: this.activeGeneration }
+  }
+
+  private stampAttempt(block: AttemptBlock): AttemptBlock {
+    if (!this.activeGeneration) return block
+    return { ...block, generation: this.activeGeneration }
+  }
+
+  private async readGeneration(generation: string | null): Promise<LoadedRepository> {
+    const records = await readRepositoryRecords(this.database)
+    if (generation) {
+      const key = generationRecordKey(generation)
+      records.collection = await readStoreValue(this.database, 'collection', key)
+      records.settings = await readStoreValue(this.database, 'settings', key)
+      records.trainingMeta = await readStoreValue(this.database, 'trainingMeta', key)
+    }
+    return assembleLoaded(records, generation)
+  }
+
+  private async discardInactive(): Promise<void> {
+    await discardInactiveGenerations(this.database, this.activeGeneration)
+  }
+
+  private async replacePortableNow(
+    incoming: PortableRepositoryData,
+    expectedRevision: number,
+    options: ReplacePortableOptions,
+  ): Promise<ReplacePortableResult> {
+    if (expectedRevision !== this.dataRevision) {
+      return {
+        ok: false,
+        error:
+          'Local data changed after the backup was reviewed. Review it again before replacing. Local data was not changed.',
+      }
+    }
+    const journal = loadReplacementJournal()
+    if (journal.status === 'invalid' || (journal.status === 'ok' && journal.journal.phase === 'prepared')) {
+      return {
+        ok: false,
+        error:
+          journal.status === 'invalid'
+            ? `${journal.message} Local data was not changed.`
+            : 'Another replacement is still being committed. Local data was not changed.',
+      }
+    }
+    const normalized = normalizePortable(incoming)
+    if (!normalized.ok) return normalized
+    const generation = crypto.randomUUID().toLowerCase()
+    const keptGeneration = this.activeGeneration
+    const fail = async (error: string): Promise<ReplacePortableResult> => {
+      try {
+        await discardInactiveGenerations(this.database, keptGeneration)
+      } catch {
+        return {
+          ok: false,
+          error: `${error} The previous data is still active. Reload CubeLab if a later backup restore is refused.`,
+        }
+      }
+      return { ok: false, error }
+    }
+    try {
+      await writeRepositoryRecords(this.database, [
+        {
+          store: 'meta',
+          type: 'put',
+          key: RESTORE_STAGING_KEY,
+          value: {
+            format: RESTORE_STAGING_FORMAT,
+            version: RESTORE_STAGING_VERSION,
+            generation,
+          },
+        },
+      ])
+      const writes = generationWrites(generation, normalized.data)
+      const chunkSize = Math.max(1, options.chunkSize ?? 32)
+      for (let index = 0; index < writes.length; index += chunkSize) {
+        if (options.interruptAtChunk === Math.floor(index / chunkSize)) {
+          throw new Error('interrupted')
+        }
+        await writeRepositoryRecords(this.database, writes.slice(index, index + chunkSize))
+      }
+      if (options.corruptBeforeReadback) {
+        await writeRepositoryRecords(this.database, [
+          {
+            store: 'collection',
+            type: 'put',
+            key: generationRecordKey(generation),
+            value: { activeSessionId: 'damaged', sessions: [] },
+          },
+        ])
+      }
+      const loaded = await this.readGeneration(generation)
+      if (!sameContent(normalized.data.sessions, normalized.data.settings, normalized.data.training, loaded)) {
+        return fail(
+          'The restored copy did not match the backup. Local data was not changed.',
+        )
+      }
+      await options.beforeActivate?.()
+      await writeRepositoryRecords(this.database, [
+        {
+          store: 'meta',
+          type: 'put',
+          key: GENERATION_KEY,
+          value: {
+            format: GENERATION_FORMAT,
+            version: GENERATION_VERSION,
+            active: generation,
+          },
+        },
+        { store: 'meta', type: 'delete', key: RESTORE_STAGING_KEY },
+      ])
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message === 'interrupted'
+          ? 'Restoring the backup was interrupted. Local data was not changed.'
+          : error instanceof Error && /match|validated|Training|session/i.test(error.message)
+            ? `${error.message} Local data was not changed.`
+            : 'The backup could not be restored. Local data was not changed.'
+      return fail(message)
+    }
+    this.activeGeneration = generation
+    this.sessions = normalized.data.sessions
+    this.sessionsRaw = serializeSessionsData(normalized.data.sessions)
+    this.sessionsRawDirty = false
+    this.settings = normalized.data.settings
+    this.settingsRaw = serializeSettingsData(normalized.data.settings)
+    this.training = normalized.data.training
+    this.trainingRaw = serializeTrainingData(normalized.data.training)
+    this.solveBlocks = solveBlocksFor(generation, normalized.data.sessions)
+    this.attemptBlocks = attemptBlocksFor(normalized.data.training, generation)
+    this.dataRevision += 1
+    projectThemePreference(normalized.data.settings.theme)
+    if (options.crashAfterPointer) {
+      throw new Error('crash after activation')
+    }
+    let cleanupWarning: string | null = null
+    try {
+      await this.discardInactive()
+    } catch {
+      cleanupWarning =
+        'The backup was restored. An older local copy is still stored and can be removed the next time CubeLab opens.'
+    }
+    return {
+      ok: true,
+      sessions: this.sessions,
+      settings: this.settings,
+      training: this.training,
+      trainingRaw: this.trainingRaw ?? serializeTrainingData(this.training),
+      cleanupWarning,
+    }
+  }
+}
+
+export async function openLocalRepository(
+  factory?: IDBFactory,
+): Promise<OpenRepositoryResult> {
+  if (factory === undefined && typeof indexedDB === 'undefined') {
+    return { status: 'blocked', message: UNAVAILABLE }
+  }
+  let database: IDBDatabase
+  try {
+    database = await openRepositoryDatabase(factory)
+  } catch (error) {
+    if (isNewerDatabaseError(error)) return { status: 'blocked', message: NEWER }
+    return { status: 'blocked', message: UNAVAILABLE }
+  }
+  let records: Awaited<ReturnType<typeof readRepositoryRecords>>
+  try {
+    records = await readRepositoryRecords(database)
+  } catch {
+    database.close()
+    return { status: 'blocked', message: CORRUPT }
+  }
+  const migration = migrationRecord(records.migration)
+  if (migration && migration.version !== MIGRATION_VERSION) {
+    database.close()
+    return { status: 'blocked', message: NEWER }
+  }
+  if (migration?.format !== undefined && migration.format !== MIGRATION_FORMAT) {
+    database.close()
+    return { status: 'blocked', message: NEWER }
+  }
+  const generationState = generationPointer(records.generation)
+  if (generationState === 'newer') {
+    database.close()
+    return { status: 'blocked', message: NEWER }
+  }
+  if (generationState === 'corrupt') {
+    database.close()
+    return { status: 'blocked', message: CORRUPT }
+  }
+  if (!migration || migration.status !== 'active') {
+    if (typeof generationState === 'string') {
+      database.close()
+      return { status: 'blocked', message: CORRUPT }
+    }
+    return { status: 'needs-migration', database }
+  }
+  try {
+    const activeId = typeof generationState === 'string' ? generationState : null
+    if (activeId) {
+      const key = generationRecordKey(activeId)
+      records.collection = await readStoreValue(database, 'collection', key)
+      records.settings = await readStoreValue(database, 'settings', key)
+      records.trainingMeta = await readStoreValue(database, 'trainingMeta', key)
+    }
+    const loaded = assembleLoaded(records, activeId)
+    try {
+      await discardInactiveGenerations(database, activeId)
+    } catch {
+      // The active generation is already valid. Leftover copies can be removed later.
+    }
+    installApplicationRepository(ApplicationRepository.fromLoaded(database, loaded))
+    return { status: 'active' }
+  } catch {
+    database.close()
+    return { status: 'blocked', message: CORRUPT }
+  }
+}
+
+/** Drops the active database so the next load rebuilds it from localStorage. */
+export function retireIndexedRepository(): Promise<boolean> {
+  closeApplicationRepository()
+  if (typeof indexedDB === 'undefined') return Promise.resolve(true)
+  return new Promise((resolve) => {
+    const request = indexedDB.deleteDatabase(REPOSITORY_DB_NAME)
+    request.onsuccess = () => resolve(true)
+    request.onerror = () => resolve(false)
+    request.onblocked = () => resolve(false)
+  })
+}
+
+export async function migrateLocalStorageInto(
+  database: IDBDatabase,
+  storage: StorageLike | null,
+  options: {
+    onPhase?: (phase: 'staged' | 'before-activate') => void | Promise<void>
+    now?: number
+  } = {},
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (!storage) return { ok: false, message: UNAVAILABLE }
+  const archived = readSourceArchive(storage)
+  if (!archived.ok) {
+    return {
+      ok: false,
+      message:
+        'Saved history could not be read safely. The original data has been kept. Retry after browser storage recovers.',
+    }
+  }
+  const sessionsChecked = loadSessionsChecked(storage)
+  if (!sessionsChecked.ok && sessionsChecked.reason !== 'absent') {
+    return { ok: false, message: sessionsChecked.message }
+  }
+  const settingsChecked = loadSettingsChecked(storage)
+  if (!settingsChecked.ok) return { ok: false, message: settingsChecked.message }
+  const trainingChecked = loadTraining(storage)
+  if (!trainingChecked.ok) return { ok: false, message: trainingChecked.error }
+
+  const sessions = sessionsChecked.ok ? sessionsChecked.data : loadSessions(storage)
+  const settings = settingsChecked.settings
+  const training = trainingChecked.data
+  const trainingWasAbsent = trainingChecked.raw === null
+  const now = options.now ?? Date.now()
+  const fingerprint = sourceFingerprint(archived.entries)
+  const archive: SourceArchiveRecord = {
+    format: SOURCE_ARCHIVE_FORMAT,
+    version: SOURCE_ARCHIVE_VERSION,
+    createdAt: now,
+    entries: archived.entries,
+  }
+  const staged: MigrationRecord = {
+    format: MIGRATION_FORMAT,
+    version: MIGRATION_VERSION,
+    status: 'staged',
+    sourceFingerprint: fingerprint,
+    archivedAt: now,
+  }
+  try {
+    const existing = await readRepositoryRecords(database)
+    await writeRepositoryRecords(
+      database,
+      recordsFor(
+        sessions,
+        settings,
+        training,
+        trainingWasAbsent ? null : serializeTrainingData(training),
+        archive,
+        staged,
+        existing,
+      ),
+    )
+    await options.onPhase?.('staged')
+    const readBack = await readRepositoryRecords(database)
+    const loaded = assembleLoaded(readBack)
+    if (!sameContent(sessions, settings, training, loaded)) {
+      return {
+        ok: false,
+        message:
+          'The local database did not match the saved history. The original data has been kept.',
+      }
+    }
+    await options.onPhase?.('before-activate')
+    const active: MigrationRecord = { ...staged, status: 'active' }
+    await writeRepositoryRecords(database, [
+      { store: 'meta', type: 'put', key: MIGRATION_KEY, value: active },
+    ])
+  } catch (error) {
+    const message =
+      error instanceof Error && /kept|match|validated/i.test(error.message)
+        ? error.message
+        : 'CubeLab could not finish moving saved history into its local database. The original data has been kept.'
+    return { ok: false, message }
+  }
+  const readBack = await readRepositoryRecords(database)
+  const migration = migrationRecord(readBack.migration)
+  if (!migration || migration.status !== 'active') {
+    return {
+      ok: false,
+      message:
+        'CubeLab could not activate the local database. The original data has been kept.',
+    }
+  }
+  const loaded = assembleLoaded(readBack)
+  installApplicationRepository(ApplicationRepository.fromLoaded(database, loaded))
+  projectThemePreference(loaded.settings.theme)
+  return { ok: true }
+}
+
+function recordsFor(
+  sessions: SessionsData,
+  settings: Settings,
+  training: TrainingData,
+  trainingRaw: string | null,
+  archive: SourceArchiveRecord,
+  migration: MigrationRecord,
+  existing: Awaited<ReturnType<typeof readRepositoryRecords>>,
+): RepositoryWrite[] {
+  const writes: RepositoryWrite[] = []
+  for (const candidate of existing.solveBlocks) {
+    const block = candidate as SolveBlock
+    if (!block || typeof block.sessionId !== 'string') continue
+    writes.push({
+      store: 'solveBlocks',
+      type: 'delete',
+      key: solveBlockKey(block.sessionId, block.blockIndex),
+    })
+  }
+  for (const candidate of existing.trainingBlocks) {
+    const block = candidate as AttemptBlock
+    if (!block || !Number.isInteger(block.blockIndex)) continue
+    writes.push({ store: 'trainingBlocks', type: 'delete', key: block.blockIndex })
+  }
+  writes.push(
+    { store: 'archive', type: 'put', key: SOURCE_ARCHIVE_KEY, value: archive },
+    { store: 'meta', type: 'put', key: MIGRATION_KEY, value: migration },
+    { store: 'collection', type: 'put', key: COLLECTION_KEY, value: collectionFrom(sessions) },
+    { store: 'settings', type: 'put', key: SETTINGS_KEY, value: settings },
+    {
+      store: 'trainingMeta',
+      type: 'put',
+      key: TRAINING_META_KEY,
+      value: trainingMeta(training, trainingRaw),
+    },
+  )
+  for (const session of sessions.sessions) {
+    const plan = planSolveBlocks(session.id, [], session.solves)
+    for (const block of plan.puts) {
+      writes.push({
+        store: 'solveBlocks',
+        type: 'put',
+        key: solveBlockKey(session.id, block.blockIndex),
+        value: block,
+      })
+    }
+  }
+  const attempts = planAttemptBlocks([], training.attempts)
+  for (const block of attempts.puts) {
+    writes.push({
+      store: 'trainingBlocks',
+      type: 'put',
+      key: block.blockIndex,
+      value: block,
+    })
+  }
+  return writes
+}
+
+function collectionFrom(data: SessionsData): CollectionRecord {
+  return {
+    activeSessionId: data.activeSessionId,
+    sessions: data.sessions.map(sessionMeta),
+    ...(data.customEvents && data.customEvents.length > 0
+      ? { customEvents: data.customEvents }
+      : {}),
+    ...(data.sessionOrder ? { sessionOrder: data.sessionOrder } : {}),
+    ...(data.sessionTransfers && data.sessionTransfers.length > 0
+      ? { sessionTransfers: data.sessionTransfers }
+      : {}),
+  }
+}
+
+function sessionMeta(session: Session): SessionMeta {
+  const { solves, ...meta } = session
+  return { ...meta, solveCount: solves.length }
+}
+
+function trainingMeta(
+  data: TrainingData,
+  canonicalRaw: string | null,
+): Omit<TrainingData, 'attempts'> & { attemptCount: number; canonicalRaw: string | null } {
+  const { attempts, ...meta } = data
+  return { ...meta, attemptCount: attempts.length, canonicalRaw }
+}
+
+function assembleLoaded(
+  records: Awaited<ReturnType<typeof readRepositoryRecords>>,
+  generation: string | null = null,
+): LoadedRepository {
+  const collection = records.collection as CollectionRecord | undefined
+  if (!collection || !Array.isArray(collection.sessions)) {
+    throw new Error('Saved history could not be validated.')
+  }
+  const solveBlocks = new Map<string, SolveBlock[]>()
+  for (const candidate of records.solveBlocks) {
+    if (storedGeneration(candidate) !== generation) continue
+    const block = candidate as SolveBlock
+    if (
+      !block ||
+      typeof block.sessionId !== 'string' ||
+      !Number.isInteger(block.blockIndex) ||
+      !Array.isArray(block.solves)
+    ) {
+      throw new Error('Saved history could not be validated.')
+    }
+    const list = solveBlocks.get(block.sessionId) ?? []
+    list.push(block)
+    solveBlocks.set(block.sessionId, list)
+  }
+  const sessions: Session[] = collection.sessions.map((meta) => {
+    const { solveCount, ...session } = meta
+    const solves = solvesFromBlocks(solveBlocks.get(session.id) ?? [])
+    if (solves.length !== solveCount) {
+      throw new Error('Saved history could not be validated.')
+    }
+    return { ...session, solves }
+  })
+  const sessionsData: SessionsData = {
+    activeSessionId: collection.activeSessionId,
+    sessions,
+    ...(collection.customEvents && collection.customEvents.length > 0
+      ? { customEvents: collection.customEvents }
+      : {}),
+    ...(collection.sessionOrder ? { sessionOrder: collection.sessionOrder } : {}),
+    ...(collection.sessionTransfers && collection.sessionTransfers.length > 0
+      ? { sessionTransfers: collection.sessionTransfers }
+      : {}),
+  }
+  if (!parseSessionsData(JSON.parse(serializeSessionsData(sessionsData)))) {
+    throw new Error('Saved history could not be validated.')
+  }
+  const settings = parseSettingsData(records.settings)
+  if (!settings) throw new Error('Saved settings could not be validated.')
+  const attemptBlocks: AttemptBlock[] = []
+  for (const candidate of records.trainingBlocks) {
+    if (storedGeneration(candidate) !== generation) continue
+    const block = candidate as AttemptBlock
+    if (!block || !Number.isInteger(block.blockIndex) || !Array.isArray(block.attempts)) {
+      throw new Error('Training data could not be validated.')
+    }
+    attemptBlocks.push(block)
+  }
+  const meta = records.trainingMeta as
+    | (Omit<TrainingData, 'attempts'> & {
+        attemptCount?: number
+        canonicalRaw?: string | null
+      })
+    | undefined
+  if (!meta) throw new Error('Training data could not be validated.')
+  const { attemptCount, canonicalRaw, ...trainingFields } = meta
+  const attempts = attemptsFromBlocks(attemptBlocks)
+  if (attemptCount !== undefined && attempts.length !== attemptCount) {
+    throw new Error('Training data could not be validated.')
+  }
+  const training = { ...trainingFields, attempts } as TrainingData
+  assertTrainingData(training)
+  const trainingRaw =
+    canonicalRaw === null
+      ? null
+      : typeof canonicalRaw === 'string'
+        ? canonicalRaw
+        : serializeTrainingData(training)
+  return {
+    sessions: sessionsData,
+    sessionsRaw: serializeSessionsData(sessionsData),
+    settings,
+    settingsRaw: serializeSettingsData(settings),
+    training,
+    trainingRaw,
+    solveBlocks,
+    attemptBlocks,
+    activeGeneration: generation,
+  }
+}
+
+function storedGeneration(value: unknown): string | null {
+  if (!value || typeof value !== 'object') return null
+  const generation = (value as { generation?: unknown }).generation
+  return typeof generation === 'string' ? generation : null
+}
+
+function generationPointer(value: unknown): string | null | 'newer' | 'corrupt' {
+  if (value == null) return null
+  if (typeof value !== 'object') return 'corrupt'
+  const record = value as { format?: unknown; version?: unknown; active?: unknown }
+  if (record.format !== GENERATION_FORMAT) return 'newer'
+  if (record.version !== GENERATION_VERSION) return 'newer'
+  if (
+    typeof record.active !== 'string' ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      record.active,
+    )
+  ) {
+    return 'corrupt'
+  }
+  return record.active.toLowerCase()
+}
+
+function normalizePortable(
+  incoming: PortableRepositoryData,
+): { ok: true; data: PortableRepositoryData } | { ok: false; error: string } {
+  try {
+    const sessions = parseSessionsData(JSON.parse(serializeSessionsData(incoming.sessions)))
+    if (!sessions) {
+      return { ok: false, error: 'The backup sessions could not be validated. Local data was not changed.' }
+    }
+    const settings = parseSettingsData(
+      (JSON.parse(serializeSettingsData(incoming.settings)) as { settings?: unknown }).settings,
+    )
+    if (!settings) {
+      return { ok: false, error: 'The backup settings could not be validated. Local data was not changed.' }
+    }
+    const training = parseTrainingBackupSection(createTrainingBackupSection(incoming.training))
+    if (!training.ok) {
+      return { ok: false, error: `${training.error} Local data was not changed.` }
+    }
+    return {
+      ok: true,
+      data: { sessions, settings, training: training.section.data },
+    }
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? `${error.message} Local data was not changed.`
+          : 'The backup could not be validated. Local data was not changed.',
+    }
+  }
+}
+
+function generationWrites(generation: string, data: PortableRepositoryData): RepositoryWrite[] {
+  const key = generationRecordKey(generation)
+  const writes: RepositoryWrite[] = [
+    { store: 'collection', type: 'put', key, value: collectionFrom(data.sessions) },
+    { store: 'settings', type: 'put', key, value: data.settings },
+    {
+      store: 'trainingMeta',
+      type: 'put',
+      key,
+      value: trainingMeta(data.training, serializeTrainingData(data.training)),
+    },
+  ]
+  for (const session of data.sessions.sessions) {
+    const plan = planSolveBlocks(session.id, [], session.solves)
+    for (const block of plan.puts) {
+      writes.push({
+        store: 'solveBlocks',
+        type: 'put',
+        key: `g:${generation}:${solveBlockKey(session.id, block.blockIndex)}`,
+        value: { ...block, generation },
+      })
+    }
+  }
+  for (const block of planAttemptBlocks([], data.training.attempts).puts) {
+    writes.push({
+      store: 'trainingBlocks',
+      type: 'put',
+      key: `g:${generation}:${block.blockIndex}`,
+      value: { ...block, generation },
+    })
+  }
+  return writes
+}
+
+function solveBlocksFor(generation: string, sessions: SessionsData): Map<string, SolveBlock[]> {
+  const blocks = new Map<string, SolveBlock[]>()
+  for (const session of sessions.sessions) {
+    blocks.set(
+      session.id,
+      planSolveBlocks(session.id, [], session.solves).puts.map((block) => ({
+        ...block,
+        generation,
+      })),
+    )
+  }
+  return blocks
+}
+
+function attemptBlocksFor(training: TrainingData, generation: string): AttemptBlock[] {
+  return planAttemptBlocks([], training.attempts).puts.map((block) => ({
+    ...block,
+    generation,
+  }))
+}
+
+function isInactiveGenerationKey(key: IDBValidKey, active: string | null): boolean {
+  const text = typeof key === 'string' ? key : null
+  if (active === null) return text !== null && text.startsWith('g:')
+  if (text === generationRecordKey(active)) return false
+  if (text !== null && text.startsWith(`g:${active}:`)) return false
+  return true
+}
+
+async function discardInactiveGenerations(
+  database: IDBDatabase,
+  active: string | null,
+): Promise<void> {
+  const stores = [
+    'collection',
+    'solveBlocks',
+    'settings',
+    'trainingMeta',
+    'trainingBlocks',
+  ] as const
+  for (const store of stores) {
+    const keys = await listRepositoryKeys(database, store)
+    const writes: RepositoryWrite[] = keys
+      .filter((key) => isInactiveGenerationKey(key, active))
+      .map((key) => ({ store, type: 'delete', key }))
+    if (writes.length > 0) await writeRepositoryRecords(database, writes)
+  }
+  const staging = await readStoreValue(database, 'meta', RESTORE_STAGING_KEY)
+  if (staging !== undefined) {
+    await writeRepositoryRecords(database, [
+      { store: 'meta', type: 'delete', key: RESTORE_STAGING_KEY },
+    ])
+  }
+}
+
+function sameContent(
+  sessions: SessionsData,
+  settings: Settings,
+  training: TrainingData,
+  loaded: LoadedRepository,
+): boolean {
+  return (
+    canonicalJson(sessions) === canonicalJson(loaded.sessions) &&
+    canonicalJson(settings) === canonicalJson(loaded.settings) &&
+    canonicalJson(training) === canonicalJson(loaded.training)
+  )
+}
+
+function migrationRecord(value: unknown): MigrationRecord | null {
+  if (!value || typeof value !== 'object') return null
+  const record = value as Partial<MigrationRecord>
+  if (record.format !== MIGRATION_FORMAT && record.format !== undefined) {
+    return {
+      format: MIGRATION_FORMAT,
+      version: -1,
+      status: 'staged',
+      sourceFingerprint: '',
+      archivedAt: 0,
+    }
+  }
+  if (record.version !== MIGRATION_VERSION) {
+    return {
+      format: MIGRATION_FORMAT,
+      version: typeof record.version === 'number' ? record.version : -1,
+      status: 'staged',
+      sourceFingerprint: '',
+      archivedAt: 0,
+    }
+  }
+  if (record.status !== 'staged' && record.status !== 'active') return null
+  return record as MigrationRecord
+}
+
+function readSourceArchive(
+  storage: StorageLike,
+): { ok: true; entries: SourceArchiveRecord['entries'] } | { ok: false } {
+  const keys = [
+    SESSIONS_STORAGE_KEY,
+    SOLVES_STORAGE_KEY,
+    SETTINGS_STORAGE_KEY,
+    TRAINING_STORAGE_KEY,
+    PENDING_COMPLETION_STORAGE_KEY,
+    ...pendingEntryKeys(storage),
+  ]
+  const entries: SourceArchiveRecord['entries'] = {}
+  for (const key of keys) {
+    try {
+      const raw = storage.getItem(key)
+      entries[key] = { present: raw !== null, raw }
+    } catch {
+      return { ok: false }
+    }
+  }
+  return { ok: true, entries }
+}
+
+function pendingEntryKeys(storage: StorageLike): string[] {
+  const listed = storage as StorageLike & {
+    length?: number
+    key?: (index: number) => string | null
+  }
+  if (typeof listed.length !== 'number' || typeof listed.key !== 'function') return []
+  const keys: string[] = []
+  for (let index = 0; index < listed.length; index += 1) {
+    const key = listed.key(index)
+    if (key?.startsWith(PENDING_COMPLETION_ENTRY_PREFIX)) keys.push(key)
+  }
+  return keys
+}
+
+function sourceFingerprint(entries: SourceArchiveRecord['entries']): string {
+  const parts = Object.keys(entries)
+    .sort()
+    .map((key) => {
+      const entry = entries[key]
+      return `${key}:${entry?.present ? archiveChecksum(entry.raw ?? '') : 'absent'}`
+    })
+  return archiveChecksum(parts.join('\n'))
+}
+
+function applySolvePlan(
+  previous: readonly SolveBlock[],
+  plan: { puts: readonly SolveBlock[]; deleteIndexes: readonly number[] },
+): SolveBlock[] {
+  const deleted = new Set(plan.deleteIndexes)
+  const next = previous.filter((block) => !deleted.has(block.blockIndex))
+  for (const block of plan.puts) {
+    const index = next.findIndex((candidate) => candidate.blockIndex === block.blockIndex)
+    if (index === -1) next.push(block)
+    else next[index] = block
+  }
+  return next
+}
+
+function applyAttemptPlan(
+  previous: readonly AttemptBlock[],
+  plan: { puts: readonly AttemptBlock[]; deleteIndexes: readonly number[] },
+): AttemptBlock[] {
+  const deleted = new Set(plan.deleteIndexes)
+  const next = previous.filter((block) => !deleted.has(block.blockIndex))
+  for (const block of plan.puts) {
+    const index = next.findIndex((candidate) => candidate.blockIndex === block.blockIndex)
+    if (index === -1) next.push(block)
+    else next[index] = block
+  }
+  return next
+}
+
+function emptyStorage(): StorageLike {
+  return {
+    getItem: () => null,
+    setItem: () => undefined,
+    removeItem: () => undefined,
+  }
+}
+
+function scratchStorage(raw: string | null): StorageLike {
+  const values = new Map<string, string>()
+  if (raw !== null) values.set(TRAINING_STORAGE_KEY, raw)
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => {
+      values.set(key, value)
+    },
+    removeItem: (key) => {
+      values.delete(key)
+    },
+  }
+}

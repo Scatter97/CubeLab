@@ -1,8 +1,9 @@
 import { downloadTrainingRecovery } from './training/downloadTrainingRecovery'
-import { useCallback, useLayoutEffect, useMemo, useState, type RefCallback } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type RefCallback } from 'react'
 import type { Settings } from '../types'
 import type { TimerController } from '../hooks/useTimer'
 import type { TimerInput } from '../timer/machine'
+import { PRESENTATION_RESTORED_EVENT } from '../lib/presentationBackup'
 import { trainingCategoryName, type TrainingController, type TrainingControllerState } from '../lib/training/controller'
 import type { TrainingAttempt, TrainingCategoryId } from '../lib/training/types'
 import { STANDARD_CASE_BY_ID } from '../lib/training/catalog/standardCases'
@@ -48,7 +49,7 @@ interface Props {
   onCancel: () => void
   onModalChange: (open: boolean) => void
   onNotify: (message: string) => void
-  onDeleteAttempt: (id: string) => boolean
+  onDeleteAttempt: (id: string) => boolean | Promise<boolean>
   toastHostRef?: RefCallback<HTMLDivElement>
   initialHistoryOpen?: boolean
   sessionFlow?: boolean
@@ -71,6 +72,15 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
     const stored = Number(readTrainingPresentation(TRAINING_SPLIT_KEY))
     return stored >= 5 && stored <= 95 ? stored : DEFAULT_STATS_SPLIT
   })
+  useEffect(() => {
+    const refresh = () => {
+      setStatisticsByCategory(parseTrainingStatisticsPreferences(readTrainingPresentation(TRAINING_STATISTICS_KEY)))
+      const stored = Number(readTrainingPresentation(TRAINING_SPLIT_KEY))
+      setSplit(stored >= 5 && stored <= 95 ? stored : DEFAULT_STATS_SPLIT)
+    }
+    window.addEventListener(PRESENTATION_RESTORED_EVENT, refresh)
+    return () => window.removeEventListener(PRESENTATION_RESTORED_EVENT, refresh)
+  }, [])
   const savedData = state.pendingSave ? controller.getSavedData() : data
   const currentSession = activeTrainingSession(savedData)
   const currentSessionId = currentSession ? String(currentSession.id) : undefined
@@ -105,13 +115,24 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
   useLayoutEffect(() => () => onModalChange(false), [onModalChange])
 
   const correctAttempt = useCallback((id: string, outcome: 'success' | 'dnf') => {
-    controller.correctResult(id, outcome)
-    if (controller.getSnapshot().pendingSave) setDetailId(id)
+    const saved = controller.correctResult(id, outcome)
+    const reveal = () => {
+      if (controller.getSnapshot().pendingSave) setDetailId(id)
+    }
+    if (saved instanceof Promise) void saved.then(reveal)
+    else reveal()
   }, [controller])
   const deleteAttempt = useCallback((id: string) => {
     const deleted = onDeleteAttempt(id)
-    if (!deleted && controller.getSnapshot().pendingSave) setDetailId(id)
-    return deleted
+    const reveal = (ok: boolean | undefined) => {
+      if (!ok && controller.getSnapshot().pendingSave) setDetailId(id)
+      return Boolean(ok)
+    }
+    if (deleted instanceof Promise) {
+      void deleted.then((ok) => reveal(ok))
+      return false
+    }
+    return reveal(deleted)
   }, [controller, onDeleteAttempt])
 
   const customize = useCallback(() => setDialog('customize'), [])

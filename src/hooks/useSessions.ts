@@ -35,6 +35,7 @@ import {
   setSolvePenalty,
   type RemovedSolve,
 } from '../lib/sessions'
+import { getApplicationRepository } from '../lib/repository/authority'
 import {
   loadSessionsForStartup,
   readSessionsRaw,
@@ -43,10 +44,13 @@ import {
   saveSessionsSerialized,
   serializeSessionsData,
 } from '../lib/storage'
-import { getSyncDeviceId } from '../lib/syncStorage'
+import { isSiteResetInProgress } from '../lib/siteReset'
+import { getLocalDeviceId } from '../lib/localDeletions'
+import { settleTimerSolves, watchTimerSolve } from '../lib/backupSchedule'
 import { loadReplacementJournal } from '../lib/replacement'
 import {
   acknowledgePendingCompletionForData,
+  loadPendingCompletion,
   recordPendingCompletion,
 } from '../lib/pendingCompletion'
 
@@ -64,15 +68,21 @@ export interface UseSessionsResult {
   storageOk: boolean
   addSolve: (input: NewSolve, event?: PuzzleEvent) => Solve
   /** Returns whether the edited collection was actually persisted. */
-  setPenalty: (id: string, penalty: Penalty) => boolean
+  setPenalty: (id: string, penalty: Penalty) => boolean | Promise<boolean>
   /** Returns whether the edited collection was actually persisted. */
-  setComment: (id: string, comment: string) => boolean
+  setComment: (id: string, comment: string) => boolean | Promise<boolean>
   setInspection: (id: string, enabled: boolean | undefined) => void
   setPreferences: (id: string, changes: Partial<SessionPreferences>) => void
-  deleteSolve: (id: string) => RemovedSolve | null
-  restoreSolve: (solve: Solve, index: number, sessionId: string) => boolean
-  clearSolves: () => boolean
-  resetAllSolveData: () => { ok: boolean; removed: RemovedSolve[] }
+  deleteSolve: (id: string) => RemovedSolve | null | Promise<RemovedSolve | null>
+  restoreSolve: (
+    solve: Solve,
+    index: number,
+    sessionId: string,
+  ) => boolean | Promise<boolean>
+  clearSolves: () => boolean | Promise<boolean>
+  resetAllSolveData: () =>
+    | { ok: boolean; removed: RemovedSolve[] }
+    | Promise<{ ok: boolean; removed: RemovedSolve[] }>
   createSession: (
     name: string,
     inspectionEnabled?: boolean,
@@ -80,28 +90,36 @@ export interface UseSessionsResult {
     preferences?: SessionPreferences,
     competitionFormat?: CompetitionFormat,
   ) => string | null
-  convertSessionToPractice: (id: string) => boolean
+  convertSessionToPractice: (id: string) => boolean | Promise<boolean>
   renameSession: (id: string, name: string) => boolean
   setSessionEvent: (id: string, event: PuzzleEvent) => boolean
-  mergeSessions: (targetId: string, sourceIds: readonly string[]) => boolean
+  mergeSessions: (
+    targetId: string,
+    sourceIds: readonly string[],
+  ) => boolean | Promise<boolean>
   splitSession: (
     sessionId: string,
     name: string,
     solveIds: readonly string[],
     competitionFormat?: CompetitionFormat,
-  ) => string | null
+  ) => string | null | Promise<string | null>
   moveSession: (id: string, direction: -1 | 1) => void
   moveSessionTo: (id: string, targetIndex: number) => void
-  deleteSession: (id: string) => boolean
-  deleteAllSessions: () => boolean
+  deleteSession: (id: string) => boolean | Promise<boolean>
+  deleteAllSessions: () => boolean | Promise<boolean>
   selectSession: (id: string) => void
   replaceSessions: (data: SessionsData) => void
   /** Saves a replacement collection without publishing React state. */
-  stageSessions: (data: SessionsData) => boolean
+  stageSessions: (data: SessionsData) => boolean | Promise<boolean>
   createCustomEvent: (name: string, placeholder?: string) => string | null
   renameCustomEvent: (id: string, name: string) => boolean
   setCustomEventPlaceholder: (id: string, placeholder: string) => boolean
-  deleteCustomEvent: (id: string) => { ok: true } | { ok: false; error: string }
+  deleteCustomEvent: (
+    id: string,
+  ) =>
+    | { ok: true }
+    | { ok: false; error: string }
+    | Promise<{ ok: true } | { ok: false; error: string }>
   reassignSessionsEvent: (sessionIds: readonly string[], event: PuzzleEvent) => boolean
   correctImportedEvents: () => number
 }
@@ -112,6 +130,42 @@ function requireActiveSession(data: SessionsData): Session {
     throw new Error('CubeLab requires at least one local session')
   }
   return active
+}
+
+function sameSolveReferences(previous: SessionsData, next: SessionsData): boolean {
+  if (previous.sessions.length !== next.sessions.length) return false
+  for (const session of next.sessions) {
+    const before = previous.sessions.find((item) => item.id === session.id)
+    if (!before || session.solves.length < before.solves.length) return false
+    const delta = session.solves.length - before.solves.length
+    for (let index = 0; index < before.solves.length; index += 1) {
+      if (before.solves[index] !== session.solves[index + delta]) return false
+    }
+  }
+  return true
+}
+
+function persistedSolveIds(
+  cached: Set<string> | null,
+  previous: SessionsData | null,
+  next: SessionsData,
+): Set<string> {
+  if (!cached || !previous || !sameSolveReferences(previous, next)) {
+    const present = new Set<string>()
+    for (const session of next.sessions) {
+      for (const solve of session.solves) present.add(solve.id)
+    }
+    return present
+  }
+  for (const session of next.sessions) {
+    const before = previous.sessions.find((item) => item.id === session.id)
+    const delta = session.solves.length - (before?.solves.length ?? 0)
+    for (let index = 0; index < delta; index += 1) {
+      const id = session.solves[index]?.id
+      if (id) cached.add(id)
+    }
+  }
+  return cached
 }
 
 export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResult {
@@ -128,10 +182,40 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
   const initialWrite = useRef(true)
   const initialRaw = snapshot.raw
   const lastPersistedRawRef = useRef(initialRaw)
+  const lastPersistedRevisionRef = useRef<number | null>(null)
+  const persistedSolveIdsRef = useRef<Set<string> | null>(null)
   const lastPersistedDataRef = useRef(data)
+  const persistGeneration = useRef(0)
+  const writeTail = useRef(Promise.resolve())
+  const directWrites = useRef(0)
+  const overlays = useRef<Array<(current: SessionsData) => SessionsData>>([])
   // Resolved once per mount. Reading sync storage from the render body would
   // re-parse localStorage on every timer frame.
-  const [syncDeviceId] = useState(() => getSyncDeviceId())
+  const [editorId] = useState(() => getLocalDeviceId())
+
+  const enqueueWrite = useCallback((work: () => Promise<void>) => {
+    const run = writeTail.current.then(work, work)
+    writeTail.current = run.then(
+      () => undefined,
+      () => undefined,
+    )
+    return run
+  }, [])
+
+  useEffect(() => {
+    const present = new Set<string>()
+    for (const session of dataRef.current.sessions) {
+      for (const solve of session.solves) present.add(solve.id)
+    }
+    const pending = loadPendingCompletion()
+    const pendingIds = new Set<string>()
+    if (pending.status === 'ok') {
+      for (const entry of pending.completion.entries) {
+        for (const solve of entry.solves) pendingIds.add(solve.id)
+      }
+    }
+    settleTimerSolves(present, pendingIds)
+  }, [])
 
   const applyData = useCallback((next: SessionsData) => {
     setCustomEventDefinitions(next.customEvents)
@@ -139,7 +223,29 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     setData(next)
   }, [])
 
-  const persistSessions = useCallback((next: SessionsData, options: { requirePendingSolveId?: string; requireDirectWrite?: boolean } = {}): boolean => {
+  const rememberPersisted = useCallback((next: SessionsData, raw?: string) => {
+    const previous = lastPersistedDataRef.current
+    lastPersistedDataRef.current = next
+    if (raw !== undefined) lastPersistedRawRef.current = raw
+    acknowledgePendingCompletionForData(next)
+    const present = persistedSolveIds(persistedSolveIdsRef.current, previous, next)
+    persistedSolveIdsRef.current = present
+    const pending = loadPendingCompletion()
+    const pendingIds = new Set<string>()
+    if (pending.status === 'ok') {
+      for (const entry of pending.completion.entries) {
+        for (const solve of entry.solves) pendingIds.add(solve.id)
+      }
+    }
+    settleTimerSolves(present, pendingIds)
+  }, [])
+
+  const persistSessions = useCallback((
+    next: SessionsData,
+    options: { requirePendingSolveId?: string; requireDirectWrite?: boolean } = {},
+    generation = ++persistGeneration.current,
+  ): boolean | Promise<boolean> => {
+    if (isSiteResetInProgress()) return false
     const journal = loadReplacementJournal()
     const prepared =
       journal.status === 'invalid' ||
@@ -162,8 +268,14 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
       )
     }
     if (journal.status === 'ok') {
-      const currentRaw = readSessionsRaw()
-      if (currentRaw !== lastPersistedRawRef.current) {
+      const repositoryNow = getApplicationRepository()
+      if (repositoryNow && lastPersistedRevisionRef.current === null) {
+        lastPersistedRevisionRef.current = repositoryNow.contentRevision()
+      }
+      const changed = repositoryNow
+        ? repositoryNow.contentRevision() !== lastPersistedRevisionRef.current
+        : readSessionsRaw() !== lastPersistedRawRef.current
+      if (changed) {
         if (options.requireDirectWrite) return false
         // A committed candidate (or a newer external collection) has not been
         // adopted yet. Do not publish this tab's older snapshot over it.
@@ -175,24 +287,87 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
         )
       }
     }
-    // Serialize once and reuse the exact bytes storage now holds; a second
-    // serialization of a large history would double the save cost.
-    const persistedRaw = saveSessionsSerialized(next)
-    if (persistedRaw === null) return false
-    lastPersistedDataRef.current = next
-    lastPersistedRawRef.current = persistedRaw
-    // Acknowledge only buffered solves that this durable collection actually
-    // contains (or that a deliberate deletion superseded). An unrelated save
-    // must leave another tab's completion pending for later replay.
-    acknowledgePendingCompletionForData(next)
-    return true
-  }, [])
+    const repository = getApplicationRepository()
+    if (!repository) {
+      // Serialize once and reuse the exact bytes storage now holds; a second
+      // serialization of a large history would double the save cost.
+      const persistedRaw = saveSessionsSerialized(next)
+      if (persistedRaw === null) return false
+      rememberPersisted(next, persistedRaw)
+      return true
+    }
+    return repository.saveSessions(next).then((ok) => {
+      if (!ok) return false
+      if (generation === persistGeneration.current) {
+        lastPersistedRevisionRef.current = repository.contentRevision()
+        rememberPersisted(next)
+      }
+      return true
+    })
+  }, [rememberPersisted])
+
+  const commitPrepared = useCallback(<T,>(
+    prepare: (current: SessionsData) => { next: SessionsData; value: T } | null,
+    options: { requirePendingSolveId?: string; requireDirectWrite?: boolean },
+    failure: T,
+  ): T | Promise<T> => {
+    const finish = (current: SessionsData): T | Promise<T> => {
+      const prepared = prepare(current)
+      if (!prepared) return failure
+      if (prepared.next === current) return prepared.value
+      const generation = ++persistGeneration.current
+      const saved = persistSessions(prepared.next, options, generation)
+      if (typeof saved === 'boolean') {
+        if (!saved) {
+          setStorageOk(false)
+          return failure
+        }
+        applyData(prepared.next)
+        setStorageOk(true)
+        return prepared.value
+      }
+      directWrites.current += 1
+      return saved.then(async (ok) => {
+        try {
+          if (!ok) {
+            setStorageOk(false)
+            return failure
+          }
+          let published = prepared.next
+          const queued = overlays.current.splice(0, overlays.current.length)
+          for (const update of queued) {
+            const updated = update(published)
+            if (updated !== published) published = updated
+          }
+          if (published !== prepared.next) {
+            const again = await Promise.resolve(persistSessions(published))
+            setStorageOk(again === true)
+          } else {
+            setStorageOk(true)
+          }
+          applyData(published)
+          return prepared.value
+        } finally {
+          directWrites.current -= 1
+        }
+      })
+    }
+    if (!getApplicationRepository()) return finish(dataRef.current)
+    return new Promise<T>((resolve) => {
+      void enqueueWrite(async () => {
+        resolve(await Promise.resolve(finish(dataRef.current)))
+      })
+    })
+  }, [applyData, enqueueWrite, persistSessions])
 
   const commit = useCallback(
     (update: (current: SessionsData) => SessionsData): boolean => {
       const current = dataRef.current
       const next = update(current)
       if (next === current) return false
+      if (getApplicationRepository() && directWrites.current > 0) {
+        overlays.current.push(update)
+      }
       applyData(next)
       return true
     },
@@ -200,6 +375,32 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
   )
 
   useEffect(() => {
+    if (getApplicationRepository()) {
+      let cancelled = false
+      void enqueueWrite(async () => {
+        if (cancelled || directWrites.current > 0) return
+        const latest = dataRef.current
+        if (
+          initialWrite.current &&
+          initialRaw !== undefined &&
+          serializeSessionsData(latest) === initialRaw
+        ) {
+          initialWrite.current = false
+          return
+        }
+        if (!initialWrite.current && latest === lastPersistedDataRef.current) {
+          setStorageOk(true)
+          return
+        }
+        const saved = await Promise.resolve(persistSessions(latest))
+        if (cancelled || dataRef.current !== latest) return
+        initialWrite.current = false
+        setStorageOk(saved === true)
+      })
+      return () => {
+        cancelled = true
+      }
+    }
     if (
       initialWrite.current &&
       initialRaw !== undefined &&
@@ -220,23 +421,34 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     // browsers block storage until a gesture, while the session still works in
     // memory. Subsequent writes surface the real status.
     const success = persistSessions(data)
-    if (initialWrite.current) {
-      initialWrite.current = false
-      // Recovery of a previously-saved collection is also worth surfacing.
-      if (
-        data.sessions.length > 1 ||
-        data.sessions.some((session) => session.solves.length > 0)
-      ) {
-        // oxlint-disable-next-line react/set-state-in-effect
-        setStorageOk(success)
+    const generation = persistGeneration.current
+    const publish = (saved: boolean) => {
+      if (initialWrite.current) {
+        initialWrite.current = false
+        // Recovery of a previously-saved collection is also worth surfacing.
+        if (
+          data.sessions.length > 1 ||
+          data.sessions.some((session) => session.solves.length > 0)
+        ) {
+          setStorageOk(saved)
+        }
+        return
       }
+      setStorageOk(saved)
+    }
+    if (typeof success === 'boolean') {
+      // oxlint-disable-next-line react/set-state-in-effect
+      publish(success)
       return
     }
-    // Persistence status is derived from the write and only updates after a
-    // collection change, so this cannot create a render loop.
-    // oxlint-disable-next-line react/set-state-in-effect
-    setStorageOk(success)
-  }, [data, initialRaw, persistSessions])
+    let cancelled = false
+    void success.then((saved) => {
+      if (!cancelled && generation === persistGeneration.current) publish(saved)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [data, enqueueWrite, initialRaw, persistSessions])
 
   const activeSession = requireActiveSession(data)
   const orderedSessions = useMemo(() => getOrderedSessions(data), [data])
@@ -253,137 +465,99 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
         comment: '',
         createdAt: Date.now(),
       }
-      commit((current) => addSolveToData(current, solve, undefined, syncDeviceId))
+      watchTimerSolve(solve.id)
+      commit((current) => addSolveToData(current, solve, undefined, editorId))
       return solve
     },
-    [commit, syncDeviceId],
+    [commit, editorId],
   )
 
   const setPenalty = useCallback(
-    (id: string, penalty: Penalty): boolean => {
-      const next = setSolvePenalty(
-        dataRef.current,
-        id,
-        penalty,
-        undefined,
-        syncDeviceId,
-      )
-      if (next === dataRef.current) return true
+    (id: string, penalty: Penalty): boolean | Promise<boolean> => {
       // Persist before publishing a result change so a prepared replacement,
       // quota failure or other blocked write cannot present an unsaved penalty.
-      if (!persistSessions(next, { requirePendingSolveId: id })) {
-        setStorageOk(false)
-        return false
-      }
-      applyData(next)
-      return true
+      return commitPrepared((current) => ({
+        next: setSolvePenalty(current, id, penalty, undefined, editorId),
+        value: true,
+      }), { requirePendingSolveId: id }, false)
     },
-    [applyData, persistSessions, syncDeviceId],
+    [commitPrepared, editorId],
   )
 
   const setComment = useCallback(
-    (id: string, comment: string): boolean => {
-      const next = setSolveCommentInData(
-        dataRef.current,
-        id,
-        comment,
-        undefined,
-        syncDeviceId,
-      )
-      if (next === dataRef.current) return true
+    (id: string, comment: string): boolean | Promise<boolean> => {
       // Do not report a saved comment before the edited collection is durable.
       // A completion buffer entry for a different solve is not this comment.
-      if (
-        !persistSessions(next, { requirePendingSolveId: id })
-      ) {
-        setStorageOk(false)
-        return false
-      }
-      applyData(next)
-      return true
+      return commitPrepared((current) => ({
+        next: setSolveCommentInData(current, id, comment, undefined, editorId),
+        value: true,
+      }), { requirePendingSolveId: id }, false)
     },
-    [applyData, persistSessions, syncDeviceId],
+    [commitPrepared, editorId],
   )
 
   const setInspection = useCallback(
     (id: string, enabled: boolean | undefined) => {
       commit((current) =>
-        setSessionInspectionInData(current, id, enabled, undefined, syncDeviceId),
+        setSessionInspectionInData(current, id, enabled, undefined, editorId),
       )
     },
-    [commit, syncDeviceId],
+    [commit, editorId],
   )
 
   const setPreferences = useCallback(
     (id: string, changes: Partial<SessionPreferences>) => {
       commit((current) =>
-        setSessionPreferencesInData(current, id, changes, undefined, syncDeviceId),
+        setSessionPreferencesInData(current, id, changes, undefined, editorId),
       )
     },
-    [commit, syncDeviceId],
+    [commit, editorId],
   )
 
   const deleteSolve = useCallback(
-    (id: string): RemovedSolve | null => {
-      const result = removeSolveFromData(dataRef.current, id)
-      if (!result) return null
+    (id: string): RemovedSolve | null | Promise<RemovedSolve | null> => {
       // Persist before publishing so a failed write cannot hide a solve whose
       // deletion was never saved.
-      if (!persistSessions(result.data, { requireDirectWrite: true })) {
-        setStorageOk(false)
-        return null
-      }
-      applyData(result.data)
-      return result.removed
+      return commitPrepared((current) => {
+        const result = removeSolveFromData(current, id)
+        if (!result) return null
+        return { next: result.data, value: result.removed }
+      }, { requireDirectWrite: true }, null)
     },
-    [applyData, persistSessions],
+    [commitPrepared],
   )
 
   const restoreSolve = useCallback(
-    (solve: Solve, index: number, sessionId: string): boolean => {
-      const next = restoreSolveInData(
-        dataRef.current,
-        sessionId,
-        solve,
-        index,
-      )
-      if (!next) return false
-      if (!persistSessions(next, { requireDirectWrite: true })) {
-        setStorageOk(false)
-        return false
-      }
-      applyData(next)
-      return true
+    (solve: Solve, index: number, sessionId: string): boolean | Promise<boolean> => {
+      return commitPrepared((current) => {
+        const next = restoreSolveInData(current, sessionId, solve, index)
+        if (!next) return null
+        return { next, value: true }
+      }, { requireDirectWrite: true }, false)
     },
-    [applyData, persistSessions],
+    [commitPrepared],
   )
 
-  const clearSolves = useCallback((): boolean => {
-    const next = clearActiveSolves(dataRef.current)
-    if (next === dataRef.current) return true
-    if (!persistSessions(next, { requireDirectWrite: true })) {
-      setStorageOk(false)
-      return false
-    }
-    applyData(next)
-    return true
-  }, [applyData, persistSessions])
+  const clearSolves = useCallback((): boolean | Promise<boolean> => {
+    return commitPrepared((current) => ({
+      next: clearActiveSolves(current),
+      value: true,
+    }), { requireDirectWrite: true }, false)
+  }, [commitPrepared])
 
-  const resetAllSolveData = useCallback((): {
-    ok: boolean
-    removed: RemovedSolve[]
-  } => {
-    const result = clearAllSolvesInData(dataRef.current)
-    if (result.removed.length === 0) return { ok: true, removed: [] }
+  const resetAllSolveData = useCallback(():
+    | { ok: boolean; removed: RemovedSolve[] }
+    | Promise<{ ok: boolean; removed: RemovedSolve[] }> => {
     // Persist the cleared collection before publishing it so a failed write
     // cannot make the UI claim that every solve was removed.
-    if (!persistSessions(result.data, { requireDirectWrite: true })) {
-      setStorageOk(false)
-      return { ok: false, removed: [] }
-    }
-    applyData(result.data)
-    return { ok: true, removed: result.removed }
-  }, [applyData, persistSessions])
+    return commitPrepared<{ ok: boolean; removed: RemovedSolve[] }>((current) => {
+      const result = clearAllSolvesInData(current)
+      if (result.removed.length === 0) {
+        return { next: current, value: { ok: true, removed: [] } }
+      }
+      return { next: result.data, value: { ok: true, removed: result.removed } }
+    }, { requireDirectWrite: true }, { ok: false, removed: [] })
+  }, [commitPrepared])
 
   const createSession = useCallback(
     (
@@ -398,35 +572,31 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
         event,
         preferences,
         competitionFormat,
-        editorId: syncDeviceId,
+        editorId: editorId,
       })
       if (!result) return null
 
       applyData(result.data)
       return result.sessionId
     },
-    [applyData, syncDeviceId],
+    [applyData, editorId],
   )
 
-  const convertSessionToPractice = useCallback((id: string): boolean => {
-    const current = dataRef.current
-    const next = convertSessionToPracticeInData(current, id)
-    if (!next || next === current) return false
-    if (!persistSessions(next, { requireDirectWrite: true })) {
-      setStorageOk(false)
-      return false
-    }
-    applyData(next)
-    return true
-  }, [applyData, persistSessions])
+  const convertSessionToPractice = useCallback((id: string): boolean | Promise<boolean> => {
+    return commitPrepared((current) => {
+      const next = convertSessionToPracticeInData(current, id)
+      if (!next || next === current) return null
+      return { next, value: true }
+    }, { requireDirectWrite: true }, false)
+  }, [commitPrepared])
 
   const renameSession = useCallback((id: string, name: string): boolean => {
     const current = dataRef.current
-    const next = renameSessionInData(current, id, name, undefined, syncDeviceId)
+    const next = renameSessionInData(current, id, name, undefined, editorId)
     if (!next) return false
     if (next !== current) applyData(next)
     return true
-  }, [applyData, syncDeviceId])
+  }, [applyData, editorId])
 
   const setSessionEvent = useCallback(
     (id: string, value: PuzzleEvent): boolean => {
@@ -435,30 +605,26 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
         [id],
         value,
         undefined,
-        syncDeviceId,
+        editorId,
       )
       if (!next) return false
       if (next !== dataRef.current) applyData(next)
       return true
     },
-    [applyData, syncDeviceId],
+    [applyData, editorId],
   )
 
   const mergeSessions = useCallback(
-    (targetId: string, sourceIds: readonly string[]): boolean => {
-      const current = dataRef.current
-      const next = mergeSessionsInData(current, targetId, sourceIds)
-      if (!next || next === current) return false
+    (targetId: string, sourceIds: readonly string[]): boolean | Promise<boolean> => {
       // Persist before publishing so a failed write cannot remove a source
       // session in the interface while its solves were never saved.
-      if (!persistSessions(next, { requireDirectWrite: true })) {
-        setStorageOk(false)
-        return false
-      }
-      applyData(next)
-      return true
+      return commitPrepared((current) => {
+        const next = mergeSessionsInData(current, targetId, sourceIds)
+        if (!next || next === current) return null
+        return { next, value: true }
+      }, { requireDirectWrite: true }, false)
     },
-    [applyData, persistSessions],
+    [commitPrepared],
   )
 
   const splitSession = useCallback(
@@ -467,32 +633,29 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
       name: string,
       solveIds: readonly string[],
       competitionFormat?: CompetitionFormat,
-    ): string | null => {
-      const result = splitSessionInData(
-        dataRef.current,
-        sessionId,
-        name,
-        solveIds,
-        { editorId: syncDeviceId, competitionFormat },
-      )
-      if (!result) return null
-      if (!persistSessions(result.data, { requireDirectWrite: true })) {
-        setStorageOk(false)
-        return null
-      }
-      applyData(result.data)
-      return result.sessionId
+    ): string | null | Promise<string | null> => {
+      return commitPrepared((current) => {
+        const result = splitSessionInData(
+          current,
+          sessionId,
+          name,
+          solveIds,
+          { editorId: editorId, competitionFormat },
+        )
+        if (!result) return null
+        return { next: result.data, value: result.sessionId }
+      }, { requireDirectWrite: true }, null)
     },
-    [applyData, persistSessions, syncDeviceId],
+    [commitPrepared, editorId],
   )
 
   const moveSession = useCallback(
     (id: string, direction: -1 | 1) => {
       commit((current) =>
-        moveSessionInData(current, id, direction, undefined, syncDeviceId),
+        moveSessionInData(current, id, direction, undefined, editorId),
       )
     },
-    [commit, syncDeviceId],
+    [commit, editorId],
   )
 
   const moveSessionTo = useCallback(
@@ -503,41 +666,31 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
           id,
           targetIndex,
           undefined,
-          syncDeviceId,
+          editorId,
         ),
       )
     },
-    [commit, syncDeviceId],
+    [commit, editorId],
   )
 
-  const deleteSession = useCallback((id: string): boolean => {
-    const next = deleteSessionFromData(dataRef.current, id)
-    if (!next) return false
+  const deleteSession = useCallback((id: string): boolean | Promise<boolean> => {
     // Persist before publishing so a failed write cannot hide a session whose
     // deletion was never saved.
-    if (!persistSessions(next, { requireDirectWrite: true })) {
-      setStorageOk(false)
-      return false
-    }
-    applyData(next)
-    return true
-  }, [applyData, persistSessions])
+    return commitPrepared((current) => {
+      const next = deleteSessionFromData(current, id)
+      if (!next) return null
+      return { next, value: true }
+    }, { requireDirectWrite: true }, false)
+  }, [commitPrepared])
 
-  const deleteAllSessions = useCallback((): boolean => {
-    const next = deleteAllSessionsInData(
-      dataRef.current,
-      undefined,
-      syncDeviceId,
-    )
+  const deleteAllSessions = useCallback((): boolean | Promise<boolean> => {
     // Persist before publishing: a failed write must not make the interface
     // claim that every session was removed.
-    if (!persistSessions(next, { requireDirectWrite: true })) {
-      setStorageOk(false)
-      return false
-    }
-    applyData(next)
-    return true
-  }, [applyData, persistSessions, syncDeviceId])
+    return commitPrepared((current) => ({
+      next: deleteAllSessionsInData(current, undefined, editorId),
+      value: true,
+    }), { requireDirectWrite: true }, false)
+  }, [commitPrepared, editorId])
 
   const selectSession = useCallback((id: string) => {
     commit((current) => setActiveSessionInData(current, id))
@@ -563,19 +716,33 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     // so the next write may replace an external candidate without buffering it.
     const currentRaw = readSessionsRaw()
     if (currentRaw !== undefined) lastPersistedRawRef.current = currentRaw
+    if (getApplicationRepository() && directWrites.current > 0) {
+      overlays.current.push(() => normalized)
+    }
     applyData(normalized)
   }, [applyData, prepareSessionsReplacement])
 
-  const stageSessions = useCallback((next: SessionsData): boolean => {
+  const stageSessions = useCallback((next: SessionsData): boolean | Promise<boolean> => {
     const normalized = prepareSessionsReplacement(next)
     if (!normalized) return false
-    if (!saveSessions(normalized)) {
-      setStorageOk(false)
-      return false
+    const repository = getApplicationRepository()
+    if (!repository) {
+      if (!saveSessions(normalized)) {
+        setStorageOk(false)
+        return false
+      }
+      setStorageOk(true)
+      return true
     }
-    setStorageOk(true)
-    return true
-  }, [prepareSessionsReplacement])
+    return new Promise((resolve) => {
+      void enqueueWrite(async () => {
+        const ok = await repository.saveSessions(normalized)
+        if (ok) rememberPersisted(normalized, repository.getCommittedSessionsRaw())
+        setStorageOk(ok)
+        resolve(ok)
+      })
+    })
+  }, [enqueueWrite, prepareSessionsReplacement, rememberPersisted])
 
   const createCustomEvent = useCallback(
     (name: string, placeholder?: string): string | null => {
@@ -593,12 +760,12 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
       id,
       name,
       undefined,
-      syncDeviceId,
+      editorId,
     )
     if (!next) return false
     if (next !== dataRef.current) applyData(next)
     return true
-  }, [applyData, syncDeviceId])
+  }, [applyData, editorId])
 
   const setCustomEventPlaceholder = useCallback(
     (id: string, placeholder: string): boolean => {
@@ -607,31 +774,33 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
         id,
         placeholder,
         undefined,
-        syncDeviceId,
+        editorId,
       )
       if (!next) return false
       if (next !== dataRef.current) applyData(next)
       return true
     },
-    [applyData, syncDeviceId],
+    [applyData, editorId],
   )
 
   const deleteCustomEvent = useCallback(
-    (id: string): { ok: true } | { ok: false; error: string } => {
-      const result = deleteCustomEventInData(dataRef.current, id)
-      if ('error' in result) return { ok: false, error: result.error }
-      if (!persistSessions(result.data, { requireDirectWrite: true })) {
-        setStorageOk(false)
-        return {
-          ok: false,
-          error:
-            'The custom event could not be saved. Nothing was removed.',
-        }
+    (
+      id: string,
+    ):
+      | { ok: true }
+      | { ok: false; error: string }
+      | Promise<{ ok: true } | { ok: false; error: string }> => {
+      const failure = {
+        ok: false as const,
+        error: 'The custom event could not be saved. Nothing was removed.',
       }
-      applyData(result.data)
-      return { ok: true }
+      return commitPrepared<{ ok: true } | { ok: false; error: string }>((current) => {
+        const result = deleteCustomEventInData(current, id)
+        if ('error' in result) return { next: current, value: { ok: false as const, error: result.error } }
+        return { next: result.data, value: { ok: true as const } }
+      }, { requireDirectWrite: true }, failure)
     },
-    [applyData, persistSessions],
+    [commitPrepared],
   )
 
   const reassignSessionsEvent = useCallback(
@@ -641,24 +810,24 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
         sessionIds,
         event,
         undefined,
-        syncDeviceId,
+        editorId,
       )
       if (!next) return false
       if (next !== dataRef.current) applyData(next)
       return true
     },
-    [applyData, syncDeviceId],
+    [applyData, editorId],
   )
 
   const correctImportedEvents = useCallback((): number => {
     const result = correctImportedSolveEvents(
       dataRef.current,
       undefined,
-      syncDeviceId,
+      editorId,
     )
     if (result.movedCount > 0) applyData(result.data)
     return result.movedCount
-  }, [applyData, syncDeviceId])
+  }, [applyData, editorId])
 
   return {
     sessions: orderedSessions,

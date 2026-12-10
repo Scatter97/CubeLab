@@ -1,0 +1,34 @@
+{
+  "format": "cubelab-full-backup",
+  "version": 1,
+  "fileName": "cubelab-full-backup-<uuid>.json.gz",
+  "codec": "gzip",
+  "encodedBytes": 16777216,
+  "decodedJsonBytes": 67108864,
+  "keep": 10,
+  "required": ["sessions", "settings", "training", "presentation"],
+  "presentation": [
+    "currentTool",
+    "toolPanelOpen",
+    "toolPanelLayout",
+    "trainingLastResultLayout",
+    "drawScrambleMode",
+    "drawScrambleModeChosen",
+    "trainingStatistics",
+    "trainingSidebarSplit",
+    "showUpcomingCase"
+  ],
+  "excluded": [
+    "oauth tokens",
+    "device id",
+    "sync ledger",
+    "training sync ledger",
+    "replacement journal",
+    "undo journal",
+    "backup schedule",
+    "theme cache",
+    "onboarding draft"
+  ],
+  "downgrade": "Older builds do not read this format. Restoring it requires this CubeLab generation. Native cubelab-backup files and csTimer imports are unchanged.",
+  "legacyFiles": "Names must not match cubelab-backup-* or cubelab-training-* cleanup. Those files are never deleted by this retention pass."
+}

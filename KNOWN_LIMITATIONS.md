@@ -27,19 +27,50 @@ These are current boundaries; dated repair details are in the
   cache. This build fails closed on future versions, but it cannot retroactively
   harden historical clients. Clear old caches or update before moving a profile
   between builds.
-- **Local data remains whole-collection.** Ordinary saves still serialize and
-  write the complete collection synchronously; incremental session storage is a
-  separate design-only milestone in
-  [INCREMENTAL_STORAGE_DESIGN.md](docs/development/INCREMENTAL_STORAGE_DESIGN.md).
-  Safety does not remove the 10k/100k/250k scaling limits described below.
+- **IndexedDB is the local authority. Drive backup is a complete snapshot.**
+  `feature/cstimer-sync` stores sessions, settings and Training in IndexedDB
+  (`cubelab`, repository schema v1) after a checked migration. Solves and
+  Training attempts are written in blocks of 100. The migration keeps the
+  original localStorage bytes, but those bytes are not updated and are not a
+  second authority. A newer or unreadable database stays closed. Complete
+  backups upload gzip snapshots named `cubelab-full-backup-<uuid>.json.gz`
+  and keep the newest 10 verified files. Restore replaces local data only
+  after validation and typed confirmation, by activating a new IndexedDB
+  generation. Automatic backup defaults to off. Choosing every 25 or 100
+  solves counts newly saved timer solves on this browser, including +2 and
+  DNF, and uploads only while Google is already connected. Onboarding can
+  restore one selected complete backup after the same typed confirmation.
+  The previous solve and Training merge protocol has been removed from this
+  branch. Existing `cubelab-backup-*` and `cubelab-training-*` files are not
+  read or deleted. A backup that exceeds the existing 16 MiB compressed or
+  64 MiB JSON limit is rejected. On 2026-12-09, 100,000 synthetic solves
+  sealed and restored; 1,000,000 solves produced 122,794,649 bytes of JSON
+  and were rejected before upload, leaving local data unchanged. A linear
+  reading of that JSON size is about 547,000 solves of the same shape.
+  Retention is not a cross-device transaction:
+  two devices can briefly keep more than 10
+  files, and a failed or incomplete listing deletes nothing. Tool-panel
+  positions and the selected tool stay on this browser. Downgrade to a build
+  that trusts localStorage, or that reads only the original unscoped IndexedDB
+  keys, does not see a restored generation and requires an explicit native
+  export. The 2026-12-09 measurements are in STATUS.md. After the append fast
+  path, one additional solve at 1,000,000 solves commits in about 37–81 ms.
+  The first fill of that history still rewrites every block. The 64 MiB JSON
+  cap was reviewed and kept. Live Google Drive was not exercised for this
+  path. The 15 Firefox failures are the mobile scramble waits and the layout
+  metrics listed in STATUS.md; they also fail on master `3bca9a7`. WebKit
+  now launches in an isolated Ubuntu 24.04 userland without changing Arch
+  libraries. Eleven WebKit failures match that master build and remain
+  separate from the 15 Firefox failures. The session-merge focus failure was
+  fixed: WebKit and Chromium pass that case, including the solve-field checks.
 - **Emergency export size is unbounded by design.** Recovery packages preserve
   exact raw bytes and may exceed the native backup/Drive caps. The 250k-solve
   synthetic package measured about 47 MiB; extremely large histories can exceed
   browser Blob/download memory or the destination filesystem.
 - **Training has its own recovery boundary.** Training v1 is included in the
-  emergency package and native backup, but a verified pre-upgrade archive restore
-  only replaces sessions/legacy solves/settings. Training Drive cleanup and sync
-  retain their separate provenance and are never selected by solve cleanup.
+  emergency package and in the complete backup. A verified pre-upgrade archive
+  restores the archived local sources and the next open rebuilds IndexedDB from
+  them. Old `cubelab-training-*` Drive files are not read or deleted.
 - **There is no top-level React error boundary.** An unexpected render-time
   exception can leave a blank page until reload. Stored records remain in the
   browser and startup validation still gates them, but the current build has no
@@ -209,52 +240,28 @@ These are current boundaries; dated repair details are in the
 
 ## Training
 
-- **Local-first persistence with separate cloud paths.** Training is mounted
+- **Local-first persistence inside the complete snapshot.** Training is mounted
   under the existing active-tab Web Lock and uses checked v1 reads/guarded
-  writes. Native JSON backups include the complete checked Training store when
-  the key exists, and restore it replace-only after confirmation. Export blocks
-  rather than omitting Training while its store is unreadable, a save is pending,
-  a continuity decision is unresolved or a visit is active. The Drive
-  dialog also offers manual Training cloud backup and replace-only restore using
-  separate immutable `cubelab-training-*` files (16 MB compact JSON) and an
-  optional merge-based Training Drive sync. Solve snapshots, solve filenames,
-  `cubelab:sync:v1` and the solve 10 MB cap never include Training. Training
-  merge covers attempts, ended visits, calibrations, presets, coarse preferences
-  and high-water recognition counts, with durable
-  attempt/session/preset tombstones and Undo revocation. Automatic Training
-  cleanup keeps each device's newest snapshot plus files within the configured
-  count/age limits (default 10 snapshots and 30 days); manual Training upload
-  cleanup keeps the newest five own files. Local Training history is not pruned
-  or aggregated. A replace-only Training restore from native or manual Drive
-  clears stale Training tombstones, conflicts and approvals while keeping the
-  Training device ID and preferences. The full **Reset All Site Data** action clears the local
-  Training store and `cubelab:training-sync:v1` along with other CubeLab-owned
-  data, but does not delete remote Training files; ordinary solve/session resets
-  leave Training untouched. Clearing browser storage loses Training; its
-  recovery-copy download preserves both the in-memory candidate and checked
-  external snapshot but is not a native backup importer or an automatic conflict
-  merge. Native Training restore is blocked while Training Drive sync is enabled,
-  and phase-one replace-only cloud restore is blocked in the same state. Native
-  restore is also blocked while Training has an active session, pending save or
-  continuity decision. A valid backup can replace unreadable local Training
-  bytes through the replacement journal; imported sessions are never resumed
-  automatically. An exported session that ended with an undelivered report can
-  reopen that report after restore through the existing Training rules, but its
-  visit is not resumed.
-- **Training convergence is eventual and field-granularity is coarse.**
-  Devices must run again to see each other's latest Training file. Preferences
-  merge as one whole `preferences` field with editor/timestamp metadata, so two
-  devices editing different preferences at the same time produce one reviewable
-  conflict rather than independent field merges. Equal-timestamp equal-value
-  rows deduplicate, but a same-ID custom algorithm or calibration with different
-  content requires exact approval when manual review is on; with automatic
-  resolution the deterministic local/newer rule is recorded, not claimed as
-  consensus. Deletion provenance lives only in `cubelab:training-sync:v1`;
-  clearing it cannot reconstruct old deletions, and an older client can still
-  reintroduce a record it never saw deleted. There is no push delivery,
-  read-after-write guarantee, or cross-file transaction. Live Drive, physical
-  devices, provider concurrency, Firefox/WebKit Training Drive flows and the
-  full test suite are not verified.
+  writes in IndexedDB. Native JSON backups include the complete checked Training
+  store when it exists, and restore it replace-only after confirmation. A
+  complete Drive backup always includes Training, including an empty store.
+  Export blocks rather than omitting Training while its store is unreadable, a
+  save is pending, a continuity decision is unresolved or a visit is active.
+  Existing `cubelab-training-*` files are not read or deleted. Local Training
+  deletion records live in `cubelab:training-deletions:v1` and support Undo.
+  They are not uploaded. The full **Reset All Site Data** action clears the
+  local Training store along with other CubeLab-owned data, but does not delete
+  remote backup files; ordinary solve/session resets leave Training untouched.
+  Clearing browser storage loses Training. Native restore is blocked while
+  Training has an active session, pending save or continuity decision. A valid
+  backup can replace unreadable local Training bytes through the replacement
+  journal; imported sessions are never resumed automatically. An exported
+  session that ended with an undelivered report can reopen that report after
+  restore through the existing Training rules, but its visit is not resumed.
+- **Another device does not see Training until a backup is restored.** There is
+  no merge, push delivery, or cross-file transaction. Restoring a selected
+  backup replaces the whole local Training store after confirmation, including
+  newer local attempts that were not in that file. Live Drive was not exercised.
 - **Training publish and ledger recovery are conservative.** A local Training or
   ledger change during an upload aborts the stale publish and retries; it is not
   merged into the in-flight file. A malformed partial ledger blocks writes and
@@ -355,11 +362,11 @@ These are current boundaries; dated repair details are in the
   states and error paths, not a live Google account. The existing app-data scope
   does not expose the account email, so "Try another Google account" relies on
   Google's account chooser rather than displaying the current address.
-- **Returning-user restore uses the normal sync merge.** A clean device adopts
-  cloud data through the established merge, tombstones and conflict rules; it is
-  not a byte-for-byte replacement. Existing local data is merged rather than
-  discarded. If sync reports a conflict that automatic resolution cannot settle,
-  onboarding stops and leaves cloud data unchanged.
+- **Returning-user setup can restore one complete backup.** Onboarding lists
+  `cubelab-full-backup-*` files after an explicit Google connection. Nothing is
+  restored until the user selects a file and types `RESTORE FROM DRIVE`. Older
+  merge snapshots are not adopted. Start fresh and csTimer file import remain
+  available.
 - **Only the Draw Scramble 2D/3D choice is device-local onboarding configuration.**
   Tool-panel visibility and geometry remain local persisted UI state but are not
   requested during setup. Other global and session preferences are synchronized.
@@ -445,17 +452,12 @@ These are current boundaries; dated repair details are in the
   durable write; the normal storage warning may be the only signal.
 - **Exit sync is best effort.** A browser may terminate OAuth/network work on
   close despite lifecycle requests. Local storage remains the durability boundary.
-- **Provenance depends on sync metadata.** Clearing `cubelab:sync:v1` loses
-  settings timestamps and local review history. First-sync settings then use the
-  conservative fallback. Cross-tab adopted settings can lack external timestamps
-  if the other tab has not yet published metadata. Selection metadata/review is
-  implemented and regression-tested; it does not establish multi-device consensus.
-- **Single-solve deletion requires durable sync metadata.** If the sync record
-  cannot be written, CubeLab blocks the deletion instead of hiding the solve. If
-  the solve collection cannot be written after the deletion record is saved, the
-  revocation is persisted so the solve stays visible and its stale copies are not
-  deleted on another device. The deletion still publishes only on a later
-  successful synchronization.
+- **Local deletion records are not a cloud ledger.** Solve and session Undo
+  uses `cubelab:local-deletions:v1`. If that record cannot be written, CubeLab
+  blocks the deletion instead of hiding the solve. If the IndexedDB collection
+  cannot be written after the deletion record is saved, the revocation is kept
+  so the solve stays visible. Restoring a Drive backup does not replay those
+  local records onto another device.
 - **A partial Undo uses a local recovery journal.** Undo first saves a durable
   local record containing the solve, its session and its position, then records
   the revocation and restores the collection. If the collection write fails, the

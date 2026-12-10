@@ -2,7 +2,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Backup } from '../lib/backup'
 import type { DriveTransport } from '../lib/driveTransport'
-import type { UseSyncResult } from '../hooks/useSync'
 import { DEFAULT_SETTINGS } from '../lib/storage'
 import type { SessionsData, Settings } from '../types'
 import { Onboarding } from './Onboarding'
@@ -23,18 +22,47 @@ function defaultSessions(): SessionsData {
   }
 }
 
-function createSync(): UseSyncResult {
+function createDrive() {
   return {
-    updatePreferences: vi.fn(),
-    syncNow: vi.fn(async () => {}),
-    isSyncRunning: () => false,
-  } as unknown as UseSyncResult
+    configured: false,
+    connected: false,
+    busy: false,
+    error: null,
+    message: null,
+    retryable: false,
+    backups: [],
+    status: { version: 1 as const, lastBackupAt: null, lastBackupId: null, lastRestoreAt: null },
+    pendingRestore: null,
+    waitingSeal: null,
+    inflightInvalid: false,
+    cleanupFileId: null,
+    schedule: {
+      version: 1 as const,
+      mode: 'off' as const,
+      pending: 0,
+      duringSeal: 0,
+      awaiting: [],
+      sealing: false,
+      sealToken: 0,
+    },
+    setScheduleMode: vi.fn(),
+    connect: vi.fn(async () => {}),
+    disconnect: vi.fn(),
+    backupNow: vi.fn(async () => {}),
+    retryCleanup: vi.fn(async () => {}),
+    discardUnfinished: vi.fn(async () => {}),
+    beginRestore: vi.fn(async () => {}),
+    cancelRestore: vi.fn(),
+    confirmRestore: vi.fn(async () => {}),
+    refresh: vi.fn(async () => {}),
+    checkInflight: vi.fn(async () => {}),
+  }
 }
 
 function baseProps(overrides: {
   sessionsData?: SessionsData
   settings?: Settings
-  sync?: UseSyncResult
+  drive?: ReturnType<typeof createDrive>
   transport?: DriveTransport | null
   onCommitSetup?: (
     sessionsData: SessionsData,
@@ -54,7 +82,7 @@ function baseProps(overrides: {
     mode: 'first-run' as const,
     sessionsData: overrides.sessionsData ?? defaultSessions(),
     settings: overrides.settings ?? DEFAULT_SETTINGS,
-    sync: overrides.sync ?? createSync(),
+    drive: overrides.drive ?? createDrive(),
     transport: overrides.transport ?? null,
     drawScrambleMode: 'net' as const,
     onDrawScrambleModeChange: vi.fn(),
@@ -128,7 +156,7 @@ describe('Onboarding welcome and Start Fresh', () => {
     fireEvent.click(screen.getByTestId('onboarding-appearance-continue'))
 
     expect(
-      screen.getByRole('heading', { name: 'Turn on Sync?' }),
+      screen.getByRole('heading', { name: 'Save this setup' }),
     ).toBeVisible()
     await act(async () => {
       fireEvent.click(screen.getByTestId('onboarding-maybe-later'))
@@ -235,101 +263,61 @@ describe('Onboarding csTimer import', () => {
 })
 
 describe('Onboarding returning user', () => {
-  it('reflects an already connected Google account without requesting auth again', () => {
-    const connect = vi.fn(async () => {})
-    const transport = {
-      configured: true,
-      accountLabel: 'Google Drive connected',
-      connect,
-      disconnect: vi.fn(),
-      isConnected: () => true,
-      findBackup: async () => null,
-      listBackups: async () => [],
-      uploadBackup: vi.fn(),
-      uploadDeviceBackup: vi.fn(),
-      downloadBackup: vi.fn(),
-      deleteBackup: vi.fn(),
-    } as unknown as DriveTransport
-    render(<Onboarding {...baseProps({ transport })} />)
+  it('finishes a local setup without connecting Google Drive', () => {
+    const drive = createDrive()
+    render(<Onboarding {...baseProps({ drive })} />)
     fireEvent.click(screen.getByTestId('onboarding-start-fresh'))
     fireEvent.click(screen.getByTestId('onboarding-events-continue'))
     fireEvent.click(screen.getByTestId('onboarding-settings-continue'))
     fireEvent.click(screen.getByTestId('onboarding-appearance-continue'))
-    expect(screen.getByText('Connected. Synchronize this device now.')).toBeVisible()
-    expect(
-      screen.getByRole('button', { name: 'Sync this device' }),
-    ).toBeVisible()
-    expect(connect).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Finish setup' })).toBeVisible()
+    expect(drive.connect).not.toHaveBeenCalled()
   })
 
   it('shows an OAuth failure on the restore screen and does not create sessions', async () => {
+    const drive = createDrive()
+    drive.connect.mockRejectedValue(
+      new Error('The Google sign-in window was closed before access was granted.'),
+    )
     const transport = {
       configured: true,
       accountLabel: null,
-      connect: vi.fn(async () => {
-        throw new Error(
-          'The Google sign-in window was closed before access was granted.',
-        )
-      }),
+      connect: vi.fn(),
       disconnect: vi.fn(),
       isConnected: () => false,
-      findBackup: async () => null,
-      listBackups: async () => [],
-      uploadBackup: vi.fn(),
-      uploadDeviceBackup: vi.fn(),
-      downloadBackup: vi.fn(),
-      deleteBackup: vi.fn(),
     } as unknown as DriveTransport
     const onCommitSetup = vi.fn(async () => true)
-    render(<Onboarding {...baseProps({ transport, onCommitSetup })} />)
+    render(<Onboarding {...baseProps({ drive, transport, onCommitSetup })} />)
     fireEvent.click(screen.getByTestId('onboarding-returning'))
     await act(async () => {
       fireEvent.click(screen.getByTestId('onboarding-returning-connect'))
     })
     expect(
-      await screen.findByRole('heading', { name: 'Restore did not complete' }),
-    ).toBeVisible()
-    expect(
-      screen.getByText(
+      await screen.findAllByText(
         'The Google sign-in window was closed before access was granted.',
       ),
-    ).toBeVisible()
+    ).not.toHaveLength(0)
     expect(onCommitSetup).not.toHaveBeenCalled()
   })
 
-  it('reports no cloud data without creating sessions', async () => {
-    let connected = false
-    const connect = vi.fn(async () => {
-      connected = true
-    })
+  it('reports no complete backup without creating sessions', async () => {
+    const drive = createDrive()
     const transport = {
       configured: true,
       accountLabel: null,
-      connect,
-      disconnect: vi.fn(() => {
-        connected = false
-      }),
-      isConnected: () => connected,
-      findBackup: async () => null,
-      listBackups: async () => [],
-      uploadBackup: vi.fn(),
-      uploadDeviceBackup: vi.fn(),
-      downloadBackup: vi.fn(),
-      deleteBackup: vi.fn(),
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      isConnected: () => false,
     } as unknown as DriveTransport
     const onCommitSetup = vi.fn(async () => true)
-    render(
-      <Onboarding {...baseProps({ transport, onCommitSetup })} />,
-    )
+    render(<Onboarding {...baseProps({ drive, transport, onCommitSetup })} />)
     fireEvent.click(screen.getByTestId('onboarding-returning'))
-    expect(
-      screen.getByRole('heading', { name: 'Welcome Back' }),
-    ).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Welcome Back' })).toBeVisible()
     fireEvent.click(screen.getByTestId('onboarding-returning-connect'))
     expect(
-      await screen.findByRole('heading', { name: 'No CubeLab data found' }),
+      await screen.findByRole('heading', { name: 'No complete backup found' }),
     ).toBeVisible()
-    expect(connect).toHaveBeenCalledOnce()
+    expect(drive.connect).toHaveBeenCalledOnce()
     expect(onCommitSetup).not.toHaveBeenCalled()
   })
 })

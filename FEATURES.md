@@ -27,7 +27,7 @@ verified local development environment.
 - [Analytics](#analytics)
 - [Complete settings reference](#complete-settings-reference)
 - [Backup, import and destructive actions](#backup-import-and-destructive-actions)
-- [Google Drive synchronization and recovery](#google-drive-synchronization-and-recovery)
+- [Google Drive backup and restore](#google-drive-backup-and-restore)
 - [Persistence, accessibility and platform behavior](#persistence-accessibility-and-platform-behavior)
 - [Implementation and test map](#implementation-and-test-map)
 
@@ -144,17 +144,12 @@ It reuses the timer machine, input handling, readout and floating Tools frame.
   empty event sessions, preserves imported names/solves/penalties/scrambles and
   lets the Main Event choose only events represented by the import. A durable
   import checkpoint prevents a resumed setup from importing the same file twice.
-- **Already Use CubeLab?** uses the existing Google Drive transport and sync
-  merge. It lists and validates cloud snapshots before enabling sync, reports
-  real found/restored counts, restores sessions, solves, ordering,
-  settings, tombstones and selection metadata through the established sync
-  protocol, and never treats sign-in as restoration success. If no data is found,
-  it offers another account, Start Fresh, or csTimer import. Conflicts continue
-  to use the existing review/merge safeguards.
-- The optional sync step appears for Start Fresh and csTimer imports. **Maybe
-  Later** leaves sync disabled and continues locally. Existing cloud data is
-  disclosed before a merge; local setup is not uploaded before the user chooses.
-  A failed optional connection never blocks locally saved setup.
+- **Already Use CubeLab?** can connect Google Drive and restore one selected
+  complete backup after `RESTORE FROM DRIVE`. Connecting and listing do not
+  replace local data. If no complete backup is found, it offers another account,
+  Start Fresh, or csTimer import. Sign-in is not restoration.
+- Start Fresh and csTimer import can skip Drive. A failed connection does not
+  block the local setup. Existing remote files are not overwritten by setup.
 - Returning users see only device-local options after restoration. The current
   device-only onboarding choice is the Draw Scramble 2D/net versus 3D view;
   synchronized settings (including inspection, timer input, theme, scaling,
@@ -632,8 +627,8 @@ keys are:
 
 The current Session settings UI exposes **inspection enablement** and **Use
 global setting** to clear that override. The other listed override fields are
-supported by the data model, effective-settings resolution, imports/backups and
-sync; they are not separate editable controls in the current session gear.
+supported by the data model, effective-settings resolution, and imports/backups.
+They are not separate editable controls in the current session gear.
 The older session-level inspection field remains compatible with stored sessions.
 Theme, accent, alert channel/volume, zoom, statistics display, trimming,
 session-summary display and Analytics preferences remain global.
@@ -649,8 +644,8 @@ session-summary display and Analytics preferences remain global.
 | Current app view/dialogs/menus | Timer; dialogs closed | Transient, not a saved preference. |
 | Time Trend inspection/viewport | No card; fitted x/y viewport; horizontal pan/zoom axis | Transient chart state. Fixed series are time/ao5/ao12/PB; Y scale and cutoff are global Settings fields. |
 | Analytics filters/active analysis/series/interval/zoom/Sub-X split | Initial-event scope; initial visible analysis; auto histogram interval | Transient page state; saved visibility/order/targets are separate. |
-| Drive connection and scheduling | Disconnected, automatic sync off | Separate local Drive/sync stores; OAuth token is memory-only. |
-| Conflict review history | Empty; newest first, maximum 50 | Local-only, excluded from cloud snapshots and native backup. |
+| Drive connection and automatic backup | Disconnected, automatic backup off | The schedule and status are device-local and are not inside a backup. The OAuth token is memory-only. |
+| Undo and replacement journals | Empty until a destructive action | Local-only. Excluded from native backups and Drive snapshots. |
 
 ### Sub-X defaults and presets
 
@@ -766,157 +761,47 @@ seconds and up to three decimal places; strict `< target` defines success.
 Owners: [data dialog](src/components/DataDialog.tsx), [backup](src/lib/backup.ts),
 [csTimer parser](src/lib/csTimerImport.ts), [action wiring](src/App.tsx).
 
-## Google Drive synchronization and recovery
+## Google Drive backup and restore
 
-### Connection and scheduling settings
+Drive controls require a configured `VITE_GOOGLE_CLIENT_ID`. Connection requests
+only `drive.appdata`. Tokens stay in memory. IndexedDB remains the only
+application-data authority. A backup is a new immutable
+`cubelab-full-backup-<uuid>.json.gz` snapshot of sessions, every solve, settings,
+Training, and the portable presentation preferences. It does not include tokens,
+the device id, the backup schedule, Undo journals, or onboarding drafts.
 
-Drive controls require a configured `VITE_GOOGLE_CLIENT_ID` deployment. Explicit
-Google connection requests only `drive.appdata`; no email/profile identity scopes.
-Tokens are memory-only; a connection label and runtime status are local. Timing,
-local persistence and JSON backup work without Google. Disconnect also disables
-automatic sync; reconnecting explicitly enables it again.
-
-| Sync preference | Default | Available behavior/options |
+| Control | Default | Behavior |
 | --- | --- | --- |
-| Automatic sync / `enabled` | Off before connection | Enabled through explicit connection; manual Sync now remains the reconciliation action. |
-| Interval / `intervalMinutes` | 5 | 1, 2, 3, 5, 10, 15, 30, 60 minutes. |
-| Solve threshold / `solveThreshold` | 10 | 1, 2, 3, 5, 10, 20, 25, 50, 100 solves; combined schedule triggers at interval or threshold. |
-| Startup / `syncOnStartup` | On | Attempt startup synchronization when authorized/available. |
-| Exit / `syncOnExit` | On | Best-effort hidden/pagehide/freeze sync; duplicate exit events coalesced. |
-| Reconnect / `syncOnReconnect` | On | Resume synchronization after connectivity returns. |
-| Manual conflict review / `manualConflictReview` | Off | Off uses deterministic automatic field resolution; on queues conflicting choices before publication. Mandatory legacy recovery review is separate. |
-| Automatic cleanup / `snapshotCleanupEnabled` | On | Cleanup only after successful all-snapshot merge/publication. |
-| Keep per device / `snapshotKeepPerDevice` | 10 | 3, 5, 10, 20, 50 snapshots. |
-| Maximum age / `snapshotMaxAgeDays` | 30 days | 7, 30, 90, 180, 365 days. |
+| Automatic backup | Off | Off, every 25 committed timer solves, or every 100. The count is device-local and is not inside the backup. +2 and DNF count. Edits, deletes, imports, restores, and Training attempts do not. |
+| Backup now | Manual | Uploads only while the timer is idle and no replacement, Undo, or pending save is open. The uploaded bytes are read back before success. |
+| Restore | Typed `RESTORE FROM DRIVE` | Replaces local data by activating a new IndexedDB generation. A failure before that pointer leaves the previous data in place. |
+| Retention | Newest 10 verified files | Runs only after a verified upload. An incomplete listing deletes nothing. `cubelab-backup-*` and `cubelab-training-*` files are never selected or deleted. |
 
-Training Drive sync keeps its own preferences in `cubelab:training-sync:v1`:
-disabled until explicitly enabled, startup sync on when enabled, manual conflict
-review on, automatic cleanup on, and the same default count/age limits (10
-snapshots per device and 30 days). Manual Training uploads separately keep the
-newest five own Training files. These settings are independent of solve sync.
+A failed upload can be retried from the local inflight record. A verified file
+whose bytes do not match the prepared copy is not marked complete and is not
+replaced. Restore does not upload and resets the automatic-backup count.
+Disconnect does not delete remote files.
 
-### Merge and publication behavior
-
-- Sync now, startup and automatic scheduling reconcile local/cloud data; there
-  is no separate blind Restore from Drive or Backup now user flow.
-- UI reports disabled, synced, pending, syncing, offline, auth-required, failed
-  and conflict states, along with available last-sync/error information.
-- Requests during holding/ready/inspection/running defer until idle. In-flight
-  guards protect solves recorded while downloading; failures use bounded retries
-  and then ask for manual Sync now. Automatic sync and backup share a Web Lock.
-- Each publication creates an immutable device/UUID-named snapshot. A run lists
-  every page, reads/validates all CubeLab snapshots, including older per-device
-  and fixed-name backups, before adoption/publication.
-- Stable solve/session/event IDs, tombstones and restore provenance merge data.
-  Solve fields, session fields/overrides, custom definitions and global Settings
-  use edit metadata with deterministic tie-breaks. Active-session selection
-  retains the metadata of the chosen value rather than creating a fake local edit.
-- Session ordering is a single last-writer-wins record; missing session IDs append
-  deterministically. Concurrent reorder loss is not a manual-review conflict.
-- Whole-session merges propagate as approved redirects. Partial splits carry
-  durable source/destination solve-ownership records so stale source snapshots
-  cannot duplicate or reclaim moved solves; later transfers use a deterministic
-  operation/device order. Neither operation offers Undo after publication.
-- Invalid/unsupported snapshots block unsafe mutation. Legacy mutable-file writes
-  require conditional metadata/If-Match handling, never unconditional overwrite.
-- Sync is eventual reconciliation, not a cross-file transaction or a guarantee
-  against data loss. Provider listing delays and browser storage failures remain
-  relevant; keep JSON backups.
-
-### Conflict review, duplicate sessions and recovery
-
-- Manual review pauses publication and shows both values for pending solve,
-  session, settings, event/redirect and selection disagreements. Choices are Use
-  this device/Use cloud; cloud-only conflicts use newest/other-cloud labels.
-- Approvals match exact values and timestamps; later changes need new decisions.
-  Pending correctness state is not capped; UI pages conflicts five at a time with
-  Show all.
-- Local review history shows newest first, at most 50 entries. Undo changes the
-  stored choice only while that exact decision remains reversible. Later edits,
-  already-applied redirects and already-recovered legacy data can prevent undo.
-- Duplicate session names never auto-merge. Persistent Review Merge lets the user
-  preview destination/source/result count and explicitly confirm the merge.
-- Offline solves added to a deleted session are recovered into a labelled
-  recovered session. Later arrivals deduplicate by stable ID. Known-solve deletion
-  metadata distinguishes new offline solves from intentionally deleted ones.
-- Ambiguous legacy deletion provenance triggers mandatory Keep deleted/Recover
-  solves review against the exact candidate set; later candidates require review.
-- Repair sync state clears derived bookkeeping and re-reads snapshots while
-  preserving sessions, deletions, approvals, pending conflicts and review history.
-
-### Remote snapshot management
-
-- Remote snapshots lists device-owned files, sizes and modification dates;
-  supports selective deletion and explicit remote-backup deletion.
-- Cleanup targets superseded snapshots beyond the count **or** age threshold;
-  always retains the newest snapshot per device and excludes legacy mutable
-  files from automatic cleanup. Manual Clean up now targets this device.
-- Remote-backup deletion includes legacy files, reports partial failures, and
-  leaves local sessions/settings intact. Cleanup is best effort.
-
-### Training Drive backup and sync
-
-- Training uses a separate immutable `cubelab-training-<deviceId>-<uuid>.json`
-  family and envelope. The complete checked Training store is capped at 16 MB
-  compact JSON before parsing. Manual upload and merge sync share the Training
-  device ID. Solve snapshots, solve sync state, solve cleanup and the solve 10 MB
-  cap never include or list Training. Phase-one Training files without merge
-  metadata remain readable.
-- **Training history backup** is manual; restore is replace-only. Upload requires
-  an idle timer and a ready, non-pending Training store. Restore previews counts and date
-  range, requires typed `RESTORE TRAINING`, stages a Training-only durable
-  replacement, and blocks active/pending/continuity states, unresolved
-  replacement/Undo recovery and a running solve sync. It never resumes a visit.
-  A replace-only Training restore from native or manual Drive clears stale
-  Training tombstones, conflicts and approvals while keeping the Training device
-  ID and preferences.
-- **Training synchronization** merges attempts, ended visits, calibrations,
-  presets, coarse whole-`preferences` updates and high-water recognition counts. Deletions use attempt/visit/preset tombstones
-  with explicit Undo revocation. A fresh device adopts remote preferences rather
-  than treating local defaults as an edit. Automatic work runs after a session
-  ends (not per attempt) and on startup when enabled, and waits for an idle timer,
-  closed Training store and no pending save, continuity decision, replacement
-  journal, solve recovery or native import.
-- A publish aborts and retries when local Training or the sync ledger changes
-  during upload. Malformed partial ledgers block writes and preserve their bytes;
-  a persisted `syncing` status returns to pending or disabled on load. Unreadable
-  or oversized remote Training files are skipped with a warning and can be
-  deleted individually from the dialog.
-- Training conflicts are separate from solve conflicts. Manual review requires
-  exact local/remote approval and blocks publication or adoption. Training cleanup
-  keeps each device's newest snapshot plus files within the configured count/age
-  limits (default 10 and 30 days); manual upload cleanup keeps the newest five of
-  this device. Training cleanup only selects Training files.
-- Native Training restore and phase-one replace-only restore are blocked while
-  Training Drive sync is enabled. Disabling it stops automatic work but keeps
-  local history and remote files. Clearing `cubelab:training-sync:v1` loses
-  deletion provenance and conflict approvals; **Reset All Site Data** does not
-  delete remote Training files. This is eventual merge, not consensus or a
-  cross-file transaction.
-
-Owners: [Drive dialog](src/components/DriveBackupDialog.tsx),
-[solve sync orchestration](src/hooks/useSync.ts), [solve backup transport hook](src/hooks/useDriveBackup.ts),
-[solve merge](src/lib/sync.ts), [local sync preferences](src/lib/syncStorage.ts),
-[solve retention](src/lib/snapshotRetention.ts),
-[Training Drive envelope](src/lib/trainingDrive.ts),
-[manual Training backup/restore](src/hooks/useTrainingDriveBackup.ts),
-[Training merge](src/lib/trainingSync.ts),
-[Training ledger](src/lib/trainingSyncStorage.ts),
-[Training sync orchestration](src/hooks/useTrainingSync.ts),
-[Training deletion provenance](src/lib/trainingDeletion.ts).
+Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
+[upload and retention](src/lib/fullBackupDrive.ts),
+[snapshot format](src/lib/fullBackup.ts),
+[schedule](src/lib/backupSchedule.ts),
+[hook](src/hooks/useFullDriveBackup.ts),
+[local deletion records](src/lib/localDeletions.ts),
+[Training deletion records](src/lib/trainingDeletion.ts).
 
 ## Persistence, accessibility and platform behavior
 
-- No application backend or telemetry; records are in browser storage unless
-  exported or explicitly synchronized. Browser/origin changes do not share local
-  storage automatically.
-- Sessions schema v7, Settings schema v13, Training schema v1 and native backup
-  v1; storage key suffixes remain v1. `cubelab:training-sync:v1` is a separate
-  ledger. Validation and migrations preserve supported older data. Legacy
-  single-session migration imports its supported 3×3 records into Session 1.
-- Persistence failures are surfaced; corrupt/unsafe state is not a reason to
-  silently clear user history. Same-origin tabs reconcile session/settings edits,
-  defer external adoption while timing, and merge newly recorded solves by ID.
+- No application backend or telemetry. Records stay in IndexedDB unless the
+  user exports a file or explicitly uploads a complete Drive snapshot.
+  Browser and origin changes do not share that database automatically.
+- Sessions schema v7, Settings schema v13, Training schema v1, and native backup
+  v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
+  Validation and migrations preserve supported older data. Legacy single-session
+  migration imports its supported 3×3 records into Session 1.
+- Persistence failures are surfaced. Corrupt or unsafe state is not a reason to
+  silently clear user history. One tab owns editing. A waiting tab does not
+  adopt another tab's local writes, and a running solve stays with its session.
   This does not provide transactional simultaneous destructive editing.
   Destructive session mutations persist once before publishing instead of
   immediately autosaving the same bytes again. An absent legacy custom-event collection
@@ -944,8 +829,9 @@ Owners: [Drive dialog](src/components/DriveBackupDialog.tsx),
   for large histories. These are existing implementation limits, not features
   claimed solved by this inventory.
 - Developer verification includes typecheck, lint, Vitest, focused Playwright and
-  production/PWA build scripts; live Drive verification is a separate explicitly
-  authorized harness, not an ordinary application operation. The verified primary
+  production/PWA build scripts. Live Drive validation is the manual procedure in
+  [docs/development/LIVE_DRIVE_VALIDATION.md](docs/development/LIVE_DRIVE_VALIDATION.md)
+  and is not an ordinary application operation. The verified primary
   local environment is Arch Linux/KDE Plasma/Wayland; see
   [the Arch Linux guide](docs/development/ARCH_LINUX.md) for official packages,
   Playwright browser prerequisites and troubleshooting.
@@ -962,8 +848,8 @@ Owners: [Drive dialog](src/components/DriveBackupDialog.tsx),
 | Scramble/tools/trends | [scrambles](src/lib/scramble.test.ts), [tool panel](src/components/ToolPanel.test.tsx), [tool selection](src/hooks/useCurrentTool.test.ts), [Time Trend](src/components/TimeTrend.test.tsx), [trend calculations](src/lib/timeTrend.test.ts), [trend browser flows](e2e/time-trend.spec.ts), [tool browser flows](e2e/tools.spec.ts) |
 | Analytics | [calculations](src/lib/analytics.test.ts), [settings](src/lib/analyticsSettings.test.ts), [page](src/components/AnalyticsPage.test.tsx), [browser flows](e2e/analytics.spec.ts) |
 | Training | [domain modules](src/lib/training/), [page tests](src/components/TrainingPage.test.tsx), [deletion provenance](src/lib/trainingDeletion.test.ts), [native backup section](src/lib/training/backupSection.ts), [browser flows](e2e/training.spec.ts), [integrated flows](e2e/training-integrated.spec.ts), [native backup flows](e2e/training-backup.spec.ts) |
-| Training Drive | [envelope/retention](src/lib/trainingDrive.test.ts), [manual backup hook](src/hooks/useTrainingDriveBackup.test.tsx), [merge](src/lib/trainingSync.test.ts), [ledger](src/lib/trainingSyncStorage.test.ts), [sync hook](src/hooks/useTrainingSync.test.tsx), [manual browser flow](e2e/training-drive-backup.spec.ts), [two-device flow](e2e/training-drive-sync.spec.ts) |
-| Persistence/backup/sync | [storage](src/lib/storage.test.ts), [backup](src/lib/backup.test.ts), [portable backup](src/lib/portableBackup.test.ts), [sync hook](src/hooks/useSync.test.ts), [merge stress](src/lib/sync.stress.test.ts), [cross-tab timing](e2e/cross-tab-timing.spec.ts) |
+| Complete Drive backup | [format](src/lib/fullBackup.test.ts), [upload and retention](src/lib/fullBackupDrive.test.ts), [schedule](src/lib/backupSchedule.test.ts), [browser flow](e2e/full-backup.spec.ts) |
+| Persistence/backup | [storage](src/lib/storage.test.ts), [backup](src/lib/backup.test.ts), [portable backup](src/lib/portableBackup.test.ts), [repository](src/lib/repository/repository.test.ts), [single tab](e2e/single-tab.spec.ts) |
 | Theme/accessibility | [theme tests](src/lib/theme.test.ts), [browser accessibility](e2e/accessibility.spec.ts) |
 
 For ongoing maintenance, update this file when a control, default, persisted

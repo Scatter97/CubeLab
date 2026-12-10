@@ -7,6 +7,7 @@ import {
   selectSessionByName,
   sessionNames,
 } from './interactions'
+import { readLiveRepository, readLiveSessions, readLiveSettings, remigrateFromLocalStorage } from './liveRepository'
 
 const TIMER = '[data-testid="timer-surface"]'
 
@@ -173,10 +174,7 @@ async function waitForFreshEventScramble(page: Page, previous: string) {
 }
 
 async function storedSessions(page: Page): Promise<StoredSessions | null> {
-  return page.evaluate(() => {
-    const raw = localStorage.getItem('cubelab:sessions:v1')
-    return raw ? (JSON.parse(raw) as StoredSessions) : null
-  })
+  return (await readLiveSessions(page)) as StoredSessions | null
 }
 
 async function storedSolves(page: Page): Promise<StoredSolve[]> {
@@ -498,8 +496,8 @@ test('a pending replacement keeps an unsaved comment draft and retries durably',
   await waitForApp(page)
   await recordSolve(page, 120)
 
-  await page.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem('cubelab:sessions:v1')!)
+  const live = await readLiveSessions(page)
+  await page.evaluate((data) => {
     const session = data.sessions.find(
       (entry: { id: string }) => entry.id === data.activeSessionId,
     )
@@ -531,11 +529,11 @@ test('a pending replacement keeps an unsaved comment draft and retries durably',
         phase: 'prepared',
         createdAt: Date.now(),
         before: {
-          sessions: localStorage.getItem('cubelab:sessions:v1'),
+          sessions: JSON.stringify(data),
         },
       }),
     )
-  })
+  }, live)
 
   const menu = await openFirstSolveMenu(page)
   await menu.getByRole('menuitem', { name: 'Add comment' }).click()
@@ -632,10 +630,7 @@ test('inspection supports count-down, count-up, and independent warnings', async
   await expect(page.locator('.timer-alert')).toHaveClass(/is-danger/)
 
   await page.keyboard.press('Escape')
-  const stored = await page.evaluate(() => {
-    const raw = localStorage.getItem('cubelab:settings:v1')
-    return raw ? (JSON.parse(raw) as { settings: Record<string, unknown> }) : null
-  })
+  const stored = await readLiveSettings(page)
   expect(stored?.settings.inspectionCountDirection).toBe('up')
   expect(stored?.settings.inspectionWarning8s).toBe(true)
   expect(stored?.settings.inspectionWarning12s).toBe(true)
@@ -2018,6 +2013,7 @@ test('backup export and import restore sessions, comments, and settings', async 
       }),
     )
   })
+  await remigrateFromLocalStorage(page)
   await page.reload()
   await waitForApp(page)
   expect(await selectedSessionName(page)).toBe('Session 1')
@@ -2486,632 +2482,17 @@ test('installed app loads scrambles while completely offline', async ({
   await context.setOffline(false)
 })
 
-test('google drive backup and restore work in mock mode', async ({ page }) => {
-  test.setTimeout(60_000)
-  await page.goto('/')
-  await waitForApp(page)
-
-  const settings = await openSettings(page)
-  await settings.getByTestId('settings-drive-button').click()
-  await expect(settings).toBeHidden()
-  const drive = page.getByRole('dialog', { name: 'Google Drive backup' })
-  await expect(drive).toBeVisible()
-
-  await drive.getByTestId('drive-connect').click()
-  await expect(drive.getByTestId('drive-status')).toContainText('Connected')
-  await expect(drive.getByTestId('drive-account-label')).toContainText(
-    'Google Drive (mock)',
-  )
-  await expect(drive.getByTestId('sync-status')).toContainText('pending')
-  await drive.getByTestId('sync-now').click()
-  await expect(drive).toContainText('Last sync')
-
-  await drive.getByRole('button', { name: /Advanced settings/ }).click()
-  await drive.getByTestId('drive-delete-remote').click()
-  const deleteDialog = page.getByRole('dialog', {
-    name: 'Delete all Google Drive backups?',
-  })
-  await expect(deleteDialog).toBeVisible()
-  await deleteDialog.getByRole('button', { name: 'Delete backups' }).click()
-  await expect(drive).toContainText('No remote backup found yet.')
-
-  // Disconnecting turns automatic synchronization off instead of leaving a
-  // preference that can only fail with an auth-required status.
-  await drive.getByTestId('drive-disconnect').click()
-  await expect(page.locator('.toast')).toContainText(
-    'Google Drive disconnected. Automatic synchronization is off.',
-  )
-  await expect(
-    drive.getByRole('checkbox', { name: 'Automatic synchronization' }),
-  ).not.toBeChecked()
-  await expect(drive.getByTestId('sync-now')).toBeDisabled()
-
-  // Reconnecting restores the opt-in synchronization preference.
-  await drive.getByTestId('drive-connect').click()
-  await expect(drive.getByTestId('drive-status')).toContainText('Connected')
-  await expect(
-    drive.getByRole('checkbox', { name: 'Automatic synchronization' }),
-  ).toBeChecked()
-
-  await drive.getByTestId('drive-done').click()
-  await expect(drive).toBeHidden()
-})
-
-test('delete remote backups works without a local snapshot', async ({ page }) => {
-  await page.goto('/')
-  await waitForApp(page)
-
-  // Only another device's snapshot exists. This browser has no remote file ID.
-  await page.evaluate(async () => {
-    const storedSettings = JSON.parse(
-      localStorage.getItem('cubelab:settings:v1') ?? '{}',
-    ) as { settings: Record<string, unknown> }
-    const storedSessions = JSON.parse(
-      localStorage.getItem('cubelab:sessions:v1') ?? '{}',
-    ) as Record<string, unknown>
-    const now = Date.now()
-    const backup = {
-      app: 'CubeLab',
-      format: 'cubelab-backup',
-      version: 1,
-      exportedAt: new Date(now).toISOString(),
-      sessions: storedSessions,
-      settings: storedSettings.settings,
-      sync: {
-        protocolVersion: 1,
-        revision: 1,
-        deviceId: 'remote-device',
-        updatedAt: now,
-        tombstones: [],
-        conflicts: [],
-        sessionRedirects: [],
-      },
-    }
-    const mockDrive = (
-      window as {
-        __cubeLabMockDrive?: {
-          connect: () => Promise<void>
-          disconnect: () => void
-          uploadDeviceBackup: (
-            content: string,
-            deviceId: string,
-          ) => Promise<unknown>
-        }
-      }
-    ).__cubeLabMockDrive
-    await mockDrive?.connect()
-    await mockDrive?.uploadDeviceBackup(
-      JSON.stringify(backup),
-      'remote-device',
-    )
-    mockDrive?.disconnect()
-  })
-
-  const settings = await openSettings(page)
-  await settings.getByTestId('settings-drive-button').click()
-  const drive = page.getByRole('dialog', { name: 'Google Drive backup' })
-  await expect(drive).toBeVisible()
-  await drive.getByRole('button', { name: /Advanced settings/ }).click()
-
-  // Deletion is available before this browser owns a remote file. The action
-  // connects first, then removes every CubeLab snapshot.
-  const deleteButton = drive.getByTestId('drive-delete-remote')
-  await expect(deleteButton).toBeEnabled()
-  await deleteButton.click()
-  const deleteDialog = page.getByRole('dialog', {
-    name: 'Delete all Google Drive backups?',
-  })
-  await deleteDialog.getByRole('button', { name: 'Delete backups' }).click()
-  await expect(drive.getByTestId('drive-status')).toContainText('Connected')
-  await expect(page.locator('.toast')).toContainText(
-    'Google Drive backup deleted',
-  )
-
-  const remaining = await page.evaluate(async () => {
-    const mockDrive = (
-      window as {
-        __cubeLabMockDrive?: {
-          listBackups: () => Promise<unknown[]>
-        }
-      }
-    ).__cubeLabMockDrive
-    return (await mockDrive?.listBackups())?.length ?? 0
-  })
-  expect(remaining).toBe(0)
-})
-
-test('remote snapshots show ownership, selective delete, and manual cleanup', async ({
-  page,
-}) => {
-  test.setTimeout(90_000)
-  await page.goto('/')
-  await waitForApp(page)
-
-  // Seed six snapshots owned by this browser and five by another device. The
-  // mock transport records device ownership in app-private metadata, which is
-  // what the management section displays without downloading the files.
-  await page.evaluate(async () => {
-    const syncRaw = JSON.parse(
-      localStorage.getItem('cubelab:sync:v1') ?? '{}',
-    ) as { runtime?: { deviceId?: string } }
-    const deviceId = syncRaw.runtime?.deviceId
-    if (!deviceId) throw new Error('missing local device ID')
-    const storedSettings = JSON.parse(
-      localStorage.getItem('cubelab:settings:v1') ?? '{}',
-    ) as { settings: Record<string, unknown> }
-    const storedSessions = JSON.parse(
-      localStorage.getItem('cubelab:sessions:v1') ?? '{}',
-    ) as Record<string, unknown>
-    const now = Date.now()
-    const backupFor = (ownerDeviceId: string, revision: number) => ({
-      app: 'CubeLab',
-      format: 'cubelab-backup',
-      version: 1,
-      exportedAt: new Date(now - (20 - revision) * 1000).toISOString(),
-      sessions: storedSessions,
-      settings: storedSettings.settings,
-      sync: {
-        protocolVersion: 1,
-        revision,
-        deviceId: ownerDeviceId,
-        updatedAt: now - (20 - revision) * 1000,
-        tombstones: [],
-        conflicts: [],
-        sessionRedirects: [],
-      },
-    })
-    const mockDrive = (
-      window as {
-        __cubeLabMockDrive?: {
-          connect: () => Promise<void>
-          disconnect: () => void
-          uploadDeviceBackup: (
-            content: string,
-            deviceId: string,
-          ) => Promise<unknown>
-        }
-      }
-    ).__cubeLabMockDrive
-    await mockDrive?.connect()
-    for (let index = 0; index < 6; index += 1) {
-      await mockDrive?.uploadDeviceBackup(
-        JSON.stringify(backupFor(deviceId, index + 1)),
-        deviceId,
-      )
-    }
-    for (let index = 0; index < 5; index += 1) {
-      await mockDrive?.uploadDeviceBackup(
-        JSON.stringify(backupFor('other', index + 1)),
-        'other',
-      )
-    }
-    mockDrive?.disconnect()
-  })
-
-  const settings = await openSettings(page)
-  await settings.getByTestId('settings-drive-button').click()
-  const drive = page.getByRole('dialog', { name: 'Google Drive backup' })
-  await expect(drive).toBeVisible()
-  await drive.getByTestId('drive-connect').click()
-  await expect(drive.getByTestId('drive-status')).toContainText('Connected')
-
-  // Stop automatic synchronization so the fallback timer cannot publish a new
-  // snapshot in the middle of the manual-management flow.
-  await drive
-    .getByRole('checkbox', { name: 'Automatic synchronization' })
-    .uncheck()
-
-  await expect(drive.getByTestId('remote-snapshot-summary')).toContainText(
-    '11 files',
-  )
-  await expect(drive.getByTestId('remote-snapshot-group')).toHaveCount(2)
-  const ownGroup = drive
-    .getByTestId('remote-snapshot-group')
-    .filter({ hasText: 'This device' })
-  const foreignGroup = drive
-    .getByTestId('remote-snapshot-group')
-    .filter({ hasText: 'Device other' })
-  await expect(ownGroup).toContainText('6 snapshots')
-  await expect(foreignGroup).toContainText('5 snapshots')
-
-  // Selectively remove one foreign snapshot.
-  await foreignGroup.getByTestId('delete-remote-snapshot').first().click()
-  const snapshotDelete = page.getByRole('dialog', {
-    name: 'Delete this cloud snapshot?',
-  })
-  await expect(snapshotDelete).toBeVisible()
-  await expect(snapshotDelete).toContainText('Another device snapshot')
-  await snapshotDelete
-    .getByRole('button', { name: 'Delete snapshot' })
-    .click()
-  await expect(page.locator('.toast')).toContainText('Remote snapshot deleted')
-  await expect(foreignGroup).toContainText('4 snapshots')
-  await expect(drive.getByTestId('remote-snapshot-summary')).toContainText(
-    '10 files',
-  )
-
-  // Manual cleanup is restricted to this device's superseded snapshots.
-  await chooseTestOption(page, 'snapshot-keep', '3')
-  await drive.getByTestId('cleanup-remote-snapshots').click()
-  const cleanup = page.getByRole('dialog', {
-    name: 'Remove superseded snapshots?',
-  })
-  await expect(cleanup).toBeVisible()
-  await expect(cleanup).toContainText(
-    "3 of this device’s older snapshots",
-  )
-  await cleanup.getByRole('button', { name: 'Clean up' }).click()
-  await expect(page.locator('.toast')).toContainText('3 old snapshots removed')
-
-  await expect(ownGroup).toContainText('3 snapshots')
-  await expect(foreignGroup).toContainText('4 snapshots')
-  await expect(drive.getByTestId('remote-snapshot-summary')).toContainText(
-    '7 files',
-  )
-  const storedPreference = await page.evaluate(() => {
-    const syncRaw = JSON.parse(
-      localStorage.getItem('cubelab:sync:v1') ?? '{}',
-    ) as { preferences?: { snapshotKeepPerDevice?: number } }
-    return syncRaw.preferences?.snapshotKeepPerDevice
-  })
-  expect(storedPreference).toBe(3)
-
-  await drive.getByTestId('drive-done').click()
-  await expect(drive).toBeHidden()
-})
-
-test('invalid google drive backup is rejected', async ({ page }) => {
-  await page.goto('/')
-  await waitForApp(page)
-
-  const settings = await openSettings(page)
-  await settings.getByTestId('settings-drive-button').click()
-  const drive = page.getByRole('dialog', { name: 'Google Drive backup' })
-  await expect(drive).toBeVisible()
-
-  await drive.getByTestId('drive-connect').click()
-  await drive.getByTestId('sync-now').click()
-  // Let the first publication finish before corrupting the remote file;
-  // otherwise the second click is ignored while that sync is still running.
-  await expect(drive.getByTestId('sync-status')).toContainText('synced', {
-    timeout: 15_000,
-  })
-  await page.evaluate(() => {
-    ;(window as { __cubeLabMockDrive?: { __corruptRemote?: () => void } })
-      .__cubeLabMockDrive?.__corruptRemote?.()
-  })
-
-  await drive.getByTestId('sync-now').click()
-  await expect(drive.getByTestId('sync-error')).toBeVisible()
-  await expect(drive.getByTestId('sync-error')).toContainText('valid JSON')
-  await drive.getByTestId('drive-done').click()
-  await expect(drive).toBeHidden()
-})
-
-test('manual conflict review pauses and resumes after choosing a version', async ({
-  page,
-}) => {
-  test.setTimeout(60_000)
-  await page.goto('/')
-  await waitForApp(page)
-  await recordSolve(page, 120)
-
-  const settings = await openSettings(page)
-  await settings.getByTestId('settings-drive-button').click()
-  const drive = page.getByRole('dialog', { name: 'Google Drive backup' })
-  await expect(drive).toBeVisible()
-  await drive.getByTestId('drive-connect').click()
-  await expect(drive.getByTestId('drive-status')).toContainText('Connected')
-
-  // Seed a cloud backup with the same solve but a conflicting penalty.
-  await page.evaluate(() => {
-    const storedSessions = JSON.parse(
-      localStorage.getItem('cubelab:sessions:v1') ?? '{}',
-    ) as {
-      activeSessionId: string
-      sessions: Array<{
-        solves: Array<Record<string, unknown>>
-      }>
-    }
-    const storedSettings = JSON.parse(
-      localStorage.getItem('cubelab:settings:v1') ?? '{}',
-    ) as { settings: Record<string, unknown> }
-    const remoteAt = Date.now() + 60_000
-    const remoteSessions = {
-      activeSessionId: storedSessions.activeSessionId,
-      sessions: storedSessions.sessions.map((session) => ({
-        ...session,
-        solves: session.solves.map((solve) => ({
-          ...solve,
-          penalty: '+2',
-          updatedAt: remoteAt,
-          fieldUpdates: {
-            ...((solve.fieldUpdates as Record<string, unknown> | undefined) ?? {}),
-            penalty: { updatedAt: remoteAt, editorId: 'remote-device' },
-          },
-        })),
-      })),
-    }
-    const backup = {
-      app: 'CubeLab',
-      format: 'cubelab-backup',
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      sessions: remoteSessions,
-      settings: storedSettings.settings,
-      sync: {
-        protocolVersion: 1,
-        revision: 1,
-        deviceId: 'remote-device',
-        updatedAt: remoteAt,
-        tombstones: [],
-        conflicts: [],
-        sessionRedirects: [],
-      },
-    }
-    const mockDrive = (
-      window as {
-        __cubeLabMockDrive?: {
-          uploadBackup: (content: string, id: string | null) => Promise<unknown>
-        }
-      }
-    ).__cubeLabMockDrive
-    return mockDrive?.uploadBackup(JSON.stringify(backup), null)
-  })
-
-  await drive.getByRole('button', { name: /Advanced settings/ }).click()
-  await drive.getByLabel('Manual conflict review').check()
-  await drive.getByTestId('sync-now').click()
-
-  const conflicts = drive.getByTestId('sync-conflicts')
-  await expect(conflicts).toBeVisible()
-  await expect(drive.getByTestId('sync-conflict')).toHaveCount(1)
-  await expect(conflicts).toContainText('penalty')
-  await expect(conflicts).toContainText('This device: none')
-  await expect(conflicts).toContainText('Cloud: +2')
-
-  await drive.getByRole('button', { name: 'Use this device' }).click()
-  await expect(drive.getByTestId('sync-conflicts')).toHaveCount(0)
-  await expect(drive.getByTestId('sync-status')).toContainText('synced', {
-    timeout: 15_000,
-  })
-
-  const solves = await storedSolves(page)
-  expect(solves[0]?.penalty).toBe('none')
-
-  // The reviewed choice is recorded locally and can be reversed. Undo must
-  // apply the other side on the next sync, even though the cloud snapshot that
-  // still carries it is merged before the snapshot this device just wrote.
-  const history = drive.getByTestId('sync-audit-history')
-  await expect(history).toBeVisible()
-  await expect(history).toContainText('Chose this device')
-  await expect(drive.getByTestId('sync-audit-entry')).toHaveCount(1)
-  await drive.getByTestId('undo-conflict-resolution').click()
-  await expect(history).toContainText('Reversed to')
-  await expect(drive.getByTestId('sync-status')).toContainText('synced', {
-    timeout: 15_000,
-  })
-  await expect
-    .poll(async () => (await storedSolves(page))[0]?.penalty, {
-      timeout: 15_000,
-    })
-    .toBe('+2')
-  await expect(drive.getByTestId('sync-audit-entry')).toHaveCount(2)
-
-  // Repair only clears derived bookkeeping. Deletions, approvals, and review
-  // history are correctness state and must survive it.
-  await drive
-    .getByRole('checkbox', { name: 'Automatic synchronization' })
-    .uncheck()
-  const beforeRepair = await page.evaluate(() => {
-    const runtime = (
-      JSON.parse(localStorage.getItem('cubelab:sync:v1') ?? '{}') as {
-        runtime?: {
-          lastSyncedFingerprint?: string | null
-          tombstones?: unknown[]
-          conflictAudit?: unknown[]
-        }
-      }
-    ).runtime
-    return {
-      fingerprint: runtime?.lastSyncedFingerprint,
-      tombstones: runtime?.tombstones?.length ?? 0,
-      audit: runtime?.conflictAudit?.length ?? 0,
-    }
-  })
-  expect(beforeRepair.fingerprint).toBeTruthy()
-  expect(beforeRepair.tombstones).toBe(0)
-  expect(beforeRepair.audit).toBe(2)
-
-  await drive.getByTestId('repair-sync-state').click()
-  await expect(page.locator('.toast')).toContainText('Sync state repaired')
-  const afterRepair = await page.evaluate(() => {
-    const runtime = (
-      JSON.parse(localStorage.getItem('cubelab:sync:v1') ?? '{}') as {
-        runtime?: {
-          lastSyncedFingerprint?: string | null
-          lastRemoteRevision?: number | null
-          lastSyncStatus?: string
-          lastError?: string | null
-          tombstones?: unknown[]
-          conflictAudit?: unknown[]
-        }
-      }
-    ).runtime
-    return {
-      fingerprint: runtime?.lastSyncedFingerprint,
-      revision: runtime?.lastRemoteRevision,
-      status: runtime?.lastSyncStatus,
-      error: runtime?.lastError,
-      tombstones: runtime?.tombstones?.length ?? 0,
-      audit: runtime?.conflictAudit?.length ?? 0,
-    }
-  })
-  expect(afterRepair).toEqual({
-    fingerprint: null,
-    revision: null,
-    status: 'disabled',
-    error: null,
-    tombstones: 0,
-    audit: 2,
-  })
-
-  await drive.getByTestId('drive-done').click()
-  await expect(drive).toBeHidden()
-})
-
-test('duplicate session names from Drive are reviewed and merged', async ({
-  page,
-}) => {
-  test.setTimeout(90_000)
-  await page.goto('/')
-  await waitForApp(page)
-
-  const settings = await openSettings(page)
-  await settings.getByTestId('settings-drive-button').click()
-  const drive = page.getByRole('dialog', { name: 'Google Drive backup' })
-  await expect(drive).toBeVisible()
-  await drive.getByTestId('drive-connect').click()
-  await expect(drive.getByTestId('drive-status')).toContainText('Connected')
-
-  await page.evaluate(async () => {
-    const storedSettings = JSON.parse(
-      localStorage.getItem('cubelab:settings:v1') ?? '{}',
-    ) as { settings: Record<string, unknown> }
-    const now = Date.now()
-    const makeSolve = (id: string) => ({
-      id,
-      event: '333',
-      rawMs: 10_000,
-      penalty: 'none',
-      scramble: "R U R' U'",
-      comment: '',
-      createdAt: now,
-    })
-    const backup = {
-      app: 'CubeLab',
-      format: 'cubelab-backup',
-      version: 1,
-      exportedAt: new Date(now).toISOString(),
-      sessions: {
-        activeSessionId: 'shared-a',
-        sessions: [
-          {
-            id: 'shared-a',
-            name: 'Shared',
-            event: '333',
-            createdAt: now,
-            updatedAt: now,
-            solves: [makeSolve('a-1')],
-          },
-          {
-            id: 'shared-b',
-            name: 'Shared',
-            event: '333',
-            createdAt: now,
-            updatedAt: now,
-            solves: [makeSolve('b-1')],
-          },
-        ],
-      },
-      settings: storedSettings.settings,
-      sync: {
-        protocolVersion: 1,
-        revision: 1,
-        deviceId: 'remote-device',
-        updatedAt: now,
-        tombstones: [],
-        conflicts: [],
-        sessionRedirects: [],
-      },
-    }
-    const mockDrive = (
-      window as {
-        __cubeLabMockDrive?: {
-          uploadDeviceBackup: (
-            content: string,
-            deviceId: string,
-          ) => Promise<unknown>
-        }
-      }
-    ).__cubeLabMockDrive
-    await mockDrive?.uploadDeviceBackup(
-      JSON.stringify(backup),
-      'remote-device',
-    )
-  })
-
-  await drive.getByTestId('sync-now').click()
-
-  const toast = page.locator('.toast')
-  await expect(toast).toContainText("separate sessions named 'Shared'")
-  await expect(
-    toast.getByRole('button', { name: 'Review Merge' }),
-  ).toBeVisible()
-  await expect(drive.getByTestId('sync-duplicate-names')).toBeVisible()
-  await expect(drive.getByTestId('sync-duplicate-names')).toContainText(
-    "'Shared'",
-  )
-  await expect(drive.getByTestId('review-duplicate-sessions')).toBeVisible()
-
-  // A typed confirmation is scoped to one open dialog. Cancelling and opening
-  // the review again must not leave the destructive action pre-approved.
-  await drive.getByTestId('review-duplicate-sessions').click()
-  const reviewMerge = page.getByRole('dialog', { name: 'Merge sessions' })
-  await expect(reviewMerge).toBeVisible()
-  await reviewMerge.getByLabel('Typed confirmation').fill('MERGE SESSIONS')
-  await expect(
-    reviewMerge.getByRole('button', { name: 'Confirm merge' }),
-  ).toBeEnabled()
-  await reviewMerge.getByRole('button', { name: 'Cancel merge' }).click()
-  await expect(reviewMerge).toBeHidden()
-  await expect(drive).toBeVisible()
-
-  await drive.getByTestId('review-duplicate-sessions').click()
-  await expect(reviewMerge).toBeVisible()
-  await expect(reviewMerge.getByLabel('Typed confirmation')).toHaveValue('')
-  await expect(
-    reviewMerge.getByRole('button', { name: 'Confirm merge' }),
-  ).toBeDisabled()
-  await reviewMerge.getByRole('button', { name: 'Cancel merge' }).click()
-  await expect(reviewMerge).toBeHidden()
-
-  // Close the modal dialog so the actionable toast can be clicked.
-  await drive.getByTestId('drive-done').click()
-  await expect(drive).toBeHidden()
-  await toast.getByRole('button', { name: 'Review Merge' }).click()
-
-  const merge = page.getByRole('dialog', { name: 'Merge sessions' })
-  await expect(merge).toBeVisible()
-  await expect(merge).toContainText('Found 2 separate sessions named')
-  await merge.getByLabel('Typed confirmation').fill('MERGE SESSIONS')
-  await merge.getByRole('button', { name: 'Confirm merge' }).click()
-  await expect(merge).toBeHidden()
-
-  expect(await sessionNames(page)).toHaveLength(1)
-  expect(await sessionNames(page)).toEqual(['Shared'])
-
-  // Reopen Drive: the persistent review action disappears once the merged
-  // collection has no duplicate name left.
-  const settingsAgain = await openSettings(page)
-  await settingsAgain.getByTestId('settings-drive-button').click()
-  const driveAgain = page.getByRole('dialog', { name: 'Google Drive backup' })
-  await expect(driveAgain).toBeVisible()
-  await expect(driveAgain.getByTestId('sync-duplicate-names')).toHaveCount(0)
-  await driveAgain.getByTestId('drive-done').click()
-  await expect(driveAgain).toBeHidden()
-})
-
-
 test('csTimer rejects invalid values before preview and adds valid sessions without changing existing history', async ({ page }) => {
   test.setTimeout(60_000)
   await page.goto('/')
   await waitForApp(page)
   await recordSolve(page, 80)
-  const before = await page.evaluate(() => ({
-    sessions: localStorage.getItem('cubelab:sessions:v1'),
-    settings: localStorage.getItem('cubelab:settings:v1'),
-  }))
+  const before = await readLiveRepository(page)
+  const sameLiveData = async () => {
+    const current = await readLiveRepository(page)
+    expect(current.sessions).toEqual(before.sessions)
+    expect(current.settings).toEqual(before.settings)
+  }
   const dialog = await openBackup(page)
   const invalidRows = [
     '[[0,1e400],"R U","",1700000001]',
@@ -3124,8 +2505,7 @@ test('csTimer rejects invalid values before preview and adds valid sessions with
     await expect(page.getByTestId('backup-error')).toContainText('No data was imported.')
     await expect(page.getByTestId('cs-preview')).toHaveCount(0)
     await expect(page.getByRole('dialog', { name: 'Add imported sessions?' })).toHaveCount(0)
-    expect(await page.evaluate(() => ({ sessions: localStorage.getItem('cubelab:sessions:v1'),
-      settings: localStorage.getItem('cubelab:settings:v1') }))).toEqual(before)
+    await sameLiveData()
   }
 
   const valid = JSON.stringify({ session1: [
@@ -3149,25 +2529,25 @@ test('csTimer rejects invalid values before preview and adds valid sessions with
   }
   await chooseValid()
   await page.getByTestId('cs-preview-cancel').click()
-  expect(await page.evaluate(() => localStorage.getItem('cubelab:sessions:v1'))).toBe(before.sessions)
+  await sameLiveData()
   await chooseValid()
   await page.getByTestId('cs-preview-import').click()
   const confirmation = page.getByRole('dialog', { name: 'Add imported sessions?' })
   await expect(confirmation).toBeVisible()
-  expect(await page.evaluate(() => localStorage.getItem('cubelab:sessions:v1'))).toBe(before.sessions)
+  await sameLiveData()
   await confirmation.getByRole('button', { name: 'Import sessions', exact: true }).click()
   await expect(dialog).toBeHidden()
   await expect.poll(async () => (await storedSessions(page))?.sessions.length).toBe(2)
   const imported = await storedSessions(page)
-  const existing = JSON.parse(before.sessions!) as StoredSessions
-  expect(imported?.sessions[0]).toEqual(existing.sessions[0])
-  expect(imported?.activeSessionId).toBe(existing.activeSessionId)
+  const existing = before.sessions
+  expect(imported?.sessions[0]).toEqual(existing?.sessions[0])
+  expect(imported?.activeSessionId).toBe(existing?.activeSessionId)
   const added = imported?.sessions.find((s) => s.name === 'Imported practice')
   expect(added?.solves.map((s) => [s.rawMs, s.penalty, s.comment, s.createdAt])).toEqual([
     [54321, 'none', 'second import', 1700000001000],
     [12345, '+2', 'first import', 1700000000000],
   ])
-  expect(await page.evaluate(() => localStorage.getItem('cubelab:settings:v1'))).toBe(before.settings)
+  expect((await readLiveSettings(page))?.settings).toEqual(before.settings?.settings)
   await page.reload()
   await waitForApp(page)
   // Reload normalizes legacy missing event fields to the existing 3x3 default.
@@ -3175,7 +2555,7 @@ test('csTimer rejects invalid values before preview and adds valid sessions with
   expect(await storedSessions(page)).toEqual({ ...imported,
     sessions: imported!.sessions.map((session) => ({ ...session, event: session.event ?? '333' })),
   })
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('cubelab:settings:v1')!))).toEqual(JSON.parse(before.settings!))
+  expect(await readLiveSettings(page)).toEqual(before.settings)
 })
 
 test('csTimer preview keeps ranked names, empty sessions, and omitted default types', async ({
@@ -3288,64 +2668,6 @@ test('csTimer preview keeps ranked names, empty sessions, and omitted default ty
     '14',
   ])
 })
-
-test('active-session Drive review applies the chosen session and stays resolved on another sync', async ({ page }) => {
-  test.setTimeout(60_000)
-  await page.goto('/')
-  await waitForApp(page)
-  await recordSolve(page, 80)
-  const settings = await openSettings(page)
-  await settings.getByTestId('settings-drive-button').click()
-  let drive = page.getByRole('dialog', { name: 'Google Drive backup' })
-  await drive.getByTestId('drive-connect').click()
-  await expect(drive.getByTestId('drive-status')).toContainText('Connected')
-  await drive.getByTestId('sync-now').click()
-  await expect(drive.getByTestId('sync-status')).toContainText('synced', { timeout: 15000 })
-  await drive.getByTestId('drive-done').click()
-
-  // Make the local selection while synchronization is enabled so its real
-  // selection metadata participates in the cloud disagreement.
-  await page.getByTestId('new-session').click()
-  await page.getByRole('textbox', { name: 'Session name' }).fill('Evening')
-  await page.getByRole('button', { name: 'Create session', exact: true }).click()
-  await recordSolve(page, 80)
-  await selectSessionByName(page, 'Session 1')
-  const local = await storedSessions(page)
-  expect(local?.sessions).toHaveLength(2)
-  const originalSolves = local?.sessions.map((s) => s.solves)
-  const selectedId = local?.activeSessionId
-
-  await (await openSettings(page)).getByTestId('settings-drive-button').click()
-  drive = page.getByRole('dialog', { name: 'Google Drive backup' })
-  await drive.getByRole('button', { name: /Advanced settings/ }).click()
-  await drive.getByLabel('Manual conflict review').check()
-  await page.evaluate(async () => {
-    const stored = JSON.parse(localStorage.getItem('cubelab:sessions:v1')!)
-    const settings = JSON.parse(localStorage.getItem('cubelab:settings:v1')!).settings
-    const remoteAt = Date.now() + 60000
-    const cloud = { app: 'CubeLab', format: 'cubelab-backup', version: 1, exportedAt: new Date().toISOString(),
-      sessions: { activeSessionId: stored.sessions[1].id, sessions: stored.sessions }, settings,
-      sync: { protocolVersion: 1, revision: 2, deviceId: 'selection-remote', updatedAt: remoteAt,
-        tombstones: [], conflicts: [], sessionRedirects: [], activeSessionFieldUpdate: { updatedAt: remoteAt, editorId: 'selection-remote' } } }
-    const mock = (window as { __cubeLabMockDrive?: { uploadBackup: (content: string, id: string | null) => Promise<unknown> } }).__cubeLabMockDrive
-    if (!mock) throw new Error('Mock Drive is unavailable')
-    await mock.uploadBackup(JSON.stringify(cloud), null)
-  })
-  await drive.getByTestId('sync-now').click()
-  await expect(drive.getByTestId('sync-conflict')).toHaveCount(1)
-  await drive.getByRole('button', { name: 'Use this device', exact: true }).click()
-  await expect(drive.getByTestId('sync-status')).toContainText('synced', { timeout: 15000 })
-  await expect(drive.getByTestId('sync-conflicts')).toHaveCount(0)
-  expect((await storedSessions(page))?.activeSessionId).toBe(selectedId)
-  expect((await storedSessions(page))?.sessions.map((s) => s.solves)).toEqual(originalSolves)
-  await drive.getByTestId('sync-now').click()
-  await expect(drive.getByTestId('sync-status')).toContainText('synced', { timeout: 15000 })
-  await expect(drive.getByTestId('sync-conflicts')).toHaveCount(0)
-  expect((await storedSessions(page))?.activeSessionId).toBe(selectedId)
-  expect((await storedSessions(page))?.sessions.map((s) => s.solves)).toEqual(originalSolves)
-})
-
-
 
 test('main interface fits the viewport without document scrolling', async ({ page }) => {
   for (const [width, height] of [[320, 620], [390, 844], [1440, 600]] as const) {

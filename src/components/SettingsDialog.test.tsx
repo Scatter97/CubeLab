@@ -77,7 +77,16 @@ function renderSettings(overrides: {
       onRequestResetAllSiteData={
         overrides.onRequestResetAllSiteData ?? vi.fn()
       }
-      developerSyncStatus="Synchronization is off; deletion records are stored locally."
+      automaticBackup={{
+        version: 1,
+        mode: 'off',
+        pending: 0,
+        duringSeal: 0,
+        awaiting: [],
+        sealing: false,
+        sealToken: 0,
+      }}
+      onAutomaticBackupChange={vi.fn()}
       trainingData={overrides.trainingData ?? null}
       onUpdateTrainingSettings={overrides.onUpdateTrainingSettings}
       onClose={vi.fn()}
@@ -132,7 +141,7 @@ describe('Developer settings', () => {
       'Danger Zone',
     )
     expect(screen.getByTestId('settings-reset-sync-status')).toHaveTextContent(
-      'deletion records are stored locally',
+      'Deleted solves stay deleted on this browser',
     )
   })
 
@@ -166,7 +175,16 @@ describe('Developer settings', () => {
         resetAllDisabledReason="Reset is blocked because browser storage is unavailable."
         onRequestDeleteAllSessions={vi.fn()}
         onRequestResetAllSiteData={vi.fn()}
-        developerSyncStatus="Synchronization is off; deletion records are stored locally."
+        automaticBackup={{
+        version: 1,
+        mode: 'off',
+        pending: 0,
+        duringSeal: 0,
+        awaiting: [],
+        sealing: false,
+        sealToken: 0,
+      }}
+      onAutomaticBackupChange={vi.fn()}
         onClose={vi.fn()}
       />,
     )

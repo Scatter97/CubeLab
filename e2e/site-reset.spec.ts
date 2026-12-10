@@ -377,7 +377,7 @@ test('reset clears owned storage, IDB and caches; preserves unrelated data and D
   expect(state.onboarding?.decision ?? null).toBeNull()
   expect(state.training).toBeNull()
   expect(state.drive).toBeNull()
-  expect(state.sync).not.toContain('e2e-seed-device')
+  expect(state.sync ?? '').not.toContain('e2e-seed-device')
   expect(state.localOther).toBe('keep-local')
   expect(state.sessionOther).toBe('keep-session')
   expect(state.sessionMarker).toBeNull()

@@ -9,7 +9,7 @@ import {
   saveSessions,
 } from './storage'
 import { createBackup, parseBackup } from './backup'
-import { SYNC_STORAGE_KEY } from './syncStorage'
+import { LOCAL_DELETIONS_KEY } from './localDeletions'
 import {
   PENDING_COMPLETION_ENTRY_PREFIX,
   PENDING_COMPLETION_STORAGE_KEY,
@@ -419,8 +419,8 @@ describe('pending completion buffer', () => {
       ),
     ).toBe(true)
     storage.setItem(
-      SYNC_STORAGE_KEY,
-      JSON.stringify({ version: 1, runtime: { deviceId: 'x', tombstones: 'broken' } }),
+      LOCAL_DELETIONS_KEY,
+      JSON.stringify({ version: 1, deviceId: 'x', tombstones: 'broken' }),
     )
     const before = storage.getItem(SESSIONS_STORAGE_KEY)
 
@@ -428,7 +428,7 @@ describe('pending completion buffer', () => {
     expect(result.ok).toBe(false)
     expect(storage.getItem(SESSIONS_STORAGE_KEY)).toBe(before)
     expect(loadPendingCompletion(storage).status).toBe('ok')
-    expect(storage.getItem(SYNC_STORAGE_KEY)).toContain('"tombstones":"broken"')
+    expect(storage.getItem(LOCAL_DELETIONS_KEY)).toContain('"tombstones":"broken"')
   })
 
   it('acknowledges only the exact durable versions and preserves a newer append', () => {

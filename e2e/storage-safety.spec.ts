@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { readLiveSettings } from './liveRepository'
 
 const now = Date.now()
 const original = { version: 6, activeSessionId: 'safe-session', sessions: [{ id: 'safe-session', name: 'Keep history', event: '333', createdAt: now, updatedAt: now, solves: [{ id: 'safe-solve', event: '333', rawMs: 12340, penalty: 'none', scramble: 'R U', comment: 'Keep me', createdAt: now }] }] }
@@ -171,11 +172,31 @@ test('a verified pre-upgrade archive restores exact old settings after corruptio
   await page.goto('/')
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByTestId('solve-count')).toHaveText('1')
-  const migratedSettings = await page.evaluate(() => JSON.parse(localStorage.getItem('cubelab:settings:v1')!))
-  expect(migratedSettings.version).toBe(13)
-  expect(migratedSettings.settings.theme).toBe('dark')
+  const migratedSettings = await readLiveSettings(page)
+  expect(migratedSettings?.version).toBe(13)
+  expect(migratedSettings?.settings.theme).toBe('dark')
 
-  await page.evaluate(() => localStorage.setItem('cubelab:settings:v1', '{broken settings'))
+  await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('cubelab')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const transaction = database.transaction('settings', 'readwrite')
+    const store = transaction.objectStore('settings')
+    const keys = await new Promise<IDBValidKey[]>((resolve, reject) => {
+      const request = store.getAllKeys()
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const targets = keys.length > 0 ? keys : ['current']
+    for (const key of targets) store.put('broken-settings', key)
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error)
+    })
+    database.close()
+  })
   await page.reload()
   await expect(page.getByTestId('startup-recovery')).toBeVisible()
   await page.getByRole('button', { name: 'View recovery information' }).click()

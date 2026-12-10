@@ -35,7 +35,7 @@ interface SplitSessionDialogProps {
     name: string,
     solveIds: readonly string[],
     competitionFormat?: CompetitionFormat,
-  ) => string | null
+  ) => string | null | Promise<string | null>
 }
 
 type SplitSessionContentProps = Omit<SplitSessionDialogProps, 'open' | 'session'> & {
@@ -245,6 +245,11 @@ function SplitSessionContent({
 
   const handleSubmit = () => {
     if (!canSubmit) return
+    void submitSplit()
+  }
+
+  const submitSplit = async () => {
+    if (!canSubmit) return
     const validationError = getSessionNameError(name, sessions)
     if (validationError) {
       setNameError(validationError)
@@ -255,9 +260,9 @@ function SplitSessionContent({
       kind === 'competition'
         ? getCompetitionFormatById(formatId) ?? undefined
         : undefined
-    const createdId = competitionFormat
+    const createdId = await Promise.resolve(competitionFormat
       ? onSplit(effectiveName, selectedSolveIds, competitionFormat)
-      : onSplit(effectiveName, selectedSolveIds)
+      : onSplit(effectiveName, selectedSolveIds))
     if (!createdId) {
       setError('Could not split this session. Nothing was moved.')
       return

@@ -18,7 +18,7 @@ import {
 } from './onboarding'
 import { DEFAULT_SESSION_NAME } from './sessions'
 import type { StorageLike } from './storage'
-import { SETTINGS_FIELD_KEYS } from './settingsMerge'
+import { SETTINGS_FIELD_KEYS } from './settingsFields'
 
 function memoryStorage(seed: Record<string, string> = {}): StorageLike {
   const values = new Map(Object.entries(seed))

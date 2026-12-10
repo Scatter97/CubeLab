@@ -1,10 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import { selectSession } from './interactions'
+import { readLiveSessions } from './liveRepository'
 import { formatTime } from '../src/lib/format'
 
 const TIMER = '[data-testid="timer-surface"]'
 async function stored(page: Page) {
-  return page.evaluate(() => JSON.parse(localStorage.getItem('cubelab:sessions:v1')!))
+  const sessions = await readLiveSessions(page)
+  if (!sessions) throw new Error('Live sessions were not available')
+  return sessions
 }
 async function start(page: Page) {
   await page.keyboard.down('Space')

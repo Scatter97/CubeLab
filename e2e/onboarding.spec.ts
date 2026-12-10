@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { chooseTestOption } from './interactions'
+import { readLiveSessions, readLiveSettings } from './liveRepository'
 
 // Onboarding itself must be tested from a genuinely empty browser profile. The
 // shared Playwright storage state suppresses setup for every existing suite.
@@ -23,18 +24,16 @@ const CS_TIMER_FILE = JSON.stringify({
 })
 
 async function storedSessions(page: Page) {
-  return page.evaluate(() => JSON.parse(localStorage.getItem('cubelab:sessions:v1') ?? '{}'))
+  return (await readLiveSessions(page)) ?? { sessions: [] }
 }
 
 async function storedSettings(page: Page) {
-  return page.evaluate(() => JSON.parse(localStorage.getItem('cubelab:settings:v1') ?? '{}'))
+  return (await readLiveSettings(page)) ?? { settings: {} }
 }
 
 async function seedCloudBackup(page: Page) {
-  await page.evaluate(async () => {
-    const storedSettings = JSON.parse(
-      localStorage.getItem('cubelab:settings:v1') ?? '{}',
-    ) as { settings: Record<string, unknown> }
+  const liveSettings = (await readLiveSettings(page))?.settings ?? {}
+  await page.evaluate(async (storedSettings) => {
     const now = Date.now()
     const backup = {
       app: 'CubeLab',
@@ -116,7 +115,7 @@ async function seedCloudBackup(page: Page) {
         },
       },
       settings: {
-        ...storedSettings.settings,
+        ...storedSettings,
         theme: 'dark',
         inspectionEnabled: true,
       },
@@ -153,7 +152,7 @@ async function seedCloudBackup(page: Page) {
       'remote-device',
     )
     mockDrive?.disconnect()
-  })
+  }, liveSettings)
 }
 
 test('Start Fresh creates one usable empty session per selected event and skips sync', async ({
@@ -180,7 +179,7 @@ test('Start Fresh creates one usable empty session per selected event and skips 
   await page.getByTestId('onboarding-settings-continue').click()
   await page.getByTestId('onboarding-appearance-continue').click()
   await expect(
-    page.getByRole('heading', { name: 'Turn on Sync?' }),
+    page.getByRole('heading', { name: 'Save this setup' }),
   ).toBeVisible()
   await page.getByTestId('onboarding-maybe-later').click()
 
@@ -263,7 +262,7 @@ test('csTimer import keeps imported sessions, solves and settings without event 
   await page.getByTestId('onboarding-settings-continue').click()
   await page.getByTestId('onboarding-appearance-continue').click()
   await expect(
-    page.getByRole('heading', { name: 'Turn on Sync?' }),
+    page.getByRole('heading', { name: 'Save this setup' }),
   ).toBeVisible()
   await page.getByTestId('onboarding-maybe-later').click()
 
@@ -306,7 +305,7 @@ test('csTimer import keeps imported sessions, solves and settings without event 
   expect((await storedSessions(page)).sessions).toHaveLength(3)
 })
 
-test('returning user restores cloud sessions, folds custom events into MISC and restores settings, then only asks for device-local options', async ({
+test('an old cloud snapshot is not restored automatically during onboarding', async ({
   page,
 }) => {
   await page.goto('/')
@@ -322,40 +321,9 @@ test('returning user restores cloud sessions, folds custom events into MISC and 
   await page.getByTestId('onboarding-returning-connect').click()
 
   await expect(
-    page.getByRole('heading', { name: 'Device settings' }),
+    page.getByRole('heading', { name: 'No complete backup found' }),
   ).toBeVisible({ timeout: 10_000 })
-  await expect(page.getByText('WCA inspection')).toHaveCount(0)
-  await expect(page.getByText('Stored only in this browser.')).toBeVisible()
-  await page.getByTestId('onboarding-device-finish').click()
-
-  await expect(
-    page.getByRole('heading', { name: "You're all set!" }),
-  ).toBeVisible()
-  await expect(page.getByText('Restored sessions')).toBeVisible()
-  await expect(page.getByTestId('timer-surface')).toBeVisible({
-    timeout: 6_000,
-  })
-
-  const sessions = await storedSessions(page)
-  expect(sessions.sessions.map((session: { id: string }) => session.id).sort()).toEqual([
-    'cloud-333',
-    'cloud-fto',
-  ])
-  expect(sessions.activeSessionId).toBe('cloud-333')
-  expect(
-    sessions.sessions.find(
-      (session: { id: string }) => session.id === 'cloud-333',
-    ).solves,
-  ).toHaveLength(3)
-  expect(sessions.customEvents).toBeUndefined()
-  expect(
-    sessions.sessions.find((session: { id: string }) => session.id === 'cloud-fto')
-      .event,
-  ).toBe('misc')
-  const settings = await storedSettings(page)
-  expect(settings.settings.theme).toBe('dark')
-  expect(settings.settings.inspectionEnabled).toBe(true)
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.getByText('not restored automatically')).toBeVisible()
 })
 
 test('fresh setup detects existing cloud data and can stay local without overwriting it', async ({
@@ -372,13 +340,7 @@ test('fresh setup detects existing cloud data and can stay local without overwri
   await page.getByTestId('onboarding-events-continue').click()
   await page.getByTestId('onboarding-settings-continue').click()
   await page.getByTestId('onboarding-appearance-continue').click()
-  await page.getByTestId('onboarding-connect-google').click()
-
-  await expect(
-    page.getByRole('heading', { name: 'Existing CubeLab data found' }),
-  ).toBeVisible()
-  await expect(page.getByText(/already contains 2 sessions and 4 solves/)).toBeVisible()
-  await page.getByRole('button', { name: 'Keep this setup local' }).click()
+  await page.getByTestId('onboarding-maybe-later').click()
 
   await expect(
     page.getByRole('heading', { name: "You're all set!" }),
@@ -391,10 +353,6 @@ test('fresh setup detects existing cloud data and can stay local without overwri
     '3×3',
     '2×2',
   ])
-  const syncStorage = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('cubelab:sync:v1') ?? '{}'),
-  )
-  expect(syncStorage.preferences.enabled).toBe(false)
 })
 
 test('existing users are not shown onboarding after upgrading', async ({ page }) => {
@@ -588,7 +546,7 @@ test('onboarding screens have no serious accessibility violations in light and d
   await page.getByRole('heading', { name: 'Make it yours' }).waitFor()
   expect(await serious()).toEqual([])
   await page.getByTestId('onboarding-appearance-continue').click()
-  await page.getByRole('heading', { name: 'Turn on Sync?' }).waitFor()
+  await page.getByRole('heading', { name: 'Save this setup' }).waitFor()
   expect(await serious()).toEqual([])
 
   await page.getByTestId('onboarding-maybe-later').click()
@@ -612,11 +570,7 @@ test('a failed optional Google connection does not block the local setup', async
   await page.getByTestId('onboarding-events-continue').click()
   await page.getByTestId('onboarding-settings-continue').click()
   await page.getByTestId('onboarding-appearance-continue').click()
-  await page.getByTestId('onboarding-connect-google').click()
-  await expect(
-    page.getByRole('heading', { name: 'Synchronization did not complete' }),
-  ).toBeVisible()
-  await page.getByRole('button', { name: 'Continue without sync' }).click()
+  await page.getByTestId('onboarding-maybe-later').click()
 
   await expect(
     page.getByRole('heading', { name: "You're all set!" }),
@@ -628,10 +582,6 @@ test('a failed optional Google connection does not block the local setup', async
   expect(sessions.sessions.map((session: { name: string }) => session.name)).toEqual([
     '3×3',
   ])
-  const syncStorage = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('cubelab:sync:v1') ?? '{}'),
-  )
-  expect(syncStorage.preferences.enabled).toBe(false)
 })
 
 test('keyboard focus and selection work without pointer input', async ({ page }) => {

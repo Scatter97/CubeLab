@@ -13,12 +13,10 @@ import {
 } from './storage'
 import { parseBackup, createBackup } from './backup'
 import {
-  SYNC_STORAGE_KEY,
-  loadSyncStorageChecked,
-  loadSyncStorage,
-  saveSyncStorage,
-  type SyncStorageData,
-} from './syncStorage'
+  LEGACY_SYNC_STORAGE_KEY,
+  loadLocalDeletionsChecked,
+  saveLocalDeletions,
+} from './localDeletions'
 import {
   TRAINING_STORAGE_KEY,
   deserializeTrainingData,
@@ -196,16 +194,17 @@ describe('Training, native backup, sync and journal fixtures', () => {
     expect(second.backup.settings).toEqual(backup.settings)
   })
 
-  it('round-trips sync v1 provenance with tombstones and device identity', () => {
+  it('reads device identity from a retired sync ledger without rewriting it', () => {
     const raw = readText('sync-v1.json')
     const storage = new MemoryStorage()
-    storage.seed(SYNC_STORAGE_KEY, raw)
-    const first = loadSyncStorageChecked(storage)
+    storage.seed(LEGACY_SYNC_STORAGE_KEY, raw)
+    const first = loadLocalDeletionsChecked(storage)
     expect(first.ok).toBe(true)
     if (!first.ok) return
-    expect(first.data.runtime.deviceId).toBe('fixture-device')
-    expect(saveSyncStorage(first.data, storage)).toBe(true)
-    expect(loadSyncStorage(storage)).toEqual(first.data)
+    expect(first.data.deviceId).toBe('fixture-device')
+    expect(saveLocalDeletions(first.data, storage)).toBe(true)
+    expect(storage.getItem(LEGACY_SYNC_STORAGE_KEY)).toBe(raw)
+    expect(loadLocalDeletionsChecked(storage).ok).toBe(true)
   })
 
   it('round-trips legacy solves and replacement journals', () => {
@@ -232,7 +231,7 @@ describe('corrupt and future fixtures never authorize destructive writes', () =>
     ['sessions', SESSIONS_STORAGE_KEY, 'sessions-malformed.json', 'sessions-truncated.json', 'sessions-future.json'],
     ['settings', SETTINGS_STORAGE_KEY, 'settings-malformed.json', null, 'settings-future.json'],
     ['training', TRAINING_STORAGE_KEY, 'training-malformed.json', null, 'training-future.json'],
-    ['sync', SYNC_STORAGE_KEY, 'sync-malformed.json', null, 'sync-future.json'],
+    ['deletions', LEGACY_SYNC_STORAGE_KEY, 'sync-malformed.json', null, 'sync-future.json'],
   ] as const
 
   for (const [name, key, malformed, truncated, future] of cases) {
@@ -245,11 +244,13 @@ describe('corrupt and future fixtures never authorize destructive writes', () =>
         if (name === 'sessions') expect(loadSessionsChecked(storage).ok).toBe(false)
         if (name === 'settings') expect(loadSettingsChecked(storage).ok).toBe(false)
         if (name === 'training') expect(loadTraining(storage).ok).toBe(false)
-        if (name === 'sync') {
-          expect(loadSyncStorageChecked(storage).ok).toBe(false)
-          expect(
-            saveSyncStorage(JSON.parse(readText('sync-v1.json')) as SyncStorageData, storage),
-          ).toBe(false)
+        if (name === 'deletions') {
+          expect(loadLocalDeletionsChecked(storage).ok).toBe(false)
+          expect(saveLocalDeletions({
+            version: 1,
+            deviceId: 'fixture-device',
+            tombstones: [],
+          }, storage)).toBe(false)
         }
         expect(storage.writes).toBe(0)
         expect(storage.getItem(key)).toBe(raw)

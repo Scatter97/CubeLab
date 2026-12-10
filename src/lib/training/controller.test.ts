@@ -320,7 +320,7 @@ describe('Training calibration, correction and settings coordination', () => {
     c.correctResult(a.id, 'dnf')
     expect(calculateTrainingReport(c.getSnapshot().data!,visitId).categories![0]!.statistics.dnfPercentage).toBe(100)
     const corrected = f.read().attempts[0]
-    let undo: (() => boolean | undefined) | undefined
+    let undo: (() => boolean | Promise<boolean> | undefined) | undefined
     expect(c.deleteAttempt(a.id, deleted => { undo = () => c.undoDeleteAttempt(deleted) })).toBe(true)
     expect(calculateTrainingReport(c.getSnapshot().data!,visitId).status).toBe('empty')
     expect(f.read().recognitionCounts.oll).toBe(1)
@@ -345,7 +345,7 @@ describe('Training calibration, correction and settings coordination', () => {
     delete data.attempts[1].rulesVersion
     delete data.recognitionCounts
     const restored = fixture(data), owner = restored.controller
-    let undo: (() => boolean | undefined) | undefined
+    let undo: (() => boolean | Promise<boolean> | undefined) | undefined
     owner.deleteAttempt(data.attempts[1].id, deleted => { undo = () => owner.undoDeleteAttempt(deleted) })
     owner.toggleDifficult('oll:27')
     owner.setTimerActive(true)
@@ -364,7 +364,7 @@ describe('Training calibration, correction and settings coordination', () => {
     c.beginAttempt(); c.completeAttempt(2300)
     const original = f.read()
     let deletedCount = 0, restoredCount = 0
-    let undo: (() => boolean | undefined) | undefined
+    let undo: (() => boolean | Promise<boolean> | undefined) | undefined
     f.fail(true)
     expect(c.deleteAttempt(original.attempts[0].id, deleted => {
       deletedCount++
@@ -397,7 +397,7 @@ describe('Training calibration, correction and settings coordination', () => {
     await c.selectCategory('oll:execution')
     c.beginAttempt(); c.completeAttempt(2300)
     const attempt = f.read().attempts[0]
-    let undo: (() => boolean | undefined) | undefined
+    let undo: (() => boolean | Promise<boolean> | undefined) | undefined
     c.deleteAttempt(attempt.id, deleted => { undo = () => c.undoDeleteAttempt(deleted) })
     const external = f.read()
     external.preferences.reportSettings.external = true

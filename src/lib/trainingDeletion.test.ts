@@ -12,8 +12,8 @@ import type { TrainingData } from './training/types'
 import type { StorageLike } from './storage'
 import {
   createTrainingDeletionLedger,
+  loadTrainingDeletions,
 } from './trainingDeletion'
-import { loadTrainingSyncStorage, resetTrainingDeviceIdCacheForTests } from './trainingSyncStorage'
 
 class MemoryStorage implements StorageLike {
   constructor(private raw: string) {}
@@ -72,7 +72,6 @@ function presetData(): TrainingData {
 describe('Training deletion ledger integration', () => {
   beforeEach(() => {
     localStorage.clear()
-    resetTrainingDeviceIdCacheForTests()
   })
 
   it('records an attempt tombstone before deletion and revokes it on Undo', () => {
@@ -84,7 +83,7 @@ describe('Training deletion ledger integration', () => {
         token = deleted
       }),
     ).toBe(true)
-    const active = loadTrainingSyncStorage().runtime.tombstones
+    const active = loadTrainingDeletions()?.tombstones ?? []
     expect(active).toHaveLength(1)
     expect(active[0]).toMatchObject({
       kind: 'attempt',
@@ -94,7 +93,7 @@ describe('Training deletion ledger integration', () => {
     expect(active[0]!.restoredAt).toBeUndefined()
 
     expect(controller.undoDeleteAttempt(token!)).toBe(true)
-    const restored = loadTrainingSyncStorage().runtime.tombstones
+    const restored = loadTrainingDeletions()?.tombstones ?? []
     expect(restored[0]!.restoredAt).toBeGreaterThan(restored[0]!.deletedAt)
   })
 
@@ -104,7 +103,7 @@ describe('Training deletion ledger integration', () => {
       storage: new MemoryStorage(JSON.stringify(data)),
     })
     expect(controller.deleteArchivedSession('fixture-session')).toBe(true)
-    const tombstones = loadTrainingSyncStorage().runtime.tombstones
+    const tombstones = loadTrainingDeletions()?.tombstones ?? []
     expect(
       tombstones.find((tombstone) => tombstone.kind === 'visit'),
     ).toMatchObject({
@@ -124,7 +123,7 @@ describe('Training deletion ledger integration', () => {
     const controller = new TrainingController({ storage })
     storage.fail = true
     controller.deletePreset('preset-1')
-    const tombstones = loadTrainingSyncStorage().runtime.tombstones
+    const tombstones = loadTrainingDeletions()?.tombstones ?? []
     expect(tombstones[0]).toMatchObject({ kind: 'preset', id: 'preset-1' })
     expect(tombstones[0]!.restoredAt).toBeGreaterThan(
       tombstones[0]!.deletedAt,
@@ -132,7 +131,7 @@ describe('Training deletion ledger integration', () => {
 
     storage.fail = false
     controller.retrySave()
-    expect(loadTrainingSyncStorage().runtime.tombstones[0]!.restoredAt).toBeUndefined()
+    expect(loadTrainingDeletions()?.tombstones?.[0]?.restoredAt).toBeUndefined()
     const saved = JSON.parse(storage.getItem()!) as TrainingData
     expect(saved.presets).toHaveLength(0)
   })
@@ -144,7 +143,7 @@ describe('Training deletion ledger integration', () => {
       deletionLedger: createTrainingDeletionLedger(ledgerStorage),
     })
     expect(controller.deleteArchivedSession('fixture-session')).toBe(true)
-    const tombstones = loadTrainingSyncStorage(ledgerStorage).runtime.tombstones
+    const tombstones = loadTrainingDeletions(ledgerStorage)?.tombstones ?? []
     expect(tombstones).toHaveLength(2)
     expect(tombstones).toEqual(
       expect.arrayContaining([
@@ -163,7 +162,7 @@ describe('Training deletion ledger integration', () => {
     })
     expect(controller.deleteArchivedSession('fixture-session')).toBe(false)
     expect(
-      loadTrainingSyncStorage(ledgerStorage).runtime.tombstones,
+      loadTrainingDeletions(ledgerStorage)?.tombstones ?? [],
     ).toEqual([])
     expect(
       controller.getSnapshot().data?.visits.some(
@@ -177,7 +176,7 @@ describe('Training deletion ledger integration', () => {
     const controller = new TrainingController({ storage })
     storage.fail = true
     expect(controller.deleteAttempt('legacy-attempt')).toBe(false)
-    const tombstones = loadTrainingSyncStorage().runtime.tombstones
+    const tombstones = loadTrainingDeletions()?.tombstones ?? []
     expect(tombstones[0]!.restoredAt).toBeGreaterThan(
       tombstones[0]!.deletedAt,
     )

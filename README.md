@@ -10,7 +10,7 @@ with count-down or count-up display and
 independent 8/12-second warnings, WCA-aware statistics from single through
 ao10000 plus custom averages, named local sessions with per-session settings,
 WCA-style competition sessions with automatic rounds, JSON backup/restore,
-optional Google Drive synchronization, a dedicated analytics
+optional Google Drive backup, a dedicated analytics
 dashboard, an optional Draw Scramble diagram, and a floating solve action menu
 in a responsive layout built around the clock. The interface offers audited light and dark palettes plus a
 system-following theme. See [`STATUS.md`](STATUS.md) for current verification
@@ -71,10 +71,11 @@ including interaction rules, settings defaults, session overrides and persistenc
   their scramble text and csTimer provenance stay intact. Unsupported csTimer
   identifiers also import into MISC.
 - **First-run onboarding** for a clean browser: start fresh with one ready empty
-  session per selected event, import a csTimer backup without extra event setup,
-  or restore an existing CubeLab setup through Google Drive. The optional sync
-  step never blocks local use, returning users only confirm device-local display
-  options. The fresh setup separates **Settings** and **Appearance** into
+  session per selected event, or import a csTimer backup without extra event
+  setup. The first-run Google step does not yet restore the new complete Drive
+  backups, and it never blocks local use. Returning users only confirm
+  device-local display options. The fresh setup separates **Settings** and
+  **Appearance** into
   ordered steps; the appearance step exposes theme, accent and custom color
   controls. A short completion summary (about two seconds, with a skip action)
   opens the timer automatically with the Main Event active. **Settings → Data → Setup assistant** reopens the
@@ -218,24 +219,11 @@ including interaction rules, settings defaults, session overrides and persistenc
   Reports show measured times, comparisons, estimated Recognition components
   with coverage and a keyboard-inspectable attempt chart. Historical review
   is read-only. A typed **DELETE** removes an acknowledged archived session
-  and its attempts; its visit and attempt tombstones are written atomically to
-  the Training sync ledger before the local removal. Deleting a saved preset
-  offers Undo. Timing is manual
-  with success or DNF. Training history is included in native backup files,
-  which use checked gzip above the compact 10 MB form, and can be backed up or
-  synchronized separately to Google Drive. Manual upload and sync share the
-  Training device ID. A replace-only Training restore, native or manual Drive,
-  clears stale Training tombstones, conflicts and approvals while keeping that
-  device ID and preferences. The Drive dialog offers manual Training cloud
-  backup and replace-only restore using separate `cubelab-training-*` files,
-  plus optional merge-based Training synchronization with its own state,
-  tombstones, conflict
-  review and retention. Training sync aborts a stale publish and retries when
-  local Training or the ledger changes during an upload; malformed partial
-  ledgers block writes, and a persisted `syncing` status returns to pending or
-  disabled on load. Unreadable or oversized remote Training files are skipped
-  with a warning and can be deleted from the dialog. Solve Drive synchronization
-  never includes or lists Training. See
+  and its attempts after the local deletion record is saved. Deleting a saved
+  preset offers Undo. Timing is manual with success or DNF. Training history
+  is included in native backup files, which use checked gzip above the compact
+  10 MB form, and in every complete Google Drive snapshot. Older
+  `cubelab-training-*` files are left in place and are not read or deleted. See
   [Training behavior](docs/training/CURRENT_STATUS.md).
 - **Analytics dashboard** opened from the header **Analytics** tab. Global event,
   session, date-range, latest-count, and penalty filters drive overview cards,
@@ -336,7 +324,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   every solve while keeping session names, event assignments, preferences,
   and application settings; **Delete All Sessions** removes every session and
   solve, then creates one empty active **Session 1** while preserving settings. These two record
-  durable deletion metadata for synchronization. **Reset All Site Data** is the
+  durable local deletion metadata for Undo. **Reset All Site Data** is the
   full local restart: it disables synchronization, blocks Drive access, clears
   CubeLab's localStorage/sessionStorage keys, CubeLab IndexedDB databases,
   CubeLab application caches, the scoped service worker, readable CubeLab
@@ -366,13 +354,18 @@ including interaction rules, settings defaults, session overrides and persistenc
   file with a session/solve error before preview or confirmation. Missing solve
   dates retain the existing session-date/current-time fallback; valid imports
   add sessions while leaving existing settings and history unchanged.
-- **Optional Google Drive synchronization** using device-owned snapshots,
-  field-level merging for solves, session metadata, preferences, and global
-  settings, plus manual conflict review. Unsupported and legacy custom event
-  IDs normalize to MISC before merge. It defers while the timer is active and
-  never runs before you explicitly connect a Google account.
-- **Local-first persistence** with versioned, validated browser storage and
-  automatic migration from the original single-session key.
+- **Google Drive backup is a complete snapshot.** Settings → Data → Google
+  Drive backup uploads a compressed copy of sessions, solves, settings,
+  Training history and portable display preferences. It lists the newest
+  backups and restores one after validation and typed confirmation. The latest
+  10 successful backups are kept. Automatic backup defaults to off and can run
+  every 25 or 100 new solves. First-run onboarding can restore a selected
+  complete backup after the same confirmation. Older cloud merge files are
+  ignored and are not deleted.
+- **Local-first persistence** in IndexedDB. Existing localStorage history is
+  checked, copied once, and then left as an archive. Later edits are stored
+  in blocks and are not written back to the old keys. The pre-paint theme
+  cache is only a display copy of the theme setting.
 - **Installable PWA** with local timing and scramble generation available offline
   after the production service worker and assets finish caching. Drive operations
   require a network connection; offline coverage is Chromium-only in this harness.
@@ -585,8 +578,8 @@ global Auto/Full range scale and Auto cutoff preset.
 | Open solve actions | Click a solve row or focus it and press <kbd>Enter</kbd> |
 | Add a solve comment | Open solve actions, choose **Add comment**, then **Save comment** |
 | Export or import a backup | Open **Settings → Data → Backup & restore** |
-| Manage Google Drive synchronization | Open **Settings → Data → Google Drive backup**, then connect and use automatic or manual **Sync now** |
-| Inspect or clean up remote snapshots | Open **Settings → Data → Google Drive backup → Remote snapshots** |
+| Back up or restore from Google Drive | Open **Settings → Data → Google Drive backup**, connect, then choose **Backup now** or **Restore** |
+| Keep older Drive backups | CubeLab keeps the newest 10 complete backups after a successful upload |
 | Activate a focused button or switch | <kbd>Enter</kbd> |
 
 <kbd>Space</kbd> is reserved for timing throughout the app and never scrolls the
@@ -690,10 +683,10 @@ confirmation and state that they cannot be undone without a previous backup.
 Deleting always leaves at least one session. The
 original single-session data from earlier CubeLab versions is migrated
 automatically into **Session 1** the first time the new version loads; only
-3×3 records from that legacy key are migrated. Same-origin tabs reconcile
-session and settings storage changes. External adoption is deferred during timing,
-and solves recorded during that deferral are merged back by ID once idle. This is
-not transactional multi-tab editing; use one tab for destructive changes or imports. Duplicate session names are rejected while you type, with the field,
+3×3 records from that legacy key are migrated. One tab owns editing. A
+waiting tab does not adopt another tab's local changes, and a running solve
+stays with the session that started it. Duplicate session names are rejected
+while you type, with the field,
 icon, and message highlighted in red.
 
 ### Backup and restore
@@ -800,194 +793,39 @@ completion buffer are local-only and the individual local-storage keys are not a
 atomic transaction. A native import or Drive restore is blocked while an Undo
 recovery is still pending.
 
-### Google Drive synchronization
+### Google Drive backup
 
 Open **Settings → Data → Google Drive backup**. Connect with Google Identity
-Services to obtain an access token for the app-data scope. CubeLab saves completed
-solves locally immediately, then downloads, compares, merges, saves, and uploads
-cloud changes. The timer is never interrupted: if a scheduled or manual sync is
-requested while the timer is armed, running, or inspecting, it is deferred and
-resumed once when the timer is idle.
+Services to obtain an in-memory access token for the app-data scope. CubeLab
+does not merge cloud files into local history. **Backup now** uploads a new
+immutable `cubelab-full-backup-<uuid>.json.gz` file. The upload is verified by
+reading the file back. After that, CubeLab keeps the newest 10 complete backups
+for the account and does not select older `cubelab-backup-*` or
+`cubelab-training-*` files. Those older files are left in the account.
 
-Each browser now publishes a *new immutable snapshot* with a unique name,
-`cubelab-backup-<device-id>-<uuid>.json`, instead of replacing one file per
-device. Every run lists every page of app-data files, validates, and merges
-**all** CubeLab snapshots, including the legacy per-device names and the
-legacy fixed-name `cubelab-backup.json` from earlier releases. Drive snapshots
-contain sessions, solves, settings and synchronization metadata only; local
-Training history is never uploaded, restored from, merged, or deleted by solve
-Drive sync. The Drive cap remains 10 MB, and a compressed `.json.gz` native file is
-not a Drive snapshot. Because writes
-never overwrite an existing snapshot, simultaneous uploads from different devices
-(or from two browser profiles sharing one device identity) cannot destroy each
-other's snapshot. Later runs fold in all snapshots returned by a complete
-listing; provider listings can lag, so one follow-up run does not guarantee
-convergence. Old snapshots are pruned by a retention policy: after a successful merge and
-publication, CubeLab selects superseded files beyond the per-device count
-(default 10) **or** age threshold (default 30 days); either threshold is sufficient. The newest
-snapshot of every device is always kept, and the legacy mutable file is never
-removed by cleanup. **Remote snapshots** in the Drive dialog lists each device's
-files with size and modification time, supports selective deletion, and offers
-**Clean up now** for this device's superseded snapshots. Invalid or unsupported
-snapshots are rejected before local mutation. A generated snapshot that would
-exceed the 10 MB reader limit is blocked before upload and reported as a
-persistent size limit, not a transient network retry. Deleting remote backups removes
-every CubeLab snapshot, including legacy files, and reports partial failures
-instead of claiming complete success.
+Automatic backup is **Off** unless you choose **Every 25 solves** or **Every
+100 solves**. The count includes newly saved timer solves, including +2 and
+DNF. It does not count edits, deletions, imports, restores or Training
+attempts. The count is stored on this browser and is not part of the backup.
+A verified upload clears the solves that were in that snapshot. A failed or
+signed-out upload leaves the count in place and does not open another Google
+prompt. Restore never starts an upload by itself.
 
-**Training Drive backup and sync** is separate. The same dialog can upload a
-complete checked Training snapshot as an immutable
-`cubelab-training-<device-id>-<uuid>.json` file, capped at 16 MB compact JSON.
-Manual **Back up Training** uploads a complete checked snapshot; **Restore** is
-replace-only and is blocked
-while Training has an active visit, pending save, continuity decision or
-unresolved replacement, and it never resumes an imported visit. Manual backup
-and Training sync share the Training device ID. A replace-only restore, native
-or manual Drive, clears stale Training tombstones, conflicts and approvals in
-`cubelab:training-sync:v1` while keeping that device ID and preferences. Older
-phase-one files have no merge metadata and remain readable. Remote Training
-files that cannot be read or exceed the 16 MB cap are skipped with a warning and
-can be deleted individually from the dialog.
+A backup contains sessions, every solve, settings, the complete Training store,
+the selected tool, tool-panel open state, panel positions, the scramble view,
+and Training display preferences. It does not contain OAuth tokens, the device
+identity, the backup schedule, Undo or replacement journals, or onboarding
+drafts.
 
-Optional **Training Drive sync** uses `cubelab:training-sync:v1` and its own
-immutable Training file family. It merges attempts, ended visits, calibrations,
-presets, coarse preferences and high-water recognition counts;
-deletions use durable Training attempt/session/preset tombstones with explicit
-Undo revocation. Only ended visits are merged, and a fresh device adopts remote
-preferences instead of defending local defaults. Automatic sync waits for an idle
-timer, a closed Training store and no pending save, continuity decision,
-replacement journal, solve recovery or native import. It uploads after a session
-ends (not after every attempt) and on startup when enabled. A publish aborts and
-retries when local Training or the sync ledger changes during upload. Malformed
-partial ledgers block writes and preserve their bytes; a persisted `syncing`
-status becomes pending or disabled on load. Conflicts are
-reviewable separately from solve conflicts; manual review requires exact
-local/remote approval and blocks publication/adoption. Training cleanup keeps
-each device's newest snapshot plus files within the configured count and age
-limits (default 10 and 30 days), while manual upload cleanup keeps the newest
-five of this device. Training cleanup only
-selects Training files, and solve cleanup only selects solve files. Native
-Training restore and phase-one replace-only restore are blocked while Training
-Drive sync is enabled. Disabling it stops automatic work but keeps local history
-and remote files. Clearing `cubelab:training-sync:v1` loses deletion provenance
-and conflict approvals; **Reset All Site Data** does not delete remote Training
-files. This is eventual merge, not consensus or a cross-file transaction.
+Restore downloads and checks one selected backup, then waits until you type
+`RESTORE FROM DRIVE`. Local history is replaced only after that confirmation.
+First-run onboarding can connect and restore a selected complete backup with
+the same confirmation. It can also start fresh or import a csTimer file.
+Connecting and listing do not change local data.
 
-Automatic synchronization is enabled only after the user connects Google Drive.
-It defaults to combined mode at 5 minutes or 10 solves, whichever comes first,
-with minimum values of 1 minute and 1 solve. Startup, exit, and reconnection
-synchronization are available as advanced options. Exit sync is attempted when
-the page becomes hidden, on `pagehide`, and on `freeze`, with duplicate exit
-events collapsed over a short window. Failed automatic syncs retry with bounded
-backoff; when that budget is exhausted, CubeLab pauses automatic retries and
-asks you to use **Sync now**.
-
-For solve sessions, there is no separate manual **Backup now** button and no
-**Restore from Drive** button. Synchronization is the reconciliation path:
-**Sync now**, startup sync, and automatic scheduling all merge local and cloud
-sessions and solves. Sessions, solves, and tombstones merge by stable ID.
-Whole-session merges use the existing approved redirect records, while partial
-splits carry durable solve-ownership records so a stale device that still holds
-the source session cannot duplicate or reclaim the moved solves. Session name,
-event, inspection override, session preferences, and global settings merge field
-by field, with the newest field timestamp winning and a stable tiebreak when
-timestamps match. Equal legacy fields do not acquire fabricated history.
-
-Same-field edits are merged automatically unless manual review is enabled. With
-manual review, CubeLab pauses cloud publication and lists pending conflicts for
-solve fields, session metadata, session preferences, global settings, and
-session redirects. Each conflict shows both values and **Use this device** /
-**Use cloud** actions; synchronization resumes after the last one is resolved.
-An approval only applies to the exact reviewed values and timestamps, so an edit
-made after the prompt creates a fresh conflict instead of being overwritten.
-Manual review also detects disagreements that only appear between two remote
-snapshots (including a device with no local approval for a redirect); same
-approvals are matched without ordering so they are not requested again. Those
-cloud-only choices are labelled **Use newest cloud** / **Use other cloud**. The
-stored conflict queue is not capped, and the dialog pages the list five at a
-time with a **Show all** action.
-
-Active-session choices also use this review flow. A reviewed choice survives
-later merges of the same versions; a selection edited after review requires a
-fresh decision. Equal-time selection ties use a stable editor-ID/value order,
-and the metadata follows the selected value. Cloud adoption preserves that
-provenance instead of recording a new local selection edit.
-
-Session ordering merges as one ID-based record with its own timestamp and editor
-ID. The newest record wins; equal timestamps use a stable editor-ID then
-serialized-ID tiebreak so every device converges in either merge orientation.
-Sessions missing from the winning record, including concurrent additions and
-csTimer imports, are appended deterministically rather than dropped. Deletions
-remove their IDs from the record, and reordering never changes the active
-session or solve data.
-
-Every manual decision is also recorded in a local-only **review history** in the
-Drive dialog, newest first and capped at 50 entries. **Undo** reverses the stored
-choice when that exact conflict is still current; the next sync then applies the
-other version if a cloud snapshot still contains it. A decision that has been
-superseded by a later edit, an already-applied session redirect merge, and a
-legacy recovery that already restored solves cannot be reversed automatically.
-A **Keep deleted** legacy decision can still be changed to **Recover solves**.
-Review history never leaves this browser: it is not
-uploaded, synchronized, or included in JSON backups. **Repair sync state**, under
-advanced settings, clears only derived bookkeeping so the next sync re-reads
-every cloud snapshot; sessions, deletions, approvals, pending conflicts, and
-review history are kept.
-
-Separate sessions that share a name are never merged automatically. CubeLab
-recomputes collisions against the final merged collection and shows a **Review
-Merge** action in the sync notification; the Drive dialog also keeps a persistent
-duplicate-name notice and review action while the collision remains. Choosing
-**Review Merge** opens a typed-confirmation dialog that previews the destination,
-source, and resulting solve count.
-
-If a device adds solves to a session after another device deleted it, those
-solves are moved into a clearly labelled **Session (recovered)** rather than
-being lost. Later offline devices merge their solves into that recovered session
-by solve ID. New session tombstones record the deleting device's known solve IDs,
-allowing unknown offline solves to be recovered even when device clocks
-disagree; legacy tombstones use the timestamp fallback. If an old deletion
-predates solve tracking and CubeLab cannot tell whether orphan solves were
-already deleted or were offline edits, it pauses with a mandatory **legacy
-recovery** review: **Keep deleted** drops the ambiguous solves, while **Recover
-solves** restores them. Choosing one records the exact reviewed candidate set; a
-later arrival raises a fresh review instead of being silently included.
-
-Synchronization is not a substitute for the local JSON backup. Automatic writes
-are uniquely named immutable snapshots, so one writer cannot replace another
-writer's snapshot (cross-device or shared-device). Because Google Drive v3 does
-not return ETags, the legacy mutable fixed-name file is read through Drive v2
-metadata and replaced only with a v2 media update carrying `If-Match`; a stale
-precondition (HTTP 412) or a missing ETag aborts the write instead of falling
-back to an unconditional overwrite. That is a verified conditional update for
-one file, not a transaction across files. Automatic sync and manual backup share
-a Web Lock to avoid intermixing same-origin I/O. The optimistic changed-file
-recheck remains only for the legacy fixed-name transport. In-flight guards
-prevent a download from replacing solves recorded while it was running, but
-remote writes are not transactional and convergence is eventual, not
-synchronous. Automatic cleanup bounds snapshot growth after a successful sync;
-manual cleanup in **Remote snapshots** is limited to this device's superseded
-files. Cleanup is best effort and reports partial failures. See
-[`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md) for the remaining sync limitations.
-
-If synchronization looks stuck or you suspect a partially applied merge, open
-**Settings → Data → Google Drive backup → Advanced settings → Repair sync
-state**, then use **Sync now**. Repair re-reads every cloud snapshot and does not
-delete local sessions, deletions, approvals, or review history. If a manual
-decision was wrong, use **Undo** in the review history while it is still
-reversible. For local corruption or lost browser data, import the newest JSON
-backup instead of clearing site data; Drive synchronization merges snapshots and
-is not a blind remote restore.
-
-Google Drive synchronization is optional; all timer, session, storage, and local
-JSON backup features work without it. Build with `VITE_GOOGLE_CLIENT_ID` to
-enable the controls; otherwise the dialog explains that Drive is not configured.
-OAuth tokens are kept in memory only and are not stored in `localStorage`. Only
-the `drive.appdata` scope is requested; CubeLab does not request email, profile,
-or identity scopes. The connected account label is stored locally. Disconnecting
-Google Drive also turns automatic synchronization off, and reconnecting enables
-it again through the explicit connection flow. Deleting the remote backup does
-not change local sessions or settings.
+Google Drive backup is optional. Timing, sessions and local file backup work
+without it. Build with `VITE_GOOGLE_CLIENT_ID` to enable the controls. OAuth
+tokens stay in memory. Only the `drive.appdata` scope is requested.
 
 #### Google OAuth setup
 
@@ -1127,7 +965,7 @@ best averages throughout the app without changing recorded times or penalties.
 
 Existing settings and old backups migrate to **5% / Auto**. Historical averages
 and average PBs can therefore change after this update. The two side preferences
-are included in JSON backups and merge independently through Drive sync.
+are included in JSON backups and in complete Drive snapshots. They are not a separate cloud setting.
 
 ![Average trimming settings](docs/cubelab-average-trimming.png)
 
@@ -1218,20 +1056,16 @@ Do not run the full Playwright suite after every change, run multiple browsers o
 test suites concurrently, or rerun passing tests without a relevant code change.
 Never omit focused verification for destructive paths: saves, deletion/Undo,
 native or csTimer imports, backup restore, storage migration, and Google Drive
-merge/conflict/restore behavior. If browser tests reuse an existing preview
+backup, restore, and retention. If browser tests reuse an existing preview
 server, explicitly build with `VITE_DRIVE_MOCK=true` first; Playwright then skips
 its server startup/build command. Report which checks ran and which were
 intentionally skipped.
 
-Real Google Drive validation is opt-in and never runs in `npm run check`:
-
-```bash
-CUBELAB_DRIVE_ACCESS_TOKEN="<short-lived drive.appdata token>" npm run validate:drive
-```
-
-Use a dedicated test account; the harness deletes only the files it creates. Set
-`CUBELAB_DRIVE_ALLOW_EXISTING=true` when the account already has CubeLab snapshots
-that must be left in place. Never commit the token or add this harness to CI.
+Live Google Drive validation is not part of `npm run check`. The old automated
+harness was removed with the merge protocol. `npm run validate:drive` now
+refuses to run. The manual procedure is
+[docs/development/LIVE_DRIVE_VALIDATION.md](docs/development/LIVE_DRIVE_VALIDATION.md).
+Do not run it without explicit authorization, and never commit a token.
 
 The Playwright suite builds and serves the production output, then verifies
 keyboard timing, solve-menu penalties, comments, clipboard copying, delete/undo,
@@ -1315,11 +1149,11 @@ src/
   lib/backup.ts          Versioned JSON backup creation and validation
   lib/portableBackup.ts  Checked gzip native export/import and portable size caps
   lib/training/backupSection.ts  Pure Training-section validation, cloning and summary
-  lib/sync.ts            Solve/session/tombstone/redirect merge logic
-  lib/sessionMetadata.ts Field-level session metadata merging
-  lib/settingsMerge.ts   Field-level global-settings merging and provenance
-  lib/remoteBackups.ts   Read/merge/delete all device-owned Drive snapshots
-  lib/snapshotRetention.ts  Ownership grouping and snapshot cleanup selection
+  lib/repository/        IndexedDB authority for sessions, settings and Training
+  lib/fullBackup.ts      Complete cloud-backup format and retention selection
+  lib/fullBackupDrive.ts Upload, read-back, listing and restore of those files
+  lib/backupSchedule.ts  Device-local Off / 25 / 100 automatic backup counter
+  lib/localDeletions.ts  Local Undo deletion records
   lib/driveTransport.ts  Google Drive/mock transport and paginated file listing
   lib/driveCoordination.ts  Same-origin write lock; legacy snapshot revalidation
   lib/scramble.ts        cubing.js official-event scramble integration
@@ -1362,13 +1196,11 @@ src/
   components/training/    Case selection, calibration presentation, stats and reports
   lib/alerts.ts          Web Audio, vibration, DNF gain, and inspection warnings
   lib/format.ts          Display formatting
-  hooks/useSync.ts       Solve merge orchestration, scheduling, retries, and conflicts
-  hooks/useDriveBackup.ts Solve Drive connection, snapshot listing/deletion, and cleanup
-  lib/trainingDrive.ts   Separate Training Drive envelope, listing, upload and retention
-  hooks/useTrainingDriveBackup.ts Manual Training cloud backup and replace-only restore
-  lib/trainingSync.ts    Pure Training merge, tombstones, field updates and conflicts
-  lib/trainingSyncStorage.ts Separate `cubelab:training-sync:v1` state
-  hooks/useTrainingSync.ts Automatic/manual Training Drive synchronization
+  lib/fullBackup.ts      Complete Drive backup format and retention selection
+  lib/fullBackupDrive.ts Upload, verified read-back, listing and restore staging
+  lib/backupSchedule.ts  Device-local off/25/100 automatic backup counter
+  hooks/useFullDriveBackup.ts Manual and automatic complete Drive backup
+  lib/localDeletions.ts  Local solve/session deletion records for Undo
   lib/trainingDeletion.ts Durable Training attempt/session/preset deletion intent
   components/            Timer, scramble, sessions, stats, history, and dialogs
   components/SettingsDialog.tsx  Timer, Alerts, Display, Appearance, Statistics,
@@ -1391,8 +1223,6 @@ e2e/timer.spec.ts        Production browser and offline tests
 e2e/analytics.spec.ts    Analytics filtering, drill-down, large history, responsive layout
 e2e/responsive-timer.spec.ts  Small portrait/landscape timer layout and touch actions
 e2e/training-backup.spec.ts  Training native backup/restore and compressed large-file coverage
-e2e/training-drive-backup.spec.ts  Manual Training cloud backup/restore and guards
-e2e/training-drive-sync.spec.ts  Two-device Training merge, deletion/Undo, conflict and large-file coverage
 e2e/legal.spec.ts        Public legal page URLs, content, links, themes and PWA navigation
 ```
 
@@ -1402,54 +1232,48 @@ in the same frame cannot record the same solve twice.
 
 ### Persistence
 
-Storage keys are versioned:
+IndexedDB database `cubelab` (repository schema v1) is the authority for
+sessions, settings and Training after a checked one-time migration. Solves and
+Training attempts are stored 100 per block. The old localStorage keys below are
+the migration source and are not written again as the live collection.
 
-- `cubelab:sessions:v1` — the active session ID and every named session, each
-  containing its solves, plus optional ordering and partial-split transfer
-  metadata.
-- `cubelab:settings:v1` — local preferences.
-- `cubelab:training:v1` — schema v1 Training attempts, preferences, custom
-  case-only attempts, calibration snapshots and automatic practice visits. The
-  app mounts its checked controller only after acquiring the active-tab lock.
-  Reports recalculate from current attempts and captured visit policies. Invalid
-  bytes block Training writes; failed saves retain the candidate and offer retry
-  or a recovery copy, without replacing external data. Native backups include
-  the complete checked store when it exists and restore it replace-only after
-  confirmation. Manual Training cloud backup and replace-only restore use
-  separate `cubelab-training-*` files. Optional merge-based Training Drive sync
-  has its own state, tombstones and conflicts. Training remains excluded from solve
-  snapshots, csTimer imports and ordinary solve/session resets. Compatible v1
-  history is retained without read-time migration. See
+- `cubelab:sessions:v1` — archived session collection. The live copy is the
+  IndexedDB collection plus solve blocks, including ordering and partial-split
+  transfer metadata.
+- `cubelab:settings:v1` — archived preferences. The live settings record is in
+  IndexedDB.
+- `cubelab:training:v1` — archived Training store. The live store is IndexedDB
+  metadata plus attempt blocks. The app mounts its checked controller only
+  after acquiring the active-tab lock. Reports recalculate from current
+  attempts and captured visit policies. Invalid bytes block Training writes;
+  failed saves retain the candidate and offer retry or a recovery copy.
+  Native backups and complete Drive backups include the checked store, including
+  an empty Training section in a Drive backup. csTimer imports and ordinary
+  solve/session resets leave Training unchanged. See
   [Training status](docs/training/CURRENT_STATUS.md).
-- `cubelab:training-sync:v1` — separate Training synchronization ledger:
-  independent device ID, enable/manual-conflict/retention preferences, Training
-  tombstones and Undo revocations, coarse field updates, exact conflict
-  approvals and the last Training fingerprint/revision. It never enters solve
-  envelopes, solve snapshots or solve cleanup. Clearing it keeps local Training
-  history but loses deletion provenance and conflict approvals.
+- `cubelab:local-deletions:v1` and `cubelab:training-deletions:v1` — local Undo
+  records. They are not uploaded.
+- `cubelab:full-backup-schedule:v1` — this browser’s Off / 25 / 100 counter.
+  It is not part of a backup, so a restore cannot turn uploads on.
 - `cubelab:training-last-result:layout:v1` stores Last Result geometry.
   `cubelab:training-statistics:v1` stores per-category display choices.
   `cubelab:training-sidebar-split:v1` stores the Training sidebar proportion.
   `cubelab:training-show-upcoming-case:v1` stores the local execution preview
   preference as a JSON boolean. Missing or invalid values use the on default.
-  `sessionStorage` key `cubelab:view:v1` retains Training on reload.
+  These display preferences are included in a complete Drive backup.
+  `sessionStorage` key `cubelab:view:v1` retains Training on reload and is not
+  backed up.
 - `cubelab:solves:v1` — the original single-session key, read only to migrate
   existing 3×3 solves into **Session 1**.
-- `cubelab:drive:v1` — optional Google Drive connection metadata (account label
-  and last remote file identity); OAuth tokens stay in memory.
-- `cubelab:sync:v1` — optional synchronization preferences and runtime state:
-  device ID, scheduling, snapshot retention limits, tombstones, redirects,
-  conflict records, settings field timestamps, and the last published
-  fingerprint.
 - `cubelab:drawScrambleMode:v1` — the local Draw Scramble visualization
-  preference (`net` or `3d`). It is presentation-only and is not part of the
-  synchronized settings record.
-- `cubelab:toolPanelOpen:v1` — local tool-panel visibility, stored separately
-  from synchronized settings and not included in JSON backups.
+  preference (`net` or `3d`). It is included in a complete Drive backup.
+- `cubelab:toolPanelOpen:v1` — local tool-panel visibility. It is included in a
+  complete Drive backup and is not part of the native session file by itself.
 - `cubelab:toolPanelLayout:v1` — the local Draw Scramble tool panel's
   stage-relative pixel position and size (`{ x, y, width, height }`). It is
   written only when a drag or resize gesture ends, is clamped to the timer
-  stage on restore and viewport changes, and is not synchronized to Drive.
+  stage on restore and viewport changes, and is included in a complete Drive
+  backup.
 - `cubelab:onboarding:v1` — the first-run decision and a resumable setup draft.
 - `cubelab:recovery:v1`, `cubelab:replacement:v1` and
   `cubelab:replacement-completion:v1` — local-only Undo, replacement-journal and
@@ -1469,12 +1293,11 @@ definitions (stable `custom:` ID, name, placeholder, source identifiers, and fie
 metadata), a `sessionOrder` record (`ids`, `updatedAt`, `editorId`) for the
 user's display order, and `sessionTransfers` records for partial splits. A
 transfer names the source and destination sessions, the exact moved solve IDs,
-its operation time, and the writing device so a stale snapshot cannot put those
-solves back into the source. An older record without these fields remains valid.
+its operation time, and the writing device. An older record without these fields remains valid.
 Ordering metadata stores session IDs rather than positions, and any session missing from
 the record is appended deterministically instead of being lost. Each solve contains `id`,
 `event`, `rawMs`, `penalty`, `scramble`, `comment`, and `createdAt`, plus optional
-per-field merge metadata (including a deliberate event reclassification),
+optional per-field update metadata (including a deliberate event reclassification),
 optional csTimer import provenance, including the original scramble type and
 whether it was explicit, csTimer’s omitted default, or unavailable, and optional
 competition `roundId`/`roundIndex` membership. Competition sessions add optional
@@ -1488,7 +1311,7 @@ to an existing session on load. Sessions are stored at schema version 7; version
 1–6 records load unchanged, and legacy custom-event IDs, import provenance,
 ordering, split-transfer, competition-kind, format, and round fields remain
 readable; unsupported event IDs normalize to MISC on load. Missing field
-metadata falls back to `updatedAt` only at merge time and is not written back as
+metadata falls back to `createdAt` or `updatedAt` only when two local copies of a solve are combined, and is not written back as
 fabricated history.
 
 Settings are stored at schema version 13. Version 1–12 records are upgraded in
@@ -1506,9 +1329,7 @@ older records and backups. Version 12 adds `hideEvenTimerSeconds` and the
 optional custom `appearance` colors. Version 13 adds `timeTrendScale`
 (`auto`/`full`) and `timeTrendCutoff` (`gentle`/`balanced`/`strong`), defaulting
 to `auto`/`balanced` for older records and backups. Legacy `statTargetsMs`
-values remain accepted as inert data. Global settings field timestamps are
-stored in `cubelab:sync:v1` rather than in the settings record, so the settings
-schema remains backward compatible; older builds that only understand v12
+values remain accepted as inert data. Older builds that only understand v12
 reject a v13 settings record instead of silently dropping the new fields.
 
 Backups use `{ app: "CubeLab", format: "cubelab-backup", version: 1,
@@ -1532,13 +1353,14 @@ Playwright test is the regression guard for this setup. Do not remove the
 
 ## Privacy
 
-All sessions, solves, and settings stay in the browser's local storage by
+All sessions, solves, and settings stay in this browser’s IndexedDB by
 default. Backup files are created and read locally by the browser. If you
-explicitly connect Google Drive, synchronization uploads a device-owned
-versioned snapshot to CubeLab's app-data folder in your own Drive account; there
-is no CubeLab account, backend, analytics, or telemetry. **Reset All Site Data**
-clears local CubeLab state and authorization but never deletes those Drive
-snapshots; using Drive again requires an explicit new connection.
+explicitly connect Google Drive, CubeLab uploads a new complete compressed
+snapshot to its private app-data folder in your own Drive account. It does not
+merge that file with later local edits. There is no CubeLab account, backend,
+analytics, or telemetry. **Reset All Site Data** clears local CubeLab state and
+authorization but never deletes those Drive snapshots; using Drive again
+requires an explicit new connection.
 
 ### Public legal pages
 

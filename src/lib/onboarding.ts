@@ -10,12 +10,14 @@ import {
   normalizeSessionName,
   resolveUniqueSessionNames,
 } from './sessions'
-import { DRIVE_STORAGE_KEY } from './driveStorage'
+import {
+  LEGACY_DRIVE_STORAGE_KEY,
+  LEGACY_SYNC_STORAGE_KEY,
+} from './localDeletions'
 import {
   SETTINGS_STORAGE_KEY,
   type StorageLike,
 } from './storage'
-import { SYNC_STORAGE_KEY } from './syncStorage'
 import { isSiteResetInProgress } from './siteReset'
 
 export const ONBOARDING_STORAGE_KEY = 'cubelab:onboarding:v1'
@@ -415,8 +417,8 @@ export function loadOnboardingBootstrap(
   if (hasMeaningfulLocalData(data)) return { show: false, mode: 'first-run' }
   if (
     hasStoredKey(storage, SETTINGS_STORAGE_KEY) ||
-    hasStoredKey(storage, SYNC_STORAGE_KEY) ||
-    hasStoredKey(storage, DRIVE_STORAGE_KEY)
+    hasStoredKey(storage, LEGACY_SYNC_STORAGE_KEY) ||
+    hasStoredKey(storage, LEGACY_DRIVE_STORAGE_KEY)
   ) {
     // Settings, sync identity or Drive metadata means this browser has run
     // CubeLab before. An untouched placeholder alone deliberately does not.

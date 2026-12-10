@@ -2,17 +2,16 @@ import { useCallback } from 'react'
 import type { MutableRefObject } from 'react'
 import type { SessionsData, Settings } from '../types'
 import type { TimerState } from '../timer/machine'
-import type { UseSyncResult } from './useSync'
-import type { DriveBackupState } from '../lib/driveStorage'
-import type { SyncStorageData } from '../lib/syncStorage'
 import type { TrainingData } from '../lib/training/types'
 import type { TrainingSaveResult } from '../lib/training/storage'
-import type { TrainingSyncStorageData } from '../lib/trainingSyncStorage'
-import { saveTrainingSyncStorage } from '../lib/trainingSyncStorage'
-import type {
-  ReplacementKind,
-  ReplacementKey,
-} from '../lib/replacement'
+import { isFullBackupBusy } from '../lib/fullBackupDrive'
+import {
+  clearLocalDeletionTombstones,
+  loadLocalDeletionsChecked,
+  type Tombstone,
+} from '../lib/localDeletions'
+import { clearTrainingDeletionTombstones } from '../lib/trainingDeletion'
+import type { ReplacementKind, ReplacementKey } from '../lib/replacement'
 import {
   beginReplacement,
   clearReplacementJournal,
@@ -20,80 +19,64 @@ import {
   markReplacementCommitted,
   pendingReplacementMessage,
   recoverPendingReplacement,
-  rollbackReplacement,
+  rollbackReplacementDurable,
 } from '../lib/replacement'
 import { runWithDriveWriteLock } from '../lib/driveCoordination'
 import { loadSolveRecoveryChecked } from '../lib/solveRecovery'
-import { saveDriveBackupState } from '../lib/driveStorage'
-import { countSolves } from '../lib/sessions'
 import {
   applyPendingCompletion,
   acknowledgePendingCompletion,
   loadPendingCompletion,
 } from '../lib/pendingCompletion'
-import {
-  loadSyncStorageChecked,
-  saveSyncStorage,
-  type Tombstone,
-} from '../lib/syncStorage'
 
 export interface DurableReplacementPlan {
   kind: ReplacementKind
   sessionsData: SessionsData
   settingsData?: Settings
-  syncStorage: SyncStorageData
-  driveState?: DriveBackupState
-  /** Complete checked Training store; omitted by Drive and csTimer imports. */
+  /** Complete checked Training store. Omitted by csTimer imports. */
   trainingData?: TrainingData
-  /**
-   * Cleared Training sync provenance for a replace-only Training restore.
-   * Kept in the same journal so stale tombstones cannot survive the restore.
-   */
-  trainingSyncStorage?: TrainingSyncStorageData
+  /** Clears solve/session/event tombstones after the new collection is committed. */
+  clearLocalDeletions?: boolean
+  /** Clears Training deletion tombstones after a replace-only Training restore. */
+  clearTrainingDeletions?: boolean
   successMessage: string
   failurePrefix: string
   onSuccess: () => void
 }
 
 export interface UseDurableReplacementOptions {
-  sync: UseSyncResult
   timerStatusRef: MutableRefObject<TimerState['status']>
-  settings: Settings
-  stageSessions: (data: SessionsData) => boolean
-  stageSettings: (settings: Settings) => boolean
+  stageSessions: (data: SessionsData) => boolean | Promise<boolean>
+  stageSettings: (settings: Settings) => boolean | Promise<boolean>
   replaceSessions: (data: SessionsData) => void
   replaceSettings: (settings: Settings) => void
-  /** Checked wholesale Training writer; returns the exact stored bytes. */
-  stageTraining?: (data: TrainingData) => TrainingSaveResult
-  /** Adopts already-written Training bytes without writing again. */
+  stageTraining?: (data: TrainingData) => TrainingSaveResult | Promise<TrainingSaveResult>
   replaceTraining?: (data: TrainingData, raw: string) => void
-  /** Local Training state that must be finished before a Training restore. */
   trainingBlockedReason?: () => string | null
+  onCollectionReplaced?: (data: SessionsData) => void
   onNotify: (message: string) => void
 }
 
 /**
- * Durable coordinator for native import, Drive restore and additive import.
+ * Durable coordinator for native import, complete-backup restore and additive import.
  *
- * The order is deliberate: validate the current guards, capture every previous
- * committed value in a journal, write every candidate key, record the commit
- * marker, then publish React state and success metadata. A prepared journal is
- * rolled back by startup recovery; a committed journal is rolled forward.
+ * Validate the guards, capture the previous values, write the candidate, record
+ * the commit marker, then publish React state. A prepared journal rolls back.
+ * A committed journal rolls forward.
  */
 export function useDurableReplacement(
   options: UseDurableReplacementOptions,
 ): (plan: DurableReplacementPlan) => Promise<boolean> {
   const {
-    sync,
-    timerStatusRef,
-    settings,
-    stageSessions,
+  timerStatusRef,
+  stageSessions,
     stageSettings,
     replaceSessions,
     replaceSettings,
     stageTraining,
     replaceTraining,
     trainingBlockedReason,
+    onCollectionReplaced,
     onNotify,
   } = options
 
@@ -103,10 +86,8 @@ export function useDurableReplacement(
         onNotify(`${plan.failurePrefix}: wait for the timer to return to idle.`)
         return false
       }
-      if (sync.isSyncRunning()) {
-        onNotify(
-          `${plan.failurePrefix}: wait for the current synchronization to finish.`,
-        )
+      if (isFullBackupBusy()) {
+        onNotify(`${plan.failurePrefix}: wait for the Google Drive backup to finish.`)
         return false
       }
       if (plan.trainingData && (!stageTraining || !replaceTraining)) {
@@ -128,9 +109,7 @@ export function useDurableReplacement(
         return false
       }
       if (existing.status === 'ok' && existing.journal.phase === 'prepared') {
-        onNotify(
-          'Another replacement is still being committed. Reload or retry after it finishes.',
-        )
+        onNotify('Another replacement is still being committed. Reload or retry after it finishes.')
         return false
       }
       if (existing.status === 'ok') {
@@ -154,9 +133,9 @@ export function useDurableReplacement(
       }
 
       return runWithDriveWriteLock(async () => {
-        if (timerStatusRef.current !== 'idle' || sync.isSyncRunning()) {
+        if (timerStatusRef.current !== 'idle' || isFullBackupBusy()) {
           onNotify(
-            `${plan.failurePrefix}: timing or synchronization started before the replacement could commit.`,
+            `${plan.failurePrefix}: timing or a Google Drive backup started before the replacement could commit.`,
           )
           return false
         }
@@ -173,94 +152,61 @@ export function useDurableReplacement(
           onNotify(pendingCompletion.message)
           return false
         }
-        const completion =
-          pendingCompletion.status === 'ok'
-            ? pendingCompletion.completion
-            : null
-        let tombstones: readonly Tombstone[]
-        const syncRead = loadSyncStorageChecked()
-        if (!syncRead.ok) {
-          onNotify(
-            `${plan.failurePrefix}: ${syncRead.message} Nothing was replaced.`,
-          )
+        const completion = pendingCompletion.status === 'ok' ? pendingCompletion.completion : null
+        const deletions = loadLocalDeletionsChecked()
+        if (!deletions.ok) {
+          onNotify(`${plan.failurePrefix}: ${deletions.message} Nothing was replaced.`)
           return false
         }
-        tombstones = syncRead.data.runtime.tombstones
-        // A completion accepted by another tab while this candidate was being
-        // prepared belongs to the replacement outcome too. Apply it before the
-        // candidate is staged so the commit is complete on disk.
+        const tombstones: readonly Tombstone[] = deletions.data.tombstones
         const sessionsData = completion
           ? applyPendingCompletion(plan.sessionsData, completion, tombstones)
           : plan.sessionsData
-        const syncStorage = completion
-          ? {
-              ...plan.syncStorage,
-              runtime: {
-                ...plan.syncStorage.runtime,
-                solveCountAtLastSync: countSolves(sessionsData.sessions),
-              },
-            }
-          : plan.syncStorage
 
-        const keys: ReplacementKey[] = ['sessions', 'sync']
+        const keys: ReplacementKey[] = ['sessions', 'localDeletions']
         if (plan.settingsData) keys.push('settings')
-        if (plan.driveState !== undefined) keys.push('drive')
         if (plan.trainingData) keys.push('training')
-        if (plan.trainingSyncStorage) keys.push('trainingSync')
+        if (plan.clearTrainingDeletions) keys.push('trainingDeletions')
         const begun = beginReplacement(plan.kind, keys)
         if (!begun.ok) {
           onNotify(`${plan.failurePrefix}: ${begun.error}`)
           return false
         }
         const journal = begun.journal
-        const fail = (detail: string): false => {
-          const rolledBack = rollbackReplacement(journal)
+        const fail = async (detail: string): Promise<false> => {
+          const rolledBack = await rollbackReplacementDurable(journal)
           if (rolledBack) clearReplacementJournal()
           onNotify(
             rolledBack
               ? `${plan.failurePrefix}: ${detail} Nothing was replaced.`
-              : `${plan.failurePrefix}: ${detail} The previous state could not be fully restored. A recovery record was kept; synchronization and new imports stay paused until reload or storage recovery.`,
+              : `${plan.failurePrefix}: ${detail} The previous state could not be fully restored. A recovery record was kept; imports stay paused until reload or storage recovery.`,
           )
           return false
         }
 
-        if (!stageSessions(sessionsData)) {
+        if (!(await Promise.resolve(stageSessions(sessionsData)))) {
           return fail('the sessions could not be saved.')
         }
-        if (plan.settingsData && !stageSettings(plan.settingsData)) {
+        if (plan.settingsData && !(await Promise.resolve(stageSettings(plan.settingsData)))) {
           return fail('the settings could not be saved.')
-        }
-        if (!saveSyncStorage(syncStorage)) {
-          return fail('the synchronization metadata could not be saved.')
-        }
-        if (plan.driveState && !saveDriveBackupState(plan.driveState)) {
-          return fail('the Drive backup status could not be saved.')
         }
         let trainingRaw: string | null = null
         if (plan.trainingData) {
-          const staged = stageTraining!(plan.trainingData)
-          if (!staged.ok) {
-            return fail('the Training history could not be saved.')
-          }
+          const staged = await Promise.resolve(stageTraining!(plan.trainingData))
+          if (!staged.ok) return fail('the Training history could not be saved.')
           trainingRaw = staged.raw
         }
-        if (
-          plan.trainingSyncStorage &&
-          !saveTrainingSyncStorage(plan.trainingSyncStorage)
-        ) {
-          return fail('the Training synchronization records could not be cleared.')
+        if (plan.clearLocalDeletions && !clearLocalDeletionTombstones()) {
+          return fail('the local deletion records could not be updated.')
+        }
+        if (plan.clearTrainingDeletions && !clearTrainingDeletionTombstones()) {
+          return fail('the Training deletion records could not be updated.')
         }
         if (!markReplacementCommitted(journal)) {
           return fail('the durable commit marker could not be saved.')
         }
 
-        // Commit point passed. Publish the complete committed state in memory.
-        const committedSettings = plan.settingsData ?? settings
-        sync.adoptCommittedReplacement(
-          syncStorage,
-          sessionsData,
-          committedSettings,
-        )
+        onCollectionReplaced?.(sessionsData)
         replaceSessions(sessionsData)
         if (plan.settingsData) replaceSettings(plan.settingsData)
         if (plan.trainingData && trainingRaw !== null) {
@@ -268,33 +214,27 @@ export function useDurableReplacement(
         }
         plan.onSuccess()
 
-        // The committed collection is durable. Remove only the exact buffered
-        // solve versions that were incorporated; a later append stays pending.
         const completionAcknowledged = completion
-          ? acknowledgePendingCompletion(completion, {
-              data: sessionsData,
-              tombstones,
-            })
+          ? acknowledgePendingCompletion(completion, { data: sessionsData, tombstones })
           : true
         const cleaned = clearReplacementJournal()
         onNotify(
           cleaned && completionAcknowledged
             ? plan.successMessage
-            : `${plan.successMessage}. Recovery cleanup is pending; synchronization will finish it automatically.`,
+            : `${plan.successMessage}. Recovery cleanup is pending and will finish after reload.`,
         )
         return true
       })
     },
     [
+      onCollectionReplaced,
       onNotify,
       replaceSessions,
       replaceSettings,
       replaceTraining,
-      settings,
       stageSessions,
       stageSettings,
       stageTraining,
-      sync,
       timerStatusRef,
       trainingBlockedReason,
     ],

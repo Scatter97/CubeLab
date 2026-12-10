@@ -1,0 +1,12 @@
+{
+  "format": "cubelab-idb-generation",
+  "version": 1,
+  "database": "cubelab",
+  "databaseVersion": 1,
+  "pointer": "meta.generation",
+  "absentPointer": "Unscoped current keys from the original migration remain the active generation.",
+  "activation": "One transaction stores the pointer only after the inactive generation has been read back and matches the backup.",
+  "crashBeforePointer": "The previous generation stays active. The staged generation is discarded.",
+  "crashAfterPointer": "The next open loads the new generation and then deletes inactive keys.",
+  "downgrade": "A build that only reads unscoped keys does not see the restored generation. After inactive keys are removed it fails closed instead of opening an empty copy."
+}

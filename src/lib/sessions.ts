@@ -1217,7 +1217,7 @@ export function mergeSessions(
       const existing = solvesById.get(solve.id)
       solvesById.set(
         solve.id,
-        existing ? mergeSolveFields(existing, solve, false, []) : solve,
+        existing ? mergeSolveFields(existing, solve) : solve,
       )
     }
   }

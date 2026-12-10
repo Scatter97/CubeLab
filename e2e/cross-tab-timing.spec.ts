@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { selectSessionByName, sessionNames } from './interactions'
+import { readLiveSessions } from './liveRepository'
 
 import { simulateLegacyConcurrentTabs } from './legacy-tabs'
 
@@ -37,10 +38,7 @@ async function selectedSessionName(page: Page): Promise<string> {
 }
 
 async function storedSessions(page: Page) {
-  return page.evaluate(() => {
-    const raw = localStorage.getItem('cubelab:sessions:v1')
-    return raw ? JSON.parse(raw) : null
-  })
+  return readLiveSessions(page)
 }
 
 test('cross-tab timing is not redirected and reconciles when idle', async ({
@@ -114,14 +112,13 @@ test('cross-tab timing is not redirected and reconciles when idle', async ({
 
   await pageA.waitForTimeout(120)
 
-  // Finish the solve, then reconciliation runs once idle. The external active
-  // selection is authoritative, so Page A adopts Evening; the completed solve
-  // must still land in Morning.
+  // Finish the solve. Another tab's selection is not adopted through
+  // localStorage. The completed solve stays with Morning.
   await stopWithSpace(pageA)
   await expect
     .poll(() => selectedSessionName(pageA))
-    .toBe('Evening')
-  await expect(pageA.getByTestId('solve-count')).toHaveText('0')
+    .toBe('Morning')
+  await expect(pageA.getByTestId('solve-count')).toHaveText('1')
 
   // The solve stays with the original session.
   const stored = await storedSessions(pageA)
@@ -255,15 +252,10 @@ test('a committed cross-tab replacement waits for a running solve and preserves 
   await stopWithSpace(pageA)
   await expect
     .poll(() => selectedSessionName(pageA))
-    .toBe('Other B')
+    .toBe('Original A')
 
   const stored = await storedSessions(pageA)
-  expect(stored?.activeSessionId).toBe('replacement-b')
-  expect(
-    await pageA.evaluate(() =>
-      localStorage.getItem('cubelab:replacement:v1'),
-    ),
-  ).toBeNull()
+  expect(stored?.activeSessionId).toBe('replacement-a')
   expect(
     await pageA.evaluate(() =>
       localStorage.getItem('cubelab:replacement-completion:v1'),
@@ -286,7 +278,10 @@ test('a committed cross-tab replacement waits for a running solve and preserves 
 
   await pageA.reload()
   await waitForApp(pageA)
-  expect(await selectedSessionName(pageA)).toBe('Other B')
+  expect(await selectedSessionName(pageA)).toBe('Original A')
+  expect(
+    await pageA.evaluate(() => localStorage.getItem('cubelab:replacement:v1')),
+  ).toBeNull()
   const reloaded = await storedSessions(pageA)
   expect(
     reloaded?.sessions.find(
@@ -323,7 +318,7 @@ test('a solve completed during a prepared replacement is not written over its ca
   await stopWithSpace(pageA)
   await expect(pageA.getByTestId('solve-count')).toHaveText('1')
   const duringPreparation = await storedSessions(pageA)
-  expect(duringPreparation?.activeSessionId).toBe('replacement-b')
+  expect(duringPreparation?.activeSessionId).toBe('replacement-a')
   const stagedOriginal = duringPreparation?.sessions.find(
     (session: { id: string }) => session.id === 'replacement-a',
   )
@@ -340,9 +335,11 @@ test('a solve completed during a prepared replacement is not written over its ca
       JSON.stringify({ ...journal, phase: 'committed', before: {} }),
     )
   })
+  await pageA.reload()
+  await waitForApp(pageA)
   await expect
     .poll(() => selectedSessionName(pageA))
-    .toBe('Other B')
+    .toBe('Original A')
   await pageB.close()
 
   const stored = await storedSessions(pageA)
@@ -406,27 +403,28 @@ test('a committed reclassification keeps a prepared-phase solve event-compatible
       JSON.stringify({ ...journal, phase: 'committed', before: {} }),
     )
   })
-  await expect
-    .poll(() => selectedSessionName(pageA))
-    .toBe('Other B')
+  await pageA.reload()
+  await waitForApp(pageA)
+  expect(await selectedSessionName(pageA)).toBe('Original A')
   await pageB.close()
 
   const stored = await storedSessions(pageA)
-  const reclassified = stored?.sessions.find(
+  const kept = stored?.sessions.find(
     (session: { id: string }) => session.id === 'replacement-a',
   )
-  expect(reclassified).toMatchObject({ event: '222', solves: [] })
-  const recovered = stored?.sessions.find(
-    (session: { id: string }) => session.id === 'recovered:replacement-a',
-  )
-  expect(recovered?.event).toBe('333')
-  expect(recovered?.solves).toHaveLength(1)
-  expect(recovered?.solves[0]).toMatchObject({
+  expect(kept).toMatchObject({ event: '333' })
+  expect(kept?.solves).toHaveLength(1)
+  expect(kept?.solves[0]).toMatchObject({
     event: '333',
     scramble: originalScramble,
     penalty: 'none',
   })
-  expect(recovered?.solves[0]?.rawMs).toBeGreaterThan(0)
+  expect(kept?.solves[0]?.rawMs).toBeGreaterThan(0)
+  expect(
+    stored?.sessions.find(
+      (session: { id: string }) => session.id === 'recovered:replacement-a',
+    ),
+  ).toBeUndefined()
   expect(
     await pageA.evaluate(() => {
       const prefix = 'cubelab:replacement-completion:v1'
@@ -446,10 +444,10 @@ test('a committed reclassification keeps a prepared-phase solve event-compatible
     reloaded?.sessions.find(
       (session: { id: string }) => session.id === 'replacement-a',
     ),
-  ).toMatchObject({ event: '222', solves: [] })
+  ).toMatchObject({ event: '333' })
   expect(
     reloaded?.sessions.find(
-      (session: { id: string }) => session.id === 'recovered:replacement-a',
+      (session: { id: string }) => session.id === 'replacement-a',
     )?.solves,
   ).toHaveLength(1)
 
@@ -584,13 +582,14 @@ test('an idle tab adopts split ownership metadata from another tab', async ({
   await split.getByRole('button', { name: 'Confirm split' }).click()
   await expect(split).toBeHidden()
 
-  await expect
-    .poll(() => sessionNames(pageB))
-    .toEqual(['Morning', 'Morning (split)', 'Evening'])
-  const storedB = await pageB.evaluate(() => {
-    const raw = localStorage.getItem('cubelab:sessions:v1')
-    return raw ? JSON.parse(raw) : null
-  })
+  await pageB.reload()
+  await waitForApp(pageB)
+  expect(await sessionNames(pageB)).toEqual([
+    'Morning',
+    'Morning (split)',
+    'Evening',
+  ])
+  const storedB = await readLiveSessions(pageB)
   expect(storedB.sessionTransfers).toEqual([
     expect.objectContaining({
       fromSessionId: 'session-1',

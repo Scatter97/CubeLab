@@ -1,9 +1,14 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
+import {
+  DRAW_SCRAMBLE_MODE_CHOSEN_KEY,
+  DRAW_SCRAMBLE_MODE_KEY,
+  PRESENTATION_RESTORED_EVENT,
+} from '../lib/presentationBackup'
 import { isSiteResetInProgress } from '../lib/siteReset'
 
-const STORAGE_KEY = 'cubelab:drawScrambleMode:v1'
-const CHOSEN_KEY = 'cubelab:drawScrambleModeChosen:v1'
+const STORAGE_KEY = DRAW_SCRAMBLE_MODE_KEY
+const CHOSEN_KEY = DRAW_SCRAMBLE_MODE_CHOSEN_KEY
 
 export type DrawScrambleMode = 'net' | '3d'
 
@@ -35,6 +40,11 @@ export function loadDrawScrambleMode(): DrawScrambleMode {
 
 export function useDrawScrambleMode(): [DrawScrambleMode, (mode: DrawScrambleMode) => void] {
   const [mode, setMode] = useState<DrawScrambleMode>(() => loadDrawScrambleMode())
+  useEffect(() => {
+    const refresh = () => setMode(loadDrawScrambleMode())
+    window.addEventListener(PRESENTATION_RESTORED_EVENT, refresh)
+    return () => window.removeEventListener(PRESENTATION_RESTORED_EVENT, refresh)
+  }, [])
   const update = useCallback((next: DrawScrambleMode) => {
     setMode(next)
     markDrawScrambleModeChosen()

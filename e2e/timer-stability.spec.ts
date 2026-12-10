@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { readLiveSessions } from './liveRepository'
 
 const TIMER = '[data-testid="timer-surface"]'
 
@@ -48,18 +49,14 @@ async function solveCount(page: Page) {
 }
 
 async function storedPenalties(page: Page) {
-  return page.evaluate(() => {
-    const raw = localStorage.getItem('cubelab:sessions:v1')
-    if (!raw) return []
-    const data = JSON.parse(raw) as {
-      activeSessionId: string
-      sessions: Array<{ id: string; solves: Array<{ penalty: string }> }>
-    }
-    return (
-      data.sessions.find((session) => session.id === data.activeSessionId)
+  const data = await readLiveSessions(page)
+  if (!data) return []
+  return (
+    (data.sessions.find((session) => session.id === data.activeSessionId) as
+      | { solves: Array<{ penalty: string }> }
+      | undefined)
         ?.solves.map((solve) => solve.penalty) ?? []
-    )
-  })
+  )
 }
 
 test.describe('timer workspace stability', () => {

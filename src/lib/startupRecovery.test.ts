@@ -4,7 +4,7 @@ import {
   SESSIONS_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
 } from './storage'
-import { SYNC_STORAGE_KEY } from './syncStorage'
+const SYNC_STORAGE_KEY = 'cubelab:sync:v1'
 import {
   beginArchivedReplacement,
   beginReplacement,

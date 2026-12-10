@@ -33,7 +33,7 @@ interface SolveHistoryProps {
   onSetPenalty: (id: string, penalty: Penalty) => void
   onDelete: (id: string) => void
   /** Returns whether the comment write reached durable storage. */
-  onSetComment: (id: string, comment: string) => boolean
+  onSetComment: (id: string, comment: string) => boolean | Promise<boolean>
   onNotify: (message: string) => void
 }
 
@@ -316,18 +316,23 @@ export const SolveHistory = memo(function SolveHistory({
     if (!openMenu) return
     captureAnchor()
     const saved = onSetComment(openMenu.item.id, commentDraft.trim())
-    if (saved === false) {
-      // Keep the editor open with the typed text so the user can retry once
-      // the replacement finishes or storage recovers. Do not claim success.
-      setCommentError(
-        'The comment was not saved. Your draft is still here; retry when browser storage is available.',
-      )
-      onNotify('Could not save solve comment')
+    const finish = (ok: boolean) => {
+      if (ok === false) {
+        setCommentError(
+          'The comment was not saved. Your draft is still here; retry when browser storage is available.',
+        )
+        onNotify('Could not save solve comment')
+        return
+      }
+      setCommentError(null)
+      onNotify('Solve comment saved')
+      closeMenu()
+    }
+    if (typeof saved !== 'boolean') {
+      void saved.then(finish)
       return
     }
-    setCommentError(null)
-    onNotify('Solve comment saved')
-    closeMenu()
+    finish(saved)
   }
 
   const solve = openMenu?.item

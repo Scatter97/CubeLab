@@ -17,8 +17,11 @@ import {
   type SiteResetChannelLike,
 } from './siteReset'
 import { DEFAULT_SETTINGS, saveSessions, saveSettings } from './storage'
-import { loadSyncStorage, saveSyncStorage } from './syncStorage'
-import { createDefaultSyncStorage } from './syncStorage'
+import {
+  getLocalDeviceId,
+  resetLocalDeviceIdCacheForTests,
+  saveLocalDeletions,
+} from './localDeletions'
 import type { SessionsData } from '../types'
 
 afterEach(() => {
@@ -291,24 +294,23 @@ describe('reset write gate', () => {
     const storage = memoryStorage()
     expect(saveSessions(sessionData(), storage)).toBe(true)
     expect(saveSettings(DEFAULT_SETTINGS, storage)).toBe(true)
-    expect(saveSyncStorage(createDefaultSyncStorage(), storage)).toBe(true)
+    expect(saveLocalDeletions({ version: 1, deviceId: 'device-test', tombstones: [] }, storage)).toBe(true)
     const before = new Map(storage.entries)
 
     beginSiteResetGate()
 
     expect(saveSessions(sessionData(), storage)).toBe(false)
     expect(saveSettings(DEFAULT_SETTINGS, storage)).toBe(false)
-    expect(saveSyncStorage(createDefaultSyncStorage(), storage)).toBe(false)
+    expect(saveLocalDeletions({ version: 1, deviceId: 'device-test', tombstones: [] }, storage)).toBe(false)
     expect(storage.entries).toEqual(before)
   })
 
-  it('does not recreate a sync identity from an empty read during reset', () => {
+  it('does not recreate a device identity from an empty read during reset', () => {
     const storage = memoryStorage()
+    resetLocalDeviceIdCacheForTests()
     beginSiteResetGate()
 
-    const data = loadSyncStorage(storage)
-
-    expect(data.runtime.deviceId).toBeTruthy()
+    expect(getLocalDeviceId(storage)).toBeTruthy()
     expect(storage.entries.size).toBe(0)
   })
 })

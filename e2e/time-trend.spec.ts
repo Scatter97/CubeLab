@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { chooseTestOption } from './interactions'
+import { readLiveSettings } from './liveRepository'
 
 const TIMER = '[data-testid="timer-surface"]'
 
@@ -276,9 +277,7 @@ test('Time Trend settings persist across reload and apply to the compact chart',
   await settings.getByTestId('settings-done').click()
   await expect(page.getByTestId('time-trend')).toHaveAttribute('data-y-scale', 'full')
   expect(Number(await svg.getAttribute('data-y-max'))).toBeGreaterThan(80000)
-  await expect.poll(async () => page.evaluate(() =>
-    JSON.parse(localStorage.getItem('cubelab:settings:v1')!).settings.timeTrendScale,
-  )).toBe('full')
+  await expect.poll(async () => (await readLiveSettings(page))?.settings.timeTrendScale).toBe('full')
 
   await page.reload()
   await expect(page.getByTestId('time-trend-svg')).toBeVisible()
@@ -292,10 +291,10 @@ test('Time Trend settings persist across reload and apply to the compact chart',
   await expect(page.getByTestId('time-trend')).toHaveAttribute('data-y-scale', 'auto')
   const gentleMax = Number(await svg.getAttribute('data-y-max'))
   expect(gentleMax).toBeLessThan(70000)
-  await expect.poll(async () => page.evaluate(() => ({
-    scale: JSON.parse(localStorage.getItem('cubelab:settings:v1')!).settings.timeTrendScale,
-    cutoff: JSON.parse(localStorage.getItem('cubelab:settings:v1')!).settings.timeTrendCutoff,
-  }))).toEqual({ scale: 'auto', cutoff: 'gentle' })
+  await expect.poll(async () => {
+    const settings = (await readLiveSettings(page))?.settings
+    return { scale: settings?.timeTrendScale, cutoff: settings?.timeTrendCutoff }
+  }).toEqual({ scale: 'auto', cutoff: 'gentle' })
 
   await page.reload()
   await expect(page.getByTestId('time-trend-svg')).toBeVisible()

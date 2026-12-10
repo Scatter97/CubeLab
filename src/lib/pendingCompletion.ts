@@ -4,9 +4,10 @@ import { unionCustomEvents } from './customEvents'
 import { reconcileExternalSessions } from './sessions'
 import {
   isActiveTombstone,
-  loadSyncStorageChecked,
+  loadLocalDeletionsChecked,
   type Tombstone,
-} from './syncStorage'
+} from './localDeletions'
+import { getApplicationRepository } from './repository/authority'
 import { isSiteResetInProgress } from './siteReset'
 import {
   loadSessionsForStartup,
@@ -495,8 +496,8 @@ function readTombstones(
   // provenance. Malformed or unsupported bytes must not become "no
   // tombstones": that could resurrect a deliberately deleted solve during
   // pending-completion replay. A failed read keeps buffered solves pending.
-  const loaded = loadSyncStorageChecked(storage)
-  return loaded.ok ? loaded.data.runtime.tombstones : null
+  const loaded = loadLocalDeletionsChecked(storage)
+  return loaded.ok ? loaded.data.tombstones : null
 }
 
 function activeSolveTombstone(
@@ -751,6 +752,42 @@ export function applyPendingCompletionAtStartup(
   }
   // A cleanup failure leaves the durable buffer for an idempotent retry rather
   // than discarding the only copy or blocking normal application startup.
+  acknowledgePendingCompletion(loaded.completion, {
+    storage,
+    data: next,
+    tombstones,
+  })
+  return { ok: true }
+}
+
+/** Replays a leftover completion buffer into the IndexedDB authority. */
+export async function applyPendingCompletionToRepository(): Promise<ApplyPendingCompletionResult> {
+  const repository = getApplicationRepository()
+  if (!repository) return applyPendingCompletionAtStartup()
+  const storage = getDefaultStorage()
+  const loaded = loadPendingCompletion(storage)
+  if (loaded.status === 'none') return { ok: true }
+  if (loaded.status === 'invalid') return { ok: false, message: loaded.message }
+  const tombstones = readTombstones(storage)
+  if (!tombstones) {
+    return {
+      ok: false,
+      message:
+        'Accepted solve data is waiting for replacement recovery, but the deletion records could not be read. The editable application stays closed until browser storage recovers.',
+    }
+  }
+  const next = applyPendingCompletion(
+    repository.getSessionsData(),
+    loaded.completion,
+    tombstones,
+  )
+  if (!(await repository.saveSessions(next))) {
+    return {
+      ok: false,
+      message:
+        'Accepted solve data is still waiting to be saved after replacement recovery. Free browser storage, then retry.',
+    }
+  }
   acknowledgePendingCompletion(loaded.completion, {
     storage,
     data: next,

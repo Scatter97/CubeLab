@@ -10,6 +10,8 @@ export interface DriveFile {
   etag?: string | null
   /** Provider-reported file size in bytes, when the listing exposes it. */
   size?: number | null
+  /** Provider creation time. Full-backup retention orders by this, not modifiedTime. */
+  createdTime?: string | null
   /**
    * App-private metadata written with the snapshot. New writes record the
    * owning `deviceId` here so the management UI can show ownership without
@@ -97,6 +99,23 @@ export interface DriveTransport {
    */
   listTrainingBackups?(): Promise<DriveFile[]>
   uploadTrainingBackup?(content: string, deviceId: string): Promise<DriveFile>
+  /**
+   * Immutable binary files in appDataFolder. Full backups use these and never
+   * update an existing file's bytes. Legacy JSON snapshot methods stay separate.
+   */
+  listAppData?(): Promise<DriveFile[]>
+  uploadImmutableFile?(request: {
+    name: string
+    bytes: Uint8Array
+    mimeType: string
+    appProperties: Record<string, string>
+  }): Promise<DriveFile>
+  downloadFileBytes?(fileId: string, maxBytes: number): Promise<Uint8Array>
+  updateFileAppProperties?(
+    fileId: string,
+    appProperties: Record<string, string>,
+  ): Promise<DriveFile>
+  readFile?(fileId: string): Promise<DriveFile | null>
 }
 
 export const DRIVE_BACKUP_FILE_NAME = 'cubelab-backup.json'
@@ -175,6 +194,13 @@ function parseDriveFile(value: unknown): DriveFile {
     throw new Error('Google Drive returned a file entry with an invalid date.')
   }
   if (
+    value.createdTime !== undefined &&
+    value.createdTime !== null &&
+    typeof value.createdTime !== 'string'
+  ) {
+    throw new Error('Google Drive returned a file entry with an invalid creation date.')
+  }
+  if (
     value.etag !== undefined &&
     value.etag !== null &&
     typeof value.etag !== 'string'
@@ -188,8 +214,59 @@ function parseDriveFile(value: unknown): DriveFile {
     modifiedTime: (value.modifiedTime as string | null | undefined) ?? null,
     etag: (value.etag as string | null | undefined) ?? null,
     size: parseDriveFileSize(value.size),
+    createdTime: (value.createdTime as string | null | undefined) ?? null,
     ...(appProperties ? { appProperties } : {}),
   }
+}
+
+/** Reads a response body and stops once `maxBytes` is exceeded. */
+export async function readBoundedResponseBytes(
+  response: Response,
+  maxBytes: number,
+): Promise<Uint8Array> {
+  const declared = Number(response.headers.get('content-length'))
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    throw new Error(
+      `That Google Drive backup is larger than CubeLab's ${maxBytes} byte download limit. Local data was not changed.`,
+    )
+  }
+  if (!response.body) {
+    const buffered = new Uint8Array(await response.arrayBuffer())
+    if (buffered.byteLength > maxBytes) {
+      throw new Error(
+        `That Google Drive backup is larger than CubeLab's ${maxBytes} byte download limit. Local data was not changed.`,
+      )
+    }
+    return buffered
+  }
+  const reader = response.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      if (!value) continue
+      total += value.byteLength
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined)
+        throw new Error(
+          `That Google Drive backup is larger than CubeLab's ${maxBytes} byte download limit. Local data was not changed.`,
+        )
+      }
+      chunks.push(value)
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('download limit')) throw error
+    throw new Error('The Google Drive backup download was interrupted. Local data was not changed.')
+  }
+  const output = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    output.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return output
 }
 
 /**
@@ -545,7 +622,8 @@ export function createGoogleDriveTransport(
         q: 'trashed=false',
         // `nextPageToken` and `incompleteSearch` are top-level response fields.
         // Omitting them from `fields` makes pagination silently impossible.
-        fields: 'nextPageToken,incompleteSearch,files(id,name,modifiedTime,size,appProperties)',
+        fields:
+          'nextPageToken,incompleteSearch,files(id,name,createdTime,modifiedTime,size,appProperties)',
         pageSize: String(DRIVE_LIST_PAGE_SIZE),
       })
       if (pageToken) params.set('pageToken', pageToken)
@@ -838,6 +916,83 @@ export function createGoogleDriveTransport(
         throw new Error('Could not delete the Google Drive backup.')
       }
     },
+    listAppData: listFiles,
+    async uploadImmutableFile(request) {
+      const metadata = {
+        name: request.name,
+        parents: ['appDataFolder'],
+        appProperties: request.appProperties,
+      }
+      const boundary = `cubelab-${crypto.randomUUID()}`
+      const encoder = new TextEncoder()
+      const payload = new ArrayBuffer(request.bytes.byteLength)
+      new Uint8Array(payload).set(request.bytes)
+      const body = new Blob([
+        encoder.encode(
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${request.mimeType}\r\n\r\n`,
+        ),
+        payload,
+        encoder.encode(`\r\n--${boundary}--`),
+      ])
+      const response = await apiFetch(
+        'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,createdTime,modifiedTime,size,appProperties',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': `multipart/related; boundary=${boundary}`,
+          },
+          body,
+        },
+      )
+      if (!response.ok) {
+        const text = await response.text()
+        throw new Error(text || 'Google Drive upload failed.')
+      }
+      const created = parseDriveFile(await response.json())
+      return {
+        ...created,
+        name: created.name || request.name,
+        appProperties: created.appProperties ?? request.appProperties,
+      }
+    },
+    async downloadFileBytes(fileId, maxBytes) {
+      const response = await apiFetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,
+      )
+      if (response.status === 404) {
+        throw new Error('That Google Drive backup is no longer available. Local data was not changed.')
+      }
+      if (!response.ok) {
+        throw new Error('Could not download the Google Drive backup. Local data was not changed.')
+      }
+      return readBoundedResponseBytes(response, maxBytes)
+    },
+    async updateFileAppProperties(fileId, appProperties) {
+      const response = await apiFetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,name,createdTime,modifiedTime,size,appProperties`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ appProperties }),
+        },
+      )
+      if (!response.ok) {
+        const text = await response.text()
+        throw new Error(text || 'Google Drive could not finish publishing the backup.')
+      }
+      const updated = parseDriveFile(await response.json())
+      return { ...updated, appProperties: updated.appProperties ?? appProperties }
+    },
+    async readFile(fileId) {
+      const response = await apiFetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,name,createdTime,modifiedTime,size,appProperties`,
+      )
+      if (response.status === 404) return null
+      if (!response.ok) {
+        throw new Error('Could not read the Google Drive backup metadata.')
+      }
+      return parseDriveFile(await response.json())
+    },
   }
 }
 
@@ -854,8 +1009,10 @@ export function createMemoryDriveTransport(
   interface MemoryFile {
     id: string
     name: string
+    createdTime: string
     modifiedTime: string
     content: string
+    bytes?: Uint8Array
     etag: string
     size: number
     appProperties: Record<string, string>
@@ -887,6 +1044,7 @@ export function createMemoryDriveTransport(
   const publicFile = (file: MemoryFile): DriveFile => ({
     id: file.id,
     name: file.name,
+    createdTime: file.createdTime,
     modifiedTime: file.modifiedTime,
     etag: file.etag,
     size: file.size,
@@ -935,6 +1093,7 @@ export function createMemoryDriveTransport(
           name,
           modifiedTime,
           content,
+          bytes: undefined,
           etag: nextEtag(),
           size: byteLength(content),
           appProperties: { ...existing.appProperties, ...appProperties },
@@ -949,6 +1108,7 @@ export function createMemoryDriveTransport(
         ...byName,
         modifiedTime,
         content,
+        bytes: undefined,
         etag: nextEtag(),
         size: byteLength(content),
         appProperties: { ...byName.appProperties, ...appProperties },
@@ -961,6 +1121,7 @@ export function createMemoryDriveTransport(
     const next: MemoryFile = {
       id,
       name,
+      createdTime: modifiedTime,
       modifiedTime,
       content,
       etag: nextEtag(),
@@ -1055,9 +1216,73 @@ export function createMemoryDriveTransport(
       assertActive()
       files.delete(fileId)
     },
+    async listAppData() {
+      assertActive()
+      return sortedFiles().map(publicFile)
+    },
+    async uploadImmutableFile(request) {
+      assertActive()
+      if ([...files.values()].some((file) => file.name === request.name)) {
+        throw new Error(
+          'A Google Drive backup with that name already exists. CubeLab did not overwrite it.',
+        )
+      }
+      const modifiedTime = nextModifiedTime()
+      const id = `drive-file-${nextFileNumber}`
+      nextFileNumber += 1
+      const next: MemoryFile = {
+        id,
+        name: request.name,
+        createdTime: modifiedTime,
+        modifiedTime,
+        content: '',
+        bytes: new Uint8Array(request.bytes),
+        etag: nextEtag(),
+        size: request.bytes.byteLength,
+        appProperties: { ...request.appProperties },
+      }
+      files.set(id, next)
+      return publicFile(next)
+    },
+    async downloadFileBytes(fileId, maxBytes) {
+      assertActive()
+      const file = files.get(fileId)
+      if (!file) {
+        throw new Error('That Google Drive backup is no longer available. Local data was not changed.')
+      }
+      const bytes = file.bytes ?? new TextEncoder().encode(file.content)
+      if (bytes.byteLength > maxBytes) {
+        throw new Error(
+          `That Google Drive backup is larger than CubeLab's ${maxBytes} byte download limit. Local data was not changed.`,
+        )
+      }
+      return new Uint8Array(bytes)
+    },
+    async updateFileAppProperties(fileId, appProperties) {
+      assertActive()
+      const file = files.get(fileId)
+      if (!file) throw new Error('That Google Drive backup is no longer available.')
+      const next = {
+        ...file,
+        modifiedTime: nextModifiedTime(),
+        appProperties: { ...appProperties },
+      }
+      files.set(fileId, next)
+      return publicFile(next)
+    },
+    async readFile(fileId) {
+      assertActive()
+      const file = files.get(fileId)
+      return file ? publicFile(file) : null
+    },
     __corruptRemote() {
       for (const [id, file] of files) {
-        files.set(id, { ...file, content: '{not valid json' })
+        const content = '{not valid json'
+        files.set(id, {
+          ...file,
+          content,
+          ...(file.bytes ? { bytes: new TextEncoder().encode(content) } : {}),
+        })
       }
     },
     __peekRemote() {

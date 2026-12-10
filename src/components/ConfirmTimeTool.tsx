@@ -20,7 +20,7 @@ interface Props {
   disabled?: boolean
   onSetPenalty?: (id: string, penalty: Penalty) => void
   /** Returns whether the comment write reached durable storage. */
-  onSetComment?: (id: string, comment: string) => boolean
+  onSetComment?: (id: string, comment: string) => boolean | Promise<boolean>
   onDeleteSolve?: (id: string) => void
   onNotify?: (message: string) => void
 }
@@ -107,18 +107,23 @@ export function ConfirmTimeTool({
   const saveComment = () => {
     if (!commentDirty || commentDisabled) return
     const saved = onSetComment?.(solve.id, normalizedComment)
-    if (saved === false) {
-      // Keep the draft exactly as typed so the user can retry after storage
-      // recovers. The success toast is only emitted after a successful write.
-      setCommentError(
-        'The comment was not saved. Your draft is still here; retry when browser storage is available.',
-      )
-      onNotify?.('Could not save solve comment')
+    const finish = (ok: boolean | undefined) => {
+      if (ok === false) {
+        setCommentError(
+          'The comment was not saved. Your draft is still here; retry when browser storage is available.',
+        )
+        onNotify?.('Could not save solve comment')
+        return
+      }
+      setCommentDraft(normalizedComment)
+      setCommentError(null)
+      onNotify?.('Solve comment saved')
+    }
+    if (saved !== undefined && typeof saved !== 'boolean') {
+      void saved.then(finish)
       return
     }
-    setCommentDraft(normalizedComment)
-    setCommentError(null)
-    onNotify?.('Solve comment saved')
+    finish(saved)
   }
 
   const copy = async (text: string, successMessage: string) => {

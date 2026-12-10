@@ -149,7 +149,6 @@ describe('compressed native import', () => {
       },
       DEFAULT_SETTINGS,
       new Date('2026-11-20T00:00:00.000Z'),
-      undefined,
       closedTrainingHistory(),
     )
     const compressed = await gzipBytes(
@@ -247,7 +246,6 @@ describe('Training backup copy', () => {
       },
       DEFAULT_SETTINGS,
       new Date('2026-11-20T00:00:00.000Z'),
-      undefined,
       closedTrainingHistory(),
     )
     renderDataDialog({

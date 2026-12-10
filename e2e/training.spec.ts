@@ -7,6 +7,7 @@ import { calibration as calibrationFixture, NOW, setup } from '../src/lib/traini
 import { prepareTrainingSetup, verifyCustomAlgorithm } from '../src/lib/training/runtime'
 import { acknowledgeTrainingReport, beginTrainingSession } from '../src/lib/training/visits'
 import type { TrainingData } from '../src/lib/training/types'
+import { readLiveRepository, readLiveSettings } from './liveRepository'
 
 let base: TrainingData
 const TIMER = '[data-testid="timer-surface"]'
@@ -29,8 +30,12 @@ async function seed(page: Page, data: TrainingData | string = base) {
     }
   }, typeof data === 'string' ? data : JSON.stringify(data))
   await page.goto('/')
+  if (typeof data === 'string') {
+    await expect(page.getByTestId('startup-recovery')).toBeVisible()
+    return
+  }
   await page.getByTestId('training-nav').click()
-  await expect(page.getByRole('heading', { name: typeof data === 'string' ? 'Training unavailable' : 'Training Hub', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Training Hub', exact: true })).toBeVisible()
 }
 async function resumeSession(page: Page) {
   await page.getByRole('button', { name: 'Resume session', exact: true }).click()
@@ -65,15 +70,34 @@ async function activeHistory(visitId: string, durations: readonly number[], pref
     lifecycle: { ...visit.lifecycle!, lastActivityAt: NOW + attempts.length },
   }] }
 }
-async function read(page: Page): Promise<TrainingData> { return page.evaluate(() => JSON.parse(localStorage.getItem('cubelab:training:v1')!)) }
+async function read(page: Page): Promise<TrainingData> {
+  const raw = (await readLiveRepository(page)).trainingRaw
+  if (!raw) throw new Error('Training history was not saved')
+  return JSON.parse(raw) as TrainingData
+}
 async function rejectTrainingWrites(page: Page) {
   await page.evaluate(() => {
-    const original = Storage.prototype.setItem
-    Storage.prototype.setItem = function (key, value) {
-      if (key === 'cubelab:training:v1') throw new DOMException('Synthetic quota failure', 'QuotaExceededError')
-      original.call(this, key, value)
+    const proto = IDBObjectStore.prototype
+    const originalPut = proto.put
+    const originalDelete = proto.delete
+    const trainingStores = new Set(['trainingMeta', 'trainingBlocks'])
+    const fail = function (this: IDBObjectStore) {
+      if (trainingStores.has(this.name)) {
+        throw new DOMException('Synthetic quota failure', 'QuotaExceededError')
+      }
     }
-    window.addEventListener('restore-training-writes', () => { Storage.prototype.setItem = original }, { once: true })
+    proto.put = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
+      fail.call(this)
+      return originalPut.apply(this, args)
+    }
+    proto.delete = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['delete']>) {
+      fail.call(this)
+      return originalDelete.apply(this, args)
+    }
+    window.addEventListener('restore-training-writes', () => {
+      proto.put = originalPut
+      proto.delete = originalDelete
+    }, { once: true })
   })
 }
 async function restoreTrainingWrites(page: Page) {
@@ -281,14 +305,48 @@ test('refresh resumes, reports update after DNF correction, and Training deletio
 
 test('storage conflicts preserve external bytes and retain unsaved completions for recovery', async ({ page }) => {
   await seed(page); await begin(page); await start(page)
-  await page.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem('cubelab:training:v1')!); data.preferences.reportSettings.external = 'retained'
-    localStorage.setItem('cubelab:training:v1', JSON.stringify(data))
+  await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('cubelab')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const transaction = database.transaction('trainingMeta', 'readwrite')
+    const store = transaction.objectStore('trainingMeta')
+    const current = await new Promise<{ canonicalRaw: string }>((resolve, reject) => {
+      const request = store.get('current')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const data = JSON.parse(current.canonicalRaw)
+    data.preferences.reportSettings.external = 'retained'
+    current.canonicalRaw = JSON.stringify(data)
+    store.put(current, 'current')
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error)
+    })
+    database.close()
   })
   await stop(page)
   await expect(page.getByText('Training changes weren’t saved. Keep this page open.',{exact:true})).toBeVisible()
   await expect(page.locator(TIMER)).toBeDisabled()
-  expect((await read(page)).preferences.reportSettings.external).toBe('retained')
+  const stored = await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('cubelab')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const transaction = database.transaction('trainingMeta', 'readonly')
+    const current = await new Promise<{ canonicalRaw: string }>((resolve, reject) => {
+      const request = transaction.objectStore('trainingMeta').get('current')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    database.close()
+    return JSON.parse(current.canonicalRaw) as { preferences: { reportSettings: { external: string } } }
+  })
+  expect(stored.preferences.reportSettings.external).toBe('retained')
   expect((await read(page)).attempts).toHaveLength(0)
   const download = page.waitForEvent('download')
   await page.getByRole('button',{name:'Download recovery copy',exact:true}).click()
@@ -297,10 +355,9 @@ test('storage conflicts preserve external bytes and retain unsaved completions f
 
 for (const raw of ['{broken-history', '{"version":99,"history":"keep"}']) test(`invalid Training store preserves bytes: ${raw}`, async ({ page }) => {
   await seed(page,raw)
-  await expect(page.getByRole('heading',{name:'Training unavailable'})).toBeVisible()
+  await expect(page.getByTestId('startup-recovery')).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('cubelab:training:v1'))).toBe(raw)
-  await page.getByRole('button',{name:'Timer',exact:true}).click()
-  await expect(page.locator('.scramble-text')).toBeVisible()
+  await expect(page.getByRole('button',{name:'Timer',exact:true})).toHaveCount(0)
 })
 
 test('case selection, family presets and difficult selections persist', async ({ page }) => {
@@ -559,9 +616,25 @@ test('expired calibration requires seven samples only at Begin and keeps the old
 test('failed writes retain the completion and Retry saves the same attempt once', async ({ page }) => {
   await seed(page); await begin(page); await start(page)
   await page.evaluate(() => {
-    const original = Storage.prototype.setItem
-    ;(window as unknown as { restoreTrainingWrites: () => void }).restoreTrainingWrites = () => { Storage.prototype.setItem = original }
-    Storage.prototype.setItem = function(key,value) { if (key === 'cubelab:training:v1') throw new DOMException('Synthetic quota failure','QuotaExceededError'); return original.call(this,key,value) }
+    const proto = IDBObjectStore.prototype
+    const originalPut = proto.put
+    const originalDelete = proto.delete
+    const trainingStores = new Set(['trainingMeta', 'trainingBlocks'])
+    const fail = function (this: IDBObjectStore) {
+      if (trainingStores.has(this.name)) throw new DOMException('Synthetic quota failure', 'QuotaExceededError')
+    }
+    proto.put = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
+      fail.call(this)
+      return originalPut.apply(this, args)
+    }
+    proto.delete = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['delete']>) {
+      fail.call(this)
+      return originalDelete.apply(this, args)
+    }
+    ;(window as unknown as { restoreTrainingWrites: () => void }).restoreTrainingWrites = () => {
+      proto.put = originalPut
+      proto.delete = originalDelete
+    }
   })
   await stop(page)
   await expect(page.getByText('Training changes weren’t saved. Keep this page open.',{exact:true})).toBeVisible()
@@ -624,7 +697,8 @@ test('Training split has keyboard and pointer bounds, persists independently, an
   const scroll = page.locator('.training-sidebar .history-scroll')
   const percent = () => divider.getAttribute('aria-valuenow').then(Number)
   const preference = () => page.evaluate(() => localStorage.getItem('cubelab:training-sidebar-split:v1'))
-  const timerPreference = () => page.evaluate(() => JSON.parse(localStorage.getItem('cubelab:settings:v1') ?? '{}').settings?.statsPanelHeightPercent ?? 36)
+  const timerPreference = () =>
+    readLiveSettings(page).then((stored) => stored?.settings.statsPanelHeightPercent ?? 36)
   await page.getByRole('button', { name: 'Timer', exact: true }).click()
   await page.getByTestId('stats-solves-divider').press('ArrowDown')
   await expect.poll(timerPreference).toBeGreaterThan(36)

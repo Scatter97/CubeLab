@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { loadDriveBackupState, type DriveBackupState } from '../lib/driveStorage'
+import { loadFullBackupStatus } from '../lib/fullBackupDrive'
 import {
   createRecoveryPackage,
   recoveryPackageFileName,
@@ -17,7 +17,6 @@ import {
 
 export interface StorageHealthPanelProps {
   storageOk: boolean
-  lastSyncAt: number | null
 }
 
 function formatBytes(value: number | null): string {
@@ -56,11 +55,10 @@ function downloadText(contents: string, fileName: string): void {
 
 export function StorageHealthPanel({
   storageOk,
-  lastSyncAt,
 }: StorageHealthPanelProps) {
   const [health, setHealth] = useState<StorageHealth | null>(null)
-  const [drive, setDrive] = useState<DriveBackupState>(() =>
-    loadDriveBackupState(),
+  const [lastBackupAt, setLastBackupAt] = useState<number | null>(
+    () => loadFullBackupStatus().lastBackupAt,
   )
   const [lastArchiveAt, setLastArchiveAt] = useState<number | null>(null)
   const [status, setStatus] = useState<string | null>(null)
@@ -81,7 +79,7 @@ export function StorageHealthPanel({
     ]).then(([nextHealth, archives]) => {
       if (cancelled) return
       setHealth(nextHealth)
-      setDrive(loadDriveBackupState())
+      setLastBackupAt(loadFullBackupStatus().lastBackupAt)
       setLastArchiveAt(
         archives
           .filter((archive) => archive.status === 'complete')
@@ -180,16 +178,12 @@ export function StorageHealthPanel({
         <span>{formatTimestamp(lastArchiveAt)}</span>
       </div>
       <div className="settings-row">
-        <span className="settings-row-label">Last successful Drive sync</span>
-        <span>{formatTimestamp(lastSyncAt)}</span>
-      </div>
-      <div className="settings-row">
-        <span className="settings-row-label">Last Drive backup file</span>
-        <span>{formatTimestamp(drive.lastBackupAt)}</span>
+        <span className="settings-row-label">Last complete Drive backup</span>
+        <span>{formatTimestamp(lastBackupAt)}</span>
       </div>
       <p className="storage-health-note">
-        Synchronization is not an independent backup. A successful sync does not
-        replace an exported native backup or recovery copy.
+        A Google Drive backup is a complete copy you choose to restore. It does
+        not replace an exported file kept on this device.
       </p>
       {!storageOk ? (
         <p className="settings-error" role="alert">

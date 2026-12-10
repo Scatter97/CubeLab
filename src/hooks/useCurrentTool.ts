@@ -1,9 +1,13 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
+import {
+  CURRENT_TOOL_STORAGE_KEY,
+  PRESENTATION_RESTORED_EVENT,
+} from '../lib/presentationBackup'
 import { isSiteResetInProgress } from '../lib/siteReset'
 import { DEFAULT_TOOL, isCurrentTool, type CurrentTool } from '../lib/tools'
 
-export const CURRENT_TOOL_STORAGE_KEY = 'cubelab:currentTool:v1'
+export { CURRENT_TOOL_STORAGE_KEY }
 
 export function loadCurrentTool(storageKey = CURRENT_TOOL_STORAGE_KEY): CurrentTool {
   try {
@@ -18,6 +22,11 @@ export function loadCurrentTool(storageKey = CURRENT_TOOL_STORAGE_KEY): CurrentT
 /** The selected tool is a device-local presentation preference. */
 export function useCurrentTool(): [CurrentTool, (tool: CurrentTool) => void] {
   const [tool, setTool] = useState<CurrentTool>(() => loadCurrentTool())
+  useEffect(() => {
+    const refresh = () => setTool(loadCurrentTool())
+    window.addEventListener(PRESENTATION_RESTORED_EVENT, refresh)
+    return () => window.removeEventListener(PRESENTATION_RESTORED_EVENT, refresh)
+  }, [])
   const update = useCallback((next: CurrentTool) => {
     setTool(next)
     try {

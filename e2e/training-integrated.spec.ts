@@ -9,6 +9,7 @@ import { appendTrainingAttempt, createTrainingAttempt, finishTrainingVisit } fro
 import { createEmptyTrainingData } from '../src/lib/training/storage'
 import { acknowledgeTrainingReport, beginTrainingSession } from '../src/lib/training/visits'
 import type { TrainingCaseId, TrainingData, TrainingMode, TrainingSetId, TrainingVisit } from '../src/lib/training/types'
+import { readLiveRepository } from './liveRepository'
 
 const TIMER = '[data-testid="timer-surface"]'
 const DAY = 86_400_000
@@ -223,7 +224,9 @@ async function seed(page: Page, data: TrainingData) {
 }
 
 async function read(page: Page): Promise<TrainingData> {
-  return page.evaluate(() => JSON.parse(localStorage.getItem('cubelab:training:v1')!))
+  const raw = (await readLiveRepository(page)).trainingRaw
+  if (!raw) throw new Error('Training history was not saved')
+  return JSON.parse(raw) as TrainingData
 }
 
 async function resume(page: Page) {
@@ -393,7 +396,7 @@ test('chart-heavy legacy and active history renders reports and Algorithms acros
   const seeded = buildChartHistory(Date.now())
   await seed(page, seeded)
   await resume(page)
-  const historyBytes = await page.evaluate(() => new Blob([localStorage.getItem('cubelab:training:v1')!]).size)
+  const historyBytes = new Blob([(await readLiveRepository(page)).trainingRaw ?? '']).size
   test.info().annotations.push({ type: 'measurement', description: `seeded Training history: ${seeded.attempts.length} attempts, ${historyBytes} bytes` })
   await page.getByTestId('settings-button').click()
   await chooseTestOption(page, 'theme-setting', 'system')

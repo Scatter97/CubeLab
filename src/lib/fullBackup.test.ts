@@ -1,0 +1,190 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { isDriveBackupFileName, isDriveTrainingFileName } from './driveTransport'
+import {
+  FULL_BACKUP_FORMAT,
+  FULL_BACKUP_KEEP,
+  FULL_BACKUP_VERSION,
+  backupIdFromFileName,
+  fullBackupFileName,
+  isFullBackupFileName,
+  parseFullBackup,
+  sealFullBackup,
+  selectFullBackupDeletions,
+  sortFullBackups,
+  type ListedFullBackup,
+} from './fullBackup'
+import { createMemoryIdb } from './repository/memoryIdb'
+import {
+  getApplicationRepository,
+  installApplicationRepository,
+} from './repository/authority'
+import { migrateLocalStorageInto, openLocalRepository } from './repository/repository'
+import { SESSIONS_STORAGE_KEY, SETTINGS_STORAGE_KEY, type StorageLike } from './storage'
+import { TRAINING_STORAGE_KEY } from './training/storage'
+import { emptyPresentation } from './presentationBackup'
+
+const FIXTURES = join(process.cwd(), 'tests/fixtures/storage')
+
+class MemoryStorage implements StorageLike {
+  readonly values = new Map<string, string>()
+  constructor(seed: Record<string, string> = {}) {
+    for (const [key, value] of Object.entries(seed)) this.values.set(key, value)
+  }
+  getItem(key: string): string | null {
+    return this.values.get(key) ?? null
+  }
+  setItem(key: string, value: string): void {
+    this.values.set(key, value)
+  }
+  removeItem(key: string): void {
+    this.values.delete(key)
+  }
+}
+
+async function sealedFixture() {
+  const idb = createMemoryIdb()
+  const storage = new MemoryStorage({
+    [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'sessions-v7.json'), 'utf8'),
+    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v13.json'), 'utf8'),
+    [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
+  })
+  const opened = await openLocalRepository(idb)
+  if (opened.status !== 'needs-migration') throw new Error('expected migration')
+  const migrated = await migrateLocalStorageInto(opened.database, storage)
+  if (!migrated.ok) throw new Error(migrated.message)
+  const repository = getApplicationRepository()
+  if (!repository) throw new Error('missing repository')
+  const captured = await repository.captureCommitted()
+  if (!captured.ok) throw new Error(captured.error)
+  installApplicationRepository(null)
+  return sealFullBackup({ ...captured.data, deviceLabel: 'Browser abcd', id: crypto.randomUUID() })
+}
+
+function listed(id: string, createdTime: string, fileId = id): ListedFullBackup {
+  return {
+    fileId,
+    name: fullBackupFileName(id),
+    createdTime,
+    byteSize: 10,
+    backupId: id,
+    deviceLabel: 'Browser abcd',
+    sessions: 1,
+    solves: 1,
+    trainingAttempts: 0,
+    sha256: 'a'.repeat(64),
+  }
+}
+
+describe('complete backup format', () => {
+  it('matches the frozen format contract and rejects a future version', async () => {
+    const contract = JSON.parse(readFileSync(join(FIXTURES, 'full-backup-v1.json'), 'utf8')) as {
+      format: string
+      version: number
+      keep: number
+    }
+    expect(contract).toMatchObject({
+      format: FULL_BACKUP_FORMAT,
+      version: FULL_BACKUP_VERSION,
+      keep: FULL_BACKUP_KEEP,
+    })
+    const future = readFileSync(join(FIXTURES, 'full-backup-v1-future.json'), 'utf8')
+    const parsed = await parseFullBackup(future)
+    expect(parsed.ok).toBe(false)
+  })
+
+  it('round-trips sessions, settings and Training and stays outside legacy file names', async () => {
+    const sealed = await sealedFixture()
+    expect(sealed.ok).toBe(true)
+    if (!sealed.ok) return
+    const name = fullBackupFileName(sealed.opened.id)
+    expect(isFullBackupFileName(name)).toBe(true)
+    expect(backupIdFromFileName(name)).toBe(sealed.opened.id)
+    expect(isDriveBackupFileName(name)).toBe(false)
+    expect(isDriveTrainingFileName(name)).toBe(false)
+    expect(isDriveBackupFileName('cubelab-backup-device.json')).toBe(true)
+    expect(sealed.opened.counts.solves).toBeGreaterThan(0)
+    expect(sealed.opened.training.attempts).toEqual([])
+    expect(sealed.opened.counts.trainingAttempts).toBe(0)
+  })
+
+  it('rejects a truncated compressed backup', async () => {
+    const sealed = await sealedFixture()
+    if (!sealed.ok) throw new Error(sealed.error)
+    const truncated = sealed.bytes.slice(0, 8)
+    const { openSealedFullBackup } = await import('./fullBackup')
+    const opened = await openSealedFullBackup(truncated)
+    expect(opened.ok).toBe(false)
+  })
+
+  it('rejects an oversized JSON payload before upload', async () => {
+    const idb = createMemoryIdb()
+    const storage = new MemoryStorage({
+      [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'sessions-v7.json'), 'utf8'),
+      [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v13.json'), 'utf8'),
+      [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
+    })
+    const opened = await openLocalRepository(idb)
+    if (opened.status !== 'needs-migration') throw new Error('expected migration')
+    const migrated = await migrateLocalStorageInto(opened.database, storage)
+    if (!migrated.ok) throw new Error(migrated.message)
+    const captured = await getApplicationRepository()?.captureCommitted()
+    installApplicationRepository(null)
+    if (!captured?.ok) throw new Error('capture failed')
+    const tiny = await sealFullBackup(
+      { ...captured.data, deviceLabel: 'Browser abcd' },
+      { decodedJsonBytes: 32 },
+    )
+    expect(tiny.ok).toBe(false)
+    if (tiny.ok) return
+    expect(tiny.error).toContain('too large')
+  })
+
+  it('orders backups by creation time and keeps the protected upload', () => {
+    const older = crypto.randomUUID()
+    const newer = crypto.randomUUID()
+    const tiedLeft = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    const tiedRight = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+    const sorted = sortFullBackups([
+      listed(older, '2026-01-01T00:00:00.000Z', 'file-old'),
+      listed(newer, '2026-02-01T00:00:00.000Z', 'file-new'),
+      listed(tiedRight, '2026-02-01T00:00:00.000Z', 'file-b'),
+      listed(tiedLeft, '2026-02-01T00:00:00.000Z', 'file-a'),
+    ])
+    expect(sorted.map((backup) => backup.fileId)).toEqual([
+      'file-a',
+      'file-b',
+      'file-new',
+      'file-old',
+    ])
+    const many = Array.from({ length: 12 }, (_, index) =>
+      listed(crypto.randomUUID(), new Date(Date.UTC(2026, 0, index + 1)).toISOString(), `file-${index}`),
+    )
+    const protectedId = many[0]!.fileId
+    const deletions = selectFullBackupDeletions(many, protectedId)
+    expect(deletions.some((backup) => backup.fileId === protectedId)).toBe(false)
+    expect(deletions.map((backup) => backup.fileId)).toEqual(['file-1'])
+  })
+
+  it('seals a migrated default repository', async () => {
+    const idb = createMemoryIdb()
+    const storage = new MemoryStorage()
+    const opened = await openLocalRepository(idb)
+    expect(opened.status).toBe('needs-migration')
+    if (opened.status !== 'needs-migration') return
+    expect((await migrateLocalStorageInto(opened.database, storage)).ok).toBe(true)
+    const repository = getApplicationRepository()
+    if (!repository) throw new Error('missing repository')
+    const captured = await repository.captureCommitted()
+    expect(captured.ok).toBe(true)
+    if (!captured.ok) return
+    const sealed = await sealFullBackup({
+      ...captured.data,
+      presentation: emptyPresentation(),
+      deviceLabel: 'Browser abcd',
+    })
+    installApplicationRepository(null)
+    expect(sealed.ok ? null : sealed.error).toBeNull()
+  })
+})

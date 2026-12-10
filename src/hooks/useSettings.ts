@@ -10,9 +10,10 @@ import {
   SETTINGS_STORAGE_VERSION,
   type SettingsSnapshot,
 } from '../lib/storage'
-import { SETTINGS_FIELD_KEYS } from '../lib/settingsMerge'
+import { SETTINGS_FIELD_KEYS, type SettingsFieldKey } from '../lib/settingsFields'
+import { getApplicationRepository } from '../lib/repository/authority'
+import { isSiteResetInProgress } from '../lib/siteReset'
 import { replacementBlocksSync } from '../lib/replacement'
-import type { SettingsFieldKey } from '../lib/syncStorage'
 
 function fieldEquals(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true
@@ -51,7 +52,7 @@ export interface UseSettingsResult {
    */
   replaceSettings: (settings: Settings) => boolean
   /** Saves a validated replacement without publishing React state. */
-  stageSettings: (settings: Settings) => boolean
+  stageSettings: (settings: Settings) => boolean | Promise<boolean>
   /**
    * Defers external settings adoption while the timer is armed, running, or
    * inspecting so a cross-tab change cannot cancel inspection mid-solve.
@@ -94,12 +95,29 @@ export function useSettings(
       initialWrite.current = false
       return
     }
-    const success = saveSettings(settings)
-    if (initialWrite.current) {
-      initialWrite.current = false
+    if (isSiteResetInProgress()) return
+    const repository = getApplicationRepository()
+    if (!repository) {
+      const success = saveSettings(settings)
+      if (initialWrite.current) {
+        initialWrite.current = false
+        return
+      }
+      setSettingsStorageOk(success)
       return
     }
-    setSettingsStorageOk(success)
+    let cancelled = false
+    void repository.saveSettings(settings).then((success) => {
+      if (cancelled) return
+      if (initialWrite.current) {
+        initialWrite.current = false
+        return
+      }
+      setSettingsStorageOk(success)
+    })
+    return () => {
+      cancelled = true
+    }
   }, [settings, snapshot.raw, snapshot.sourceVersion])
 
   const mergeExternal = useCallback((loaded: Settings) => {
@@ -189,14 +207,25 @@ export function useSettings(
     return true
   }, [])
 
-  const stageSettings = useCallback((candidate: Settings): boolean => {
+  const stageSettings = useCallback((candidate: Settings): boolean | Promise<boolean> => {
     const next = parseCompleteSettings(candidate)
-    if (!next || !saveSettings(next)) {
+    if (!next) {
       setSettingsStorageOk(false)
       return false
     }
-    setSettingsStorageOk(true)
-    return true
+    const repository = getApplicationRepository()
+    if (!repository) {
+      if (!saveSettings(next)) {
+        setSettingsStorageOk(false)
+        return false
+      }
+      setSettingsStorageOk(true)
+      return true
+    }
+    return repository.saveSettings(next).then((ok) => {
+      setSettingsStorageOk(ok)
+      return ok
+    })
   }, [])
 
   return {

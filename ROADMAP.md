@@ -12,6 +12,15 @@ proposals have been removed at the user's request. Keep changes scoped to the
 current request; dependency installation and external account changes still
 require their existing authorization.
 
+## Approved branch work — csTimer-style backup
+
+The [approved implementation plan](docs/development/CSTIMER_STYLE_BACKUP_PLAN.md)
+is the active redesign on `feature/cstimer-sync`. M0 through M3 are
+implemented on the branch and are not merged. The old solve and Training cloud
+merge protocol has been removed. M4 is the qualification record in
+[STATUS.md](STATUS.md). This supersedes older incremental cloud synchronization
+proposals for this branch.
+
 ## Delivered baseline
 
 The timer, inspection, named sessions, native backup, optional Drive sync,
@@ -54,20 +63,16 @@ follow-ups are below.
 5. **Complete external validation**: owner-dependent OAuth, explicitly authorized
    live Drive, physical devices/assistive technology, and a recheck of the dated
    build dependency advisory before choosing a compatible fix.
-6. **Training history backup, portable large backups and Training Drive
-   sync** — delivered 2026-11-20. Native backup/restore includes the complete
-   checked Training store with replace-only restore, and the checked gzip path
-   handles native files above the legacy 10 MB compact limit within 16 MB
-   encoded / 64 MB decoded bounds. Training also has a separate `cubelab-training-*` Drive file
-   family: manual backup, replace-only restore and optional merge-based sync
-   with `cubelab:training-sync:v1`, tombstones, conflict review and separate
-   retention. Solve snapshots and csTimer imports still exclude Training, and
-   the solve Drive cap remains unchanged at 10 MB. Designs and the implementation
-   record are in
+6. **Training history in native backup and the complete Drive snapshot** —
+   native backup/restore still includes the checked Training store and replaces
+   it only after confirmation. On this branch, Training is also inside the
+   complete `cubelab-full-backup-<uuid>.json.gz` snapshot. The separate
+   `cubelab-training-*` merge protocol has been removed and those existing
+   files are not read or deleted. The checked gzip bounds remain 16 MiB
+   encoded and 64 MiB decoded. Historical designs are in
    [TRAINING_HISTORY_BACKUP_DESIGN.md](docs/development/TRAINING_HISTORY_BACKUP_DESIGN.md)
    and [TRAINING_DRIVE_SYNC_PLAN.md](docs/development/TRAINING_DRIVE_SYNC_PLAN.md).
-   Retained boundary: live Google Drive, physical devices, provider concurrency
-   and Firefox/WebKit Training Drive flows remain unverified.
+   Live Google Drive remains unverified.
 
 Detailed entry points and the profiling matrix live in [STATUS.md](STATUS.md).
 

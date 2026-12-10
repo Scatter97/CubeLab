@@ -1,4 +1,8 @@
-import { useCallback, useState, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react'
+import {
+  PRESENTATION_RESTORED_EVENT,
+  TOOL_PANEL_LAYOUT_STORAGE_KEY,
+} from '../lib/presentationBackup'
 import {
   parseToolPanelLayout,
   type ToolPanelLayout,
@@ -6,7 +10,7 @@ import {
 
 import { isSiteResetInProgress } from '../lib/siteReset'
 
-export const TOOL_PANEL_LAYOUT_STORAGE_KEY = 'cubelab:toolPanelLayout:v1'
+export { TOOL_PANEL_LAYOUT_STORAGE_KEY }
 
 export function loadToolPanelLayout(storageKey = TOOL_PANEL_LAYOUT_STORAGE_KEY): ToolPanelLayout | null {
   try {
@@ -29,6 +33,11 @@ export function useToolPanelLayout(storageKey = TOOL_PANEL_LAYOUT_STORAGE_KEY): 
   const [layout, setLayout] = useState<ToolPanelLayout | null>(() =>
     loadToolPanelLayout(storageKey),
   )
+  useEffect(() => {
+    const refresh = () => setLayout(loadToolPanelLayout(storageKey))
+    window.addEventListener(PRESENTATION_RESTORED_EVENT, refresh)
+    return () => window.removeEventListener(PRESENTATION_RESTORED_EVENT, refresh)
+  }, [storageKey])
 
   const persist = useCallback((next: ToolPanelLayout) => {
     try {

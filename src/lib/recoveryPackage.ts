@@ -4,7 +4,12 @@ import {
   SETTINGS_STORAGE_KEY,
   SOLVES_STORAGE_KEY,
 } from './storage'
-import { DRIVE_STORAGE_KEY } from './driveStorage'
+import {
+  LEGACY_DRIVE_STORAGE_KEY,
+  LEGACY_SYNC_STORAGE_KEY,
+  LEGACY_TRAINING_SYNC_STORAGE_KEY,
+  LOCAL_DELETIONS_KEY,
+} from './localDeletions'
 import { ONBOARDING_STORAGE_KEY } from './onboarding'
 import {
   PENDING_COMPLETION_ENTRY_PREFIX,
@@ -17,9 +22,8 @@ import {
   markReplacementCommitted,
 } from './replacement'
 import { SOLVE_RECOVERY_STORAGE_KEY } from './solveRecovery'
-import { SYNC_STORAGE_KEY } from './syncStorage'
 import { TRAINING_STORAGE_KEY } from './training/storage'
-import { TRAINING_SYNC_STORAGE_KEY } from './trainingSyncStorage'
+import { TRAINING_DELETIONS_KEY } from './trainingDeletion'
 import {
   UPGRADE_ARCHIVE_FALLBACK_PREFIX,
   UPGRADE_ARCHIVE_INDEX_KEY,
@@ -47,9 +51,11 @@ export const RECOVERY_STORAGE_KEYS = [
   SOLVES_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
   TRAINING_STORAGE_KEY,
-  SYNC_STORAGE_KEY,
-  DRIVE_STORAGE_KEY,
-  TRAINING_SYNC_STORAGE_KEY,
+  LOCAL_DELETIONS_KEY,
+  TRAINING_DELETIONS_KEY,
+  LEGACY_SYNC_STORAGE_KEY,
+  LEGACY_DRIVE_STORAGE_KEY,
+  LEGACY_TRAINING_SYNC_STORAGE_KEY,
   REPLACEMENT_STORAGE_KEY,
   SOLVE_RECOVERY_STORAGE_KEY,
   PENDING_COMPLETION_STORAGE_KEY,
@@ -428,6 +434,14 @@ export async function restoreVerifiedUpgradeArchive(input: {
       }
     }
     clearReplacementJournal(storage)
+    const { retireIndexedRepository } = await import('./repository/repository')
+    if (!(await retireIndexedRepository())) {
+      return {
+        ok: false,
+        message:
+          'The archive was written, but the current database could not be released. Close other CubeLab tabs and restore again.',
+      }
+    }
     return {
       ok: true,
       message: 'The verified local archive was restored. Reload CubeLab to open it.',

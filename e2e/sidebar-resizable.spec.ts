@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { chooseTestOption, metricLayout } from './interactions'
+import { readLiveSessions, readLiveSettings, remigrateFromLocalStorage } from './liveRepository'
 
 // Also run against Vite to exercise development Strict Mode, not just production.
 if (process.env.CUBELAB_TEST_URL) test.use({ baseURL: process.env.CUBELAB_TEST_URL })
@@ -199,23 +200,24 @@ test.describe('resizable statistics panel', () => {
     await page.setViewportSize({ width: 1024, height: 900 })
     await page.goto('/')
     await setMetrics(page, ['current', 'best', 'target', 'bpa', 'wpa'])
-    await page.evaluate(() => {
-      const key = 'cubelab:sessions:v1'
-      const data = JSON.parse(localStorage.getItem(key)!)
-      const session = data.sessions.find(
-        (item: { id: string }) => item.id === data.activeSessionId,
-      )
-      session.solves = Array.from({ length: 30 }, (_, index) => ({
-        id: `wrapped-${index}`,
-        event: '333',
-        rawMs: 6_000_000 + ((index * 733) % 50_000),
-        penalty: 'none',
-        scramble: "R U R' U' F2 L D B2",
-        comment: '',
-        createdAt: Date.now() - index * 1000,
-      }))
-      localStorage.setItem(key, JSON.stringify(data))
-    })
+    const data = await readLiveSessions(page)
+    const settings = await readLiveSettings(page)
+    const session = data?.sessions.find((item) => item.id === data.activeSessionId)
+    if (!data || !session || !settings) throw new Error('Live sessions were not readable')
+    session.solves = Array.from({ length: 30 }, (_, index) => ({
+      id: `wrapped-${index}`,
+      event: '333',
+      rawMs: 6_000_000 + ((index * 733) % 50_000),
+      penalty: 'none',
+      scramble: "R U R' U' F2 L D B2",
+      comment: '',
+      createdAt: Date.now() - index * 1000,
+    }))
+    await page.evaluate(({ sessions, settings }) => {
+      localStorage.setItem('cubelab:sessions:v1', JSON.stringify(sessions))
+      localStorage.setItem('cubelab:settings:v1', JSON.stringify(settings))
+    }, { sessions: data, settings })
+    await remigrateFromLocalStorage(page)
     await page.reload()
     await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
     await page.evaluate(() => document.fonts.ready)
@@ -316,12 +318,13 @@ test.describe('resizable statistics panel', () => {
     await page.goto('/')
     await enableAllStats(page)
     await setMetrics(page, ['current', 'best', 'target', 'bpa', 'wpa'])
-    await page.evaluate(() => {
-      const key = 'cubelab:settings:v1'
-      const data = JSON.parse(localStorage.getItem(key)!)
-      data.settings.statsPanelHeightPercent = 5
-      localStorage.setItem(key, JSON.stringify(data))
-    })
+    const settings = await readLiveSettings(page)
+    if (!settings) throw new Error('Live settings were not readable')
+    settings.settings.statsPanelHeightPercent = 5
+    await page.evaluate((stored) => {
+      localStorage.setItem('cubelab:settings:v1', JSON.stringify(stored))
+    }, settings)
+    await remigrateFromLocalStorage(page)
     await page.reload()
     await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
     await expectEveryRowMounted(page, 11)
@@ -334,13 +337,7 @@ test.describe('resizable statistics panel', () => {
         }
       })
       .toEqual({ canFit: true, atMinimum: true })
-    expect(
-      await page.evaluate(
-        () =>
-          JSON.parse(localStorage.getItem('cubelab:settings:v1')!).settings
-            .statsPanelHeightPercent,
-      ),
-    ).toBe(5)
+    expect((await readLiveSettings(page))?.settings.statsPanelHeightPercent).toBe(5)
     expect((await statsGeometry(page)).failures).toEqual([])
   })
 

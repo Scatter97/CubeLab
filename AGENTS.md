@@ -62,8 +62,8 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Sessions, competition rounds, merge/split transfers, ordering, summaries, settings and storage validation | `src/lib/sessions.ts`, `src/lib/competition.ts`, `src/lib/sessionTransfers.ts`, `src/hooks/useSessions.ts`, `src/hooks/useSettings.ts`, `src/lib/storage.ts`, `src/lib/dates.ts` |
 | MISC/legacy event migration, csTimer event mapping | `src/lib/events.ts`, `src/lib/customEvents.ts` (legacy rules), `src/lib/csTimerImport.ts` |
 | Backup and csTimer parsing | `src/lib/backup.ts`, `src/lib/portableBackup.ts`, `src/lib/training/backupSection.ts`, `src/lib/csTimerImport.ts` |
-| Training Drive backup, merge sync and deletion provenance | `src/lib/trainingDrive.ts`, `src/lib/trainingSync.ts`, `src/lib/trainingSyncStorage.ts`, `src/lib/trainingDeletion.ts`, `src/hooks/useTrainingDriveBackup.ts`, `src/hooks/useTrainingSync.ts` |
-| Sync orchestration, replacement recovery and pure merges | `src/hooks/useSync.ts`, `src/hooks/useDriveBackup.ts`, `src/lib/sync.ts`, `src/lib/replacement.ts`, `src/lib/startupRecovery.ts`, `src/lib/pendingCompletion.ts` |
+| Training deletion records | `src/lib/trainingDeletion.ts` |
+| Complete Drive backup, schedule, replacement recovery and local deletions | `src/lib/fullBackup.ts`, `src/lib/fullBackupDrive.ts`, `src/lib/backupSchedule.ts`, `src/hooks/useFullDriveBackup.ts`, `src/lib/replacement.ts`, `src/lib/localDeletions.ts`, `src/lib/startupRecovery.ts`, `src/lib/pendingCompletion.ts` |
 | Display release version and release commands | `src/release.json`, `src/lib/version.ts`, `scripts/release.mjs` |
 | Statistics, trimming, session summaries and trend data | `src/lib/stats.ts`, `src/lib/averageTrimming.ts`, `src/lib/timeTrend.ts`, `src/lib/sessions.ts` |
 | Analytics dashboard, filters and reporting | `src/lib/analytics.ts`, `src/lib/analyticsSettings.ts`, `src/components/AnalyticsPage.tsx`, `src/components/AnalyticsCharts.tsx` |
@@ -114,15 +114,17 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   recovery/archive impact, native backup compatibility, Drive/Training sync
   compatibility and downgrade/rollback notes. Never silently accept or rewrite
   unknown future versions. Run `npm run check:data` before release.
-- **Keep sync conservative.** Preserve immutable device snapshots, all-snapshot
-  validation, shared write locking, timer-active/in-flight guards, exact reviewed
-  value/timestamp approvals and durable deletion/Undo provenance. Selection
-  metadata must follow the chosen ID through envelope parsing and cloud adoption.
-  Keep Training's `cubelab-training-*` family and `cubelab:training-sync:v1`
-  ledger separate from solve snapshots, filenames, cleanup and `cubelab:sync:v1`.
-  Never let solve cleanup select Training files or Training cleanup select solve
-  files. Never describe either protocol as atomic or guaranteed against all data
-  loss. Use the sync skill for the detailed contracts and regression workflow.
+- **Keep cloud backup conservative.** IndexedDB is the only application-data
+  authority. Google Drive stores complete immutable
+  `cubelab-full-backup-<uuid>.json.gz` snapshots. Upload only after a committed
+  read, verify the uploaded bytes, and restore only after typed confirmation by
+  activating a new IndexedDB generation. A failure before that pointer leaves
+  the previous data in place. Retention keeps the newest 10 verified files in
+  that namespace and never selects `cubelab-backup-*` or `cubelab-training-*`.
+  The automatic schedule is device-local, defaults to off, and is not part of a
+  backup. Do not describe the upload, retention, or restore as a cross-file
+  transaction or as protection against every kind of data loss. Use the sync
+  skill for the backup, restore, and recovery contracts.
 - **Use the event registry.** `src/lib/events.ts` owns event IDs and scramble/3D
   mappings; use official `cubing.js` scrambles. N×N puzzles use scramble-derived
   2D nets and the standard palette in `src/lib/cubeColors.ts`; non-cube puzzles
@@ -193,7 +195,7 @@ unless relevant code or configuration changed.
 
 Never omit the focused tests required for destructive paths: saves, solve/session
 deletion and Undo, native import/replacement, csTimer import, backup restore,
-storage migration, or Google Drive merge/conflict/restore behavior. Run the
+storage migration, or Google Drive backup, restore, and retention. Run the
 affected unit and browser cases even when a full suite is otherwise unnecessary.
 
 After a focused browser run, `npm run build` restores normal production output if
@@ -204,10 +206,11 @@ server. Keep existing skips visible.
 
 Documentation-only edits need link/path/command checks, skill validation when
 changed, and `git diff --check`; a full application rebuild is unnecessary.
-`npm run validate:drive` creates/deletes remote test files and is **not** routine
-verification: use it only with explicit live-test authorization and a supplied
-short-lived `drive.appdata` credential. Never print/commit credentials or add
-that harness to ordinary checks/CI.
+`npm run validate:drive` refuses to run. The old harness was removed with the
+merge protocol. The manual procedure is
+[docs/development/LIVE_DRIVE_VALIDATION.md](docs/development/LIVE_DRIVE_VALIDATION.md).
+Do not run it without explicit authorization. Never print or commit credentials
+or add a live account check to ordinary checks or CI.
 
 Always report exactly which commands/tests ran, which were intentionally skipped,
 and why.

@@ -233,7 +233,7 @@ interface Props {
   timeTrendCutoff?: TimeTrendCutoff
   roundLabel?: string | null
   onSetPenalty?: (id: string, penalty: Penalty) => void
-  onSetComment?: (id: string, comment: string) => boolean
+  onSetComment?: (id: string, comment: string) => boolean | Promise<boolean>
   onDeleteSolve?: (id: string) => void
   onNotify?: (message: string) => void
 }

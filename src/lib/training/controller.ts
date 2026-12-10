@@ -2,7 +2,8 @@
 import type { StorageLike } from '../storage'
 import { createId } from '../id'
 import { MAX_SESSION_NAME_LENGTH, resolveSessionName, sessionNameKey, suggestSessionName } from '../sessionNames'
-import { loadTraining, saveTraining, deserializeTrainingData } from './storage'
+import { getApplicationRepository } from '../repository/authority'
+import { loadTraining, saveTraining, deserializeTrainingData, TRAINING_STORAGE_KEY } from './storage'
 import { assertTrainingData } from './schema'
 import { addCalibrationSample, beginCalibration, completeCalibration, decideTrainingActivation, isUsableTrainingCalibration, latestTrainingCalibration, recognitionCount, type CalibrationDraft } from './calibration'
 import { appendTrainingAttempt, correctTrainingAttribution, correctTrainingResult, createTrainingAttempt, finishTrainingVisit, removeArchivedTrainingSession } from './records'
@@ -14,6 +15,20 @@ import { preferredAlgorithmSnapshot, resolveCapturedAlgorithm } from './algorith
 import { browserTrainingDeletionLedger, type TrainingDeletionLedger } from '../trainingDeletion'
 import type { TrainingAlgorithmOverrides, TrainingAlgorithmSnapshot, TrainingAttempt, TrainingCalibrationSnapshot, TrainingCaseId, TrainingCategoryId, TrainingCustomAlgorithm, TrainingData, TrainingDomainSettings, TrainingPreset, TrainingReportDestination, TrainingSessionConfiguration, TrainingSetId, TrainingSetupSnapshot } from './types'
 import { STANDARD_CASE_BY_ID } from './catalog/standardCases'
+
+function trainingScratch(raw: string | null): StorageLike {
+  const values = new Map<string, string>()
+  if (raw !== null) values.set(TRAINING_STORAGE_KEY, raw)
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => {
+      values.set(key, value)
+    },
+    removeItem: (key) => {
+      values.delete(key)
+    },
+  }
+}
 
 export interface TrainingSessionDraft {
   name: string
@@ -102,6 +117,7 @@ export class TrainingController {
   private namedActivityAt: number | null = null
   private attemptDeletion: AttemptDeletion | null = null
   private pendingOperation: PendingOperation | null = null
+  private trainingChain: Promise<void> = Promise.resolve()
   constructor(options: Options = {}) {
     this.storage = options.storage
     this.now = options.now ?? Date.now
@@ -218,17 +234,61 @@ export class TrainingController {
     for (const listener of this.listeners) listener()
   }
   private writable() { return !!this.state.data && !this.state.pendingSave && !this.state.needsContinuity }
-  private commit(data: TrainingData, change?: Partial<TrainingControllerState>) {
+  private commit(data: TrainingData, change?: Partial<TrainingControllerState>): boolean | Promise<boolean> {
+    const repository = getApplicationRepository()
     const operation = this.pendingOperation
-    const saved = saveTraining(data, this.expectedRaw, this.storage, operation?.restoredAttempt, operation?.archiveDeleteId)
-    if (saved.ok) {
+    if (!repository) {
+      const saved = saveTraining(data, this.expectedRaw, this.storage, operation?.restoredAttempt, operation?.archiveDeleteId)
+      if (saved.ok) {
+        this.expectedRaw = saved.raw
+        this.savedData = data
+        this.pendingOperation = null
+      }
+      this.patch({ ...change, data, pendingSave: !saved.ok, error: saved.ok ? null : saved.error })
+      if (saved.ok) operation?.onSaved()
+      return saved.ok
+    }
+    this.patch({ ...change, data, error: null })
+    const run = this.trainingChain.then(async () => {
+      const saved = saveTraining(
+        data,
+        this.expectedRaw,
+        trainingScratch(this.expectedRaw),
+        operation?.restoredAttempt,
+        operation?.archiveDeleteId,
+      )
+      if (!saved.ok) {
+        this.patch({ pendingSave: true, error: saved.error })
+        return false
+      }
+      const storedRaw = await repository.readStoredTrainingRaw()
+      if (storedRaw !== null && storedRaw !== this.expectedRaw) {
+        this.patch({
+          pendingSave: true,
+          error: 'Training data changed since it was read. Reload the checked snapshot before saving.',
+        })
+        return false
+      }
+      const ok = await repository.persistTraining(data, saved.raw)
+      if (!ok) {
+        this.patch({
+          pendingSave: true,
+          error: 'Training data could not be saved. Keep the current in-memory data and retry.',
+        })
+        return false
+      }
       this.expectedRaw = saved.raw
       this.savedData = data
-      this.pendingOperation = null
-    }
-    this.patch({ ...change, data, pendingSave: !saved.ok, error: saved.ok ? null : saved.error })
-    if (saved.ok) operation?.onSaved()
-    return saved.ok
+      if (this.pendingOperation === operation) this.pendingOperation = null
+      this.patch({ pendingSave: false, error: null })
+      operation?.onSaved()
+      return true
+    })
+    this.trainingChain = run.then(
+      () => undefined,
+      () => undefined,
+    )
+    return run
   }
   retrySave = () => {
     if (this.busy) return
@@ -237,10 +297,14 @@ export class TrainingController {
         this.patch({ error: 'Deletion metadata could not be saved. The pending change was not committed.' })
         return
       }
-      if (this.commit(this.state.data)) {
-        if (this.state.calibration?.status === 'complete' && this.state.data.calibrations.some(c => c.id === this.calibrationId)) this.patch({ calibration: null })
+      const saved = this.commit(this.state.data)
+      const continueAfterSave = (ok: boolean) => {
+        if (!ok) return
+        if (this.state.calibration?.status === 'complete' && this.state.data?.calibrations.some(c => c.id === this.calibrationId)) this.patch({ calibration: null })
         if (this.state.category && !this.state.calibration && !this.state.preparing && !this.state.setup) void this.prepare()
       }
+      if (typeof saved === 'boolean') continueAfterSave(saved)
+      else void saved.then(continueAfterSave)
     }
     else if (!this.state.data) {
       const loaded = loadTraining(this.storage)
@@ -342,7 +406,8 @@ export class TrainingController {
     this.pendingBegin = null
     this.retryTarget = undefined
     this.attemptDeletion = null
-    if (this.commit(next, { category: categoryId, calibration: null, sample: null, setup: null, lastResultId: null, renewalRecommended: false, closedSessionName: undefined })) {
+    const begun = this.commit(next, { category: categoryId, calibration: null, sample: null, setup: null, lastResultId: null, renewalRecommended: false, closedSessionName: undefined })
+    if (begun === true || (typeof begun !== 'boolean' && await begun)) {
       await this.prepare()
     }
   }
@@ -497,9 +562,10 @@ export class TrainingController {
     }
     this.generation++
     this.retryTarget = retryCase
-    if (!this.commit(transition.data, {
+    const saved = this.commit(transition.data, {
       category, setup: null, preparing: false, calibration: null, sample: null, renewalRecommended: false,
-    })) return
+    })
+    if (saved === false || (typeof saved !== 'boolean' && !await saved)) return
     if (this.gate(category, 'select-mode')) await this.prepare()
   }
   selectCategory = async (category: TrainingCategoryId) => {
@@ -602,6 +668,12 @@ export class TrainingController {
     const next = appendTrainingAttempt(this.state.data, attempt)
     const saved = this.commit(next)
     this.patch({ lastResultId: attempt.id, setup: null })
+    if (typeof saved !== 'boolean') {
+      return saved.then((ok) => {
+        if (ok) void this.prepare()
+        return ok ? 'saved' as const : 'unsaved' as const
+      })
+    }
     if (saved) void this.prepare()
     return saved ? 'saved' : 'unsaved'
   }
@@ -613,7 +685,19 @@ export class TrainingController {
     if (draft.status === 'complete') {
       const next = completeCalibration(this.state.data!, draft, { id: this.calibrationId!, at: this.now(), source: this.calibrationSource })
       if (this.pendingBegin) void this.saveBegin(next)
-      else if (this.commit(next)) { this.patch({ calibration: null }); void this.prepare() }
+      else {
+        const saved = this.commit(next)
+        if (saved === true) {
+          this.patch({ calibration: null })
+          void this.prepare()
+        } else if (typeof saved !== 'boolean') {
+          void saved.then((ok) => {
+            if (!ok) return
+            this.patch({ calibration: null })
+            void this.prepare()
+          })
+        }
+      }
     }
   }
   cancelCalibration = () => {
@@ -667,7 +751,8 @@ export class TrainingController {
   setEnabledCases = async (setId: TrainingSetId, ids: readonly TrainingCaseId[]) => {
     if (this.busy || !this.writable()) return
     const data = this.state.data!
-    if (!this.commit({ ...data, preferences: { ...data.preferences, sets: { ...data.preferences.sets, [setId]: { ...data.preferences.sets[setId], enabledCaseIds: [...ids], selectedPresetId: null } } } })) return
+    const saved = this.commit({ ...data, preferences: { ...data.preferences, sets: { ...data.preferences.sets, [setId]: { ...data.preferences.sets[setId], enabledCaseIds: [...ids], selectedPresetId: null } } } })
+    if (saved === false || (typeof saved !== 'boolean' && !await saved)) return
     this.activity()
     if (!activeTrainingSession(data) && this.state.category?.startsWith(setId) && !this.state.calibration) await this.prepare()
   }
@@ -681,8 +766,9 @@ export class TrainingController {
     if (this.busy || !this.writable()) return
     const data = this.state.data!
     if (!data.preferences.algorithmTracking || algorithm.verification?.status !== 'verified') return
-    if (!this.commit({ ...data, customAlgorithms: [...data.customAlgorithms, algorithm], preferences: { ...data.preferences,
-      preferredAlgorithms: [...data.preferences.preferredAlgorithms.filter(p => p.caseId !== algorithm.caseId), { caseId: algorithm.caseId as TrainingCaseId, algorithm: algorithmSnapshot(algorithm) }] } })) return
+    const saved = this.commit({ ...data, customAlgorithms: [...data.customAlgorithms, algorithm], preferences: { ...data.preferences,
+      preferredAlgorithms: [...data.preferences.preferredAlgorithms.filter(p => p.caseId !== algorithm.caseId), { caseId: algorithm.caseId as TrainingCaseId, algorithm: algorithmSnapshot(algorithm) }] } })
+    if (saved === false || (typeof saved !== 'boolean' && !await saved)) return
     this.activity()
     if (!activeTrainingSession(data) && this.state.category && !this.state.calibration) await this.prepare()
   }
@@ -690,7 +776,8 @@ export class TrainingController {
     if (this.busy || !this.writable()) return
     const data = this.state.data!
     if (!data.preferences.algorithmTracking || (algorithm && !resolveCapturedAlgorithm(data, caseId, algorithm))) return
-    if (!this.commit({ ...data, preferences: { ...data.preferences, preferredAlgorithms: [...data.preferences.preferredAlgorithms.filter(p => p.caseId !== caseId), ...(algorithm ? [{ caseId, algorithm }] : [])] } })) return
+    const saved = this.commit({ ...data, preferences: { ...data.preferences, preferredAlgorithms: [...data.preferences.preferredAlgorithms.filter(p => p.caseId !== caseId), ...(algorithm ? [{ caseId, algorithm }] : [])] } })
+    if (saved === false || (typeof saved !== 'boolean' && !await saved)) return
     this.activity()
     if (!activeTrainingSession(data)) await this.prepare()
   }
@@ -722,11 +809,11 @@ export class TrainingController {
     const data = this.state.data!
     const previous = data.attempts.find(a => a.id === attempt.id)
     if (!previous || data.visits.some(v => v.id === previous.visitId && v.session && v.endedAt !== null)) return
-    this.commit({ ...data, attempts: data.attempts.map(a => a.id === attempt.id ? attempt : a) })
+    return this.commit({ ...data, attempts: data.attempts.map(a => a.id === attempt.id ? attempt : a) })
   }
   correctResult = (id: string, outcome: 'success' | 'dnf') => {
     const a = this.state.data?.attempts.find(a => a.id === id)
-    if (a) this.updateAttempt(correctTrainingResult(a, outcome, Math.max(this.now(), a.createdAt, a.resultCorrectedAt ?? 0)))
+    if (a) return this.updateAttempt(correctTrainingResult(a, outcome, Math.max(this.now(), a.createdAt, a.resultCorrectedAt ?? 0)))
   }
   correctAttribution = (id: string, algorithm: TrainingAlgorithmSnapshot | null) => {
     const data = this.state.data
@@ -774,6 +861,12 @@ export class TrainingController {
       attempts: data.attempts.toSpliced(index, 1),
       visits: data.visits.map(v => v === visit ? { ...v, attemptIds: v.attemptIds.toSpliced(visitIndex, 1) } : v),
     })
+    if (typeof saved !== 'boolean') {
+      return saved.then((ok) => {
+        if (!ok) this.deletionLedger.revokeAttemptDeletion(attempt.id)
+        return ok
+      })
+    }
     if (!saved) this.deletionLedger.revokeAttemptDeletion(attempt.id)
     return saved
   }
@@ -800,6 +893,12 @@ export class TrainingController {
       attempts: data.attempts.toSpliced(index, 0, attempt),
       visits: data.visits.map(v => v === visit ? { ...v, attemptIds: v.attemptIds.toSpliced(visitIndex, 0, attempt.id) } : v),
     })
+    if (typeof saved !== 'boolean') {
+      return saved.then((ok) => {
+        if (!ok) this.deletionLedger.recordAttemptDeletion(attempt)
+        return ok
+      })
+    }
     if (!saved) this.deletionLedger.recordAttemptDeletion(attempt)
     return saved
   }
@@ -817,7 +916,7 @@ export class TrainingController {
       kind: 'user' as const, createdAt: previous?.createdAt ?? this.now(), updatedAt: this.now() }
     this.commit({ ...data, presets: [...data.presets.filter(p => p.id !== preset.id), preset] })
   }
-  deletePreset = (id: string): TrainingPreset | null => {
+  deletePreset = (id: string): TrainingPreset | null | Promise<TrainingPreset | null> => {
     if (this.busy || !this.writable()) return null
     const data = this.state.data!
     const preset = data.presets.find((candidate) => candidate.id === id)
@@ -831,13 +930,22 @@ export class TrainingController {
     const saved = this.commit({ ...data, presets: data.presets.filter(p => p.id !== id), preferences: { ...data.preferences, sets: {
       oll: { ...data.preferences.sets.oll, selectedPresetId: null }, pll: { ...data.preferences.sets.pll, selectedPresetId: null },
     } } })
+    if (typeof saved !== 'boolean') {
+      return saved.then((ok) => {
+        if (!ok) {
+          this.deletionLedger.revokePresetDeletion(id)
+          return null
+        }
+        return preset
+      })
+    }
     if (!saved) {
       this.deletionLedger.revokePresetDeletion(id)
       return null
     }
     return preset
   }
-  restorePreset = (preset: TrainingPreset): boolean => {
+  restorePreset = (preset: TrainingPreset): boolean | Promise<boolean> => {
     if (this.busy || !this.writable()) return false
     const data = this.state.data!
     if (data.presets.some((candidate) => candidate.id === preset.id)) return true
@@ -866,6 +974,12 @@ export class TrainingController {
         },
       },
     })
+    if (typeof saved !== 'boolean') {
+      return saved.then((ok) => {
+        if (!ok) this.deletionLedger.recordPresetDeletion(preset)
+        return ok
+      })
+    }
     if (!saved) this.deletionLedger.recordPresetDeletion(preset)
     return saved
   }

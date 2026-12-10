@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { chooseTestOption } from './interactions'
+import { readLiveSessions, readLiveSettings } from './liveRepository'
 
 async function seedHistory(page: Page) {
   await page.addInitScript(() => {
@@ -48,7 +49,8 @@ async function hoverCurrentPB(page: Page) {
 }
 
 async function storedSolves(page: Page) {
-  return page.evaluate(() => JSON.parse(localStorage.getItem('cubelab:sessions:v1')!).sessions.flatMap((session: { solves: unknown[] }) => session.solves))
+  const sessions = await readLiveSessions(page)
+  return sessions?.sessions.flatMap((session) => session.solves as unknown[]) ?? []
 }
 
 test('trimming migrates, recalculates stats/chart/PB details, and persists without changing solves', async ({ page }) => {
@@ -61,6 +63,7 @@ test('trimming migrates, recalculates stats/chart/PB details, and persists witho
     for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowDown')
     await page.waitForTimeout(250)
   }
+  await expect.poll(async () => (await storedSolves(page)).length).toBe(1005)
   const original = await storedSolves(page)
   await expect(page.getByTestId('best-ao1000')).toHaveText('10.00')
   await expect(page.getByTestId('best-mo3')).toHaveText('9.67')
@@ -109,7 +112,7 @@ test('trimming migrates, recalculates stats/chart/PB details, and persists witho
   settings = await openSettings(page)
   await expect(settings.getByTestId('average-trim-better')).toContainText('1 solve')
   await expect(settings.getByTestId('average-trim-worse')).toContainText('Auto')
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('cubelab:settings:v1')!).version)).toBe(13)
+  expect((await readLiveSettings(page))?.version).toBe(13)
   expect(await storedSolves(page)).toEqual(original)
 })
 
@@ -137,49 +140,16 @@ test('independent and median trimming controls fit 320px and remain accessible',
   expect(result.violations).toEqual([])
 })
 
-test('Drive trimming conflicts show readable choices and apply the selected rule', async ({ page }) => {
-  test.setTimeout(60000)
+test('a trim choice stays on this browser when Google Drive is connected', async ({ page }) => {
   await seedHistory(page)
   const settings = await openSettings(page)
-  // Both devices must have edited this field; an untouched default is adopted without a conflict.
   await chooseTestOption(page, 'average-trim-better', 'p10')
   await settings.getByTestId('settings-drive-button').click()
   const drive = page.getByRole('dialog', { name: 'Google Drive backup' })
   await drive.getByTestId('drive-connect').click()
-  await drive.getByTestId('sync-now').click()
-  await expect(drive.getByTestId('sync-status')).toContainText('synced', { timeout: 15000 })
-  await drive.getByRole('button', { name: /Advanced settings/ }).click()
-  await drive.getByLabel('Manual conflict review').check()
-  await page.evaluate(async () => {
-    const sessions = JSON.parse(localStorage.getItem('cubelab:sessions:v1')!)
-    const settings = JSON.parse(localStorage.getItem('cubelab:settings:v1')!).settings
-    const updatedAt = Date.now() + 60000
-    const backup = { app: 'CubeLab', format: 'cubelab-backup', version: 1, exportedAt: new Date().toISOString(),
-      sessions, settings: { ...settings, averageTrimBetter: '1' },
-      sync: { protocolVersion: 1, revision: 100, deviceId: 'trim-remote', updatedAt, tombstones: [], conflicts: [], sessionRedirects: [],
-        settingsFieldUpdates: { averageTrimBetter: { updatedAt, editorId: 'trim-remote' } },
-      },
-    }
-    const mock = (window as unknown as { __cubeLabMockDrive: { uploadBackup: (content: string, id: string | null) => Promise<unknown> } }).__cubeLabMockDrive
-    await mock.uploadBackup(JSON.stringify(backup), null)
-  })
-  await drive.getByTestId('sync-now').click()
-  const conflicts = drive.getByTestId('sync-conflicts')
-  await expect(conflicts).toBeVisible()
-  await expect(conflicts).toContainText('average trimming (better side)')
-  await expect(conflicts).toContainText('This device: 10%')
-  await expect(conflicts).toContainText('Cloud: 1 solve')
-  await conflicts.getByRole('button', { name: 'Use cloud', exact: true }).click()
-  await expect(drive.getByTestId('sync-status')).toContainText('synced', { timeout: 15000 })
-  await drive.getByTestId('drive-done').click()
-  const _divider2 = page.getByTestId('stats-solves-divider')
-  if (await _divider2.count()) {
-    await _divider2.focus()
-    for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowDown')
-    await page.waitForTimeout(250)
-  }
-  await expect(page.getByTestId('best-ao1000')).toHaveText('—')
+  await expect(drive.getByTestId('drive-account')).toContainText('mock')
+  await drive.getByRole('button', { name: 'Close' }).click()
+  expect((await readLiveSettings(page))?.settings.averageTrimBetter).toBe('p10')
   const after = await openSettings(page)
-  await expect(after.getByTestId('average-trim-better')).toContainText('1 solve')
-  await expect(after.getByTestId('average-trim-worse')).toContainText('Auto')
+  await expect(after.getByTestId('average-trim-better')).toContainText('10%')
 })

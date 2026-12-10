@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import type { SessionsData, Solve } from '../types'
 import {
@@ -15,6 +15,9 @@ import {
   loadPendingCompletion,
   recordPendingCompletion,
 } from '../lib/pendingCompletion'
+import { installApplicationRepository, getApplicationRepository } from '../lib/repository/authority'
+import { createMemoryIdb } from '../lib/repository/memoryIdb'
+import { migrateLocalStorageInto, openLocalRepository } from '../lib/repository/repository'
 import { useSessions } from './useSessions'
 
 const NOW = new Date(2026, 10, 7, 12).getTime()
@@ -75,7 +78,7 @@ describe('useSessions durable solve edits', () => {
     saveSessions(initial)
     const { result } = renderHook(() => useSessions())
 
-    let saved = false
+    let saved: boolean | Promise<boolean> = false
     act(() => {
       saved = result.current.setComment('solve-a', 'Durable note')
     })
@@ -106,7 +109,7 @@ describe('useSessions durable solve edits', () => {
     expect(begun.ok).toBe(true)
     if (!begun.ok) return
 
-    let saved = true
+    let saved: boolean | Promise<boolean> = true
     act(() => {
       saved = result.current.setComment('solve-a', 'Pending note')
     })
@@ -148,7 +151,7 @@ describe('useSessions durable solve edits', () => {
     })
     expect(newlyTimedId).not.toBe('')
 
-    let saved = true
+    let saved: boolean | Promise<boolean> = true
     act(() => {
       saved = result.current.setComment('solve-a', 'Pending note')
     })
@@ -197,7 +200,7 @@ describe('useSessions durable solve edits', () => {
         '333',
       ).id
     })
-    let saved = false
+    let saved: boolean | Promise<boolean> = false
     act(() => {
       saved = result.current.setComment(newlyTimedId, 'Buffered note')
     })
@@ -218,7 +221,7 @@ describe('useSessions durable solve edits', () => {
     saveSessions(initial)
     const { result } = renderHook(() => useSessions())
 
-    let saved = false
+    let saved: boolean | Promise<boolean> = false
     act(() => {
       saved = result.current.setPenalty('solve-a', '+2')
     })
@@ -236,7 +239,7 @@ describe('useSessions durable solve edits', () => {
     expect(begun.ok).toBe(true)
     if (!begun.ok) return
 
-    let saved = true
+    let saved: boolean | Promise<boolean> = true
     act(() => {
       saved = result.current.setPenalty('solve-a', 'dnf')
     })
@@ -262,7 +265,7 @@ describe('useSessions durable solve edits', () => {
         '333',
       ).id
     })
-    let saved = false
+    let saved: boolean | Promise<boolean> = false
     act(() => {
       saved = result.current.setPenalty(newlyTimedId, 'dnf')
     })
@@ -297,7 +300,7 @@ describe('useSessions durable solve edits', () => {
         return original.call(this, key, value)
       })
     try {
-      let saved = true
+      let saved: boolean | Promise<boolean> = true
       act(() => {
         saved = result.current.setPenalty('solve-a', '+2')
       })
@@ -326,7 +329,7 @@ describe('useSessions durable solve edits', () => {
         return original.call(this, key, value)
       })
     try {
-      let saved = true
+      let saved: boolean | Promise<boolean> = true
       act(() => {
         saved = result.current.setComment('solve-a', 'Keep this draft')
       })
@@ -497,7 +500,7 @@ describe('useSessions durable session deletion', () => {
         return original.call(this, key, value)
       })
     try {
-      let deleted = true
+      let deleted: boolean | Promise<boolean> = true
       act(() => {
         deleted = result.current.deleteSession('session-2')
       })
@@ -528,7 +531,7 @@ describe('useSessions durable session deletion', () => {
       })
     try {
       spy.mockClear()
-      let deleted = false
+      let deleted: boolean | Promise<boolean> = false
       act(() => {
         deleted = result.current.deleteSession('session-2')
       })
@@ -545,7 +548,7 @@ describe('useSessions durable session deletion', () => {
       ).toHaveLength(1)
 
       spy.mockClear()
-      let deletedLast = true
+      let deletedLast: boolean | Promise<boolean> = true
       act(() => {
         deletedLast = result.current.deleteSession('session-1')
       })
@@ -610,7 +613,7 @@ describe('useSessions staged replacements', () => {
       ],
     }
 
-    let staged = false
+    let staged: boolean | Promise<boolean> = false
     act(() => {
       staged = result.current.stageSessions(next)
     })
@@ -793,7 +796,7 @@ describe('useSessions staged replacements', () => {
         return original.call(this, key, value)
       })
     try {
-      let staged = true
+      let staged: boolean | Promise<boolean> = true
       act(() => {
         staged = result.current.stageSessions({
           ...initial,
@@ -860,7 +863,7 @@ describe('useSessions competition operations', () => {
       loadSessions().sessions.find((session) => session.id === created)?.kind,
     ).toBe('competition')
 
-    let converted = false
+    let converted: boolean | Promise<boolean> = false
     act(() => {
       converted = result.current.convertSessionToPractice(created!)
     })
@@ -895,7 +898,7 @@ describe('useSessions competition operations', () => {
     }
     saveSessions(competition)
     const { result } = renderHook(() => useSessions())
-    let created: string | null = null
+    let created: string | null | Promise<string | null> = null
     act(() => {
       created = result.current.splitSession(
         'competition',
@@ -914,5 +917,42 @@ describe('useSessions competition operations', () => {
     expect(result.current.sessions.find((entry) => entry.id === 'competition')?.kind).toBe(
       'competition',
     )
+  })
+})
+
+describe('useSessions indexedDB acknowledgement', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    installApplicationRepository(null)
+  })
+
+  afterEach(() => {
+    installApplicationRepository(null)
+  })
+
+  it('keeps an overlapping comment and penalty in the committed solve', async () => {
+    saveSessions(sessionsData())
+    const idb = createMemoryIdb()
+    const opened = await openLocalRepository(idb)
+    if (opened.status !== 'needs-migration') throw new Error('expected migration')
+    const migrated = await migrateLocalStorageInto(opened.database, localStorage)
+    expect(migrated.ok).toBe(true)
+    const repository = getApplicationRepository()
+    if (!repository) throw new Error('missing repository')
+    const { result } = renderHook(() => useSessions(repository.sessionsSnapshot()))
+
+    await act(async () => {
+      const comment = result.current.setComment('solve-a', 'kept')
+      const penalty = result.current.setPenalty('solve-a', '+2')
+      await Promise.all([comment, penalty])
+    })
+
+    installApplicationRepository(null)
+    expect((await openLocalRepository(idb)).status).toBe('active')
+    const solve = getApplicationRepository()
+      ?.getSessionsData()
+      .sessions[0]?.solves[0]
+    expect(solve?.comment).toBe('kept')
+    expect(solve?.penalty).toBe('+2')
   })
 })

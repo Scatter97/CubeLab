@@ -5,7 +5,11 @@ import {
   type CheckedSessionsFailureReason,
 } from './storage'
 import { loadTraining } from './training/storage'
-import { loadSyncStorageChecked, type CheckedSyncStorageFailureReason } from './syncStorage'
+import {
+  loadLocalDeletionsChecked,
+  LOCAL_DELETIONS_KEY,
+  type LocalDeletionFailureReason,
+} from './localDeletions'
 import { loadReplacementJournal } from './replacement'
 import {
   listUpgradeArchives,
@@ -41,7 +45,7 @@ function reasonLabel(
   reason:
     | CheckedSessionsFailureReason
     | CheckedSettingsFailureReason
-    | CheckedSyncStorageFailureReason
+    | LocalDeletionFailureReason
     | 'read'
     | 'invalid'
     | 'unavailable',
@@ -158,25 +162,25 @@ export async function inspectRecoveryStatus(
         },
   )
 
-  const sync = loadSyncStorageChecked(storage)
+  const deletions = loadLocalDeletionsChecked(storage)
   stores.push(
-    sync.ok
+    deletions.ok
       ? {
-          key: 'cubelab:sync:v1',
-          label: 'Synchronization provenance',
-          state: sync.raw === null ? 'absent' : 'ok',
-          version: sync.raw === null ? null : 1,
+          key: LOCAL_DELETIONS_KEY,
+          label: 'Local deletion records',
+          state: deletions.raw === null ? 'absent' : 'ok',
+          version: deletions.raw === null ? null : 1,
           message:
-            sync.raw === null
-              ? 'No synchronization record is present.'
-              : 'Deletion and conflict provenance validated.',
+            deletions.raw === null
+              ? 'No local deletion record is present.'
+              : 'Local deletion records validated.',
         }
       : {
-          key: 'cubelab:sync:v1',
-          label: 'Synchronization provenance',
-          state: sync.reason === 'unavailable' ? 'unavailable' : 'blocked',
+          key: LOCAL_DELETIONS_KEY,
+          label: 'Local deletion records',
+          state: deletions.reason === 'unavailable' ? 'unavailable' : 'blocked',
           version: null,
-          message: `${reasonLabel(sync.reason)}: ${sync.message}`,
+          message: `${reasonLabel(deletions.reason)}: ${deletions.message}`,
         },
   )
 

@@ -80,41 +80,21 @@ default content are superseded.
   Import is replace-only after the existing confirmation, states local and
   backup counts, and leaves local Training untouched when the section is absent.
   Imperfect local Training can be repaired through the durable replacement
-  journal; imported sessions stay ended. A Training restore also clears stale
-  tombstones, conflicts and approvals from `cubelab:training-sync:v1` while
-  preserving the Training device ID and preferences; the replacement journal now
-  covers that ledger key as well. Restore updates the controller in memory so the
-  Hub, Practice history, reports and Analytics recalculate without reload. Drive
-  snapshots and csTimer imports never include Training.
+  journal; imported sessions stay ended. Restore updates the controller in
+  memory so the Hub, Practice history, reports and Analytics recalculate without
+  reload. Every complete Drive snapshot includes Training, including an empty
+  section. csTimer imports do not include Training. Older `cubelab-training-*`
+  Drive files are not read or deleted.
 - **Portable large native files:** native backups above the compact 10 MB form
   are written as checked gzip (`.json.gz`) within 16 MB encoded and 64 MB decoded
   limits. Import detects gzip by magic bytes, enforces both caps, validates
   UTF-8/JSON/backup/Training before mutation, and keeps legacy `.json` files
   readable. Older builds cannot read `.json.gz`.
-- **Training Drive backup and sync:** separate immutable
-  `cubelab-training-*` files. **Training history backup** in the Drive dialog is
-  manual and replace-only, previews counts/date range, requires typed
-  confirmation, blocks active/pending/continuity/replacement states, and never
-  resumes a visit. Manual and merge sync use one Training device ID from
-  `cubelab:training-sync:v1`; fresh devices adopt remote preferences. Optional
-  **Training synchronization** merges attempts, ended visits, calibrations,
-  presets, coarse preferences and high-water recognition counts using durable
-  attempt/visit/preset tombstones and explicit Undo
-  revocations. Manual conflict review requires exact local/remote approval, and
-  Training conflicts are separate from solve conflicts. Automatic sync waits for
-  idle/closed Training and blocks during active timing, pending saves, continuity
-  decisions, calibration drafts, replacement journals, pending solve recovery or
-  native imports; it uploads after session end, not per attempt. It aborts with a
-  retryable pending state when local Training or the ledger changes during an
-  upload. A malformed partial ledger blocks writes and keeps its original bytes;
-  a stale `syncing` status normalizes to pending or disabled. Invalid or oversized
-  remote Training files are skipped with a warning and can be deleted in the
-  Drive dialog. Retention always keeps the newest snapshot for every device and
-  may remove superseded ones beyond the configurable count/age limits (default
-  keep 10 / 30 days); manual upload cleanup keeps the newest five own snapshots.
-  Training cleanup never selects solve files. Native Training restore and
-  replace-only Drive restore are blocked while Training sync is enabled. Solve
-  snapshots and solve sync never include or list Training.
+- **Complete Drive snapshots include Training.** There is no separate Training
+  merge protocol, conflict review, or `cubelab:training-sync:v1` writer. Local
+  Training deletion records stay in `cubelab:training-deletions:v1`. A complete
+  backup always contains the Training section. Older `cubelab-training-*` files
+  stay in Drive and are not selected by retention.
 - **4A:** checked `TrainingController`/`useTraining` mounted only inside existing
   active-tab ownership/startup gates. Guarded exact-raw saves, retained unsaved
   candidates, conflict feedback, retry and manual recovery-copy download.
@@ -219,29 +199,15 @@ default content are superseded.
   calibrations remain. Failed write candidates stay in memory; browsers can
   suppress exit prompts and forced termination can still lose unsaved changes.
   Recovery-copy download is manual preservation, not an import/merge feature.
-- Training stays schema **v1**, key **`cubelab:training:v1`**. Ordinary sessions
-  v7/settings v13/native backup v1/solve Drive formats, the ordinary solve/session
-  resets and the solve Drive 10 MB cap are unchanged. Native backup and restore
-  include the checked Training store replace-only. Training has a separate
-  16 MB Drive file family, manual replace-only backup/restore, and optional
-  merge-based Drive sync with its own `cubelab:training-sync:v1` state,
-  tombstones, conflicts, device ID and retention. A replace-only restore clears
-  stale tombstones, conflicts and approvals while preserving that device ID and
-  the Training sync preferences, and its replacement journal covers the ledger
-  key. A malformed partial ledger blocks writes and keeps its bytes; automatic
-  sync aborts and retries when Training or the ledger changes mid-upload; stale
-  `syncing` normalizes to pending or disabled; unreadable remote Training files
-  are skipped with a warning and can be deleted. Solve sync, csTimer imports and
-  onboarding import still exclude or ignore Training. **Reset All Site Data**
-  clears local Training and its Training sync ledger with the rest of CubeLab's
-  browser-owned data but does not delete remote Training files. Training merge
-  is eventual, not consensus; preferences use coarse whole-field review, and
-  clearing the ledger loses deletion provenance/conflicts. Local Training history
-  is not pruned or aggregated. Remote Training retention always keeps the newest
-  snapshot per device; configurable count/age cleanup defaults to keep 10 / 30
-  days, and manual upload cleanup keeps the newest five own snapshots. A Drive
-  snapshot protocol above 10 MB for solve files and deeper large-history profiling
-  still require separate work.
+- Training stays schema **v1**. After migration, IndexedDB is the authority.
+  Native backup and restore include the checked Training store replace-only.
+  Complete Drive snapshots include Training and use the 16 MiB gzip and 64 MiB
+  JSON caps. csTimer imports do not include Training. **Reset All Site Data**
+  clears local Training with the rest of CubeLab's browser-owned data and does
+  not delete remote backup files. Local Training history is not pruned or
+  aggregated. Complete backups keep the newest 10 verified
+  `cubelab-full-backup-*` files and do not select older Training snapshot names.
+  Histories above the 64 MiB JSON cap cannot be uploaded.
 - All **78 SVGs remain byte-identical**. The generator, mathematics and catalog
   remain as approved. Aggregate SHA-256 of the 78 files
   is `f8674bbb3337ec07ce7c2ee09440314762c052d59c706a5cb460367967433825`.
@@ -262,9 +228,9 @@ and [compact details and Undo](../../STATUS.md#compact-attempt-details-and-undo-
 
 ## Immediate next task
 
-Overhaul O1 through O8 are complete. Native Training backup/restore, portable
-gzip, manual replace-only Training Drive backup/restore and merge-based Training
-Drive sync are also implemented. Algorithm revision tracking is retired as of
+Overhaul O1 through O8 are complete. Native Training backup/restore and portable
+gzip are in place. Training is included in the complete Drive snapshot. The
+separate Training merge protocol has been removed. Algorithm revision tracking is retired as of
 2026-11-21; Training settings now live in the main Settings dialog and the
 workspace starts with **Begin training**. Integrated synthetic verification covers legacy
 and named sessions,

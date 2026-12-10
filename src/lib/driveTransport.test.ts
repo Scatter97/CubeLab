@@ -11,10 +11,7 @@ import {
   isDrivePreconditionError,
   type DriveFile,
   type DrivePageResponse,
-  type DriveTransport,
 } from './driveTransport'
-import { deleteAllRemoteBackups } from './remoteBackups'
-
 function file(
   id: string,
   name = deviceBackupFileName(id),
@@ -237,37 +234,6 @@ describe('Google Drive backup pagination', () => {
     ])
     const files = await fetchDriveBackupFiles(reader.read)
     expect(files.map((item) => item.id)).toEqual(['new', 'old'])
-  })
-})
-
-describe('delete-all with paginated discovery', () => {
-  it('deletes every CubeLab snapshot discovered across pages', async () => {
-    const legacy = file('legacy', 'cubelab-backup.json')
-    const deviceA = file('device-a', deviceBackupFileName('device-a'))
-    const deviceB = file('device-b', deviceBackupFileName('device-b'))
-    const reader = pagedReader([
-      page([legacy], 'page-1'),
-      page([deviceA], 'page-2'),
-      page([deviceB]),
-    ])
-    const deleted: string[] = []
-    const transport: DriveTransport = {
-      configured: true,
-      accountLabel: null,
-      connect: async () => {},
-      disconnect: () => {},
-      isConnected: () => true,
-      findBackup: async () => null,
-      uploadBackup: async () => legacy,
-      downloadBackup: async () => '',
-      deleteBackup: async (id) => {
-        deleted.push(id)
-      },
-      listBackups: () => fetchDriveBackupFiles(reader.read),
-    }
-
-    await expect(deleteAllRemoteBackups(transport)).resolves.toBe(3)
-    expect(deleted.sort()).toEqual(['device-a', 'device-b', 'legacy'])
   })
 })
 

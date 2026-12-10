@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { chooseTestOption } from './interactions'
+import { readLiveSessions } from './liveRepository'
 
 const TIMER = '[data-testid="timer-surface"]'
 const NOW = Date.now()
@@ -99,9 +100,9 @@ async function waitForApp(page: Page) {
 }
 
 async function stored(page: Page): Promise<SeedData> {
-  return page.evaluate(() =>
-    JSON.parse(localStorage.getItem('cubelab:sessions:v1')!),
-  )
+  const sessions = await readLiveSessions(page)
+  if (!sessions) throw new Error('Live sessions were not available')
+  return sessions as SeedData
 }
 
 async function holdSpace(page: Page) {

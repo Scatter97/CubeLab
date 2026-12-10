@@ -28,16 +28,15 @@ import {
   type OnboardingPath,
   type OnboardingStage,
 } from '../lib/onboarding'
-import type { CloudDataSummary } from '../lib/onboardingCloud'
 import {
   countSolves,
   isUntouchedDefaultSession,
 } from '../lib/sessions'
 import type { DriveTransport } from '../lib/driveTransport'
-import type { UseSyncResult } from '../hooks/useSync'
+import type { useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import type { DrawScrambleMode } from '../hooks/useDrawScrambleMode'
+import type { ListedFullBackup } from '../lib/fullBackup'
 import type { SessionsData, Settings } from '../types'
-import { loadSyncStorage } from '../lib/syncStorage'
 import { CheckIcon, ChevronRightIcon, CubeMark } from './Icons'
 import { AppearanceControls } from './AppearanceControls'
 import { LegalLinks } from './LegalLinks'
@@ -83,7 +82,7 @@ export interface OnboardingProps {
   initialDraft?: OnboardingDraft
   sessionsData: SessionsData
   settings: Settings
-  sync: UseSyncResult
+  drive: ReturnType<typeof useFullDriveBackup>
   transport: DriveTransport | null
   drawScrambleMode: DrawScrambleMode
   onDrawScrambleModeChange: (mode: DrawScrambleMode) => void
@@ -169,28 +168,12 @@ function waitForPaint(): Promise<void> {
   })
 }
 
-function syncStatusMessage(status: string, error: string | null): string {
-  if (status === 'auth-required') {
-    return 'Google authorization expired. Connect again to continue.'
-  }
-  if (status === 'offline') {
-    return 'Google Drive is unreachable. Check your connection and retry.'
-  }
-  if (status === 'conflict') {
-    return 'Synchronization needs review before it can complete.'
-  }
-  if (status === 'failed') {
-    return error || 'Synchronization failed.'
-  }
-  return error || 'Synchronization did not finish.'
-}
-
 export function Onboarding({
   mode,
   initialDraft,
   sessionsData,
   settings,
-  sync,
+  drive,
   transport,
   drawScrambleMode,
   onDrawScrambleModeChange,
@@ -236,8 +219,12 @@ export function Onboarding({
 
   const [syncOutcome, setSyncOutcome] = useState<SyncOutcome>('idle')
   const [syncError, setSyncError] = useState<string | null>(null)
-  const [cloudSummary, setCloudSummary] =
-    useState<CloudDataSummary | null>(null)
+  const [cloudSummary, setCloudSummary] = useState<{
+    sessions: number
+    solves: number
+    files: number
+    events: string[]
+  } | null>(null)
   const [freshSetup, setFreshSetup] = useState<FreshSessionSetup | null>(null)
   const [completion, setCompletion] =
     useState<OnboardingCompletionSummary | null>(null)
@@ -354,26 +341,10 @@ export function Onboarding({
     }
   }, [availableMainEvents, mainEvent, patchDraft])
 
-  const connected = transport?.isConnected() ?? false
-  const connectedSyncLabel = !connected
-    ? null
-    : !sync.preferences?.enabled
-      ? 'Automatic synchronization is off.'
-      : sync.phase === 'synced'
-        ? 'Last synchronization completed.'
-        : sync.phase === 'pending'
-          ? 'Changes are waiting to synchronize.'
-          : sync.phase === 'syncing'
-            ? 'Synchronization is in progress.'
-            : sync.phase === 'offline'
-              ? 'Google Drive is currently unreachable.'
-              : sync.phase === 'auth-required'
-                ? 'Google authorization is required.'
-                : sync.phase === 'conflict'
-                  ? 'Synchronization needs review.'
-                  : sync.phase === 'failed'
-                    ? 'The last synchronization failed.'
-                    : null
+  const connected = drive.connected
+  const connectedSyncLabel = connected
+    ? `${drive.backups.length} complete ${drive.backups.length === 1 ? 'backup' : 'backups'} available.`
+    : null
   const selectedEventSet = useMemo(() => new Set(selectedEvents), [selectedEvents])
   const holdOptions = useMemo(() => HOLD_OPTIONS.map((option) => ({ ...option })), [])
 
@@ -523,6 +494,10 @@ export function Onboarding({
     return true
   }, [mainEvent, onCommitSetup, patchDraft, sessions, sessionsData.activeSessionId])
 
+  const [selectedBackupId, setSelectedBackupId] = useState<string | null>(null)
+  const [restorePhrase, setRestorePhrase] = useState('')
+  const [driveReady, setDriveReady] = useState(false)
+
   const handleConnectForSync = useCallback(async () => {
     if (!transport) {
       setSyncOutcome('failed')
@@ -530,65 +505,20 @@ export function Onboarding({
       return
     }
     setSyncError(null)
-    setSyncOutcome(connected ? 'reading' : 'connecting')
+    setSyncOutcome('connecting')
     try {
-      if (!transport.isConnected()) await transport.connect()
-      setSyncOutcome('reading')
-      const { readOnboardingCloudData } = await import('../lib/onboardingCloud')
-      const cloud = await readOnboardingCloudData(transport)
+      await drive.connect()
+      setDriveReady(true)
+      setSyncOutcome('found')
       if (draftRef.current?.path === 'returning') {
-        if (!cloud.summary) {
-          setCloudSummary(null)
-          setSyncOutcome('none')
-          return
-        }
-        setCloudSummary(cloud.summary)
-        setSyncOutcome('found')
-        return
+        patchDraft({ path: 'returning', stage: 'restore' })
+        setStage('restore')
       }
-      if (cloud.summary) {
-        setCloudSummary(cloud.summary)
-        setSyncOutcome('found')
-        return
-      }
-      setCloudSummary(null)
-      await startSyncRef.current?.()
     } catch (error) {
       setSyncOutcome('failed')
-      setSyncError(
-        error instanceof Error ? error.message : 'Could not read Google Drive.',
-      )
+      setSyncError(error instanceof Error ? error.message : 'Could not read Google Drive.')
     }
-  }, [connected, transport])
-
-  const readSyncResult = useCallback((): {
-    ok: boolean
-    status: string
-    error: string | null
-  } => {
-    const runtime = loadSyncStorage().runtime
-    return {
-      ok: runtime.lastSyncStatus === 'synced',
-      status: runtime.lastSyncStatus,
-      error: runtime.lastError,
-    }
-  }, [])
-
-  const runSynchronization = useCallback(async (): Promise<boolean> => {
-    setSyncOutcome('syncing')
-    setSyncError(null)
-    sync.updatePreferences({ enabled: true })
-    await sync.syncNow('onboarding')
-    await waitForPaint()
-    const result = readSyncResult()
-    if (!result.ok) {
-      setSyncOutcome('failed')
-      setSyncError(syncStatusMessage(result.status, result.error))
-      return false
-    }
-    setSyncOutcome('synced')
-    return true
-  }, [readSyncResult, sync])
+  }, [drive, patchDraft, transport])
 
   const completeReturningRestore = useCallback(
     async (expectedSolves: number) => {
@@ -712,53 +642,21 @@ export function Onboarding({
     const committed = await ensureLocalCommitForSync()
     setBusy(false)
     if (!committed) return
-    const syncEnabled = Boolean(sync.preferences?.enabled)
-    await finishFreshOrImportAfterSync(
-      syncOutcome === 'failed' ||
-        (syncEnabled && sync.phase !== 'synced')
-        ? 'needs-attention'
-        : syncEnabled
-          ? 'synced'
-          : 'not-connected',
-    )
+    await finishFreshOrImportAfterSync('not-connected')
   }, [
     ensureLocalCommitForSync,
     finishFreshOrImportAfterSync,
     onSkip,
-    sync.preferences?.enabled,
-    sync.phase,
-    syncOutcome,
   ])
 
   const handleStartSync = useCallback(async () => {
-    const currentDraft = draftRef.current
-    if (!currentDraft) return
-    const committed = await ensureLocalCommitForSync()
-    if (!committed) {
-      setSyncOutcome('idle')
-      return
-    }
-    const synced = await runSynchronization()
-    if (synced) {
-      if (currentDraft.path === 'returning') {
-        await completeReturningRestore(cloudSummary?.solves ?? 0)
-        return
-      }
-      await finishFreshOrImportAfterSync('synced')
-    }
-  }, [
-    cloudSummary?.solves,
-    completeReturningRestore,
-    ensureLocalCommitForSync,
-    finishFreshOrImportAfterSync,
-    runSynchronization,
-  ])
+    await handleMaybeLater()
+  }, [handleMaybeLater])
   startSyncRef.current = handleStartSync
 
   const handleCloudMerge = useCallback(async () => {
-    setSyncOutcome('syncing')
-    await handleStartSync()
-  }, [handleStartSync])
+    await handleMaybeLater()
+  }, [handleMaybeLater])
 
   const handleRestoreInstead = useCallback(() => {
     restoreStartedRef.current = false
@@ -796,33 +694,37 @@ export function Onboarding({
     [handleConnectForSync, patchDraft, transport],
   )
 
-  // Continue the returning path once cloud data has been found.
+  const confirmSelectedRestore = useCallback(async () => {
+    const backup = drive.backups.find((entry) => entry.backupId === selectedBackupId)
+    if (!backup) {
+      setSyncError('Choose a backup before restoring.')
+      return
+    }
+    if (restorePhrase !== 'RESTORE FROM DRIVE') {
+      setSyncError('Type RESTORE FROM DRIVE to replace the data on this browser.')
+      return
+    }
+    setSyncError(null)
+    setSyncOutcome('reading')
+    await drive.beginRestore(backup)
+  }, [drive, restorePhrase, selectedBackupId])
+
   useEffect(() => {
-    if (draftRef.current?.path !== 'returning') return
-    if (syncOutcome !== 'found') return
-    if (stage !== 'restore') return
+    if (stage !== 'restore' || !drive.pendingRestore) return
+    if (restorePhrase !== 'RESTORE FROM DRIVE') return
     if (restoreStartedRef.current) return
     restoreStartedRef.current = true
-    void (async () => {
-      setSyncOutcome('syncing')
-      const synced = await runSynchronization()
-      if (!synced) return
-      await completeReturningRestore(cloudSummary?.solves ?? 0)
-    })()
-  }, [
-    cloudSummary?.solves,
-    completeReturningRestore,
-    runSynchronization,
-    stage,
-    syncOutcome,
-  ])
+    void drive.confirmRestore().then(() => {
+      const opened = drive.pendingRestore?.opened
+      const solves = opened?.counts.solves ?? 0
+      void completeReturningRestore(solves)
+    })
+  }, [completeReturningRestore, drive, restorePhrase, stage])
 
   const handleContinueWithoutRestore = useCallback(() => {
-    if (sync.preferences?.enabled) {
-      sync.updatePreferences({ enabled: false })
-    }
+    drive.cancelRestore()
     onSkip()
-  }, [onSkip, sync])
+  }, [drive, onSkip])
 
   const handleStartFreshFromNoCloud = () => {
     beginPath('fresh', 'events')
@@ -1144,7 +1046,7 @@ export function Onboarding({
             : stage === 'appearance'
               ? 'Make it yours'
               : stage === 'sync'
-              ? 'Turn on Sync?'
+              ? 'Save this setup'
               : stage === 'signin'
                 ? 'Welcome Back'
                 : stage === 'restore'
@@ -1235,7 +1137,7 @@ export function Onboarding({
                             : stage === 'signin'
                             ? 'Sign in to restore your CubeLab data.'
                             : stage === 'restore'
-                              ? 'Checking Google Drive and merging your existing data safely.'
+                              ? 'Choose a complete backup. Local data changes only after you confirm.'
                               : stage === 'device'
                                 ? 'These options are not included in synchronization.'
                                 : ''}
@@ -1293,7 +1195,7 @@ export function Onboarding({
                       Already Use CubeLab?
                     </span>
                     <span className="onboarding-path-description">
-                      Sync your data from another device.
+                      Restore a complete Google Drive backup.
                     </span>
                   </span>
                   <ChevronRightIcon size={16} />
@@ -1731,11 +1633,11 @@ export function Onboarding({
                         G
                       </span>
                       <div className="onboarding-sync-card-copy">
-                        <strong>Google Drive</strong>
+                        <strong>This browser</strong>
                         <span>
-                          {connected
-                            ? 'Connected. Synchronize this device now.'
-                            : 'Back up and sync across your devices.'}
+                          Sessions and settings stay on this device. A complete
+                          Google Drive backup is available from the welcome
+                          choices and from Settings.
                         </span>
                       </div>
                     </div>
@@ -1746,20 +1648,11 @@ export function Onboarding({
                       <button
                         type="button"
                         className="button button-primary onboarding-sync-choice"
-                        onClick={() => void handleConnectForSync()}
-                        disabled={busy}
-                        data-testid="onboarding-connect-google"
-                      >
-                        {connected ? 'Sync this device' : 'Connect with Google'}
-                      </button>
-                      <button
-                        type="button"
-                        className="button button-secondary onboarding-sync-choice"
                         onClick={() => void handleMaybeLater()}
                         disabled={busy}
                         data-testid="onboarding-maybe-later"
                       >
-                        Maybe later
+                        Finish setup
                       </button>
                     </div>
                   </>
@@ -1786,9 +1679,7 @@ export function Onboarding({
                     {cloudSummary.events.length > 0 ? (
                       <p className="onboarding-note">
                         Events:{' '}
-                        {cloudSummary.events
-                          .map((event) => getEventLabel(event))
-                          .join(', ')}
+                        {cloudSummary.events.join(', ')}
                       </p>
                     ) : null}
                     <div className="onboarding-actions is-start">
@@ -1969,7 +1860,7 @@ export function Onboarding({
                   Back
                 </button>
               </div>
-              {syncOutcome === 'failed' ? (
+              {syncOutcome === 'failed' && syncError ? (
                 <p className="onboarding-error" role="alert">
                   {syncError}
                 </p>
@@ -1985,6 +1876,9 @@ export function Onboarding({
 
           {stage === 'restore' ? (
             <div className="onboarding-step">
+              {syncOutcome === 'failed' && syncError ? (
+                <p className="onboarding-error" role="alert">{syncError}</p>
+              ) : null}
               {syncOutcome === 'connecting' || syncOutcome === 'reading' ? (
                 <div className="onboarding-status" role="status">
                   <span className="onboarding-spinner" aria-hidden="true" />
@@ -1993,29 +1887,81 @@ export function Onboarding({
                     : 'Looking for existing CubeLab data…'}
                 </div>
               ) : null}
-              {syncOutcome === 'found' && cloudSummary ? (
-                <>
-                  <div className="onboarding-cloud-details">
-                    <span>{countLabel(cloudSummary.sessions, 'session', 'sessions')}</span>
-                    <span>{countLabel(cloudSummary.solves, 'solve', 'solves')}</span>
-                    <span>
-                      {countLabel(cloudSummary.files, 'snapshot', 'snapshots')}
-                    </span>
+              {(drive.connected || driveReady) && drive.backups.length > 0 ? (
+                <div className="onboarding-cloud-found">
+                  <h2>Choose a complete backup</h2>
+                  <p>
+                    Restoring replaces the solves, settings and Training history on
+                    this browser. Nothing is restored until you confirm.
+                  </p>
+                  <ul className="onboarding-import-preview">
+                    {drive.backups.map((backup: ListedFullBackup) => (
+                      <li key={backup.backupId}>
+                        <label>
+                          <input
+                            type="radio"
+                            name="onboarding-backup"
+                            checked={selectedBackupId === backup.backupId}
+                            onChange={() => setSelectedBackupId(backup.backupId)}
+                          />
+                          {new Date(backup.createdTime).toLocaleString()} · {backup.deviceLabel} ·{' '}
+                          {countLabel(backup.solves, 'solve', 'solves')}
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                  <label className="settings-field">
+                    <span className="settings-field-label">Type RESTORE FROM DRIVE</span>
+                    <input
+                      value={restorePhrase}
+                      onChange={(event) => setRestorePhrase(event.target.value)}
+                      data-testid="onboarding-restore-phrase"
+                      autoComplete="off"
+                    />
+                  </label>
+                  <div className="onboarding-actions is-start">
+                    <button
+                      type="button"
+                      className="button button-primary"
+                      data-testid="onboarding-restore-confirm"
+                      disabled={drive.busy || restorePhrase !== 'RESTORE FROM DRIVE' || !selectedBackupId}
+                      onClick={() => void confirmSelectedRestore()}
+                    >
+                      Replace local data
+                    </button>
+                    <button
+                      type="button"
+                      className="button button-secondary"
+                      onClick={handleContinueWithoutRestore}
+                    >
+                      Continue without restoring
+                    </button>
                   </div>
-                  {cloudSummary.events.length > 0 ? (
-                    <p className="onboarding-note">
-                      Events:{' '}
-                      {cloudSummary.events
-                        .map((event) => getEventLabel(event))
-                        .join(', ')}
-                    </p>
-                  ) : null}
-                </>
+                  {drive.error ? <p className="onboarding-error" role="alert">{drive.error}</p> : null}
+                  {syncError ? <p className="onboarding-error" role="alert">{syncError}</p> : null}
+                </div>
               ) : null}
-              {syncOutcome === 'syncing' || syncOutcome === 'found' ? (
+              {(drive.connected || driveReady) && drive.backups.length === 0 && syncOutcome !== 'connecting' ? (
+                <div className="onboarding-cloud-none">
+                  <h2>No complete backup found</h2>
+                  <p>
+                    This Google account has no CubeLab complete backup. Older sync
+                    files are left in place and are not restored automatically.
+                  </p>
+                  <div className="onboarding-actions is-start">
+                    <button type="button" className="button button-secondary" onClick={handleStartFreshFromNoCloud}>
+                      Start Fresh
+                    </button>
+                    <button type="button" className="button button-secondary" onClick={handleImportFromNoCloud}>
+                      Import from csTimer
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+              {drive.busy ? (
                 <div className="onboarding-status" role="status">
                   <span className="onboarding-spinner" aria-hidden="true" />
-                  Restoring sessions, solves and settings…
+                  Checking the selected backup…
                 </div>
               ) : null}
               {syncOutcome === 'none' ? (

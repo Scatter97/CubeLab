@@ -64,7 +64,7 @@ describe('RecoveryCenter', () => {
     )
     expect(screen.getAllByText(/Sessions/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Training/).length).toBeGreaterThan(0)
-    expect(screen.getByText(/Synchronization provenance/)).toBeInTheDocument()
+    expect(screen.getByText(/Local deletion records/)).toBeInTheDocument()
   })
 
   it('downloads the exact raw bytes and only enables reset after explicit confirmation', async () => {

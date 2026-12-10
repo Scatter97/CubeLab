@@ -45,7 +45,8 @@ import { useCurrentTool } from './hooks/useCurrentTool'
 import { readShowUpcomingCase, saveTrainingPresentation, TRAINING_UPCOMING_CASE_KEY } from './lib/training/statisticsPreferences'
 import type { TrainingDomainSettings, TrainingSetId } from './lib/training/types'
 import { useTraining } from './hooks/useTraining'
-import { useTrainingSync } from './hooks/useTrainingSync'
+import { useLocalDeletions } from './hooks/useLocalDeletions'
+import { useFullDriveBackup } from './hooks/useFullDriveBackup'
 import { activeTrainingSession } from './lib/training/visits'
 import { TrainingEndConfirmation } from './components/training/TrainingEndConfirmation'
 import { downloadTrainingRecovery } from './components/training/downloadTrainingRecovery'
@@ -55,7 +56,6 @@ import { usePostPaintValue } from './hooks/usePostPaintValue'
 import { useToast } from './hooks/useToast'
 import { SessionSetupDialog } from './components/SessionSetupDialog'
 import { RoundSummaryDialog } from './components/competition/RoundSummaryDialog'
-import { useSync } from './hooks/useSync'
 import { useDurableReplacement } from './hooks/useDurableReplacement'
 import {
   inspectionWarningEvents,
@@ -70,11 +70,8 @@ import {
 } from './lib/backup'
 import { preparePortableBackupExport } from './lib/portableBackup'
 import { summarizeTrainingData } from './lib/training/backupSection'
+import { closeApplicationRepository, getApplicationRepository } from './lib/repository/authority'
 import { stageTrainingSnapshot } from './lib/training/storage'
-import {
-  clearTrainingSyncProvenance,
-  loadTrainingSyncStorage,
-} from './lib/trainingSyncStorage'
 import { getEventLabel, isUnscrambledEvent } from './lib/events'
 import { formatSessionHours, formatSolveCount, formatStatValue, formatTime } from './lib/format'
 import { countSolves, getSessionMergeError, getSessionSummary, appendSessionsInOrder, isUntouchedDefaultSession } from './lib/sessions'
@@ -97,9 +94,9 @@ import {
   type SiteResetSignal,
   type SiteResetStorageResult,
 } from './lib/siteReset'
-import { loadDriveBackupState } from './lib/driveStorage'
 import { requestStoragePersistence } from './lib/storagePersistence'
-import { loadSyncStorage, loadSyncStorageChecked } from './lib/syncStorage'
+import { loadLocalDeletionsChecked } from './lib/localDeletions'
+import { isFullBackupBusy } from './lib/fullBackupDrive'
 import {
   addPendingSolveRestore,
   applyPendingSolveRestores,
@@ -112,10 +109,6 @@ import {
   pendingReplacementMessage,
   recoverPendingReplacement,
 } from './lib/replacement'
-import {
-  createAdditiveImportSyncStorage,
-  createResetBaseSyncStorage,
-} from './lib/syncBase'
 import { BUILT_IN_STAT_DEFINITIONS } from './lib/statDefinitions'
 import type {
   AlertChannel,
@@ -151,9 +144,9 @@ const DataDialog = lazy(() =>
     default: module.DataDialog,
   })),
 )
-const DriveBackupDialog = lazy(() =>
-  import('./components/DriveBackupDialog').then((module) => ({
-    default: module.DriveBackupDialog,
+const FullDriveBackupDialog = lazy(() =>
+  import('./components/FullDriveBackupDialog').then((module) => ({
+    default: module.FullDriveBackupDialog,
   })),
 )
 const MergeSessionsDialog = lazy(() =>
@@ -213,6 +206,18 @@ function isModifierKey(key: string): boolean {
     key === 'NumLock' ||
     key === 'ScrollLock'
   )
+}
+
+function isPromise<T>(value: T | Promise<T>): value is Promise<T> {
+  return typeof (value as { then?: unknown } | null)?.then === 'function'
+}
+
+function whenSettled<T>(value: T | Promise<T>, handle: (value: T) => void): void {
+  if (isPromise(value)) {
+    void value.then(handle)
+    return
+  }
+  handle(value)
 }
 
 function activeInspectionStartedAt(state: TimerState): number | null {
@@ -324,7 +329,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     replaceSettings,
     stageSettings,
     setTimerActive: setSettingsTimerActive,
-    adoptedFieldsRef: adoptedSettingsFieldsRef,
   } = useSettings(initialSettings)
   const storageHealthy = storageOk && settingsStorageOk
   const resolvedTheme = useTheme(settings.theme, settings.appearance)
@@ -376,11 +380,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   const [clearOpen, setClearOpen] = useState(false)
   const [resetAllOpen, setResetAllOpen] = useState(false)
-  const [resetAwaitingSync, setResetAwaitingSync] = useState(false)
   const [deleteAllOpen, setDeleteAllOpen] = useState(false)
-  const [deleteAllAwaitingSync, setDeleteAllAwaitingSync] = useState(false)
   const [driveOpen, setDriveOpen] = useState(false)
-  const [pendingDriveRestore, setPendingDriveRestore] = useState<Backup | null>(null)
   const [sessionToDelete, setSessionToDelete] = useState<Session | null>(null)
   const [convertToPracticeOpen, setConvertToPracticeOpen] = useState(false)
   const [roundSummary, setRoundSummary] = useState<CompetitionRound | null>(null)
@@ -566,8 +567,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     onSolve: (completion) => {
       if (view === 'training') {
         const outcome = training.controller.completeAttempt(completion.rawMs)
-        setAnnouncement(outcome === 'sample' ? `Sample ${formatTime(completion.rawMs)}. Review to keep or retry.`
-          : outcome === 'saved' ? `Attempt recorded. ${formatTime(completion.rawMs)}.` : '')
+        const announce = (value: typeof outcome extends Promise<infer R> ? R : typeof outcome) => {
+          setAnnouncement(value === 'sample' ? `Sample ${formatTime(completion.rawMs)}. Review to keep or retry.`
+            : value === 'saved' ? `Attempt recorded. ${formatTime(completion.rawMs)}.` : '')
+        }
+        whenSettled(outcome, announce)
       } else handleSolve(completion)
     },
   })
@@ -592,12 +596,17 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           return
         }
         const restored = controller.undoDeleteAttempt(deleted, () => showToast({ message: 'Attempt restored' }))
-        if (!restored && !controller.getSnapshot().pendingSave) showToast({ message: 'Could not restore attempt' })
+        whenSettled(restored, (ok) => {
+          if (!ok && !controller.getSnapshot().pendingSave) showToast({ message: 'Could not restore attempt' })
+        })
       }
       showToast({ message: 'Attempt deleted', actionLabel: 'Undo', onAction: undo })
     })
-    if (!saved && !controller.getSnapshot().pendingSave) showToast({ message: 'Could not delete attempt' })
-    return Boolean(saved)
+    whenSettled(saved, (ok) => {
+      if (!ok && !controller.getSnapshot().pendingSave) showToast({ message: 'Could not delete attempt' })
+    })
+    if (saved instanceof Promise) return saved
+    return saved !== false && saved !== undefined
   }, [showToast, training.controller])
 
   const syncSessionsData = useMemo(
@@ -620,9 +629,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   )
 
   const trainingImportBlockedReason = useCallback((): string | null => {
-    if (loadTrainingSyncStorage().preferences.enabled) {
-      return 'Training Drive sync is enabled. Disable it before importing or restoring a native Training backup so a replace-only restore cannot race an automatic merge.'
-    }
     if (training.state.pendingSave) {
       return 'A Training save is pending. Retry the save or download a recovery copy first.'
     }
@@ -639,60 +645,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     training.state.pendingSave,
   ])
 
-  const sync = useSync({
-    transport: driveTransport,
-    sessions: syncSessionsData,
-    settings,
-    storageOk: storageOk && settingsStorageOk,
-    timerActive: timer.state.status !== 'idle',
-    onReplaceSessions: replaceSessions,
-    onReplaceSettings: replaceSettings,
-    adoptedSettingsFieldsRef,
-    onNotify: handleNotify,
-    onDuplicateSessionDetected: (names, summary) => {
-      showToast({
-        message:
-          summary ??
-          `CubeLab found separate sessions named ${names
-            .map((name) => `'${name}'`)
-            .join(', ')}. They remain separate until you approve a merge.`,
-        actionLabel: 'Review Merge',
-        onAction: () => {
-          setMergeOpenedFromSettings(false)
-          setMergeInitialTargetId(null)
-          setMergeSessionsOpen(true)
-        },
-      })
-    },
-  })
-
-  const syncRef = useRef(sync)
-  useLayoutEffect(() => {
-    syncRef.current = sync
-  }, [sync])
-
-  const trainingSyncBlockedReason = useCallback((): string | null => {
-    if (pendingImport) {
-      return 'A native import is waiting for confirmation. Finish or cancel it first.'
-    }
-    if (pendingDriveRestore) {
-      return 'A Drive solve restore is waiting for confirmation. Finish or cancel it first.'
-    }
-    return null
-  }, [pendingDriveRestore, pendingImport])
-
-  const trainingSync = useTrainingSync({
-    transport: driveTransport,
-    controller: training.controller,
-    trainingState: training.state,
-    timerStatusRef,
-    blockedReason: trainingSyncBlockedReason,
-    onNotify: handleNotify,
-  })
-  const trainingSyncRef = useRef(trainingSync)
-  useLayoutEffect(() => {
-    trainingSyncRef.current = trainingSync
-  }, [trainingSync])
+  const deletions = useLocalDeletions(syncSessionsData, storageOk && settingsStorageOk)
+  const { recordDeletion, restoreDeletion } = deletions
 
   useEffect(() => {
     return subscribeToSiteReset((signal) => {
@@ -705,8 +659,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         // disabled preference must not recreate a CubeLab key after the owner
         // has already cleared storage.
         beginSiteResetGate()
-        syncRef.current.updatePreferences({ enabled: false })
-        trainingSyncRef.current.updatePreferences({ enabled: false })
+        closeApplicationRepository()
         driveTransport?.blockForReset?.()
         setRemoteSiteReset('begin')
         return
@@ -726,18 +679,20 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   }, [driveTransport])
 
   const commitDurableReplacement = useDurableReplacement({
-    sync,
     timerStatusRef,
-    settings,
     stageSessions,
     stageSettings,
     replaceSessions,
     replaceSettings,
-    stageTraining: (data) => stageTrainingSnapshot(data),
+    stageTraining: (data) => {
+      const repository = getApplicationRepository()
+      if (repository) return repository.stageTraining(data)
+      return stageTrainingSnapshot(data)
+    },
     replaceTraining: (data, raw) => {
       training.controller.adoptSavedTraining(data, raw)
-      trainingSync.reload()
     },
+    onCollectionReplaced: deletions.noteReplacedCollection,
     trainingBlockedReason: trainingImportBlockedReason,
     onNotify: handleNotify,
   })
@@ -798,30 +753,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   const handleOnboardingCommitSetup = useCallback(
     async (nextSessions: SessionsData, nextSettings: Settings) => {
-      const currentSync = loadSyncStorage()
-      const baseSyncStorage = createAdditiveImportSyncStorage(
-        currentSync,
-        nextSessions,
-      )
-      const now = Date.now()
-      const syncStorage = {
-        ...baseSyncStorage,
-        runtime: {
-          ...baseSyncStorage.runtime,
-          // The onboarding Main Event is an explicit local choice. Stamp the
-          // existing selection metadata so a first cloud merge cannot silently
-          // replace the session the user just chose.
-          activeSessionFieldUpdate: {
-            updatedAt: now,
-            editorId: currentSync.runtime.deviceId,
-          },
-        },
-      }
       return commitDurableReplacement({
         kind: 'additive-import',
         sessionsData: nextSessions,
         settingsData: nextSettings,
-        syncStorage,
         successMessage: 'Setup saved',
         failurePrefix: 'Setup could not be saved',
         onSuccess: () => {},
@@ -871,14 +806,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         }
       }
       const nextSessions = { ...merged, activeSessionId }
-      const syncStorage = createAdditiveImportSyncStorage(
-        loadSyncStorage(),
-        nextSessions,
-      )
       const committed = await commitDurableReplacement({
         kind: 'additive-import',
         sessionsData: nextSessions,
-        syncStorage,
         successMessage: 'csTimer sessions imported',
         failurePrefix: 'csTimer import blocked',
         onSuccess: () => {},
@@ -995,7 +925,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     mergeSessionsOpen ||
     splitSessionSource !== null ||
     createSessionOpen ||
-    pendingDriveRestore !== null ||
     siteResetOpen ||
     siteResetPhase === 'resetting' ||
     siteResetPhase === 'failed' ||
@@ -1171,12 +1100,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   const handleSetPenalty = useCallback(
     (id: string, penalty: Penalty) => {
-      if (!setPenalty(id, penalty)) {
+      whenSettled(setPenalty(id, penalty), (saved) => {
+        if (saved) return
         showToast({
           message:
             'The result change was not saved. Try again when browser storage is available.',
         })
-      }
+      })
     },
     [setPenalty, showToast],
   )
@@ -1194,7 +1124,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     [activeSession.id, setInspection, timer.state.status],
   )
 
-  const { recordDeletion, restoreDeletion } = sync
   const handleDelete = useCallback(
     (id: string) => {
       const solve = activeSession.solves.find((entry) => entry.id === id)
@@ -1207,7 +1136,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         })
         return
       }
-      const removed = deleteSolve(id)
+      whenSettled(deleteSolve(id), (removed) => {
       if (!removed) {
         const revoked = restoreDeletion('solve', id)
         showToast({
@@ -1222,11 +1151,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         message: 'Solve deleted',
         actionLabel: 'Undo',
         onAction: () => {
-          const deletedTombstone = loadSyncStorage().runtime.tombstones.find(
-            (tombstone) =>
-              tombstone.kind === 'solve' &&
-              tombstone.id === removed.solve.id,
-          )
+          const deletionRead = loadLocalDeletionsChecked()
+          const deletedTombstone = deletionRead.ok
+            ? deletionRead.data.tombstones.find(
+                (tombstone) =>
+                  tombstone.kind === 'solve' && tombstone.id === removed.solve.id,
+              )
+            : undefined
           const recovery = createPendingSolveRestore(
             removed.solve,
             removed.index,
@@ -1254,15 +1185,21 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             })
             return
           }
-          if (!restoreSolve(removed.solve, removed.index, removed.sessionId)) {
-            showToast({
-              message:
-                'Undo is pending recovery: the solve could not be restored immediately. It will be retried before synchronization or after reload.',
-            })
-            return
-          }
-          removePendingSolveRestore(recovery.operationId)
+          whenSettled(
+            restoreSolve(removed.solve, removed.index, removed.sessionId),
+            (restored) => {
+              if (!restored) {
+                showToast({
+                  message:
+                    'Undo is pending recovery: the solve could not be restored immediately. It will be retried before synchronization or after reload.',
+                })
+                return
+              }
+              removePendingSolveRestore(recovery.operationId)
+            },
+          )
         },
+      })
       })
     },
     [
@@ -1295,7 +1232,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     }
     // One checked batch write is the deletion-intent boundary. If it fails,
     // leave the collection and every solve untouched.
-    if (!sync.recordDeletions(removed)) {
+    if (!deletions.recordSolveDeletions(removed)) {
       showToast({
         message:
           'Session clear blocked: deletion records could not be saved. Nothing was removed.',
@@ -1304,24 +1241,24 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     }
     // The deletion intent is durable now. Do not publish or announce an empty
     // collection unless that collection also reached storage.
-    if (!clearSolves()) {
+    whenSettled(clearSolves(), (cleared) => {
       setClearOpen(false)
       setSessionSettingsOpen(false)
-      showToast({
-        message:
-          'Session clear could not be saved. Deletion records are saved; retry after storage recovers.',
-      })
-      return
-    }
-    setClearOpen(false)
-    setSessionSettingsOpen(false)
-    showToast({ message: 'Session cleared' })
+      if (!cleared) {
+        showToast({
+          message:
+            'Session clear could not be saved. Deletion records are saved; retry after storage recovers.',
+        })
+        return
+      }
+      showToast({ message: 'Session cleared' })
+    })
   }, [
     activeSession.id,
     activeSession.solves,
     clearSolves,
     showToast,
-    sync,
+    deletions,
   ])
 
   const resetAllDisabledReason = useMemo(() => {
@@ -1331,11 +1268,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     if (timer.state.status !== 'idle') {
       return 'Reset is blocked while the timer is active. Finish or cancel the current attempt first.'
     }
-    if (sync.phase === 'syncing') {
-      return 'Reset is blocked while Google Drive synchronization is in progress. Wait for it to finish, then try again.'
-    }
     return null
-  }, [storageHealthy, sync.phase, timer.state.status])
+  }, [storageHealthy, timer.state.status])
 
   const deleteAllSessionsDisabledReason = useMemo(() => {
     if (!storageHealthy) {
@@ -1344,37 +1278,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     if (timer.state.status !== 'idle') {
       return 'Deleting all sessions is blocked while the timer is active. Finish or cancel the current attempt first.'
     }
-    if (sync.phase === 'syncing') {
-      return 'Deleting all sessions is blocked while Google Drive synchronization is in progress. Wait for it to finish, then try again.'
-    }
     return null
-  }, [storageHealthy, sync.phase, timer.state.status])
-
-  const developerSyncStatus = useMemo(() => {
-    if (resetAwaitingSync || deleteAllAwaitingSync) {
-      return 'Deletion records are being synchronized with Google Drive. Historical snapshots are retained.'
-    }
-    switch (sync.phase) {
-      case 'disabled':
-        return 'Google Drive synchronization is off. Deletion records are stored locally and will be published after synchronization is enabled.'
-      case 'synced':
-        return 'Google Drive is synchronized. Deletions will publish on the next sync; historical snapshots are never deleted.'
-      case 'pending':
-        return 'Google Drive has pending local changes. Deletions will publish on the next synchronization.'
-      case 'offline':
-        return 'You are offline. Deletion records are saved locally and will publish after reconnection.'
-      case 'auth-required':
-        return 'Google Drive needs reconnection. Deletion records stay saved locally until sync is authorized.'
-      case 'conflict':
-        return 'Synchronization is paused for conflict review. Deletion records stay saved; existing conflict protection is not bypassed.'
-      case 'failed':
-        return 'The last synchronization failed. Deletion records stay saved locally; retry Sync now from Google Drive backup.'
-      case 'syncing':
-        return 'Google Drive synchronization is in progress.'
-      default:
-        return 'Deletion records are stored locally and publish through the existing synchronization system.'
-    }
-  }, [deleteAllAwaitingSync, resetAwaitingSync, sync.phase])
+  }, [storageHealthy, timer.state.status])
 
   const handleOpenResetAll = useCallback(() => {
     if (timer.state.status !== 'idle') return
@@ -1398,15 +1303,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       })
       return
     }
-    if (sync.phase === 'syncing') {
-      setResetAllOpen(false)
-      showToast({
-        message:
-          'Reset blocked: Google Drive synchronization is in progress. Wait for it to finish, then try again.',
-      })
-      return
-    }
-
     const removed = sessions.flatMap((session) =>
       session.solves.map((solve) => ({
         id: solve.id,
@@ -1420,7 +1316,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
     // Delete intent becomes durable before solve data is cleared. Even if the
     // app closes immediately, a later merge cannot resurrect these solves.
-    if (!sync.recordDeletions(removed)) {
+    if (!deletions.recordSolveDeletions(removed)) {
       setResetAllOpen(false)
       showToast({
         message:
@@ -1429,44 +1325,28 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       return
     }
 
-    const result = resetAllSolveData()
+    whenSettled(resetAllSolveData(), (result) => {
     setResetAllOpen(false)
     if (!result.ok) {
-      const revoked = sync.restoreDeletions(
+      const revoked = deletions.restoreDeletions(
         removed.map(({ id }) => ({ kind: 'solve' as const, id })),
       )
       showToast({
         message: revoked
           ? 'Solve data could not be saved after the reset. Nothing was removed; retry after storage recovers.'
-          : 'Solve data could not be saved and the deletion records could not be revoked. Synchronize carefully before retrying.',
+          : 'Solve data could not be saved and the deletion records could not be revoked. Retry after storage recovers.',
       })
       return
     }
 
-    const syncing = sync.phase !== 'disabled' && navigator.onLine
-    if (syncing) {
-      setResetAwaitingSync(true)
-      showToast({
-        message:
-          'All solves reset locally. Synchronizing deletion records with Google Drive…',
-      })
-      window.setTimeout(() => void sync.syncNow('reset'), 0)
-      return
-    }
-
-    setResetAwaitingSync(false)
-    showToast({
-      message:
-        sync.phase === 'disabled'
-          ? 'All solves reset locally. Synchronization is off; deletion records are saved for a later sync.'
-          : 'All solves reset locally. Deletion records are saved and will publish after reconnection.',
+    showToast({ message: 'All solves reset locally.' })
     })
   }, [
+    deletions,
     resetAllSolveData,
     sessions,
     showToast,
     storageHealthy,
-    sync,
     timer.state.status,
   ])
 
@@ -1496,9 +1376,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       at: Date.now(),
     })
 
-    // Persist the disabled preference before the write gate starts rejecting
-    // every CubeLab save. This stops scheduled syncs from starting again.
-    sync.updatePreferences({ enabled: false })
     beginSiteResetGate()
     publishSiteResetSignal(signal('begin'))
     driveTransport?.blockForReset?.()
@@ -1511,13 +1388,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
     // Let any run that was already in flight abort and settle before local
     // storage is cleared. If it cannot stop, keep the data and fail closed.
-    const syncStopped = await waitForSyncIdle(() => sync.isSyncRunning())
-    if (!syncStopped) {
+    const backupStopped = await waitForSyncIdle(() => isFullBackupBusy())
+    if (!backupStopped) {
       siteResetRunningRef.current = false
       publishSiteResetSignal(signal('failed'))
       setSiteResetResult(
         createFailedSiteResetResult(
-          'Google Drive synchronization did not stop. Nothing was cleared. Wait for the current sync to finish, then retry.',
+          'A Google Drive backup did not stop. Nothing was cleared. Wait for it to finish, then retry.',
         ),
       )
       setSiteResetPhase('failed')
@@ -1537,7 +1414,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     // Give BroadcastChannel a turn to notify other tabs before this document
     // reloads. The write gate remains active for every intervening task.
     window.setTimeout(() => window.location.reload(), 50)
-  }, [driveTransport, sync])
+  }, [driveTransport])
 
   const confirmSiteReset = useCallback(() => {
     void runSiteReset()
@@ -1558,32 +1435,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     })
     window.setTimeout(() => window.location.reload(), 50)
   }, [])
-
-  useEffect(() => {
-    if (!resetAwaitingSync) return
-    if (sync.phase === 'synced' && !sync.hasPendingChanges) {
-      // oxlint-disable-next-line react/set-state-in-effect
-      setResetAwaitingSync(false)
-      showToast({
-        message:
-          'All solve data was reset and the deletion records synchronized with Google Drive.',
-      })
-      return
-    }
-    if (
-      sync.phase === 'failed' ||
-      sync.phase === 'conflict' ||
-      sync.phase === 'auth-required' ||
-      sync.phase === 'offline'
-    ) {
-      // oxlint-disable-next-line react/set-state-in-effect
-      setResetAwaitingSync(false)
-      showToast({
-        message:
-          'Solve data was reset locally, but Google Drive synchronization did not complete. Deletion records remain saved for a later sync.',
-      })
-    }
-  }, [resetAwaitingSync, showToast, sync.hasPendingChanges, sync.phase])
 
   const handleOpenDeleteAllSessions = useCallback(() => {
     if (timer.state.status !== 'idle') return
@@ -1608,19 +1459,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       })
       return
     }
-    if (sync.phase === 'syncing') {
-      setDeleteAllOpen(false)
-      showToast({
-        message:
-          'Delete all sessions blocked: Google Drive synchronization is in progress. Wait for it to finish, then try again.',
-      })
-      return
-    }
-
-    // Deletion intent becomes durable before the session collection is replaced.
-    // Session tombstones carry every known solve ID and explicit solve
-    // tombstones prevent either record type from being resurrected by a merge.
-    if (!sync.recordAllSessionDeletions(sessions)) {
+    if (!deletions.recordAllSessionDeletions(sessions)) {
       setDeleteAllOpen(false)
       showToast({
         message:
@@ -1629,9 +1468,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       return
     }
 
-    if (!deleteAllSessions()) {
+    whenSettled(deleteAllSessions(), (deleted) => {
+    if (!deleted) {
       setDeleteAllOpen(false)
-      const revoked = sync.restoreDeletions(
+      const revoked = deletions.restoreDeletions(
         sessions.map((session) => ({
           kind: 'session' as const,
           id: session.id,
@@ -1641,66 +1481,23 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       showToast({
         message: revoked
           ? 'Sessions could not be saved after deletion. Nothing was removed; retry after storage recovers.'
-          : 'Sessions could not be saved and the deletion records could not be revoked. Synchronize carefully before retrying.',
+          : 'Sessions could not be saved and the deletion records could not be revoked. Retry after storage recovers.',
       })
       return
     }
 
     setDeleteAllOpen(false)
     setSessionSettingsOpen(false)
-
-    const syncing = sync.phase !== 'disabled' && navigator.onLine
-    if (syncing) {
-      setDeleteAllAwaitingSync(true)
-      showToast({
-        message:
-          'All sessions deleted locally. Synchronizing deletion records with Google Drive…',
-      })
-      window.setTimeout(() => void sync.syncNow('reset'), 0)
-      return
-    }
-
-    setDeleteAllAwaitingSync(false)
-    showToast({
-      message:
-        sync.phase === 'disabled'
-          ? 'All sessions deleted locally. Session 1 is ready. Synchronization is off; deletion records are saved for a later sync.'
-          : 'All sessions deleted locally. Session 1 is ready. Deletion records are saved and will publish after reconnection.',
+    showToast({ message: 'All sessions deleted locally. Session 1 is ready.' })
     })
   }, [
     deleteAllSessions,
+    deletions,
     sessions,
     showToast,
     storageHealthy,
-    sync,
     timer.state.status,
   ])
-
-  useEffect(() => {
-    if (!deleteAllAwaitingSync) return
-    if (sync.phase === 'synced' && !sync.hasPendingChanges) {
-      // oxlint-disable-next-line react/set-state-in-effect
-      setDeleteAllAwaitingSync(false)
-      showToast({
-        message:
-          'All sessions were deleted and the deletion records synchronized with Google Drive.',
-      })
-      return
-    }
-    if (
-      sync.phase === 'failed' ||
-      sync.phase === 'conflict' ||
-      sync.phase === 'auth-required' ||
-      sync.phase === 'offline'
-    ) {
-      // oxlint-disable-next-line react/set-state-in-effect
-      setDeleteAllAwaitingSync(false)
-      showToast({
-        message:
-          'Sessions were deleted locally, but Google Drive synchronization did not complete. Deletion records remain saved for a later sync.',
-      })
-    }
-  }, [deleteAllAwaitingSync, showToast, sync.hasPendingChanges, sync.phase])
 
   const handleCreateSession = useCallback(
     (
@@ -1781,24 +1578,23 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const confirmConvertToPractice = useCallback(() => {
     setConvertToPracticeOpen(false)
     if (!isCompetitionSession(activeSession)) return
-    if (!convertSessionToPractice(activeSession.id)) {
+    whenSettled(convertSessionToPractice(activeSession.id), (converted) => {
+      if (!converted) {
+        showToast({
+          message:
+            'Conversion could not be saved. The session is still a competition.',
+        })
+        return
+      }
       showToast({
-        message:
-          'Conversion could not be saved. The session is still a competition.',
+        message: `Converted “${activeSession.name}” to practice. Rounds were flattened.`,
       })
-      return
-    }
-    showToast({
-      message: `Converted “${activeSession.name}” to practice. Rounds were flattened.`,
     })
-    if (sync.phase !== 'disabled' && navigator.onLine) {
-      window.setTimeout(() => void sync.syncNow('conversion'), 0)
-    }
-  }, [activeSession, convertSessionToPractice, showToast, sync])
+  }, [activeSession, convertSessionToPractice, showToast])
 
   const confirmDeleteSession = useCallback(() => {
     if (!sessionToDelete) return
-    if (!sync.recordSessionDeletion(sessionToDelete)) {
+    if (!deletions.recordSessionDeletion(sessionToDelete)) {
       setSessionToDelete(null)
       setSessionSettingsOpen(false)
       showToast({
@@ -1807,7 +1603,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       })
       return
     }
-    const deleted = deleteSession(sessionToDelete.id)
+    const sessionId = sessionToDelete.id
+    const solveIds = sessionToDelete.solves.map((solve) => solve.id)
+    whenSettled(deleteSession(sessionId), (deleted) => {
     setSessionToDelete(null)
     setSessionSettingsOpen(false)
     if (deleted) {
@@ -1816,17 +1614,18 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     }
     // The collection write failed. Revoke the durable deletion intent written
     // above so a later sync cannot delete a session the UI kept.
-    const revoked = sync.restoreDeletion(
+    const revoked = deletions.restoreDeletion(
       'session',
-      sessionToDelete.id,
-      sessionToDelete.solves.map((solve) => solve.id),
+      sessionId,
+      solveIds,
     )
     showToast({
       message: revoked
         ? 'Session deletion failed. Nothing was removed.'
-        : 'Session deletion failed and its deletion record could not be revoked. Synchronize carefully before retrying.',
+        : 'Session deletion failed and its deletion record could not be revoked. Retry after storage recovers.',
     })
-  }, [deleteSession, sessionToDelete, showToast, sync])
+    })
+  }, [deleteSession, deletions, sessionToDelete, showToast])
 
   const restoreHeaderSettingsFocus = useCallback(() => {
     // Wait for the dialog to unmount and close before moving focus back to the
@@ -1863,46 +1662,49 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     setDriveOpen(true)
   }, [timer.state.status])
 
-  const handleDriveRestorePending = useCallback((backup: Backup) => {
-    setPendingDriveRestore(backup)
-    setDriveOpen(false)
-  }, [])
-
-  const confirmDriveRestore = useCallback(async () => {
-    if (!pendingDriveRestore) return
-    const nextSyncStorage = createResetBaseSyncStorage(
-      loadSyncStorage(),
-      pendingDriveRestore.sessions,
-    )
-    const nextDriveState = {
-      ...loadDriveBackupState(),
-      lastRestoreAt: Date.now(),
+  const fullBackupBlockedReason = useCallback((): string | null => {
+    if (timerStatusRef.current !== 'idle') {
+      return 'Wait for the timer to return to idle.'
     }
-    const committed = await commitDurableReplacement({
-      kind: 'drive-restore',
-      sessionsData: pendingDriveRestore.sessions,
-      settingsData: pendingDriveRestore.settings,
-      syncStorage: nextSyncStorage,
-      driveState: nextDriveState,
-      successMessage: 'Google Drive backup restored',
-      failurePrefix: 'Google Drive restore blocked',
-      onSuccess: () => {
-        setPendingDriveRestore(null)
-        setDriveOpen(false)
-        restoreHeaderSettingsFocus()
-      },
-    })
-    if (!committed) return
+    if (training.state.pendingSave) {
+      return 'A Training save is pending. Retry it before backing up or restoring.'
+    }
+    if (training.state.needsContinuity) {
+      return 'Training is waiting for a resume or end decision. Open Training and choose Resume session or End session first.'
+    }
+    if (training.state.data?.activeVisitId) {
+      return 'An active Training session is open. Finish or end it before backing up or restoring.'
+    }
+    return null
   }, [
-    commitDurableReplacement,
-    pendingDriveRestore,
-    restoreHeaderSettingsFocus,
+    timerStatusRef,
+    training.state.data?.activeVisitId,
+    training.state.needsContinuity,
+    training.state.pendingSave,
   ])
 
-  const cancelDriveRestore = useCallback(() => {
-    setPendingDriveRestore(null)
-    restoreHeaderSettingsFocus()
-  }, [restoreHeaderSettingsFocus])
+  const driveBackup = useFullDriveBackup({
+    transport: driveTransport,
+    timerStatusRef,
+    timerStatus: timer.state.status,
+    blockedReason: fullBackupBlockedReason,
+    onAdopted: (restored) => {
+      deletions.noteReplacedCollection({
+        activeSessionId: restored.sessions.activeSessionId,
+        sessions: restored.sessions.sessions,
+        ...(restored.sessions.customEvents ? { customEvents: restored.sessions.customEvents } : {}),
+        ...(restored.sessions.sessionOrder ? { sessionOrder: restored.sessions.sessionOrder } : {}),
+        ...(restored.sessions.sessionTransfers
+          ? { sessionTransfers: restored.sessions.sessionTransfers }
+          : {}),
+      })
+      replaceSessions(restored.sessions)
+      replaceSettings(restored.settings)
+      training.controller.adoptSavedTraining(restored.training, restored.trainingRaw)
+      setTrainingShowUpcomingCase(readShowUpcomingCase())
+    },
+    onNotify: handleNotify,
+  })
 
   const handleExport = useCallback(async (): Promise<
     { ok: true } | { ok: false; error: string }
@@ -1939,16 +1741,16 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       }
       let exportData = localData
       if (pendingRecovery.data.operations.length > 0) {
-        const syncRead = loadSyncStorageChecked()
-        if (!syncRead.ok) {
+        const deletionRead = loadLocalDeletionsChecked()
+        if (!deletionRead.ok) {
           return {
             ok: false,
-            error: `Backup not exported: ${syncRead.message}`,
+            error: `Backup not exported: ${deletionRead.message}`,
           }
         }
         const materialized = applyPendingSolveRestores({
           data: localData,
-          tombstones: syncRead.data.runtime.tombstones,
+          tombstones: deletionRead.data.tombstones,
           operations: pendingRecovery.data.operations,
         })
         if (materialized.remaining.length > 0) {
@@ -1964,7 +1766,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         exportData,
         settings,
         new Date(),
-        undefined,
         trainingSnapshot.status === 'ready' ? trainingSnapshot.data : undefined,
       )
       const serialized = await preparePortableBackupExport(backup)
@@ -2020,14 +1821,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         undefined,
         'local-import',
       )
-      const nextSyncStorage = createAdditiveImportSyncStorage(
-        loadSyncStorage(),
-        merged,
-      )
       await commitDurableReplacement({
         kind: 'additive-import',
         sessionsData: merged,
-        syncStorage: nextSyncStorage,
         successMessage: 'Backup imported',
         failurePrefix: 'Backup import blocked',
         onSuccess: () => {
@@ -2038,23 +1834,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       return
     }
 
-    const nextSyncStorage = createResetBaseSyncStorage(
-      loadSyncStorage(),
-      pendingImport.sessions,
-    )
     await commitDurableReplacement({
       kind: 'native-import',
       sessionsData: pendingImport.sessions,
       settingsData: pendingImport.settings,
-      syncStorage: nextSyncStorage,
+      clearLocalDeletions: true,
       trainingData: pendingImport.training?.data,
-      ...(pendingImport.training
-        ? {
-            trainingSyncStorage: clearTrainingSyncProvenance(
-              loadTrainingSyncStorage(),
-            ),
-          }
-        : {}),
+      ...(pendingImport.training ? { clearTrainingDeletions: true } : {}),
       successMessage: 'Backup imported',
       failurePrefix: 'Backup import blocked',
       onSuccess: () => {
@@ -2074,11 +1860,23 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   const splitFromSettingsRef = useRef(false)
   const restoreSessionSelectorFocus = useCallback(() => {
-    window.setTimeout(() => {
+    const focusSelector = () => {
       document
         .querySelector<HTMLElement>('[data-testid="session-select"]')
         ?.focus()
-    }, 0)
+    }
+    // IndexedDB publish and dialog removal are separate turns. WebKit applies
+    // the modal dialog's own focus restoration in a task after close(). Wait
+    // until that modal is gone, then focus on the next frame so the session
+    // button wins. The target is unchanged.
+    const restore = (attempt: number) => {
+      if (document.querySelector('dialog[open]') && attempt < 30) {
+        window.setTimeout(() => restore(attempt + 1), 0)
+        return
+      }
+      window.requestAnimationFrame(focusSelector)
+    }
+    window.setTimeout(() => restore(0), 0)
   }, [])
 
   const closeMergeSessions = useCallback(() => {
@@ -2112,7 +1910,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   }, [activeSession.id, activeSession.solves.length, timer.state.status])
 
   const handleMergeSessions = useCallback(
-    (sourceIds: readonly string[], targetId: string): boolean => {
+    (sourceIds: readonly string[], targetId: string): boolean | Promise<boolean> => {
       if (timer.state.status !== 'idle') {
         showToast({
           message:
@@ -2127,14 +1925,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         })
         return false
       }
-      if (sync.phase === 'syncing') {
-        showToast({
-          message:
-            'Merge blocked: Google Drive synchronization is in progress. Wait for it to finish, then try again.',
-        })
-        return false
-      }
-
       const current = {
         activeSessionId,
         sessions,
@@ -2155,33 +1945,26 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       const targetName =
         sessions.find((session) => session.id === targetId)?.name ?? 'session'
       const uniqueSources = [...new Set(sourceIds)]
-
-      // Write the redirect intent first. The session collection is not replaced
-      // unless that intent is durable, so a stale device can still be moved to
-      // the chosen destination after a later synchronization.
-      if (!sync.recordSessionMerges(targetId, uniqueSources)) {
-        showToast({
-          message:
-            'Merge blocked: the merge record could not be saved. Nothing was changed.',
+      const merged = mergeSessions(targetId, uniqueSources)
+      if (typeof merged !== 'boolean') {
+        return merged.then((ok) => {
+          if (!ok) {
+            showToast({ message: 'Merge could not be saved. Nothing was removed.' })
+            return false
+          }
+          showToast({
+            message: `Merged ${uniqueSources.length === 1 ? '1 session' : `${uniqueSources.length} sessions`} into “${targetName}”`,
+          })
+          return true
         })
+      }
+      if (!merged) {
+        showToast({ message: 'Merge could not be saved. Nothing was removed.' })
         return false
       }
-      if (!mergeSessions(targetId, uniqueSources)) {
-        const rolledBack = sync.removeSessionMerges(targetId, uniqueSources)
-        showToast({
-          message: rolledBack
-            ? 'Merge could not be saved. Nothing was removed.'
-            : 'Merge could not be saved locally. A saved merge record will be applied at the next successful synchronization.',
-        })
-        return false
-      }
-
       showToast({
         message: `Merged ${uniqueSources.length === 1 ? '1 session' : `${uniqueSources.length} sessions`} into “${targetName}”`,
       })
-      if (sync.phase !== 'disabled' && navigator.onLine) {
-        window.setTimeout(() => void sync.syncNow('merge'), 0)
-      }
       return true
     },
     [
@@ -2193,7 +1976,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       sessions,
       showToast,
       storageHealthy,
-      sync,
       timer.state.status,
     ],
   )
@@ -2204,7 +1986,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       name: string,
       solveIds: readonly string[],
       competitionFormat?: CompetitionFormat,
-    ): string | null => {
+    ): string | null | Promise<string | null> => {
       if (timer.state.status !== 'idle') {
         showToast({
           message:
@@ -2219,36 +2001,30 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         })
         return null
       }
-      if (sync.phase === 'syncing') {
-        showToast({
-          message:
-            'Split blocked: Google Drive synchronization is in progress. Wait for it to finish, then try again.',
-        })
-        return null
-      }
-
       const newSessionId = splitSession(
         sessionId,
         name,
         solveIds,
         competitionFormat,
       )
-      if (!newSessionId) {
+      const finishSplit = (createdId: string | null) => {
+        if (!createdId) {
+          showToast({
+            message: 'Split could not be saved. Nothing was moved.',
+          })
+          return null
+        }
         showToast({
-          message: 'Split could not be saved. Nothing was moved.',
+          message: `Moved ${solveIds.length === 1 ? '1 solve' : `${solveIds.length} solves`} to “${name.trim()}”`,
         })
-        return null
+        return createdId
       }
-
-      showToast({
-        message: `Moved ${solveIds.length === 1 ? '1 solve' : `${solveIds.length} solves`} to “${name.trim()}”`,
-      })
-      if (sync.phase !== 'disabled' && navigator.onLine) {
-        window.setTimeout(() => void sync.syncNow('split'), 0)
+      if (typeof newSessionId !== 'string' && newSessionId !== null) {
+        return newSessionId.then(finishSplit)
       }
-      return newSessionId
+      return finishSplit(newSessionId)
     },
-    [showToast, splitSession, storageHealthy, sync, timer.state.status],
+    [showToast, splitSession, storageHealthy, timer.state.status],
   )
 
   const cancelConfirm = useCallback(() => {
@@ -2725,7 +2501,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             {...(onboarding.draft ? { initialDraft: onboarding.draft } : {})}
             sessionsData={syncSessionsData}
             settings={settings}
-            sync={sync}
+            drive={driveBackup}
             transport={driveTransport}
             drawScrambleMode={drawScrambleMode}
             onDrawScrambleModeChange={setDrawScrambleMode}
@@ -3008,8 +2784,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onRequestDeleteAllSessions={handleOpenDeleteAllSessions}
         deleteAllSessionsDisabledReason={deleteAllSessionsDisabledReason}
         onRequestResetAllSiteData={handleOpenSiteReset}
-        developerSyncStatus={developerSyncStatus}
-        lastSyncAt={sync.lastSyncAt}
+        automaticBackup={driveBackup.schedule}
+        onAutomaticBackupChange={driveBackup.setScheduleMode}
         trainingData={training.state.data}
         showUpcomingCase={trainingShowUpcomingCase}
         onShowUpcomingCaseChange={handleTrainingUpcomingCaseChange}
@@ -3073,44 +2849,21 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
       {driveOpen ? (
         <Suspense fallback={<DialogLoadingFallback />}>
-          <DriveBackupDialog
+          <FullDriveBackupDialog
             open
             transport={driveTransport}
-            sessions={{
-              activeSessionId,
-              sessions,
-              ...(customEvents.length > 0 ? { customEvents } : {}),
-              ...(sessionOrder ? { sessionOrder } : {}),
-              ...(sessionTransfers ? { sessionTransfers } : {}),
+            drive={driveBackup}
+            localCounts={{
+              sessions: sessions.length,
+              solves: countSolves(sessions),
+              trainingAttempts: training.state.data?.attempts.length ?? 0,
             }}
-            settings={settings}
-            storageOk={storageHealthy}
-            sync={sync}
-            training={training}
-            trainingSync={trainingSync}
-            timerStatusRef={timerStatusRef}
+            onExportLocal={handleExport}
             onClose={handleCloseDrive}
             onNotify={(message) => showToast({ message })}
-            onPendingRestore={handleDriveRestorePending}
-            onReviewDuplicateNames={() => setMergeSessionsOpen(true)}
           />
         </Suspense>
       ) : null}
-
-      {pendingDriveRestore ? (
-        <ConfirmDialog
-          open={true}
-          eyebrow="Restore Google Drive backup"
-        title="Replace local sessions?"
-        description={`Replace ${countSolves(sessions)} solves across ${sessions.length} sessions with ${countSolves(pendingDriveRestore.sessions.sessions)} solves across ${pendingDriveRestore.sessions.sessions.length} sessions. Settings will also be restored.`}
-
-        cancelLabel="Cancel restore"
-        confirmLabel="Restore backup"
-        requireText="RESTORE FROM DRIVE"
-        onCancel={cancelDriveRestore}
-        onConfirm={confirmDriveRestore}
-      />
-) : null}
 
       <ConfirmDialog
         open={confirmContent !== null}

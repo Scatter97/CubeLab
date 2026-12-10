@@ -16,17 +16,23 @@
     <script>
       /*
        * Apply the stored theme before the first paint so a dark-theme user
-       * never sees the light palette flash. Keep this storage key, the theme
-       * values, and the theme colors in sync with src/lib/storage.ts and
-       * src/hooks/useTheme.ts.
+       * never sees the light palette flash. The theme cache is a
+       * non-authoritative projection of settings kept in IndexedDB. The
+       * settings key remains the fallback until that projection exists.
+       * Keep the theme values and colors in sync with src/lib/storage.ts,
+       * src/lib/repository/schema.ts and src/hooks/useTheme.ts.
        */
       (() => {
         let theme = 'light'
         try {
+          const cached = localStorage.getItem('cubelab:theme-cache:v1')
           const raw = localStorage.getItem('cubelab:settings:v1')
-          const preference = raw
-            ? JSON.parse(raw)?.settings?.theme
-            : undefined
+          const preference =
+            cached === 'light' || cached === 'dark' || cached === 'system'
+              ? cached
+              : raw
+                ? JSON.parse(raw)?.settings?.theme
+                : undefined
           if (preference === 'light' || preference === 'dark') {
             theme = preference
           } else if (

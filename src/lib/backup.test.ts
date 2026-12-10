@@ -347,54 +347,17 @@ describe('import trust boundaries', () => {
     expect(result.ok).toBe(true)
   })
 
-  it.each([
-    ['null tombstone', { tombstones: [null] }],
-    ['malformed tombstone date', { tombstones: [{ kind: 'solve', id: 's', deletedAt: 'x', deletedByDeviceId: 'd' }] }],
-    ['empty tombstone id', { tombstones: [{ kind: 'solve', id: '', deletedAt: 1, deletedByDeviceId: 'd' }] }],
-    ['missing conflict values', { conflicts: [{ id: 'c', kind: 'solve', field: 'penalty', localUpdatedAt: 1, remoteUpdatedAt: 2, resolution: 'local', updatedAt: 3 }] }],
-    ['invalid redirect', { sessionRedirects: [{ fromId: 'a', toId: 'a', approvedAt: 1 }] }],
-    ['malformed redirect date', { sessionRedirects: [{ fromId: 'a', toId: 'b', approvedAt: 'x' }] }],
-  ])('rejects a sync envelope with %s', (_label, change) => {
-    const backup = createBackup(sessions(), DEFAULT_SETTINGS, new Date(), {
-      protocolVersion: 1,
-      revision: 2,
-      deviceId: 'device-a',
-      updatedAt: 1_700_000_000_000,
-      tombstones: [],
-      conflicts: [],
-      sessionRedirects: [],
-    })
+  it('imports sessions from a native backup that still carries a retired sync envelope', () => {
+    const backup = createBackup(sessions(), DEFAULT_SETTINGS)
     const payload = {
       ...backup,
-      sync: { ...backup.sync, ...change },
+      sync: { tombstones: [null], conflicts: [] },
     }
-
     const result = parseBackup(JSON.stringify(payload))
-    expect(result.ok).toBe(false)
-    if (result.ok) return
-    expect(result.error).toContain('malformed synchronization envelope')
-  })
-
-  it('accepts a valid restored tombstone', () => {
-    const backup = createBackup(sessions(), DEFAULT_SETTINGS, new Date(), {
-      protocolVersion: 1,
-      revision: 2,
-      deviceId: 'device-a',
-      updatedAt: 1_700_000_000_000,
-      tombstones: [
-        {
-          kind: 'solve',
-          id: 'solve-1',
-          deletedAt: 10,
-          deletedByDeviceId: 'device-a',
-          restoredAt: 20,
-        },
-      ],
-      conflicts: [],
-      sessionRedirects: [],
-    })
-
-    expect(parseBackup(JSON.stringify(backup)).ok).toBe(true)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.backup.sessions.sessions).toHaveLength(backup.sessions.sessions.length)
+    expect(result.backup).not.toHaveProperty('sync')
   })
 
   it('detaches nested settings from later mutation', () => {
@@ -757,7 +720,6 @@ describe('Training history backup section', () => {
         sessions(),
         DEFAULT_SETTINGS,
         new Date('2026-11-20T00:00:00.000Z'),
-        undefined,
         training,
       ),
     }

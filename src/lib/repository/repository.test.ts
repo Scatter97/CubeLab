@@ -1,0 +1,400 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import {
+  getApplicationRepository,
+  installApplicationRepository,
+  repositoryBlocksCloudSync,
+} from './authority'
+import { createMemoryIdb } from './memoryIdb'
+import {
+  migrateLocalStorageInto,
+  openLocalRepository,
+} from './repository'
+import { canonicalJson } from './blocks'
+import {
+  ATTEMPT_BLOCK_SIZE,
+  GENERATION_FORMAT,
+  GENERATION_VERSION,
+  MIGRATION_FORMAT,
+  MIGRATION_VERSION,
+  REPOSITORY_DB_NAME,
+  REPOSITORY_DB_VERSION,
+  SOLVE_BLOCK_SIZE,
+} from './schema'
+import {
+  SESSIONS_STORAGE_KEY,
+  SETTINGS_STORAGE_KEY,
+  type StorageLike,
+} from '../storage'
+import { TRAINING_STORAGE_KEY } from '../training/storage'
+
+const FIXTURES = join(process.cwd(), 'tests/fixtures/storage')
+
+class MemoryStorage implements StorageLike {
+  readonly values = new Map<string, string>()
+  readonly length = 0
+  constructor(seed: Record<string, string> = {}) {
+    for (const [key, value] of Object.entries(seed)) this.values.set(key, value)
+  }
+  get lengthValue() {
+    return this.values.size
+  }
+  key(index: number): string | null {
+    return [...this.values.keys()][index] ?? null
+  }
+  getItem(key: string): string | null {
+    return this.values.get(key) ?? null
+  }
+  setItem(key: string, value: string): void {
+    this.values.set(key, value)
+  }
+  removeItem(key: string): void {
+    this.values.delete(key)
+  }
+}
+
+function fixture(name: string): string {
+  return readFileSync(join(FIXTURES, name), 'utf8')
+}
+
+function seededStorage(): MemoryStorage {
+  return new MemoryStorage({
+    [SESSIONS_STORAGE_KEY]: fixture('sessions-v7.json'),
+    [SETTINGS_STORAGE_KEY]: fixture('settings-v13.json'),
+    [TRAINING_STORAGE_KEY]: fixture('training-v1.json'),
+  })
+}
+
+afterEach(() => {
+  installApplicationRepository(null)
+})
+
+describe('IndexedDB repository migration', () => {
+  it('matches the frozen repository schema', () => {
+    const schema = JSON.parse(fixture('idb-repository-v1.json')) as {
+      format: string
+      version: number
+      database: string
+      databaseVersion: number
+      solveBlockSize: number
+      attemptBlockSize: number
+    }
+    expect(schema).toMatchObject({
+      format: MIGRATION_FORMAT,
+      version: MIGRATION_VERSION,
+      database: REPOSITORY_DB_NAME,
+      databaseVersion: REPOSITORY_DB_VERSION,
+      solveBlockSize: SOLVE_BLOCK_SIZE,
+      attemptBlockSize: ATTEMPT_BLOCK_SIZE,
+    })
+  })
+
+  it('moves checked local history into IndexedDB and stops reading the old keys', async () => {
+    const idb = createMemoryIdb()
+    const storage = seededStorage()
+    const before = storage.getItem(SESSIONS_STORAGE_KEY)
+    const opened = await openLocalRepository(idb)
+    expect(opened.status).toBe('needs-migration')
+    if (opened.status !== 'needs-migration') return
+    const migrated = await migrateLocalStorageInto(opened.database, storage)
+    expect(migrated.ok).toBe(true)
+    expect(storage.getItem(SESSIONS_STORAGE_KEY)).toBe(before)
+    expect(repositoryBlocksCloudSync()).toBe(true)
+    const first = getApplicationRepository()?.getSessionsData()
+    storage.setItem(SESSIONS_STORAGE_KEY, '{"tampered":true}')
+    installApplicationRepository(null)
+    const reopened = await openLocalRepository(idb)
+    expect(reopened.status).toBe('active')
+    expect(getApplicationRepository()?.getSessionsData()).toEqual(first)
+  })
+
+  it('keeps a new solve after the database is opened again', async () => {
+    const idb = createMemoryIdb()
+    const storage = seededStorage()
+    const opened = await openLocalRepository(idb)
+    if (opened.status !== 'needs-migration') throw new Error('expected migration')
+    expect((await migrateLocalStorageInto(opened.database, storage)).ok).toBe(true)
+    const repository = getApplicationRepository()
+    if (!repository) throw new Error('missing repository')
+    const current = repository.getSessionsData()
+    const session = current.sessions[0]
+    const existing = session?.solves[0]
+    if (!session || !existing) throw new Error('fixture has no solve')
+    const added = { ...existing, id: 'added-solve', createdAt: existing.createdAt + 1 }
+    const saved = await repository.saveSessions({
+      ...current,
+      sessions: current.sessions.map((item) =>
+        item.id === session.id ? { ...item, solves: [added, ...item.solves] } : item,
+      ),
+    })
+    expect(saved).toBe(true)
+    expect(repository.getCommittedSessionsRaw()).toContain('added-solve')
+    installApplicationRepository(null)
+    expect((await openLocalRepository(idb)).status).toBe('active')
+    expect(
+      getApplicationRepository()
+        ?.getSessionsData()
+        .sessions.find((item) => item.id === session.id)
+        ?.solves[0]?.id,
+    ).toBe('added-solve')
+  })
+
+  it('rejects an appended solve that cannot round-trip and keeps the saved history', async () => {
+    const idb = createMemoryIdb()
+    const storage = seededStorage()
+    const opened = await openLocalRepository(idb)
+    if (opened.status !== 'needs-migration') throw new Error('expected migration')
+    expect((await migrateLocalStorageInto(opened.database, storage)).ok).toBe(true)
+    const repository = getApplicationRepository()
+    if (!repository) throw new Error('missing repository')
+    const current = repository.getSessionsData()
+    const session = current.sessions[0]
+    const existing = session?.solves[0]
+    if (!session || !existing) throw new Error('fixture has no solve')
+    const before = repository.getCommittedSessionsRaw()
+    const saved = await repository.saveSessions({
+      ...current,
+      sessions: current.sessions.map((item) =>
+        item.id === session.id
+          ? {
+              ...item,
+              solves: [{ ...existing, id: 'broken-solve', rawMs: Number.NaN }, ...item.solves],
+            }
+          : item,
+      ),
+    })
+    expect(saved).toBe(false)
+    expect(repository.getSessionsData().sessions[0]?.solves.some((solve) => solve.id === 'broken-solve')).toBe(false)
+    expect(repository.getCommittedSessionsRaw()).toBe(before)
+    expect(storage.getItem(SESSIONS_STORAGE_KEY)).toBe(fixture('sessions-v7.json'))
+  })
+
+  it('retries a migration interrupted before activation without changing the source', async () => {
+    const idb = createMemoryIdb()
+    const storage = seededStorage()
+    const before = storage.getItem(SESSIONS_STORAGE_KEY)
+    const opened = await openLocalRepository(idb)
+    if (opened.status !== 'needs-migration') throw new Error('expected migration')
+    const interrupted = await migrateLocalStorageInto(opened.database, storage, {
+      onPhase: (phase) => {
+        if (phase === 'before-activate') throw new Error('interrupted')
+      },
+    })
+    expect(interrupted.ok).toBe(false)
+    expect(getApplicationRepository()).toBeNull()
+    expect(storage.getItem(SESSIONS_STORAGE_KEY)).toBe(before)
+    const retried = await migrateLocalStorageInto(opened.database, storage)
+    expect(retried.ok).toBe(true)
+    expect(getApplicationRepository()?.getSessionsData().sessions.length).toBeGreaterThan(0)
+  })
+
+  it('does not activate when saved sessions are unreadable', async () => {
+    const idb = createMemoryIdb()
+    const storage = seededStorage()
+    storage.setItem(SESSIONS_STORAGE_KEY, '{')
+    const before = storage.getItem(SESSIONS_STORAGE_KEY)
+    const opened = await openLocalRepository(idb)
+    if (opened.status !== 'needs-migration') throw new Error('expected migration')
+    const migrated = await migrateLocalStorageInto(opened.database, storage)
+    expect(migrated.ok).toBe(false)
+    expect(getApplicationRepository()).toBeNull()
+    expect(storage.getItem(SESSIONS_STORAGE_KEY)).toBe(before)
+  })
+
+  it('blocks a newer database instead of opening an empty copy', async () => {
+    const idb = createMemoryIdb()
+    await new Promise<void>((resolve, reject) => {
+      const request = idb.open(REPOSITORY_DB_NAME, REPOSITORY_DB_VERSION + 1)
+      request.onupgradeneeded = () => resolve()
+      request.onsuccess = () => resolve()
+      request.onerror = () => reject(request.error)
+    })
+    const opened = await openLocalRepository(idb)
+    expect(opened.status).toBe('blocked')
+    expect(getApplicationRepository()).toBeNull()
+  })
+})
+
+describe('IndexedDB generation restore', () => {
+  async function migratedRepository() {
+    const idb = createMemoryIdb()
+    const storage = seededStorage()
+    const opened = await openLocalRepository(idb)
+    if (opened.status !== 'needs-migration') throw new Error('expected migration')
+    const migrated = await migrateLocalStorageInto(opened.database, storage)
+    if (!migrated.ok) throw new Error(migrated.message)
+    const repository = getApplicationRepository()
+    if (!repository) throw new Error('missing repository')
+    return { idb, repository }
+  }
+
+  it('matches the frozen generation pointer contract', () => {
+    const schema = JSON.parse(fixture('idb-generation-v1.json')) as {
+      format: string
+      version: number
+      databaseVersion: number
+    }
+    expect(schema).toMatchObject({
+      format: GENERATION_FORMAT,
+      version: GENERATION_VERSION,
+      databaseVersion: REPOSITORY_DB_VERSION,
+    })
+  })
+
+  it('keeps the previous generation when activation does not finish', async () => {
+    const { idb, repository } = await migratedRepository()
+    const before = canonicalJson(repository.getSessionsData())
+    const captured = await repository.captureCommitted()
+    if (!captured.ok) throw new Error(captured.error)
+    const incoming = {
+      ...captured.data,
+      settings: { ...captured.data.settings, theme: 'dark' as const },
+    }
+    const revision = await repository.noteRevision()
+    const restored = await repository.replacePortableData(incoming, revision, {
+      beforeActivate() {
+        throw new Error('stop')
+      },
+    })
+    expect(restored.ok).toBe(false)
+    expect(canonicalJson(repository.getSessionsData())).toBe(before)
+    installApplicationRepository(null)
+    expect((await openLocalRepository(idb)).status).toBe('active')
+    expect(canonicalJson(getApplicationRepository()?.getSessionsData())).toBe(before)
+    const kept = getApplicationRepository()?.settingsSnapshot()
+    expect(kept?.ok && kept.settings.theme).not.toBe('dark')
+  })
+
+  it('rejects a restore when local data changed after review', async () => {
+    const { repository } = await migratedRepository()
+    const captured = await repository.captureCommitted()
+    if (!captured.ok) throw new Error(captured.error)
+    const revision = await repository.noteRevision()
+    const saved = await repository.saveSettings({
+      ...captured.data.settings,
+      theme: captured.data.settings.theme === 'dark' ? 'light' : 'dark',
+    })
+    expect(saved).toBe(true)
+    const restored = await repository.replacePortableData(captured.data, revision)
+    expect(restored.ok).toBe(false)
+    if (restored.ok) return
+    expect(restored.error).toContain('Local data was not changed')
+  })
+
+  it('activates a restored generation and keeps a later solve', async () => {
+    const { idb, repository } = await migratedRepository()
+    const captured = await repository.captureCommitted()
+    if (!captured.ok) throw new Error(captured.error)
+    const session = captured.data.sessions.sessions[0]
+    const existing = session?.solves[0]
+    if (!session || !existing) throw new Error('fixture has no solve')
+    const incoming = {
+      ...captured.data,
+      sessions: {
+        ...captured.data.sessions,
+        sessions: captured.data.sessions.sessions.map((item) =>
+          item.id === session.id
+            ? {
+                ...item,
+                solves: [{ ...existing, id: 'restored-solve', comment: 'from-backup' }, ...item.solves],
+              }
+            : item,
+        ),
+      },
+      settings: { ...captured.data.settings, theme: 'dark' as const },
+    }
+    const restored = await repository.replacePortableData(
+      incoming,
+      await repository.noteRevision(),
+    )
+    expect(restored.ok).toBe(true)
+    if (!restored.ok) return
+    const added = {
+      ...existing,
+      id: 'after-restore',
+      createdAt: existing.createdAt + 5,
+    }
+    expect(
+      await repository.saveSessions({
+        ...repository.getSessionsData(),
+        sessions: repository.getSessionsData().sessions.map((item) =>
+          item.id === session.id ? { ...item, solves: [added, ...item.solves] } : item,
+        ),
+      }),
+    ).toBe(true)
+    installApplicationRepository(null)
+    expect((await openLocalRepository(idb)).status).toBe('active')
+    const reloaded = getApplicationRepository()
+    const solves = reloaded?.getSessionsData().sessions.find((item) => item.id === session.id)?.solves
+    expect(solves?.[0]?.id).toBe('after-restore')
+    expect(solves?.some((solve) => solve.id === 'restored-solve' && solve.comment === 'from-backup')).toBe(true)
+    const settings = reloaded?.settingsSnapshot()
+    const training = reloaded?.readTrainingLoad()
+    expect(settings?.ok && settings.settings.theme).toBe('dark')
+    expect(training?.ok && canonicalJson(training.data)).toBe(canonicalJson(captured.data.training))
+  })
+
+  it('drops a restored solve block instead of leaving the database unreadable', async () => {
+    const { idb, repository } = await migratedRepository()
+    const captured = await repository.captureCommitted()
+    if (!captured.ok) throw new Error(captured.error)
+    const session = captured.data.sessions.sessions[0]
+    const existing = session?.solves[0]
+    if (!session || !existing) throw new Error('fixture has no solve')
+    const many = Array.from({ length: 101 }, (_, index) => ({
+      ...existing,
+      id: `block-solve-${index}`,
+      createdAt: existing.createdAt + index,
+    }))
+    const withBlocks = {
+      ...captured.data,
+      sessions: {
+        ...captured.data.sessions,
+        sessions: captured.data.sessions.sessions.map((item) =>
+          item.id === session.id ? { ...item, solves: many } : item,
+        ),
+      },
+    }
+    const restored = await repository.replacePortableData(
+      withBlocks,
+      await repository.noteRevision(),
+    )
+    expect(restored.ok).toBe(true)
+    const kept = many[0]!
+    expect(
+      await repository.saveSessions({
+        ...repository.getSessionsData(),
+        sessions: repository.getSessionsData().sessions.map((item) =>
+          item.id === session.id ? { ...item, solves: [kept] } : item,
+        ),
+      }),
+    ).toBe(true)
+    installApplicationRepository(null)
+    expect((await openLocalRepository(idb)).status).toBe('active')
+    const solves = getApplicationRepository()
+      ?.getSessionsData()
+      .sessions.find((item) => item.id === session.id)
+      ?.solves
+    expect(solves?.map((solve) => solve.id)).toEqual([kept.id])
+  })
+
+  it('loads the new generation when the process stops after the pointer flips', async () => {
+    const { idb, repository } = await migratedRepository()
+    const captured = await repository.captureCommitted()
+    if (!captured.ok) throw new Error(captured.error)
+    const incoming = {
+      ...captured.data,
+      settings: { ...captured.data.settings, theme: 'dark' as const },
+    }
+    await expect(
+      repository.replacePortableData(incoming, await repository.noteRevision(), {
+        crashAfterPointer: true,
+      }),
+    ).rejects.toThrow('crash after activation')
+    installApplicationRepository(null)
+    expect((await openLocalRepository(idb)).status).toBe('active')
+    const restoredSettings = getApplicationRepository()?.settingsSnapshot()
+    expect(restoredSettings?.ok && restoredSettings.settings.theme).toBe('dark')
+  })
+})

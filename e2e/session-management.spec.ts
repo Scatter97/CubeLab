@@ -1,6 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { chooseTestOption, selectSession, sessionNames } from './interactions'
+import {
+  failIndexedDbWrites,
+  readLiveRepository,
+  readLiveSessions,
+  readLiveSettings,
+  readLocalTombstones,
+  restoreIndexedDbWrites,
+} from './liveRepository'
 
 import { simulateLegacyConcurrentTabs } from './legacy-tabs'
 
@@ -160,13 +168,14 @@ async function waitForApp(page: Page) {
 }
 
 async function stored(page: Page): Promise<SeedData | null> {
-  return page.evaluate(() => {
-    const raw = localStorage.getItem('cubelab:sessions:v1')
-    return raw ? (JSON.parse(raw) as SeedData) : null
-  })
+  return (await readLiveSessions(page)) as SeedData | null
 }
 
 async function failStorageKeys(page: Page, keys: string[]) {
+  const failingKeys = keys
+    .map((key) => (key === 'cubelab:sync:v1' ? 'cubelab:local-deletions:v1' : key))
+    .filter((key) => key !== 'cubelab:sessions:v1')
+  if (keys.includes('cubelab:sessions:v1')) await failIndexedDbWrites(page)
   await page.evaluate((failingKeys) => {
     const original = Storage.prototype.setItem
     const target = window as typeof window & {
@@ -184,10 +193,11 @@ async function failStorageKeys(page: Page, keys: string[]) {
       }
       return original.call(this, key, value)
     }
-  }, keys)
+  }, failingKeys)
 }
 
 async function restoreStorage(page: Page) {
+  await restoreIndexedDbWrites(page)
   await page.evaluate(() => {
     ;(
       window as typeof window & { __cubelabRestoreStorage?: () => void }
@@ -211,24 +221,16 @@ async function openBackup(page: Page) {
 }
 
 async function currentNativeBackup(page: Page) {
-  return page.evaluate(() => {
-    const sessions = JSON.parse(
-      localStorage.getItem('cubelab:sessions:v1')!,
-    ) as Record<string, unknown>
-    const settingsRaw = localStorage.getItem('cubelab:settings:v1')
-    if (!settingsRaw) throw new Error('Settings were not initialized')
-    const settings = (
-      JSON.parse(settingsRaw) as { settings: Record<string, unknown> }
-    ).settings
-    return {
-      app: 'CubeLab',
-      format: 'cubelab-backup',
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      sessions,
-      settings,
-    }
-  })
+  const live = await readLiveRepository(page)
+  if (!live.sessions || !live.settings) throw new Error('Live data was not initialized')
+  return {
+    app: 'CubeLab',
+    format: 'cubelab-backup',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    sessions: live.sessions,
+    settings: live.settings.settings,
+  }
 }
 
 async function openDeveloper(page: Page) {
@@ -769,20 +771,11 @@ test.describe('session management', () => {
       '0 / 0',
     )
 
-    const settingsData = await page.evaluate(() => {
-      const raw = localStorage.getItem('cubelab:settings:v1')
-      return raw ? JSON.parse(raw) : null
-    })
+    const settingsData = await readLiveSettings(page)
     expect(settingsData?.settings.theme).toBe('dark')
     expect(settingsData?.settings.showSessionSolveProgress).toBe(true)
 
-    const tombstones = await page.evaluate(() => {
-      const raw = localStorage.getItem('cubelab:sync:v1')
-      return raw
-        ? (JSON.parse(raw) as { runtime: { tombstones: unknown[] } }).runtime
-            .tombstones
-        : []
-    })
+    const tombstones = await readLocalTombstones(page)
     expect(tombstones).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ kind: 'session', id: 'a' }),
@@ -802,6 +795,7 @@ test.describe('session management', () => {
     await page.goto('/')
     await waitForApp(page)
 
+    await failIndexedDbWrites(page)
     await page.evaluate(() => {
       const original = Storage.prototype.setItem
       const target = window as typeof window & {
@@ -827,20 +821,16 @@ test.describe('session management', () => {
     await expect(dialog).toBeHidden()
     await expect(page.locator('.toast')).toContainText('could not be saved')
     expect((await stored(page))?.sessions).toHaveLength(3)
-    const tombstones = await page.evaluate(() => {
-      const raw = localStorage.getItem('cubelab:sync:v1')
-      return raw
-        ? (JSON.parse(raw).runtime.tombstones as Array<{
-            id: string
-            restoredAt?: number
-          }>)
-        : []
-    })
+    const tombstones = await readLocalTombstones(page) as Array<{
+      id: string
+      restoredAt?: number
+    }>
     expect(tombstones.length).toBeGreaterThan(0)
     expect(
       tombstones.every((tombstone) => typeof tombstone.restoredAt === 'number'),
     ).toBe(true)
 
+    await restoreIndexedDbWrites(page)
     await page.evaluate(() => {
       ;(
         window as typeof window & { __restoreSessionStorage?: () => void }
@@ -876,16 +866,7 @@ test.describe('session management', () => {
         .find((session) => session.id === 'a')
         ?.solves.map((entry) => entry.id),
     ).toEqual(expect.arrayContaining(['s1', 's2', 's3']))
-    expect(
-      await page.evaluate(() => {
-        const raw = localStorage.getItem('cubelab:sync:v1')
-        return raw
-          ? (JSON.parse(raw) as {
-              runtime: { tombstones: Array<{ kind: string; id: string }> }
-            }).runtime.tombstones
-          : []
-      }),
-    ).not.toContainEqual(
+    expect(await readLocalTombstones(page)).not.toContainEqual(
       expect.objectContaining({ kind: 'solve', id: 's1' }),
     )
     await restoreStorage(page)
@@ -901,24 +882,9 @@ test.describe('session management', () => {
         .find((session) => session.id === 'a')
         ?.solves.map((entry) => entry.id),
     ).toEqual(expect.arrayContaining(['s1', 's2', 's3']))
-    const revoked = await page.evaluate(() => {
-      const raw = localStorage.getItem('cubelab:sync:v1')
-      const tombstones = raw
-        ? (JSON.parse(raw) as {
-            runtime: {
-              tombstones: Array<{
-                kind: string
-                id: string
-                deletedAt: number
-                restoredAt?: number
-              }>
-            }
-          }).runtime.tombstones
-        : []
-      return tombstones.find(
-        (tombstone) => tombstone.kind === 'solve' && tombstone.id === 's1',
-      )
-    })
+    const revoked = (await readLocalTombstones(page)).find(
+      (tombstone) => tombstone.kind === 'solve' && tombstone.id === 's1',
+    ) as { deletedAt?: number; restoredAt?: number } | undefined
     expect(revoked?.restoredAt).toBeGreaterThan(revoked?.deletedAt ?? 0)
     await restoreStorage(page)
 
@@ -965,23 +931,7 @@ test.describe('session management', () => {
         .find((session) => session.id === 'a')
         ?.solves.map((entry) => entry.id),
     ).toEqual(expect.arrayContaining(['s1', 's2', 's3']))
-    expect(
-      await page.evaluate(() => {
-        const raw = localStorage.getItem('cubelab:sync:v1')
-        return raw
-          ? (JSON.parse(raw) as {
-              runtime: {
-                tombstones: Array<{
-                  kind: string
-                  id: string
-                  restoredAt?: number
-                  deletedAt: number
-                }>
-              }
-            }).runtime.tombstones
-          : []
-      }),
-    ).not.toContainEqual(
+    expect(await readLocalTombstones(page)).not.toContainEqual(
       expect.objectContaining({ kind: 'solve', id: 's1' }),
     )
     await restoreStorage(page)
@@ -1018,26 +968,12 @@ test.describe('session management', () => {
         ?.solves.map((entry) => entry.id),
     ).toEqual(expect.arrayContaining(['s1', 's2', 's3']))
     expect(
-      await page.evaluate(() => {
-        const raw = localStorage.getItem('cubelab:sync:v1')
-        const tombstones = raw
-          ? (JSON.parse(raw) as {
-              runtime: {
-                tombstones: Array<{
-                  kind: string
-                  id: string
-                  restoredAt?: number
-                  deletedAt: number
-                }>
-              }
-            }).runtime.tombstones
-          : []
-        return tombstones.filter(
-          (entry) =>
-            entry.kind === 'solve' &&
-            (entry.restoredAt === undefined || entry.restoredAt <= entry.deletedAt),
-        )
-      }),
+      (await readLocalTombstones(page)).filter(
+        (entry) =>
+          entry.kind === 'solve' &&
+          (entry.restoredAt === undefined ||
+            (entry.restoredAt as number) <= (entry.deletedAt as number)),
+      ),
     ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: 's1' }),
@@ -1124,24 +1060,9 @@ test.describe('session management', () => {
           : []
       }),
     ).toEqual([])
-    const tombstone = await page.evaluate(() => {
-      const raw = localStorage.getItem('cubelab:sync:v1')
-      const tombstones = raw
-        ? (JSON.parse(raw) as {
-            runtime: {
-              tombstones: Array<{
-                kind: string
-                id: string
-                deletedAt: number
-                restoredAt?: number
-              }>
-            }
-          }).runtime.tombstones
-        : []
-      return tombstones.find(
-        (entry) => entry.kind === 'solve' && entry.id === 's1',
-      )
-    })
+    const tombstone = (await readLocalTombstones(page)).find(
+      (entry) => entry.kind === 'solve' && entry.id === 's1',
+    ) as { deletedAt?: number; restoredAt?: number } | undefined
     expect(
       tombstone?.restoredAt === undefined ||
         (tombstone?.restoredAt ?? 0) <= (tombstone?.deletedAt ?? 0),
@@ -1309,6 +1230,7 @@ test.describe('session management', () => {
       .click()
     await expect(page.getByTestId('solve-count')).toHaveText('2')
 
+    await failIndexedDbWrites(page)
     await page.evaluate(() => {
       const original = Storage.prototype.setItem
       let syncWrites = 0
@@ -1319,10 +1241,7 @@ test.describe('session management', () => {
         Storage.prototype.setItem = original
       }
       Storage.prototype.setItem = function setItem(key, value) {
-        if (key === 'cubelab:sessions:v1') {
-          throw new DOMException('Synthetic session quota', 'QuotaExceededError')
-        }
-        if (key === 'cubelab:sync:v1' && ++syncWrites > 1) {
+        if (key === 'cubelab:local-deletions:v1' && ++syncWrites > 1) {
           throw new DOMException(
             'Synthetic rollback failure',
             'QuotaExceededError',
@@ -1346,24 +1265,9 @@ test.describe('session management', () => {
         sessionId: 'a',
       }),
     )
-    const tombstone = await page.evaluate(() => {
-      const raw = localStorage.getItem('cubelab:sync:v1')
-      const tombstones = raw
-        ? (JSON.parse(raw) as {
-            runtime: {
-              tombstones: Array<{
-                kind: string
-                id: string
-                deletedAt: number
-                restoredAt?: number
-              }>
-            }
-          }).runtime.tombstones
-        : []
-      return tombstones.find(
-        (entry) => entry.kind === 'solve' && entry.id === 's1',
-      )
-    })
+    const tombstone = (await readLocalTombstones(page)).find(
+      (entry) => entry.kind === 'solve' && entry.id === 's1',
+    ) as { deletedAt?: number; restoredAt?: number } | undefined
     expect(tombstone?.restoredAt).toBeGreaterThan(tombstone?.deletedAt ?? 0)
 
     const settings = await openSettings(page)
@@ -1696,17 +1600,23 @@ test.describe('session management', () => {
       )
     })
 
-    await expect(follower.getByTestId('solve-count')).toHaveText('0')
-    await expect(follower.getByTestId('session-select')).toContainText(
+    await expect(follower.getByTestId('solve-count')).toHaveText('3')
+    await expect(follower.getByTestId('session-select')).not.toContainText(
       'Cross-tab committed',
     )
-    await expect
-      .poll(() =>
-        follower.evaluate(() =>
-          localStorage.getItem('cubelab:replacement:v1'),
-        ),
-      )
-      .toBeNull()
+    const recovered = await page.context().newPage()
+    await recovered.goto('/')
+    await waitForApp(recovered)
+    await expect(recovered.getByTestId('solve-count')).toHaveText('3')
+    await expect(recovered.getByTestId('session-select')).not.toContainText(
+      'Cross-tab committed',
+    )
+    expect(
+      await recovered.evaluate(() =>
+        localStorage.getItem('cubelab:replacement:v1'),
+      ),
+    ).toBeNull()
+    await recovered.close()
     await follower.close()
   })
 
@@ -2053,6 +1963,25 @@ test.describe('session management', () => {
             }),
           )
           localStorage.setItem(sessionsKey, JSON.stringify(candidate))
+          const database = await new Promise<IDBDatabase>((resolve, reject) => {
+            const request = indexedDB.open('cubelab')
+            request.onsuccess = () => resolve(request.result)
+            request.onerror = () => reject(request.error)
+          })
+          const transaction = database.transaction('collection', 'readwrite')
+          const store = transaction.objectStore('collection')
+          const current = await new Promise<{ sessions: Array<{ name: string }> }>((resolve, reject) => {
+            const request = store.get('current')
+            request.onsuccess = () => resolve(request.result)
+            request.onerror = () => reject(request.error)
+          })
+          current.sessions[0]!.name = 'Writer candidate'
+          store.put(current, 'current')
+          await new Promise<void>((resolve, reject) => {
+            transaction.oncomplete = () => resolve()
+            transaction.onerror = () => reject(transaction.error)
+          })
+          database.close()
           await new Promise<void>((resolve) => {
             target.__releaseWriterLock = () => {
               localStorage.setItem(
@@ -2621,6 +2550,7 @@ test.describe('session management', () => {
     await page.goto('/')
     await waitForApp(page)
 
+    await failIndexedDbWrites(page)
     await page.evaluate(() => {
       const original = Storage.prototype.setItem
       const target = window as typeof window & {
@@ -2652,13 +2582,7 @@ test.describe('session management', () => {
     )
     expect((await stored(page))?.sessions).toHaveLength(3)
     expect(
-      await page.evaluate(() => {
-        const raw = localStorage.getItem('cubelab:sync:v1')
-        return raw
-          ? (JSON.parse(raw) as { runtime: { sessionRedirects: unknown[] } })
-              .runtime.sessionRedirects
-          : []
-      }),
+      (await readLocalTombstones(page)).filter((entry) => entry.kind === 'session'),
     ).toEqual([])
     await merge.getByRole('button', { name: 'Cancel merge' }).click()
 
@@ -2681,6 +2605,7 @@ test.describe('session management', () => {
     expect(unchanged?.activeSessionId).toBe('a')
     await expect(page.getByTestId('solve-count')).toHaveText('3')
 
+    await restoreIndexedDbWrites(page)
     await page.evaluate(() => {
       ;(
         window as typeof window & { __restoreSessionStorage?: () => void }
@@ -2754,255 +2679,48 @@ test.describe('session management', () => {
   })
 })
 
-test.describe('split synchronization', () => {
-  test('keeps moved solves in the split session when a stale device publishes an older source snapshot', async ({
-    page,
-  }) => {
-    test.setTimeout(120_000)
-    const original = seedData()
-    await seed(page, original)
-    await page.goto('/')
-    await waitForApp(page)
 
-    let settings = await openSettings(page)
-    await settings.getByTestId('settings-drive-button').click()
-    let drive = page.getByRole('dialog', { name: 'Google Drive backup' })
-    await drive.getByTestId('drive-connect').click()
-    await expect(drive.getByTestId('drive-status')).toContainText('Connected')
-    await drive.getByTestId('sync-now').click()
-    await expect(drive.getByTestId('sync-status')).toContainText('synced', {
-      timeout: 15_000,
-    })
-    await drive.getByTestId('drive-done').click()
+test('connecting Drive does not undo a local split or a confirmed delete-all', async ({
+  page,
+}) => {
+  test.setTimeout(90_000)
+  await seed(page)
+  await page.goto('/')
+  await waitForApp(page)
 
-    await page.getByTestId('session-settings').click()
-    const settingsDialog = page.getByRole('dialog', { name: 'Session settings' })
-    await settingsDialog.getByTestId('session-split').click()
-    const split = page.getByRole('dialog', {
-      name: 'Move solves to a new session',
-    })
-    await split.getByTestId('split-range-start').fill('1')
-    await split.getByTestId('split-range-end').fill('2')
-    await split.getByTestId('split-select-range').click()
-    await split.getByLabel('Typed confirmation').fill('SPLIT SESSION')
-    await split.getByRole('button', { name: 'Confirm split' }).click()
-    await expect(split).toBeHidden()
+  await page.getByTestId('session-settings').click()
+  const settingsDialog = page.getByRole('dialog', { name: 'Session settings' })
+  await settingsDialog.getByTestId('session-split').click()
+  const split = page.getByRole('dialog', { name: 'Move solves to a new session' })
+  await split.getByTestId('split-range-start').fill('1')
+  await split.getByTestId('split-range-end').fill('2')
+  await split.getByTestId('split-select-range').click()
+  await split.getByLabel('Typed confirmation').fill('SPLIT SESSION')
+  await split.getByRole('button', { name: 'Confirm split' }).click()
+  await expect(split).toBeHidden()
 
-    const afterSplit = await stored(page)
-    const created = afterSplit?.sessions.find(
-      (entry) => entry.name === 'Morning (split)',
-    )
-    expect(created?.solves.map((entry) => entry.id)).toEqual(['s1', 's2'])
-    expect(
-      afterSplit?.sessions.find((entry) => entry.id === 'a')?.solves.map(
-        (entry) => entry.id,
-      ),
-    ).toEqual(['s3'])
+  const afterSplit = await stored(page)
+  expect(afterSplit?.sessions.find((entry) => entry.name === 'Morning (split)')?.solves.map((entry) => entry.id)).toEqual(['s1', 's2'])
+  expect(afterSplit?.sessions.find((entry) => entry.id === 'a')?.solves.map((entry) => entry.id)).toEqual(['s3'])
 
-    settings = await openSettings(page)
-    await settings.getByTestId('settings-drive-button').click()
-    drive = page.getByRole('dialog', { name: 'Google Drive backup' })
-    await drive.getByTestId('sync-now').click()
-    await expect(drive.getByTestId('sync-status')).toContainText('synced', {
-      timeout: 15_000,
-    })
-    await drive.getByTestId('drive-done').click()
+  const settings = await openSettings(page)
+  await settings.getByTestId('settings-drive-button').click()
+  const drive = page.getByRole('dialog', { name: 'Google Drive backup' })
+  await drive.getByTestId('drive-connect').click()
+  await expect(drive.getByTestId('drive-account')).toContainText('mock')
+  await drive.getByRole('button', { name: 'Close' }).click()
+  await expect(drive).toBeHidden()
 
-    const stale = JSON.parse(JSON.stringify(original)) as SeedData
-    stale.activeSessionId = 'a'
-    const staleMorning = stale.sessions.find((entry) => entry.id === 'a')
-    staleMorning?.solves.unshift({
-      id: 'offline-new',
-      event: '333',
-      rawMs: 7_000,
-      penalty: 'none',
-      scramble: "F R U' R'",
-      comment: 'Added by the offline device',
-      createdAt: NOW + 5_000,
-    })
-    await page.evaluate(async (staleData) => {
-      const settingsRaw = localStorage.getItem('cubelab:settings:v1')
-      const cloud = {
-        app: 'CubeLab',
-        format: 'cubelab-backup',
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        sessions: staleData,
-        settings: settingsRaw ? JSON.parse(settingsRaw).settings : {},
-        sync: {
-          protocolVersion: 1,
-          revision: 999,
-          deviceId: 'offline-device',
-          updatedAt: Date.now() + 60_000,
-          tombstones: [],
-          conflicts: [],
-          sessionRedirects: [],
-        },
-      }
-      const mock = (
-        window as typeof window & {
-          __cubeLabMockDrive?: {
-            uploadDeviceBackup: (
-              content: string,
-              deviceId: string,
-            ) => Promise<unknown>
-          }
-        }
-      ).__cubeLabMockDrive
-      if (!mock) throw new Error('Mock Drive is unavailable')
-      await mock.uploadDeviceBackup(
-        JSON.stringify(cloud),
-        'offline-device',
-      )
-    }, stale)
+  const afterConnect = await stored(page)
+  expect(afterConnect?.sessions.find((entry) => entry.name === 'Morning (split)')?.solves.map((entry) => entry.id)).toEqual(['s1', 's2'])
 
-    settings = await openSettings(page)
-    await settings.getByTestId('settings-drive-button').click()
-    drive = page.getByRole('dialog', { name: 'Google Drive backup' })
-    await drive.getByTestId('sync-now').click()
-    await expect(drive.getByTestId('sync-status')).toContainText('synced', {
-      timeout: 15_000,
-    })
-    await drive.getByTestId('drive-done').click()
-
-    const merged = await stored(page)
-    const source = merged?.sessions.find((entry) => entry.id === 'a')
-    const splitSession = merged?.sessions.find(
-      (entry) => entry.id === created?.id,
-    )
-    expect(source?.solves.map((entry) => entry.id)).toEqual([
-      'offline-new',
-      's3',
-    ])
-    expect(splitSession?.solves.map((entry) => entry.id)).toEqual([
-      's1',
-      's2',
-    ])
-    const allSolveIds = merged?.sessions.flatMap((entry) =>
-      entry.solves.map((solve) => solve.id),
-    )
-    expect(allSolveIds).toHaveLength(new Set(allSolveIds).size)
-    expect(allSolveIds).toHaveLength(5)
-    expect(merged?.sessionTransfers).toHaveLength(1)
-    expect(merged?.sessionTransfers?.[0]?.solveIds.sort()).toEqual([
-      's1',
-      's2',
-    ])
-
-    await page.reload()
-    await waitForApp(page)
-    const reloaded = await stored(page)
-    expect(
-      reloaded?.sessions.find((entry) => entry.id === created?.id)?.solves.map(
-        (entry) => entry.id,
-      ),
-    ).toEqual(['s1', 's2'])
-    expect(
-      reloaded?.sessions.find((entry) => entry.id === 'a')?.solves.map(
-        (entry) => entry.id,
-      ),
-    ).toEqual(['offline-new', 's3'])
-  })
-})
-
-test.describe('delete-all synchronization', () => {
-  test('does not resurrect deleted sessions or solves from an older cloud snapshot', async ({
-    page,
-  }) => {
-    test.setTimeout(90_000)
-    await seed(page)
-    await page.goto('/')
-    await waitForApp(page)
-
-    const settings = await openSettings(page)
-    await settings.getByTestId('settings-drive-button').click()
-    let drive = page.getByRole('dialog', { name: 'Google Drive backup' })
-    await drive.getByTestId('drive-connect').click()
-    await expect(drive.getByTestId('drive-status')).toContainText('Connected')
-    await drive.getByTestId('sync-now').click()
-    await expect(drive.getByTestId('sync-status')).toContainText('synced', {
-      timeout: 15_000,
-    })
-    await drive.getByTestId('drive-done').click()
-
-    const dialog = await requestDeleteAll(page)
-    await dialog.getByTestId('confirm-text').fill('DELETE ALL SESSIONS')
-    await dialog.getByRole('button', { name: 'Delete all sessions' }).click()
-    await expect(dialog).toBeHidden()
-    expect(await sessionNames(page)).toHaveLength(1)
-
-    // Publish an old snapshot without deletion metadata. The local durable
-    // tombstones must still remove it rather than restoring the sessions.
-    await page.evaluate(() => {
-      const storedData = JSON.parse(
-        localStorage.getItem('cubelab:sessions:v1')!,
-      )
-      const active = storedData.sessions[0]
-      const oldSessions = {
-        activeSessionId: 'a',
-        sessions: [
-          {
-            id: 'a',
-            name: 'Morning',
-            event: '333',
-            createdAt: active.createdAt,
-            updatedAt: active.updatedAt,
-            solves: [
-              {
-                id: 's1',
-                event: '333',
-                rawMs: 10000,
-                penalty: 'none',
-                scramble: 'R U',
-                comment: '',
-                createdAt: active.createdAt,
-              },
-            ],
-          },
-        ],
-      }
-      const cloud = {
-        app: 'CubeLab',
-        format: 'cubelab-backup',
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        sessions: oldSessions,
-        settings: JSON.parse(localStorage.getItem('cubelab:settings:v1')!)
-          .settings,
-        sync: {
-          protocolVersion: 1,
-          revision: 999,
-          deviceId: 'offline-device',
-          updatedAt: Date.now() + 60_000,
-          tombstones: [],
-          conflicts: [],
-          sessionRedirects: [],
-        },
-      }
-      const mock = (
-        window as typeof window & {
-          __cubeLabMockDrive?: {
-            uploadBackup: (content: string, id: string | null) => Promise<unknown>
-          }
-        }
-      ).__cubeLabMockDrive
-      if (!mock) throw new Error('Mock Drive is unavailable')
-      return mock.uploadBackup(JSON.stringify(cloud), null)
-    })
-
-    const settingsAgain = await openSettings(page)
-    await settingsAgain.getByTestId('settings-drive-button').click()
-    drive = page.getByRole('dialog', { name: 'Google Drive backup' })
-    await drive.getByTestId('sync-now').click()
-    await expect(drive.getByTestId('sync-status')).toContainText('synced', {
-      timeout: 15_000,
-    })
-    await drive.getByTestId('drive-done').click()
-
-    const afterMerge = await stored(page)
-    expect(afterMerge?.sessions).toHaveLength(1)
-    expect(afterMerge?.sessions[0]?.name).toBe('Session 1')
-    expect(afterMerge?.sessions[0]?.solves).toEqual([])
-    await expect(page.getByTestId('solve-count')).toHaveText('0')
-  })
+  const dialog = await requestDeleteAll(page)
+  await dialog.getByTestId('confirm-text').fill('DELETE ALL SESSIONS')
+  await dialog.getByRole('button', { name: 'Delete all sessions' }).click()
+  await expect(dialog).toBeHidden()
+  expect(await sessionNames(page)).toHaveLength(1)
+  await page.reload()
+  await waitForApp(page)
+  expect(await sessionNames(page)).toHaveLength(1)
+  expect((await readLocalTombstones(page)).filter((entry) => entry.kind === 'session').length).toBeGreaterThan(0)
 })

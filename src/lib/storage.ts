@@ -58,6 +58,7 @@ import {
   MAX_STAT_TARGET_MS,
   MIN_STAT_TARGET_MS,
 } from './statTargets'
+import { getApplicationRepository } from './repository/authority'
 import { isSiteResetInProgress } from './siteReset'
 
 export const SOLVES_STORAGE_KEY = 'cubelab:solves:v1'
@@ -1242,6 +1243,10 @@ export function saveSessions(
 export function readSessionsRaw(
   storage = getDefaultStorage(),
 ): string | null | undefined {
+  const repository = getApplicationRepository()
+  if (repository && storage === getDefaultStorage()) {
+    return repository.getCommittedSessionsRaw()
+  }
   if (!storage) return undefined
   try {
     return storage.getItem(SESSIONS_STORAGE_KEY)

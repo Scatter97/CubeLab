@@ -1,0 +1,19 @@
+{
+  "format": "cubelab-idb-migration",
+  "version": 1,
+  "database": "cubelab",
+  "databaseVersion": 1,
+  "solveBlockSize": 100,
+  "attemptBlockSize": 100,
+  "stores": [
+    "meta",
+    "collection",
+    "solveBlocks",
+    "settings",
+    "trainingMeta",
+    "trainingBlocks",
+    "archive"
+  ],
+  "downgrade": "Edits made after IndexedDB activation are not visible to a build that reads only localStorage. Downgrade requires an explicit native export and restore. Unknown migration versions and newer database versions fail closed and do not open an empty editable copy.",
+  "cloud": "This database is not compatible with cubelab-backup-* or cubelab-training-* merge files. Those schedulers must not write it."
+}

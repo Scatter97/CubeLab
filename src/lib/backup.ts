@@ -7,8 +7,6 @@ import {
 } from './storage'
 import { cloneAnalyticsSettings } from './analyticsSettings'
 import { MAX_BACKUP_BYTES } from './backupLimits'
-import type { SyncEnvelope } from './sync'
-import { parseRemoteSyncEnvelope } from './sync'
 import {
   createTrainingBackupSection,
   parseTrainingBackupSection,
@@ -36,11 +34,6 @@ export interface Backup {
    */
   importMode?: 'replace' | 'add'
   /**
-   * Optional synchronization envelope used by Phase 2C. Manual backups created
-   * by older versions omit this and remain fully compatible.
-   */
-  sync?: SyncEnvelope
-  /**
    * Optional complete Training store. Native exports include it when the key
    * exists; Drive snapshots and csTimer imports never do. Older readers ignore
    * the additive field.
@@ -61,7 +54,6 @@ export function createBackup(
   sessions: SessionsData,
   settings: Settings,
   exportedAt = new Date(),
-  sync?: SyncEnvelope,
   training?: TrainingData,
 ): Backup {
   return {
@@ -142,7 +134,6 @@ export function createBackup(
       ),
       analytics: cloneAnalyticsSettings(settings.analytics),
     },
-    ...(sync ? { sync } : {}),
     ...(training ? { training: createTrainingBackupSection(training) } : {}),
   }
 }
@@ -226,7 +217,7 @@ export function backupFileName(date = new Date()): string {
 /**
  * Parses and validates a user-selected backup. Invalid solves and sessions are
  * skipped individually. Invalid markers/versions, mixed-event sessions and
- * malformed sync envelopes also reject the whole backup. File-size caps are
+ * A retired synchronization envelope is ignored. File-size caps are
  * enforced by the local-file and remote-download callers, not this parser.
  */
 export function parseBackup(raw: string): BackupParseResult {
@@ -273,19 +264,6 @@ export function parseBackup(raw: string): BackupParseResult {
     return { ok: false, error: 'The backup is missing valid settings.' }
   }
 
-  let sync: SyncEnvelope | undefined
-  if (parsed.sync !== undefined) {
-    const parsedSync = parseRemoteSyncEnvelope(parsed.sync)
-    if (!parsedSync) {
-      return {
-        ok: false,
-        error:
-          'The backup contains a malformed synchronization envelope. It was rejected before any local data changed.',
-      }
-    }
-    sync = parsedSync
-  }
-
   let training: TrainingBackupSection | undefined
   if (parsed.training !== undefined) {
     const parsedTraining = parseTrainingBackupSection(parsed.training)
@@ -307,7 +285,6 @@ export function parseBackup(raw: string): BackupParseResult {
       exportedAt: parsed.exportedAt,
       sessions,
       settings,
-      ...(sync ? { sync } : {}),
       ...(training ? { training } : {}),
     },
   }

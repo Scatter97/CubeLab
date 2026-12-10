@@ -148,7 +148,7 @@ describe('useSettings staged replacements', () => {
 
   it('saves a replacement without publishing React state', () => {
     const { result } = renderHook(() => useSettings())
-    let staged = false
+    let staged: boolean | Promise<boolean> = false
     act(() => {
       staged = result.current.stageSettings({
         ...DEFAULT_SETTINGS,
@@ -174,7 +174,7 @@ describe('useSettings staged replacements', () => {
         return original.call(this, key, value)
       })
     try {
-      let staged = true
+      let staged: boolean | Promise<boolean> = true
       act(() => {
         staged = result.current.stageSettings({
           ...DEFAULT_SETTINGS,

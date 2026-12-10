@@ -269,7 +269,13 @@ export function CaseSelectionDialog({
                   disabled={locked}
                   onClick={() => {
                     const deleted = controller.deletePreset(editingPreset)
-                    if (deleted) setDeletedPreset(deleted)
+                    if (deleted instanceof Promise) {
+                      void deleted.then((value) => {
+                        if (value) setDeletedPreset(value)
+                      })
+                    } else if (deleted) {
+                      setDeletedPreset(deleted)
+                    }
                     setEditingPreset('')
                     setPresetName('')
                   }}

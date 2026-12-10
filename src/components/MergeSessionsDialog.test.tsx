@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MergeSessionsDialog } from './MergeSessionsDialog'
 import type { Session, SessionsData, Solve } from '../types'
@@ -73,7 +73,10 @@ function renderDialog(
   overrides: {
     sessions?: SessionsData
     initialTargetId?: string
-    onMerge?: (sourceIds: readonly string[], targetId: string) => boolean
+    onMerge?: (
+      sourceIds: readonly string[],
+      targetId: string,
+    ) => boolean | Promise<boolean>
     onClose?: () => void
   } = {},
 ) {
@@ -150,7 +153,40 @@ describe('MergeSessionsDialog', () => {
     )
   })
 
-  it('keeps the dialog open and reports a failed merge', () => {
+  it('closes the native dialog before the parent after a saved merge', async () => {
+    const order: string[] = []
+    const onClose = vi.fn(() => {
+      order.push('parent')
+    })
+    let resolveMerge: (saved: boolean) => void = () => {}
+    const { dialog } = renderDialog({
+      onClose,
+      onMerge: () =>
+        new Promise<boolean>((resolve) => {
+          resolveMerge = resolve
+        }),
+    })
+    Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+      configurable: true,
+      value: vi.fn(function (this: HTMLDialogElement) {
+        order.push('close')
+        this.open = false
+      }),
+    })
+    fireEvent.click(within(dialog).getByTestId('merge-source-source-a'))
+    fireEvent.change(within(dialog).getByLabelText('Typed confirmation'), {
+      target: { value: 'MERGE SESSIONS' },
+    })
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Confirm merge' }),
+    )
+
+    resolveMerge(true)
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(order).toEqual(['close', 'parent'])
+  })
+
+  it('keeps the dialog open and reports a failed merge', async () => {
     const onClose = vi.fn()
     const { dialog } = renderDialog({
       onMerge: () => false,
@@ -165,8 +201,10 @@ describe('MergeSessionsDialog', () => {
     )
 
     expect(onClose).not.toHaveBeenCalled()
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      'Could not merge these sessions',
+    await waitFor(() =>
+      expect(within(dialog).getByRole('alert')).toHaveTextContent(
+        'Could not merge these sessions',
+      ),
     )
   })
 

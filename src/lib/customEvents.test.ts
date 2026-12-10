@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { CustomEventDefinition, SessionsData, Solve } from '../types'
+import type { SessionsData, Solve } from '../types'
 import {
   correctImportedSolveEvents,
   createCustomEvent,
@@ -7,7 +7,6 @@ import {
   deleteCustomEvent,
   findImportedEventCorrections,
   getCustomEventNameError,
-  mergeCustomEvents,
   parseCustomEvents,
   reassignSessionsEvent,
   renameCustomEvent,
@@ -41,19 +40,6 @@ function data(overrides: Partial<SessionsData> = {}): SessionsData {
         solves: [solve()],
       },
     ],
-    ...overrides,
-  }
-}
-
-function definition(
-  overrides: Partial<CustomEventDefinition> = {},
-): CustomEventDefinition {
-  return {
-    id: 'custom:test',
-    name: 'Test puzzle',
-    placeholder: '',
-    createdAt: 1_700_000_000_000,
-    updatedAt: 1_700_000_000_000,
     ...overrides,
   }
 }
@@ -182,65 +168,6 @@ describe('csTimer custom event mapping', () => {
     })
     expect(repeated.definitions).toEqual(second.definitions)
     expect(repeated.resolution.created).toBe(false)
-  })
-})
-
-describe('custom event merging', () => {
-  it('unions IDs and merges fields with explicit provenance', () => {
-    const conflicts: Parameters<typeof mergeCustomEvents>[0]['conflicts'] = []
-    const merged = mergeCustomEvents({
-      local: [
-        definition({
-          id: 'custom:a',
-          name: 'Local name',
-          updatedAt: 200,
-          fieldUpdates: { name: { updatedAt: 200, editorId: 'laptop' } },
-        }),
-      ],
-      remote: [
-        definition({
-          id: 'custom:a',
-          name: 'Cloud name',
-          updatedAt: 100,
-          fieldUpdates: { name: { updatedAt: 100, editorId: 'phone' } },
-        }),
-        definition({ id: 'custom:b', name: 'Cloud only' }),
-      ],
-      manualConflictReview: false,
-      conflicts,
-      resolvedConflicts: [],
-    })
-    expect(merged.map((item) => item.id)).toEqual(['custom:a', 'custom:b'])
-    expect(merged[0]).toMatchObject({
-      name: 'Local name',
-      fieldUpdates: { name: { updatedAt: 200, editorId: 'laptop' } },
-    })
-    expect(conflicts).toEqual([
-      expect.objectContaining({ kind: 'event', id: 'custom:a', field: 'name', resolution: 'local' }),
-    ])
-  })
-
-  it('honors deletions unless a session still references the definition', () => {
-    const merged = mergeCustomEvents({
-      local: [definition({ id: 'custom:deleted' })],
-      remote: [],
-      deletedIds: new Set(['custom:deleted']),
-      referencedIds: new Set(),
-      manualConflictReview: false,
-      conflicts: [],
-      resolvedConflicts: [],
-    })
-    expect(merged).toEqual([])
-    const retained = mergeCustomEvents({
-      local: [definition({ id: 'custom:deleted' })],
-      remote: [],
-      deletedIds: new Set(['custom:deleted']),
-      referencedIds: new Set(['custom:deleted']),
-      manualConflictReview: false,
-      conflicts: [],
-      resolvedConflicts: [],
-    })
-    expect(retained).toHaveLength(1)
   })
 })
 

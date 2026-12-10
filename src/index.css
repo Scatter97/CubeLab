@@ -2475,6 +2475,45 @@ kbd {
   width: min(480px, calc(100vw - 24px));
 }
 
+.full-backup-dialog {
+  width: min(560px, calc(100vw - 24px));
+}
+
+.full-backup-account {
+  margin: 12px 0 4px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.full-backup-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: 3px;
+}
+
+.full-backup-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.full-backup-list li:first-child {
+  border-top: 0;
+}
+
+.full-backup-list span span {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
 .dialog-icon.is-neutral {
   color: var(--accent-strong);
   background: var(--accent-soft);

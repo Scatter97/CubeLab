@@ -15,7 +15,10 @@ interface MergeSessionsDialogProps {
   sessions: SessionsData
   initialTargetId?: string
   onClose: () => void
-  onMerge: (sourceIds: readonly string[], targetId: string) => boolean
+  onMerge: (
+    sourceIds: readonly string[],
+    targetId: string,
+  ) => boolean | Promise<boolean>
 }
 
 type MergeSessionsContentProps = Omit<MergeSessionsDialogProps, 'open'>
@@ -63,6 +66,13 @@ export function MergeSessionsDialog({
   onMerge,
 }: MergeSessionsDialogProps) {
   const { dialogRef, handleKeyDown } = useModalDialog(open)
+  // Close the native dialog while it is still connected. Removing a modal
+  // <dialog> without close() leaves WebKit's top layer in place, so the
+  // session button stays inert and a later focus() call does not take.
+  const requestClose = () => {
+    if (dialogRef.current?.open) dialogRef.current.close()
+    onClose()
+  }
 
   return (
     <dialog
@@ -73,17 +83,17 @@ export function MergeSessionsDialog({
       onKeyDown={handleKeyDown}
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        requestClose()
       }}
       onClick={(event) => {
-        if (event.target === dialogRef.current) onClose()
+        if (event.target === dialogRef.current) requestClose()
       }}
     >
       {open ? (
         <MergeSessionsContent
           sessions={sessions}
           initialTargetId={initialTargetId}
-          onClose={onClose}
+          onClose={requestClose}
           onMerge={onMerge}
         />
       ) : null}
@@ -449,18 +459,20 @@ function MergeSessionsContent({
           onClick={() => {
             if (!canSubmit) return
             setError(null)
-            if (
+            void Promise.resolve(
               onMerge(
                 selectedSources.map((session) => session.id),
                 targetId,
-              )
-            ) {
-              onClose()
-            } else {
+              ),
+            ).then((merged) => {
+              if (merged) {
+                onClose()
+                return
+              }
               setError(
                 'Could not merge these sessions. Nothing was removed; check storage and try again.',
               )
-            }
+            })
           }}
         >
           Merge sessions

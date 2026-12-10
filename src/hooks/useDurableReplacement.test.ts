@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import type { MutableRefObject } from 'react'
 import type { SessionsData, Settings } from '../types'
-import type { UseSyncResult } from './useSync'
 import { useDurableReplacement } from './useDurableReplacement'
 import {
   DEFAULT_SETTINGS,
@@ -11,17 +10,7 @@ import {
   saveSessions,
   saveSettings,
 } from '../lib/storage'
-import {
-  DEFAULT_DRIVE_STATE,
-  loadDriveBackupState,
-  saveDriveBackupState,
-} from '../lib/driveStorage'
-import {
-  createDefaultSyncStorage,
-  loadSyncStorage,
-  saveSyncStorage,
-} from '../lib/syncStorage'
-import { createResetBaseSyncStorage } from '../lib/syncBase'
+import { LOCAL_DELETIONS_KEY, saveLocalDeletions } from '../lib/localDeletions'
 import { addPendingSolveRestore, createPendingSolveRestore } from '../lib/solveRecovery'
 import {
   applyPendingCompletionAtStartup,
@@ -79,7 +68,6 @@ function followerSessions(name: string): SessionsData {
 function setup(options: {
   onNotify?: (message: string) => void
   onSuccess?: () => void
-  onAdopt?: UseSyncResult['adoptCommittedReplacement']
   stageSessions?: (data: SessionsData) => boolean
   replaceSessions?: (data: SessionsData) => void
   stageTraining?: (data: TrainingData) => ReturnType<typeof stageTrainingSnapshot>
@@ -87,19 +75,12 @@ function setup(options: {
   trainingBlockedReason?: () => string | null
 } = {}) {
   const onNotify = options.onNotify ?? vi.fn()
-  const sync = {
-    isSyncRunning: () => false,
-    adoptCommittedReplacement:
-      options.onAdopt ?? (vi.fn() as UseSyncResult['adoptCommittedReplacement']),
-  } as unknown as UseSyncResult
   const timerStatusRef = { current: 'idle' } as MutableRefObject<
     TimerState['status']
   >
   const hook = renderHook(() =>
     useDurableReplacement({
-      sync,
       timerStatusRef,
-      settings: DEFAULT_SETTINGS,
       stageSessions: options.stageSessions ?? ((data) => saveSessions(data)),
       stageSettings: (settings) => saveSettings(settings),
       replaceSessions: options.replaceSessions ?? vi.fn(),
@@ -110,7 +91,7 @@ function setup(options: {
       onNotify,
     }),
   )
-  return { ...hook, onNotify, onSuccess: options.onSuccess, sync }
+  return { ...hook, onNotify, onSuccess: options.onSuccess }
 }
 
 describe('useDurableReplacement', () => {
@@ -118,22 +99,15 @@ describe('useDurableReplacement', () => {
     localStorage.clear()
     saveSessions(sessions('Previous'))
     saveSettings(DEFAULT_SETTINGS)
-    saveSyncStorage(createDefaultSyncStorage('device-test'))
-    saveDriveBackupState({ ...DEFAULT_DRIVE_STATE })
+    saveLocalDeletions({ version: 1, deviceId: 'device-test', tombstones: [] })
     expect(stageTrainingSnapshot(closedTrainingHistory()).ok).toBe(true)
   })
 
   it('stages a Drive restore and commits its drive status before publishing', async () => {
     const onSuccess = vi.fn()
-    const { result, onNotify, sync } = setup({ onSuccess })
+    const { result, onNotify } = setup({ onSuccess })
     const nextSettings: Settings = { ...DEFAULT_SETTINGS, theme: 'dark' }
     const nextData = sessions('Restored')
-    const nextDrive = { ...DEFAULT_DRIVE_STATE, lastRestoreAt: 123_456 }
-    const nextSync = createResetBaseSyncStorage(
-      loadSyncStorage(),
-      nextData,
-      200_000,
-    )
 
     let committed = false
     await act(async () => {
@@ -141,8 +115,6 @@ describe('useDurableReplacement', () => {
         kind: 'drive-restore',
         sessionsData: nextData,
         settingsData: nextSettings,
-        syncStorage: nextSync,
-        driveState: nextDrive,
         successMessage: 'Restored',
         failurePrefix: 'Restore blocked',
         onSuccess,
@@ -152,14 +124,8 @@ describe('useDurableReplacement', () => {
     expect(committed).toBe(true)
     expect(onSuccess).toHaveBeenCalledTimes(1)
     expect(onNotify).toHaveBeenCalledWith('Restored')
-    expect(sync.adoptCommittedReplacement).toHaveBeenCalledWith(
-      nextSync,
-      nextData,
-      nextSettings,
-    )
     expect(loadSessions().sessions[0]?.name).toBe('Restored')
     expect(loadSettings().theme).toBe('dark')
-    expect(loadDriveBackupState().lastRestoreAt).toBe(123_456)
     expect(localStorage.getItem('cubelab:replacement:v1')).toBeNull()
   })
 
@@ -170,13 +136,8 @@ describe('useDurableReplacement', () => {
       recordPendingCompletion(previous, followerSessions('Previous')),
     ).toBe(true)
     const candidate = sessions('Imported')
-    const nextSync = createResetBaseSyncStorage(
-      loadSyncStorage(),
-      candidate,
-      200_000,
-    )
     const replaceSessions = vi.fn()
-    const { result, onNotify, sync } = setup({ replaceSessions })
+    const { result, onNotify } = setup({ replaceSessions })
 
     let committed = false
     await act(async () => {
@@ -184,7 +145,6 @@ describe('useDurableReplacement', () => {
         kind: 'native-import',
         sessionsData: candidate,
         settingsData: DEFAULT_SETTINGS,
-        syncStorage: nextSync,
         successMessage: 'Imported',
         failurePrefix: 'Import blocked',
         onSuccess: vi.fn(),
@@ -204,20 +164,6 @@ describe('useDurableReplacement', () => {
       }),
     ])
     expect(loadPendingCompletion().status).toBe('none')
-    expect(loadSyncStorage().runtime.solveCountAtLastSync).toBe(1)
-    expect(sync.adoptCommittedReplacement).toHaveBeenCalledWith(
-      expect.objectContaining({
-        runtime: expect.objectContaining({ solveCountAtLastSync: 1 }),
-      }),
-      expect.objectContaining({
-        sessions: [
-          expect.objectContaining({
-            solves: [expect.objectContaining({ id: 'buffered-A' })],
-          }),
-        ],
-      }),
-      DEFAULT_SETTINGS,
-    )
     expect(replaceSessions).toHaveBeenCalledWith(
       expect.objectContaining({
         sessions: [
@@ -244,11 +190,6 @@ describe('useDurableReplacement', () => {
       },
     })
     const candidate = sessions('Imported')
-    const nextSync = createResetBaseSyncStorage(
-      loadSyncStorage(),
-      candidate,
-      200_000,
-    )
 
     let committed = false
     await act(async () => {
@@ -256,7 +197,6 @@ describe('useDurableReplacement', () => {
         kind: 'native-import',
         sessionsData: candidate,
         settingsData: DEFAULT_SETTINGS,
-        syncStorage: nextSync,
         successMessage: 'Imported',
         failurePrefix: 'Import blocked',
         onSuccess: vi.fn(),
@@ -297,7 +237,6 @@ describe('useDurableReplacement', () => {
         kind: 'native-import',
         sessionsData: sessions('Imported'),
         settingsData: DEFAULT_SETTINGS,
-        syncStorage: createDefaultSyncStorage('device-test'),
         successMessage: 'Imported',
         failurePrefix: 'Import blocked',
         onSuccess: vi.fn(),
@@ -335,7 +274,6 @@ describe('useDurableReplacement', () => {
         kind: 'native-import',
         sessionsData: sessions('Blocked'),
         settingsData: DEFAULT_SETTINGS,
-        syncStorage: createDefaultSyncStorage('device-test'),
         successMessage: 'Imported',
         failurePrefix: 'Import blocked',
         onSuccess: vi.fn(),
@@ -352,7 +290,6 @@ describe('useDurableReplacement', () => {
 
   it('rolls back every captured key when the Training write fails', async () => {
     const previousTrainingRaw = localStorage.getItem(TRAINING_STORAGE_KEY)
-    const previousDrive = loadDriveBackupState()
     const replaceTraining = vi.fn()
     const { result, onNotify } = setup({
       stageTraining: () => ({
@@ -364,11 +301,6 @@ describe('useDurableReplacement', () => {
     })
     const candidate = sessions('Imported')
     const nextSettings: Settings = { ...DEFAULT_SETTINGS, theme: 'dark' }
-    const nextSync = createResetBaseSyncStorage(
-      loadSyncStorage(),
-      candidate,
-      200_000,
-    )
 
     let committed = true
     await act(async () => {
@@ -376,8 +308,6 @@ describe('useDurableReplacement', () => {
         kind: 'native-import',
         sessionsData: candidate,
         settingsData: nextSettings,
-        syncStorage: nextSync,
-        driveState: { ...DEFAULT_DRIVE_STATE, lastRestoreAt: 999 },
         trainingData: closedTrainingHistory(),
         successMessage: 'Imported',
         failurePrefix: 'Import blocked',
@@ -394,7 +324,6 @@ describe('useDurableReplacement', () => {
     )
     expect(loadSessions().sessions[0]?.name).toBe('Previous')
     expect(loadSettings().theme).toBe(DEFAULT_SETTINGS.theme)
-    expect(loadDriveBackupState()).toEqual(previousDrive)
     expect(localStorage.getItem(TRAINING_STORAGE_KEY)).toBe(previousTrainingRaw)
     expect(replaceTraining).not.toHaveBeenCalled()
     expect(localStorage.getItem('cubelab:replacement:v1')).toBeNull()
@@ -407,11 +336,6 @@ describe('useDurableReplacement', () => {
     const onSuccess = vi.fn()
     const { result, onNotify } = setup({ replaceTraining, onSuccess })
     const candidate = sessions('Imported')
-    const nextSync = createResetBaseSyncStorage(
-      loadSyncStorage(),
-      candidate,
-      200_000,
-    )
 
     let committed = false
     await act(async () => {
@@ -419,7 +343,6 @@ describe('useDurableReplacement', () => {
         kind: 'native-import',
         sessionsData: candidate,
         settingsData: DEFAULT_SETTINGS,
-        syncStorage: nextSync,
         trainingData: training,
         successMessage: 'Imported',
         failurePrefix: 'Import blocked',
@@ -449,7 +372,6 @@ describe('useDurableReplacement', () => {
         kind: 'native-import',
         sessionsData: sessions('Imported'),
         settingsData: DEFAULT_SETTINGS,
-        syncStorage: createDefaultSyncStorage('device-test'),
         trainingData: closedTrainingHistory(),
         successMessage: 'Imported',
         failurePrefix: 'Import blocked',
@@ -477,7 +399,6 @@ describe('useDurableReplacement', () => {
         kind: 'native-import',
         sessionsData: sessions('Imported'),
         settingsData: DEFAULT_SETTINGS,
-        syncStorage: createDefaultSyncStorage('device-test'),
         successMessage: 'Imported',
         failurePrefix: 'Import blocked',
         onSuccess: vi.fn(),
@@ -502,7 +423,6 @@ describe('useDurableReplacement', () => {
         kind: 'native-import',
         sessionsData: sessions('Imported'),
         settingsData: DEFAULT_SETTINGS,
-        syncStorage: createDefaultSyncStorage('device-test'),
         trainingData: training,
         successMessage: 'Imported',
         failurePrefix: 'Import blocked',
@@ -531,7 +451,6 @@ describe('useDurableReplacement', () => {
         kind: 'native-import',
         sessionsData: sessions('Imported'),
         settingsData: DEFAULT_SETTINGS,
-        syncStorage: createDefaultSyncStorage('device-test'),
         trainingData: training,
         successMessage: 'Imported',
         failurePrefix: 'Import blocked',
@@ -553,12 +472,12 @@ describe('useDurableReplacement provenance guard', () => {
     localStorage.clear()
     saveSessions(sessions('Previous'))
     saveSettings(DEFAULT_SETTINGS)
-    saveSyncStorage(createDefaultSyncStorage('device-test'))
+    saveLocalDeletions({ version: 1, deviceId: 'device-test', tombstones: [] })
   })
 
   it('blocks every candidate write when sync provenance cannot be validated', async () => {
     const corrupt = '{not valid provenance'
-    localStorage.setItem('cubelab:sync:v1', corrupt)
+    localStorage.setItem(LOCAL_DELETIONS_KEY, corrupt)
     const beforeSessions = localStorage.getItem('cubelab:sessions:v1')
     const { result, onNotify } = setup()
     let replaced = true
@@ -567,7 +486,6 @@ describe('useDurableReplacement provenance guard', () => {
         kind: 'native-import',
         sessionsData: sessions('Candidate'),
         settingsData: { ...DEFAULT_SETTINGS, theme: 'dark' },
-        syncStorage: createDefaultSyncStorage('device-candidate'),
         successMessage: 'Imported',
         failurePrefix: 'Import blocked',
         onSuccess: vi.fn(),
@@ -575,10 +493,10 @@ describe('useDurableReplacement provenance guard', () => {
     })
     expect(replaced).toBe(false)
     expect(onNotify).toHaveBeenCalledWith(
-      expect.stringContaining('provenance'),
+      expect.stringContaining('Deletion records'),
     )
     expect(localStorage.getItem('cubelab:sessions:v1')).toBe(beforeSessions)
-    expect(localStorage.getItem('cubelab:sync:v1')).toBe(corrupt)
+    expect(localStorage.getItem(LOCAL_DELETIONS_KEY)).toBe(corrupt)
     expect(localStorage.getItem('cubelab:replacement:v1')).toBeNull()
   })
 })

@@ -1,10 +1,10 @@
 import { defineConfig } from 'vitest/config'
 
 /**
- * Opt-in real Google Drive validation. Kept separate from the normal unit suite
- * so `npm test`, `npm run build`, and `npm run check` never make network calls.
- *
- *   CUBELAB_DRIVE_ACCESS_TOKEN="<token>" npm run validate:drive
+ * Kept so a future authorized harness can be added without touching `npm test`.
+ * The old `src/validation/realProvider.validation.ts` suite was removed with the
+ * merge protocol. `npm run validate:drive` now refuses to run. The manual
+ * procedure is `docs/development/LIVE_DRIVE_VALIDATION.md`.
  */
 export default defineConfig({
   test: {

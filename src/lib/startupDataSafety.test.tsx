@@ -4,8 +4,6 @@ import { DEFAULT_SETTINGS, loadSessions, loadSessionsForStartup, saveSessions, S
 import { createBackup, parseBackup } from './backup'
 import { useSessions } from '../hooks/useSessions'
 import { SolveHistory } from '../components/SolveHistory'
-import { createMemoryDriveTransport } from './driveTransport'
-import { readRemoteBackups } from './remoteBackups'
 import { applyPendingCompletionAtStartup, loadPendingCompletion, recordPendingCompletion } from './pendingCompletion'
 
 const now = 1_700_000_000_000
@@ -156,10 +154,10 @@ it('retains the completion buffer if the saved collection cannot be read during 
   expect(loadPendingCompletion().status).toBe('ok')
 })
 
-it('rejects an invalid-date downloaded snapshot through the real backup reader', async () => {
-  const transport = createMemoryDriveTransport()
-  await transport.connect()
+it('rejects an invalid-date backup through the real backup reader', () => {
   const invalid = { ...data, sessions: [{ ...data.sessions[0]!, solves: [{ ...solve, createdAt: 1e20 }] }] }
-  await transport.uploadBackup(JSON.stringify(createBackup(invalid, DEFAULT_SETTINGS)))
-  await expect(readRemoteBackups(transport)).rejects.toThrow(/date/i)
+  const result = parseBackup(JSON.stringify(createBackup(invalid, DEFAULT_SETTINGS)))
+  expect(result.ok).toBe(false)
+  if (result.ok) return
+  expect(result.error).toMatch(/date/i)
 })

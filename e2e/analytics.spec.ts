@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import {
   chooseTestOption,
 } from './interactions'
+import { readLiveSettings } from './liveRepository'
 
 const NOW = Date.now()
 const DAY = 86_400_000
@@ -117,7 +118,7 @@ test.describe('analytics dashboard', () => {
     await expect(page.getByText('9 matching solves')).toBeVisible()
 
     await chooseTestOption(page, 'analytics-penalty', 'dnf')
-    await expect(page.getByText('1 matching solves')).toBeVisible()
+    await expect(page.getByText('1 matching solve')).toBeVisible()
     await expect(page.getByTestId('analytics-overview')).toContainText('100.0%')
     await page.getByTestId('analytics-reset-filters').click()
 
@@ -518,16 +519,11 @@ test.describe('analytics controls', () => {
     await input.fill('12.345')
     await input.press('Enter')
     await expect(input).toHaveValue('12.345')
-    const storedTarget = await page.evaluate(() => {
-      const raw = localStorage.getItem('cubelab:settings:v1')
-      return raw
-        ? (
-            JSON.parse(raw) as {
-              settings: { analytics: { subXTargetsMs: Record<string, number> } }
-            }
-          ).settings.analytics.subXTargetsMs['333']
-        : null
-    })
+    const storedTarget = await readLiveSettings(page).then(
+      (stored) =>
+        (stored?.settings.analytics as { subXTargetsMs?: Record<string, number> } | undefined)
+          ?.subXTargetsMs?.['333'] ?? null,
+    )
     expect(storedTarget).toBe(12_345)
 
     await page.reload()

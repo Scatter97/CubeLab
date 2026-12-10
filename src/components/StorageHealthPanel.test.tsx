@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { StorageHealthPanel } from './StorageHealthPanel'
-import { saveDriveBackupState, DEFAULT_DRIVE_STATE } from '../lib/driveStorage'
+import { saveFullBackupStatus } from '../lib/fullBackupDrive'
 import { DEFAULT_SETTINGS, saveSessions, saveSettings } from '../lib/storage'
 
 afterEach(() => {
@@ -25,19 +25,16 @@ describe('StorageHealthPanel', () => {
       persist: async () => true,
       estimate: async () => ({ usage: 2048, quota: 4096 }),
     })
-    saveDriveBackupState({
-      ...DEFAULT_DRIVE_STATE,
+    saveFullBackupStatus({
+      version: 1,
       lastBackupAt: 1_700_000_000_000,
+      lastBackupId: 'backup',
+      lastRestoreAt: null,
     })
-    render(
-      <StorageHealthPanel
-        storageOk
-        lastSyncAt={1_700_000_100_000}
-      />,
-    )
+    render(<StorageHealthPanel storageOk />)
     await waitFor(() => expect(screen.getByText('Granted')).toBeInTheDocument())
     expect(screen.getByText(/2.0 KB of 4.0 KB/)).toBeInTheDocument()
-    expect(screen.getByText(/Synchronization is not an independent backup/)).toBeInTheDocument()
+    expect(screen.getByText(/complete copy you choose to restore/)).toBeInTheDocument()
     expect(
       screen.getByTestId('storage-request-persistence'),
     ).toBeDisabled()
@@ -49,11 +46,11 @@ describe('StorageHealthPanel', () => {
       persist: async () => false,
       estimate: async () => ({}),
     })
-    render(<StorageHealthPanel storageOk lastSyncAt={null} />)
+    render(<StorageHealthPanel storageOk />)
     await waitFor(() =>
       expect(screen.getByText('Not granted')).toBeInTheDocument(),
     )
-    expect(screen.getAllByText('Not recorded').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText('Not recorded').length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText('Not reported')).toBeInTheDocument()
   })
 
@@ -80,7 +77,7 @@ describe('StorageHealthPanel', () => {
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
 
-    render(<StorageHealthPanel storageOk lastSyncAt={null} />)
+    render(<StorageHealthPanel storageOk />)
     fireEvent.click(screen.getByTestId('storage-recovery-export'))
     await waitFor(() => expect(captured).toHaveLength(1))
     const text = await new Promise<string>((resolve, reject) => {

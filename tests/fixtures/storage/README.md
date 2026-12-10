@@ -16,6 +16,10 @@ tests. Do not present them as verified historical samples.
 | `sync-v1.json` | Solve synchronization provenance v1 (`cubelab:sync:v1`). |
 | `legacy-solves-v1.json` | Legacy single-session solve store (`cubelab:solves:v1`). |
 | `replacement-prepared-v1.json`, `replacement-committed-v1.json` | Valid replacement journals at the two durable phases. |
+| `idb-repository-v1.json` | IndexedDB repository schema v1. Local authority after migration; not a cloud merge format. |
+| `idb-generation-v1.json` | Optional generation pointer inside repository schema v1. Restore activates it only after a checked read-back. |
+| `full-backup-v1.json` | Complete Google Drive backup format v1. Gzip JSON, separate from native `cubelab-backup` and from legacy Drive snapshot names. |
+| `full-backup-v1-future.json` | Unsupported future complete-backup version. Readers reject it and write nothing. |
 | `*-malformed.json`, `*-truncated.json`, `*-future.json` | Negative fixtures used to prove fail-closed behavior and zero writes. |
 
 ## Compatibility contract
@@ -33,8 +37,11 @@ tests. Do not present them as verified historical samples.
   fields to those payloads.
 - Training explicitly permits unknown additive JSON fields; the loader clones and
   retains them.
-- Native backup v1, Drive snapshot/envelope v1 and Training sync v1 remain wire
-  compatible. A changed wire format needs an independently justified migration.
+- Native backup v1 remains the local file format. A retired synchronization
+  envelope inside that file is ignored. Complete Drive backups use
+  `full-backup-v1.json`. The old solve and Training cloud ledgers are no longer
+  loaded as a live protocol. A changed wire format needs an independently
+  justified migration.
 - Negative fixtures must produce a structured failure, preserve exact bytes and
   perform no writes. No default snapshot, tombstone or Drive publication may be
   generated from them.

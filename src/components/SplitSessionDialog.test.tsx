@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SplitSessionDialog } from './SplitSessionDialog'
 import type { Session, Solve } from '../types'
@@ -176,7 +176,7 @@ describe('SplitSessionDialog', () => {
     )
   })
 
-  it('keeps the dialog open when the split cannot be saved', () => {
+  it('keeps the dialog open when the split cannot be saved', async () => {
     const onClose = vi.fn()
     const { dialog } = renderDialog({
       onSplit: () => null,
@@ -191,8 +191,10 @@ describe('SplitSessionDialog', () => {
     )
 
     expect(onClose).not.toHaveBeenCalled()
-    expect(within(dialog).getByTestId('split-error')).toHaveTextContent(
-      'Could not split this session',
+    await waitFor(() =>
+      expect(within(dialog).getByTestId('split-error')).toHaveTextContent(
+        'Could not split this session',
+      ),
     )
   })
 

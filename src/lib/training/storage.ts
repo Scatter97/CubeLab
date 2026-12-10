@@ -7,6 +7,7 @@ import { removeArchivedTrainingSession } from './records'
 import { OLL_STANDARD_CASES, PLL_NAMED_CASES } from './catalog/standardCases'
 import { assertTrainingData } from './schema'
 import { stripRetiredAlgorithmTracking } from './retiredAlgorithmTracking'
+import { getApplicationRepository } from '../repository/authority'
 import { isSiteResetInProgress } from '../siteReset'
 import type { TrainingCaseId, TrainingData, TrainingPreferences, TrainingSetPreferences } from './types'
 
@@ -80,6 +81,8 @@ export type TrainingLoadResult =
 
 /** Only a genuinely absent key produces defaults; errors never return writable empty data. */
 export function loadTraining(storage: StorageLike | null = browserStorage()): TrainingLoadResult {
+  const repository = getApplicationRepository()
+  if (repository && storage === browserStorage()) return repository.readTrainingLoad()
   if (!storage) return { ok: false, reason: 'unavailable', raw: undefined, error: 'Training storage is unavailable.' }
   let raw: string | null
   try { raw = storage.getItem(TRAINING_STORAGE_KEY) } catch {

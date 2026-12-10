@@ -1,14 +1,19 @@
 import { createId } from './id'
-import { DRIVE_STORAGE_KEY } from './driveStorage'
+import {
+  LEGACY_DRIVE_STORAGE_KEY,
+  LEGACY_SYNC_STORAGE_KEY,
+  LEGACY_TRAINING_SYNC_STORAGE_KEY,
+  LOCAL_DELETIONS_KEY,
+} from './localDeletions'
 import {
   SESSIONS_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
   SOLVES_STORAGE_KEY,
   type StorageLike,
 } from './storage'
-import { SYNC_STORAGE_KEY } from './syncStorage'
 import { TRAINING_STORAGE_KEY } from './training/storage'
-import { TRAINING_SYNC_STORAGE_KEY } from './trainingSyncStorage'
+import { TRAINING_DELETIONS_KEY } from './trainingDeletion'
+import { getApplicationRepository } from './repository/authority'
 import { isSiteResetInProgress } from './siteReset'
 
 export const REPLACEMENT_STORAGE_KEY = 'cubelab:replacement:v1'
@@ -29,6 +34,8 @@ export type ReplacementKey =
   | 'drive'
   | 'training'
   | 'trainingSync'
+  | 'localDeletions'
+  | 'trainingDeletions'
 
 export interface ReplacementJournal {
   version: typeof REPLACEMENT_VERSION
@@ -66,10 +73,12 @@ const REPLACEMENT_STORAGE_KEYS: Record<ReplacementKey, string> = {
   sessions: SESSIONS_STORAGE_KEY,
   solves: SOLVES_STORAGE_KEY,
   settings: SETTINGS_STORAGE_KEY,
-  sync: SYNC_STORAGE_KEY,
-  drive: DRIVE_STORAGE_KEY,
+  sync: LEGACY_SYNC_STORAGE_KEY,
+  drive: LEGACY_DRIVE_STORAGE_KEY,
   training: TRAINING_STORAGE_KEY,
-  trainingSync: TRAINING_SYNC_STORAGE_KEY,
+  trainingSync: LEGACY_TRAINING_SYNC_STORAGE_KEY,
+  localDeletions: LOCAL_DELETIONS_KEY,
+  trainingDeletions: TRAINING_DELETIONS_KEY,
 }
 
 function getDefaultStorage(): StorageLike | null {
@@ -209,7 +218,7 @@ export function beginReplacement(
   const before: Partial<Record<ReplacementKey, string | null>> = {}
   try {
     for (const key of new Set(keys)) {
-      before[key] = storage.getItem(REPLACEMENT_STORAGE_KEYS[key])
+      before[key] = readReplacementValue(key, storage)
     }
   } catch {
     return {
@@ -308,6 +317,17 @@ export function markReplacementCommitted(
   )
 }
 
+function readReplacementValue(
+  key: ReplacementKey,
+  storage: StorageLike,
+): string | null {
+  const repository = getApplicationRepository()
+  if (repository && key === 'sessions') return repository.getCommittedSessionsRaw()
+  if (repository && key === 'settings') return repository.getCommittedSettingsRaw()
+  if (repository && key === 'training') return repository.getCommittedTrainingRaw()
+  return storage.getItem(REPLACEMENT_STORAGE_KEYS[key])
+}
+
 /** Restores every captured key. Idempotent; keeps the journal on any failure. */
 export function rollbackReplacement(
   journal: ReplacementJournal,
@@ -324,6 +344,55 @@ export function rollbackReplacement(
       // A failed candidate write can leave the key at its previous value. Skip
       // the write so a still-failing quota does not turn a successful restore
       // of every other key into a misleading "could not restore" report.
+      if (storage.getItem(storageKey) === value) continue
+      if (value === null) {
+        if (!storage.removeItem) {
+          ok = false
+          continue
+        }
+        storage.removeItem(storageKey)
+      } else {
+        storage.setItem(storageKey, value)
+      }
+    } catch {
+      ok = false
+    }
+  }
+  return ok
+}
+
+/**
+ * Restores a prepared replacement. Sessions, settings and Training are written
+ * back to the IndexedDB authority when it is active; other journal keys stay
+ * in localStorage.
+ */
+export async function rollbackReplacementDurable(
+  journal: ReplacementJournal,
+  storage: StorageLike | null = getDefaultStorage(),
+): Promise<boolean> {
+  const repository = getApplicationRepository()
+  if (!repository) return rollbackReplacement(journal, storage)
+  if (!storage || isSiteResetInProgress()) return false
+  let ok = true
+  for (const [key, value] of Object.entries(journal.before) as [
+    ReplacementKey,
+    string | null,
+  ][]) {
+    if (key === 'sessions' || key === 'settings' || key === 'training') {
+      const current =
+        key === 'sessions'
+          ? repository.getCommittedSessionsRaw()
+          : key === 'settings'
+            ? repository.getCommittedSettingsRaw()
+            : repository.getCommittedTrainingRaw()
+      // A failed candidate write leaves the previous record in place. Do not
+      // rewrite it while that store is still failing.
+      if (current === value) continue
+      if (!(await repository.restoreCanonical(key, value))) ok = false
+      continue
+    }
+    const storageKey = REPLACEMENT_STORAGE_KEYS[key]
+    try {
       if (storage.getItem(storageKey) === value) continue
       if (value === null) {
         if (!storage.removeItem) {

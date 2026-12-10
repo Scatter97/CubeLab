@@ -4,6 +4,7 @@ import {
   selectSession,
   type MetricLayout,
 } from './interactions'
+import { readLiveRepository, readLiveSettings, remigrateFromLocalStorage } from './liveRepository'
 
 const NOW = Date.now()
 
@@ -208,20 +209,13 @@ test.describe('statistics panel', () => {
     await expect(page.getByTestId('wpa-single')).toHaveCount(0)
 
     await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const raw = localStorage.getItem('cubelab:settings:v1')
-          if (!raw) return null
-          const parsed = JSON.parse(raw) as {
-            version: number
-            settings: { statMetricVisibility: Record<string, boolean> }
-          }
-          return {
-            version: parsed.version,
-            metrics: parsed.settings.statMetricVisibility,
-          }
-        }),
-      )
+      .poll(async () => {
+        const parsed = await readLiveSettings(page)
+        return {
+          version: parsed?.version ?? null,
+          metrics: parsed?.settings.statMetricVisibility ?? null,
+        }
+      })
       .toEqual({
         version: 13,
         metrics: {
@@ -343,6 +337,7 @@ test.describe('statistics panel', () => {
       session.solves = session.solves.slice(0, 4)
       localStorage.setItem(key, JSON.stringify(data))
     })
+    await remigrateFromLocalStorage(page)
     await page.reload()
     await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
     await expect(page.getByTestId('target-ao5')).toHaveText('—')
@@ -364,6 +359,7 @@ test.describe('statistics panel', () => {
       }))
       localStorage.setItem(key, JSON.stringify(data))
     })
+    await remigrateFromLocalStorage(page)
     await page.reload()
     await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
     await expect(page.getByTestId('target-ao5')).toHaveText('N/A')
@@ -386,15 +382,7 @@ test.describe('statistics panel', () => {
     await expect(page.getByTestId('target-ao5')).toHaveText('14.98')
     await expect(page.getByTestId('stat-target-ao5')).toHaveCount(0)
     await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const raw = localStorage.getItem('cubelab:settings:v1')
-          return raw
-            ? (JSON.parse(raw) as { settings: { statTargetsMs: unknown } })
-                .settings.statTargetsMs
-            : null
-        }),
-      )
+      .poll(async () => (await readLiveSettings(page))?.settings.statTargetsMs ?? null)
       .toEqual({ '333': { ao5: 9_000 } })
   })
 
@@ -435,29 +423,29 @@ test('wraps complete metric groups for long values without separating labels and
   await page.setViewportSize({ width: 1366, height: 900 })
   await seed(page)
   await enableMetrics(page, allMetrics)
-  await page.evaluate(() => {
-    const sessionsKey = 'cubelab:sessions:v1'
-    const settingsKey = 'cubelab:settings:v1'
-    const sessions = JSON.parse(localStorage.getItem(sessionsKey)!)
-    const session = sessions.sessions.find(
-      (item: { id: string }) => item.id === sessions.activeSessionId,
-    )
-    session.solves = Array.from({ length: 30 }, (_, index) => ({
-      id: `long-${index}`,
-      event: '333',
-      rawMs: 6_000_000 + ((index * 733) % 50_000),
-      penalty: 'none',
-      scramble: "R U R' U' F2 L D B2",
-      comment: '',
-      createdAt: Date.now() - index * 1000,
-    }))
-    localStorage.setItem(sessionsKey, JSON.stringify(sessions))
-    const settings = JSON.parse(localStorage.getItem(settingsKey)!)
-    settings.settings.customAverages = [
-      { id: 'long-custom', size: 9999, visible: true },
-    ]
-    localStorage.setItem(settingsKey, JSON.stringify(settings))
-  })
+  const live = await readLiveRepository(page)
+  const sessions = live.sessions
+  const settings = live.settings
+  if (!sessions || !settings) throw new Error('Live repository was not readable')
+  const session = sessions.sessions.find((item) => item.id === sessions.activeSessionId)
+  if (!session) throw new Error('Active session was not readable')
+  session.solves = Array.from({ length: 30 }, (_, index) => ({
+    id: `long-${index}`,
+    event: '333',
+    rawMs: 6_000_000 + ((index * 733) % 50_000),
+    penalty: 'none',
+    scramble: "R U R' U' F2 L D B2",
+    comment: '',
+    createdAt: Date.now() - index * 1000,
+  }))
+  settings.settings.customAverages = [
+    { id: 'long-custom', size: 9999, visible: true },
+  ]
+  await page.evaluate(({ sessions, settings }) => {
+    localStorage.setItem('cubelab:sessions:v1', JSON.stringify(sessions))
+    localStorage.setItem('cubelab:settings:v1', JSON.stringify(settings))
+  }, { sessions, settings })
+  await remigrateFromLocalStorage(page)
   await page.reload()
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
   await page.evaluate(() => document.fonts.ready)

@@ -468,8 +468,8 @@ export function DataDialog({
                       ? 'Training history is included in new backups. Local JSON backups stay on this device.'
                       : 'No Training history exists yet, so new backups omit it. Local JSON backups stay on this device.'}{' '}
                 Large backups are compressed automatically. The file can be
-                restored by a current CubeLab build. Google Drive synchronization
-                is a separate opt-in feature in Settings.
+                restored by a current CubeLab build. Google Drive backup is a
+                separate complete copy in Settings.
               </p>
             </>
           )}

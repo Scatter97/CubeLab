@@ -13,7 +13,7 @@ import {
   SOLVE_RECOVERY_STORAGE_KEY,
   SOLVE_RECOVERY_VERSION,
 } from './solveRecovery'
-import type { Tombstone } from './syncStorage'
+import type { Tombstone } from './localDeletions'
 
 const NOW = new Date(2026, 10, 7, 12).getTime()
 

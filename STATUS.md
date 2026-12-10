@@ -1,9 +1,388 @@
 # CubeLab status
 
-**Updated:** 2026-11-23. This is the current implementation/verification record
+**Updated:** 2026-12-09. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## M4 qualification checkpoint — 2026-12-09
+
+**Release recommendation: NO-GO.** IndexedDB is the local authority. Chromium
+covers the backup, restore, and offline paths. The 15 Firefox failures that
+remain also fail on master `3bca9a7`, so they are pre-existing and stay listed
+on their own below. WebKit later ran in an isolated Ubuntu 24.04 userland:
+266 passed, 12 failed, and 5 Chromium-only skips. Eleven of those failures
+also fail on master and stay listed with the 15 pre-existing Firefox
+failures below. The session-merge focus failure was fixed afterward; that
+case now passes in WebKit and Chromium, including its solve-field checks.
+Live Google Drive was not run. The 64 MiB JSON backup cap stays. The command
+log in this section is the earlier same-day record and is unchanged.
+
+Defects fixed during this review:
+
+- After a restore, deleting solves that empty a block used the unscoped
+  IndexedDB key, so reopening the database failed validation.
+- A fresh session omitted its default event. The complete-backup round trip
+  treated that as corrupt and refused to upload.
+- The 25/100 counter advanced in storage, but the backup hook never heard it,
+  so an automatic backup did not start.
+- Overlapping session saves could report success for a snapshot that was not
+  the one committed. Direct edits now run one at a time and are acknowledged
+  after the IndexedDB write.
+- Site reset left the open database connection up, so delete never finished.
+  The connection now closes, including on another tab's reset signal.
+- A prepared replacement ignored the Drive write lock once IndexedDB was
+  active. Startup now waits for that lock before rolling back.
+- A failed Undo stayed in `cubelab:recovery:v1` and was not replayed into
+  IndexedDB on the next open.
+- Closing the database during site reset let a settings or session effect
+  write `cubelab:sessions:v1` back. Those saves now stop while a reset is in
+  progress. Firefox site reset then passed.
+- A failed Training save returned a promise that the retry and delete paths
+  treated as immediate success, so the timer stayed unprepared and the
+  details dialog did not reopen.
+- Appending one solve serialized and parsed the whole collection, and compared
+  every saved solve as JSON, before writing the tail block. A reference-stable
+  append now validates only the new solves and leaves the committed JSON cache
+  until something reads it. The IndexedDB transaction is still required before
+  the save is acknowledged.
+
+```bash
+npm run typecheck    # passed 2026-12-09
+npm run lint         # passed 2026-12-09; existing warnings only
+npm test             # 119 files, 1421 tests passed
+npm run check:data   # 15 files, 279 tests passed
+# focused unit files after the repository/recovery edits: 5 files, 65 tests passed
+PLAYWRIGHT_WORKERS=4 npx playwright test --project=chromium --workers=4
+# 283 passed (6.3m) on 2026-12-09 after the append fast path
+# Earlier the same day: 282 passed, 1 failed because average-trimming read
+# IndexedDB before a 1,005-solve migration finished. That spec then passed.
+PLAYWRIGHT_WORKERS=4 npx playwright test --project=firefox --workers=4
+# 262 passed, 16 failed. Site reset was one of them; after the reset guard,
+# e2e/site-reset.spec.ts passed 4/4 on Firefox. The other 15 failed again with
+# two workers: 11 mobile per-event tests never received a new scramble, plus
+# statistics wrap, sidebar clamp/wrap, and session-list drop position.
+PLAYWRIGHT_WORKERS=4 npx playwright test --project=webkit --workers=4
+# 283 failed to launch. Playwright asked for libicu74, libxml2 and libflite1.
+# This Arch host has ICU 78 and libxml2.so.16, and no libflite.
+```
+
+Chromium production preview, which is what Playwright serves, passed
+`e2e/competition.spec.ts` offline competition, `e2e/timer.spec.ts` offline
+scrambles, and `e2e/training.spec.ts` offline Training. The focused
+`e2e/full-backup.spec.ts` cases passed earlier: manual backup, cancel,
+confirmed restore, a corrupt file, an old snapshot name, two browser contexts
+through mock Drive, and one upload at 25 solves with no upload at 24.
+
+Synthetic history in the integrated repository, Chromium, Vite dev server.
+Each tail sample appends one solve and saves through `saveSessions`. Backup
+times include compression. Restore is `replacePortableData` of the sealed
+snapshot. The first row of each size is before the append fast path; the
+second is after it. The phase times are one extra serialize and parse of the
+appended collection, which the fast path no longer does on each save.
+
+| Solves | Populated startup | Bulk save | Tail save | Serialize | Parse | Gzip | Backup / restore |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 10,000 before | 0.67 s | 49 ms | 17–40 ms | — | — | 88,819 B | 286 ms / 159 ms |
+| 10,000 after | 1.28 s | 26 ms | 1.2–5 ms | 3 ms | 13 ms | 88,814 B | 298 ms / 127 ms |
+| 100,000 before | 1.43 s | 177 ms | 141–199 ms | — | — | 874,702 B | 1.77 s / 0.67 s |
+| 100,000 after | 1.38 s | 215 ms | 9.5–24 ms | 47 ms | 96 ms | 874,696 B | 1.97 s / 0.95 s |
+| 1,000,000 before | 4.74 s | 1.58 s | 1.63–1.90 s | — | — | not created | JSON rejected |
+| 1,000,000 after | 5.95 s | 1.15 s | 37–81 ms | 259 ms | 1,265 ms | not created | JSON 122,794,649 B rejected |
+
+At 1,000,000 solves the old tail save matches the parse (1.27 s) plus serialize
+(0.26 s). React state and statistics were not on that path: the probe called
+`repository.saveSessions` directly. The per-solve canonical JSON comparison
+was also on the old append check; identical object references now skip it.
+Storage estimates were 299 KB, 2.2 MB and 41.7 MB. Heap after the later run
+was 56 MB, 193 MB and 1.55 GB. The 64 MiB cap is unchanged. Scaling the
+measured JSON size still puts this synthetic shape near 547,000 solves.
+
+### 64 MiB JSON cap
+
+The cap is not a schema version. It is the decompression ceiling paired with
+the 16 MiB gzip cap: a small compressed file must not expand without bound,
+and `JSON.parse` of the result allocates several times the string size.
+Raising it would let this build write backups that older builds reject, and
+it would raise the memory a restore can force. A million of these solves
+already used about 1 GB of heap before the backup was rejected. The review
+does not justify increasing the limit. The constant stays 67,108,864 bytes.
+
+### Firefox comparison with master `3bca9a7`
+
+Isolated worktree `/home/joshua/Projects/cubelab-master-baseline`, Firefox,
+four workers, 2026-12-09. Result: **1 passed, 15 failed**. The pass was mobile
+3×3. The same 15 failed on this branch before and after the backup work, except
+site reset, which was a branch regression and now passes. These 15 are
+pre-existing:
+
+- `e2e/session-management.spec.ts` — recalculates the drop position when the session list scrolls under a held pointer
+- `e2e/sidebar-resizable.spec.ts` — clamps at the content-aware minimum and maximum without hiding rows
+- `e2e/sidebar-resizable.spec.ts` — keeps wrapped metric groups intact at the measured minimum
+- `e2e/statistics.spec.ts` — wraps complete metric groups for long values without separating labels and values
+- `e2e/timer.spec.ts` mobile per-event coverage for 2×2, 4×4, 3×3 OH, 5×5, 6×6, 7×7, Pyraminx, Skewb, Square-1, Clock, and Megaminx. Each stops in `waitForFreshEventScramble`.
+
+### WebKit
+
+Direct launch on this Arch host stayed environment-blocked in the earlier run.
+Playwright's WebKit build asks for `libicu74`, its expected `libxml2` soname,
+and `libflite1`. This Arch host has ICU 78 and `libxml2.so.16`, and no
+libflite. `docker` and `podman` are not installed. System libraries were not
+modified. The isolated userland run is recorded in the next section.
+
+The 1,000,000-solve save stayed local. The JSON cap is the binding limit for
+this shape; the 16 MiB gzip cap was not reached. Scaling the measured JSON
+size puts the cap near 547,000 of these synthetic solves. That boundary was
+not searched. Live Google Drive validation remains unauthorized. The procedure is
+[docs/development/LIVE_DRIVE_VALIDATION.md](docs/development/LIVE_DRIVE_VALIDATION.md).
+`npm run validate:drive` refuses to run.
+
+## M4 WebKit userland and live Drive — 2026-12-09
+
+**Release recommendation remains NO-GO.** No application code was changed in
+this pass. Arch system libraries were not modified. The earlier Chromium,
+Firefox, unit, data-check, and capacity records above stay as written.
+
+WebKit 27.2 (`webkit-2370`, Playwright 1.64.1) ran inside an Ubuntu 24.04.5
+rootfs at `/var/tmp/cubelab-webkit-userland`. `bwrap` is on the host. The
+rootfs holds Playwright's Ubuntu 24.04 WebKit library set, including ICU 74,
+`libxml2.so.2`, and Flite. The browser process uses that rootfs through a
+private mount namespace and a subordinate uid map. Host `/tmp` stayed the
+same tmpfs across the runs. `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` was
+not set. Playwright's `ldd` check used Ubuntu's `ldd` from a directory placed
+first on `PATH`, so the check saw the Ubuntu libraries. A headless launch
+read a page, wrote localStorage and IndexedDB, and took a Web Lock.
+
+```bash
+PATH="/var/tmp/cubelab-webkit-userland/bin:$PATH" \
+npx playwright test \
+  --config /var/tmp/cubelab-webkit-userland/playwright.config.mjs \
+  --workers=4
+# 266 passed, 12 failed, 5 skipped (9.1m)
+```
+
+The config is outside the repository. It builds this branch with mock Drive
+and does not reuse an existing preview. The five skips are existing
+Chromium-only cases: offline competition, two Draw Scramble canvas checks,
+mobile pointer hold, and offline scrambles.
+
+Complete backup, site reset, storage safety, and the offline Training case
+passed in this WebKit run. The same twelve titles were then run on master
+`3bca9a7` in `/home/joshua/Projects/cubelab-master-baseline`, four workers,
+same userland: **1 passed, 11 failed**.
+
+These 11 also fail on master, so they are pre-existing and are not the
+Firefox 15:
+
+- `e2e/battle.spec.ts` — two peers race over an open data channel
+- `e2e/battle.spec.ts` — a stalled battle scramble times out and can retry
+- `e2e/onboarding.spec.ts` — onboarding screens have no serious accessibility violations
+- `e2e/session-management.spec.ts` — auto-scrolls a long session list while dragging
+- `e2e/session-management.spec.ts` — does not roll back a prepared transaction while another tab holds the write boundary
+- `e2e/session-management.spec.ts` — splits a selected range into a new MISC session
+- `e2e/sidebar-resizable.spec.ts` — keeps wrapped metric groups intact at the measured minimum
+- `e2e/statistics.spec.ts` — wraps complete metric groups for long values
+- `e2e/time-trend.spec.ts` — touch pins a PB card and tapping outside dismisses it
+- `e2e/training-integrated.spec.ts` — chart-heavy legacy and active history accessibility
+- `e2e/training.spec.ts` — Training controls expose no serious accessibility violations
+
+Branch-specific WebKit failure, reproduced alone at one worker after the full
+run, then fixed:
+
+- `e2e/session-management.spec.ts` — merges multiple same-event sessions into
+  the active destination and preserves every solve field. The merge dialog
+  closed and the session button already read Morning, but focus was not on
+  that button, so the test stopped before the solve-field assertions. The
+  same case passed on master in this userland. Chromium's full run had passed
+  it on this branch. The merge dialog was removed while it was still modal.
+  WebKit kept the top layer, so the later focus call did not take. The dialog
+  now calls `close()` while it is still connected, and the session button is
+  focused on the next frame after no modal remains. IndexedDB still commits
+  before the merge is published. The focused rerun passed the focus check and
+  every following solve-field assertion:
+
+```bash
+# WebKit, isolated Ubuntu 24.04 userland, one worker
+# 1 passed (4.9s) on 2026-12-09
+# Chromium, one worker, the same merge case and the split-session focus case
+# 2 passed (2.3s and 2.8s)
+npm test -- src/components/MergeSessionsDialog.test.tsx
+# 5 passed, including native dialog close before the parent is notified
+```
+
+The 11 WebKit failures above and the 15 Firefox failures in the previous
+section were not rerun. Live Google Drive is still not run. This branch has
+no `VITE_GOOGLE_CLIENT_ID`.
+The public deployment's bundle does not contain one, and its Drive control
+says the build is not configured. `npm run validate:drive` still refuses to
+run. The manual procedure remains
+[docs/development/LIVE_DRIVE_VALIDATION.md](docs/development/LIVE_DRIVE_VALIDATION.md).
+Use a dedicated test account and synthetic solves. Do not sign in with an
+account that already holds real CubeLab backups, and do not delete Drive files
+by hand.
+
+## Approved csTimer-style backup redesign — 2026-12-07
+
+On `feature/cstimer-sync` (baseline `3bca9a7`), the owner approved IndexedDB
+local authority, manual complete Drive backups with optional 25/100-solve
+automatic export, ten retained backups per account, and removal of the old
+solve/Training cloud protocols without legacy cloud compatibility.
+
+[Approved implementation plan](docs/development/CSTIMER_STYLE_BACKUP_PLAN.md)
+defines the sequential milestones, safety contracts, migration of existing
+local data, and verification gates. M1 through M3 are implemented on this
+branch and are not merged. M4 was exercised and remains NO-GO.
+
+## M3 automatic backup and legacy sync removal — 2026-12-08
+
+Settings → Data offers automatic backup **Off** (default), **Every 25 solves**,
+or **Every 100 solves**. The counter stores newly committed timer solves,
+including +2 and DNF, on this browser. It is not part of a backup. A verified
+upload clears only the solves included in that snapshot. A failed upload or a
+signed-out browser leaves the count unchanged and does not open another Google
+prompt. Restore resets the count and does not upload.
+
+First-run onboarding can connect Google Drive and restore one selected complete
+backup after `RESTORE FROM DRIVE`. Start fresh and csTimer file import remain.
+Connecting and listing do not replace local data. Older `cubelab-backup-*` and
+`cubelab-training-*` files are not read or deleted.
+
+Complete backups now include the selected tool, tool-panel open state, timer
+and Training panel positions, the scramble view, and Training display
+preferences. Tokens, the device id, the backup schedule, Undo journals and
+onboarding drafts stay out.
+
+The solve and Training cloud merge engines, schedulers, conflict UI, legacy
+cloud readers and their tests were removed. Local Undo, session management,
+Training, native file backup and the replacement journal remain. Local deletion
+records moved to `cubelab:local-deletions:v1` and
+`cubelab:training-deletions:v1`. The removed protocol files total 26,532
+lines.
+
+Verification on this change:
+
+```bash
+npm run typecheck                       # passed
+npm test -- src/lib/backupSchedule.test.ts src/lib/fullBackup.test.ts \
+  src/lib/fullBackupDrive.test.ts src/lib/trainingDeletion.test.ts \
+  src/hooks/useDurableReplacement.test.ts src/lib/frozenStorageCompatibility.test.ts \
+  src/components/Onboarding.test.tsx src/components/SettingsDialog.test.tsx \
+  src/components/StorageHealthPanel.test.tsx src/lib/pendingCompletion.test.ts \
+  src/lib/solveRecovery.test.ts src/lib/backup.test.ts src/hooks/useSettings.test.ts \
+  src/lib/repository/repository.test.ts src/lib/startupRecovery.test.ts \
+  src/lib/replacement.test.ts src/lib/siteReset.test.ts \
+  src/lib/driveTransport.test.ts src/lib/startupDataSafety.test.tsx \
+  src/hooks/useSessions.test.ts
+# 20 files, 288 tests passed
+```
+
+`npm run lint` was not used as the release gate. Focused oxlint on the edited
+files reported the existing confirm-dialog ref warnings in `App.tsx` and no
+new errors from the schedule or backup modules. Playwright, the full Vitest
+suite, production offline, live Drive and capacity measurement were not run.
+Those remain M4.
+
+## M1 IndexedDB authority — 2026-12-07
+
+`feature/cstimer-sync` now opens IndexedDB database `cubelab` (repository
+schema v1) under the existing lifetime tab lock and uses it as the only
+authority for sessions, settings and Training.
+
+- Solves are stored 100 per block, oldest first, keyed by session and block.
+  A new solve rewrites the tail block and the collection record in one
+  transaction. Training attempts use the same block size; the rest of the
+  Training store stays in one checked metadata record.
+- Startup still recovers a local replacement and migrates older localStorage
+  schemas first. It then archives the exact source bytes, stages the checked
+  sessions v7, settings v13 and Training v1 records, compares the full
+  read-back, and only then marks the database active. An interrupted migration
+  leaves the source in place and retries. After activation, localStorage is
+  not read or written as solve, settings or Training authority. The pre-paint
+  theme cache (`cubelab:theme-cache:v1`) is a presentation projection.
+- A missing, corrupt or newer database opens recovery instead of an empty
+  editable copy. Direct edits wait for the IndexedDB transaction before they
+  are treated as saved. The original localStorage bytes are kept until a
+  separate cleanup.
+- Solve and Training cloud schedulers, and the old manual Drive backup and
+  restore actions, return without reading or writing this database. The old
+  protocol code is still present for M3 removal.
+- Native file backup, csTimer file import and the replacement journal still
+  use the existing confirmation flow. Their session, settings and Training
+  bytes are captured from and restored to the repository.
+
+Verification on this change:
+
+```bash
+npm run typecheck        # passed
+npm run lint             # passed; pre-existing warnings only
+npm test -- src/lib/repository/blocks.test.ts src/lib/repository/repository.test.ts \
+  src/hooks/useSessions.test.ts src/hooks/useSettings.test.ts \
+  src/lib/training/controller.test.ts src/hooks/useDurableReplacement.test.ts \
+  src/lib/pendingCompletion.test.ts src/lib/startupRecovery.test.ts \
+  src/lib/startupMigration.test.ts src/components/SolveHistory.test.tsx \
+  src/components/SettingsDialog.test.tsx
+# 11 files, 156 tests passed
+```
+
+A one-off headless Chromium check, not kept in the tree, loaded the frozen
+sessions v7 fixture through the dev server. The fixture session and 12.34
+solve were visible, IndexedDB `cubelab` was version 1, reload kept the solve,
+and the original `cubelab:sessions:v1` bytes were unchanged.
+
+The full Vitest suite, Playwright, production offline build and live Drive
+were not run for M1. Browser tests that still assert `cubelab:sessions:v1`
+after a save expect the retired writer and were not all updated. No capacity
+measurement was run.
+
+## M2 complete Google Drive backup — 2026-12-07
+
+Manual backup and restore now use the existing Google OAuth client and private
+`appDataFolder`. Each backup is a new immutable
+`cubelab-full-backup-<uuid>.json.gz` file. It contains the committed IndexedDB
+sessions, every solve, settings and the complete Training store, including an
+empty Training section. It does not contain tokens, sync ledgers, device IDs,
+undo or replacement journals, or backup schedule state.
+
+Upload reads the file back before it is treated as successful. A lost response
+retries the same sealed bytes and the same file name; it does not overwrite a
+file. After a verified upload, CubeLab keeps the newest 10 complete backups for
+the account and never selects `cubelab-backup-*` or `cubelab-training-*` files.
+An incomplete listing does not delete anything.
+
+Restore downloads and validates the backup, then asks for `RESTORE FROM DRIVE`
+before changing local data. The incoming copy is written as an inactive
+IndexedDB generation and activated by one pointer write. A failure before that
+pointer leaves the previous data in place. The previous solve and Training
+merge schedulers stay disabled. Automatic backup, onboarding restore from this
+format, and deletion of the old protocol are M3.
+
+Verification on this change:
+
+```bash
+npm run typecheck        # passed
+npm run lint             # passed; pre-existing warnings plus none from this change
+                         # after the device-label control-character check was
+                         # rewritten without a control regex
+npm test -- src/lib/fullBackup.test.ts src/lib/fullBackupDrive.test.ts \
+  src/lib/repository/repository.test.ts src/lib/driveTransport.test.ts \
+  src/components/SettingsDialog.test.tsx src/components/DataDialog.test.tsx \
+  src/hooks/useDriveBackup.test.ts
+# 7 files, 94 tests passed
+```
+
+The round trip covered sessions, a changed setting, and a Training attempt
+between two IndexedDB databases through the in-memory Drive transport, including
+reload.
+
+A headless Chromium walkthrough against the dev server with mock Drive
+completed onboarding, connected, saved a backup, showed it in the list, refused
+restore until `RESTORE FROM DRIVE` was typed, and restored inspection after it
+had been changed locally. Cancel left that setting unchanged.
+
+Live Google Drive, the Playwright suite, the full Vitest suite, production
+offline, and capacity measurement were not run. Histories that exceed the
+existing 16 MiB compressed / 64 MiB JSON limits are rejected and are not backed
+up.
 
 ## Analytics loading skeleton — 2026-11-23
 
