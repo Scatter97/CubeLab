@@ -72,9 +72,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   identifiers also import into MISC.
 - **First-run onboarding** for a clean browser: start fresh with one ready empty
   session per selected event, or import a csTimer backup without extra event
-  setup. The first-run Google step does not yet restore the new complete Drive
-  backups, and it never blocks local use. Returning users only confirm
-  device-local display options. The fresh setup separates **Settings** and
+  setup. Returning users can connect Google Drive, click **Restore** on a complete
+  backup, and choose their device-local display options. The fresh setup separates **Settings** and
   **Appearance** into
   ordered steps; the appearance step exposes theme, accent and custom color
   controls. A short completion summary (about two seconds, with a skip action)
@@ -357,10 +356,10 @@ including interaction rules, settings defaults, session overrides and persistenc
 - **Google Drive backup is a complete snapshot.** Settings → Data → Google
   Drive backup uploads a compressed copy of sessions, solves, settings,
   Training history and portable display preferences. It lists the newest
-  backups and restores one after validation and typed confirmation. The latest
+  backups with a **Restore** button beside each one. The latest
   10 successful backups are kept. Automatic backup defaults to off and can run
   every 25 or 100 new solves. First-run onboarding can restore a selected
-  complete backup after the same confirmation. Older cloud merge files are
+  complete backup with the same button. Older cloud merge files are
   ignored and are not deleted.
 - **Local-first persistence** in IndexedDB. Existing localStorage history is
   checked, copied once, and then left as an archive. Later edits are stored
@@ -817,11 +816,12 @@ and Training display preferences. It does not contain OAuth tokens, the device
 identity, the backup schedule, Undo or replacement journals, or onboarding
 drafts.
 
-Restore downloads and checks one selected backup, then waits until you type
-`RESTORE FROM DRIVE`. Local history is replaced only after that confirmation.
-First-run onboarding can connect and restore a selected complete backup with
-the same confirmation. It can also start fresh or import a csTimer file.
-Connecting and listing do not change local data.
+In Settings or first-run onboarding, click **Restore** beside the backup you
+want. Restoring a backup replaces this browser’s sessions, solves, settings,
+and Training history. Connecting, listing backups, or clicking a row leaves
+local data in place. CubeLab verifies the download, stages the replacement in
+IndexedDB, and reports success once the new generation commits. A validation
+or staging failure leaves the previous generation active.
 
 Google Drive backup is optional. Timing, sessions and local file backup work
 without it. Build with `VITE_GOOGLE_CLIENT_ID` to enable the controls. OAuth

@@ -32,7 +32,6 @@ function createDrive() {
     retryable: false,
     backups: [],
     status: { version: 1 as const, lastBackupAt: null, lastBackupId: null, lastRestoreAt: null },
-    pendingRestore: null,
     waitingSeal: null,
     inflightInvalid: false,
     cleanupFileId: null,
@@ -51,9 +50,7 @@ function createDrive() {
     backupNow: vi.fn(async () => {}),
     retryCleanup: vi.fn(async () => {}),
     discardUnfinished: vi.fn(async () => {}),
-    beginRestore: vi.fn(async () => {}),
-    cancelRestore: vi.fn(),
-    confirmRestore: vi.fn(async () => {}),
+    restoreBackup: vi.fn(async () => undefined),
     refresh: vi.fn(async () => {}),
     checkInflight: vi.fn(async () => {}),
   }

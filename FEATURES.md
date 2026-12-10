@@ -145,7 +145,7 @@ It reuses the timer machine, input handling, readout and floating Tools frame.
   lets the Main Event choose only events represented by the import. A durable
   import checkpoint prevents a resumed setup from importing the same file twice.
 - **Already Use CubeLab?** can connect Google Drive and restore one selected
-  complete backup after `RESTORE FROM DRIVE`. Connecting and listing do not
+  complete backup with its **Restore** button. Connecting and listing do not
   replace local data. If no complete backup is found, it offers another account,
   Start Fresh, or csTimer import. Sign-in is not restoration.
 - Start Fresh and csTimer import can skip Drive. A failed connection does not
@@ -774,7 +774,7 @@ the device id, the backup schedule, Undo journals, or onboarding drafts.
 | --- | --- | --- |
 | Automatic backup | Off | Off, every 25 committed timer solves, or every 100. The count is device-local and is not inside the backup. +2 and DNF count. Edits, deletes, imports, restores, and Training attempts do not. |
 | Backup now | Manual | Uploads only while the timer is idle and no replacement, Undo, or pending save is open. The uploaded bytes are read back before success. |
-| Restore | Typed `RESTORE FROM DRIVE` | Replaces local data by activating a new IndexedDB generation. A failure before that pointer leaves the previous data in place. |
+| Restore | One click on a specific backup | Replaces local data by activating a new IndexedDB generation. A failure before that pointer leaves the previous data in place. |
 | Retention | Newest 10 verified files | Runs only after a verified upload. An incomplete listing deletes nothing. `cubelab-backup-*` and `cubelab-training-*` files are never selected or deleted. |
 
 A failed upload can be retried from the local inflight record. A verified file

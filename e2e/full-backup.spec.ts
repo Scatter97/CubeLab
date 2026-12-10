@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { chooseTestOption } from './interactions'
-import { readLiveSessions, readLiveSettings } from './liveRepository'
+import { readLiveRepository, readLiveSessions } from './liveRepository'
 
 const TIMER = '[data-testid="timer-surface"]'
 
@@ -40,7 +40,7 @@ async function openDrive(page: Page) {
   return drive
 }
 
-test('manual backup lists, refuses an unconfirmed restore, and replaces local data after confirmation', async ({
+test('Settings restores the requested backup with one click and keeps it after reload', async ({
   page,
 }) => {
   test.setTimeout(90_000)
@@ -57,28 +57,24 @@ test('manual backup lists, refuses an unconfirmed restore, and replaces local da
     timeout: 20_000,
   })
   await expect(drive.getByTestId('drive-backup-list')).toContainText('1 solve')
+  const backedUp = await readLiveRepository(page)
   await drive.getByRole('button', { name: 'Close' }).click()
-  const reopened = await openDrive(page)
-  await expect(reopened.getByTestId('drive-backup-list')).toContainText('1 solve')
-  const restore = reopened.getByRole('button', { name: 'Restore' })
-  await restore.click()
-  const confirm = page.getByRole('dialog', { name: 'Replace local data?' })
-  await expect(confirm).toBeVisible()
-  await confirm.getByRole('button', { name: 'Cancel restore' }).click()
-  await expect(confirm).toBeHidden()
-  await reopened.getByRole('button', { name: 'Close' }).click()
-  expect((await readLiveSessions(page))?.sessions.reduce((count, session) => count + session.solves.length, 0)).toBe(1)
-
   await recordSolve(page)
   await expect(page.getByTestId('solve-count')).toHaveText('2')
   const again = await openDrive(page)
-  await again.getByRole('button', { name: 'Restore' }).click()
-  await expect(confirm).toBeVisible()
-  await confirm.getByTestId('confirm-text').fill('RESTORE FROM DRIVE')
-  await confirm.getByRole('button', { name: 'Restore backup' }).click()
-  await expect(page.getByTestId('solve-count')).toHaveText('1', { timeout: 20_000 })
-  expect((await readLiveSessions(page))?.sessions.reduce((count, session) => count + session.solves.length, 0)).toBe(1)
-  expect(await readLiveSettings(page)).not.toBeNull()
+  await expect(again.getByText('Restoring a backup replaces this browser’s sessions, solves, settings, and Training history.')).toBeVisible()
+  const row = again.getByRole('listitem').filter({ hasText: '1 solve' })
+  await row.getByText(/1 solve/).click()
+  expect((await readLiveSessions(page))?.sessions[0]?.solves).toHaveLength(2)
+  await row.getByRole('button', { name: 'Restore' }).click()
+  await expect(again.getByRole('status')).toHaveText('Backup restored.')
+  await expect(again.getByRole('listitem')).toHaveCount(1)
+  await page.reload()
+  await waitForApp(page)
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+  const restored = await readLiveRepository(page)
+  expect(restored.sessions).toEqual(backedUp.sessions)
+  expect(restored.settings).toEqual(backedUp.settings)
 })
 
 test('a corrupt backup and an old snapshot family do not replace local solves', async ({ page }) => {
@@ -131,24 +127,23 @@ test('a corrupt backup and an old snapshot family do not replace local solves', 
   expect((await readLiveSessions(page))?.sessions.reduce((count, session) => count + session.solves.length, 0)).toBe(1)
 })
 
-test('two browser contexts exchange one mock Drive backup without sharing local storage', async ({
+test('first-run onboarding browses, rejects corrupt bytes, then restores a specific backup in one click', async ({
   browser,
 }) => {
   test.setTimeout(90_000)
-  const first = await browser.newContext()
-  const second = await browser.newContext()
+  const first = await browser.newContext({ storageState: 'e2e/storage-state.json' })
+  const second = await browser.newContext({ storageState: { cookies: [], origins: [] } })
   const left = await first.newPage()
   const right = await second.newPage()
-  for (const page of [left, right]) {
-    await page.addInitScript(() => {
-      localStorage.setItem(
-        'cubelab:settings:v1',
-        JSON.stringify({ version: 13, settings: { inspectionEnabled: false, holdDurationMs: 0 } }),
-      )
-    })
-    await page.goto('/')
-    await waitForApp(page)
-  }
+  await left.addInitScript(() => {
+    localStorage.setItem('cubelab:settings:v1', JSON.stringify({
+      version: 13, settings: { inspectionEnabled: false, holdDurationMs: 0 },
+    }))
+  })
+  await left.goto('/')
+  await waitForApp(left)
+  await right.goto('/')
+  await expect(right.getByTestId('onboarding-returning')).toBeVisible()
   await recordSolve(left)
   const drive = await openDrive(left)
   await drive.getByTestId('drive-connect').click()
@@ -173,35 +168,37 @@ test('two browser contexts exchange one mock Drive backup without sharing local 
     }
   })
 
-  const other = await openDrive(right)
-  await other.getByTestId('drive-connect').click()
+  const before = await readLiveSessions(right)
   await right.evaluate(async (file) => {
-    const transport = (window as {
-      __cubeLabMockDrive?: {
-        uploadImmutableFile: (request: {
-          name: string
-          bytes: Uint8Array
-          mimeType: string
-          appProperties: Record<string, string>
-        }) => Promise<unknown>
-      }
-    }).__cubeLabMockDrive
+    const transport = (window as { __cubeLabMockDrive?: import('../src/lib/driveTransport').DriveTransport }).__cubeLabMockDrive
     if (!transport?.uploadImmutableFile) throw new Error('Mock Drive cannot upload')
+    await transport.connect()
+    const good = { ...file, bytes: new Uint8Array(file.bytes), mimeType: 'application/gzip' }
+    await transport.uploadImmutableFile(good)
+    const corruptId = crypto.randomUUID()
     await transport.uploadImmutableFile({
-      name: file.name,
-      bytes: new Uint8Array(file.bytes),
-      mimeType: 'application/gzip',
-      appProperties: file.appProperties,
+      ...good,
+      name: `cubelab-full-backup-${corruptId}.json.gz`,
+      bytes: new Uint8Array([1, 2, 3]),
+      appProperties: { ...good.appProperties, backupId: corruptId, deviceLabel: 'Corrupt' },
     })
+    transport.disconnect()
   }, transferred)
-  await other.getByRole('button', { name: 'Close' }).click()
-  expect((await readLiveSessions(right))?.sessions.reduce((count, session) => count + session.solves.length, 0)).toBe(0)
-  const restored = await openDrive(right)
-  await restored.getByRole('button', { name: 'Restore' }).click()
-  const confirm = right.getByRole('dialog', { name: 'Replace local data?' })
-  await confirm.getByTestId('confirm-text').fill('RESTORE FROM DRIVE')
-  await confirm.getByRole('button', { name: 'Restore backup' }).click()
+  await right.getByTestId('onboarding-returning').click()
+  await right.getByTestId('onboarding-returning-connect').click()
+  const rows = right.getByRole('listitem').filter({ has: right.getByRole('button', { name: 'Restore' }) })
+  await expect(rows).toHaveCount(2)
+  await rows.filter({ hasText: 'Corrupt' }).getByText(/Corrupt/).click()
+  expect(await readLiveSessions(right)).toEqual(before)
+  await rows.filter({ hasText: 'Corrupt' }).getByRole('button').click()
+  await expect(right.getByRole('alert')).toContainText('integrity')
+  expect(await readLiveSessions(right)).toEqual(before)
+  await rows.filter({ hasNotText: 'Corrupt' }).getByRole('button').click()
+  await right.getByTestId('onboarding-device-finish').click()
   await expect(right.getByTestId('solve-count')).toHaveText('1', { timeout: 20_000 })
+  await right.reload()
+  await waitForApp(right)
+  expect(await readLiveSessions(right)).toEqual(await readLiveSessions(left))
   await first.close()
   await second.close()
 })

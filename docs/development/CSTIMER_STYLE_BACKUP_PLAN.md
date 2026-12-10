@@ -123,13 +123,12 @@ Settings → Data → Google Drive backup:
   eligible, without repeated OAuth popups. No time/startup/exit trigger (startup
   may resume an already-due request); no background guarantee after tab close.
 - List latest backups with date, device label, size and available record counts;
-  select any retained backup to restore. Download and validate before showing
-  preview of local vs incoming sessions/solves/settings/Training, and clearly
-  state that local-only history will be replaced. Require explicit confirmation.
-  Offer a verified local export before replacement. No automatic restore.
+  explain which local data will be replaced beside the list. A single click
+  on a specific backup’s Restore button starts download and validation in
+  Settings and onboarding. Connecting and browsing never start a restore.
 - Restore requires idle timer, closed Training visit, no pending save/recovery,
-  and exclusive repository access. Reject changed local revision after preview
-  and require renewed confirmation. Stage complete data in an inactive
+  and exclusive repository access. Reject a changed local revision during download
+  and let the user retry. Stage complete data in an inactive
   generation using bounded transactions if necessary; validate full result,
   then atomically flip the active generation pointer in one IDB transaction.
   No UI adoption until commit; crash before activation retains old data, crash
@@ -152,9 +151,9 @@ before deletion; concurrent devices may temporarily exceed 10 and cleanup
 converges on a later successful upload. Never claim strict cross-device
 transactional retention. Protect the newly verified upload during its run;
 report partial cleanup failures, and retry safely. Other files and legacy
-families must never be selected. Preview/restore of an concurrently deleted
+families must never be selected. Restore of a concurrently deleted
 backup fails without local mutation. No conflict merge: restoring a selected
-older backup deliberately replaces newer local edits after confirmation.
+older backup deliberately replaces newer local edits.
 
 ## 6. Implementation sequence and gates
 
@@ -168,7 +167,7 @@ before release; keep data-safety invariants throughout.
 | M0 — Plan | This approved plan; branch baseline and source inventory. |
 | M1 — Direct IndexedDB integration | Implement the block repository in the application; migrate checked local data; one authority for solve/settings/Training mutations, timer, startup, recovery and native import/export. Old cloud scheduling cannot run against this authority. No standalone prototype or preliminary benchmark. |
 | M2 — Full cloud backup | Adapt OAuth and binary Drive transport; manual upload/list/restore, immutable retries, integrity verification and retention. Two independent browser profiles round trip all records and settings after reload. |
-| M3 — Settings and removal | Off/25/100 scheduling, status, onboarding and full restore preview; delete old solve/Training cloud merge code, ledgers, scheduling, conflict UI, legacy readers and old cleanup. Dependency audit proves local features still work. No dual cloud protocol in a shipped build. |
+| M3 — Settings and removal | Off/25/100 scheduling, status, onboarding and per-backup Restore controls; delete old solve/Training cloud merge code, ledgers, scheduling, conflict UI, legacy readers and old cleanup. Dependency audit proves local features still work. No dual cloud protocol in a shipped build. |
 | M4 — Qualification | Focused destructive-path browser tests, representative benchmarks, production offline check, full release regression matrix, documentation/skills/legal copy updated; owner review before merge/deploy. |
 
 Use the current `useSessions`, `useSettings`, `useTraining`, App and startup
@@ -201,7 +200,7 @@ Required cases: exact-once save through reload and failure; delete/Undo;
 session transfer/order and settings; Training complete round trip and
 continuity; malformed/future/truncated/oversize backup; full-content mismatch;
 interrupted upload, restart, token expiry, pagination and retention concurrency;
-restore cancel/stale preview, crash before/after activation, low quota,
+browsing without restoring, stale local revision, crash before/after activation, low quota,
 local-only edits; two-device upload/restore of latest and older backup;
 auto threshold 25/100, disabled mode, DNF/+2, manual reset and in-flight edits;
 legacy cloud ignored and never cleaned by the new protocol; native/csTimer
@@ -222,8 +221,8 @@ No production release version bump until actual release.
 M1 through M3 are implemented on `feature/cstimer-sync` and are not merged.
 IndexedDB database `cubelab` schema v1 is the local authority for sessions,
 settings and Training. Manual and optional 25/100-solve backups use
-`cubelab-full-backup-<uuid>.json.gz`. Restore and onboarding replacement
-require typed confirmation. The old solve and Training merge protocol has
+`cubelab-full-backup-<uuid>.json.gz`. Settings and onboarding each start replacement when the user
+clicks **Restore** on a specific backup. The old solve and Training merge protocol has
 been removed. Existing remote files in the old namespaces are not deleted.
 M4 qualification is recorded in STATUS.md and remains NO-GO. A history whose
 JSON exceeds 64 MiB cannot be backed up; that cap was reviewed and kept.

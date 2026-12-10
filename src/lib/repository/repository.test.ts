@@ -266,7 +266,7 @@ describe('IndexedDB generation restore', () => {
     expect(kept?.ok && kept.settings.theme).not.toBe('dark')
   })
 
-  it('rejects a restore when local data changed after review', async () => {
+  it('rejects a restore when local data changed after the restore began', async () => {
     const { repository } = await migratedRepository()
     const captured = await repository.captureCommitted()
     if (!captured.ok) throw new Error(captured.error)
@@ -279,7 +279,7 @@ describe('IndexedDB generation restore', () => {
     const restored = await repository.replacePortableData(captured.data, revision)
     expect(restored.ok).toBe(false)
     if (restored.ok) return
-    expect(restored.error).toContain('Local data was not changed')
+    expect(restored.error).toContain('Your edits were kept')
   })
 
   it('activates a restored generation and keeps a later solve', async () => {

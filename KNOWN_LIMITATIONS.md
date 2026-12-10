@@ -34,12 +34,12 @@ These are current boundaries; dated repair details are in the
   original localStorage bytes, but those bytes are not updated and are not a
   second authority. A newer or unreadable database stays closed. Complete
   backups upload gzip snapshots named `cubelab-full-backup-<uuid>.json.gz`
-  and keep the newest 10 verified files. Restore replaces local data only
-  after validation and typed confirmation, by activating a new IndexedDB
+  and keep the newest 10 verified files. Clicking **Restore** on a backup starts
+  validation and staging. A successful restore activates a new IndexedDB
   generation. Automatic backup defaults to off. Choosing every 25 or 100
   solves counts newly saved timer solves on this browser, including +2 and
   DNF, and uploads only while Google is already connected. Onboarding can
-  restore one selected complete backup after the same typed confirmation.
+  restore one complete backup with the same per-backup button.
   The previous solve and Training merge protocol has been removed from this
   branch. Existing `cubelab-backup-*` and `cubelab-training-*` files are not
   read or deleted. A backup that exceeds the existing 16 MiB compressed or
@@ -364,7 +364,7 @@ These are current boundaries; dated repair details are in the
   Google's account chooser rather than displaying the current address.
 - **Returning-user setup can restore one complete backup.** Onboarding lists
   `cubelab-full-backup-*` files after an explicit Google connection. Nothing is
-  restored until the user selects a file and types `RESTORE FROM DRIVE`. Older
+  restored until the user clicks **Restore** beside a specific backup. Older
   merge snapshots are not adopted. Start fresh and csTimer file import remain
   available.
 - **Only the Draw Scramble 2D/3D choice is device-local onboarding configuration.**

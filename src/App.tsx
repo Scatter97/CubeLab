@@ -2853,14 +2853,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             open
             transport={driveTransport}
             drive={driveBackup}
-            localCounts={{
-              sessions: sessions.length,
-              solves: countSolves(sessions),
-              trainingAttempts: training.state.data?.attempts.length ?? 0,
-            }}
-            onExportLocal={handleExport}
             onClose={handleCloseDrive}
-            onNotify={(message) => showToast({ message })}
           />
         </Suspense>
       ) : null}

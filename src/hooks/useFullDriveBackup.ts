@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { MutableRefObject } from 'react'
 import type { DriveTransport } from '../lib/driveTransport'
 import {
@@ -25,17 +25,12 @@ import {
   saveFullBackupStatus,
   type SealedCloudBackup,
 } from '../lib/fullBackupDrive'
-import type { ListedFullBackup, OpenedFullBackup } from '../lib/fullBackup'
+import { runWithDriveWriteLock } from '../lib/driveCoordination'
+import type { ListedFullBackup } from '../lib/fullBackup'
 import type { SessionsData, Settings } from '../types'
 import type { TrainingData } from '../lib/training/types'
 import { getApplicationRepository } from '../lib/repository/authority'
 import type { TimerState } from '../timer/machine'
-
-export interface PendingFullRestore {
-  backup: ListedFullBackup
-  opened: OpenedFullBackup
-  revision: number
-}
 
 export function useFullDriveBackup(options: {
   transport: DriveTransport | null
@@ -60,12 +55,15 @@ export function useFullDriveBackup(options: {
   const [retryable, setRetryable] = useState(false)
   const [backups, setBackups] = useState<ListedFullBackup[]>([])
   const [status, setStatus] = useState(loadFullBackupStatus)
-  const [pendingRestore, setPendingRestore] = useState<PendingFullRestore | null>(null)
   const [waitingSeal, setWaitingSeal] = useState<SealedCloudBackup | null>(null)
   const [inflightInvalid, setInflightInvalid] = useState(false)
   const [cleanupFileId, setCleanupFileId] = useState<string | null>(null)
   const [schedule, setSchedule] = useState<BackupScheduleState>(loadBackupSchedule)
   const lockRef = useRef(false)
+  const blockedReasonRef = useRef(blockedReason)
+  useLayoutEffect(() => {
+    blockedReasonRef.current = blockedReason
+  }, [blockedReason])
   const autoAttemptPending = useRef<number | null>(null)
   const timerStatus = options.timerStatus
   const idleBlocked = options.blockedReason()
@@ -164,7 +162,6 @@ export function useFullDriveBackup(options: {
     setBackups([])
     setError(null)
     setMessage(null)
-    setPendingRestore(null)
     setRetryable(false)
   }, [transport])
 
@@ -292,85 +289,36 @@ export function useFullDriveBackup(options: {
     }
   }, [noteRecovered, refresh, transport])
 
-  const beginRestore = useCallback(
-    async (backup: ListedFullBackup) => {
-      if (!transport || lockRef.current) return
-      const repository = getApplicationRepository()
-      if (!repository) {
-        setError('Local data is not ready to restore.')
-        return
-      }
-      const blocked = blockedReason()
-      if (blocked || timerStatusRef.current !== 'idle') {
-        setError(blocked ?? 'Wait for the timer to return to idle.')
-        return
-      }
-      lockRef.current = true
-      setBusy(true)
-      setError(null)
-      setPendingRestore(null)
-      setMessage('Downloading the backup…')
-      try {
-        const downloaded = await downloadFullBackup(transport, backup)
-        if (!downloaded.ok) {
-          setError(downloaded.error)
-          setMessage(null)
-          return
-        }
-        setMessage('Checking the backup…')
-        const revision = await repository.noteRevision()
-        setPendingRestore({ backup, opened: downloaded.backup, revision })
-        setMessage(null)
-      } catch (caught) {
-        setError(
-          caught instanceof Error
-            ? caught.message
-            : 'The backup could not be downloaded. Local data was not changed.',
-        )
-        setMessage(null)
-      } finally {
-        lockRef.current = false
-        setBusy(false)
-      }
-    },
-    [blockedReason, timerStatusRef, transport],
-  )
-
-  const cancelRestore = useCallback(() => {
-    setPendingRestore(null)
-  }, [])
-
-  const confirmRestore = useCallback(async () => {
-    const pending = pendingRestore
+  const restoreBackup = useCallback(async (backup: ListedFullBackup) => {
+    if (!transport || lockRef.current) return
     const repository = getApplicationRepository()
-    if (!pending || !repository || lockRef.current) return
-    const blocked = blockedReason()
-    if (blocked || timerStatusRef.current !== 'idle') {
-      setError(blocked ?? 'Wait for the timer to return to idle. Local data was not changed.')
-      setPendingRestore(null)
+    if (!repository) {
+      setError('Local data is not ready to restore.')
       return
+    }
+    const checkReady = () => {
+      const blocked = blockedReasonRef.current()
+      if (blocked) throw new Error(blocked)
+      if (timerStatusRef.current !== 'idle') throw new Error('Wait for the timer to return to idle.')
     }
     lockRef.current = true
     setFullBackupBusy(true)
     setBusy(true)
     setError(null)
-    setMessage('Replacing local data…')
+    setMessage('Downloading and checking the backup…')
     try {
-      const replaced = await repository.replacePortableData(
-        {
-          sessions: pending.opened.sessions,
-          settings: pending.opened.settings,
-          training: pending.opened.training,
-        },
-        pending.revision,
-      )
-      if (!replaced.ok) {
-        setError(replaced.error)
-        setMessage(null)
-        if (replaced.error.includes('changed after')) setPendingRestore(null)
-        return
-      }
-      const presentationSaved = applyPresentation(pending.opened.presentation)
+      checkReady()
+      const revision = await repository.noteRevision()
+      const downloaded = await downloadFullBackup(transport, backup)
+      if (!downloaded.ok) throw new Error(downloaded.error)
+      const opened = downloaded.backup
+      setMessage('Replacing local data…')
+      const replaced = await runWithDriveWriteLock(async () => {
+        checkReady()
+        return repository.replacePortableData(opened, revision, { beforeActivate: checkReady })
+      })
+      if (!replaced.ok) throw new Error(replaced.error)
+      const presentationSaved = applyPresentation(opened.presentation)
       resetBackupProgress()
       setSchedule(loadBackupSchedule())
       autoAttemptPending.current = null
@@ -383,12 +331,12 @@ export function useFullDriveBackup(options: {
       const next = { ...loadFullBackupStatus(), lastRestoreAt: Date.now() }
       saveFullBackupStatus(next)
       setStatus(next)
-      setPendingRestore(null)
       const restoredMessage = presentationSaved
         ? (replaced.cleanupWarning ?? 'Backup restored.')
         : 'History was restored. Some display preferences could not be saved on this browser.'
       setMessage(restoredMessage)
       onNotify(restoredMessage)
+      return replaced.sessions
     } catch (caught) {
       setError(
         caught instanceof Error
@@ -401,7 +349,7 @@ export function useFullDriveBackup(options: {
       setFullBackupBusy(false)
       setBusy(false)
     }
-  }, [blockedReason, onAdopted, onNotify, pendingRestore, timerStatusRef])
+  }, [onAdopted, onNotify, timerStatusRef, transport])
 
   const setScheduleMode = useCallback((mode: BackupScheduleMode) => {
     setSchedule(setBackupScheduleMode(mode))
@@ -431,7 +379,6 @@ export function useFullDriveBackup(options: {
     retryable,
     backups,
     status,
-    pendingRestore,
     waitingSeal,
     inflightInvalid,
     cleanupFileId,
@@ -442,9 +389,7 @@ export function useFullDriveBackup(options: {
     backupNow,
     retryCleanup,
     discardUnfinished,
-    beginRestore,
-    cancelRestore,
-    confirmRestore,
+    restoreBackup,
     refresh,
     checkInflight,
   }

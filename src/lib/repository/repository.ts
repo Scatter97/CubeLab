@@ -676,7 +676,7 @@ export class ApplicationRepository {
       return {
         ok: false,
         error:
-          'Local data changed after the backup was reviewed. Review it again before replacing. Local data was not changed.',
+          'Local edits were saved after the restore began. Your edits were kept. Click Restore again to replace them.',
       }
     }
     const journal = loadReplacementJournal()

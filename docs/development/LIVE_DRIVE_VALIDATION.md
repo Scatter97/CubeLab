@@ -39,12 +39,16 @@ the next section.
 ## 3. Two-device restoration
 
 On Device B, connect the same account. The list must show A's verified files.
-Do not restore yet: B's `live-b` solve must still be present. Choose A's backup,
-type `RESTORE FROM DRIVE`, and confirm.
+Check the replacement explanation beside the list and click the date or device
+label on A's row. B must still show `live-b`. Click **Restore** once on A's
+backup. Check that progress is visible and further Restore clicks are disabled
+during the operation.
 
-Pass when B shows `live-a` and no longer shows `live-b`. Reload B and confirm
-the same result. A is unchanged until A itself restores. Restoring B must not
-upload a new file by itself.
+After success, B shows `live-a` and no longer shows `live-b`. Reload B and
+confirm the same result. Check that the Drive file list has gained no upload.
+Repeat from **Already Use CubeLab?** in a fresh test profile. Connecting and
+browsing must leave that profile empty. Click the backup's **Restore** button,
+finish the device step, and check for `live-a` after reload.
 
 ## 4. Retention
 

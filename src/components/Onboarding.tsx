@@ -17,7 +17,6 @@ import {
   chooseImportedMainSession,
   createOnboardingDraft,
   DEVICE_SPECIFIC_ONBOARDING_SETTINGS,
-  hasMeaningfulLocalData,
   importedPreviewEvents,
   reconcileImportCheckpoint,
   saveOnboardingDraft,
@@ -35,6 +34,7 @@ import {
 import type { DriveTransport } from '../lib/driveTransport'
 import type { useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import type { DrawScrambleMode } from '../hooks/useDrawScrambleMode'
+import { DriveBackupList } from './DriveBackupList'
 import type { ListedFullBackup } from '../lib/fullBackup'
 import type { SessionsData, Settings } from '../types'
 import { CheckIcon, ChevronRightIcon, CubeMark } from './Icons'
@@ -158,16 +158,6 @@ function previewIdentity(preview: CsTimerImportPreview): string {
     .join('\u0001')
 }
 
-function waitForPaint(): Promise<void> {
-  return new Promise((resolve) => {
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(() => window.setTimeout(resolve, 0))
-    } else {
-      window.setTimeout(resolve, 0)
-    }
-  })
-}
-
 export function Onboarding({
   mode,
   initialDraft,
@@ -230,7 +220,6 @@ export function Onboarding({
     useState<OnboardingCompletionSummary | null>(null)
   const [exiting, setExiting] = useState(false)
   const startSyncRef = useRef<(() => Promise<void>) | null>(null)
-  const restoreStartedRef = useRef(false)
   const localCommitRef = useRef<Promise<boolean> | null>(null)
   const completionRef = useRef(false)
   const importInFlightRef = useRef(false)
@@ -277,7 +266,6 @@ export function Onboarding({
       setCloudSummary(null)
       setFreshSetup(null)
       setBusy(false)
-      restoreStartedRef.current = false
       completionRef.current = false
       importInFlightRef.current = false
       saveOnboardingDraft(nextDraft)
@@ -494,8 +482,6 @@ export function Onboarding({
     return true
   }, [mainEvent, onCommitSetup, patchDraft, sessions, sessionsData.activeSessionId])
 
-  const [selectedBackupId, setSelectedBackupId] = useState<string | null>(null)
-  const [restorePhrase, setRestorePhrase] = useState('')
   const [driveReady, setDriveReady] = useState(false)
 
   const handleConnectForSync = useCallback(async () => {
@@ -520,47 +506,22 @@ export function Onboarding({
     }
   }, [drive, patchDraft, transport])
 
-  const completeReturningRestore = useCallback(
-    async (expectedSolves: number) => {
-      const cleanLocal = !hasMeaningfulLocalData(sessionsRef.current)
-      await waitForPaint()
-      let data = sessionsRef.current
-      for (let attempt = 0; attempt < 6; attempt += 1) {
-        const minimum = cleanLocal ? expectedSolves : 0
-        if (countSolves(data.sessions) >= minimum) break
-        await waitForPaint()
-        data = sessionsRef.current
-      }
-      const active =
-        data.sessions.find((session) => session.id === data.activeSessionId) ??
-        data.sessions[0]
-      if (!active) {
-        setSyncOutcome('failed')
-        setSyncError('Restored data could not be verified.')
-        return
-      }
-      if (cleanLocal && countSolves(data.sessions) < expectedSolves) {
-        setSyncOutcome('failed')
-        setSyncError(
-          'Synchronization finished, but the restored solves could not be verified. Nothing was marked complete.',
-        )
-        return
-      }
-      if (DEVICE_SPECIFIC_ONBOARDING_SETTINGS.length === 0) {
-        finishWithSummary({
-          path: 'returning',
-          sessions: data.sessions.length,
-          solves: countSolves(data.sessions),
-          mainEvent: active.event ?? '333',
-          sync: 'synced',
-        })
-        return
-      }
-      patchDraft({ path: 'returning', stage: 'device' })
-      setStage('device')
-    },
-    [finishWithSummary, patchDraft],
-  )
+  const restoreReturningBackup = async (backup: ListedFullBackup) => {
+    const data = await drive.restoreBackup(backup)
+    if (!data) return
+    if (DEVICE_SPECIFIC_ONBOARDING_SETTINGS.length === 0) {
+      finishWithSummary({
+        path: 'returning',
+        sessions: data.sessions.length,
+        solves: countSolves(data.sessions),
+        mainEvent: data.sessions.find(session => session.id === data.activeSessionId)?.event ?? '333',
+        sync: 'synced',
+      })
+      return
+    }
+    patchDraft({ path: 'returning', stage: 'device' })
+    setStage('device')
+  }
 
   const finishFreshOrImportAfterSync = useCallback(
     async (syncStatus: OnboardingCompletionSummary['sync']) => {
@@ -659,7 +620,6 @@ export function Onboarding({
   }, [handleMaybeLater])
 
   const handleRestoreInstead = useCallback(() => {
-    restoreStartedRef.current = false
     patchDraft({
       path: 'returning',
       stage: 'restore',
@@ -683,7 +643,6 @@ export function Onboarding({
       if (chooseDifferentAccount && transport.isConnected()) {
         transport.disconnect()
       }
-      restoreStartedRef.current = false
       setSyncOutcome('connecting')
       setSyncError(null)
       setCloudSummary(null)
@@ -693,38 +652,6 @@ export function Onboarding({
     },
     [handleConnectForSync, patchDraft, transport],
   )
-
-  const confirmSelectedRestore = useCallback(async () => {
-    const backup = drive.backups.find((entry) => entry.backupId === selectedBackupId)
-    if (!backup) {
-      setSyncError('Choose a backup before restoring.')
-      return
-    }
-    if (restorePhrase !== 'RESTORE FROM DRIVE') {
-      setSyncError('Type RESTORE FROM DRIVE to replace the data on this browser.')
-      return
-    }
-    setSyncError(null)
-    setSyncOutcome('reading')
-    await drive.beginRestore(backup)
-  }, [drive, restorePhrase, selectedBackupId])
-
-  useEffect(() => {
-    if (stage !== 'restore' || !drive.pendingRestore) return
-    if (restorePhrase !== 'RESTORE FROM DRIVE') return
-    if (restoreStartedRef.current) return
-    restoreStartedRef.current = true
-    void drive.confirmRestore().then(() => {
-      const opened = drive.pendingRestore?.opened
-      const solves = opened?.counts.solves ?? 0
-      void completeReturningRestore(solves)
-    })
-  }, [completeReturningRestore, drive, restorePhrase, stage])
-
-  const handleContinueWithoutRestore = useCallback(() => {
-    drive.cancelRestore()
-    onSkip()
-  }, [drive, onSkip])
 
   const handleStartFreshFromNoCloud = () => {
     beginPath('fresh', 'events')
@@ -1137,7 +1064,7 @@ export function Onboarding({
                             : stage === 'signin'
                             ? 'Sign in to restore your CubeLab data.'
                             : stage === 'restore'
-                              ? 'Choose a complete backup. Local data changes only after you confirm.'
+                              ? 'Choose the backup you want to restore.'
                               : stage === 'device'
                                 ? 'These options are not included in synchronization.'
                                 : ''}
@@ -1799,7 +1726,7 @@ export function Onboarding({
                         <button
                           type="button"
                           className="button button-secondary"
-                          onClick={handleContinueWithoutRestore}
+                          onClick={onSkip}
                         >
                           Continue without restoring
                         </button>
@@ -1890,49 +1817,13 @@ export function Onboarding({
               {(drive.connected || driveReady) && drive.backups.length > 0 ? (
                 <div className="onboarding-cloud-found">
                   <h2>Choose a complete backup</h2>
-                  <p>
-                    Restoring replaces the solves, settings and Training history on
-                    this browser. Nothing is restored until you confirm.
-                  </p>
-                  <ul className="onboarding-import-preview">
-                    {drive.backups.map((backup: ListedFullBackup) => (
-                      <li key={backup.backupId}>
-                        <label>
-                          <input
-                            type="radio"
-                            name="onboarding-backup"
-                            checked={selectedBackupId === backup.backupId}
-                            onChange={() => setSelectedBackupId(backup.backupId)}
-                          />
-                          {new Date(backup.createdTime).toLocaleString()} · {backup.deviceLabel} ·{' '}
-                          {countLabel(backup.solves, 'solve', 'solves')}
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                  <label className="settings-field">
-                    <span className="settings-field-label">Type RESTORE FROM DRIVE</span>
-                    <input
-                      value={restorePhrase}
-                      onChange={(event) => setRestorePhrase(event.target.value)}
-                      data-testid="onboarding-restore-phrase"
-                      autoComplete="off"
-                    />
-                  </label>
+                  <DriveBackupList backups={drive.backups} busy={drive.busy} onRestore={restoreReturningBackup} />
                   <div className="onboarding-actions is-start">
                     <button
                       type="button"
-                      className="button button-primary"
-                      data-testid="onboarding-restore-confirm"
-                      disabled={drive.busy || restorePhrase !== 'RESTORE FROM DRIVE' || !selectedBackupId}
-                      onClick={() => void confirmSelectedRestore()}
-                    >
-                      Replace local data
-                    </button>
-                    <button
-                      type="button"
                       className="button button-secondary"
-                      onClick={handleContinueWithoutRestore}
+                      onClick={onSkip}
+                      disabled={drive.busy}
                     >
                       Continue without restoring
                     </button>
@@ -1958,10 +1849,10 @@ export function Onboarding({
                   </div>
                 </div>
               ) : null}
-              {drive.busy ? (
+              {drive.busy && syncOutcome !== 'connecting' ? (
                 <div className="onboarding-status" role="status">
                   <span className="onboarding-spinner" aria-hidden="true" />
-                  Checking the selected backup…
+                  {drive.message}
                 </div>
               ) : null}
               {syncOutcome === 'none' ? (
@@ -2034,7 +1925,7 @@ export function Onboarding({
                   type="button"
                   className="button button-secondary"
                   onClick={goToWelcome}
-                  disabled={syncOutcome === 'syncing'}
+                  disabled={drive.busy || syncOutcome === 'syncing'}
                 >
                   Back
                 </button>

@@ -117,8 +117,11 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
 - **Keep cloud backup conservative.** IndexedDB is the only application-data
   authority. Google Drive stores complete immutable
   `cubelab-full-backup-<uuid>.json.gz` snapshots. Upload only after a committed
-  read, verify the uploaded bytes, and restore only after typed confirmation by
-  activating a new IndexedDB generation. A failure before that pointer leaves
+  read and verify the uploaded bytes. In Settings and first-run onboarding, only
+  a specific backup’s Restore button starts replacement. Explain the scope beside
+  the list. One click downloads, validates, and stages that backup, then activates
+  the new IndexedDB generation. Connecting and browsing must never restore data.
+  A restore must never start an upload. A failure before that pointer leaves
   the previous data in place. Retention keeps the newest 10 verified files in
   that namespace and never selects `cubelab-backup-*` or `cubelab-training-*`.
   The automatic schedule is device-local, defaults to off, and is not part of a

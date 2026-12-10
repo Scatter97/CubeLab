@@ -1,9 +1,37 @@
 # CubeLab status
 
-**Updated:** 2026-12-09. This is the current implementation/verification record
+**Updated:** 2026-12-10. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## One-click Google Drive restore — 2026-12-10
+
+Settings → Data and first-run onboarding now show the replacement scope beside
+each backup list. Clicking a backup’s **Restore** button starts the verified
+download and staged IndexedDB replacement. The local revision is captured at
+the click, and success and onboarding progression follow the generation commit.
+The earlier dated checkpoints below describe the former confirmation flow.
+
+`npm run typecheck`, `npm run lint` (warnings), and `npm run build` passed.
+The following focused Vitest command passed all 48 tests across seven files:
+
+```bash
+npm test -- src/components/DriveRestore.test.tsx src/components/Onboarding.test.tsx \
+  src/lib/fullBackup.test.ts src/lib/fullBackupDrive.test.ts src/lib/repository/repository.test.ts \
+  src/lib/backupSchedule.test.ts src/lib/driveCoordination.test.ts
+```
+
+Both entry points were exercised with synthetic sessions, memory Drive, and
+in-memory IndexedDB. Connecting and clicking row text performed no download.
+Corruption and interrupted staging preserved local sessions. Repeated clicks
+on the chosen backup started one restore, no upload was issued, and reopening
+the database recovered the committed sessions.
+
+`npm run test:e2e -- e2e/full-backup.spec.ts e2e/onboarding.spec.ts --project=chromium --workers=4`
+was attempted. Playwright discovered 16 cases with `--list`; the workspace
+denied loopback access to the preview server and Chromium startup. Browser
+verification is pending. Live Drive validation remains with the owner.
 
 ## M4 qualification checkpoint — 2026-12-09
 
