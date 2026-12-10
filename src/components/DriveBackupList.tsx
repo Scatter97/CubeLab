@@ -1,7 +1,7 @@
 import type { ListedFullBackup } from '../lib/fullBackup'
 
 function countLabel(count: number, singular: string, plural: string): string {
-  return `${count} ${count === 1 ? singular : plural}`
+  return `${count.toLocaleString()} ${count === 1 ? singular : plural}`
 }
 
 function formatBytes(value: number | null): string {
@@ -11,10 +11,30 @@ function formatBytes(value: number | null): string {
   return `${(value / (1024 * 1024)).toFixed(2)} MB`
 }
 
-export function DriveBackupList({ backups, busy, onRestore }: {
-  backups: ListedFullBackup[]
+export function DriveBackupSummary({ backup, latest = false }: {
+  backup: ListedFullBackup
+  latest?: boolean
+}) {
+  return (
+    <span className="drive-backup-summary">
+      <strong>
+        {new Date(backup.createdTime).toLocaleString()}
+        {latest ? <small className="drive-backup-latest">Latest</small> : null}
+      </strong>
+      <span>
+        {backup.deviceLabel} · {formatBytes(backup.byteSize)} ·{' '}
+        {countLabel(backup.sessions, 'session', 'sessions')} ·{' '}
+        {countLabel(backup.solves, 'solve', 'solves')} ·{' '}
+        {countLabel(backup.trainingAttempts, 'training attempt', 'training attempts')}
+      </span>
+    </span>
+  )
+}
+
+export function DriveBackupList({ backups, busy, onRequestRestore }: {
+  backups: readonly ListedFullBackup[]
   busy: boolean
-  onRestore: (backup: ListedFullBackup) => void
+  onRequestRestore: (backup: ListedFullBackup) => void
 }) {
   return (
     <>
@@ -27,21 +47,13 @@ export function DriveBackupList({ backups, busy, onRestore }: {
         ) : (
           backups.map((backup) => (
             <li key={backup.fileId}>
-              <span>
-                <strong>{new Date(backup.createdTime).toLocaleString()}</strong>
-                <span>
-                  {backup.deviceLabel} · {formatBytes(backup.byteSize)} ·{' '}
-                  {countLabel(backup.sessions, 'session', 'sessions')} ·{' '}
-                  {countLabel(backup.solves, 'solve', 'solves')} ·{' '}
-                  {countLabel(backup.trainingAttempts, 'training attempt', 'training attempts')}
-                </span>
-              </span>
+              <DriveBackupSummary backup={backup} />
               <button
                 type="button"
                 className="button button-secondary"
                 disabled={busy}
                 data-testid={`restore-backup-${backup.backupId}`}
-                onClick={() => onRestore(backup)}
+                onClick={() => onRequestRestore(backup)}
               >
                 Restore
               </button>

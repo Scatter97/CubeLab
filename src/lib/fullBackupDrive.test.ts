@@ -114,6 +114,22 @@ describe('complete Drive backup', () => {
     expect(files.filter((file) => file.name === fullBackupFileName(sealed.sealed.opened.id))).toHaveLength(1)
   })
 
+  it('rejects a download whose counts do not match the reviewed backup metadata', async () => {
+    const { repository } = await boot()
+    const transport = createMemoryDriveTransport()
+    await transport.connect()
+    const sealed = await createSealedBackup(repository, 'Browser abcd')
+    if (!sealed.ok) throw new Error(sealed.error)
+    const published = await publishSealedBackup(transport, repository, sealed.sealed)
+    if (!published.ok) throw new Error(published.error)
+    const listed = await listFullBackups(transport)
+    if (!listed.ok) throw new Error(listed.error)
+    expect(await downloadFullBackup(transport, {
+      ...listed.backups[0]!,
+      solves: listed.backups[0]!.solves + 1,
+    })).toMatchObject({ ok: false, error: expect.stringContaining('metadata') })
+  })
+
   it('retries the same sealed bytes after the upload response is lost', async () => {
     const { repository } = await boot()
     const transport = createMemoryDriveTransport()

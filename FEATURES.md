@@ -774,15 +774,18 @@ the device id, the backup schedule, Undo journals, or onboarding drafts.
 | --- | --- | --- |
 | Automatic backup | Off | Off, every 25 committed timer solves, or every 100. The count is device-local and is not inside the backup. +2 and DNF count. Edits, deletes, imports, restores, and Training attempts do not. |
 | Backup now | Manual | Uploads only while the timer is idle and no replacement, Undo, or pending save is open. The uploaded bytes are read back before success. |
-| Restore | One click on a specific backup | Replaces local data by activating a new IndexedDB generation. A failure before that pointer leaves the previous data in place. |
+| Restore | Confirm a specific backup | A CubeLab popup compares local and backup counts. A newly connected Google account with backups offers the newest by default, with older backups selectable or Restore later. Only the explicit confirmation downloads and replaces local data by activating a new IndexedDB generation. A failure before that pointer leaves the previous data in place. |
 | Retention | Newest 10 verified files | Runs only after a verified upload. An incomplete listing deletes nothing. `cubelab-backup-*` and `cubelab-training-*` files are never selected or deleted. |
 
 A failed upload can be retried from the local inflight record. A verified file
 whose bytes do not match the prepared copy is not marked complete and is not
-replaced. Restore does not upload and resets the automatic-backup count.
+replaced. Restore does not upload and resets the automatic-backup count on
+success. Automatic backup is paused during the restore decision; cancellation
+or failure preserves the count without immediately uploading.
 Disconnect does not delete remote files.
 
 Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
+[restore popup](src/components/DriveRestoreDialog.tsx),
 [upload and retention](src/lib/fullBackupDrive.ts),
 [snapshot format](src/lib/fullBackup.ts),
 [schedule](src/lib/backupSchedule.ts),

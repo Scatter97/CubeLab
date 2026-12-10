@@ -3,6 +3,7 @@ import { useModalDialog } from '../hooks/useModalDialog'
 import type { useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import type { DriveTransport } from '../lib/driveTransport'
 import { DriveBackupList } from './DriveBackupList'
+import { DriveRestoreDialog } from './DriveRestoreDialog'
 import { CubeMark } from './Icons'
 
 function formatWhen(value: string | number | null): string {
@@ -23,17 +24,24 @@ export function FullDriveBackupDialog({
   onClose: () => void
 }) {
   const { dialogRef, handleKeyDown } = useModalDialog(open)
-  const { refresh, checkInflight, connected } = drive
+  const { refresh } = drive
 
   useEffect(() => {
-    if (!open || !connected) return
+    // Explicit Connect already lists backups and may open a restore offer.
+    // Refresh only when opening an already-connected dialog.
+    if (!open) return
     void refresh()
-    void checkInflight()
-  }, [open, connected, refresh, checkInflight])
+  }, [open, refresh])
 
   const account = transport?.accountLabel
+  const close = () => {
+    if (drive.busy || drive.restoreRequest) return
+    dialogRef.current?.close()
+    onClose()
+  }
 
   return (
+    <>
     <dialog
       ref={dialogRef}
       className="confirm-dialog data-dialog full-backup-dialog"
@@ -42,10 +50,10 @@ export function FullDriveBackupDialog({
       onKeyDown={handleKeyDown}
       onCancel={(event) => {
         event.preventDefault()
-        if (!drive.busy) onClose()
+        close()
       }}
       onClick={(event) => {
-        if (event.target === dialogRef.current && !drive.busy) onClose()
+        if (event.target === dialogRef.current) close()
       }}
     >
       {open ? (
@@ -81,14 +89,14 @@ export function FullDriveBackupDialog({
               {drive.error}
             </p>
           ) : null}
-          {drive.connected ? (
-            <DriveBackupList backups={drive.backups} busy={drive.busy} onRestore={drive.restoreBackup} />
+          {drive.connected && drive.backupListAvailable ? (
+            <DriveBackupList backups={drive.backups} busy={drive.busy} onRequestRestore={drive.requestRestore} />
           ) : null}
           <div className="dialog-actions">
             <button
               type="button"
               className="button button-secondary"
-              onClick={onClose}
+              onClick={close}
               disabled={drive.busy}
             >
               Close
@@ -117,6 +125,16 @@ export function FullDriveBackupDialog({
                 Disconnect
               </button>
             ) : null}
+            {drive.connected && !drive.backupListAvailable ? (
+              <button
+                type="button"
+                className="button button-secondary"
+                disabled={drive.busy}
+                onClick={() => { void refresh() }}
+              >
+                Retry backup list
+              </button>
+            ) : null}
             {drive.inflightInvalid ? (
               <button
                 type="button"
@@ -143,7 +161,7 @@ export function FullDriveBackupDialog({
                 Retry cleanup
               </button>
             ) : null}
-            {drive.connected && !drive.inflightInvalid ? (
+            {drive.connected && drive.backupListAvailable && !drive.inflightInvalid ? (
               <button
                 type="button"
                 className="button button-primary"
@@ -171,5 +189,17 @@ export function FullDriveBackupDialog({
         </div>
       ) : null}
     </dialog>
+    <DriveRestoreDialog
+      request={open ? drive.restoreRequest : null}
+      onCancel={request => {
+        if (drive.cancelRestore(request) && request.kind === 'connection') {
+          // The Connect button is gone. Return keyboard focus to the first
+          // listed backup rather than the document behind the parent dialog.
+          dialogRef.current?.querySelector<HTMLButtonElement>('[data-testid^="restore-backup-"]')?.focus()
+        }
+      }}
+      onConfirm={(request, fileId) => { void drive.confirmRestore(request, fileId) }}
+    />
+    </>
   )
 }

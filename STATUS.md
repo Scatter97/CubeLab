@@ -5,13 +5,70 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## One-click Google Drive restore — 2026-12-10
+## Google Drive restore confirmation and connection offer — 2026-12-10
 
-Settings → Data and first-run onboarding now show the replacement scope beside
-each backup list. Clicking a backup’s **Restore** button starts the verified
-download and staged IndexedDB replacement. The local revision is captured at
-the click, and success and onboarding progression follow the generation commit.
-The earlier dated checkpoints below describe the former confirmation flow.
+The owner approved replacing the one-click restore behavior with a CubeLab
+popup in Settings → Data and returning-user onboarding. A manual Restore
+click reviews the selected file; a new explicit Google connection with a
+successful nonempty listing opens the same dialog in selection mode, with the
+newest backup selected. Current and incoming sessions, solves and Training
+counts are shown. **Restore backup** alone starts the download; neither flow
+requires a typed phrase or a second dialog. Restore later keeps the account
+connected and local data in place. Ordinary list refreshes do not repeat the
+offer; an empty or failed listing does not open it.
+
+The controller binds confirmation to the reviewed repository revision and the
+exact file ID, consumes it once, verifies listed counts against the downloaded
+snapshot and retains the staged generation/activation boundary. Timer,
+Training, pending Undo and pending-completion guards remain in the commit
+path. Automatic backup waits during review and restore; cancellation or
+failure keeps a due count without uploading until a later committed timer
+solve or a manual backup. Success resets the count and advances onboarding only
+after commit. No backup format, schema, OAuth scope or retention limit changed.
+
+Verification on the current `chore/codebase-modernization` working tree:
+
+```bash
+npm run typecheck    # passed
+npm run lint         # passed; existing warnings
+npm test -- src/components/DriveRestore.test.tsx src/components/Onboarding.test.tsx \
+  src/components/ConfirmDialog.test.tsx src/lib/fullBackup.test.ts \
+  src/lib/fullBackupDrive.test.ts src/lib/repository/repository.test.ts \
+  src/lib/backupSchedule.test.ts src/lib/driveCoordination.test.ts \
+  src/hooks/useDurableReplacement.test.ts
+# 71 passed across 9 files
+npm run check:data   # 279 passed across 15 files
+VITE_DRIVE_MOCK=false npm run build  # passed; normal production/PWA output
+# After adding real empty-list regressions and a due-schedule success assertion:
+npm run typecheck
+npx oxlint src/components/DriveRestore.test.tsx
+npm test -- src/components/DriveRestore.test.tsx  # 13/13 passed
+```
+
+The focused files now account for 73 passing tests (13 final restore cases
+plus 60 unchanged cases in the other eight files). Memory Drive and isolated
+IndexedDB exercise both entry points, exact older-file selection, cancellation,
+duplicate confirmation, stale revisions, listing errors and retry, empty
+accounts, corrupt bytes, interrupted staging, pending Undo, the automatic
+backup boundary and reload of committed data. The reviewed-metadata mismatch
+regression also passes. Other destructive confirmations remain unchanged.
+
+`npm run test:e2e -- e2e/full-backup.spec.ts e2e/onboarding.spec.ts --project=chromium --workers=4`
+was attempted and failed before running the tests. `--list` discovered all
+16 cases. A direct preview bind failed with `listen EPERM 127.0.0.1:4173`;
+an isolated Chromium launch also failed with a sandbox shutdown permission
+error. Native browser focus, responsive layout and the end-to-end popup flows
+still require verification. The full browser matrix and live Drive validation
+were not run. The M4 release recommendation remains NO-GO.
+
+## Superseded one-click Google Drive restore — 2026-12-10
+
+Before the confirmation change above, Settings → Data and first-run onboarding
+showed the replacement scope beside each backup list and clicking a backup's
+**Restore** button immediately started the verified download and staged
+IndexedDB replacement. The local revision was captured at the click, and
+success and onboarding progression followed the generation commit. The
+verification record for that earlier behavior is retained below.
 
 `npm run typecheck`, `npm run lint` (warnings), and `npm run build` passed.
 The following focused Vitest command passed all 48 tests across seven files:

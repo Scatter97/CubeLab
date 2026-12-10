@@ -476,6 +476,20 @@ export async function downloadFullBackup(
         error: 'The downloaded backup does not match the selected file. Local data was not changed.',
       }
     }
+    // The confirmation uses published metadata to avoid downloading before
+    // consent. Never replace local data with a different summary than shown.
+    const counts = opened.backup.counts
+    if (
+      counts.sessions !== backup.sessions ||
+      counts.solves !== backup.solves ||
+      counts.trainingAttempts !== backup.trainingAttempts ||
+      opened.backup.deviceLabel !== backup.deviceLabel
+    ) {
+      return {
+        ok: false,
+        error: 'The downloaded backup does not match its listed metadata. Local data was not changed.',
+      }
+    }
     return opened
   } catch (error) {
     return {

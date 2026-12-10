@@ -18,7 +18,8 @@ or restore.
 
 ## 1. Manual upload
 
-On Device A, connect Google Drive from Settings and choose **Backup now**.
+On Device A, connect Google Drive from Settings. If the restore offer appears
+because backups already exist, choose **Restore later**, then **Backup now**.
 
 Pass when the dialog lists one new `cubelab-full-backup-<uuid>.json.gz` file
 and the status says the upload was verified. The local solves are unchanged.
@@ -38,17 +39,27 @@ the next section.
 
 ## 3. Two-device restoration
 
-On Device B, connect the same account. The list must show A's verified files.
+On Device B, connect the same account. The restore popup must show A's verified
+files, with the newest selected. Select an older file if available; B must still
+show `live-b`. Choose **Restore later** and verify the account remains connected,
+local data and the backup list are unchanged, and no new upload appears. Close
+and reopen the Drive dialog; the connection offer must not reappear.
+
 Check the replacement explanation beside the list and click the date or device
-label on A's row. B must still show `live-b`. Click **Restore** once on A's
-backup. Check that progress is visible and further Restore clicks are disabled
-during the operation.
+label on A's row. B must still show `live-b`. Click **Restore** on A's backup
+and check the current/backup counts and replacement warning in the CubeLab
+confirmation. Cancel it and verify B still shows `live-b`. Open it again and
+click **Restore backup** (no typed text). Check that progress is visible and
+further Restore clicks are disabled during the operation.
 
 After success, B shows `live-a` and no longer shows `live-b`. Reload B and
 confirm the same result. Check that the Drive file list has gained no upload.
 Repeat from **Already Use CubeLab?** in a fresh test profile. Connecting and
-browsing must leave that profile empty. Click the backup's **Restore** button,
-finish the device step, and check for `live-a` after reload.
+browsing must leave that profile empty. The same Google connection offer must
+appear; choose A's backup and click **Restore backup** in the offer itself,
+without a second dialog. Finish the device step, and check for `live-a` after
+reload. In another fresh profile, **Restore later** must continue without
+restoring while leaving the account connected.
 
 ## 4. Retention
 

@@ -32,10 +32,10 @@ import {
   isUntouchedDefaultSession,
 } from '../lib/sessions'
 import type { DriveTransport } from '../lib/driveTransport'
-import type { useFullDriveBackup } from '../hooks/useFullDriveBackup'
+import type { DriveRestoreRequest, useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import type { DrawScrambleMode } from '../hooks/useDrawScrambleMode'
 import { DriveBackupList } from './DriveBackupList'
-import type { ListedFullBackup } from '../lib/fullBackup'
+import { DriveRestoreDialog } from './DriveRestoreDialog'
 import type { SessionsData, Settings } from '../types'
 import { CheckIcon, ChevronRightIcon, CubeMark } from './Icons'
 import { AppearanceControls } from './AppearanceControls'
@@ -482,8 +482,6 @@ export function Onboarding({
     return true
   }, [mainEvent, onCommitSetup, patchDraft, sessions, sessionsData.activeSessionId])
 
-  const [driveReady, setDriveReady] = useState(false)
-
   const handleConnectForSync = useCallback(async () => {
     if (!transport) {
       setSyncOutcome('failed')
@@ -493,8 +491,12 @@ export function Onboarding({
     setSyncError(null)
     setSyncOutcome('connecting')
     try {
-      await drive.connect()
-      setDriveReady(true)
+      const result = await drive.connect()
+      if (!result.ok) {
+        setSyncOutcome('failed')
+        setSyncError(result.error)
+        return
+      }
       setSyncOutcome('found')
       if (draftRef.current?.path === 'returning') {
         patchDraft({ path: 'returning', stage: 'restore' })
@@ -506,8 +508,8 @@ export function Onboarding({
     }
   }, [drive, patchDraft, transport])
 
-  const restoreReturningBackup = async (backup: ListedFullBackup) => {
-    const data = await drive.restoreBackup(backup)
+  const restoreReturningBackup = async (request: DriveRestoreRequest, fileId: string) => {
+    const data = await drive.confirmRestore(request, fileId)
     if (!data) return
     if (DEVICE_SPECIFIC_ONBOARDING_SETTINGS.length === 0) {
       finishWithSummary({
@@ -640,8 +642,9 @@ export function Onboarding({
         setSyncError('Google Drive is not configured for this build.')
         return
       }
+      if (drive.busy || drive.restoreRequest) return
       if (chooseDifferentAccount && transport.isConnected()) {
-        transport.disconnect()
+        drive.disconnect()
       }
       setSyncOutcome('connecting')
       setSyncError(null)
@@ -650,7 +653,7 @@ export function Onboarding({
       patchDraft({ path: 'returning', stage: 'restore' })
       await handleConnectForSync()
     },
-    [handleConnectForSync, patchDraft, transport],
+    [drive, handleConnectForSync, patchDraft, transport],
   )
 
   const handleStartFreshFromNoCloud = () => {
@@ -909,7 +912,7 @@ export function Onboarding({
   const handleShellKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape' && mode === 'reopen') {
       event.preventDefault()
-      onClose()
+      if (!drive.busy && !drive.restoreRequest) onClose()
       return
     }
     if (event.key !== 'Tab') return
@@ -977,12 +980,13 @@ export function Onboarding({
               : stage === 'signin'
                 ? 'Welcome Back'
                 : stage === 'restore'
-                  ? 'Restoring your CubeLab data'
+                  ? 'Restore your CubeLab data'
                   : stage === 'device'
                     ? 'Device settings'
                     : "You're all set!"
 
   return (
+    <>
     <div
       ref={shellRef}
       className="onboarding-screen"
@@ -1000,6 +1004,7 @@ export function Onboarding({
             type="button"
             className="onboarding-text-button"
             onClick={onClose}
+            disabled={drive.busy}
           >
             Close setup
           </button>
@@ -1803,9 +1808,6 @@ export function Onboarding({
 
           {stage === 'restore' ? (
             <div className="onboarding-step">
-              {syncOutcome === 'failed' && syncError ? (
-                <p className="onboarding-error" role="alert">{syncError}</p>
-              ) : null}
               {syncOutcome === 'connecting' || syncOutcome === 'reading' ? (
                 <div className="onboarding-status" role="status">
                   <span className="onboarding-spinner" aria-hidden="true" />
@@ -1814,10 +1816,10 @@ export function Onboarding({
                     : 'Looking for existing CubeLab data…'}
                 </div>
               ) : null}
-              {(drive.connected || driveReady) && drive.backups.length > 0 ? (
+              {drive.connected && drive.backupListAvailable && drive.backups.length > 0 ? (
                 <div className="onboarding-cloud-found">
                   <h2>Choose a complete backup</h2>
-                  <DriveBackupList backups={drive.backups} busy={drive.busy} onRestore={restoreReturningBackup} />
+                  <DriveBackupList backups={drive.backups} busy={drive.busy} onRequestRestore={drive.requestRestore} />
                   <div className="onboarding-actions is-start">
                     <button
                       type="button"
@@ -1828,11 +1830,9 @@ export function Onboarding({
                       Continue without restoring
                     </button>
                   </div>
-                  {drive.error ? <p className="onboarding-error" role="alert">{drive.error}</p> : null}
-                  {syncError ? <p className="onboarding-error" role="alert">{syncError}</p> : null}
                 </div>
               ) : null}
-              {(drive.connected || driveReady) && drive.backups.length === 0 && syncOutcome !== 'connecting' ? (
+              {drive.connected && drive.backupListAvailable && drive.backups.length === 0 && !drive.busy && syncOutcome !== 'connecting' ? (
                 <div className="onboarding-cloud-none">
                   <h2>No complete backup found</h2>
                   <p>
@@ -1840,6 +1840,9 @@ export function Onboarding({
                     files are left in place and are not restored automatically.
                   </p>
                   <div className="onboarding-actions is-start">
+                    <button type="button" className="button button-secondary" onClick={() => void handleReturningConnect(true)}>
+                      Try another Google account
+                    </button>
                     <button type="button" className="button button-secondary" onClick={handleStartFreshFromNoCloud}>
                       Start Fresh
                     </button>
@@ -1848,6 +1851,19 @@ export function Onboarding({
                     </button>
                   </div>
                 </div>
+              ) : null}
+              {drive.error && syncOutcome !== 'failed' ? (
+                <p className="onboarding-error" role="alert">{drive.error}</p>
+              ) : null}
+              {!drive.busy && syncOutcome !== 'connecting' && syncOutcome !== 'failed' && !drive.connected ? (
+                <button
+                  type="button"
+                  className="button button-primary"
+                  onClick={() => void handleReturningConnect()}
+                  data-testid="onboarding-returning-connect"
+                >
+                  Connect with Google
+                </button>
               ) : null}
               {drive.busy && syncOutcome !== 'connecting' ? (
                 <div className="onboarding-status" role="status">
@@ -1867,6 +1883,7 @@ export function Onboarding({
                       type="button"
                       className="button button-secondary"
                       onClick={() => void handleReturningConnect(true)}
+                      disabled={drive.busy}
                     >
                       Try another Google account
                     </button>
@@ -1902,7 +1919,8 @@ export function Onboarding({
                     <button
                       type="button"
                       className="button button-primary"
-                      onClick={() => void handleReturningConnect(true)}
+                      onClick={() => void handleReturningConnect()}
+                      disabled={drive.busy}
                     >
                       Retry
                     </button>
@@ -1910,6 +1928,7 @@ export function Onboarding({
                       type="button"
                       className="button button-secondary"
                       onClick={onSkip}
+                    disabled={drive.busy}
                     >
                       Continue without restoring
                     </button>
@@ -2044,6 +2063,16 @@ export function Onboarding({
         </section>
       </main>
     </div>
+    <DriveRestoreDialog
+      request={drive.restoreRequest}
+      onCancel={(request, reason) => {
+        if (!drive.cancelRestore(request) || request.kind !== 'connection') return
+        if (reason === 'button') onSkip()
+        else headingRef.current?.focus({ preventScroll: true })
+      }}
+      onConfirm={(request, fileId) => { void restoreReturningBackup(request, fileId) }}
+    />
+    </>
   )
 }
 

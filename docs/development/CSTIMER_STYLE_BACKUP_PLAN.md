@@ -123,12 +123,20 @@ Settings → Data → Google Drive backup:
   eligible, without repeated OAuth popups. No time/startup/exit trigger (startup
   may resume an already-due request); no background guarantee after tab close.
 - List latest backups with date, device label, size and available record counts;
-  explain which local data will be replaced beside the list. A single click
-  on a specific backup’s Restore button starts download and validation in
-  Settings and onboarding. Connecting and browsing never start a restore.
+  explain which local data will be replaced beside the list. In Settings and
+  onboarding, a per-file Restore button opens a CubeLab confirmation with
+  current and backup counts, without a typed phrase. After explicit new Google
+  connection, offer a successful nonempty list in a popup with the newest
+  selected, older files selectable, and Restore later. Only the popup's
+  Restore backup button starts download and validation for that reviewed file.
+  No second confirmation is needed for the connection offer. Connecting,
+  browsing, selecting and cancelling never start a restore; normal refreshes
+  do not repeat the offer. Suspend automatic backups during the decision and
+  operation. Dismissal or failure keeps the count and does not itself upload.
 - Restore requires idle timer, closed Training visit, no pending save/recovery,
-  and exclusive repository access. Reject a changed local revision during download
-  and let the user retry. Stage complete data in an inactive
+  and exclusive repository access. Reject a changed local revision since review
+  or during download, and reject mismatched listed counts. Let the user review
+  again and retry. Stage complete data in an inactive
   generation using bounded transactions if necessary; validate full result,
   then atomically flip the active generation pointer in one IDB transaction.
   No UI adoption until commit; crash before activation retains old data, crash
@@ -221,8 +229,9 @@ No production release version bump until actual release.
 M1 through M3 are implemented on `feature/cstimer-sync` and are not merged.
 IndexedDB database `cubelab` schema v1 is the local authority for sessions,
 settings and Training. Manual and optional 25/100-solve backups use
-`cubelab-full-backup-<uuid>.json.gz`. Settings and onboarding each start replacement when the user
-clicks **Restore** on a specific backup. The old solve and Training merge protocol has
+`cubelab-full-backup-<uuid>.json.gz`. Settings and onboarding restore a specific
+backup only after the CubeLab popup is confirmed; an explicit new Google
+connection offers existing backups. The old solve and Training merge protocol has
 been removed. Existing remote files in the old namespaces are not deleted.
 M4 qualification is recorded in STATUS.md and remains NO-GO. A history whose
 JSON exceeds 64 MiB cannot be backed up; that cap was reviewed and kept.

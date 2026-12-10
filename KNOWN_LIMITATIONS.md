@@ -34,12 +34,16 @@ These are current boundaries; dated repair details are in the
   original localStorage bytes, but those bytes are not updated and are not a
   second authority. A newer or unreadable database stays closed. Complete
   backups upload gzip snapshots named `cubelab-full-backup-<uuid>.json.gz`
-  and keep the newest 10 verified files. Clicking **Restore** on a backup starts
-  validation and staging. A successful restore activates a new IndexedDB
+  and keep the newest 10 verified files. Clicking **Restore** on a backup opens
+  an explicit confirmation, not a download. Its incoming counts are listed
+  metadata checked against the downloaded snapshot before mutation, not an
+  exact per-record diff. A successful restore activates a new IndexedDB
   generation. Automatic backup defaults to off. Choosing every 25 or 100
   solves counts newly saved timer solves on this browser, including +2 and
   DNF, and uploads only while Google is already connected. Onboarding can
-  restore one complete backup with the same per-backup button.
+  restore one complete backup through the same popup. Automatic backups wait
+  during the review; cancelling or failing a restore defers an already-due
+  upload until another committed timer solve or a manual backup.
   The previous solve and Training merge protocol has been removed from this
   branch. Existing `cubelab-backup-*` and `cubelab-training-*` files are not
   read or deleted. A backup that exceeds the existing 16 MiB compressed or
@@ -362,11 +366,14 @@ These are current boundaries; dated repair details are in the
   states and error paths, not a live Google account. The existing app-data scope
   does not expose the account email, so "Try another Google account" relies on
   Google's account chooser rather than displaying the current address.
-- **Returning-user setup can restore one complete backup.** Onboarding lists
-  `cubelab-full-backup-*` files after an explicit Google connection. Nothing is
-  restored until the user clicks **Restore** beside a specific backup. Older
-  merge snapshots are not adopted. Start fresh and csTimer file import remain
-  available.
+- **Returning-user setup can restore one complete backup.** An explicit new
+  Google connection in Settings or onboarding offers existing
+  `cubelab-full-backup-*` files in a popup, newest selected by default. Users
+  can restore later while remaining connected. Nothing is restored until
+  **Restore backup** in the popup is clicked for a specific file. Failed or
+  empty listings do not open an offer, and normal refreshes do not repeat it.
+  Older merge snapshots are not adopted. Start fresh and csTimer file import
+  remain available.
 - **Only the Draw Scramble 2D/3D choice is device-local onboarding configuration.**
   Tool-panel visibility and geometry remain local persisted UI state but are not
   requested during setup. Other global and session preferences are synchronized.

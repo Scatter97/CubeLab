@@ -26,11 +26,32 @@ import {
   type SealedCloudBackup,
 } from '../lib/fullBackupDrive'
 import { runWithDriveWriteLock } from '../lib/driveCoordination'
-import type { ListedFullBackup } from '../lib/fullBackup'
+import type { FullBackupCounts, ListedFullBackup } from '../lib/fullBackup'
 import type { SessionsData, Settings } from '../types'
 import type { TrainingData } from '../lib/training/types'
 import { getApplicationRepository } from '../lib/repository/authority'
+import type { ApplicationRepository } from '../lib/repository/repository'
+import { countSolves } from '../lib/sessions'
+import { loadSolveRecoveryChecked } from '../lib/solveRecovery'
+import { loadPendingCompletion } from '../lib/pendingCompletion'
 import type { TimerState } from '../timer/machine'
+
+/** A read-only review of specific listed files, not permission to restore. */
+export interface DriveRestoreRequest {
+  kind: 'manual' | 'connection'
+  backups: readonly ListedFullBackup[]
+  localCounts: FullBackupCounts
+}
+
+interface RestoreReview {
+  request: DriveRestoreRequest
+  repository: ApplicationRepository
+  revision: number
+}
+
+type DriveConnectionResult =
+  | { ok: true; backups: ListedFullBackup[] }
+  | { ok: false; error: string }
 
 export function useFullDriveBackup(options: {
   transport: DriveTransport | null
@@ -54,12 +75,18 @@ export function useFullDriveBackup(options: {
   const [message, setMessage] = useState<string | null>(null)
   const [retryable, setRetryable] = useState(false)
   const [backups, setBackups] = useState<ListedFullBackup[]>([])
+  const [backupListAvailable, setBackupListAvailable] = useState(false)
   const [status, setStatus] = useState(loadFullBackupStatus)
+  const [restoreRequest, setRestoreRequest] = useState<DriveRestoreRequest | null>(null)
   const [waitingSeal, setWaitingSeal] = useState<SealedCloudBackup | null>(null)
   const [inflightInvalid, setInflightInvalid] = useState(false)
   const [cleanupFileId, setCleanupFileId] = useState<string | null>(null)
   const [schedule, setSchedule] = useState<BackupScheduleState>(loadBackupSchedule)
   const lockRef = useRef(false)
+  const reviewRef = useRef<RestoreReview | null>(null)
+  // An unsuccessful listing must not be mistaken for an empty account. Keep
+  // the offer pending until that explicit connection's first successful list.
+  const offerAfterConnect = useRef(false)
   const blockedReasonRef = useRef(blockedReason)
   useLayoutEffect(() => {
     blockedReasonRef.current = blockedReason
@@ -68,15 +95,89 @@ export function useFullDriveBackup(options: {
   const timerStatus = options.timerStatus
   const idleBlocked = options.blockedReason()
 
-  const refresh = useCallback(async () => {
-    if (!transport?.isConnected()) return
-    const listed = await listFullBackups(transport)
-    if (!listed.ok) {
-      setError(listed.error)
+  const beginOperation = useCallback(() => {
+    if (lockRef.current) return false
+    lockRef.current = true
+    setFullBackupBusy(true)
+    setBusy(true)
+    return true
+  }, [])
+
+  const endOperation = useCallback(() => {
+    lockRef.current = false
+    setFullBackupBusy(false)
+    setBusy(false)
+  }, [])
+
+  const openRestoreReview = useCallback((
+    kind: DriveRestoreRequest['kind'],
+    choices: readonly ListedFullBackup[],
+  ) => {
+    if (reviewRef.current || choices.length === 0) return
+    const repository = getApplicationRepository()
+    if (!repository) {
+      setError('Local data is not ready to restore.')
       return
     }
+    const sessions = repository.getSessionsData().sessions
+    const training = repository.readTrainingLoad()
+    if (!training.ok) {
+      setError(training.error)
+      return
+    }
+    const request: DriveRestoreRequest = {
+      kind,
+      backups: choices.map(backup => ({ ...backup })),
+      localCounts: {
+        sessions: sessions.length,
+        solves: countSolves(sessions),
+        trainingAttempts: training.data.attempts.length,
+      },
+    }
+    reviewRef.current = { request, repository, revision: repository.contentRevision() }
+    setRestoreRequest(request)
+  }, [])
+
+  const clearRestoreReview = useCallback(() => {
+    reviewRef.current = null
+    setRestoreRequest(null)
+  }, [])
+
+  const deferDueAutomaticBackup = useCallback(() => {
+    const current = loadBackupSchedule()
+    // Dismissing or failing a restore must not itself upload or prune backups.
+    // Keep the count; the next committed timer solve can make it eligible again.
+    if (automaticBackupDue(current)) autoAttemptPending.current = current.pending
+  }, [])
+
+  const readBackups = useCallback(async (): Promise<DriveConnectionResult> => {
+    if (!transport?.isConnected()) {
+      setConnected(false)
+      setBackups([])
+      setBackupListAvailable(false)
+      const error = 'Connect Google Drive again to read its backups.'
+      setError(error)
+      return { ok: false, error }
+    }
+    const listed = await listFullBackups(transport)
+    if (!listed.ok) {
+      setConnected(transport.isConnected())
+      setBackups([])
+      setBackupListAvailable(false)
+      setError(listed.error)
+      return listed
+    }
+    setConnected(true)
     setBackups(listed.backups)
+    setBackupListAvailable(true)
+    return listed
   }, [transport])
+
+  const offerFromListing = useCallback((listed: DriveConnectionResult) => {
+    if (!listed.ok || !offerAfterConnect.current) return
+    offerAfterConnect.current = false
+    openRestoreReview('connection', listed.backups)
+  }, [openRestoreReview])
 
   const noteRecovered = useCallback(
     (backupId: string, cleanupWarning: string | null) => {
@@ -99,9 +200,12 @@ export function useFullDriveBackup(options: {
     [],
   )
 
-  const checkInflight = useCallback(async () => {
+  // Called only within a guarded connection/list operation. Finish recovery
+  // before reading the choices, since it can publish a previously uploaded
+  // file or prune old files.
+  const recoverInflight = useCallback(async () => {
     const repository = getApplicationRepository()
-    if (!transport?.isConnected() || !repository || lockRef.current) return
+    if (!transport?.isConnected() || !repository) return
     const inspection = await inspectInflight(transport, repository)
     if (inspection.status === 'none') {
       setWaitingSeal(null)
@@ -128,46 +232,81 @@ export function useFullDriveBackup(options: {
       return
     }
     noteRecovered(inspection.backupId, inspection.cleanupWarning)
-    await refresh()
-  }, [noteRecovered, refresh, transport])
+  }, [noteRecovered, transport])
 
-  const connect = useCallback(async () => {
-    if (!transport) return
-    setBusy(true)
+  const refresh = useCallback(async () => {
+    if (reviewRef.current || lockRef.current) return
+    if (!transport?.isConnected()) {
+      setConnected(false)
+      setBackups([])
+      setBackupListAvailable(false)
+      return
+    }
+    if (!beginOperation()) return
+    setError(null)
+    try {
+      await recoverInflight()
+      offerFromListing(await readBackups())
+    } catch (caught) {
+      setConnected(transport.isConnected())
+      setBackups([])
+      setBackupListAvailable(false)
+      setError(caught instanceof Error ? caught.message : 'Google Drive backups could not be listed.')
+    } finally {
+      endOperation()
+    }
+  }, [beginOperation, endOperation, offerFromListing, readBackups, recoverInflight, transport])
+
+  const connect = useCallback(async (): Promise<DriveConnectionResult> => {
+    if (!transport || reviewRef.current || !beginOperation()) {
+      return { ok: false, error: 'Google Drive is unavailable or another operation is in progress.' }
+    }
+    const newConnection = !transport.isConnected()
+    if (newConnection) {
+      setBackups([])
+      setBackupListAvailable(false)
+      offerAfterConnect.current = false
+    }
     setError(null)
     setMessage('Connecting…')
     try {
       await transport.connect()
+      if (newConnection) offerAfterConnect.current = true
       setConnected(true)
       setMessage(null)
-      const listed = await listFullBackups(transport)
-      if (!listed.ok) {
-        setError(listed.error)
-        return
-      }
-      setBackups(listed.backups)
-      await checkInflight()
+      await recoverInflight()
+      const listed = await readBackups()
+      offerFromListing(listed)
+      return listed
     } catch (caught) {
       setConnected(transport.isConnected())
-      setError(caught instanceof Error ? caught.message : 'Google Drive could not be connected.')
+      setBackups([])
+      setBackupListAvailable(false)
+      const error = caught instanceof Error ? caught.message : 'Google Drive could not be connected.'
+      setError(error)
       setMessage(null)
+      return { ok: false, error }
     } finally {
-      setBusy(false)
+      endOperation()
     }
-  }, [checkInflight, transport])
+  }, [beginOperation, endOperation, offerFromListing, readBackups, recoverInflight, transport])
 
   const disconnect = useCallback(() => {
+    if (lockRef.current || reviewRef.current) return
     transport?.disconnect()
+    offerAfterConnect.current = false
     setConnected(false)
     setBackups([])
+    setBackupListAvailable(false)
     setError(null)
     setMessage(null)
     setRetryable(false)
   }, [transport])
 
   const backupNow = useCallback(async (request: { automatic?: boolean } = {}) => {
-    if (!transport || lockRef.current) return
+    if (!transport || lockRef.current || reviewRef.current) return
     const automatic = request.automatic === true
+    if (offerAfterConnect.current) return
     const repository = getApplicationRepository()
     if (!repository) {
       if (!automatic) setError('Local data is not ready to back up.')
@@ -183,9 +322,7 @@ export function useFullDriveBackup(options: {
       return
     }
     if (automatic && !transport.isConnected()) return
-    lockRef.current = true
-    setFullBackupBusy(true)
-    setBusy(true)
+    if (!beginOperation()) return
     setError(null)
     setRetryable(false)
     setCleanupFileId(null)
@@ -229,22 +366,19 @@ export function useFullDriveBackup(options: {
       else onNotify(published.cleanupWarning)
       setSchedule(loadBackupSchedule())
       autoAttemptPending.current = null
-      await refresh()
+      await readBackups()
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'The backup could not be uploaded.')
       setRetryable(!automatic)
       setMessage(null)
     } finally {
-      lockRef.current = false
-      setFullBackupBusy(false)
-      setBusy(false)
+      endOperation()
       setSchedule(loadBackupSchedule())
     }
-  }, [blockedReason, onNotify, refresh, timerStatusRef, transport, waitingSeal])
+  }, [beginOperation, blockedReason, endOperation, onNotify, readBackups, timerStatusRef, transport, waitingSeal])
 
   const retryCleanup = useCallback(async () => {
-    if (!transport || !cleanupFileId) return
-    setBusy(true)
+    if (!transport || !cleanupFileId || reviewRef.current || !beginOperation()) return
     setError(null)
     try {
       setMessage('Removing older backups…')
@@ -256,22 +390,21 @@ export function useFullDriveBackup(options: {
       }
       setCleanupFileId(pruned.warning ? cleanupFileId : null)
       setMessage(pruned.warning ?? 'Older backups were removed.')
-      await refresh()
+      await readBackups()
     } finally {
-      setBusy(false)
+      endOperation()
     }
-  }, [cleanupFileId, refresh, transport])
+  }, [beginOperation, cleanupFileId, endOperation, readBackups, transport])
 
   const discardUnfinished = useCallback(async () => {
     const repository = getApplicationRepository()
-    if (!repository) return
-    setBusy(true)
+    if (!repository || reviewRef.current || !beginOperation()) return
     try {
       if (transport?.isConnected()) {
         const inspection = await inspectInflight(transport, repository)
         if (inspection.status === 'recovered') {
           noteRecovered(inspection.backupId, inspection.cleanupWarning)
-          await refresh()
+          await readBackups()
           return
         }
       }
@@ -285,30 +418,66 @@ export function useFullDriveBackup(options: {
       setError(null)
       setMessage('The unfinished upload was discarded. Local data was not changed.')
     } finally {
-      setBusy(false)
+      endOperation()
     }
-  }, [noteRecovered, refresh, transport])
+  }, [beginOperation, endOperation, noteRecovered, readBackups, transport])
 
-  const restoreBackup = useCallback(async (backup: ListedFullBackup) => {
-    if (!transport || lockRef.current) return
-    const repository = getApplicationRepository()
-    if (!repository) {
-      setError('Local data is not ready to restore.')
+  const requestRestore = useCallback((backup: ListedFullBackup) => {
+    if (lockRef.current || reviewRef.current || !backupListAvailable) return
+    if (!transport?.isConnected()) {
+      setError('Connect Google Drive again to restore a backup.')
+      setConnected(false)
+      setBackups([])
+      setBackupListAvailable(false)
       return
     }
+    const selected = backups.find(entry =>
+      entry.fileId === backup.fileId && entry.backupId === backup.backupId && entry.sha256 === backup.sha256,
+    )
+    if (selected) openRestoreReview('manual', [selected])
+  }, [backupListAvailable, backups, openRestoreReview, transport])
+
+  const cancelRestore = useCallback((request: DriveRestoreRequest) => {
+    if (reviewRef.current?.request !== request) return false
+    deferDueAutomaticBackup()
+    clearRestoreReview()
+    return true
+  }, [clearRestoreReview, deferDueAutomaticBackup])
+
+  const confirmRestore = useCallback(async (request: DriveRestoreRequest, fileId: string) => {
+    const review = reviewRef.current
+    if (!review || review.request !== request) return
+    const backup = review.request.backups.find(choice => choice.fileId === fileId)
+    if (!backup || !beginOperation()) return
+    const repository = review.repository
+    // Consume the exact confirmation once, synchronously, before any await.
+    clearRestoreReview()
     const checkReady = () => {
       const blocked = blockedReasonRef.current()
       if (blocked) throw new Error(blocked)
       if (timerStatusRef.current !== 'idle') throw new Error('Wait for the timer to return to idle.')
+      if (getApplicationRepository() !== repository) throw new Error('Local data is no longer ready to restore.')
+      const undo = loadSolveRecoveryChecked()
+      if (!undo.ok) throw new Error(undo.message)
+      if (undo.data.operations.length > 0) throw new Error('Finish the pending Undo before restoring.')
+      const completion = loadPendingCompletion()
+      if (completion.status === 'invalid') throw new Error(completion.message)
+      if (completion.status === 'ok') throw new Error('Finish saving the pending solve before restoring.')
     }
-    lockRef.current = true
-    setFullBackupBusy(true)
-    setBusy(true)
     setError(null)
     setMessage('Downloading and checking the backup…')
     try {
+      if (!transport?.isConnected()) {
+        setConnected(false)
+        setBackups([])
+        setBackupListAvailable(false)
+        throw new Error('Connect Google Drive again to restore a backup.')
+      }
       checkReady()
       const revision = await repository.noteRevision()
+      if (revision !== review.revision) {
+        throw new Error('Local data changed after the restore was reviewed. Review the backup again to replace it.')
+      }
       const downloaded = await downloadFullBackup(transport, backup)
       if (!downloaded.ok) throw new Error(downloaded.error)
       const opened = downloaded.backup
@@ -345,11 +514,10 @@ export function useFullDriveBackup(options: {
       )
       setMessage(null)
     } finally {
-      lockRef.current = false
-      setFullBackupBusy(false)
-      setBusy(false)
+      deferDueAutomaticBackup()
+      endOperation()
     }
-  }, [onAdopted, onNotify, timerStatusRef, transport])
+  }, [beginOperation, clearRestoreReview, deferDueAutomaticBackup, endOperation, onAdopted, onNotify, timerStatusRef, transport])
 
   const setScheduleMode = useCallback((mode: BackupScheduleMode) => {
     setSchedule(setBackupScheduleMode(mode))
@@ -363,12 +531,12 @@ export function useFullDriveBackup(options: {
   }, [])
 
   useEffect(() => {
-    if (!connected || busy || timerStatus !== 'idle' || idleBlocked) return
+    if (!connected || busy || lockRef.current || restoreRequest || reviewRef.current || offerAfterConnect.current || timerStatus !== 'idle' || idleBlocked) return
     if (!automaticBackupDue(schedule)) return
     if (autoAttemptPending.current === schedule.pending) return
     autoAttemptPending.current = schedule.pending
     void backupNow({ automatic: true })
-  }, [backupNow, busy, connected, idleBlocked, schedule, timerStatus])
+  }, [backupNow, busy, connected, idleBlocked, restoreRequest, schedule, timerStatus])
 
   return {
     configured,
@@ -378,6 +546,8 @@ export function useFullDriveBackup(options: {
     message,
     retryable,
     backups,
+    backupListAvailable,
+    restoreRequest,
     status,
     waitingSeal,
     inflightInvalid,
@@ -389,8 +559,9 @@ export function useFullDriveBackup(options: {
     backupNow,
     retryCleanup,
     discardUnfinished,
-    restoreBackup,
+    requestRestore,
+    confirmRestore,
+    cancelRestore,
     refresh,
-    checkInflight,
   }
 }

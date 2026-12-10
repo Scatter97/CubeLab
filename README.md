@@ -72,8 +72,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   identifiers also import into MISC.
 - **First-run onboarding** for a clean browser: start fresh with one ready empty
   session per selected event, or import a csTimer backup without extra event
-  setup. Returning users can connect Google Drive, click **Restore** on a complete
-  backup, and choose their device-local display options. The fresh setup separates **Settings** and
+  setup. Returning users can connect Google Drive, choose and confirm a complete
+  backup in the restore popup, and choose their device-local display options.
+  They can also restore later without disconnecting. The fresh setup separates **Settings** and
   **Appearance** into
   ordered steps; the appearance step exposes theme, accent and custom color
   controls. A short completion summary (about two seconds, with a skip action)
@@ -356,10 +357,11 @@ including interaction rules, settings defaults, session overrides and persistenc
 - **Google Drive backup is a complete snapshot.** Settings → Data → Google
   Drive backup uploads a compressed copy of sessions, solves, settings,
   Training history and portable display preferences. It lists the newest
-  backups with a **Restore** button beside each one. The latest
+  backups with a **Restore** button beside each one that opens a confirmation.
+  An explicit new Google connection offers existing backups in a popup. The latest
   10 successful backups are kept. Automatic backup defaults to off and can run
   every 25 or 100 new solves. First-run onboarding can restore a selected
-  complete backup with the same button. Older cloud merge files are
+  complete backup through the same confirmation gate. Older cloud merge files are
   ignored and are not deleted.
 - **Local-first persistence** in IndexedDB. Existing localStorage history is
   checked, copied once, and then left as an archive. Later edits are stored
@@ -577,7 +579,7 @@ global Auto/Full range scale and Auto cutoff preset.
 | Open solve actions | Click a solve row or focus it and press <kbd>Enter</kbd> |
 | Add a solve comment | Open solve actions, choose **Add comment**, then **Save comment** |
 | Export or import a backup | Open **Settings → Data → Backup & restore** |
-| Back up or restore from Google Drive | Open **Settings → Data → Google Drive backup**, connect, then choose **Backup now** or **Restore** |
+| Back up or restore from Google Drive | Open **Settings → Data → Google Drive backup**, connect, then choose **Backup now** or **Restore** and confirm |
 | Keep older Drive backups | CubeLab keeps the newest 10 complete backups after a successful upload |
 | Activate a focused button or switch | <kbd>Enter</kbd> |
 
@@ -808,7 +810,10 @@ DNF. It does not count edits, deletions, imports, restores or Training
 attempts. The count is stored on this browser and is not part of the backup.
 A verified upload clears the solves that were in that snapshot. A failed or
 signed-out upload leaves the count in place and does not open another Google
-prompt. Restore never starts an upload by itself.
+prompt. Automatic backup waits while the restore offer or confirmation is open.
+Cancelling or failing a restore keeps any already-due count, but waits for
+another committed timer solve (or a manual backup) before uploading. A
+successful restore resets the count without uploading.
 
 A backup contains sessions, every solve, settings, the complete Training store,
 the selected tool, tool-panel open state, panel positions, the scramble view,
@@ -816,12 +821,25 @@ and Training display preferences. It does not contain OAuth tokens, the device
 identity, the backup schedule, Undo or replacement journals, or onboarding
 drafts.
 
-In Settings or first-run onboarding, click **Restore** beside the backup you
-want. Restoring a backup replaces this browser’s sessions, solves, settings,
-and Training history. Connecting, listing backups, or clicking a row leaves
-local data in place. CubeLab verifies the download, stages the replacement in
-IndexedDB, and reports success once the new generation commits. A validation
-or staging failure leaves the previous generation active.
+After an explicit new Google connection in Settings or returning-user
+onboarding, CubeLab offers to restore if the backup listing succeeds and contains
+complete backups. The newest is selected by default; any listed older backup
+can be chosen instead. **Restore later** keeps the connection and local data
+(onboarding continues without restoring). Opening an already-connected dialog,
+refreshing the list normally, or renewing a token does not repeat the offer.
+An empty list shows no offer; a failed listing shows an error and can be retried.
+
+To restore manually, click **Restore** beside the backup you want. Both flows
+use a CubeLab popup with the current and incoming sessions, solves and Training
+attempt counts, backup date and device details, and an explicit replacement
+warning. Only **Restore backup** in that popup begins the download. There is no
+typed confirmation, and the login offer needs no second dialog. Restoring
+replaces this browser’s sessions, solves, settings and Training history; it
+does not merge them. Connecting, listing, selecting or cancelling leaves local
+data in place. CubeLab checks the reviewed local revision, verifies the
+downloaded bytes and listed counts, stages the replacement in IndexedDB, and
+reports success once the new generation commits. A changed revision or a
+validation or staging failure leaves the previous generation active.
 
 Google Drive backup is optional. Timing, sessions and local file backup work
 without it. Build with `VITE_GOOGLE_CLIENT_ID` to enable the controls. OAuth

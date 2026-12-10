@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Backup } from '../lib/backup'
 import type { DriveTransport } from '../lib/driveTransport'
+import type { useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import { DEFAULT_SETTINGS } from '../lib/storage'
 import type { SessionsData, Settings } from '../types'
 import { Onboarding } from './Onboarding'
@@ -31,6 +32,8 @@ function createDrive() {
     message: null,
     retryable: false,
     backups: [],
+    backupListAvailable: false,
+    restoreRequest: null,
     status: { version: 1 as const, lastBackupAt: null, lastBackupId: null, lastRestoreAt: null },
     waitingSeal: null,
     inflightInvalid: false,
@@ -45,14 +48,15 @@ function createDrive() {
       sealToken: 0,
     },
     setScheduleMode: vi.fn(),
-    connect: vi.fn(async () => {}),
+    connect: vi.fn<ReturnType<typeof useFullDriveBackup>['connect']>(async () => ({ ok: true, backups: [] })),
     disconnect: vi.fn(),
     backupNow: vi.fn(async () => {}),
     retryCleanup: vi.fn(async () => {}),
     discardUnfinished: vi.fn(async () => {}),
-    restoreBackup: vi.fn(async () => undefined),
+    requestRestore: vi.fn(),
+    confirmRestore: vi.fn(async () => undefined),
+    cancelRestore: vi.fn(() => true),
     refresh: vi.fn(async () => {}),
-    checkInflight: vi.fn(async () => {}),
   }
 }
 
@@ -299,6 +303,11 @@ describe('Onboarding returning user', () => {
 
   it('reports no complete backup without creating sessions', async () => {
     const drive = createDrive()
+    drive.connect.mockImplementation(async () => {
+      drive.connected = true
+      drive.backupListAvailable = true
+      return { ok: true, backups: [] }
+    })
     const transport = {
       configured: true,
       accountLabel: null,

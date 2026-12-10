@@ -1,105 +1,155 @@
 import { readFileSync } from 'node:fs'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useFullDriveBackup } from '../hooks/useFullDriveBackup'
+import { BACKUP_SCHEDULE_KEY, loadBackupSchedule, settleTimerSolves, watchTimerSolve } from '../lib/backupSchedule'
 import { createMemoryDriveTransport } from '../lib/driveTransport'
 import { createSealedBackup, publishSealedBackup } from '../lib/fullBackupDrive'
 import { getApplicationRepository, installApplicationRepository } from '../lib/repository/authority'
 import { createMemoryIdb } from '../lib/repository/memoryIdb'
 import { migrateLocalStorageInto, openLocalRepository } from '../lib/repository/repository'
+import { countSolves } from '../lib/sessions'
+import { addPendingSolveRestore, createPendingSolveRestore } from '../lib/solveRecovery'
 import { SESSIONS_STORAGE_KEY } from '../lib/storage'
+import { TRAINING_STORAGE_KEY } from '../lib/training/storage'
 import { FullDriveBackupDialog } from './FullDriveBackupDialog'
 import { Onboarding } from './Onboarding'
 
+beforeEach(() => {
+  localStorage.clear()
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+    configurable: true,
+    value: function (this: HTMLDialogElement) { this.open = true },
+  })
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+    configurable: true,
+    value: function (this: HTMLDialogElement) { this.open = false },
+  })
+})
+
 afterEach(() => {
   cleanup()
+  getApplicationRepository()?.close()
   installApplicationRepository(null)
   localStorage.clear()
   vi.restoreAllMocks()
 })
 
-it.each(['Settings', 'Onboarding'])('%s restores only the clicked backup and advances only after commit', async (entry) => {
+async function fixture() {
   const idb = createMemoryIdb()
   localStorage.setItem(SESSIONS_STORAGE_KEY, readFileSync('tests/fixtures/storage/sessions-v7.json', 'utf8'))
+  localStorage.setItem(TRAINING_STORAGE_KEY, readFileSync('tests/fixtures/storage/training-v1.json', 'utf8'))
   const opened = await openLocalRepository(idb)
   if (opened.status !== 'needs-migration') throw new Error('Expected a new database')
   await migrateLocalStorageInto(opened.database, localStorage)
   const repository = getApplicationRepository()!
   const original = repository.getSessionsData()
-  const local = { ...original, sessions: original.sessions.map(s => ({ ...s, name: 'Local only' })) }
+  const local = {
+    ...original,
+    sessions: original.sessions.map((session, index) => ({
+      ...session,
+      name: 'Local only',
+      solves: index === 0 ? [...session.solves, { ...session.solves[0]!, id: 'local-only-solve' }] : session.solves,
+    })),
+  }
   const transport = createMemoryDriveTransport()
   await transport.connect()
-  const sealed = await createSealedBackup(repository, 'Backup device')
+  const sealed = await createSealedBackup(repository, 'Older device')
   if (!sealed.ok) throw new Error(sealed.error)
   const published = await publishSealedBackup(transport, repository, sealed.sealed)
   if (!published.ok) throw new Error(published.error)
   expect(await repository.saveSessions(local)).toBe(true)
-  const newer = await createSealedBackup(repository, 'Other device')
+  const newer = await createSealedBackup(repository, 'Latest device')
   if (!newer.ok) throw new Error(newer.error)
   expect((await publishSealedBackup(transport, repository, newer.sealed)).ok).toBe(true)
   transport.disconnect()
 
-  const download = vi.spyOn(transport, 'downloadFileBytes')
-  const upload = vi.spyOn(transport, 'uploadImmutableFile')
-  const onAdopted = vi.fn()
-  const onNotify = vi.fn()
-  const settings = repository.settingsSnapshot()
+  return {
+    idb, repository, original, local, transport,
+    olderId: sealed.sealed.opened.id,
+    olderFileId: published.fileId,
+    latestId: newer.sealed.opened.id,
+    trainingCount: sealed.sealed.opened.counts.trainingAttempts,
+    download: vi.spyOn(transport, 'downloadFileBytes'),
+    upload: vi.spyOn(transport, 'uploadImmutableFile'),
+    onAdopted: vi.fn(),
+    onNotify: vi.fn(),
+    onSkip: vi.fn(),
+    timerStatusRef: { current: 'idle' } as { current: 'idle' | 'running' },
+  }
+}
+
+type Fixture = Awaited<ReturnType<typeof fixture>>
+
+function renderScreen(entry: string, f: Fixture) {
+  const settings = f.repository.settingsSnapshot()
   if (!settings.ok) throw new Error(settings.message)
   const localSettings = settings.settings
-  const timerStatusRef: { current: 'idle' | 'running' } = { current: 'idle' }
   function RestoreScreen() {
     const drive = useFullDriveBackup({
-      transport,
-      timerStatus: timerStatusRef.current,
-      timerStatusRef,
+      transport: f.transport,
+      timerStatus: f.timerStatusRef.current,
+      timerStatusRef: f.timerStatusRef,
       blockedReason: () => null,
-      onAdopted,
-      onNotify,
+      onAdopted: f.onAdopted,
+      onNotify: f.onNotify,
     })
     if (entry === 'Settings') {
-      return <FullDriveBackupDialog open drive={drive} transport={transport} onClose={vi.fn()} />
+      return <FullDriveBackupDialog open drive={drive} transport={f.transport} onClose={vi.fn()} />
     }
-    return <Onboarding mode="first-run" drive={drive} transport={transport}
-      sessionsData={local} settings={localSettings}
+    return <Onboarding mode="first-run" drive={drive} transport={f.transport}
+      sessionsData={f.local} settings={localSettings}
       drawScrambleMode="net" onDrawScrambleModeChange={vi.fn()} onChangeSettings={vi.fn()}
       onCommitSetup={vi.fn()} onImportBackup={vi.fn()} onMarkComplete={vi.fn()}
-      onSkip={vi.fn()} onClose={vi.fn()} onFinish={vi.fn()} />
+      onSkip={f.onSkip} onClose={vi.fn()} onFinish={vi.fn()} />
   }
-  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
-  render(<RestoreScreen />)
+  const rendered = render(<RestoreScreen />)
   if (entry === 'Onboarding') fireEvent.click(screen.getByTestId('onboarding-returning'))
-  fireEvent.click(screen.getByTestId(entry === 'Settings' ? 'drive-connect' : 'onboarding-returning-connect'))
-  const label = await screen.findByText(/Backup device/)
-  const restore = within(label.closest('li')!).getByRole('button', { name: 'Restore' })
-  expect(screen.getByText('Restoring a backup replaces this browser’s sessions, solves, settings, and Training history.')).toBeVisible()
-  fireEvent.click(label)
-  expect(download).not.toHaveBeenCalled()
-  expect(repository.getSessionsData()).toEqual(local)
+  const connectButton = screen.queryByTestId(entry === 'Settings' ? 'drive-connect' : 'onboarding-returning-connect')
+  if (connectButton) fireEvent.click(connectButton)
+  return rendered
+}
 
-  timerStatusRef.current = 'running'
-  fireEvent.click(restore)
-  expect(await screen.findByRole('alert')).toHaveTextContent(/timer to return to idle/)
-  expect(download).not.toHaveBeenCalled()
-  timerStatusRef.current = 'idle'
+async function connectionOffer(f: Fixture) {
+  const offer = await screen.findByRole('dialog', { name: 'Restore your CubeLab data?' })
+  expect(within(offer).getByTestId(`drive-restore-option-${f.latestId}`)).toBeChecked()
+  expect(within(offer).getByText('Latest', { exact: true })).toBeVisible()
+  return offer
+}
 
-  download.mockResolvedValueOnce(new Uint8Array([1, 2, 3]))
+async function requestManualRestore(f: Fixture) {
+  const restore = within(await screen.findByTestId('drive-backup-list')).getByTestId(`restore-backup-${f.olderId}`)
   fireEvent.click(restore)
-  expect(await screen.findByRole('alert')).toHaveTextContent(/integrity/)
-  expect(onAdopted).not.toHaveBeenCalled()
-  expect(repository.getSessionsData()).toEqual(local)
+  const dialog = await screen.findByRole('dialog', { name: 'Restore backup?' })
+  expect(within(dialog).getByText('Older device', { exact: false })).toBeVisible()
+  expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument()
+  return { restore, dialog, confirm: within(dialog).getByRole('button', { name: 'Restore backup' }) }
+}
 
-  const replace = repository.replacePortableData.bind(repository)
-  const staging = vi.spyOn(repository, 'replacePortableData')
-  staging.mockImplementationOnce((incoming, revision) => replace(incoming, revision, { interruptAtChunk: 0 }))
-  fireEvent.click(restore)
-  expect(await screen.findByText(/Restoring the backup was interrupted/)).toBeVisible()
-  expect(onAdopted).not.toHaveBeenCalled()
-  expect(onNotify).not.toHaveBeenCalled()
-  expect(repository.getSessionsData()).toEqual(local)
+it.each(['Settings', 'Onboarding'])('%s offers a backup after explicit connection and restores the exact confirmed older file', async (entry) => {
+  const f = await fixture()
+  localStorage.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(), mode: '25', pending: 25 }))
+  renderScreen(entry, f)
+  const offer = await connectionOffer(f)
+  expect(f.download).not.toHaveBeenCalled()
+  expect(f.upload).not.toHaveBeenCalled()
+  expect(f.repository.getSessionsData()).toEqual(f.local)
+  expect(within(offer).queryByRole('textbox')).not.toBeInTheDocument()
+
+  fireEvent.click(within(offer).getByTestId(`drive-restore-option-${f.olderId}`))
+  const counts = within(offer).getByRole('table')
+  const solves = within(counts).getByRole('row', { name: /Solves/ })
+  expect(within(solves).getAllByRole('cell').map(cell => cell.textContent)).toEqual([
+    countSolves(f.local.sessions).toLocaleString(), countSolves(f.original.sessions).toLocaleString(),
+  ])
+  expect(within(counts).getByRole('row', { name: /Training attempts/ })).toHaveTextContent(f.trainingCount.toLocaleString())
+  expect(f.download).not.toHaveBeenCalled()
+  expect(f.repository.getSessionsData()).toEqual(f.local)
 
   let activate!: () => void
   const activation = new Promise<void>((resolve) => { activate = resolve })
-  staging.mockImplementationOnce((incoming, revision, options) =>
+  const replace = f.repository.replacePortableData.bind(f.repository)
+  vi.spyOn(f.repository, 'replacePortableData').mockImplementationOnce((incoming, revision, options) =>
     replace(incoming, revision, {
       beforeActivate: async () => {
         await activation
@@ -107,23 +157,201 @@ it.each(['Settings', 'Onboarding'])('%s restores only the clicked backup and adv
       },
     }),
   )
+  const confirm = within(offer).getByRole('button', { name: 'Restore backup' })
   act(() => {
-    restore.click()
-    restore.click()
+    confirm.click()
+    confirm.click()
   })
   expect(await screen.findByText('Replacing local data…')).toBeVisible()
-  expect(restore).toBeDisabled()
-  expect(download).toHaveBeenCalledTimes(3)
-  expect(download.mock.calls.every(([fileId]) => fileId === published.fileId)).toBe(true)
-  expect(onNotify).not.toHaveBeenCalled()
+  expect(screen.queryByRole('dialog', { name: 'Restore backup?' })).not.toBeInTheDocument()
+  expect(f.download).toHaveBeenCalledTimes(1)
+  expect(f.download.mock.calls[0]?.[0]).toBe(f.olderFileId)
+  expect(f.onNotify).not.toHaveBeenCalled()
+  expect(f.repository.getSessionsData()).toEqual(f.local)
+  expect(screen.queryByTestId('onboarding-device-finish')).not.toBeInTheDocument()
+  expect(f.upload).not.toHaveBeenCalled()
+  expect(within(screen.getByTestId('drive-backup-list')).getByTestId(`restore-backup-${f.olderId}`)).toBeDisabled()
+
   await act(async () => { activate() })
   if (entry === 'Settings') expect(await screen.findByText('Backup restored.')).toBeVisible()
   else expect(await screen.findByTestId('onboarding-device-finish')).toBeVisible()
-  expect(onAdopted).toHaveBeenCalledOnce()
-  expect(onNotify).toHaveBeenCalledWith('Backup restored.')
-  expect(upload).not.toHaveBeenCalled()
-  repository.close()
+  expect(f.onAdopted).toHaveBeenCalledOnce()
+  expect(f.onNotify).toHaveBeenCalledWith('Backup restored.')
+  expect(f.upload).not.toHaveBeenCalled()
+  expect(loadBackupSchedule().pending).toBe(0)
+  f.repository.close()
   installApplicationRepository(null)
-  expect((await openLocalRepository(idb)).status).toBe('active')
-  expect(getApplicationRepository()!.getSessionsData()).toEqual(original)
+  expect((await openLocalRepository(f.idb)).status).toBe('active')
+  expect(getApplicationRepository()!.getSessionsData()).toEqual(f.original)
+})
+
+it.each(['Settings', 'Onboarding'])('%s manual Restore requires confirmation, checks timer and integrity, and preserves data on interrupted staging', async (entry) => {
+  const f = await fixture()
+  // An already-connected account should allow manual restore, without offering
+  // the automatic login popup on a Settings reopen or a returning-user step.
+  await f.transport.connect()
+  renderScreen(entry, f)
+  const label = await screen.findByText(/Older device/)
+  expect(screen.queryByRole('dialog', { name: 'Restore your CubeLab data?' })).not.toBeInTheDocument()
+  expect(screen.getByText('Restoring a backup replaces this browser’s sessions, solves, settings, and Training history.')).toBeVisible()
+  fireEvent.click(label)
+
+  let manual = await requestManualRestore(f)
+  expect(f.download).not.toHaveBeenCalled()
+  expect(f.repository.getSessionsData()).toEqual(f.local)
+  fireEvent.click(within(manual.dialog).getByRole('button', { name: 'Cancel' }))
+  expect(f.download).not.toHaveBeenCalled()
+  expect(f.upload).not.toHaveBeenCalled()
+  expect(f.repository.getSessionsData()).toEqual(f.local)
+
+  manual = await requestManualRestore(f)
+  f.timerStatusRef.current = 'running'
+  fireEvent.click(manual.confirm)
+  expect(await screen.findByRole('alert')).toHaveTextContent(/timer to return to idle/)
+  expect(f.download).not.toHaveBeenCalled()
+  f.timerStatusRef.current = 'idle'
+
+  f.download.mockResolvedValueOnce(new Uint8Array([1, 2, 3]))
+  manual = await requestManualRestore(f)
+  fireEvent.click(manual.confirm)
+  expect(await screen.findByRole('alert')).toHaveTextContent(/integrity/)
+  expect(f.onAdopted).not.toHaveBeenCalled()
+  expect(f.repository.getSessionsData()).toEqual(f.local)
+
+  const replace = f.repository.replacePortableData.bind(f.repository)
+  vi.spyOn(f.repository, 'replacePortableData').mockImplementationOnce((incoming, revision) =>
+    replace(incoming, revision, { interruptAtChunk: 0 }),
+  )
+  manual = await requestManualRestore(f)
+  fireEvent.click(manual.confirm)
+  expect(await screen.findByText(/Restoring the backup was interrupted/)).toBeVisible()
+  expect(f.onAdopted).not.toHaveBeenCalled()
+  expect(f.onNotify).not.toHaveBeenCalled()
+  expect(f.repository.getSessionsData()).toEqual(f.local)
+  expect(f.upload).not.toHaveBeenCalled()
+
+  manual = await requestManualRestore(f)
+  fireEvent.click(manual.confirm)
+  if (entry === 'Settings') expect(await screen.findByText('Backup restored.')).toBeVisible()
+  else expect(await screen.findByTestId('onboarding-device-finish')).toBeVisible()
+  expect(f.download).toHaveBeenCalledTimes(3)
+  expect(f.download.mock.calls.every(([fileId]) => fileId === f.olderFileId)).toBe(true)
+  expect(f.onAdopted).toHaveBeenCalledOnce()
+  expect(f.repository.getSessionsData()).toEqual(f.original)
+  expect(f.upload).not.toHaveBeenCalled()
+})
+
+it.each(['Settings', 'Onboarding'])('%s Restore later preserves local data, the connection and a due automatic-backup count', async (entry) => {
+  const f = await fixture()
+  localStorage.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(), mode: '25', pending: 25 }))
+  renderScreen(entry, f)
+  const offer = await connectionOffer(f)
+  fireEvent.click(within(offer).getByTestId(`drive-restore-option-${f.olderId}`))
+  expect(f.download).not.toHaveBeenCalled()
+  expect(f.upload).not.toHaveBeenCalled()
+  await act(async () => { fireEvent.click(within(offer).getByRole('button', { name: 'Restore later' })) })
+  expect(screen.queryByRole('dialog', { name: 'Restore your CubeLab data?' })).not.toBeInTheDocument()
+  expect(f.transport.isConnected()).toBe(true)
+  expect(f.repository.getSessionsData()).toEqual(f.local)
+  expect(loadBackupSchedule().pending).toBe(25)
+  expect(f.download).not.toHaveBeenCalled()
+  expect(f.upload).not.toHaveBeenCalled()
+  expect(f.onAdopted).not.toHaveBeenCalled()
+  expect(f.onSkip).toHaveBeenCalledTimes(entry === 'Onboarding' ? 1 : 0)
+})
+
+it.each(['Settings', 'Onboarding'])('%s does not open an offer for a successfully listed empty account', async entry => {
+  const f = await fixture()
+  await f.transport.connect()
+  for (const file of f.transport.__peekRemote?.() ?? []) {
+    await f.transport.deleteBackup(file.id)
+  }
+  f.transport.disconnect()
+  renderScreen(entry, f)
+  expect(await screen.findByText(entry === 'Settings' ? 'No complete backups yet.' : 'No complete backup found')).toBeVisible()
+  expect(screen.queryByRole('dialog', { name: 'Restore your CubeLab data?' })).not.toBeInTheDocument()
+  expect(f.transport.isConnected()).toBe(true)
+  expect(f.repository.getSessionsData()).toEqual(f.local)
+  expect(f.download).not.toHaveBeenCalled()
+  expect(f.upload).not.toHaveBeenCalled()
+})
+
+it('rejects local edits committed after review and requires a new confirmation', async () => {
+  const f = await fixture()
+  renderScreen('Settings', f)
+  const offer = await connectionOffer(f)
+  await act(async () => {
+    expect(await f.repository.saveSessions({
+      ...f.local,
+      sessions: f.local.sessions.map(session => ({ ...session, name: 'Edit after review' })),
+    })).toBe(true)
+  })
+  fireEvent.click(within(offer).getByRole('button', { name: 'Restore backup' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(/Local data changed after/i)
+  expect(f.repository.getSessionsData().sessions[0]?.name).toBe('Edit after review')
+  expect(f.download).not.toHaveBeenCalled()
+  expect(f.upload).not.toHaveBeenCalled()
+  expect(f.onAdopted).not.toHaveBeenCalled()
+  const manual = await requestManualRestore(f)
+  fireEvent.click(manual.confirm)
+  await waitFor(() => expect(f.onAdopted).toHaveBeenCalledOnce())
+  expect(f.repository.getSessionsData()).toEqual(f.original)
+})
+
+it.each(['Settings', 'Onboarding'])('%s reports a listing failure without offering a restore or treating it as an empty account, then offers after retry', async entry => {
+  const f = await fixture()
+  vi.spyOn(f.transport, 'listAppData').mockRejectedValueOnce(new Error('Could not read backup list'))
+  renderScreen(entry, f)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not read backup list')
+  expect(screen.queryByRole('dialog', { name: 'Restore your CubeLab data?' })).not.toBeInTheDocument()
+  expect(screen.queryByText('No complete backups yet.')).not.toBeInTheDocument()
+  expect(screen.queryByText('No complete backup found')).not.toBeInTheDocument()
+  expect(f.download).not.toHaveBeenCalled()
+  expect(f.upload).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: entry === 'Settings' ? 'Retry backup list' : 'Retry' }))
+  await connectionOffer(f)
+  expect(f.repository.getSessionsData()).toEqual(f.local)
+  expect(f.download).not.toHaveBeenCalled()
+  expect(f.upload).not.toHaveBeenCalled()
+})
+
+it('does not upload on a failed restore with an already-due schedule; a later committed solve can trigger backup', async () => {
+  const f = await fixture()
+  localStorage.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(), mode: '25', pending: 25 }))
+  renderScreen('Settings', f)
+  const offer = await connectionOffer(f)
+  f.download.mockResolvedValueOnce(new Uint8Array([1, 2, 3]))
+  fireEvent.click(within(offer).getByRole('button', { name: 'Restore backup' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(/integrity/)
+  expect(f.upload).not.toHaveBeenCalled()
+  expect(loadBackupSchedule().pending).toBe(25)
+  expect(f.repository.getSessionsData()).toEqual(f.local)
+  const session = f.local.sessions[0]!
+  const solve = { ...session.solves[0]!, id: 'after-restore-failure' }
+  await act(async () => {
+    watchTimerSolve(solve.id)
+    expect(await f.repository.saveSessions({
+      ...f.local,
+      sessions: f.local.sessions.map(item => item.id === session.id
+        ? { ...item, solves: [...item.solves, solve] } : item),
+    })).toBe(true)
+    settleTimerSolves(new Set([solve.id]), new Set())
+  })
+  await waitFor(() => expect(f.upload).toHaveBeenCalledOnce())
+  await waitFor(() => expect(loadBackupSchedule().pending).toBe(0))
+  expect(f.onAdopted).not.toHaveBeenCalled()
+})
+
+it('blocks confirmation while an Undo is pending, without downloading anything', async () => {
+  const f = await fixture()
+  renderScreen('Settings', f)
+  const offer = await connectionOffer(f)
+  const session = f.local.sessions[0]!
+  const solve = session.solves[0]!
+  expect(addPendingSolveRestore(createPendingSolveRestore(solve, 0, session.id, session.name))).toBe(true)
+  fireEvent.click(within(offer).getByRole('button', { name: 'Restore backup' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(/pending Undo/)
+  expect(f.repository.getSessionsData()).toEqual(f.local)
+  expect(f.download).not.toHaveBeenCalled()
+  expect(f.upload).not.toHaveBeenCalled()
 })

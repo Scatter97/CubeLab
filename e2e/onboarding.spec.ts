@@ -324,6 +324,7 @@ test('an old cloud snapshot is not restored automatically during onboarding', as
     page.getByRole('heading', { name: 'No complete backup found' }),
   ).toBeVisible({ timeout: 10_000 })
   await expect(page.getByText('not restored automatically')).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Restore your CubeLab data?' })).toHaveCount(0)
 })
 
 test('fresh setup detects existing cloud data and can stay local without overwriting it', async ({
