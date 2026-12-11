@@ -86,7 +86,6 @@ function renderSettings(overrides: {
         sealing: false,
         sealToken: 0,
       }}
-      onAutomaticBackupChange={vi.fn()}
       trainingData={overrides.trainingData ?? null}
       onUpdateTrainingSettings={overrides.onUpdateTrainingSettings}
       onClose={vi.fn()}
@@ -95,7 +94,8 @@ function renderSettings(overrides: {
 }
 
 function openDeveloper() {
-  fireEvent.click(screen.getByText('Developer options'))
+  fireEvent.click(screen.getByTestId('settings-category-data'))
+  fireEvent.click(screen.getByText('Advanced data management'))
 }
 
 
@@ -114,6 +114,7 @@ describe('Training settings', () => {
       trainingData: createEmptyTrainingData(),
       onUpdateTrainingSettings,
     })
+    fireEvent.click(screen.getByTestId('settings-category-training'))
     expect(
       screen.queryByRole('button', { name: 'Save Training settings' }),
     ).toBeNull()
@@ -130,6 +131,7 @@ describe('Training settings', () => {
 describe('Developer settings', () => {
   it('collapses developer options by default and reveals the danger zone', () => {
     renderSettings()
+    fireEvent.click(screen.getByTestId('settings-category-data'))
     const developer = screen.getByTestId('settings-developer')
     expect(developer.tagName).toBe('DETAILS')
     expect(developer).not.toHaveAttribute('open')
@@ -184,7 +186,6 @@ describe('Developer settings', () => {
         sealing: false,
         sealToken: 0,
       }}
-      onAutomaticBackupChange={vi.fn()}
         onClose={vi.fn()}
       />,
     )
@@ -236,14 +237,16 @@ describe('Developer settings', () => {
 describe('About settings', () => {
   it('shows the release version', () => {
     renderSettings()
+    fireEvent.click(screen.getByTestId('settings-category-about'))
     expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument()
     expect(screen.getByText(/^\d+\.\d{2}\.\d{6}:\d+$/)).toBeInTheDocument()
   })
 
   it('places legal links at the bottom of About with safe new-tab URLs', () => {
     renderSettings()
+    fireEvent.click(screen.getByTestId('settings-category-about'))
     const about = screen
-      .getByRole('heading', { name: 'About' })
+      .getByRole('heading', { name: 'Version and legal' })
       .closest('section')
     expect(about).not.toBeNull()
     const legal = within(about!).getByRole('navigation', { name: 'Legal' })
@@ -267,6 +270,7 @@ describe('Data settings', () => {
   it('opens the setup assistant from the Data section', () => {
     const onOpenOnboarding = vi.fn()
     renderSettings({ onOpenOnboarding })
+    openDeveloper()
     fireEvent.click(screen.getByTestId('settings-onboarding-button'))
     expect(onOpenOnboarding).toHaveBeenCalledOnce()
   })
@@ -300,6 +304,8 @@ describe('statistics settings', () => {
   it('exposes Time Trend Y scale and cutoff controls under Statistics', () => {
     const onChange = vi.fn()
     renderSettings({ onChange })
+    fireEvent.click(screen.getByTestId('settings-category-statistics'))
+    fireEvent.click(screen.getByRole('button', { name: 'Time Trend preferences' }))
     expect(screen.getByTestId('time-trend-scale')).toHaveTextContent('Auto')
     expect(screen.getByTestId('time-trend-cutoff')).toHaveTextContent('Standard')
     fireEvent.click(screen.getByTestId('time-trend-scale'))
@@ -312,6 +318,8 @@ describe('statistics settings', () => {
 
   it('disables the Auto cutoff when Full range is selected', () => {
     renderSettings({ settings: { ...DEFAULT_SETTINGS, timeTrendScale: 'full' } })
+    fireEvent.click(screen.getByTestId('settings-category-statistics'))
+    fireEvent.click(screen.getByRole('button', { name: 'Time Trend preferences' }))
     expect(screen.getByTestId('time-trend-cutoff')).toBeDisabled()
     cleanup()
     renderSettings({ settings: { ...DEFAULT_SETTINGS, timeTrendScale: 'auto' } })
@@ -321,6 +329,8 @@ describe('statistics settings', () => {
   it('exposes independent row metric visibility switches', () => {
     const onChange = vi.fn()
     renderSettings({ onChange })
+    fireEvent.click(screen.getByTestId('settings-category-statistics'))
+    fireEvent.click(screen.getByRole('button', { name: 'Customize statistics panel' }))
     const defaults = DEFAULT_SETTINGS.statMetricVisibility
     for (const key of ['current', 'best', 'target', 'bpa', 'wpa'] as const) {
       const checkbox = screen.getByTestId(`stat-metric-${key}`)
@@ -334,4 +344,35 @@ describe('statistics settings', () => {
       })
     }
   })
+})
+
+it('shows one category at a time and keeps retired preferences out of Settings', () => {
+  renderSettings()
+  fireEvent.click(screen.getByTestId('settings-category-timer'))
+  expect(screen.getByTestId('inspection-setting')).toBeVisible()
+  expect(screen.getByTestId('settings-drive-button')).not.toBeVisible()
+  fireEvent.click(screen.getByTestId('settings-category-appearance'))
+  expect(screen.getByTestId('theme-setting')).toBeVisible()
+  expect(screen.getByTestId('inspection-setting')).not.toBeVisible()
+  expect(screen.queryByTestId('hide-even-seconds')).toBeNull()
+  expect(screen.queryByTestId('scramble-action')).toBeNull()
+})
+
+it('consolidates warnings without changing their persisted independent flags', () => {
+  const onChange = vi.fn()
+  renderSettings({ onChange })
+  fireEvent.click(screen.getByTestId('settings-category-timer'))
+  fireEvent.click(screen.getByTestId('inspection-warnings'))
+  fireEvent.click(screen.getByRole('option', { name: 'Both warnings' }))
+  expect(onChange).toHaveBeenCalledWith({ inspectionWarning8s: true, inspectionWarning12s: true })
+})
+
+it('opens contextual statistics from the statistics category without changing preferences', () => {
+  const onChange = vi.fn()
+  renderSettings({ onChange })
+  fireEvent.click(screen.getByTestId('settings-category-statistics'))
+  fireEvent.click(screen.getByRole('button', { name: 'Customize statistics panel' }))
+  expect(screen.getByTestId('stat-visible-ao5')).toBeVisible()
+  expect(screen.getByTestId('average-trim-better')).not.toBeVisible()
+  expect(onChange).not.toHaveBeenCalled()
 })

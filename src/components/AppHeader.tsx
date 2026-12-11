@@ -11,6 +11,7 @@ interface AppHeaderProps {
   event?: PuzzleEvent
   inspectionEnabled: boolean
   onOpenSettings: () => void
+  onOpenBackups?: () => void
   settingsLocked: boolean
   storageOk: boolean
   view: AppView
@@ -22,6 +23,7 @@ export function AppHeader({
   event = '333',
   inspectionEnabled,
   onOpenSettings,
+  onOpenBackups,
   settingsLocked,
   storageOk,
   view,
@@ -95,6 +97,9 @@ export function AppHeader({
           </span>
         ) : null}
 
+        {view === 'timer' && onOpenBackups ? <button type="button" className="settings-button backup-shortcut" aria-label="Backup & restore" title="Backup & restore" disabled={settingsLocked} onClick={onOpenBackups} data-testid="home-backups-button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16v13H4zM3 3h18v4H3zM10 11h4"/></svg>
+        </button> : null}
         <button
           type="button"
           className="settings-button"

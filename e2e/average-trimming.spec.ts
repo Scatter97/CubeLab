@@ -144,6 +144,7 @@ test('a trim choice stays on this browser when Google Drive is connected', async
   await seedHistory(page)
   const settings = await openSettings(page)
   await chooseTestOption(page, 'average-trim-better', 'p10')
+  await page.getByTestId('settings-category-data').click()
   await settings.getByTestId('settings-drive-button').click()
   const drive = page.getByRole('dialog', { name: 'Google Drive backup' })
   await drive.getByTestId('drive-connect').click()

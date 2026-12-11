@@ -110,6 +110,8 @@ async function enableMetrics(
   metrics: ReadonlyArray<'current' | 'best' | 'target' | 'bpa' | 'wpa'>,
 ) {
   const settings = await openSettings(page)
+  await page.getByTestId('settings-category-statistics').click()
+  await page.getByRole('button', { name: 'Customize statistics panel' }).click()
   for (const key of ['current', 'best', 'target', 'bpa', 'wpa'] as const) {
     const checkbox = settings.getByTestId(`stat-metric-${key}`)
     if (metrics.includes(key)) await checkbox.check()
@@ -310,6 +312,10 @@ test.describe('statistics panel', () => {
     await expect(page.getByTestId('target-ao5')).toHaveText('4.28')
 
     const settings = await openSettings(page)
+    if (!(await settings.getByTestId('stat-visible-ao5').isVisible())) {
+      await page.getByTestId('settings-category-statistics').click()
+      await page.getByRole('button', { name: 'Customize statistics panel' }).click()
+    }
     await settings.getByTestId('stat-visible-ao5').uncheck()
     await settings.getByTestId('settings-done').click()
     await expect(page.getByTestId('stat-row-ao5')).toHaveCount(0)
@@ -527,6 +533,7 @@ test.describe('statistics responsive layout', () => {
     const light = await target.evaluate((node) => getComputedStyle(node).color)
     await page.getByTestId('settings-button').click()
     const settings = page.getByRole('dialog', { name: 'Settings' })
+    await page.getByTestId('settings-category-appearance').click()
     await settings.getByTestId('theme-setting').click()
     await page.getByRole('option', { name: 'Dark' }).click()
     await settings.getByTestId('settings-done').click()

@@ -7,6 +7,16 @@ export async function chooseTestOption(
   value: string,
 ): Promise<void> {
   const trigger = page.getByTestId(testId)
+  if (await page.getByTestId('settings-category-timer').isVisible()) {
+    const category = testId.startsWith('average-trim') || testId === 'stat-precision' || testId.startsWith('time-trend') ? 'statistics'
+      : ['theme-setting', 'accent-color', 'ui-zoom', 'scramble-alignment', 'scramble-draw-mode'].includes(testId) ? 'appearance'
+      : testId.startsWith('inspection-') || testId.startsWith('timer-') || testId === 'alert-channel' ? 'timer' : null
+    if (category) {
+      await page.getByTestId('settings-category-' + category).click()
+      if (testId.startsWith('time-trend')) await page.getByRole('button', { name: 'Time Trend preferences' }).click()
+      if (testId.startsWith('scramble-')) await page.getByRole('button', { name: 'Scramble preferences' }).click()
+    }
+  }
   await trigger.click()
   await page.getByTestId(`${testId}-option-${value}`).click()
   await expect(trigger).toBeVisible()

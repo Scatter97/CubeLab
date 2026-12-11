@@ -1,6 +1,6 @@
 import { copyText } from '../lib/clipboard'
 import { toolLabel, type CurrentTool } from '../lib/tools'
-import { WrenchIcon, RefreshIcon } from './Icons'
+import { WrenchIcon, RefreshIcon, CopyIcon, SettingsIcon } from './Icons'
 import type { ScrambleAction, ScrambleAlignment, PuzzleEvent } from '../types'
 import { getEventLabel } from '../lib/events'
 
@@ -17,6 +17,9 @@ interface ScramblePanelProps {
   canReload?: boolean
   onReload?: () => void
   onNotify: (message: string) => void
+  explicitActions?: boolean
+  onOpenPreferences?: () => void
+  preferencesLocked?: boolean
   scrambleAction?: ScrambleAction
   alignment?: ScrambleAlignment
   limitHeight?: boolean
@@ -39,6 +42,9 @@ export function ScramblePanel({
   canReload = true,
   onReload,
   onNotify,
+  explicitActions = false,
+  onOpenPreferences,
+  preferencesLocked = false,
   scrambleAction = 'none',
   alignment,
   limitHeight = false,
@@ -62,7 +68,7 @@ export function ScramblePanel({
   }
 
   const canActivate =
-    Boolean(scramble) && !placeholder && scrambleAction !== 'none'
+    !explicitActions && Boolean(scramble) && !placeholder && scrambleAction !== 'none'
 
   return (
     <section className="panel scramble-panel" aria-labelledby="scramble-title">
@@ -77,6 +83,8 @@ export function ScramblePanel({
         </div>
 
         <div className="scramble-tools">
+          {explicitActions && <button type="button" className="icon-button" aria-label="Copy scramble" title="Copy scramble" disabled={!scramble || placeholder} onClick={() => void handleCopy()}><CopyIcon size={17}/></button>}
+          {onOpenPreferences && <button type="button" className="icon-button" aria-label="Scramble preferences" title="Scramble preferences" disabled={preferencesLocked} onClick={onOpenPreferences}><SettingsIcon size={17}/></button>}
           <button
             type="button"
             className="icon-button"

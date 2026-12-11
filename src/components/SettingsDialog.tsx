@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { formatSolveCount } from '../lib/format'
 import { CUBELAB_VERSION } from '../lib/version'
@@ -18,7 +18,7 @@ import { AppearanceControls } from './AppearanceControls'
 import { LegalLinks } from './LegalLinks'
 import { Select } from './Select'
 import { StorageHealthPanel } from './StorageHealthPanel'
-import type { BackupScheduleMode, BackupScheduleState } from '../lib/backupSchedule'
+import type { BackupScheduleState } from '../lib/backupSchedule'
 import type { CustomAverageSetting, Settings } from '../types'
 import type { TrainingData, TrainingSetId } from '../lib/training/types'
 import type { TrainingDomainSettings } from '../lib/training/types'
@@ -72,18 +72,19 @@ const SCRAMBLE_ALIGNMENT_OPTIONS = [
   { value: 'right', label: 'Right' },
 ] as const
 
-const SCRAMBLE_ACTION_OPTIONS = [
-  { value: 'none', label: 'Nothing' },
-  { value: 'copy', label: 'Copy scramble' },
-  { value: 'next', label: 'Next scramble' },
-] as const
-
 const DRAW_SCRAMBLE_OPTIONS = [
   { value: 'net', label: '2D net' },
   { value: '3d', label: '3D puzzle' },
 ] as const
 
+export type SettingsCategory = 'timer' | 'appearance' | 'statistics' | 'training' | 'data' | 'about' | 'stat-panel' | 'trend' | 'scramble'
+const CATEGORIES = [
+  ['timer', 'Timer'], ['appearance', 'Appearance'], ['statistics', 'Statistics'],
+  ['training', 'Training'], ['data', 'Data & backups'], ['about', 'About'],
+] as const
+
 interface SettingsDialogProps {
+  initialCategory?: SettingsCategory
   open: boolean
   settings: Settings
   storageOk: boolean
@@ -104,7 +105,6 @@ interface SettingsDialogProps {
   /** Opens the typed-confirmation full local site reset. */
   onRequestResetAllSiteData: () => void
   automaticBackup: BackupScheduleState
-  onAutomaticBackupChange: (mode: BackupScheduleMode) => void
   /** Training settings are merged into the main Settings dialog. */
   trainingData?: TrainingData | null
   showUpcomingCase?: boolean
@@ -118,6 +118,7 @@ interface SettingsDialogProps {
 
 export function SettingsDialog({
   open,
+  initialCategory,
   settings,
   storageOk,
   sessionCount,
@@ -134,7 +135,6 @@ export function SettingsDialog({
   deleteAllSessionsDisabledReason,
   onRequestResetAllSiteData,
   automaticBackup,
-  onAutomaticBackupChange,
   trainingData = null,
   showUpcomingCase = false,
   onShowUpcomingCaseChange,
@@ -142,6 +142,7 @@ export function SettingsDialog({
   onClose,
 }: SettingsDialogProps) {
   const { dialogRef, handleKeyDown } = useModalDialog(open)
+  const [lastCategory, setLastCategory] = useState<SettingsCategory>('timer')
 
   return (
     <dialog
@@ -160,6 +161,8 @@ export function SettingsDialog({
     >
       {open ? (
         <SettingsContent
+          initialCategory={initialCategory ?? lastCategory}
+          onCategoryChange={setLastCategory}
           settings={settings}
           storageOk={storageOk}
           sessionCount={sessionCount}
@@ -176,7 +179,6 @@ export function SettingsDialog({
           deleteAllSessionsDisabledReason={deleteAllSessionsDisabledReason}
           onRequestResetAllSiteData={onRequestResetAllSiteData}
           automaticBackup={automaticBackup}
-          onAutomaticBackupChange={onAutomaticBackupChange}
           trainingData={trainingData}
           showUpcomingCase={showUpcomingCase}
           onShowUpcomingCaseChange={onShowUpcomingCaseChange}
@@ -189,6 +191,8 @@ export function SettingsDialog({
 }
 
 function SettingsContent({
+  initialCategory,
+  onCategoryChange,
   settings,
   storageOk,
   sessionCount,
@@ -205,13 +209,19 @@ function SettingsContent({
   deleteAllSessionsDisabledReason,
   onRequestResetAllSiteData,
   automaticBackup,
-  onAutomaticBackupChange,
   trainingData = null,
   showUpcomingCase = false,
   onShowUpcomingCaseChange,
   onUpdateTrainingSettings,
   onClose,
-}: Omit<SettingsDialogProps, 'open'>) {
+}: Omit<SettingsDialogProps, 'open'> & { onCategoryChange: (category: SettingsCategory) => void }) {
+  const [category, setCategory] = useState<SettingsCategory>(initialCategory ?? 'timer')
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const navigate = (next: SettingsCategory) => {
+    setCategory(next)
+    if (CATEGORIES.some(([id]) => id === next)) onCategoryChange(next)
+    bodyRef.current?.scrollTo?.(0, 0)
+  }
   const updateCustomAverages = (next: CustomAverageSetting[]): string | null => {
     const sizes = next.map((average) => average.size)
     if (new Set(sizes).size !== sizes.length) {
@@ -271,10 +281,21 @@ function SettingsContent({
           CubeLab settings. Changes save automatically in this browser.
         </p>
 
-        <div className="settings-body">
-          <section className="settings-section" aria-labelledby="settings-timer-title">
+        <div className="settings-layout">
+          <nav className="settings-navigation" aria-label="Settings categories">
+            {CATEGORIES.map(([id, label]) => (
+              <button key={id} type="button" className="settings-nav-button"
+                data-testid={`settings-category-${id}`}
+                aria-current={category === id ? 'page' : undefined}
+                onClick={() => navigate(id)}>{label}</button>
+            ))}
+          </nav>
+          <div className="settings-body" ref={bodyRef}>
+            <h3 className="settings-page-title">{CATEGORIES.find(([id]) => id === category)?.[1] ??
+              ({ 'stat-panel': 'Customize statistics', trend: 'Time Trend', scramble: 'Scramble' } as Record<string, string>)[category]}</h3>
+          <section hidden={category !== 'timer'} className="settings-section" aria-labelledby="settings-timer-title">
             <div className="settings-section-heading">
-              <h3 id="settings-timer-title">Timer</h3>
+              <h3 id="settings-timer-title">Timing and inspection</h3>
               <span className="settings-badge">WCA</span>
             </div>
 
@@ -318,7 +339,7 @@ function SettingsContent({
             </label>
 
             <label className="settings-field">
-              <span className="settings-field-label">Timer updates</span>
+              <span className="settings-field-label">Running timer display</span>
               <Select
                 testId="timer-update-mode"
                 value={settings.timerUpdateMode}
@@ -373,15 +394,27 @@ function SettingsContent({
                 }
               />
             </div>
+            <details className="settings-disclosure"><summary>Advanced timer display</summary>
+            <label className="settings-field" htmlFor="decimal-small">
+              <span className="settings-field-label">Small decimal point</span>
+              <input
+                id="decimal-small"
+                type="checkbox"
+                checked={settings.showTimerDecimalSmall}
+                onChange={(event) => onChange({ showTimerDecimalSmall: event.target.checked })}
+              />
+            </label>
+
+            </details>
           </section>
 
-          <section className="settings-section" aria-labelledby="settings-alerts-title">
+          <section hidden={category !== 'timer'} className="settings-section" aria-labelledby="settings-alerts-title">
             <div className="settings-section-heading">
-              <h3 id="settings-alerts-title">Alerts</h3>
+              <h3 id="settings-alerts-title">Feedback and warnings</h3>
             </div>
 
             <label className="settings-field">
-              <span className="settings-field-label">Solve / DNF feedback</span>
+              <span className="settings-field-label">Solve feedback</span>
               <Select
                 testId="alert-channel"
                 value={settings.alertChannel}
@@ -394,7 +427,7 @@ function SettingsContent({
               />
             </label>
 
-            <div className="settings-field">
+            <div hidden={!settings.alertChannel.includes('sound')} className="settings-field">
               <span className="settings-field-label">Alert volume</span>
               <span className="settings-volume">
                 <input
@@ -429,61 +462,40 @@ function SettingsContent({
               />
             </label>
 
-            <fieldset className="settings-fieldset">
-              <legend className="settings-field-label">
-                Inspection warnings
-              </legend>
-              <div className="settings-checkbox-grid">
-                {(
-                  settings.inspectionCountDirection === 'up'
-                    ? [
-                        {
-                          key: '8s' as const,
-                          label: '8 seconds elapsed',
-                          checked: settings.inspectionWarning8s,
-                        },
-                        {
-                          key: '12s' as const,
-                          label: '12 seconds elapsed',
-                          checked: settings.inspectionWarning12s,
-                        },
-                      ]
-                    : [
-                        {
-                          key: '8s' as const,
-                          label: '7 seconds remaining',
-                          checked: settings.inspectionWarning8s,
-                        },
-                        {
-                          key: '12s' as const,
-                          label: '3 seconds remaining',
-                          checked: settings.inspectionWarning12s,
-                        },
-                      ]
-                ).map(({ key, label, checked }) => (
-                  <label className="settings-checkbox" key={key}>
-                    <input
-                      type="checkbox"
-                      data-testid={`inspection-warning-${key}`}
-                      checked={checked}
-                      onChange={(event) =>
-                        onChange(
-                          key === '8s'
-                            ? { inspectionWarning8s: event.target.checked }
-                            : { inspectionWarning12s: event.target.checked },
-                        )
-                      }
-                    />
-                    <span>{label}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <label className="settings-field">
+              <span className="settings-field-label">Inspection warnings</span>
+              <Select testId="inspection-warnings"
+                value={settings.inspectionWarning8s ? (settings.inspectionWarning12s ? 'both' : '8') : (settings.inspectionWarning12s ? '12' : 'off')}
+                options={[
+                  { value: 'off', label: 'Off' },
+                  { value: '8', label: settings.inspectionCountDirection === 'up' ? '8 seconds elapsed' : '7 seconds remaining' },
+                  { value: '12', label: settings.inspectionCountDirection === 'up' ? '12 seconds elapsed' : '3 seconds remaining' },
+                  { value: 'both', label: 'Both warnings' },
+                ]}
+                onChange={value => onChange({ inspectionWarning8s: value === '8' || value === 'both', inspectionWarning12s: value === '12' || value === 'both' })}
+              />
+            </label>
           </section>
 
-          <section className="settings-section" aria-labelledby="settings-display-title">
+          <section hidden={category !== 'appearance'} className="settings-section" aria-labelledby="settings-appearance-title">
             <div className="settings-section-heading">
-              <h3 id="settings-display-title">Display</h3>
+              <h3 id="settings-appearance-title">Colors and theme</h3>
+            </div>
+
+            <AppearanceControls
+              settings={settings}
+              onChange={onChange}
+              testIdPrefix="settings-appearance"
+              collapseCustomColors
+              themeTestId="theme-setting"
+              accentTestId="accent-color"
+            />
+            <button className="settings-data-button" type="button" onClick={() => navigate('scramble')}>Scramble preferences <ChevronRightIcon size={16}/></button>
+          </section>
+
+          <section hidden={category !== 'appearance'} className="settings-section" aria-labelledby="settings-display-title">
+            <div className="settings-section-heading">
+              <h3 id="settings-display-title">Interface and timer footer</h3>
             </div>
 
             <label className="settings-field">
@@ -500,37 +512,6 @@ function SettingsContent({
                 }
               />
             </label>
-
-            <label className="settings-field" htmlFor="decimal-small">
-              <span className="settings-field-label">Small decimal point</span>
-              <input
-                id="decimal-small"
-                type="checkbox"
-                checked={settings.showTimerDecimalSmall}
-                onChange={(event) => onChange({ showTimerDecimalSmall: event.target.checked })}
-              />
-            </label>
-
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="hide-even-seconds">
-                  Hide even seconds
-                </label>
-                <span className="settings-row-description">
-                  Blanks the whole-second part while it is even. Saved times are
-                  unchanged.
-                </span>
-              </div>
-              <input
-                id="hide-even-seconds"
-                data-testid="hide-even-seconds"
-                type="checkbox"
-                checked={settings.hideEvenTimerSeconds}
-                onChange={(event) =>
-                  onChange({ hideEvenTimerSeconds: event.target.checked })
-                }
-              />
-            </div>
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
@@ -579,27 +560,17 @@ function SettingsContent({
             </div>
           </section>
 
-          <section className="settings-section" aria-labelledby="settings-appearance-title">
+          <section hidden={category !== 'statistics'} className="settings-section" aria-labelledby="settings-statistics-title">
             <div className="settings-section-heading">
-              <h3 id="settings-appearance-title">Appearance</h3>
-            </div>
-
-            <AppearanceControls
-              settings={settings}
-              onChange={onChange}
-              testIdPrefix="settings-appearance"
-              themeTestId="theme-setting"
-              accentTestId="accent-color"
-            />
-          </section>
-
-          <section className="settings-section" aria-labelledby="settings-statistics-title">
-            <div className="settings-section-heading">
-              <h3 id="settings-statistics-title">Statistics</h3>
+              <h3 id="settings-statistics-title">Average calculation</h3>
             </div>
 
             <fieldset className="settings-fieldset" data-testid="average-trimming-settings">
               <legend className="settings-field-label">Average trimming</legend>
+              <div className="settings-preset-actions">
+                <button type="button" className="button button-secondary" aria-pressed={settings.averageTrimBetter === 'p5' && ['auto', 'p5'].includes(settings.averageTrimWorse)} onClick={() => onChange({ averageTrimBetter: 'p5', averageTrimWorse: 'auto' })}>Standard (5%)</button>
+                <button type="button" className="button button-secondary" aria-pressed={settings.averageTrimBetter === '0' && ['auto', '0'].includes(settings.averageTrimWorse)} onClick={() => onChange({ averageTrimBetter: '0', averageTrimWorse: 'auto' })}>Untrimmed</button>
+              </div>
               <label className="settings-field">
                 <span className="settings-field-label">Better side (fastest)</span>
                 <Select
@@ -640,6 +611,28 @@ function SettingsContent({
               </p>
             </fieldset>
 
+            <button type="button" className="settings-data-button" onClick={() => navigate('stat-panel')}>Customize statistics panel <ChevronRightIcon size={16}/></button>
+            <button type="button" className="settings-data-button" onClick={() => navigate('trend')}>Time Trend preferences <ChevronRightIcon size={16}/></button>
+            <label className="settings-field">
+              <span className="settings-field-label">Stat precision</span>
+              <Select
+                testId="stat-precision"
+                value={settings.statPrecision}
+                options={PRECISION_OPTIONS}
+                onChange={(value) =>
+                  onChange({
+                    statPrecision: value as Settings['statPrecision'],
+                  })
+                }
+              />
+            </label>
+
+            <p className="settings-note">
+              Display only. Recorded times keep their original precision.
+            </p>
+
+          </section>
+          <section hidden={category !== 'stat-panel'} className="settings-section" aria-label="Statistics panel preferences">
             <fieldset className="settings-fieldset">
               <legend className="settings-field-label">Row metrics</legend>
               <div className="settings-checkbox-grid">
@@ -732,24 +725,8 @@ function SettingsContent({
               </p>
             </div>
 
-            <label className="settings-field">
-              <span className="settings-field-label">Stat precision</span>
-              <Select
-                testId="stat-precision"
-                value={settings.statPrecision}
-                options={PRECISION_OPTIONS}
-                onChange={(value) =>
-                  onChange({
-                    statPrecision: value as Settings['statPrecision'],
-                  })
-                }
-              />
-            </label>
-
-            <p className="settings-note">
-              Display only. Recorded times keep their original precision.
-            </p>
-
+          </section>
+          <section hidden={category !== 'trend'} className="settings-section" aria-label="Time Trend preferences">
             <fieldset className="settings-fieldset" data-testid="time-trend-settings">
               <legend className="settings-field-label">Time Trend</legend>
               <label className="settings-field">
@@ -793,9 +770,9 @@ function SettingsContent({
             </fieldset>
           </section>
 
-          <section className="settings-section" aria-labelledby="settings-scramble-title">
+          <section hidden={category !== 'scramble'} className="settings-section" aria-labelledby="settings-scramble-title">
             <div className="settings-section-heading">
-              <h3 id="settings-scramble-title">Scramble</h3>
+              <h3 id="settings-scramble-title">Scramble presentation</h3>
             </div>
 
             <label className="settings-field">
@@ -807,30 +784,6 @@ function SettingsContent({
                 onChange={(value) =>
                   onChange({
                     scrambleAlignment: value as Settings['scrambleAlignment'],
-                  })
-                }
-              />
-            </label>
-
-            <label className="settings-field" htmlFor="scramble-limit-height">
-              <span className="settings-field-label">Limit scramble height</span>
-              <input
-                id="scramble-limit-height"
-                type="checkbox"
-                checked={settings.scrambleLimitHeight}
-                onChange={(event) => onChange({ scrambleLimitHeight: event.target.checked })}
-              />
-            </label>
-
-            <label className="settings-field">
-              <span className="settings-field-label">Click scramble action</span>
-              <Select
-                testId="scramble-action"
-                value={settings.scrambleAction}
-                options={SCRAMBLE_ACTION_OPTIONS}
-                onChange={(value) =>
-                  onChange({
-                    scrambleAction: value as Settings['scrambleAction'],
                   })
                 }
               />
@@ -849,9 +802,9 @@ function SettingsContent({
             </label>
           </section>
 
-          <section className="settings-section" aria-labelledby="settings-data-title">
+          <section hidden={category !== 'data'} className="settings-section" aria-labelledby="settings-data-title">
             <div className="settings-section-heading">
-              <h3 id="settings-data-title">Data</h3>
+              <h3 id="settings-data-title">Backup management</h3>
             </div>
             <div className="settings-row">
               <div className="settings-row-copy">
@@ -867,21 +820,7 @@ function SettingsContent({
                 {storageOk ? 'Saved' : 'Unavailable'}
               </span>
             </div>
-            <StorageHealthPanel storageOk={storageOk} />
-            <button
-              type="button"
-              className="settings-data-button"
-              onClick={onOpenBackup}
-              data-testid="settings-backup-button"
-            >
-              <span className="settings-data-copy">
-                <span className="settings-data-title">Backup &amp; restore</span>
-                <span className="settings-data-description">
-                  Export or import all local data
-                </span>
-              </span>
-              <ChevronRightIcon size={16} />
-            </button>
+
             <button
               type="button"
               className="settings-data-button"
@@ -902,6 +841,42 @@ function SettingsContent({
             <button
               type="button"
               className="settings-data-button"
+              onClick={onOpenBackup}
+              data-testid="settings-backup-button"
+            >
+              <span className="settings-data-copy">
+                <span className="settings-data-title">Local files</span>
+                <span className="settings-data-description">
+                  Export, restore or import csTimer data
+                </span>
+              </span>
+              <ChevronRightIcon size={16} />
+            </button>
+            <details className="settings-disclosure"><summary>Storage health and recovery</summary>{category === 'data' && <StorageHealthPanel storageOk={storageOk} />}</details>
+            <p className="settings-note">Automatic backup: {automaticBackup.mode === 'off' ? 'Off' : `Every ${automaticBackup.mode} solves`}. Manage the schedule in Google Drive backup.</p>
+          </section>
+
+          <details hidden={category !== 'data'}
+            className="settings-section settings-developer"
+            data-testid="settings-developer"
+          >
+            <summary className="settings-developer-summary">
+              <span className="settings-developer-title">
+                <span className="settings-section-heading">
+                  <span className="settings-developer-heading">
+                    Advanced data management
+                  </span>
+                </span>
+              </span>
+              <ChevronRightIcon
+                className="settings-developer-chevron"
+                size={16}
+              />
+            </summary>
+            <div className="settings-developer-body">
+            <button
+              type="button"
+              className="settings-data-button"
               onClick={onOpenOnboarding}
               data-testid="settings-onboarding-button"
             >
@@ -913,47 +888,8 @@ function SettingsContent({
               </span>
               <ChevronRightIcon size={16} />
             </button>
-            <label className="settings-field">
-              <span className="settings-field-label">Automatic backup</span>
-              <Select
-                testId="settings-automatic-backup"
-                value={automaticBackup.mode}
-                options={[
-                  { value: 'off', label: 'Off' },
-                  { value: '25', label: 'Every 25 solves' },
-                  { value: '100', label: 'Every 100 solves' },
-                ]}
-                onChange={(value) => onAutomaticBackupChange(value as BackupScheduleMode)}
-              />
-            </label>
-            <p className="settings-note">
-              {automaticBackup.mode === 'off'
-                ? 'Automatic backup is off. Use Google Drive backup when you want a complete copy.'
-                : `${automaticBackup.pending + automaticBackup.duringSeal} new ${
-                    automaticBackup.pending + automaticBackup.duringSeal === 1 ? 'solve' : 'solves'
-                  } since the last backup. The next backup runs after ${automaticBackup.mode} solves, once the timer is idle.`}
-              {' '}Local backups stay on this device. Google Drive keeps the latest 10 complete backups.
-            </p>
-          </section>
 
-          <details
-            className="settings-section settings-developer"
-            data-testid="settings-developer"
-          >
-            <summary className="settings-developer-summary">
-              <span className="settings-developer-title">
-                <span className="settings-section-heading">
-                  <span className="settings-developer-heading">
-                    Developer options
-                  </span>
-                </span>
-              </span>
-              <ChevronRightIcon
-                className="settings-developer-chevron"
-                size={16}
-              />
-            </summary>
-            <div className="settings-developer-body">
+              <h4 className="settings-clear-heading">Clear data</h4>
               <div
                 className="settings-danger-zone"
                 data-testid="settings-danger-zone"
@@ -1055,34 +991,36 @@ function SettingsContent({
             </div>
           </details>
 
+          {category === 'training' && !trainingData ? <p className="settings-note">Training preferences are unavailable until Training storage is ready.</p> : null}
           {trainingData && onUpdateTrainingSettings ? (
+            <div hidden={category !== 'training'}>
             <TrainingSettingsSection
               data={trainingData}
               showUpcomingCase={showUpcomingCase}
               onShowUpcomingCaseChange={onShowUpcomingCaseChange}
               onUpdate={onUpdateTrainingSettings}
             />
+            </div>
           ) : null}
 
-          <section className="settings-section" aria-labelledby="settings-about-title">
+          <section hidden={category !== 'about'} className="settings-section" aria-labelledby="settings-about-title">
             <div className="settings-section-heading">
-              <h3 id="settings-about-title">About</h3>
+              <h3 id="settings-about-title">Version and legal</h3>
             </div>
             <dl className="settings-about">
               <div>
                 <dt>Version</dt>
                 <dd>{CUBELAB_VERSION}</dd>
               </div>
-              <div>
-                <dt>Timer</dt>
-                <dd>12 WCA events · official scrambles</dd>
-              </div>
+
             </dl>
             <LegalLinks className="settings-legal-links" />
           </section>
         </div>
+        </div>
 
         <footer className="settings-footer">
+          <span className="settings-footer-note">Changes save automatically</span>
           <button
             type="button"
             className="button button-secondary"
@@ -1274,7 +1212,7 @@ function TrainingSettingsSection({
   return (
     <section className="settings-section" aria-labelledby="settings-training-title">
       <div className="settings-section-heading">
-        <h3 id="settings-training-title">Training</h3>
+        <h3 id="settings-training-title">Practice preferences</h3>
         <span className="settings-badge">OLL / PLL</span>
       </div>
 
@@ -1298,23 +1236,6 @@ function TrainingSettingsSection({
           />
         </div>
       ) : null}
-
-      <label className="settings-field">
-        <span className="settings-field-label">Rolling average trim per side (%)</span>
-        <input
-          type="number"
-          min={0}
-          max={49.99}
-          step={0.1}
-          value={domain.trimPercent}
-          onChange={(event) =>
-            changeDomain({
-              ...domain,
-              trimPercent: Number(event.target.value),
-            })
-          }
-        />
-      </label>
 
       <label className="settings-field">
         <span className="settings-field-label">Inactivity timeout (minutes)</span>
@@ -1364,51 +1285,39 @@ function TrainingSettingsSection({
         />
       </label>
 
-      {(['oll', 'pll'] as const).map((setId) => (
-        <fieldset className="settings-fieldset" key={setId}>
-          <legend className="settings-field-label">
-            {setId.toUpperCase()} recalibration
-          </legend>
-          <label className="settings-field">
-            <span className="settings-field-label">After days</span>
-            <input
-              type="number"
-              min={1}
-              value={renewals[setId].renewalDays}
-              onChange={(event) =>
-                changeRenewals({
-                  ...renewals,
-                  [setId]: {
-                    ...renewals[setId],
-                    renewalDays: Number(event.target.value),
-                  },
-                })
-              }
-            />
-          </label>
-          <label className="settings-field">
-            <span className="settings-field-label">After recognition attempts</span>
-            <input
-              type="number"
-              min={1}
-              value={renewals[setId].renewalAttempts}
-              onChange={(event) =>
-                changeRenewals({
-                  ...renewals,
-                  [setId]: {
-                    ...renewals[setId],
-                    renewalAttempts: Number(event.target.value),
-                  },
-                })
-              }
-            />
-          </label>
-        </fieldset>
-      ))}
+      <details className="settings-disclosure">
+        <summary>Advanced statistics and recalibration</summary>
+      <label className="settings-field">
+        <span className="settings-field-label">Rolling average trim per side (%)</span>
+        <input
+          type="number"
+          min={0}
+          max={49.99}
+          step={0.1}
+          value={domain.trimPercent}
+          onChange={(event) =>
+            changeDomain({
+              ...domain,
+              trimPercent: Number(event.target.value),
+            })
+          }
+        />
+      </label>
+
+        <table className="training-renewal-table">
+          <caption>Recognition recalibration thresholds</caption>
+          <thead><tr><th scope="col">Renew after</th><th scope="col">OLL</th><th scope="col">PLL</th></tr></thead>
+          <tbody>{([{ key: 'renewalDays', label: 'Days' }, { key: 'renewalAttempts', label: 'Attempts' }] as const).map(({ key, label }) => (
+            <tr key={key}><th scope="row">{label}</th>{(['oll', 'pll'] as const).map(setId => (
+              <td key={setId}><input type="number" min={1} aria-label={`${setId.toUpperCase()} recalibration after ${label.toLowerCase()}`} value={renewals[setId][key]}
+                onChange={event => changeRenewals({ ...renewals, [setId]: { ...renewals[setId], [key]: Number(event.target.value) } })}/></td>
+            ))}</tr>
+          ))}</tbody>
+        </table>
+      </details>
 
       <p className="settings-note">
-        Training history stays in this browser and in its separate backup/sync
-        files. Recalibration is available from the Training workspace.
+        Training history is included in complete CubeLab backups. Recalibration is available from the Training workspace.
       </p>
       {error ? <p className="settings-inline-error" role="alert">{error}</p> : null}
     </section>

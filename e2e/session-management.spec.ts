@@ -214,6 +214,7 @@ async function openSettings(page: Page) {
 
 async function openBackup(page: Page) {
   const settings = await openSettings(page)
+  await page.getByTestId('settings-category-data').click()
   await settings.getByTestId('settings-backup-button').click()
   const dialog = page.getByRole('dialog', { name: 'Your local data' })
   await expect(dialog).toBeVisible()
@@ -235,7 +236,8 @@ async function currentNativeBackup(page: Page) {
 
 async function openDeveloper(page: Page) {
   const settings = await openSettings(page)
-  await settings.getByText('Developer options').click()
+  await page.getByTestId('settings-category-data').click()
+  await settings.getByText('Advanced data management').click()
   await expect(settings.getByTestId('settings-developer')).toHaveAttribute(
     'open',
     '',
@@ -365,6 +367,7 @@ test.describe('session management', () => {
     ).toBe('222')
 
     const settings = await openSettings(page)
+    await page.getByTestId('settings-category-data').click()
     await settings.getByTestId('settings-backup-button').click()
     const dataDialog = page.getByRole('dialog', { name: 'Your local data' })
     const downloadPromise = page.waitForEvent('download')
@@ -741,6 +744,7 @@ test.describe('session management', () => {
 
     const settings = await openSettings(page)
     await chooseTestOption(page, 'theme-setting', 'dark')
+    await page.getByTestId('settings-category-appearance').click()
     await settings.getByTestId('session-solve-progress-setting').check()
     await settings.getByTestId('settings-done').click()
 
@@ -1271,6 +1275,7 @@ test.describe('session management', () => {
     expect(tombstone?.restoredAt).toBeGreaterThan(tombstone?.deletedAt ?? 0)
 
     const settings = await openSettings(page)
+    await page.getByTestId('settings-category-data').click()
     await settings.getByTestId('settings-backup-button').click()
     const dataDialog = page.getByRole('dialog', { name: 'Your local data' })
     const downloadPromise = page.waitForEvent('download')
@@ -2200,6 +2205,7 @@ test.describe('session management', () => {
     await expect(page.getByTestId('session-total-time')).toHaveCount(0)
 
     const settings = await openSettings(page)
+    await page.getByTestId('settings-category-appearance').click()
     await settings.getByTestId('session-solve-progress-setting').check()
     await settings.getByTestId('settings-done').click()
 
@@ -2525,6 +2531,7 @@ test.describe('session management', () => {
     )
 
     const settings = await openSettings(page)
+    await page.getByTestId('settings-category-data').click()
     await settings.getByTestId('settings-backup-button').click()
     const dataDialog = page.getByRole('dialog', { name: 'Your local data' })
     const downloadPromise = page.waitForEvent('download')
@@ -2704,6 +2711,7 @@ test('connecting Drive does not undo a local split or a confirmed delete-all', a
   expect(afterSplit?.sessions.find((entry) => entry.id === 'a')?.solves.map((entry) => entry.id)).toEqual(['s3'])
 
   const settings = await openSettings(page)
+  await page.getByTestId('settings-category-data').click()
   await settings.getByTestId('settings-drive-button').click()
   const drive = page.getByRole('dialog', { name: 'Google Drive backup' })
   await drive.getByTestId('drive-connect').click()

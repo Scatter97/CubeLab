@@ -19,6 +19,7 @@ async function openBackup(page: Page) {
   await page.getByTestId('settings-button').click()
   const settings = page.getByRole('dialog', { name: 'Settings' })
   await expect(settings).toBeVisible()
+  await page.getByTestId('settings-category-data').click()
   await settings.getByTestId('settings-backup-button').click()
   await expect(settings).toBeHidden()
   const dialog = page.getByRole('dialog', { name: 'Your local data' })

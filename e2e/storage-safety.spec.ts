@@ -59,6 +59,7 @@ test('native import rejects an invalid date while leaving the current collection
   invalid.sessions[0]!.solves[0]!.createdAt = 1e20
   const backup = { app: 'CubeLab', format: 'cubelab-backup', version: 1, exportedAt: new Date().toISOString(), sessions: invalid, settings }
   await page.getByTestId('settings-button').click()
+  await page.getByTestId('settings-category-data').click()
   await page.getByTestId('settings-backup-button').click()
   await page.getByTestId('backup-file-input').setInputFiles({ name: 'invalid-date.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) })
   await expect(page.getByTestId('backup-error')).toContainText(/date/i)
@@ -138,6 +139,7 @@ test('backup export blocks a pending Undo when deletion provenance is unreadable
   await page.goto('/')
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
   await page.getByTestId('settings-button').click()
+  await page.getByTestId('settings-category-data').click()
   await page.getByTestId('settings-backup-button').click()
   await page.getByRole('button', { name: 'Export backup' }).click()
   await expect(page.getByTestId('backup-error')).toContainText(/provenance|deletion records/i)

@@ -30,7 +30,7 @@ import { SessionPanel } from './components/SessionPanel'
 import { AppVersion } from './components/AppVersion'
 import { LegalLinks } from './components/LegalLinks'
 import { SessionSettingsDialog } from './components/SessionSettingsDialog'
-import { SettingsDialog } from './components/SettingsDialog'
+import { SettingsDialog, type SettingsCategory } from './components/SettingsDialog'
 import { SolveHistory } from './components/SolveHistory'
 import { StatsPanel } from './components/StatsPanel'
 import { DEFAULT_STATS_SPLIT, SidebarSplit } from './components/SidebarSplit'
@@ -390,6 +390,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   )
   const [pendingImport, setPendingImport] = useState<Backup | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsCategory, setSettingsCategory] = useState<SettingsCategory | undefined>()
   const [siteResetOpen, setSiteResetOpen] = useState(false)
   const [siteResetPhase, setSiteResetPhase] = useState<
     'idle' | 'resetting' | 'failed'
@@ -553,11 +554,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       settings.showTimerDecimalSmall,
     scrambleAlignment:
       activeSession.preferences?.scrambleAlignment ?? settings.scrambleAlignment,
-    scrambleLimitHeight:
-      activeSession.preferences?.scrambleLimitHeight ??
-      settings.scrambleLimitHeight,
-    scrambleAction:
-      activeSession.preferences?.scrambleAction ?? settings.scrambleAction,
   }
 
   const timer = useTimer({
@@ -1047,8 +1043,15 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   const handleOpenSettings = useCallback(() => {
     if (timer.state.status !== 'idle') return
+    setSettingsCategory(undefined)
     setSettingsOpen(true)
   }, [timer.state.status])
+
+  const openContextSettings = (category: SettingsCategory) => {
+    if (timer.state.status !== 'idle') return
+    setSettingsCategory(category)
+    setSettingsOpen(true)
+  }
 
   const routeTo = useCallback((next: AppView, analyticsTarget: 'solves' | 'algorithms' = 'solves') => {
     setTrainingArchive(null)
@@ -2429,7 +2432,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const appShellClassName = [
     'app-shell',
     settings.showTimerDecimalSmall ? 'is-decimal-small' : '',
-    settings.scrambleLimitHeight ? 'is-scramble-height-limited' : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -2531,6 +2533,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         event={activeEvent}
         inspectionEnabled={activeInspectionEnabled}
         onOpenSettings={handleOpenSettings}
+        onOpenBackups={() => openContextSettings('data')}
         settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
         storageOk={storageHealthy}
         view={view}
@@ -2582,9 +2585,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             canReload={timer.state.status === 'idle' && storageHealthy}
             onReload={handleReloadScramble}
             onNotify={(message) => showToast({ message })}
-            scrambleAction={effectiveSettings.scrambleAction}
+            explicitActions
+            onOpenPreferences={() => openContextSettings('scramble')}
+            preferencesLocked={timerActive}
             alignment={effectiveSettings.scrambleAlignment}
-            limitHeight={effectiveSettings.scrambleLimitHeight}
             placeholder={isUnscrambledEvent(activeEvent)}
             activeTool={currentTool}
             toolPanelOpen={toolPanelOpen}
@@ -2605,7 +2609,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 : 'Generating scramble…'
             }
             showTimerDecimalSmall={effectiveSettings.showTimerDecimalSmall}
-            hideEvenTimerSeconds={effectiveSettings.hideEvenTimerSeconds}
             inspectionEnabled={activeInspectionEnabled}
             inspectionCountDirection={effectiveSettings.inspectionCountDirection}
             alert={timerAlert}
@@ -2627,6 +2630,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                   trimming={averageTrimming}
                   timeTrendScale={settings.timeTrendScale}
                   timeTrendCutoff={settings.timeTrendCutoff}
+                  onOpenTrendPreferences={() => openContextSettings('trend')}
                   roundLabel={latestRoundLabel}
                   onSetPenalty={handleSetPenalty}
                   onSetComment={handleSetComment}
@@ -2702,6 +2706,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               <StatsPanel
                 stats={stats}
                 visibleStats={settings.statVisibility}
+                onOpenPreferences={() => openContextSettings('stat-panel')}
+                preferencesLocked={timerActive}
                 customAverages={settings.customAverages}
                 metricVisibility={settings.statMetricVisibility}
                 precision={settings.statPrecision}
@@ -2769,6 +2775,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
       <SettingsDialog
         open={settingsOpen}
+        initialCategory={settingsCategory}
         settings={settings}
         storageOk={storageHealthy}
         sessionCount={sessions.length}
@@ -2785,7 +2792,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         deleteAllSessionsDisabledReason={deleteAllSessionsDisabledReason}
         onRequestResetAllSiteData={handleOpenSiteReset}
         automaticBackup={driveBackup.schedule}
-        onAutomaticBackupChange={driveBackup.setScheduleMode}
         trainingData={training.state.data}
         showUpcomingCase={trainingShowUpcomingCase}
         onShowUpcomingCaseChange={handleTrainingUpcomingCaseChange}

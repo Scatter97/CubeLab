@@ -26,9 +26,12 @@ import type {
   StatPrecision,
   StatVisibility,
 } from '../types'
+import { SettingsIcon } from './Icons'
 import { CompetitionRounds } from './competition/CompetitionRounds'
 
 interface StatsPanelProps {
+  onOpenPreferences?: () => void
+  preferencesLocked?: boolean
   stats: SessionStats
   visibleStats: StatVisibility
   customAverages: readonly CustomAverageSetting[]
@@ -235,6 +238,8 @@ const StatRow = memo(function StatRow({
 
 export const StatsPanel = memo(function StatsPanel({
   stats,
+  onOpenPreferences,
+  preferencesLocked,
   visibleStats,
   customAverages,
   metricVisibility,
@@ -326,6 +331,7 @@ export const StatsPanel = memo(function StatsPanel({
 
   return (
     <StatisticsPanel
+      headingAction={onOpenPreferences && <button type="button" className="icon-button" aria-label="Customize statistics" title="Customize statistics" disabled={preferencesLocked} onClick={onOpenPreferences}><SettingsIcon size={16}/></button>}
       count={formatSolveCount(stats.count)}
       hasRows={tiles.length > 0}
       empty="No statistics shown. Enable at least one in Settings."

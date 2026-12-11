@@ -229,6 +229,7 @@ interface Props {
   solves?: readonly Solve[]
   timerActive?: boolean
   trimming?: AverageTrimming
+  onOpenTrendPreferences?: () => void
   timeTrendScale?: TimeTrendScale
   timeTrendCutoff?: TimeTrendCutoff
   roundLabel?: string | null
@@ -251,7 +252,7 @@ interface InteractionState {
   scale: number
 }
 
-export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onSelectTool, solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING, timeTrendScale = 'auto', timeTrendCutoff = 'balanced', roundLabel = null, onSetPenalty, onSetComment, onDeleteSolve, onNotify, panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized }: Props) {
+export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onSelectTool, solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING, onOpenTrendPreferences, timeTrendScale = 'auto', timeTrendCutoff = 'balanced', roundLabel = null, onSetPenalty, onSetComment, onDeleteSolve, onNotify, panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuOpensUp, setMenuOpensUp] = useState(true)
   const [menuMaxHeight, setMenuMaxHeight] = useState<number | null>(null)
@@ -565,7 +566,10 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
       <div className="scramble-draw-header" data-testid="tool-panel-drag-handle" title={panelId ? undefined : 'Drag to move'} onPointerDown={beginInteraction('drag')} onPointerMove={moveInteraction} onPointerUp={endInteraction} onPointerCancel={cancelPointer} onLostPointerCapture={cancelPointer}>
         <span>{title ?? toolLabel(activeTool)}</span>
         {onToggleMinimized ? <button type="button" disabled={timerActive} onClick={onToggleMinimized} aria-label={`${minimized ? 'Expand' : 'Minimize'} ${title}`}>{minimized ? '+' : '−'}</button> : null}
-        {!children && activeTool === 'drawScramble' ? <span className="scramble-draw-mode">{mode === 'net' ? '2D' : '3D'}</span> : null}
+        {!children && activeTool === 'drawScramble' && !modePromptOpen && onSelectMode ? <div className="tool-mode-buttons" onPointerDown={event => event.stopPropagation()}>
+          {(['net', '3d'] as const).map(option => <button key={option} type="button" disabled={timerActive} aria-pressed={mode === option} onClick={() => chooseDrawMode(option)}>{option === 'net' ? '2D' : '3D'}</button>)}
+        </div> : null}
+        {!children && activeTool === 'timeTrend' && onOpenTrendPreferences ? <button type="button" disabled={timerActive} onPointerDown={event => event.stopPropagation()} onClick={onOpenTrendPreferences}>Preferences</button> : null}
       </div>
       {!minimized ? <><div className="scramble-draw-stage" style={{ position: 'relative' }}>
         {children ?? (activeTool === 'drawScramble' ? (
@@ -600,7 +604,7 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
               >
                 Confirm
               </button>
-              <span>You can change this later in Settings → Scramble.</span>
+              <span>You can change this later in the tool header.</span>
             </div>
           ) : customEvent ? (
             <p
@@ -612,7 +616,7 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
             </p>
           ) : mode === 'net' && size === null ? (
             <p className="scramble-draw-status" role="status" data-testid="draw-scramble-unavailable">
-              2D net is not available for {label}. Switch Draw Scramble to 3D in Settings to see this puzzle.
+              2D net is not available for {label}. Switch Draw Scramble to 3D in the tool header to see this puzzle.
             </p>
           ) : !scramble ? (
             <p className="scramble-draw-status">Preparing scramble…</p>

@@ -54,6 +54,7 @@ interface AppearanceControlsProps {
   onChange: (next: Partial<Settings>) => void
   /** Prefix for test IDs so onboarding and Settings can be tested separately. */
   testIdPrefix?: string
+  collapseCustomColors?: boolean
   themeTestId?: string
   accentTestId?: string
 }
@@ -66,6 +67,7 @@ export function AppearanceControls({
   settings,
   onChange,
   testIdPrefix = 'appearance',
+  collapseCustomColors = false,
   themeTestId = `${testIdPrefix}-theme`,
   accentTestId = `${testIdPrefix}-accent`,
 }: AppearanceControlsProps) {
@@ -78,35 +80,9 @@ export function AppearanceControls({
     })
   }
 
-  return (
-    <div className="appearance-controls">
-      <div className="appearance-presets">
-        <label className="settings-field">
-          <span className="settings-field-label">Theme</span>
-          <Select
-            testId={themeTestId}
-            value={settings.theme}
-            options={THEME_OPTIONS}
-            onChange={(value) =>
-              onChange({ theme: value as Settings['theme'] })
-            }
-          />
-        </label>
-
-        <label className="settings-field">
-          <span className="settings-field-label">Accent preset</span>
-          <Select
-            testId={accentTestId}
-            value={settings.accentColor}
-            options={ACCENT_OPTIONS}
-            onChange={(value) =>
-              onChange({ accentColor: value as Settings['accentColor'] })
-            }
-          />
-        </label>
-      </div>
-
+  const customColors = (
       <div className="appearance-color-list">
+
         {COLOR_FIELDS.map((field) => {
           const value = settings.appearance[field.key]
           return (
@@ -155,6 +131,36 @@ export function AppearanceControls({
           )
         })}
       </div>
+  )
+  return (
+    <div className="appearance-controls">
+      <div className="appearance-presets">
+        <label className="settings-field">
+          <span className="settings-field-label">Theme</span>
+          <Select
+            testId={themeTestId}
+            value={settings.theme}
+            options={collapseCustomColors ? THEME_OPTIONS.map(option => ({ ...option, text: option.label, label: <span className="theme-option"><span className={`theme-sample theme-sample-${option.value}`} aria-hidden="true">12.34</span>{option.label}</span> })) : THEME_OPTIONS}
+            onChange={(value) =>
+              onChange({ theme: value as Settings['theme'] })
+            }
+          />
+        </label>
+
+        <label className="settings-field">
+          <span className="settings-field-label">Accent preset</span>
+          <Select
+            testId={accentTestId}
+            value={settings.accentColor}
+            options={collapseCustomColors ? ACCENT_OPTIONS.map(option => ({ ...option, text: option.label, label: <span className="theme-option"><span className={`accent-sample accent-sample-${option.value}`} aria-hidden="true"/>{option.label}</span> })) : ACCENT_OPTIONS}
+            onChange={(value) =>
+              onChange({ accentColor: value as Settings['accentColor'] })
+            }
+          />
+        </label>
+      </div>
+
+      {collapseCustomColors ? <details className="settings-disclosure"><summary>Customize colors</summary>{customColors}<button type="button" className="text-button" onClick={() => onChange({ appearance: { accent: null, background: null, timerBackground: null, timerText: null } })}>Reset all custom colors</button></details> : customColors}
 
       <TimerColorPreview holdDurationMs={settings.holdDurationMs} />
     </div>

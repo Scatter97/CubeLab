@@ -11727,3 +11727,107 @@ select option {
   width: auto;
   margin-top: 0;
 }
+
+/* Categorized Settings: use the same surfaces, typography and accent as the timer. */
+.settings-dialog {
+  width: min(880px, calc(100vw - 32px));
+}
+.settings-dialog [hidden] { display: none !important; }
+.settings-layout {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.settings-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 10px;
+  background: var(--surface-soft);
+  border-right: 1px solid var(--line-soft);
+}
+.settings-nav-button {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 10px 12px;
+  text-align: left;
+  color: var(--text-muted);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.settings-nav-button:hover { background: var(--surface); color: var(--text); }
+.settings-nav-button[aria-current="page"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent-strong);
+  font-weight: 650;
+}
+.settings-dialog .settings-body {
+  padding: 22px 28px;
+  min-height: min(420px, 55vh);
+  overflow-y: auto;
+}
+.settings-page-title {
+  font-size: 1.45rem;
+  font-weight: 650;
+  margin: 0 0 14px;
+  color: var(--text);
+}
+.settings-dialog .settings-section-heading h3 {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--type-body-lg);
+  color: var(--text);
+}
+.settings-dialog .settings-field,
+.settings-dialog .settings-row { min-height: 34px; }
+.settings-dialog .settings-field-label { color: var(--text); }
+.settings-disclosure {
+  margin: 12px 0;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+.settings-disclosure > summary { cursor: pointer; font-weight: 600; }
+.settings-dialog .settings-footer { justify-content: space-between; }
+.tool-mode-buttons { display: flex; gap: 4px; }
+.tool-mode-buttons button[aria-pressed="true"] { color: var(--accent-strong); background: var(--accent-soft); }
+@media (max-width: 650px) {
+  .settings-dialog { width: calc(100vw - 16px); }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .settings-navigation {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-right: 0;
+    border-bottom: 1px solid var(--line-soft);
+    padding: 8px;
+  }
+  .settings-nav-button { padding: 7px 4px; text-align: center; font-size: var(--type-sm); }
+  .settings-dialog .settings-body { padding: 14px; min-height: 0; }
+}
+.settings-preset-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.settings-preset-actions button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-line); }
+.theme-option { display: inline-flex; gap: 8px; align-items: center; }
+.theme-sample { display: inline-flex; align-items: center; justify-content: center; min-width: 45px; height: 22px; font-family: var(--font-mono); font-size: 11px; border: 1px solid #8c9298; border-radius: 4px; }
+.theme-sample-light { background: #f5faf2; color: #17251a; }
+.theme-sample-dark { background: #151b23; color: #f5faf2; }
+.theme-sample-system { background: linear-gradient(90deg, #f5faf2 50%, #151b23 50%); color: #6e9274; }
+.accent-sample { width: 15px; height: 15px; border-radius: 50%; }
+.accent-sample-green { background: #377632; }
+.accent-sample-blue { background: #1f5f99; }
+.accent-sample-violet { background: #8358c5; }
+.accent-sample-amber { background: #bd841d; }
+.training-renewal-table { width: 100%; margin-top: 16px; border-collapse: collapse; text-align: left; }
+.training-renewal-table caption { text-align: left; font-weight: 600; margin-bottom: 8px; }
+.training-renewal-table th, .training-renewal-table td { padding: 6px 4px; border-bottom: 1px solid var(--line-soft); }
+.training-renewal-table input { width: 100%; max-width: 84px; min-width: 0; color: var(--text); background: var(--surface-soft); border: 1px solid var(--line); padding: 6px; border-radius: 4px; }
+.scramble-body { overflow-wrap: anywhere; }
+.settings-clear-heading { color: var(--text); margin: 14px 0 8px; font-size: var(--type-body-lg); }
+.settings-navigation { overflow-y: auto; }
+.settings-dialog .settings-body { min-height: 0; height: min(540px, calc((100svh - 160px) / var(--ui-dialog-scale, 1))); }
+@media (max-width: 650px) {
+  .settings-dialog .settings-body { height: min(540px, calc((100svh - 220px) / var(--ui-dialog-scale, 1))); }
+}

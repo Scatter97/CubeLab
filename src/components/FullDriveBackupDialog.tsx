@@ -4,6 +4,8 @@ import type { useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import type { DriveTransport } from '../lib/driveTransport'
 import { DriveBackupList } from './DriveBackupList'
 import { DriveRestoreDialog } from './DriveRestoreDialog'
+import { Select } from './Select'
+import type { BackupScheduleMode } from '../lib/backupSchedule'
 import { CubeMark } from './Icons'
 
 function formatWhen(value: string | number | null): string {
@@ -62,13 +64,15 @@ export function FullDriveBackupDialog({
             <CubeMark size={24} />
           </span>
           <h2 id="full-backup-title">Google Drive backup</h2>
-          <p id="full-backup-description">
-            Automatic backup is{' '}
-            {drive.schedule.mode === 'off'
-              ? 'off'
-              : `every ${drive.schedule.mode} solves`}
-            .
-          </p>
+          <p id="full-backup-description">Save or restore complete CubeLab snapshots.</p>
+          <label className="settings-field">
+            <span>Automatic backup</span>
+            <Select testId="settings-automatic-backup" value={drive.schedule.mode}
+              disabled={drive.busy || Boolean(drive.restoreRequest)}
+              options={[{value: 'off', label: 'Off'}, {value: '25', label: 'Every 25 solves'}, {value: '100', label: 'Every 100 solves'}]}
+              onChange={value => drive.setScheduleMode(value as BackupScheduleMode)}/>
+          </label>
+          <p className="settings-note">{drive.schedule.mode === 'off' ? 'Automatic backup is off.' : `${drive.schedule.pending + drive.schedule.duringSeal} new solves since the last backup. Automatic backup runs while connected and the timer is idle.`}</p>
           <p className="full-backup-account" data-testid="drive-account">
             {drive.configured
               ? drive.connected

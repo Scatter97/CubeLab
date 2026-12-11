@@ -200,6 +200,7 @@ async function openSettings(page: Page) {
 
 async function openBackup(page: Page) {
   const settings = await openSettings(page)
+  await page.getByTestId('settings-category-data').click()
   await settings.getByTestId('settings-backup-button').click()
   await expect(settings).toBeHidden()
   const dialog = page.getByRole('dialog', { name: 'Your local data' })
@@ -577,16 +578,14 @@ test('inspection supports count-down, count-up, and independent warnings', async
   await page.clock.install()
 
   let settings = await openSettings(page)
+  await page.getByTestId('settings-category-timer').click()
   await settings.getByTestId('inspection-setting').click()
   await chooseTestOption(page, 'inspection-direction', 'down')
-  await expect(settings.getByTestId('inspection-warning-8s').locator('..')).toContainText(
-    '7 seconds remaining',
-  )
-  await expect(settings.getByTestId('inspection-warning-12s').locator('..')).toContainText(
-    '3 seconds remaining',
-  )
-  await settings.getByTestId('inspection-warning-8s').check()
-  await settings.getByTestId('inspection-warning-12s').check()
+  await settings.getByTestId('inspection-warnings').click()
+  await expect(page.getByRole('option', { name: '7 seconds remaining' })).toBeVisible()
+  await expect(page.getByRole('option', { name: '3 seconds remaining' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await chooseTestOption(page, 'inspection-warnings', 'both')
   // Inspection warnings keep their visual pulse regardless of the channel.
   await chooseTestOption(page, 'alert-channel', 'visual')
   await settings.getByTestId('settings-done').click()
@@ -644,9 +643,10 @@ test('inspection warnings stay visible with sound-only alerts', async ({
   await page.clock.install()
 
   const settings = await openSettings(page)
+  await page.getByTestId('settings-category-timer').click()
   await settings.getByTestId('inspection-setting').click()
   await chooseTestOption(page, 'alert-channel', 'sound')
-  await settings.getByTestId('inspection-warning-8s').check()
+  await chooseTestOption(page, 'inspection-warnings', '8')
   await settings.getByTestId('settings-done').click()
   await expect(settings).toBeHidden()
 
@@ -830,7 +830,7 @@ test('display and scramble preferences apply and keyboard activation works', asy
   const bodyBox = await scrambleBody.boundingBox()
   expect(bodyBox).not.toBeNull()
   if (!bodyBox) throw new Error('Scramble body has no bounding box')
-  await page.mouse.click(bodyBox.x + 4, bodyBox.y + bodyBox.height / 2)
+  await page.getByRole('button', { name: 'Copy scramble', exact: true }).click()
   await expect(page.getByRole('status')).toContainText(
     'Scramble copied to clipboard',
   )
@@ -841,10 +841,10 @@ test('display and scramble preferences apply and keyboard activation works', asy
   }
 
   const settings = await openSettings(page)
+  await page.getByTestId('settings-category-timer').click()
+  await settings.getByText('Advanced timer display').click()
   await settings.locator('#decimal-small').check()
   await chooseTestOption(page, 'scramble-alignment', 'right')
-  await settings.locator('#scramble-limit-height').check()
-  await chooseTestOption(page, 'scramble-action', 'next')
   await settings.getByTestId('settings-done').click()
   await expect(settings).toBeHidden()
 
@@ -863,18 +863,18 @@ test('display and scramble preferences apply and keyboard activation works', asy
 
   const scramble = page.locator('.scramble-text')
   await expect(scramble).toHaveClass(/is-aligned-right/)
-  await expect(scramble).toHaveClass(/is-height-limited/)
   expect(
     await scramble.evaluate((element) => getComputedStyle(element).textAlign),
   ).toBe('right')
 
   const before = await scramble.innerText()
-  await scrambleBody.focus()
+  await page.getByRole('button', { name: 'Generate a new scramble' }).focus()
   await page.keyboard.press('Enter')
   await expect.poll(() => scramble.innerText()).not.toBe(before)
   await waitForApp(page)
 
-  // Space must still belong to the timer even while the scramble is focused.
+  // Space remains reserved for timing after keyboard scramble regeneration.
+  await page.getByRole('button', { name: 'Generate a new scramble' }).blur()
   await holdSpace(page)
   await stopWithSpace(page)
   await expect(page.getByTestId('solve-count')).toHaveText('1')
@@ -933,7 +933,7 @@ test('alerts and accent settings apply and persist', async ({ page }) => {
   await waitForApp(page)
 
   const settings = await openSettings(page)
-  await chooseTestOption(page, 'alert-channel', 'visual')
+  await chooseTestOption(page, 'alert-channel', 'sound-visual')
   const volume = settings.getByTestId('alert-volume')
   await expect(volume).toHaveValue('70')
   await volume.press('ArrowRight')
@@ -941,8 +941,7 @@ test('alerts and accent settings apply and persist', async ({ page }) => {
   await volume.press('ArrowRight')
   await expect(volume).toHaveValue('85')
   await chooseTestOption(page, 'inspection-direction', 'up')
-  await settings.getByTestId('inspection-warning-8s').check()
-  await settings.getByTestId('inspection-warning-12s').check()
+  await chooseTestOption(page, 'inspection-warnings', 'both')
   await chooseTestOption(page, 'accent-color', 'blue')
   await settings.getByTestId('settings-done').click()
   await expect(settings).toBeHidden()
@@ -961,11 +960,10 @@ test('alerts and accent settings apply and persist', async ({ page }) => {
   await page.reload()
   await waitForApp(page)
   const reopened = await openSettings(page)
-  await expect(reopened.getByTestId('alert-channel')).toContainText('Visual only')
+  await expect(reopened.getByTestId('alert-channel')).toContainText('Sound + visual')
   await expect(reopened.getByTestId('alert-volume')).toHaveValue('85')
   await expect(reopened.getByTestId('inspection-direction')).toContainText('Count up')
-  await expect(reopened.getByTestId('inspection-warning-8s')).toBeChecked()
-  await expect(reopened.getByTestId('inspection-warning-12s')).toBeChecked()
+  await expect(reopened.getByTestId('inspection-warnings')).toContainText('Both warnings')
   await expect(reopened.getByTestId('accent-color')).toContainText('Blue')
 })
 
@@ -1050,6 +1048,7 @@ test('DNF feedback uses the danger visual alert', async ({ page }) => {
   await page.clock.install()
 
   const settings = await openSettings(page)
+  await page.getByTestId('settings-category-timer').click()
   await settings.getByTestId('inspection-setting').click()
   await chooseTestOption(page, 'alert-channel', 'visual')
   await settings.getByTestId('settings-done').click()
@@ -1112,10 +1111,26 @@ test('custom statistics are display-only and persist', async ({
   await waitForApp(page)
 
   let settings = await openSettings(page)
+  if (!(await settings.getByTestId('stat-visible-mo3').isVisible())) {
+    await page.getByTestId('settings-category-statistics').click()
+    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
+  }
   await settings.getByTestId('stat-visible-mo3').uncheck()
+  if (!(await settings.getByTestId('stat-visible-ao25').isVisible())) {
+    await page.getByTestId('settings-category-statistics').click()
+    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
+  }
   await settings.getByTestId('stat-visible-ao25').check()
+  if (!(await settings.getByTestId('stat-visible-ao100').isVisible())) {
+    await page.getByTestId('settings-category-statistics').click()
+    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
+  }
   await settings.getByTestId('stat-visible-ao100').check()
   await chooseTestOption(page, 'stat-precision', 'tenths')
+  if (!(await settings.getByTestId('add-custom-average').isVisible())) {
+    await page.getByTestId('settings-category-statistics').click()
+    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
+  }
   await settings.getByTestId('add-custom-average').click()
   const customSize = settings.getByTestId('custom-average-size-0')
   await expect(customSize).toHaveValue('6')
@@ -1164,11 +1179,35 @@ test('custom statistics are display-only and persist', async ({
   await expect(settings.getByTestId('custom-average-size-0')).toHaveValue('7')
   await expect(settings.getByRole('alert')).toHaveCount(0)
 
+  if (!(await settings.getByTestId('stat-visible-single').isVisible())) {
+    await page.getByTestId('settings-category-statistics').click()
+    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
+  }
   await settings.getByTestId('stat-visible-single').uncheck()
+  if (!(await settings.getByTestId('stat-visible-ao5').isVisible())) {
+    await page.getByTestId('settings-category-statistics').click()
+    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
+  }
   await settings.getByTestId('stat-visible-ao5').uncheck()
+  if (!(await settings.getByTestId('stat-visible-ao12').isVisible())) {
+    await page.getByTestId('settings-category-statistics').click()
+    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
+  }
   await settings.getByTestId('stat-visible-ao12').uncheck()
+  if (!(await settings.getByTestId('stat-visible-ao25').isVisible())) {
+    await page.getByTestId('settings-category-statistics').click()
+    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
+  }
   await settings.getByTestId('stat-visible-ao25').uncheck()
+  if (!(await settings.getByTestId('stat-visible-ao100').isVisible())) {
+    await page.getByTestId('settings-category-statistics').click()
+    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
+  }
   await settings.getByTestId('stat-visible-ao100').uncheck()
+  if (!(await settings.getByTestId('custom-average-visible-0').isVisible())) {
+    await page.getByTestId('settings-category-statistics').click()
+    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
+  }
   await settings.getByTestId('custom-average-visible-0').uncheck()
   await settings.getByTestId('settings-done').click()
   await expect(settings).toBeHidden()
@@ -1763,6 +1802,7 @@ test('per-session inspection can be cleared back to the global setting', async (
   await expect(sessionDialog).toBeHidden()
 
   const settings = await openSettings(page)
+  await page.getByTestId('settings-category-timer').click()
   await settings.getByRole('switch', { name: /Inspection/ }).click()
   await settings.getByTestId('settings-done').click()
   await expect(settings).toBeHidden()
@@ -1918,9 +1958,14 @@ test('backup export and import restore sessions, comments, and settings', async 
   await recordSolve(page, 100)
 
   const settings = await openSettings(page)
+  await page.getByTestId('settings-category-timer').click()
   await settings.getByRole('switch', { name: /Inspection/ }).click()
   await chooseTestOption(page, 'inspection-direction', 'up')
-  await settings.getByTestId('inspection-warning-8s').check()
+  await chooseTestOption(page, 'inspection-warnings', '8')
+  if (!(await settings.getByTestId('add-custom-average').isVisible())) {
+    await page.getByTestId('settings-category-statistics').click()
+    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
+  }
   await settings.getByTestId('add-custom-average').click()
   await chooseTestOption(page, 'average-trim-better', 'p10')
   await chooseTestOption(page, 'average-trim-worse', '1')
@@ -2065,8 +2110,8 @@ test('backup export and import restore sessions, comments, and settings', async 
     importedSettings.getByTestId('inspection-direction'),
   ).toContainText('Count up')
   await expect(
-    importedSettings.getByTestId('inspection-warning-8s'),
-  ).toBeChecked()
+    importedSettings.getByTestId('inspection-warnings'),
+  ).toContainText('8 seconds elapsed')
   await expect(importedSettings.getByTestId('custom-average-size-0')).toHaveValue(
     '6',
   )

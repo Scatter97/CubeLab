@@ -191,7 +191,6 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
         inspectionEnabled={false}
         inspectionCountDirection="down"
         showTimerDecimalSmall={settings.showTimerDecimalSmall}
-        hideEvenTimerSeconds={settings.hideEvenTimerSeconds}
         onPress={onPress}
         onRelease={timer.release}
         onCancel={onCancel}

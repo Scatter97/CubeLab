@@ -5163,3 +5163,8 @@ undo that implementation.
 - Do not break existing sessions, solves, backups, recovery, sync, or Timer
   behavior.
 - Do not commit, push, deploy, or publish without explicit authorization.
+
+
+### Settings presentation update — 2026-12-10
+
+The owner approved a six-category global Settings redesign. Training remains in global Settings with a dedicated category, grouped baseline inputs and an advanced recalibration table preserving both sets’ independent day/attempt thresholds. No Training schema or calibration behavior changes. The complete CubeLab backup replaces the former Training-specific cloud merge protocol.

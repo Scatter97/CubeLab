@@ -23,7 +23,7 @@ Training. Training shares the manual timer interactions while keeping its
 attempts, calibration and practice visits separate from ordinary solves.
 Opening Analytics never changes stored solves. A small uppercase, tilted
 **BETA** pill sits by the cube mark in the header, and the same inline pill
-marks **Settings → Data → Google Drive backup**.
+marks **Settings → Data & backups → Google Drive backup**.
 
 ## One active tab
 
@@ -78,7 +78,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   **Appearance** into
   ordered steps; the appearance step exposes theme, accent and custom color
   controls. A short completion summary (about two seconds, with a skip action)
-  opens the timer automatically with the Main Event active. **Settings → Data → Setup assistant** reopens the
+  opens the timer automatically with the Main Event active. **Settings → Data & backups → Advanced data management → Setup assistant** reopens the
   flow non-destructively; existing users are not prompted after an update.
 - **Competition sessions** created from the normal session dialog. Choose
   Practice or Competition, then an immutable round format: ao5, ao12, ao50,
@@ -131,8 +131,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   `cubing.js` PG3D render. The 2D net uses the standard cube colour scheme
   (U white, D yellow, F green, B blue, R red, L orange); non-cube puzzles show
   an honest "2D net is not available" message in 2D mode and render their
-  correct 3D puzzle in 3D mode. The 2D/3D choice lives only in
-  **Settings → Scramble**.
+  correct 3D puzzle in 3D mode. The 2D/3D choice lives in the drawing tool header or Scramble preferences.
 - **Time Trend tool** selected in the panel's **Function** menu. It is
   compact-only: a fixed legend (time, ao5, ao12 and PB), a bordered plot card
   with solid horizontal gridlines, five icon-only viewport buttons and the panel
@@ -153,7 +152,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   remains reserved for the timer. The five buttons toggle the pan/zoom axis,
   pan by 25% of the visible span, and zoom by about √2 around the center; no
   wheel, pinch, drag or pointer-capture gesture changes the compact viewport.
-  **Settings → Statistics → Time Trend** owns **Y scale** (Auto/Full range) and
+  **Settings → Statistics → Time Trend preferences** owns **Y scale** (Auto/Full range) and
   **Auto Y cutoff** (Gentle/Standard/Strong). Auto compresses extreme slow
   singles without drawing off-scale markers or counts, never clips enabled
   rolling averages, and stays full-range with fewer than 10 valid singles.
@@ -261,17 +260,16 @@ including interaction rules, settings defaults, session overrides and persistenc
   automatic `+2` and DNF penalties, a count-down or count-up display, and
   independent optional warnings when the **8 or 12 seconds have elapsed** (7 or
   3 seconds remaining in count-down mode).
-- **csTimer-inspired Settings dialog** with Timer, Alerts, Display, Appearance,
-  Statistics, Scramble, Data, Training, a collapsed Developer options section,
-  and About. It covers inspection direction and warnings, timer updates,
-  Space-hold time, an optional any-key stop, visual/sound/haptic solve and DNF
-  alerts with adjustable volume, a light/dark/system theme, accent presets plus
-  custom accent/background/timer colors with a hold-to-preview surface, an
-  optional hide-even-seconds readout, visible statistics, independent row
-  metrics, custom averages, Time Trend Y scale/Auto cutoff, display precision,
-  display scaling, optional current-session solve progress and total time, scramble presentation
-  (including the Draw Scramble 2D/3D visualization), Training domain/renewal
-  settings, local-data status, and backup/restore access.
+- **Categorized Settings dialog** with Timer, Appearance, Statistics, Training,
+  Data & backups, and About. Timer includes inspection, controls, feedback and
+  warnings; Appearance includes theme, accent, custom colors, zoom and footer
+  preferences. Statistics panel customization and Time Trend have contextual
+  preferences, and the Scramble panel provides explicit copy, regenerate and
+  preference controls. The drawing tool header switches between 2D and 3D.
+  The homepage backup shortcut opens the same Data & backups category.
+  Storage diagnostics and destructive actions are collapsed under data management.
+  Retired hide-even-seconds, scramble-height and click-action fields remain readable
+  in existing backups but no longer control the application UI.
   Enabled inspection warnings always pulse visually and announce a direction-aware
   label through the live region; there is no warning-text overlay. Sound and
   haptic follow the selected feedback channel. DNF feedback is slightly louder than solve
@@ -319,7 +317,7 @@ including interaction rules, settings defaults, session overrides and persistenc
 - **JSON backup and restore** covering every session, solve, setting and the
   available Training history. Imports are validated and replace local data only
   after explicit confirmation; large native backups use checked gzip.
-- **Developer options** in Settings are collapsed by default. **Danger Zone**
+- **Advanced data management** in Settings are collapsed by default. **Danger Zone**
   provides three typed-confirmation actions: **Reset All Solve Data** removes
   every solve while keeping session names, event assignments, preferences,
   and application settings; **Delete All Sessions** removes every session and
@@ -354,7 +352,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   file with a session/solve error before preview or confirmation. Missing solve
   dates retain the existing session-date/current-time fallback; valid imports
   add sessions while leaving existing settings and history unchanged.
-- **Google Drive backup is a complete snapshot.** Settings → Data → Google
+- **Google Drive backup is a complete snapshot.** Settings → Data & backups → Google
   Drive backup uploads a compressed copy of sessions, solves, settings,
   Training history and portable display preferences. It lists the newest
   backups with a **Restore** button beside each one that opens a confirmation.
@@ -393,12 +391,12 @@ statistics, and history stacked below it. Short portrait and landscape viewports
 give the timer a readable minimum height and let the workspace scroll beneath
 it, so panels never paint over the readout.
 
-The header **Settings** button opens a csTimer-inspired preferences dialog. The
-dialog groups timer, alerts, display, appearance, statistics, scramble, data,
-developer, and about preferences in one place, with progressive migration from
-older settings records. At 320 px the Settings dialog keeps the inspection label and
-its switch touch target visible, and its body scrolls independently so the Done
-button stays reachable.
+The header **Settings** button opens a categorized preferences dialog with persistent
+navigation inside the current app instance. Desktop uses a sidebar and narrow
+screens use a compact category grid. Only the selected category is displayed;
+the content scrolls independently of navigation and the Done button. Changes
+continue saving through the existing repository. No backup or settings schema
+version changed.
 
 On desktop, drag the divider between Statistics and Solves to resize the
 statistics area. Arrow keys resize a focused divider; Shift makes the step
@@ -510,7 +508,7 @@ large-chart destination.
 
 Hover a solve for the compact crosshair card or a PB marker for its historical
 improvement and rolling statistics. Touch pins the card, and Escape or an
-outside tap dismisses it. See **Settings → Statistics → Time Trend** for the
+outside tap dismisses it. See **Settings → Statistics → Time Trend preferences** for the
 global Auto/Full range scale and Auto cutoff preset.
 
 ### Mobile layout
@@ -544,29 +542,28 @@ global Auto/Full range scale and Auto cutoff preset.
 | View all filtered solves | Use **View solves** in the Analytics heading; select a row to inspect its solve details |
 | Zoom and pan Time Trend | Use the five icon buttons below the chart: axis toggle, pan earlier/later, and zoom in/out. Repeated zoom-out returns to fit |
 | Explore solve-time trends | Select **Function → Time Trend** for the compact fixed time/ao5/ao12 chart and hover cards; open **Analytics** for the large chart |
-| Show an extreme slow solve on the Y axis | Open **Settings → Statistics → Time Trend** and choose **Y scale: Full range** |
-| Adjust the Time Trend Auto cutoff | Open **Settings → Statistics → Time Trend** and choose **Gentle**, **Standard**, or **Strong** |
+| Show an extreme slow solve on the Y axis | Open **Settings → Statistics → Time Trend preferences** and choose **Y scale: Full range** |
+| Adjust the Time Trend Auto cutoff | Open **Settings → Statistics → Time Trend preferences** and choose **Gentle**, **Standard**, or **Strong** |
 | Confirm the latest solve | Select **Function → Confirm Time**, then set **OK**, **+2** or **DNF**, edit the comment, or copy/delete the solve |
 | Review session statistics or distribution | Select **Function → Statistics**, **Time Distribution**, or **Daily Stats** |
 | Start a metronome | Select **Function → Metronome**, set the interval in milliseconds, then **Start** |
 | Race another CubeLab user | Select **Function → Online Battle**; create a room or paste an invitation, exchange the answer code, then start the shared scramble |
-| Choose the Draw Scramble 2D net or 3D puzzle | Open **Settings → Scramble → Draw Scramble visualization** |
-| Copy or advance the scramble | Click either side of the scramble text when that action is enabled in **Settings → Scramble** |
+| Choose the Draw Scramble 2D net or 3D puzzle | Use the **2D / 3D** buttons in the Draw Scramble tool header |
+| Copy or advance the scramble | Use the Copy scramble or Generate a new scramble button in the Scramble header |
 | Open Settings | Use the gear button in the header; it is unavailable while timing |
 | Change the global inspection default | Open **Settings**, then toggle **Inspection** under **Timer** |
 | Override inspection for one session | Open the session settings gear, then toggle **Inspection for this session** |
 | Choose count-down or count-up inspection | Open **Settings → Timer → Inspection timer** |
-| Show 8-second or 12-second warnings | Open **Settings → Alerts → Inspection warnings** |
+| Show 8-second or 12-second warnings | Open **Settings → Timer → Inspection warnings** |
 | Tune timer updates, Space hold, scramble layout, and display scaling | Open **Settings**, then adjust **Timer**, **Display**, or **Scramble** |
-| Choose solve/DNF and inspection feedback | Open **Settings → Alerts** and choose visual, sound, haptic, or a combination |
-| Adjust alert volume | Open **Settings → Alerts** and move the **Alert volume** slider |
+| Choose solve/DNF and inspection feedback | Open **Settings → Timer** and choose visual, sound, haptic, or a combination |
+| Adjust alert volume | Open **Settings → Timer** and move the **Alert volume** slider |
 | Choose a light, dark, or system theme | Open **Settings → Appearance → Theme** |
 | Change the accent color | Open **Settings → Appearance** and choose a preset or enter a custom hex color |
 | Customize page/timer colors | Open **Settings → Appearance**, edit the color fields, and hold the preview surface to test timer states |
-| Hide even seconds while running | Open **Settings → Display** and enable **Hide even seconds** |
 | Configure Training preferences | Open **Settings → Training** for trimming, inactivity, baselines, renewal and upcoming-case display |
 | Configure average trimming | Open **Settings → Statistics → Average trimming**; changes recalculate averages and average PBs |
-| Show or hide statistic cards, add custom averages, and choose precision | Open **Settings → Statistics** |
+| Show or hide statistic cards, add custom averages, and choose precision | Use the Statistics panel gear for visibility and custom averages; use Settings → Statistics for precision |
 | Switch session | Open the session selector, then choose a name with the pointer or arrow keys and <kbd>Enter</kbd> |
 | Create a competition | Choose **New session**, set **Competition**, then pick the round format |
 | Convert a competition to practice | Open the session settings gear and use **Convert to practice…** |
@@ -578,8 +575,8 @@ global Auto/Full range scale and Auto cutoff preset.
 | Clear or delete a session | Open the session settings gear beside the select |
 | Open solve actions | Click a solve row or focus it and press <kbd>Enter</kbd> |
 | Add a solve comment | Open solve actions, choose **Add comment**, then **Save comment** |
-| Export or import a backup | Open **Settings → Data → Backup & restore** |
-| Back up or restore from Google Drive | Open **Settings → Data → Google Drive backup**, connect, then choose **Backup now** or **Restore** and confirm |
+| Export or import a backup | Open **Settings → Data & backups → Backup & restore** |
+| Back up or restore from Google Drive | Open **Settings → Data & backups → Google Drive backup**, connect, then choose **Backup now** or **Restore** and confirm |
 | Keep older Drive backups | CubeLab keeps the newest 10 complete backups after a successful upload |
 | Activate a focused button or switch | <kbd>Enter</kbd> |
 
@@ -692,7 +689,7 @@ icon, and message highlighted in red.
 
 ### Backup and restore
 
-Open **Settings → Data → Backup & restore**. **Backup** exports a local native
+Open **Settings → Data & backups → Backup & restore**. **Backup** exports a local native
 backup file containing every session, every solve, the
 active session, the session order, partial-split ownership records, all settings,
 and the complete checked Training history when that local key exists. The file is
@@ -796,7 +793,7 @@ recovery is still pending.
 
 ### Google Drive backup
 
-Open **Settings → Data → Google Drive backup**. Connect with Google Identity
+Open **Settings → Data & backups → Google Drive backup**. Connect with Google Identity
 Services to obtain an in-memory access token for the app-data scope. CubeLab
 does not merge cloud files into local history. **Backup now** uploads a new
 immutable `cubelab-full-backup-<uuid>.json.gz` file. The upload is verified by
@@ -896,7 +893,7 @@ the key remains held. The optional **8 seconds** and **12 seconds** warnings are
 displayed direction: count-up warns at 8 seconds and 12 seconds elapsed;
 count-down warns at 7 seconds and 3 seconds remaining, matching the same
 elapsed points. The visual warning can pulse the timer surface or the entire
-screen according to **Settings → Alerts → Inspection warning display**. The
+screen according to **Settings → Timer → Inspection warning display**. The
 penalty is determined at the moment timing starts. `Esc` cancels inspection
 before the solve begins. Inspection cannot be changed while timing is active;
 the header Settings button is disabled until the timer returns to idle.
@@ -955,7 +952,7 @@ does not rewrite raw times.
   backed up and synchronized as inert data so existing records load safely, but
   the editable target fields and expanded-row controls are gone.
 
-Optional session summaries are enabled independently in **Settings → Display**
+Optional session summaries are enabled independently in **Settings → Appearance**
 and appear in the slim timer footer beneath the timer, replacing the repeated
 solve-count text. **Session solve progress** shows completed / total solves, for
 example `7,012 / 7,061`, without an extra “solves” suffix; **Session total time**
@@ -972,8 +969,8 @@ recalculate from stored solves after recording, penalty edits, deletion/Undo,
 imports, session switches, and event reassignment. Both options default to off
 in migrated settings.
 
-**Settings → Statistics** can hide individual cards, add or remove custom
-averages, choose **Average trimming**, and switch display precision between
+The Statistics panel gear can hide individual cards and add or remove custom
+averages. **Settings → Statistics** selects average trimming and display precision between
 hundredths and tenths. Better-side choices are 0 solves, 1 solve, 1%, 5%, 10%,
 20%, and 50% / median; **Auto** on the worse side matches the better side, or
 choose a separate rule. An even median retains the two middle results. **1

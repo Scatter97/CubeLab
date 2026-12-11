@@ -485,6 +485,8 @@ test('reopened setup preserves existing solves and does not create duplicate ses
   await page.goto('/')
   await expect(page.getByTestId('timer-surface')).toBeVisible()
   await page.getByTestId('settings-button').click()
+  await page.getByTestId('settings-category-data').click()
+  await page.getByText('Advanced data management').click()
   await page.getByTestId('settings-onboarding-button').click()
   await expect(
     page.getByRole('heading', { name: 'Welcome to CubeLab' }),
