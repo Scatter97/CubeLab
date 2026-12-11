@@ -74,11 +74,16 @@ including interaction rules, settings defaults, session overrides and persistenc
   session per selected event, or import a csTimer backup without extra event
   setup. Returning users can connect Google Drive, choose and confirm a complete
   backup in the restore popup, and choose their device-local display options.
-  They can also restore later without disconnecting. The fresh setup separates **Settings** and
-  **Appearance** into
-  ordered steps; the appearance step exposes theme, accent and custom color
-  controls. A short completion summary (about two seconds, with a skip action)
-  opens the timer automatically with the Main Event active. **Settings → Data & backups → Advanced data management → Setup assistant** reopens the
+  They can also restore later without disconnecting. The fresh and csTimer
+  setup flow separates **Settings**, **Appearance** and optional **Backup**
+  into ordered steps. Appearance offers Light, Dark or
+  System theme cards and four accent presets that apply immediately; custom
+  colors remain in Settings → Appearance. Backup can connect Google Drive,
+  choose an automatic schedule (Off, every 25 or 100 solves), or finish setup
+  without a Google account. Existing backups are offered through the same
+  explicit replacement confirmation; Restore later returns to the setup
+  without replacing or uploading data. A short completion summary (about two
+  seconds, with a skip action) opens the timer automatically with the Main Event active. **Settings → Data & backups → Advanced data management → Setup assistant** reopens the
   flow non-destructively; existing users are not prompted after an update.
 - **Competition sessions** created from the normal session dialog. Choose
   Practice or Competition, then an immutable round format: ao5, ao12, ao50,
@@ -825,11 +830,12 @@ and Training display preferences. It does not contain OAuth tokens, the device
 identity, the backup schedule, Undo or replacement journals, or onboarding
 drafts.
 
-After an explicit new Google connection in Settings or returning-user
+After an explicit new Google connection in Settings or
 onboarding, CubeLab offers to restore if the backup listing succeeds and contains
 complete backups. The newest is selected by default; any listed older backup
 can be chosen instead. **Restore later** keeps the connection and local data
-(onboarding continues without restoring). Opening an already-connected dialog,
+(returning-user onboarding continues without restoring; guided fresh and
+csTimer setup return to the Backup step). Opening an already-connected dialog,
 refreshing the list normally, or renewing a token does not repeat the offer.
 An empty list shows no offer; a failed listing shows an error and can be retried.
 

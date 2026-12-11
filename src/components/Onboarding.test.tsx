@@ -160,7 +160,7 @@ describe('Onboarding welcome and Start Fresh', () => {
     fireEvent.click(screen.getByTestId('onboarding-appearance-continue'))
 
     expect(
-      screen.getByRole('heading', { name: 'Save this setup' }),
+      screen.getByRole('heading', { name: 'Protect your progress' }),
     ).toBeVisible()
     await act(async () => {
       fireEvent.click(screen.getByTestId('onboarding-maybe-later'))
@@ -187,6 +187,38 @@ describe('Onboarding welcome and Start Fresh', () => {
     expect(screen.getByText('Main Event')).toBeVisible()
     expect(screen.getByText('2×2')).toBeVisible()
     expect(screen.queryByRole('button', { name: /start cubing/i })).toBeNull()
+  })
+
+  it('offers only theme and accent preset cards with no timer preview or custom color editors', () => {
+    const props = baseProps()
+    render(<Onboarding {...props} />)
+    fireEvent.click(screen.getByTestId('onboarding-start-fresh'))
+    fireEvent.click(screen.getByTestId('onboarding-events-continue'))
+    fireEvent.click(screen.getByTestId('onboarding-settings-continue'))
+    expect(screen.getByRole('group', { name: 'Theme' })).toBeVisible()
+    expect(screen.getByRole('group', { name: 'Accent color' })).toBeVisible()
+    expect(screen.getAllByRole('radio')).toHaveLength(7)
+    fireEvent.click(screen.getByRole('radio', { name: 'Dark' }))
+    expect(props.onChangeSettings).toHaveBeenCalledWith({ theme: 'dark' })
+    fireEvent.click(screen.getByRole('radio', { name: 'Blue' }))
+    expect(props.onChangeSettings).toHaveBeenLastCalledWith({ accentColor: 'blue' })
+    expect(screen.queryByText('Timer colors')).not.toBeInTheDocument()
+    expect(screen.queryByText('Custom accent')).not.toBeInTheDocument()
+  })
+
+  it('keeps existing custom colors unless an accent preset is explicitly chosen', () => {
+    const settings = { ...DEFAULT_SETTINGS, appearance: { ...DEFAULT_SETTINGS.appearance, accent: '#123456', timerText: '#654321' } }
+    const props = baseProps({ settings })
+    render(<Onboarding {...props} />)
+    fireEvent.click(screen.getByTestId('onboarding-start-fresh'))
+    fireEvent.click(screen.getByTestId('onboarding-events-continue'))
+    fireEvent.click(screen.getByTestId('onboarding-settings-continue'))
+    expect(props.onChangeSettings).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('radio', { name: 'Green' }))
+    expect(props.onChangeSettings).toHaveBeenCalledWith({
+      accentColor: 'green',
+      appearance: { ...settings.appearance, accent: null },
+    })
   })
 
   it('reports a save failure instead of showing success', async () => {

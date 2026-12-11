@@ -76,6 +76,7 @@ async function fixture() {
     onAdopted: vi.fn(),
     onNotify: vi.fn(),
     onSkip: vi.fn(),
+    onCommitSetup: vi.fn(async () => true),
     timerStatusRef: { current: 'idle' } as { current: 'idle' | 'running' },
   }
 }
@@ -101,12 +102,18 @@ function renderScreen(entry: string, f: Fixture, connect = true) {
     return <Onboarding mode="first-run" drive={drive} transport={f.transport}
       sessionsData={f.local} settings={localSettings}
       drawScrambleMode="net" onDrawScrambleModeChange={vi.fn()} onChangeSettings={vi.fn()}
-      onCommitSetup={vi.fn()} onImportBackup={vi.fn()} onMarkComplete={vi.fn()}
+      onCommitSetup={f.onCommitSetup} onImportBackup={vi.fn()} onMarkComplete={vi.fn()}
       onSkip={f.onSkip} onClose={vi.fn()} onFinish={vi.fn()} />
   }
   const rendered = render(<RestoreScreen />)
   if (entry === 'Onboarding') fireEvent.click(screen.getByTestId('onboarding-returning'))
-  const connectButton = screen.queryByTestId(entry === 'Onboarding' ? 'onboarding-returning-connect' : 'drive-connect')
+  if (entry === 'Fresh setup') {
+    fireEvent.click(screen.getByTestId('onboarding-start-fresh'))
+    fireEvent.click(screen.getByTestId('onboarding-events-continue'))
+    fireEvent.click(screen.getByTestId('onboarding-settings-continue'))
+    fireEvent.click(screen.getByTestId('onboarding-appearance-continue'))
+  }
+  const connectButton = screen.queryByTestId(entry === 'Onboarding' ? 'onboarding-returning-connect' : entry === 'Fresh setup' ? 'onboarding-backup-connect' : 'drive-connect')
   if (connect && connectButton) fireEvent.click(connectButton)
   return rendered
 }
@@ -119,7 +126,7 @@ async function connectionOffer(f: Fixture) {
 }
 
 async function requestManualRestore(f: Fixture) {
-  const show = screen.queryByTestId('drive-show-restore')
+  const show = screen.queryByTestId('drive-show-restore') ?? screen.queryByTestId('onboarding-backup-list-toggle')
   if (show && show.getAttribute('aria-expanded') !== 'true') fireEvent.click(show)
   const restore = within(await screen.findByTestId('drive-backup-list')).getByTestId(`restore-backup-${f.olderId}`)
   fireEvent.click(restore)
@@ -129,7 +136,7 @@ async function requestManualRestore(f: Fixture) {
   return { restore, dialog, confirm: within(dialog).getByRole('button', { name: 'Restore backup' }) }
 }
 
-it.each(['Settings', 'Homepage', 'Onboarding'])('%s offers a backup after explicit connection and restores the exact confirmed older file', async (entry) => {
+it.each(['Settings', 'Homepage', 'Onboarding', 'Fresh setup'])('%s offers a backup after explicit connection and restores the exact confirmed older file', async (entry) => {
   const f = await fixture()
   localStorage.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(), mode: '25', pending: 25 }))
   renderScreen(entry, f)
@@ -175,11 +182,14 @@ it.each(['Settings', 'Homepage', 'Onboarding'])('%s offers a backup after explic
   expect(screen.queryByTestId('onboarding-device-finish')).not.toBeInTheDocument()
   expect(f.upload).not.toHaveBeenCalled()
   if (entry === 'Onboarding') expect(within(screen.getByTestId('drive-backup-list')).getByTestId(`restore-backup-${f.olderId}`)).toBeDisabled()
+  else if (entry === 'Fresh setup') expect(screen.getByTestId('onboarding-maybe-later')).toBeDisabled()
   else expect(screen.getByTestId('drive-show-restore')).toBeDisabled()
 
   await act(async () => { activate() })
-  if (entry !== 'Onboarding') expect(await screen.findByText('Backup restored.')).toBeVisible()
-  else expect(await screen.findByTestId('onboarding-device-finish')).toBeVisible()
+  if (entry === 'Onboarding' || entry === 'Fresh setup') {
+    expect(await screen.findByTestId('onboarding-device-finish')).toBeVisible()
+    expect(f.onCommitSetup).not.toHaveBeenCalled()
+  } else expect(await screen.findByText('Backup restored.')).toBeVisible()
   expect(f.onAdopted).toHaveBeenCalledOnce()
   expect(f.onNotify).toHaveBeenCalledWith('Backup restored.')
   expect(f.upload).not.toHaveBeenCalled()
@@ -251,7 +261,7 @@ it.each(['Settings', 'Onboarding'])('%s manual Restore requires confirmation, ch
   expect(f.upload).not.toHaveBeenCalled()
 })
 
-it.each(['Settings', 'Onboarding'])('%s Restore later preserves local data, the connection and a due automatic-backup count', async (entry) => {
+it.each(['Settings', 'Onboarding', 'Fresh setup'])('%s Restore later preserves local data, the connection and a due automatic-backup count', async (entry) => {
   const f = await fixture()
   localStorage.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(), mode: '25', pending: 25 }))
   renderScreen(entry, f)
@@ -268,6 +278,11 @@ it.each(['Settings', 'Onboarding'])('%s Restore later preserves local data, the 
   expect(f.upload).not.toHaveBeenCalled()
   expect(f.onAdopted).not.toHaveBeenCalled()
   expect(f.onSkip).toHaveBeenCalledTimes(entry === 'Onboarding' ? 1 : 0)
+  if (entry === 'Fresh setup') {
+    expect(screen.getByRole('heading', { name: 'Protect your progress' })).toBeVisible()
+    expect(screen.getByTestId('onboarding-backup-status')).toHaveTextContent('Connected')
+    expect(f.onCommitSetup).not.toHaveBeenCalled()
+  }
 })
 
 it.each(['Settings', 'Onboarding'])('%s does not open an offer for a successfully listed empty account', async entry => {
@@ -282,6 +297,43 @@ it.each(['Settings', 'Onboarding'])('%s does not open an offer for a successfull
   expect(screen.queryByRole('dialog', { name: 'Restore your CubeLab data?' })).not.toBeInTheDocument()
   expect(f.transport.isConnected()).toBe(true)
   expect(f.repository.getSessionsData()).toEqual(f.local)
+  expect(f.download).not.toHaveBeenCalled()
+  expect(f.upload).not.toHaveBeenCalled()
+})
+
+it('Fresh setup can recover from a failed restore without committing the setup or uploading', async () => {
+  const f = await fixture()
+  renderScreen('Fresh setup', f)
+  const offer = await connectionOffer(f)
+  f.download.mockResolvedValueOnce(new Uint8Array([1, 2, 3]))
+  fireEvent.click(within(offer).getByRole('button', { name: 'Restore backup' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(/integrity/)
+  expect(f.repository.getSessionsData()).toEqual(f.local)
+  expect(f.onCommitSetup).not.toHaveBeenCalled()
+  expect(f.upload).not.toHaveBeenCalled()
+  const manual = await requestManualRestore(f)
+  fireEvent.click(manual.confirm)
+  expect(await screen.findByTestId('onboarding-device-finish')).toBeVisible()
+  expect(f.repository.getSessionsData()).toEqual(f.original)
+  expect(f.onCommitSetup).not.toHaveBeenCalled()
+  expect(f.upload).not.toHaveBeenCalled()
+})
+
+it('Fresh setup connects to an empty account, chooses an automatic schedule and finishes without uploading', async () => {
+  const f = await fixture()
+  await f.transport.connect()
+  for (const file of f.transport.__peekRemote?.() ?? []) await f.transport.deleteBackup(file.id)
+  f.transport.disconnect()
+  renderScreen('Fresh setup', f)
+  expect(await screen.findByText('No complete backups yet.')).toBeVisible()
+  expect(screen.getByRole('radio', { name: 'Off' })).toBeChecked()
+  fireEvent.click(screen.getByRole('radio', { name: 'Every 25 solves' }))
+  expect(screen.getByRole('radio', { name: 'Every 25 solves' })).toBeChecked()
+  expect(loadBackupSchedule().mode).toBe('25')
+  fireEvent.click(screen.getByTestId('onboarding-maybe-later'))
+  expect(await screen.findByRole('heading', { name: "You're all set!" })).toBeVisible()
+  expect(screen.getByText('Connected', { exact: true })).toBeVisible()
+  expect(f.onCommitSetup).toHaveBeenCalledOnce()
   expect(f.download).not.toHaveBeenCalled()
   expect(f.upload).not.toHaveBeenCalled()
 })
@@ -308,7 +360,7 @@ it('rejects local edits committed after review and requires a new confirmation',
   expect(f.repository.getSessionsData()).toEqual(f.original)
 })
 
-it.each(['Settings', 'Onboarding'])('%s reports a listing failure without offering a restore or treating it as an empty account, then offers after retry', async entry => {
+it.each(['Settings', 'Onboarding', 'Fresh setup'])('%s reports a listing failure without offering a restore or treating it as an empty account, then offers after retry', async entry => {
   const f = await fixture()
   vi.spyOn(f.transport, 'listAppData').mockRejectedValueOnce(new Error('Could not read backup list'))
   renderScreen(entry, f)
@@ -318,7 +370,7 @@ it.each(['Settings', 'Onboarding'])('%s reports a listing failure without offeri
   expect(screen.queryByText('No complete backup found')).not.toBeInTheDocument()
   expect(f.download).not.toHaveBeenCalled()
   expect(f.upload).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: entry === 'Settings' ? 'Retry backup list' : 'Retry' }))
+  fireEvent.click(screen.getByRole('button', { name: entry === 'Onboarding' ? 'Retry' : 'Retry backup list' }))
   await connectionOffer(f)
   expect(f.repository.getSessionsData()).toEqual(f.local)
   expect(f.download).not.toHaveBeenCalled()

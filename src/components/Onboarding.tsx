@@ -38,7 +38,6 @@ import { DriveBackupList } from './DriveBackupList'
 import { DriveRestoreDialog } from './DriveRestoreDialog'
 import type { SessionsData, Settings } from '../types'
 import { CheckIcon, ChevronRightIcon, CubeMark } from './Icons'
-import { AppearanceControls } from './AppearanceControls'
 import { LegalLinks } from './LegalLinks'
 
 const TIMER_UPDATE_OPTIONS = [
@@ -58,14 +57,29 @@ const HOLD_OPTIONS = [
   { value: 500, label: 'Deliberate · 0.50 s' },
 ] as const
 
+const THEME_CHOICES = [
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'system', label: 'System' },
+] as const
+
+const ACCENT_CHOICES = [
+  { value: 'green', label: 'Green' },
+  { value: 'blue', label: 'Blue' },
+  { value: 'violet', label: 'Violet' },
+  { value: 'amber', label: 'Amber' },
+] as const
+
+const BACKUP_SCHEDULE_CHOICES = [
+  { value: 'off', label: 'Off' },
+  { value: '25', label: 'Every 25 solves' },
+  { value: '100', label: 'Every 100 solves' },
+] as const
+
 type SyncOutcome =
   | 'idle'
   | 'connecting'
-  | 'reading'
   | 'found'
-  | 'none'
-  | 'syncing'
-  | 'synced'
   | 'failed'
 
 export interface OnboardingCompletionSummary {
@@ -74,7 +88,7 @@ export interface OnboardingCompletionSummary {
   solves: number
   events?: number
   mainEvent: string
-  sync: 'synced' | 'skipped' | 'needs-attention' | 'not-connected'
+  backup: 'restored' | 'connected' | 'not-connected'
 }
 
 export interface OnboardingProps {
@@ -209,17 +223,11 @@ export function Onboarding({
 
   const [syncOutcome, setSyncOutcome] = useState<SyncOutcome>('idle')
   const [syncError, setSyncError] = useState<string | null>(null)
-  const [cloudSummary, setCloudSummary] = useState<{
-    sessions: number
-    solves: number
-    files: number
-    events: string[]
-  } | null>(null)
+  const [showBackupList, setShowBackupList] = useState(false)
   const [freshSetup, setFreshSetup] = useState<FreshSessionSetup | null>(null)
   const [completion, setCompletion] =
     useState<OnboardingCompletionSummary | null>(null)
   const [exiting, setExiting] = useState(false)
-  const startSyncRef = useRef<(() => Promise<void>) | null>(null)
   const localCommitRef = useRef<Promise<boolean> | null>(null)
   const completionRef = useRef(false)
   const importInFlightRef = useRef(false)
@@ -263,7 +271,7 @@ export function Onboarding({
       setImportNotice(null)
       setSyncOutcome('idle')
       setSyncError(null)
-      setCloudSummary(null)
+      setShowBackupList(false)
       setFreshSetup(null)
       setBusy(false)
       completionRef.current = false
@@ -329,10 +337,7 @@ export function Onboarding({
     }
   }, [availableMainEvents, mainEvent, patchDraft])
 
-  const connected = drive.connected
-  const connectedSyncLabel = connected
-    ? `${drive.backups.length} complete ${drive.backups.length === 1 ? 'backup' : 'backups'} available.`
-    : null
+  const backupBusy = busy || drive.busy || Boolean(drive.restoreRequest) || syncOutcome === 'connecting'
   const selectedEventSet = useMemo(() => new Set(selectedEvents), [selectedEvents])
   const holdOptions = useMemo(() => HOLD_OPTIONS.map((option) => ({ ...option })), [])
 
@@ -368,7 +373,7 @@ export function Onboarding({
     setBusy(false)
     setSyncOutcome('idle')
     setSyncError(null)
-    setCloudSummary(null)
+    setShowBackupList(false)
     if (draftRef.current) patchDraft({ stage: 'welcome' })
     setStage('welcome')
   }
@@ -517,16 +522,16 @@ export function Onboarding({
         sessions: data.sessions.length,
         solves: countSolves(data.sessions),
         mainEvent: data.sessions.find(session => session.id === data.activeSessionId)?.event ?? '333',
-        sync: 'synced',
+        backup: 'restored',
       })
       return
     }
-    patchDraft({ path: 'returning', stage: 'device' })
+    patchDraft({ path: 'returning', stage: 'device', localCommitted: undefined, selectedEvents: undefined, mainEvent: undefined, createdSessionIdsByEvent: undefined, importCheckpoint: undefined })
     setStage('device')
   }
 
-  const finishFreshOrImportAfterSync = useCallback(
-    async (syncStatus: OnboardingCompletionSummary['sync']) => {
+  const finishFreshOrImport = useCallback(
+    async (backupStatus: OnboardingCompletionSummary['backup']) => {
       const currentDraft = draftRef.current
       if (!currentDraft) return
       if (currentDraft.path === 'fresh') {
@@ -546,7 +551,7 @@ export function Onboarding({
           solves: 0,
           events: selectedEvents.length,
           mainEvent,
-          sync: syncStatus,
+          backup: backupStatus,
         })
         return
       }
@@ -560,7 +565,7 @@ export function Onboarding({
           ).length,
         solves: checkpoint?.importedSolveCount ?? 0,
         mainEvent,
-        sync: syncStatus,
+        backup: backupStatus,
       })
     },
     [
@@ -571,7 +576,7 @@ export function Onboarding({
     ],
   )
 
-  const ensureLocalCommitForSync = useCallback(async (): Promise<boolean> => {
+  const ensureLocalCommit = useCallback(async (): Promise<boolean> => {
     if (localCommitRef.current) return localCommitRef.current
     const currentDraft = draftRef.current
     if (!currentDraft) return false
@@ -594,46 +599,19 @@ export function Onboarding({
     }
   }, [commitFreshSetup, commitImportedSetup])
 
-  const handleMaybeLater = useCallback(async () => {
+  const handleFinishSetup = useCallback(async () => {
     const currentDraft = draftRef.current
-    if (!currentDraft) return
+    if (!currentDraft || backupBusy) return
     if (currentDraft.path === 'returning') {
       onSkip()
       return
     }
     setBusy(true)
-    const committed = await ensureLocalCommitForSync()
+    const committed = await ensureLocalCommit()
     setBusy(false)
     if (!committed) return
-    await finishFreshOrImportAfterSync('not-connected')
-  }, [
-    ensureLocalCommitForSync,
-    finishFreshOrImportAfterSync,
-    onSkip,
-  ])
-
-  const handleStartSync = useCallback(async () => {
-    await handleMaybeLater()
-  }, [handleMaybeLater])
-  startSyncRef.current = handleStartSync
-
-  const handleCloudMerge = useCallback(async () => {
-    await handleMaybeLater()
-  }, [handleMaybeLater])
-
-  const handleRestoreInstead = useCallback(() => {
-    patchDraft({
-      path: 'returning',
-      stage: 'restore',
-      localCommitted: undefined,
-      mainEvent: undefined,
-      selectedEvents: undefined,
-    })
-    setStage('restore')
-    setActionError(null)
-    setSyncError(null)
-    setSyncOutcome('found')
-  }, [patchDraft])
+    await finishFreshOrImport(drive.connected ? 'connected' : 'not-connected')
+  }, [backupBusy, drive.connected, ensureLocalCommit, finishFreshOrImport, onSkip])
 
   const handleReturningConnect = useCallback(
     async (chooseDifferentAccount = false) => {
@@ -648,7 +626,7 @@ export function Onboarding({
       }
       setSyncOutcome('connecting')
       setSyncError(null)
-      setCloudSummary(null)
+      setShowBackupList(false)
       setStage('restore')
       patchDraft({ path: 'returning', stage: 'restore' })
       await handleConnectForSync()
@@ -738,7 +716,7 @@ export function Onboarding({
       sessions: data.sessions.length,
       solves: countSolves(data.sessions),
       mainEvent: active.event ?? '333',
-      sync: 'synced',
+      backup: 'restored',
     })
   }
 
@@ -912,7 +890,7 @@ export function Onboarding({
   const handleShellKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape' && mode === 'reopen') {
       event.preventDefault()
-      if (!drive.busy && !drive.restoreRequest) onClose()
+      if (!backupBusy) onClose()
       return
     }
     if (event.key !== 'Tab') return
@@ -945,8 +923,8 @@ export function Onboarding({
     draft?.path === 'returning'
       ? ['Google', 'Restore', 'Device']
       : draft?.path === 'cstimer'
-        ? ['Import', 'Settings', 'Appearance', 'Sync']
-        : ['Events', 'Settings', 'Appearance', 'Sync']
+        ? ['Import', 'Settings', 'Appearance', 'Backup']
+        : ['Events', 'Settings', 'Appearance', 'Backup']
   const progressStageIndex =
     draft?.path === 'returning'
       ? stage === 'signin'
@@ -976,7 +954,7 @@ export function Onboarding({
             : stage === 'appearance'
               ? 'Make it yours'
               : stage === 'sync'
-              ? 'Save this setup'
+              ? 'Protect your progress'
               : stage === 'signin'
                 ? 'Welcome Back'
                 : stage === 'restore'
@@ -1004,7 +982,7 @@ export function Onboarding({
             type="button"
             className="onboarding-text-button"
             onClick={onClose}
-            disabled={drive.busy}
+            disabled={backupBusy}
           >
             Close setup
           </button>
@@ -1043,7 +1021,7 @@ export function Onboarding({
 
         <section
           className={`onboarding-panel${stage === 'welcome' ? ' is-wide' : ''}${
-            stage === 'complete' ? ' is-complete' : ''
+            stage === 'complete' ? ' is-complete' : stage === 'appearance' || stage === 'sync' ? ' is-compact-step' : ''
           }${exiting ? ' is-exiting' : ''}`}
           aria-labelledby="onboarding-heading"
           key={stage}
@@ -1063,15 +1041,15 @@ export function Onboarding({
                       : stage === 'settings'
                         ? 'A few preferences now. Everything stays changeable in Settings.'
                         : stage === 'appearance'
-                          ? 'Choose a theme and tune every color. Hold the preview to try the timer states.'
+                          ? 'Choose how CubeLab looks. You can change this anytime in Settings.'
                           : stage === 'sync'
-                            ? 'Sync across your devices now, or enable it later in Settings.'
+                            ? 'Your solves are saved in this browser. Connect Google Drive to keep a backup of your data.'
                             : stage === 'signin'
                             ? 'Sign in to restore your CubeLab data.'
                             : stage === 'restore'
                               ? 'Choose the backup you want to restore.'
                               : stage === 'device'
-                                ? 'These options are not included in synchronization.'
+                                ? 'Choose the display preferences for this browser.'
                                 : ''}
               </p>
             </header>
@@ -1528,11 +1506,55 @@ export function Onboarding({
 
           {stage === 'appearance' ? (
             <div className="onboarding-step">
-              <AppearanceControls
-                settings={settings}
-                onChange={onChangeSettings}
-                testIdPrefix="onboarding-appearance"
-              />
+              <fieldset className="onboarding-choice-group onboarding-appearance-group">
+                <legend>Theme</legend>
+                <div className="onboarding-theme-grid">
+                  {THEME_CHOICES.map(({ value, label }) => (
+                    <label key={value} className="onboarding-theme-card" data-testid={`onboarding-theme-card-${value}`}>
+                      <input
+                        type="radio"
+                        name="onboarding-theme"
+                        checked={settings.theme === value}
+                        onChange={() => onChangeSettings({ theme: value })}
+                        data-testid={`onboarding-theme-${value}`}
+                      />
+                      <span className={`onboarding-theme-art is-${value}`} aria-hidden="true">
+                        <span className="onboarding-theme-chrome" />
+                        <span className="onboarding-theme-surface" />
+                        <span className="onboarding-theme-detail" />
+                      </span>
+                      <span className="onboarding-theme-label">
+                        {label}
+                        {settings.theme === value && <span className="onboarding-choice-check" aria-hidden="true"><CheckIcon size={12} /></span>}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset className="onboarding-choice-group onboarding-appearance-group">
+                <legend>Accent color</legend>
+                <div className="onboarding-accent-grid">
+                  {ACCENT_CHOICES.map(({ value, label }) => (
+                    <label key={value} className="onboarding-accent-card">
+                      <input
+                        type="radio"
+                        name="onboarding-accent"
+                        checked={!settings.appearance.accent && settings.accentColor === value}
+                        onChange={() => onChangeSettings({
+                          accentColor: value,
+                          ...(settings.appearance.accent ? { appearance: { ...settings.appearance, accent: null } } : {}),
+                        })}
+                        data-testid={`onboarding-accent-${value}`}
+                      />
+                      <span className={`accent-sample accent-sample-${value}`} aria-hidden="true" />
+                      <span>{label}</span>
+                      {!settings.appearance.accent && settings.accentColor === value && <span className="onboarding-choice-check" aria-hidden="true"><CheckIcon size={12} /></span>}
+                    </label>
+                  ))}
+                </div>
+                {settings.appearance.accent && <p className="onboarding-note">Your custom accent is kept until you choose a preset.</p>}
+                <p className="onboarding-note">More customization is available in Settings → Appearance.</p>
+              </fieldset>
               <div className="onboarding-actions">
                 <button
                   type="button"
@@ -1556,216 +1578,81 @@ export function Onboarding({
           ) : null}
 
           {stage === 'sync' ? (
-            <div className="onboarding-step">
-              <div className="onboarding-sync-state" data-testid="onboarding-sync">
-                {syncOutcome === 'idle' ? (
-                  <>
-                    <div className="onboarding-sync-card">
-                      <span className="onboarding-google-mark" aria-hidden="true">
-                        G
-                      </span>
-                      <div className="onboarding-sync-card-copy">
-                        <strong>This browser</strong>
-                        <span>
-                          Sessions and settings stay on this device. A complete
-                          Google Drive backup is available from the welcome
-                          choices and from Settings.
-                        </span>
-                      </div>
-                    </div>
-                    {connectedSyncLabel ? (
-                      <p className="onboarding-note">{connectedSyncLabel}</p>
-                    ) : null}
-                    <div className="onboarding-sync-choices">
-                      <button
-                        type="button"
-                        className="button button-primary onboarding-sync-choice"
-                        onClick={() => void handleMaybeLater()}
-                        disabled={busy}
-                        data-testid="onboarding-maybe-later"
-                      >
-                        Finish setup
-                      </button>
-                    </div>
-                  </>
-                ) : null}
-
-                {syncOutcome === 'connecting' || syncOutcome === 'reading' ? (
-                  <div className="onboarding-status" role="status">
-                    <span className="onboarding-spinner" aria-hidden="true" />
-                    {syncOutcome === 'connecting'
-                      ? 'Connecting to Google Drive…'
-                      : 'Checking for existing CubeLab data…'}
-                  </div>
-                ) : null}
-
-                {syncOutcome === 'found' && cloudSummary ? (
-                  <div className="onboarding-cloud-found">
-                    <h2>Existing CubeLab data found</h2>
-                    <p>
-                      This Google account already contains{' '}
-                      {countLabel(cloudSummary.sessions, 'session', 'sessions')}{' '}
-                      and {countLabel(cloudSummary.solves, 'solve', 'solves')}.
-                      Sync merges both sides; nothing is deleted automatically.
-                    </p>
-                    {cloudSummary.events.length > 0 ? (
-                      <p className="onboarding-note">
-                        Events:{' '}
-                        {cloudSummary.events.join(', ')}
-                      </p>
-                    ) : null}
-                    <div className="onboarding-actions is-start">
-                      <button
-                        type="button"
-                        className="button button-primary"
-                        onClick={() => void handleCloudMerge()}
-                        disabled={busy}
-                        data-testid="onboarding-cloud-merge"
-                      >
-                        Merge and sync
-                      </button>
-                      <button
-                        type="button"
-                        className="button button-secondary"
-                        onClick={() => void handleMaybeLater()}
-                        disabled={busy}
-                      >
-                        Keep this setup local
-                      </button>
-                    </div>
-                    {draft?.path === 'fresh' && !draft.localCommitted ? (
-                      <button
-                        type="button"
-                        className="onboarding-text-button"
-                        onClick={() => void handleRestoreInstead()}
-                        disabled={busy}
-                      >
-                        Restore existing data instead
-                      </button>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                {syncOutcome === 'syncing' ? (
-                  <div className="onboarding-status" role="status">
-                    <span className="onboarding-spinner" aria-hidden="true" />
-                    {draft?.path === 'returning'
-                      ? 'Restoring sessions and settings…'
-                      : 'Synchronizing this setup…'}
-                  </div>
-                ) : null}
-
-                {syncOutcome === 'synced' ? (
-                  <div className="onboarding-synced" role="status">
-                    <CheckIcon size={16} />
-                    <span>Google Drive is synchronized.</span>
-                  </div>
-                ) : null}
-
-                {syncOutcome === 'none' && draft?.path === 'returning' ? (
-                  <div className="onboarding-cloud-none">
-                    <h2>No CubeLab data found</h2>
-                    <p>
-                      We couldn't find existing CubeLab data in this Google
-                      account.
-                    </p>
-                    <div className="onboarding-actions is-start">
-                      <button
-                        type="button"
-                        className="button button-secondary"
-                        onClick={() => void handleReturningConnect(true)}
-                      >
-                        Try another Google account
-                      </button>
-                      <button
-                        type="button"
-                        className="button button-secondary"
-                        onClick={handleStartFreshFromNoCloud}
-                      >
-                        Start Fresh
-                      </button>
-                      <button
-                        type="button"
-                        className="button button-secondary"
-                        onClick={handleImportFromNoCloud}
-                      >
-                        Import from csTimer
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      className="onboarding-text-button"
-                      onClick={onSkip}
-                    >
-                      Skip Setup
-                    </button>
-                  </div>
-                ) : null}
-
-                {syncOutcome === 'failed' ? (
-                  <div className="onboarding-sync-error" role="alert">
-                    <h2>Synchronization did not complete</h2>
-                    <p>{syncError || 'Google Drive could not be reached.'}</p>
-                    <div className="onboarding-actions is-start">
-                      <button
-                        type="button"
-                        className="button button-primary"
-                        onClick={() =>
-                          draft?.path === 'returning'
-                            ? void handleReturningConnect(true)
-                            : void handleConnectForSync()
-                        }
-                      >
-                        Retry
-                      </button>
-                      {draft?.path !== 'returning' ? (
-                        <button
-                          type="button"
-                          className="button button-secondary"
-                          onClick={() => void handleMaybeLater()}
-                          disabled={busy}
-                        >
-                          Continue without sync
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="button button-secondary"
-                          onClick={onSkip}
-                        >
-                          Continue without restoring
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-
-              {syncOutcome === 'idle' || syncOutcome === 'found' ? (
-                <div className="onboarding-footer-row">
-                  <button
-                    type="button"
-                    className="button button-secondary"
-                    onClick={() =>
-                      setStage(
-                        draft?.path === 'returning' ? 'welcome' : 'appearance',
-                      )
-                    }
-                    disabled={
-                      busy ||
-                      syncOutcome === 'found' ||
-                      Boolean(draft?.localCommitted)
-                    }
-                  >
-                    Back
+            <div className="onboarding-step onboarding-backup-step" data-testid="onboarding-sync">
+              <section className="onboarding-backup-card" aria-label="Google Drive backup">
+                <header className="onboarding-backup-header">
+                  <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+                    <path fill="#188038" d="M11 3h10L8 25H2l-2-4z"/>
+                    <path fill="#fbbc04" d="M21 3 32 22l-5 8L11 3z"/>
+                    <path fill="#4285f4" d="M8 22h24l-5 8H3z"/>
+                  </svg>
+                  <h2>Google Drive</h2>
+                  <span data-testid="onboarding-backup-status" className={`backup-status-badge${drive.connected ? ' is-connected' : ''}`}>
+                    <span className="backup-status-dot" aria-hidden="true"/>
+                    {!drive.configured ? 'Unavailable' : drive.connected ? 'Connected' : drive.reconnecting || syncOutcome === 'connecting' ? 'Connecting…' : drive.remembered ? 'Authorization required' : 'Not connected'}
+                  </span>
+                </header>
+                <p>Back up your solves, sessions, settings and Training history.</p>
+                {!drive.connected && drive.configured && (
+                  <button type="button" className="button button-secondary onboarding-backup-connect"
+                    data-testid="onboarding-backup-connect" disabled={backupBusy}
+                    onClick={() => void handleConnectForSync()}>
+                    {drive.busy || syncOutcome === 'connecting' ? 'Connecting…' : drive.remembered ? 'Reconnect Google Drive' : 'Connect Google Drive'}
                   </button>
-                  {syncOutcome === 'idle' ? (
-                    <span className="onboarding-note">
-                      You can enable sync later in Settings.
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
+                )}
+                {!drive.configured && <p className="onboarding-note">Google Drive is not configured for this build. You can still finish setup.</p>}
+                {drive.message && drive.busy && <div className="onboarding-status" role="status"><span className="onboarding-spinner" aria-hidden="true" />{drive.message}</div>}
+                {(drive.error || syncError) && <p className="onboarding-error" role="alert">{drive.error || syncError}</p>}
+                {drive.connected && (
+                  <>
+                    <fieldset className="onboarding-choice-group onboarding-automatic-backup" disabled={backupBusy}>
+                      <legend>Automatic backups</legend>
+                      <div className="onboarding-segments">
+                        {BACKUP_SCHEDULE_CHOICES.map(({ value, label }) => (
+                          <label key={value} className="onboarding-segment" data-testid={`onboarding-schedule-${value}`}>
+                            <input type="radio" name="onboarding-backup-schedule"
+                              checked={drive.schedule.mode === value} onChange={() => drive.setScheduleMode(value)} />
+                            <span>{label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                    {drive.backupListAvailable ? (
+                      drive.backups.length > 0 ? (
+                        <>
+                          <button type="button" className="onboarding-text-button" data-testid="onboarding-backup-list-toggle"
+                            aria-expanded={showBackupList} disabled={backupBusy}
+                            onClick={() => setShowBackupList((shown) => !shown)}>
+                            {showBackupList ? 'Hide backups' : 'View existing backups'}
+                          </button>
+                          {showBackupList && <DriveBackupList backups={drive.backups} busy={backupBusy} onRequestRestore={drive.requestRestore} />}
+                        </>
+                      ) : <p className="onboarding-note">No complete backups yet.</p>
+                    ) : !backupBusy && (
+                      <button type="button" className="button button-secondary" onClick={() => { setSyncError(null); void drive.refresh() }}>Retry backup list</button>
+                    )}
+                  </>
+                )}
+              </section>
+              <div className="onboarding-actions">
+                <button type="button" className="button button-secondary"
+                  onClick={() => {
+                    setSyncError(null)
+                    setSyncOutcome('idle')
+                    patchDraft({ stage: 'appearance' })
+                    setStage('appearance')
+                  }}
+                  disabled={backupBusy || (draft?.path === 'fresh' && Boolean(draft.localCommitted))}>
+                  Back
+                </button>
+                <button type="button" className="button button-primary" data-testid="onboarding-maybe-later"
+                  disabled={backupBusy} onClick={() => void handleFinishSetup()}>
+                  {busy ? 'Saving…' : 'Finish setup'}
+                </button>
+              </div>
+              <p className="onboarding-note onboarding-backup-note">
+                {drive.connected ? 'You can change your backup preferences anytime.' : 'You can connect later using the backup button on the timer page.'}
+              </p>
             </div>
           ) : null}
 
@@ -1808,12 +1695,10 @@ export function Onboarding({
 
           {stage === 'restore' ? (
             <div className="onboarding-step">
-              {syncOutcome === 'connecting' || syncOutcome === 'reading' ? (
+              {syncOutcome === 'connecting' ? (
                 <div className="onboarding-status" role="status">
                   <span className="onboarding-spinner" aria-hidden="true" />
-                  {syncOutcome === 'connecting'
-                    ? 'Connecting to Google Drive…'
-                    : 'Looking for existing CubeLab data…'}
+                  Connecting to Google Drive…
                 </div>
               ) : null}
               {drive.connected && drive.backupListAvailable && drive.backups.length > 0 ? (
@@ -1871,46 +1756,6 @@ export function Onboarding({
                   {drive.message}
                 </div>
               ) : null}
-              {syncOutcome === 'none' ? (
-                <div className="onboarding-cloud-none">
-                  <h2>No CubeLab data found</h2>
-                  <p>
-                    We couldn't find existing CubeLab data in this Google
-                    account.
-                  </p>
-                  <div className="onboarding-actions is-start">
-                    <button
-                      type="button"
-                      className="button button-secondary"
-                      onClick={() => void handleReturningConnect(true)}
-                      disabled={drive.busy}
-                    >
-                      Try another Google account
-                    </button>
-                    <button
-                      type="button"
-                      className="button button-secondary"
-                      onClick={handleStartFreshFromNoCloud}
-                    >
-                      Start Fresh
-                    </button>
-                    <button
-                      type="button"
-                      className="button button-secondary"
-                      onClick={handleImportFromNoCloud}
-                    >
-                      Import from csTimer
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    className="onboarding-text-button"
-                    onClick={onSkip}
-                  >
-                    Skip Setup
-                  </button>
-                </div>
-              ) : null}
               {syncOutcome === 'failed' ? (
                 <div className="onboarding-sync-error" role="alert">
                   <h2>Restore did not complete</h2>
@@ -1944,7 +1789,7 @@ export function Onboarding({
                   type="button"
                   className="button button-secondary"
                   onClick={goToWelcome}
-                  disabled={drive.busy || syncOutcome === 'syncing'}
+                  disabled={drive.busy}
                 >
                   Back
                 </button>
@@ -1972,8 +1817,7 @@ export function Onboarding({
                   ))}
                 </div>
                 <p className="onboarding-note">
-                  Stored only in this browser. Synchronized preferences were
-                  already applied from Google Drive.
+                  Choose your preferred scramble view after restoring your backup.
                 </p>
               </fieldset>
               <div className="onboarding-actions">
@@ -2040,13 +1884,11 @@ export function Onboarding({
                 <div>
                   <dt>Google Drive</dt>
                   <dd>
-                    {completion.sync === 'synced'
-                      ? 'Synchronized'
-                      : completion.sync === 'needs-attention'
-                        ? 'Needs attention'
-                        : completion.sync === 'not-connected'
-                          ? 'Not connected'
-                          : 'Skipped'}
+                    {completion.backup === 'restored'
+                      ? 'Backup restored'
+                      : completion.backup === 'connected'
+                        ? 'Connected'
+                        : 'Not connected'}
                   </dd>
                 </div>
               </dl>
@@ -2067,7 +1909,7 @@ export function Onboarding({
       request={drive.restoreRequest}
       onCancel={(request, reason) => {
         if (!drive.cancelRestore(request) || request.kind !== 'connection') return
-        if (reason === 'button') onSkip()
+        if (reason === 'button' && draftRef.current?.path === 'returning') onSkip()
         else headingRef.current?.focus({ preventScroll: true })
       }}
       onConfirm={(request, fileId) => { void restoreReturningBackup(request, fileId) }}

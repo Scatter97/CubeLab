@@ -41,7 +41,8 @@ These are current boundaries; dated repair details are in the
   generation. Automatic backup defaults to off. Choosing every 25 or 100
   solves counts newly saved timer solves on this browser, including +2 and
   DNF, and uploads only while Google is already connected. Onboarding can
-  restore one complete backup through the same popup. Automatic backups wait
+  restore one complete backup through the same popup, either through the
+  returning-user route or the optional guided Backup step. Automatic backups wait
   during the review; cancelling or failing a restore defers an already-due
   upload until another committed timer solve or a manual backup.
   The previous solve and Training merge protocol has been removed from this

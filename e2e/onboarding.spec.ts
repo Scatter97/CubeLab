@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { chooseTestOption } from './interactions'
 import { readLiveSessions, readLiveSettings } from './liveRepository'
 
 // Onboarding itself must be tested from a genuinely empty browser profile. The
@@ -179,7 +178,7 @@ test('Start Fresh creates one usable empty session per selected event and skips 
   await page.getByTestId('onboarding-settings-continue').click()
   await page.getByTestId('onboarding-appearance-continue').click()
   await expect(
-    page.getByRole('heading', { name: 'Save this setup' }),
+    page.getByRole('heading', { name: 'Protect your progress' }),
   ).toBeVisible()
   await page.getByTestId('onboarding-maybe-later').click()
 
@@ -262,7 +261,7 @@ test('csTimer import keeps imported sessions, solves and settings without event 
   await page.getByTestId('onboarding-settings-continue').click()
   await page.getByTestId('onboarding-appearance-continue').click()
   await expect(
-    page.getByRole('heading', { name: 'Save this setup' }),
+    page.getByRole('heading', { name: 'Protect your progress' }),
   ).toBeVisible()
   await page.getByTestId('onboarding-maybe-later').click()
 
@@ -327,7 +326,7 @@ test('an old cloud snapshot is not restored automatically during onboarding', as
   await expect(page.getByRole('dialog', { name: 'Restore your CubeLab data?' })).toHaveCount(0)
 })
 
-test('fresh setup detects existing cloud data and can stay local without overwriting it', async ({
+test('fresh setup connects without overwriting an older cloud snapshot', async ({
   page,
 }) => {
   await page.goto('/')
@@ -341,6 +340,10 @@ test('fresh setup detects existing cloud data and can stay local without overwri
   await page.getByTestId('onboarding-events-continue').click()
   await page.getByTestId('onboarding-settings-continue').click()
   await page.getByTestId('onboarding-appearance-continue').click()
+  await page.getByTestId('onboarding-backup-connect').click()
+  await expect(page.getByTestId('onboarding-backup-status')).toHaveText('Connected')
+  await expect(page.getByText('No complete backups yet.')).toBeVisible()
+  await page.getByTestId('onboarding-schedule-25').click()
   await page.getByTestId('onboarding-maybe-later').click()
 
   await expect(
@@ -349,6 +352,9 @@ test('fresh setup detects existing cloud data and can stay local without overwri
   await expect(page.getByTestId('timer-surface')).toBeVisible({
     timeout: 6_000,
   })
+  await expect(page.getByTestId('home-backups-button')).toHaveAttribute('data-backup-state', 'connected')
+  const schedule = await page.evaluate(() => JSON.parse(localStorage.getItem('cubelab:full-backup-schedule:v1') ?? '{}'))
+  expect(schedule.mode).toBe('25')
   const sessions = await storedSessions(page)
   expect(sessions.sessions.map((session: { name: string }) => session.name)).toEqual([
     '3×3',
@@ -545,11 +551,11 @@ test('onboarding screens have no serious accessibility violations in light and d
   expect(await serious()).toEqual([])
 
   await page.getByTestId('onboarding-settings-continue').click()
-  await chooseTestOption(page, 'onboarding-appearance-theme', 'dark')
+  await page.getByTestId('onboarding-theme-card-dark').click()
   await page.getByRole('heading', { name: 'Make it yours' }).waitFor()
   expect(await serious()).toEqual([])
   await page.getByTestId('onboarding-appearance-continue').click()
-  await page.getByRole('heading', { name: 'Save this setup' }).waitFor()
+  await page.getByRole('heading', { name: 'Protect your progress' }).waitFor()
   expect(await serious()).toEqual([])
 
   await page.getByTestId('onboarding-maybe-later').click()
@@ -562,17 +568,18 @@ test('a failed optional Google connection does not block the local setup', async
 }) => {
   await page.goto('/')
   await page.getByRole('heading', { name: 'Welcome to CubeLab' }).waitFor()
-  await seedCloudBackup(page)
   await page.evaluate(() => {
-    ;(
-      window as { __cubeLabMockDrive?: { __corruptRemote?: () => void } }
-    ).__cubeLabMockDrive?.__corruptRemote?.()
+    const drive = (window as { __cubeLabMockDrive?: import('../src/lib/driveTransport').DriveTransport }).__cubeLabMockDrive
+    if (!drive) throw new Error('Mock Drive is not installed')
+    drive.connect = async () => { throw new Error('Google sign-in cancelled') }
   })
 
   await page.getByTestId('onboarding-start-fresh').click()
   await page.getByTestId('onboarding-events-continue').click()
   await page.getByTestId('onboarding-settings-continue').click()
   await page.getByTestId('onboarding-appearance-continue').click()
+  await page.getByTestId('onboarding-backup-connect').click()
+  await expect(page.getByRole('alert')).toContainText('Google sign-in cancelled')
   await page.getByTestId('onboarding-maybe-later').click()
 
   await expect(
@@ -635,7 +642,7 @@ test('onboarding respects reduced motion and fits a mobile viewport', async ({
     page.getByRole('heading', { name: 'Set up CubeLab' }),
   ).toBeVisible()
   await page.getByTestId('onboarding-settings-continue').click()
-  await chooseTestOption(page, 'onboarding-appearance-theme', 'dark')
+  await page.getByTestId('onboarding-theme-card-dark').click()
   await expect(
     page.getByRole('heading', { name: 'Make it yours' }),
   ).toBeVisible()
