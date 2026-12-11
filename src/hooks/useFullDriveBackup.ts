@@ -72,6 +72,9 @@ export function useFullDriveBackup(options: {
   const [connected, setConnected] = useState(() => transport?.isConnected() ?? false)
   const [busy, setBusy] = useState(false)
   const [backingUp, setBackingUp] = useState(false)
+  const [reconnecting, setReconnecting] = useState(false)
+  const [remembered, setRemembered] = useState(() => transport?.hasRememberedConnection?.() ?? false)
+  const reconnectAttempted = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [retryable, setRetryable] = useState(false)
@@ -108,7 +111,9 @@ export function useFullDriveBackup(options: {
     lockRef.current = false
     setFullBackupBusy(false)
     setBusy(false)
-  }, [])
+    setConnected(transport?.isConnected() ?? false)
+    setRemembered(transport?.hasRememberedConnection?.() ?? false)
+  }, [transport])
 
   const openRestoreReview = useCallback((
     kind: DriveRestoreRequest['kind'],
@@ -262,7 +267,7 @@ export function useFullDriveBackup(options: {
     if (!transport || reviewRef.current || !beginOperation()) {
       return { ok: false, error: 'Google Drive is unavailable or another operation is in progress.' }
     }
-    const newConnection = !transport.isConnected()
+    const newConnection = !transport.isConnected() && !transport.hasRememberedConnection?.()
     if (newConnection) {
       setBackups([])
       setBackupListAvailable(false)
@@ -273,6 +278,7 @@ export function useFullDriveBackup(options: {
     try {
       await transport.connect()
       if (newConnection) offerAfterConnect.current = true
+      setRemembered(transport.hasRememberedConnection?.() ?? false)
       setConnected(true)
       setMessage(null)
       await recoverInflight()
@@ -295,6 +301,8 @@ export function useFullDriveBackup(options: {
   const disconnect = useCallback(() => {
     if (lockRef.current || reviewRef.current) return
     transport?.disconnect()
+    setRemembered(false)
+    reconnectAttempted.current = false
     offerAfterConnect.current = false
     setConnected(false)
     setBackups([])
@@ -375,6 +383,7 @@ export function useFullDriveBackup(options: {
       setMessage(null)
     } finally {
       setBackingUp(false)
+      if (automatic && !transport.isConnected()) autoAttemptPending.current = null
       endOperation()
       setSchedule(loadBackupSchedule())
     }
@@ -533,19 +542,65 @@ export function useFullDriveBackup(options: {
     return () => window.removeEventListener(BACKUP_SCHEDULE_EVENT, refresh)
   }, [])
 
+  // The token itself is memory-only. Poll expiry and try once per disconnected
+  // period, including startup, only while no solve or restore review is active.
+  useEffect(() => {
+    const check = () => {
+      if (lockRef.current || reviewRef.current) return
+      const valid = transport?.isConnected() ?? false
+      setConnected(valid)
+      if (valid) reconnectAttempted.current = false
+      else {
+        setBackups(previous => previous.length ? [] : previous)
+        setBackupListAvailable(false)
+      }
+    }
+    check()
+    const timer = window.setInterval(check, 5000)
+    window.addEventListener('focus', check)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', check) }
+  }, [transport])
+
+  useEffect(() => {
+    if (!transport?.reconnect || !remembered || connected || busy || reconnectAttempted.current ||
+        timerStatus !== 'idle' || idleBlocked || reviewRef.current || offerAfterConnect.current || !beginOperation()) return
+    reconnectAttempted.current = true
+    setReconnecting(true)
+    setError(null)
+    setMessage('Reconnecting Google Drive…')
+    void (async () => {
+      try {
+        await transport.reconnect!()
+        setConnected(true)
+        setMessage(null)
+        // Renewal is not a new connection offer. Never restore automatically.
+        await recoverInflight()
+        await readBackups()
+      } catch {
+        setError('Google Drive needs authorization. Connect again to resume backups.')
+        setMessage(null)
+      } finally {
+        setReconnecting(false)
+        endOperation()
+      }
+    })()
+  }, [transport, remembered, connected, busy, timerStatus, idleBlocked, beginOperation, endOperation, recoverInflight, readBackups])
+
   useEffect(() => {
     if (!connected || busy || lockRef.current || restoreRequest || reviewRef.current || offerAfterConnect.current || timerStatus !== 'idle' || idleBlocked) return
-    if (!automaticBackupDue(schedule)) return
+    if (!automaticBackupDue(schedule) || !transport?.isConnected()) return
     if (autoAttemptPending.current === schedule.pending) return
     autoAttemptPending.current = schedule.pending
     void backupNow({ automatic: true })
-  }, [backupNow, busy, connected, idleBlocked, restoreRequest, schedule, timerStatus])
+  }, [backupNow, busy, connected, idleBlocked, restoreRequest, schedule, timerStatus, transport])
 
   return {
     configured,
     connected,
     busy,
     backingUp,
+    reconnecting,
+    remembered,
     error,
     message,
     retryable,

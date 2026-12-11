@@ -364,8 +364,12 @@ These are current boundaries; dated repair details are in the
   uses the existing mock Drive transport. Popup blocking, account switching,
   cancellation, real redirects and provider outages were exercised through mocked
   states and error paths, not a live Google account. The existing app-data scope
-  does not expose the account email, so "Try another Google account" relies on
-  Google's account chooser rather than displaying the current address.
+  does not request account email or profile scopes. An opaque Drive permission
+  ID is checked through Drive about.get and kept locally to bind reconnection
+  to the original account. Browser-only token renewal is best effort: Google
+  may require a user gesture, account selection or consent. Failed renewal
+  leaves automatic backups pending and prompts for manual reconnection; no
+  long-lived token is stored.
 - **Returning-user setup can restore one complete backup.** An explicit new
   Google connection in Settings or onboarding offers existing
   `cubelab-full-backup-*` files in a popup, newest selected by default. Users

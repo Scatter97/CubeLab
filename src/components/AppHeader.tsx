@@ -13,7 +13,7 @@ interface AppHeaderProps {
   inspectionEnabled: boolean
   onOpenSettings: () => void
   onOpenBackups?: () => void
-  backupState?: { connected: boolean; backingUp: boolean; error: boolean; lastBackupAt: number | string | null }
+  backupState?: { connected: boolean; backingUp: boolean; reconnecting?: boolean; error: boolean; lastBackupAt: number | string | null }
   settingsLocked: boolean
   storageOk: boolean
   view: AppView
@@ -34,7 +34,7 @@ export function AppHeader({
 }: AppHeaderProps) {
   const [recentSuccess, setRecentSuccess] = useState(false)
   const lastBackup = backupState?.lastBackupAt
-  const backingUp = backupState?.backingUp
+  const backingUp = backupState?.backingUp || backupState?.reconnecting
   useEffect(() => {
     if (!lastBackup || backingUp || Date.now() - new Date(lastBackup).getTime() > 4000) {
       setRecentSuccess(false)
@@ -45,7 +45,7 @@ export function AppHeader({
     return () => window.clearTimeout(timeout)
   }, [lastBackup, backingUp])
   const backupIndicator = backingUp ? 'backing' : backupState?.error ? 'error' : backupState?.connected ? recentSuccess ? 'success' : 'connected' : 'offline'
-  const backupLabel = { backing: 'Backup in progress', error: 'Backup needs attention', success: 'Backup saved', connected: 'Google Drive connected', offline: 'Google Drive not connected' }[backupIndicator]
+  const backupLabel = { backing: backupState?.reconnecting ? 'Reconnecting Google Drive' : 'Backup in progress', error: 'Backup needs attention', success: 'Backup saved', connected: 'Google Drive connected', offline: 'Google Drive not connected' }[backupIndicator]
   const inspectionLabel = inspectionEnabled ? 'on' : 'off'
 
   return (

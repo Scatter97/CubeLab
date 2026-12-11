@@ -395,12 +395,13 @@
             Google returns an OAuth access token after you authorize CubeLab.
             CubeLab keeps that token in memory for the current page session. It
             is not written to <code>localStorage</code>, IndexedDB, native
-            backups, or Google Drive. CubeLab treats the token as valid for about
-            55 minutes, and it is cleared when you disconnect, reset site data,
-            or reload or close the page. CubeLab does not store a refresh token.
-            Local connection metadata (a generic connection label, the last file
-            identity, and synchronization preferences) may remain in your
-            browser.
+            backups, or Google Drive. CubeLab uses Google's returned expiration
+            time (with a safety margin). The token is cleared when you disconnect,
+            reset site data, or reload or close the page. CubeLab does not store
+            a refresh token. A device-local account binding allows CubeLab to
+            request fresh authorization after reload or expiration; Google may
+            require interaction. Local backup status and schedule preferences
+            may remain in your browser.
           </p>
 
           <h3>Disconnecting and revoking access</h3>
@@ -408,8 +409,8 @@
             <li>
               In CubeLab, open <strong>Settings → Data → Google Drive backup</strong>
               and choose <strong>Disconnect</strong>. This ends the connection,
-              attempts to revoke the current access token, and turns automatic
-              synchronization off.
+              attempts to revoke the current access token, clears the remembered
+              account binding, and pauses automatic backups until you connect again.
             </li>
             <li>
               You can also revoke CubeLab’s access at any time from your
@@ -604,7 +605,11 @@
           <p>
             CubeLab is served over HTTPS. Google Drive requests use Google’s
             OAuth flow, the narrow app-data scope, and an access token held only
-            in memory. Google protects Google Drive data under its own security
+            in memory. To remember your connection, CubeLab stores only an opaque Google
+            Drive account permission ID and the OAuth client identifier in local
+            browser storage. It checks that ID before reconnecting, and removes
+            it when you disconnect or reset site data. No access or refresh token
+            is persisted. Google protects Google Drive data under its own security
             terms.
           </p>
           <p>
@@ -708,7 +713,7 @@
           <div class="contact-card">
             <strong>CubeLab operator</strong>
             <span>Joshua Wang · Toronto, Ontario, Canada</span>
-            <a href="mailto:JoshHTML5@gmail.com">JoshHTML5@gmail.com</a>
+            <a href="mailto:cubelab.support.dev@gmail.com">cubelab.support.dev@gmail.com</a>
           </div>
           <p>
             Please include “CubeLab privacy” in the subject line so the request

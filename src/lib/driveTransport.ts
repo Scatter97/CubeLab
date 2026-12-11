@@ -64,6 +64,8 @@ export interface DriveTransport {
   /** Test-only inspection for the in-memory transport. */
   __peekRemote?(): Array<DriveFile & { content: string }>
   connect(): Promise<void>
+  hasRememberedConnection?(): boolean
+  reconnect?(): Promise<void>
   disconnect(): void
   /**
    * Permanently blocks this transport for the current document after the user
@@ -458,7 +460,7 @@ declare global {
           initTokenClient: (config: {
             client_id: string
             scope: string
-            callback: (response: { access_token?: string; error?: string }) => void
+            callback: (response: { access_token?: string; error?: string; expires_in?: number | string }) => void
             error_callback?: (error: { type: string; message?: string }) => void
           }) => { requestAccessToken: (options?: { prompt?: string }) => void }
           revoke: (token: string, callback?: () => void) => void
@@ -467,6 +469,8 @@ declare global {
     }
   }
 }
+
+export const DRIVE_CONNECTION_KEY = "cubelab:drive-connection:v1"
 
 const RESET_BLOCKED_MESSAGE =
   'Google Drive was disconnected for a local site reset. Reload CubeLab to reconnect.'
@@ -481,8 +485,25 @@ export function createGoogleDriveTransport(
   const inFlight = new Set<AbortController>()
 
   const configured = Boolean(clientId)
+  // Only a non-secret Drive account identifier is persisted, never a token.
+  function rememberedAccount(): string | null {
+    try {
+      const raw = localStorage.getItem(DRIVE_CONNECTION_KEY)
+      const value = raw ? JSON.parse(raw) : null
+      return value?.clientId === clientId && typeof value?.accountId === 'string' && value.accountId.length > 0 ? value.accountId : null
+    } catch { return null }
+  }
+  function forgetConnection() {
+    try { localStorage.removeItem(DRIVE_CONNECTION_KEY) } catch { /* unavailable storage */ }
+  }
+  function rememberConnection(accountId: string) {
+    try { localStorage.setItem(DRIVE_CONNECTION_KEY, JSON.stringify({ clientId, accountId })) } catch { /* this page can still connect */ }
+  }
+  let authorizationGeneration = 0
+  let tokenRequest: Promise<string> | null = null
 
   function clearAuthorization(revoke: boolean) {
+    authorizationGeneration += 1
     if (revoke && accessToken && window.google?.accounts?.oauth2) {
       try {
         window.google.accounts.oauth2.revoke(accessToken)
@@ -502,23 +523,32 @@ export function createGoogleDriveTransport(
   async function loadGoogleIdentityServices(): Promise<void> {
     if (window.google?.accounts?.oauth2) return
     await new Promise<void>((resolve, reject) => {
+      let script: HTMLScriptElement | null = null
+      const failed = () => {
+        window.clearTimeout(timeout)
+        script?.remove()
+        reject(new Error('Could not load Google Identity Services.'))
+      }
+      const timeout = window.setTimeout(failed, 8000)
+      const loaded = () => { window.clearTimeout(timeout); resolve() }
       const existing = document.querySelector<HTMLScriptElement>(
         'script[data-cubelab-gis="true"]',
       )
       if (existing) {
-        existing.addEventListener('load', () => resolve(), { once: true })
-        existing.addEventListener('error', () => reject(new Error('Could not load Google Identity Services.')), {
+        script = existing
+        existing.addEventListener('load', loaded, { once: true })
+        existing.addEventListener('error', failed, {
           once: true,
         })
         return
       }
-      const script = document.createElement('script')
+      script = document.createElement('script')
       script.src = 'https://accounts.google.com/gsi/client'
       script.async = true
       script.defer = true
       script.dataset.cubelabGis = 'true'
-      script.addEventListener('load', () => resolve(), { once: true })
-      script.addEventListener('error', () => reject(new Error('Could not load Google Identity Services.')), {
+      script.addEventListener('load', loaded, { once: true })
+      script.addEventListener('error', failed, {
         once: true,
       })
       document.head.appendChild(script)
@@ -529,66 +559,93 @@ export function createGoogleDriveTransport(
     return Boolean(accessToken && Date.now() < tokenExpiresAt - 30_000)
   }
 
-  async function ensureToken(prompt = ''): Promise<string> {
+  async function ensureToken(prompt: string): Promise<string> {
     assertNotBlocked()
     if (isTokenValid() && accessToken) return accessToken
     if (!clientId) throw new Error('Google Drive is not configured for this build.')
-
-    await loadGoogleIdentityServices()
-    const gis = window.google?.accounts?.oauth2
-    if (!gis) throw new Error('Google Identity Services is unavailable.')
-
-    return new Promise<string>((resolve, reject) => {
-      const client = gis.initTokenClient({
-        client_id: clientId,
-        // App-data scope only. CubeLab deliberately does not request email,
-        // profile, openid, or any other identity scope.
-        scope: DRIVE_BACKUP_SCOPE,
-        callback: (response) => {
-          if (response.error || !response.access_token) {
-            reject(
-              new Error(
-                describeGoogleAuthError(
-                  response.error || 'Google sign-in was cancelled.',
-                  currentOrigin(),
-                ),
-              ),
-            )
-            return
-          }
-          if (blockedForReset) {
-            // A reset can finish while the Google consent flow is open. Do not
-            // retain authorization granted after the transport was blocked.
-            try {
-              gis.revoke(response.access_token)
-            } catch {
-              // Local blocking still prevents every request in this document.
-            }
-            reject(new Error(RESET_BLOCKED_MESSAGE))
-            return
-          }
-          accessToken = response.access_token
-          tokenExpiresAt = Date.now() + 55 * 60 * 1000
-          resolve(response.access_token)
-        },
-        error_callback: (error) => {
-          reject(
-            new Error(
-              describeGoogleAuthError(
-                error.message || error.type || 'Google sign-in failed.',
-                currentOrigin(),
-              ),
-            ),
-          )
-        },
+    if (tokenRequest) return tokenRequest
+    const generation = authorizationGeneration
+    const expectedAccount = rememberedAccount()
+    const request = (async () => {
+      await loadGoogleIdentityServices()
+      assertNotBlocked()
+      const gis = window.google?.accounts?.oauth2
+      if (!gis) throw new Error('Google Identity Services is unavailable.')
+      const response = await new Promise<{ access_token: string; expires_in?: number | string }>((resolve, reject) => {
+        let finished = false
+        const timeout = window.setTimeout(() => {
+          finished = true
+          reject(new Error('Google authorization timed out. Connect again.'))
+        }, prompt === 'none' ? 8000 : 120000)
+        const finish = (error?: Error, value?: { access_token: string; expires_in?: number | string }) => {
+          if (finished) return
+          finished = true
+          window.clearTimeout(timeout)
+          if (error) reject(error)
+          else if (value) resolve(value)
+        }
+        try {
+          const client = gis.initTokenClient({
+            client_id: clientId,
+            scope: DRIVE_BACKUP_SCOPE,
+            callback: (response) => {
+              if (finished) return
+              if (blockedForReset || generation !== authorizationGeneration) {
+                if (response.access_token) { try { gis.revoke(response.access_token) } catch { /* ignored */ } }
+                finish(new Error(blockedForReset ? RESET_BLOCKED_MESSAGE : 'Google Drive connection was cancelled.'))
+              } else if (response.error || !response.access_token) {
+                finish(new Error(describeGoogleAuthError(response.error || 'Google sign-in was cancelled.', currentOrigin())))
+              } else {
+                finish(undefined, { access_token: response.access_token, expires_in: response.expires_in })
+              }
+            },
+            error_callback: error => finish(new Error(describeGoogleAuthError(error.message || error.type || 'Google sign-in failed.', currentOrigin()))),
+          })
+          client.requestAccessToken({ prompt })
+        } catch (error) {
+          finish(error instanceof Error ? error : new Error('Google authorization failed.'))
+        }
       })
-      client.requestAccessToken({ prompt })
-    })
+      const receivedAt = Date.now()
+      assertNotBlocked()
+      if (generation !== authorizationGeneration) throw new Error('Google Drive connection was cancelled.')
+      // The existing app-data scope permits about.get. Request only permissionId,
+      // and verify before making any backup/list/cleanup calls.
+      const controller = new AbortController()
+      inFlight.add(controller)
+      const timeout = window.setTimeout(() => controller.abort(), 10000)
+      try {
+        const result = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(permissionId)', {
+          headers: { Authorization: `Bearer ${response.access_token}` },
+          signal: controller.signal,
+        })
+        if (!result.ok) throw new Error('Google Drive account could not be verified. Connect again.')
+        const data = await result.json()
+        const accountId = data?.user?.permissionId
+        if (typeof accountId !== 'string' || !accountId) throw new Error('Google Drive account could not be verified. Connect again.')
+        assertNotBlocked()
+        if (generation !== authorizationGeneration) throw new Error('Google Drive connection was cancelled.')
+        if (expectedAccount && accountId !== expectedAccount) throw new Error('A different Google Drive account was selected. Reconnect to the original account or disconnect first.')
+        const seconds = Number(response.expires_in)
+        const lifetime = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 55 * 60 * 1000
+        accessToken = response.access_token
+        tokenExpiresAt = receivedAt + lifetime
+        accountLabel = 'Google Drive connected'
+        rememberConnection(accountId)
+        return accessToken
+      } finally {
+        window.clearTimeout(timeout)
+        inFlight.delete(controller)
+      }
+    })()
+    tokenRequest = request
+    try { return await request } finally { if (tokenRequest === request) tokenRequest = null }
   }
 
   async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
     assertNotBlocked()
-    const token = await ensureToken()
+    if (!isTokenValid() || !accessToken) throw new Error("Google authorization expired. Connect again and retry.")
+    const token = accessToken
     assertNotBlocked()
     const controller = new AbortController()
     inFlight.add(controller)
@@ -842,18 +899,24 @@ export function createGoogleDriveTransport(
     },
     async connect() {
       assertNotBlocked()
-      await ensureToken('consent')
+      await ensureToken(rememberedAccount() ? '' : 'consent')
       assertNotBlocked()
-      // No identity-network call: app-data access does not reveal the account
-      // email, and requesting it would broaden consent unnecessarily.
+      // The account binding uses only Drive permissionId, not email/profile scopes.
       accountLabel = 'Google Drive connected'
     },
+    hasRememberedConnection() { return !blockedForReset && Boolean(rememberedAccount()) },
+    async reconnect() {
+      if (!rememberedAccount()) throw new Error("No remembered Google Drive connection.")
+      await ensureToken("none")
+    },
     disconnect() {
+      forgetConnection()
       clearAuthorization(true)
     },
     blockForReset() {
       if (blockedForReset) return
       blockedForReset = true
+      forgetConnection()
       for (const controller of inFlight) controller.abort()
       inFlight.clear()
       clearAuthorization(true)

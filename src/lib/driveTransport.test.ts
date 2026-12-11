@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   DRIVE_BACKUP_SCOPE,
+  DRIVE_CONNECTION_KEY,
   DrivePreconditionError,
   createGoogleDriveTransport,
   createMemoryDriveTransport,
@@ -12,6 +13,8 @@ import {
   type DriveFile,
   type DrivePageResponse,
 } from './driveTransport'
+afterEach(() => { localStorage.removeItem(DRIVE_CONNECTION_KEY) })
+
 function file(
   id: string,
   name = deviceBackupFileName(id),
@@ -261,7 +264,7 @@ describe('Google Identity Services authorization', () => {
         },
       },
     }
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(fakeResponse(200, { user: { permissionId: 'test-account' } }))
 
     const transport = createGoogleDriveTransport('client-id')
     await transport.connect()
@@ -271,7 +274,8 @@ describe('Google Identity Services authorization', () => {
     expect(initTokenClient.mock.calls[0]?.[0].scope).toBe(
       'https://www.googleapis.com/auth/drive.appdata',
     )
-    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain("about?fields=user(permissionId)")
     expect(transport.accountLabel).toBe('Google Drive connected')
     expect(transport.isConnected()).toBe(true)
 
@@ -344,7 +348,9 @@ describe('local site reset blocks Drive access', () => {
       },
     }
     const transport = createGoogleDriveTransport('client-id')
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(fakeResponse(200, { user: { permissionId: 'test-account' } }))
     await transport.connect()
+    vi.mocked(globalThis.fetch).mockClear()
 
     let aborted = false
     vi.spyOn(globalThis, 'fetch').mockImplementation(
@@ -487,7 +493,9 @@ async function connectedGoogleTransport() {
     },
   }
   const transport = createGoogleDriveTransport('client-id')
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(fakeResponse(200, { user: { permissionId: 'test-account' } }))
   await transport.connect()
+  vi.mocked(globalThis.fetch).mockClear()
   return transport
 }
 
@@ -662,5 +670,41 @@ describe('legacy mutable backup conditional updates', () => {
       training.id,
     ])
     expect((await memory.findBackup())?.id).toBe(solve.id)
+  })
+})
+
+
+describe('remembered Google Drive authorization', () => {
+  afterEach(() => { delete window.google; vi.restoreAllMocks(); vi.useRealTimers() })
+  it('remembers only an account binding across documents and renews with the returned expiry', async () => {
+    vi.useFakeTimers()
+    const prompts: string[] = []
+    let accountId = 'original'
+    window.google = { accounts: { oauth2: {
+      initTokenClient: config => ({ requestAccessToken: options => {
+        prompts.push(options?.prompt ?? '')
+        config.callback({ access_token: 'short-lived-token', expires_in: 90 })
+      } }), revoke: vi.fn(),
+    } } }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => fakeResponse(200, { user: { permissionId: accountId } }))
+    const first = createGoogleDriveTransport('client-id')
+    await first.connect()
+    expect(localStorage.getItem(DRIVE_CONNECTION_KEY)).not.toContain('short-lived-token')
+    const reloaded = createGoogleDriveTransport('client-id')
+    expect(reloaded.hasRememberedConnection?.()).toBe(true)
+    expect(reloaded.isConnected()).toBe(false)
+    await reloaded.reconnect!()
+    expect(prompts).toEqual(['consent', 'none'])
+    expect(reloaded.isConnected()).toBe(true)
+    vi.advanceTimersByTime(60_001)
+    expect(reloaded.isConnected()).toBe(false)
+    accountId = 'wrong-account'
+    await expect(reloaded.reconnect!()).rejects.toThrow(/different Google Drive account/)
+    expect(reloaded.isConnected()).toBe(false)
+    expect(reloaded.hasRememberedConnection?.()).toBe(true)
+    expect(globalThis.fetch).toHaveBeenCalledTimes(3)
+    reloaded.disconnect()
+    expect(reloaded.hasRememberedConnection?.()).toBe(false)
+    expect(createGoogleDriveTransport('client-id').hasRememberedConnection?.()).toBe(false)
   })
 })

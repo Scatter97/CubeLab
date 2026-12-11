@@ -76,7 +76,7 @@ export function FullDriveBackupDialog({
               <svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><path fill="#188038" d="M11 3h10L8 25H2l-2-4z"/><path fill="#fbbc04" d="M21 3 32 22l-5 8L11 3z"/><path fill="#4285f4" d="M8 22h24l-5 8H3z"/></svg>
               <h3>Google Drive</h3>
               <span data-testid="drive-account" className="backup-account-value">
-                <span className={`backup-status-badge${drive.connected ? ' is-connected' : ''}`}><span className="backup-status-dot" aria-hidden="true"/>{!drive.configured ? 'Unavailable' : drive.connected ? 'Connected' : 'Not connected'}</span>
+                <span className={`backup-status-badge${drive.connected ? ' is-connected' : ''}`}><span className="backup-status-dot" aria-hidden="true"/>{!drive.configured ? 'Unavailable' : drive.connected ? 'Connected' : drive.reconnecting ? 'Reconnecting…' : drive.remembered ? 'Authorization required' : 'Not connected'}</span>
                 {drive.connected && account && <span className="backup-account-label">{account}</span>}
               </span>
               <p data-testid="drive-last-backup">Last backup: {formatWhen(drive.status.lastBackupAt)}</p>
@@ -104,7 +104,7 @@ export function FullDriveBackupDialog({
                   void drive.connect()
                 }}
               >
-                {drive.busy ? 'Connecting…' : 'Connect Google Drive'}
+                {drive.reconnecting ? 'Reconnecting…' : drive.busy ? 'Connecting…' : drive.remembered ? 'Reconnect Google Drive' : 'Connect Google Drive'}
               </button>
             ) : null}
             {drive.connected && drive.backupListAvailable && <button type="button" className="button button-secondary" data-testid="drive-show-restore" disabled={busy || !drive.backups.length} aria-expanded={showRestoreList} onClick={() => setShowRestoreList(v => !v)}><BackupActionIcon kind="cloud-download"/>{showRestoreList ? 'Hide backups' : 'Restore backup'}</button>}
@@ -174,7 +174,7 @@ export function FullDriveBackupDialog({
             </label>
           {drive.connected && drive.backupListAvailable && !drive.backups.length && <p className="backup-retention-note">No complete backups yet.</p>}
           {drive.connected && drive.backupListAvailable && (showRestoreList || Boolean(drive.restoreRequest)) && drive.backups.length > 0 && <DriveBackupList backups={drive.backups} busy={busy} onRequestRestore={drive.requestRestore}/>}
-          {drive.connected && <div className="backup-provider-footer"><p className="dialog-note">Keeps up to 10 verified backups.</p><button type="button" className="button backup-disconnect" data-testid="drive-disconnect" disabled={busy} onClick={() => { setShowRestoreList(false); drive.disconnect() }}>Disconnect account</button></div>}
+          {(drive.connected || drive.remembered) && <div className="backup-provider-footer"><p className="dialog-note">Keeps up to 10 verified backups.</p><button type="button" className="button backup-disconnect" data-testid="drive-disconnect" disabled={busy} onClick={() => { setShowRestoreList(false); drive.disconnect() }}>Disconnect account</button></div>}
           </section>
           {localContent}
           <div className="dialog-actions backup-close-actions"><button type="button" className="button button-secondary" onClick={close} disabled={busy}>Close</button></div>

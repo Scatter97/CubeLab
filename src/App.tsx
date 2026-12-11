@@ -2551,7 +2551,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         inspectionEnabled={activeInspectionEnabled}
         onOpenSettings={handleOpenSettings}
         onOpenBackups={handleOpenHomeBackups}
-        backupState={{ connected: driveBackup.connected, backingUp: driveBackup.backingUp, error: Boolean(driveBackup.error || driveBackup.cleanupFileId), lastBackupAt: driveBackup.status.lastBackupAt }}
+        backupState={{ connected: driveBackup.connected, backingUp: driveBackup.backingUp, reconnecting: driveBackup.reconnecting, error: Boolean(driveBackup.error || driveBackup.cleanupFileId || (driveBackup.remembered && !driveBackup.connected)), lastBackupAt: driveBackup.status.lastBackupAt }}
         settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
         storageOk={storageHealthy}
         view={view}

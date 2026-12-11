@@ -405,3 +405,39 @@ it('reports automatic backup activity until the verified upload completes', asyn
   expect(result.current.status.lastBackupAt).not.toBeNull()
   expect(f.onNotify).toHaveBeenCalledWith('Google Drive backup saved')
 })
+
+
+it('reconnects a remembered account without offering restore and resumes due automatic backup', async () => {
+  const f = await fixture()
+  localStorage.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(), mode: '25', pending: 25 }))
+  const reconnect = vi.fn(async () => f.transport.connect())
+  const transport = { ...f.transport, hasRememberedConnection: () => true, reconnect }
+  const { result } = renderHook(() => useFullDriveBackup({
+    transport, timerStatus: 'idle', timerStatusRef: f.timerStatusRef,
+    blockedReason: () => null, onAdopted: f.onAdopted, onNotify: f.onNotify,
+  }))
+  await waitFor(() => expect(f.onNotify).toHaveBeenCalledWith('Google Drive backup saved'))
+  expect(reconnect).toHaveBeenCalledOnce()
+  expect(result.current.restoreRequest).toBeNull()
+  expect(f.onAdopted).not.toHaveBeenCalled()
+  expect(f.upload).toHaveBeenCalledOnce()
+})
+
+it('fails a remembered reconnection once without downloading or uploading', async () => {
+  const f = await fixture()
+  localStorage.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(), mode: '25', pending: 25 }))
+  const reconnect = vi.fn(async () => { throw new Error('popup blocked') })
+  const transport = { ...f.transport, hasRememberedConnection: () => true, reconnect }
+  const { result } = renderHook(() => useFullDriveBackup({
+    transport, timerStatus: 'idle', timerStatusRef: f.timerStatusRef,
+    blockedReason: () => null, onAdopted: f.onAdopted, onNotify: f.onNotify,
+  }))
+  await waitFor(() => expect(result.current.error).toMatch(/needs authorization/))
+  expect(result.current.connected).toBe(false)
+  expect(result.current.remembered).toBe(true)
+  expect(result.current.restoreRequest).toBeNull()
+  expect(reconnect).toHaveBeenCalledOnce()
+  expect(f.upload).not.toHaveBeenCalled()
+  expect(f.download).not.toHaveBeenCalled()
+  expect(loadBackupSchedule().pending).toBe(25)
+})
