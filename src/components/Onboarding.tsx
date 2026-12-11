@@ -1647,7 +1647,13 @@ export function Onboarding({
                 </button>
                 <button type="button" className="button button-primary" data-testid="onboarding-maybe-later"
                   disabled={backupBusy} onClick={() => void handleFinishSetup()}>
-                  {busy ? 'Saving…' : 'Finish setup'}
+                  {busy
+                    ? 'Saving…'
+                    : syncOutcome === 'connecting' || drive.reconnecting
+                      ? 'Connecting…'
+                      : drive.connected
+                        ? 'Finish setup'
+                        : 'Continue without Google Drive'}
                 </button>
               </div>
               <p className="onboarding-note onboarding-backup-note">

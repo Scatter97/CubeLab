@@ -306,8 +306,40 @@ describe('Onboarding returning user', () => {
     fireEvent.click(screen.getByTestId('onboarding-events-continue'))
     fireEvent.click(screen.getByTestId('onboarding-settings-continue'))
     fireEvent.click(screen.getByTestId('onboarding-appearance-continue'))
-    expect(screen.getByRole('button', { name: 'Finish setup' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Continue without Google Drive' })).toBeEnabled()
     expect(drive.connect).not.toHaveBeenCalled()
+  })
+
+  it('labels the optional backup action for disconnected, connecting and connected states', async () => {
+    const drive = createDrive()
+    drive.configured = true
+    const transport = { configured: true } as DriveTransport
+    let finishConnection!: () => void
+    drive.connect.mockImplementationOnce(() => new Promise(resolve => {
+      finishConnection = () => {
+        drive.connected = true
+        drive.backupListAvailable = true
+        resolve({ ok: true, backups: [] })
+      }
+    }))
+    const props = baseProps({ drive, transport })
+    render(<Onboarding {...props} />)
+    fireEvent.click(screen.getByTestId('onboarding-start-fresh'))
+    fireEvent.click(screen.getByTestId('onboarding-events-continue'))
+    fireEvent.click(screen.getByTestId('onboarding-settings-continue'))
+    fireEvent.click(screen.getByTestId('onboarding-appearance-continue'))
+    const finish = screen.getByTestId('onboarding-maybe-later')
+    expect(finish).toHaveTextContent('Continue without Google Drive')
+    expect(finish).toBeEnabled()
+    fireEvent.click(screen.getByTestId('onboarding-backup-connect'))
+    expect(finish).toHaveTextContent('Connecting…')
+    expect(finish).toBeDisabled()
+    expect(props.onCommitSetup).not.toHaveBeenCalled()
+    await act(async () => { finishConnection() })
+    expect(finish).toHaveTextContent('Finish setup')
+    expect(finish).toBeEnabled()
+    expect(drive.backupNow).not.toHaveBeenCalled()
+    expect(props.onCommitSetup).not.toHaveBeenCalled()
   })
 
   it('shows an OAuth failure on the restore screen and does not create sessions', async () => {
