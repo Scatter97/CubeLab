@@ -6,7 +6,7 @@ import { DriveBackupList } from './DriveBackupList'
 import { DriveRestoreDialog } from './DriveRestoreDialog'
 import { Select } from './Select'
 import type { BackupScheduleMode } from '../lib/backupSchedule'
-import { CubeMark } from './Icons'
+import { ChevronRightIcon, CubeMark } from './Icons'
 
 function formatWhen(value: string | number | null): string {
   if (value === null) return 'Not yet'
@@ -19,11 +19,13 @@ export function FullDriveBackupDialog({
   transport,
   drive,
   onClose,
+  onOpenLocal,
 }: {
   open: boolean
   transport: DriveTransport | null
   drive: ReturnType<typeof useFullDriveBackup>
   onClose: () => void
+  onOpenLocal?: () => void
 }) {
   const { dialogRef, handleKeyDown } = useModalDialog(open)
   const { refresh } = drive
@@ -63,8 +65,9 @@ export function FullDriveBackupDialog({
           <span className="dialog-icon is-neutral" aria-hidden="true">
             <CubeMark size={24} />
           </span>
-          <h2 id="full-backup-title">Google Drive backup</h2>
+          <h2 id="full-backup-title">{onOpenLocal ? 'Backup & restore' : 'Google Drive backup'}</h2>
           <p id="full-backup-description">Save or restore complete CubeLab snapshots.</p>
+          {onOpenLocal && <h3 className="settings-row-label">Google Drive backup</h3>}
           <label className="settings-field">
             <span>Automatic backup</span>
             <Select testId="settings-automatic-backup" value={drive.schedule.mode}
@@ -190,6 +193,21 @@ export function FullDriveBackupDialog({
               ? `Last restore: ${formatWhen(drive.status.lastRestoreAt)}.`
               : 'Nothing has been restored on this browser yet.'}
           </p>
+          {onOpenLocal && (
+            <button type="button" className="settings-data-button" data-testid="backup-menu-local"
+              disabled={drive.busy || Boolean(drive.restoreRequest)}
+              onClick={() => {
+                if (drive.busy || drive.restoreRequest) return
+                dialogRef.current?.close()
+                onOpenLocal()
+              }}>
+              <span className="settings-data-copy">
+                <span className="settings-data-title">Local files</span>
+                <span className="settings-data-description">Export, restore or import csTimer data</span>
+              </span>
+              <ChevronRightIcon size={16} />
+            </button>
+          )}
         </div>
       ) : null}
     </dialog>

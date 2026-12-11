@@ -94,8 +94,8 @@ function renderScreen(entry: string, f: Fixture) {
       onAdopted: f.onAdopted,
       onNotify: f.onNotify,
     })
-    if (entry === 'Settings') {
-      return <FullDriveBackupDialog open drive={drive} transport={f.transport} onClose={vi.fn()} />
+    if (entry === 'Settings' || entry === 'Homepage') {
+      return <FullDriveBackupDialog open drive={drive} transport={f.transport} onClose={vi.fn()} onOpenLocal={entry === 'Homepage' ? vi.fn() : undefined} />
     }
     return <Onboarding mode="first-run" drive={drive} transport={f.transport}
       sessionsData={f.local} settings={localSettings}
@@ -105,7 +105,7 @@ function renderScreen(entry: string, f: Fixture) {
   }
   const rendered = render(<RestoreScreen />)
   if (entry === 'Onboarding') fireEvent.click(screen.getByTestId('onboarding-returning'))
-  const connectButton = screen.queryByTestId(entry === 'Settings' ? 'drive-connect' : 'onboarding-returning-connect')
+  const connectButton = screen.queryByTestId(entry === 'Onboarding' ? 'onboarding-returning-connect' : 'drive-connect')
   if (connectButton) fireEvent.click(connectButton)
   return rendered
 }
@@ -126,11 +126,12 @@ async function requestManualRestore(f: Fixture) {
   return { restore, dialog, confirm: within(dialog).getByRole('button', { name: 'Restore backup' }) }
 }
 
-it.each(['Settings', 'Onboarding'])('%s offers a backup after explicit connection and restores the exact confirmed older file', async (entry) => {
+it.each(['Settings', 'Homepage', 'Onboarding'])('%s offers a backup after explicit connection and restores the exact confirmed older file', async (entry) => {
   const f = await fixture()
   localStorage.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(), mode: '25', pending: 25 }))
   renderScreen(entry, f)
   const offer = await connectionOffer(f)
+  if (entry === 'Homepage') expect(screen.getByTestId('backup-menu-local')).toBeDisabled()
   expect(f.download).not.toHaveBeenCalled()
   expect(f.upload).not.toHaveBeenCalled()
   expect(f.repository.getSessionsData()).toEqual(f.local)
@@ -173,7 +174,7 @@ it.each(['Settings', 'Onboarding'])('%s offers a backup after explicit connectio
   expect(within(screen.getByTestId('drive-backup-list')).getByTestId(`restore-backup-${f.olderId}`)).toBeDisabled()
 
   await act(async () => { activate() })
-  if (entry === 'Settings') expect(await screen.findByText('Backup restored.')).toBeVisible()
+  if (entry !== 'Onboarding') expect(await screen.findByText('Backup restored.')).toBeVisible()
   else expect(await screen.findByTestId('onboarding-device-finish')).toBeVisible()
   expect(f.onAdopted).toHaveBeenCalledOnce()
   expect(f.onNotify).toHaveBeenCalledWith('Backup restored.')

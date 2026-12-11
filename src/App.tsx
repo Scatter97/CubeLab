@@ -22,7 +22,6 @@ import {
 import { createPortal } from 'react-dom'
 import { AppHeader, type AppView } from './components/AppHeader'
 import { ConfirmDialog } from './components/ConfirmDialog'
-import { BackupMenuDialog } from './components/BackupMenuDialog'
 import { ScramblePanel } from './components/ScramblePanel'
 import { ToolPanel } from './components/ToolPanel'
 import { AnalyticsSkeleton, TrainingSkeleton } from './components/ContentSkeletons'
@@ -383,7 +382,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const [resetAllOpen, setResetAllOpen] = useState(false)
   const [deleteAllOpen, setDeleteAllOpen] = useState(false)
   const [driveOpen, setDriveOpen] = useState(false)
-  const [backupMenuOpen, setBackupMenuOpen] = useState(false)
+  const [driveOpenedFromHome, setDriveOpenedFromHome] = useState(false)
   const backupFromHomeRef = useRef(false)
   const [sessionToDelete, setSessionToDelete] = useState<Session | null>(null)
   const [convertToPracticeOpen, setConvertToPracticeOpen] = useState(false)
@@ -913,7 +912,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     settingsOpen ||
     sessionSettingsOpen ||
     dataOpen ||
-    backupMenuOpen ||
     clearOpen ||
     resetAllOpen ||
     deleteAllOpen ||
@@ -1659,32 +1657,33 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     restoreHeaderSettingsFocus()
   }, [restoreHeaderSettingsFocus])
 
-  const handleOpenBackupMenu = useCallback(() => {
+  const handleOpenHomeBackups = useCallback(() => {
     if (timer.state.status !== 'idle') return
     backupFromHomeRef.current = true
-    setBackupMenuOpen(true)
+    setDriveOpenedFromHome(true)
+    setDriveOpen(true)
   }, [timer.state.status])
-
-  const handleCloseBackupMenu = useCallback(() => {
-    setBackupMenuOpen(false)
-    restoreHeaderSettingsFocus()
-  }, [restoreHeaderSettingsFocus])
 
   const handleOpenBackup = useCallback(() => {
     if (timer.state.status !== 'idle') return
-    backupFromHomeRef.current = backupMenuOpen
-    setBackupMenuOpen(false)
+    backupFromHomeRef.current = false
     setSettingsOpen(false)
     setDataOpen(true)
-  }, [backupMenuOpen, timer.state.status])
+  }, [timer.state.status])
 
   const handleOpenDriveBackup = useCallback(() => {
     if (timer.state.status !== 'idle') return
-    backupFromHomeRef.current = backupMenuOpen
-    setBackupMenuOpen(false)
+    backupFromHomeRef.current = false
+    setDriveOpenedFromHome(false)
     setSettingsOpen(false)
     setDriveOpen(true)
-  }, [backupMenuOpen, timer.state.status])
+  }, [timer.state.status])
+
+  const handleOpenLocalFromHomeDrive = useCallback(() => {
+    if (timer.state.status !== 'idle') return
+    setDriveOpen(false)
+    setDataOpen(true)
+  }, [timer.state.status])
 
   const fullBackupBlockedReason = useCallback((): string | null => {
     if (timerStatusRef.current !== 'idle') {
@@ -2554,7 +2553,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         event={activeEvent}
         inspectionEnabled={activeInspectionEnabled}
         onOpenSettings={handleOpenSettings}
-        onOpenBackups={handleOpenBackupMenu}
+        onOpenBackups={handleOpenHomeBackups}
         settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
         storageOk={storageHealthy}
         view={view}
@@ -2847,14 +2846,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onClose={() => setRoundSummary(null)}
       />
 
-      <BackupMenuDialog
-        open={backupMenuOpen}
-        onClose={handleCloseBackupMenu}
-        onOpenDrive={handleOpenDriveBackup}
-        onOpenLocal={handleOpenBackup}
-        connected={driveBackup.connected}
-      />
-
       {dataOpen ? (
         <Suspense fallback={<DialogLoadingFallback />}>
           <DataDialog
@@ -2889,6 +2880,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             transport={driveTransport}
             drive={driveBackup}
             onClose={handleCloseDrive}
+            onOpenLocal={driveOpenedFromHome ? handleOpenLocalFromHomeDrive : undefined}
           />
         </Suspense>
       ) : null}
