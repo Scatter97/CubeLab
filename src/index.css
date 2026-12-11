@@ -2479,7 +2479,7 @@ kbd {
   width: min(560px, calc(100vw - 24px));
 }
 
-.backup-panel-heading h2 { margin: 0 0 14px; }
+.backup-panel-heading h2 { margin: 0 0 14px; text-align: center; }
 .backup-panel-group {
   border: 1px solid var(--line);
   border-radius: 4px;
@@ -2525,10 +2525,34 @@ kbd {
 .is-connected .backup-status-dot { background: var(--accent); }
 .backup-schedule-value small { color: var(--text-muted); font-size: var(--type-sm); }
 .backup-panel-row time { color: var(--text); text-align: right; overflow-wrap: anywhere; }
-.backup-drive-actions, .backup-close-actions { margin-top: 12px; flex-wrap: wrap; }
+/* Keep the action area centered and balanced, independent of the status rows. */
+.full-backup-dialog .backup-drive-actions,
+.full-backup-dialog .backup-close-actions {
+  margin-top: 12px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.backup-drive-actions:empty { display: none; }
+.backup-drive-actions .button {
+  flex: 1 1 40%;
+  min-width: min(160px, 100%);
+  min-height: 36px;
+  text-align: center;
+}
+.backup-close-actions .button { min-width: 96px; }
+.full-backup-dialog .backup-close-actions .button { width: auto; }
 .backup-feedback { padding: 7px 9px; margin-top: 10px !important; border: 1px solid var(--accent-line); background: var(--accent-soft); border-radius: 3px; }
 .full-backup-dialog .backup-retention-note { margin-top: 8px; }
-.full-backup-dialog .settings-data-button { margin-top: 12px; }
+.full-backup-dialog .settings-data-button {
+  margin-top: 12px;
+  justify-content: center;
+  text-align: center;
+}
+.full-backup-dialog .backup-retention-note { text-align: center; }
+@media (max-width: 480px) {
+  .full-backup-dialog .backup-drive-actions .button { flex-basis: 100%; }
+}
 @media (max-width: 380px) {
   .backup-panel-row { flex-wrap: wrap; }
   .backup-account-value, .backup-schedule-value { margin-left: auto; }
