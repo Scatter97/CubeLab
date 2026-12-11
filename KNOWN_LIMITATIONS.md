@@ -366,10 +366,11 @@ These are current boundaries; dated repair details are in the
   states and error paths, not a live Google account. The existing app-data scope
   does not request account email or profile scopes. An opaque Drive permission
   ID is checked through Drive about.get and kept locally to bind reconnection
-  to the original account. Browser-only token renewal is best effort: Google
-  may require a user gesture, account selection or consent. Failed renewal
-  leaves automatic backups pending and prompts for manual reconnection; no
-  long-lived token is stored.
+  to the original account. The short-lived token is cached in tab-only sessionStorage to survive reloads,
+  then verified against that account. Expiration, tab closure or failed
+  verification requires manual authorization; no automatic OAuth popup or
+  long-lived refresh token is used. Script access to sessionStorage is an
+  additional XSS exposure compared with memory-only authorization.
 - **Returning-user setup can restore one complete backup.** An explicit new
   Google connection in Settings or onboarding offers existing
   `cubelab-full-backup-*` files in a popup, newest selected by default. Users

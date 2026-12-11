@@ -470,6 +470,7 @@ declare global {
   }
 }
 
+export const DRIVE_SESSION_TOKEN_KEY = "cubelab:drive-session-token:v1"
 export const DRIVE_CONNECTION_KEY = "cubelab:drive-connection:v1"
 
 const RESET_BLOCKED_MESSAGE =
@@ -485,7 +486,7 @@ export function createGoogleDriveTransport(
   const inFlight = new Set<AbortController>()
 
   const configured = Boolean(clientId)
-  // Only a non-secret Drive account identifier is persisted, never a token.
+  // Persistent storage contains only the non-secret account binding.
   function rememberedAccount(): string | null {
     try {
       const raw = localStorage.getItem(DRIVE_CONNECTION_KEY)
@@ -499,11 +500,31 @@ export function createGoogleDriveTransport(
   function rememberConnection(accountId: string) {
     try { localStorage.setItem(DRIVE_CONNECTION_KEY, JSON.stringify({ clientId, accountId })) } catch { /* this page can still connect */ }
   }
+  function clearSessionToken() {
+    try { sessionStorage.removeItem(DRIVE_SESSION_TOKEN_KEY) } catch { /* unavailable storage */ }
+  }
+  function saveSessionToken(accountId: string) {
+    try {
+      sessionStorage.setItem(DRIVE_SESSION_TOKEN_KEY, JSON.stringify({ clientId, accountId, accessToken, expiresAt: tokenExpiresAt }))
+    } catch { /* memory-only fallback */ }
+  }
+  function readSessionToken() {
+    try {
+      const value = JSON.parse(sessionStorage.getItem(DRIVE_SESSION_TOKEN_KEY) || 'null')
+      if (value?.clientId === clientId && value.accountId === rememberedAccount() &&
+          typeof value.accountId === 'string' && typeof value.accessToken === 'string' && value.accessToken &&
+          Number.isFinite(value.expiresAt) && Date.now() < value.expiresAt - 30000 &&
+          value.expiresAt <= Date.now() + 24 * 60 * 60 * 1000) return value as { accountId: string; accessToken: string; expiresAt: number }
+    } catch { /* unavailable or malformed storage */ }
+    clearSessionToken()
+    return null
+  }
   let authorizationGeneration = 0
   let tokenRequest: Promise<string> | null = null
 
   function clearAuthorization(revoke: boolean) {
     authorizationGeneration += 1
+    clearSessionToken()
     if (revoke && accessToken && window.google?.accounts?.oauth2) {
       try {
         window.google.accounts.oauth2.revoke(accessToken)
@@ -556,7 +577,9 @@ export function createGoogleDriveTransport(
   }
 
   function isTokenValid(): boolean {
-    return Boolean(accessToken && Date.now() < tokenExpiresAt - 30_000)
+    const valid = Boolean(accessToken && Date.now() < tokenExpiresAt - 30_000)
+    if (accessToken && !valid) { accessToken = null; tokenExpiresAt = 0; accountLabel = null; clearSessionToken() }
+    return valid
   }
 
   async function ensureToken(prompt: string): Promise<string> {
@@ -632,6 +655,7 @@ export function createGoogleDriveTransport(
         tokenExpiresAt = receivedAt + lifetime
         accountLabel = 'Google Drive connected'
         rememberConnection(accountId)
+        saveSessionToken(accountId)
         return accessToken
       } finally {
         window.clearTimeout(timeout)
@@ -659,8 +683,7 @@ export function createGoogleDriveTransport(
         },
       })
       if (response.status === 401) {
-        accessToken = null
-        tokenExpiresAt = 0
+        clearAuthorization(false)
         throw new Error('Google authorization expired. Connect again and retry.')
       }
       return response
@@ -907,7 +930,34 @@ export function createGoogleDriveTransport(
     hasRememberedConnection() { return !blockedForReset && Boolean(rememberedAccount()) },
     async reconnect() {
       if (!rememberedAccount()) throw new Error("No remembered Google Drive connection.")
-      await ensureToken("none")
+      assertNotBlocked()
+      const cached = readSessionToken()
+      if (!cached) throw new Error('Google authorization expired. Connect again.')
+      const generation = authorizationGeneration
+      const controller = new AbortController()
+      inFlight.add(controller)
+      const timeout = window.setTimeout(() => controller.abort(), 10000)
+      try {
+        const result = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(permissionId)', {
+          headers: { Authorization: `Bearer ${cached.accessToken}` }, signal: controller.signal,
+        })
+        if (!result.ok) throw new Error('Google Drive authorization could not be verified. Connect again.')
+        const data = await result.json()
+        assertNotBlocked()
+        if (generation !== authorizationGeneration || data?.user?.permissionId !== cached.accountId ||
+            rememberedAccount() !== cached.accountId || Date.now() >= cached.expiresAt - 30000) {
+          throw new Error('Google Drive authorization could not be verified. Connect again.')
+        }
+        accessToken = cached.accessToken
+        tokenExpiresAt = cached.expiresAt
+        accountLabel = 'Google Drive connected'
+      } catch (error) {
+        clearSessionToken()
+        throw error
+      } finally {
+        window.clearTimeout(timeout)
+        inFlight.delete(controller)
+      }
     },
     disconnect() {
       forgetConnection()

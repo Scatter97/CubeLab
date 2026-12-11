@@ -794,13 +794,12 @@ recovery is still pending.
 ### Google Drive backup
 
 Open **Settings → Data & backups → Google Drive backup**. Connect with Google Identity
-Services to obtain an in-memory access token for the app-data scope. CubeLab
-remembers the verified Drive account's opaque permission ID on this browser
-and attempts authorization without renewed consent after reload or expiry,
-only when the timer is idle and no restore review or other backup operation
-is active. No access or refresh token is persisted. A different account is
-rejected until the user explicitly disconnects; Google may require manual
-reconnection (including when popup/browser policy prevents silent authorization).
+Services to obtain a short-lived access token for the app-data scope. CubeLab
+remembers the verified Drive account and caches its access token in tab-only
+sessionStorage. On reload it verifies the still-valid token without opening an
+OAuth popup; after expiry, closing the tab, or failed verification, connect
+manually. No token is stored in localStorage, IndexedDB or backups, and no
+refresh token is stored. A different account is rejected until disconnect.
 Reconnect does not offer or perform a restore. CubeLab does not merge cloud
 files into local history. **Backup now** uploads a new
 immutable `cubelab-full-backup-<uuid>.json.gz` file. The upload is verified by
@@ -813,8 +812,8 @@ Automatic backup is **Off** unless you choose **Every 25 solves** or **Every
 DNF. It does not count edits, deletions, imports, restores or Training
 attempts. The count is stored on this browser and is not part of the backup.
 A verified upload clears the solves that were in that snapshot. A failed or
-signed-out upload leaves the count in place. A remembered connection attempts
-renewal once per disconnected period; if Google requires interaction, the
+signed-out upload leaves the count in place. A remembered connection checks its cached token once per disconnected period;
+when authorization is needed, the
 header shows an attention indicator and automatic backup waits for reconnection. Automatic backup waits while the restore offer or confirmation is open.
 Cancelling or failing a restore keeps any already-due count, but waits for
 another committed timer solve (or a manual backup) before uploading. A
@@ -848,7 +847,7 @@ validation or staging failure leaves the previous generation active.
 
 Google Drive backup is optional. Timing, sessions and local file backup work
 without it. Build with `VITE_GOOGLE_CLIENT_ID` to enable the controls. OAuth
-tokens stay in memory. Only the `drive.appdata` scope is requested.
+access tokens stay in memory and sessionStorage. Only the `drive.appdata` scope is requested.
 
 #### Google OAuth setup
 

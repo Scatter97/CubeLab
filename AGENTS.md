@@ -126,10 +126,12 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   **Restore backup** button authorizes download, validation and staged activation
   of the specific reviewed file. Reject changed local revisions and mismatched
   backup counts. Connecting, browsing, selecting and cancelling never restore
-  data. Do not repeat the offer on routine refresh or token renewal. Keep access
-  tokens memory-only. Remember only the verified Drive permission ID and OAuth
-  client identifier locally; reject a mismatched account before any data API
-  call. Reconnect is best effort and never itself authorizes restoration. Suspend
+  data. Do not repeat the offer on routine refresh or token renewal. Keep short-lived access
+  tokens in memory and tab-only sessionStorage, never localStorage, IndexedDB,
+  backups or a server. Clear them on expiry, disconnect, reset or rejected
+  verification. Verify the remembered Drive permission ID and OAuth client
+  before data API calls. Reconnect uses a valid cached token only; never open
+  OAuth automatically or authorize restoration. Suspend
   automatic backup during the review; dismissal or failure keeps the pending
   count but does not itself start an upload.
   A restore must never start an upload. A failure before that pointer leaves

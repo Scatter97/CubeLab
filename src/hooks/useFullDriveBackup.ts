@@ -542,7 +542,7 @@ export function useFullDriveBackup(options: {
     return () => window.removeEventListener(BACKUP_SCHEDULE_EVENT, refresh)
   }, [])
 
-  // The token itself is memory-only. Poll expiry and try once per disconnected
+  // Restore only a valid tab-session token (never open Google OAuth automatically). Poll expiry and try once per disconnected
   // period, including startup, only while no solve or restore review is active.
   useEffect(() => {
     const check = () => {

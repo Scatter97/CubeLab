@@ -221,7 +221,7 @@
               random device identifier, field timestamps, deletion records,
               conflict decisions, snapshot retention settings, and the last
               remote file identity. OAuth access tokens are not included because
-              they are kept in memory only.
+              they are excluded from all backup formats.
             </li>
             <li>
               Local recovery and safety records used for Undo, replacement
@@ -393,14 +393,14 @@
           <h3>Access tokens</h3>
           <p>
             Google returns an OAuth access token after you authorize CubeLab.
-            CubeLab keeps that token in memory for the current page session. It
-            is not written to <code>localStorage</code>, IndexedDB, native
-            backups, or Google Drive. CubeLab uses Google's returned expiration
-            time (with a safety margin). The token is cleared when you disconnect,
-            reset site data, or reload or close the page. CubeLab does not store
-            a refresh token. A device-local account binding allows CubeLab to
-            request fresh authorization after reload or expiration; Google may
-            require interaction. Local backup status and schedule preferences
+            CubeLab keeps that short-lived token in memory and tab-only
+            <code>sessionStorage</code> to avoid repeated sign-in popups on reload.
+            It is not written to localStorage, IndexedDB, native backups or
+            Google Drive. CubeLab uses Google's returned expiration time with
+            a safety margin. Expired or rejected tokens are cleared, as are tokens
+            on disconnect or site reset. Browser tab restoration may retain session
+            storage until expiration. CubeLab does not store a refresh token.
+            When authorization is needed, you must reconnect manually. Local backup status and schedule preferences
             may remain in your browser.
           </p>
 
@@ -604,12 +604,14 @@
           <h2 id="security-title">9. Security and its limits</h2>
           <p>
             CubeLab is served over HTTPS. Google Drive requests use Google’s
-            OAuth flow, the narrow app-data scope, and an access token held only
-            in memory. To remember your connection, CubeLab stores only an opaque Google
+            OAuth flow, the narrow app-data scope, and a short-lived token held in memory
+            and tab session storage. Scripts running on the same origin can access
+            session storage, so it is not an encrypted credential vault. To
+            remember your connection, CubeLab stores an opaque Google
             Drive account permission ID and the OAuth client identifier in local
             browser storage. It checks that ID before reconnecting, and removes
-            it when you disconnect or reset site data. No access or refresh token
-            is persisted. Google protects Google Drive data under its own security
+            it when you disconnect or reset site data. No refresh token or persistent
+            localStorage access token is stored. Google protects Google Drive data under its own security
             terms.
           </p>
           <p>

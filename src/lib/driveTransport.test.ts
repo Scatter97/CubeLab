@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   DRIVE_BACKUP_SCOPE,
   DRIVE_CONNECTION_KEY,
+  DRIVE_SESSION_TOKEN_KEY,
   DrivePreconditionError,
   createGoogleDriveTransport,
   createMemoryDriveTransport,
@@ -13,7 +14,7 @@ import {
   type DriveFile,
   type DrivePageResponse,
 } from './driveTransport'
-afterEach(() => { localStorage.removeItem(DRIVE_CONNECTION_KEY) })
+afterEach(() => { localStorage.removeItem(DRIVE_CONNECTION_KEY); sessionStorage.removeItem(DRIVE_SESSION_TOKEN_KEY) })
 
 function file(
   id: string,
@@ -370,6 +371,7 @@ describe('local site reset blocks Drive access', () => {
     await expect(pending).rejects.toThrow(/site reset/i)
     expect(aborted).toBe(true)
     expect(revoke).toHaveBeenCalledWith('access-token')
+    expect(sessionStorage.getItem(DRIVE_SESSION_TOKEN_KEY)).toBeNull()
     expect(transport.isConnected()).toBe(false)
     expect(transport.accountLabel).toBeNull()
     await expect(transport.connect()).rejects.toThrow(/site reset/i)
@@ -676,7 +678,7 @@ describe('legacy mutable backup conditional updates', () => {
 
 describe('remembered Google Drive authorization', () => {
   afterEach(() => { delete window.google; vi.restoreAllMocks(); vi.useRealTimers() })
-  it('remembers only an account binding across documents and renews with the returned expiry', async () => {
+  it('reuses a verified tab token without OAuth popup and respects the original expiry', async () => {
     vi.useFakeTimers()
     const prompts: string[] = []
     let accountId = 'original'
@@ -694,17 +696,28 @@ describe('remembered Google Drive authorization', () => {
     expect(reloaded.hasRememberedConnection?.()).toBe(true)
     expect(reloaded.isConnected()).toBe(false)
     await reloaded.reconnect!()
-    expect(prompts).toEqual(['consent', 'none'])
+    expect(prompts).toEqual(['consent'])
+    expect(sessionStorage.getItem(DRIVE_SESSION_TOKEN_KEY)).toContain('short-lived-token')
     expect(reloaded.isConnected()).toBe(true)
-    vi.advanceTimersByTime(60_001)
-    expect(reloaded.isConnected()).toBe(false)
+    const originalCache = sessionStorage.getItem(DRIVE_SESSION_TOKEN_KEY)!
     accountId = 'wrong-account'
-    await expect(reloaded.reconnect!()).rejects.toThrow(/different Google Drive account/)
+    const wrong = createGoogleDriveTransport('client-id')
+    await expect(wrong.reconnect!()).rejects.toThrow(/could not be verified/)
+    expect(wrong.isConnected()).toBe(false)
+    expect(sessionStorage.getItem(DRIVE_SESSION_TOKEN_KEY)).toBeNull()
+    sessionStorage.setItem(DRIVE_SESSION_TOKEN_KEY, originalCache)
+    vi.advanceTimersByTime(60_001)
+    const expired = createGoogleDriveTransport('client-id')
+    await expect(expired.reconnect!()).rejects.toThrow(/expired/)
+    expect(sessionStorage.getItem(DRIVE_SESSION_TOKEN_KEY)).toBeNull()
+    expect(reloaded.isConnected()).toBe(false)
+    expect(prompts).toEqual(['consent'])
     expect(reloaded.isConnected()).toBe(false)
     expect(reloaded.hasRememberedConnection?.()).toBe(true)
     expect(globalThis.fetch).toHaveBeenCalledTimes(3)
     reloaded.disconnect()
     expect(reloaded.hasRememberedConnection?.()).toBe(false)
+    expect(sessionStorage.getItem(DRIVE_SESSION_TOKEN_KEY)).toBeNull()
     expect(createGoogleDriveTransport('client-id').hasRememberedConnection?.()).toBe(false)
   })
 })
