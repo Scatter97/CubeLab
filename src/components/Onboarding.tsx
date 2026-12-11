@@ -393,11 +393,11 @@ export function Onboarding({
   useEffect(() => {
     if (stage !== 'complete') return
     setExiting(false)
-    const exitTimer = window.setTimeout(() => setExiting(true), 1_750)
+    const exitTimer = window.setTimeout(() => setExiting(true), 1_250)
     completionTimerRef.current = window.setTimeout(() => {
       completionTimerRef.current = null
       onFinish()
-    }, 2_000)
+    }, 1_500)
     return () => {
       window.clearTimeout(exitTimer)
       if (completionTimerRef.current !== null) {

@@ -82,7 +82,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   choose an automatic schedule (Off, every 25 or 100 solves), or finish setup
   without a Google account. Existing backups are offered through the same
   explicit replacement confirmation; Restore later returns to the setup
-  without replacing or uploading data. A short completion summary (about two
+  without replacing or uploading data. A short completion summary (about 1.5
   seconds, with a skip action) opens the timer automatically with the Main Event active. **Settings → Data & backups → Advanced data management → Setup assistant** reopens the
   flow non-destructively; existing users are not prompted after an update.
 - **Competition sessions** created from the normal session dialog. Choose
