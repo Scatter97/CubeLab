@@ -278,7 +278,7 @@ function SettingsContent({
         </header>
 
         <p id="settings-description" className="sr-only">
-          CubeLab settings. Changes save automatically in this browser.
+          Configure CubeLab preferences.
         </p>
 
         <div className="settings-layout">
@@ -1020,7 +1020,6 @@ function SettingsContent({
         </div>
 
         <footer className="settings-footer">
-          <span className="settings-footer-note">Changes save automatically</span>
           <button
             type="button"
             className="button button-secondary"

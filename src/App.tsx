@@ -22,6 +22,7 @@ import {
 import { createPortal } from 'react-dom'
 import { AppHeader, type AppView } from './components/AppHeader'
 import { ConfirmDialog } from './components/ConfirmDialog'
+import { BackupMenuDialog } from './components/BackupMenuDialog'
 import { ScramblePanel } from './components/ScramblePanel'
 import { ToolPanel } from './components/ToolPanel'
 import { AnalyticsSkeleton, TrainingSkeleton } from './components/ContentSkeletons'
@@ -382,6 +383,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const [resetAllOpen, setResetAllOpen] = useState(false)
   const [deleteAllOpen, setDeleteAllOpen] = useState(false)
   const [driveOpen, setDriveOpen] = useState(false)
+  const [backupMenuOpen, setBackupMenuOpen] = useState(false)
+  const backupFromHomeRef = useRef(false)
   const [sessionToDelete, setSessionToDelete] = useState<Session | null>(null)
   const [convertToPracticeOpen, setConvertToPracticeOpen] = useState(false)
   const [roundSummary, setRoundSummary] = useState<CompetitionRound | null>(null)
@@ -910,6 +913,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     settingsOpen ||
     sessionSettingsOpen ||
     dataOpen ||
+    backupMenuOpen ||
     clearOpen ||
     resetAllOpen ||
     deleteAllOpen ||
@@ -1634,10 +1638,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     // Wait for the dialog to unmount and close before moving focus back to the
     // visible header control; an open modal would otherwise keep focus inside
     // or restore it to a removed element.
+    const selector = backupFromHomeRef.current ? '[data-testid="home-backups-button"]' : '[data-testid="settings-button"]'
+    backupFromHomeRef.current = false
     window.requestAnimationFrame(() => {
       window.setTimeout(() => {
         document
-          .querySelector<HTMLElement>('[data-testid="settings-button"]')
+          .querySelector<HTMLElement>(selector)
           ?.focus()
       }, 0)
     })
@@ -1653,17 +1659,32 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     restoreHeaderSettingsFocus()
   }, [restoreHeaderSettingsFocus])
 
+  const handleOpenBackupMenu = useCallback(() => {
+    if (timer.state.status !== 'idle') return
+    backupFromHomeRef.current = true
+    setBackupMenuOpen(true)
+  }, [timer.state.status])
+
+  const handleCloseBackupMenu = useCallback(() => {
+    setBackupMenuOpen(false)
+    restoreHeaderSettingsFocus()
+  }, [restoreHeaderSettingsFocus])
+
   const handleOpenBackup = useCallback(() => {
     if (timer.state.status !== 'idle') return
+    backupFromHomeRef.current = backupMenuOpen
+    setBackupMenuOpen(false)
     setSettingsOpen(false)
     setDataOpen(true)
-  }, [timer.state.status])
+  }, [backupMenuOpen, timer.state.status])
 
   const handleOpenDriveBackup = useCallback(() => {
     if (timer.state.status !== 'idle') return
+    backupFromHomeRef.current = backupMenuOpen
+    setBackupMenuOpen(false)
     setSettingsOpen(false)
     setDriveOpen(true)
-  }, [timer.state.status])
+  }, [backupMenuOpen, timer.state.status])
 
   const fullBackupBlockedReason = useCallback((): string | null => {
     if (timerStatusRef.current !== 'idle') {
@@ -2533,7 +2554,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         event={activeEvent}
         inspectionEnabled={activeInspectionEnabled}
         onOpenSettings={handleOpenSettings}
-        onOpenBackups={() => openContextSettings('data')}
+        onOpenBackups={handleOpenBackupMenu}
         settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
         storageOk={storageHealthy}
         view={view}
@@ -2824,6 +2845,14 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           : { type: 'ao', size: 5 }}
         precision={settings.statPrecision}
         onClose={() => setRoundSummary(null)}
+      />
+
+      <BackupMenuDialog
+        open={backupMenuOpen}
+        onClose={handleCloseBackupMenu}
+        onOpenDrive={handleOpenDriveBackup}
+        onOpenLocal={handleOpenBackup}
+        connected={driveBackup.connected}
       />
 
       {dataOpen ? (

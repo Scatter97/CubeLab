@@ -11792,7 +11792,6 @@ select option {
   padding: 10px 12px;
 }
 .settings-disclosure > summary { cursor: pointer; font-weight: 600; }
-.settings-dialog .settings-footer { justify-content: space-between; }
 .tool-mode-buttons { display: flex; gap: 4px; }
 .tool-mode-buttons button[aria-pressed="true"] { color: var(--accent-strong); background: var(--accent-soft); }
 @media (max-width: 650px) {
