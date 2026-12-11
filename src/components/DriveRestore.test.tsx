@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { DataDialog } from './DataDialog'
 import { useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import { BACKUP_SCHEDULE_KEY, loadBackupSchedule, settleTimerSolves, watchTimerSolve } from '../lib/backupSchedule'
 import { createMemoryDriveTransport } from '../lib/driveTransport'
@@ -95,7 +96,7 @@ function renderScreen(entry: string, f: Fixture, connect = true) {
       onNotify: f.onNotify,
     })
     if (entry === 'Settings' || entry === 'Homepage') {
-      return <FullDriveBackupDialog open drive={drive} transport={f.transport} onClose={vi.fn()} onOpenLocal={entry === 'Homepage' ? vi.fn() : undefined} />
+      return <FullDriveBackupDialog open drive={drive} transport={f.transport} onClose={vi.fn()} localContent={entry === 'Homepage' ? <DataDialog open embedded externallyDisabled={drive.busy || Boolean(drive.restoreRequest)} sessions={f.local.sessions} sessionCount={f.local.sessions.length} solveCount={countSolves(f.local.sessions)} onClose={vi.fn()} onExport={vi.fn()} onImport={vi.fn()}/> : undefined} />
     }
     return <Onboarding mode="first-run" drive={drive} transport={f.transport}
       sessionsData={f.local} settings={localSettings}
@@ -118,6 +119,8 @@ async function connectionOffer(f: Fixture) {
 }
 
 async function requestManualRestore(f: Fixture) {
+  const show = screen.queryByTestId('drive-show-restore')
+  if (show && show.getAttribute('aria-expanded') !== 'true') fireEvent.click(show)
   const restore = within(await screen.findByTestId('drive-backup-list')).getByTestId(`restore-backup-${f.olderId}`)
   fireEvent.click(restore)
   const dialog = await screen.findByRole('dialog', { name: 'Restore backup?' })
@@ -131,7 +134,7 @@ it.each(['Settings', 'Homepage', 'Onboarding'])('%s offers a backup after explic
   localStorage.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(), mode: '25', pending: 25 }))
   renderScreen(entry, f)
   const offer = await connectionOffer(f)
-  if (entry === 'Homepage') expect(screen.getByTestId('backup-menu-local')).toBeDisabled()
+  if (entry === 'Homepage') expect(screen.getByTestId('import-backup')).toBeDisabled()
   expect(f.download).not.toHaveBeenCalled()
   expect(f.upload).not.toHaveBeenCalled()
   expect(f.repository.getSessionsData()).toEqual(f.local)
@@ -171,7 +174,8 @@ it.each(['Settings', 'Homepage', 'Onboarding'])('%s offers a backup after explic
   expect(f.repository.getSessionsData()).toEqual(f.local)
   expect(screen.queryByTestId('onboarding-device-finish')).not.toBeInTheDocument()
   expect(f.upload).not.toHaveBeenCalled()
-  expect(within(screen.getByTestId('drive-backup-list')).getByTestId(`restore-backup-${f.olderId}`)).toBeDisabled()
+  if (entry === 'Onboarding') expect(within(screen.getByTestId('drive-backup-list')).getByTestId(`restore-backup-${f.olderId}`)).toBeDisabled()
+  else expect(screen.getByTestId('drive-show-restore')).toBeDisabled()
 
   await act(async () => { activate() })
   if (entry !== 'Onboarding') expect(await screen.findByText('Backup restored.')).toBeVisible()
@@ -192,6 +196,11 @@ it.each(['Settings', 'Onboarding'])('%s manual Restore requires confirmation, ch
   // the automatic login popup on a Settings reopen or a returning-user step.
   await f.transport.connect()
   renderScreen(entry, f)
+  if (entry === 'Settings') {
+    const show = await screen.findByTestId('drive-show-restore')
+    await waitFor(() => expect(show).toBeEnabled())
+    fireEvent.click(show)
+  }
   const label = await screen.findByText(/Older device/)
   expect(screen.queryByRole('dialog', { name: 'Restore your CubeLab data?' })).not.toBeInTheDocument()
   expect(screen.getByText('Restoring a backup replaces this browser’s sessions, solves, settings, and Training history.')).toBeVisible()
@@ -367,8 +376,32 @@ it('shows compact homepage backup status and actions before connection', async (
   expect(within(dialog).getByTestId('settings-automatic-backup')).toHaveTextContent('Off')
   expect(within(dialog).getByTestId('drive-last-backup')).toHaveTextContent('Not yet')
   expect(within(dialog).getByTestId('drive-connect')).toBeEnabled()
-  expect(within(dialog).getByTestId('backup-menu-local')).toBeEnabled()
+  expect(within(dialog).getByTestId('import-backup')).toBeEnabled()
   expect(within(dialog).queryByText('Automatic backup is off.')).not.toBeInTheDocument()
   expect(f.upload).not.toHaveBeenCalled()
   expect(f.download).not.toHaveBeenCalled()
+})
+
+it('reports automatic backup activity until the verified upload completes', async () => {
+  const f = await fixture()
+  await f.transport.connect()
+  localStorage.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(), mode: '25', pending: 25 }))
+  let release!: () => void
+  const gate = new Promise<void>(resolve => { release = resolve })
+  f.upload.mockRestore()
+  const upload = f.transport.uploadImmutableFile!.bind(f.transport)
+  const delayedUpload = vi.spyOn(f.transport, 'uploadImmutableFile').mockImplementationOnce(async input => { await gate; return upload(input) })
+  const { result } = renderHook(() => useFullDriveBackup({
+    transport: f.transport, timerStatus: 'idle', timerStatusRef: f.timerStatusRef,
+    blockedReason: () => null, onAdopted: f.onAdopted, onNotify: f.onNotify,
+  }))
+  await waitFor(() => expect(delayedUpload).toHaveBeenCalledOnce())
+  expect(result.current.backingUp).toBe(true)
+  expect(result.current.connected).toBe(true)
+  expect(f.onNotify).not.toHaveBeenCalled()
+  await act(async () => { release() })
+  await waitFor(() => expect(result.current.backingUp).toBe(false))
+  expect(result.current.error).toBeNull()
+  expect(result.current.status.lastBackupAt).not.toBeNull()
+  expect(f.onNotify).toHaveBeenCalledWith('Google Drive backup saved')
 })

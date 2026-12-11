@@ -47,6 +47,8 @@ function session(id: string, name: string): Session {
 }
 
 function renderDataDialog(input: {
+  embedded?: boolean
+  externallyDisabled?: boolean
   sessions?: readonly Session[]
   trainingData?: ReturnType<typeof closedTrainingHistory> | null
   trainingUnreadable?: boolean
@@ -59,6 +61,8 @@ function renderDataDialog(input: {
   return render(
     <DataDialog
       open
+      embedded={input.embedded}
+      externallyDisabled={input.externallyDisabled}
       sessions={input.sessions ?? []}
       sessionCount={input.sessions?.length ?? 0}
       solveCount={0}
@@ -352,4 +356,29 @@ describe('csTimer import preview', () => {
     const backup = onImport.mock.calls[0]![0] as Backup
     expect(backup.sessions.sessions[0]!.name).toBe('Practice(1)')
   })
+})
+
+
+it('exposes direct local actions without a nested modal and blocks them during cloud operations', async () => {
+  const onExport = vi.fn(async () => ({ ok: true as const }))
+  const view = renderDataDialog({ embedded: true, onExport })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByTestId('import-backup')).toBeEnabled()
+  expect(screen.getByTestId('import-cstimer')).toBeEnabled()
+  fireEvent.click(screen.getByTestId('export-backup'))
+  await waitFor(() => expect(onExport).toHaveBeenCalledOnce())
+  view.unmount()
+  renderDataDialog({ embedded: true, externallyDisabled: true })
+  for (const id of ['import-backup', 'import-cstimer', 'export-backup']) expect(screen.getByTestId(id)).toBeDisabled()
+})
+
+it('keeps csTimer imports on the additive preview path from the direct action', async () => {
+  const onImport = vi.fn()
+  renderDataDialog({ embedded: true, onImport })
+  fireEvent.click(screen.getByTestId('import-cstimer'))
+  await chooseFile(JSON.stringify({ session1: [[[0, 1000], 'R U', '', 1700000000]], properties: { sessionData: { '1': { name: 'Practice', opt: {} } } } }))
+  expect(onImport).not.toHaveBeenCalled()
+  expect(screen.getByTestId('cs-preview')).toBeVisible()
+  fireEvent.click(screen.getByTestId('cs-preview-cancel'))
+  expect(screen.getByTestId('import-cstimer')).toBeEnabled()
 })

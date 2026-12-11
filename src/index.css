@@ -11903,3 +11903,44 @@ select option {
 @media (max-width: 650px) {
   .settings-dialog .settings-body { height: min(540px, calc((100svh - 220px) / var(--ui-dialog-scale, 1))); }
 }
+
+/* Backup centre: provider identity above balanced action tiles. */
+.backup-shortcut { position: relative; }
+.backup-shortcut-indicator {
+  position: absolute; right: 2px; bottom: 2px; width: 10px; height: 10px;
+  border-radius: 50%; border: 2px solid var(--surface); background: #8b95a3;
+  display: grid; place-items: center; box-sizing: content-box;
+  color: white; font-size: 9px; line-height: 1; font-weight: 700;
+}
+.backup-shortcut[data-backup-state="connected"] .backup-shortcut-indicator,
+.backup-shortcut[data-backup-state="success"] .backup-shortcut-indicator { background: #278548; }
+.backup-shortcut[data-backup-state="error"] .backup-shortcut-indicator { background: #a36012; }
+.backup-shortcut[data-backup-state="backing"] .backup-shortcut-indicator {
+  background: var(--surface); border: 2px solid var(--line); border-top-color: #278548;
+  animation: backup-indicator-spin .8s linear infinite;
+}
+@keyframes backup-indicator-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .backup-shortcut[data-backup-state="backing"] .backup-shortcut-indicator { animation: none; border-color: #278548; border-right-color: var(--line); }
+}
+.backup-cloud-panel, .backup-local-panel { padding: 14px; }
+.backup-provider { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.backup-provider h3, .backup-local-panel h3 { margin: 0; font-size: var(--type-body-lg); font-weight: 650; text-align: center; }
+.backup-provider .backup-account-value { justify-content: center; text-align: center; }
+.backup-cloud-panel .backup-panel-row { margin-top: 12px; padding: 10px 0 0; border-top: 1px solid var(--line-soft); }
+.backup-provider-footer { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 10px; }
+.backup-disconnect { background: transparent; color: var(--text-muted); }
+.backup-disconnect:hover { color: var(--text); background: var(--surface-soft); }
+.backup-local-content { margin-top: 12px; }
+.backup-action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.backup-action-grid .button { min-height: 40px; overflow-wrap: anywhere; }
+.backup-action-wide { grid-column: 1 / -1; }
+.backup-local-content.cs-preview-content { padding: 0; }
+@media (max-width: 380px) { .backup-action-grid { grid-template-columns: 1fr; } }
+.backup-action-grid .button,
+.backup-drive-actions [data-testid="drive-show-restore"],
+.backup-drive-actions [data-testid="drive-backup-now"] {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  gap: 6px; min-height: 66px; padding: 10px;
+}
+.backup-action-grid .backup-action-wide { flex-direction: row; min-height: 40px; }

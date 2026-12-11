@@ -71,6 +71,7 @@ export function useFullDriveBackup(options: {
   const configured = Boolean(transport?.configured)
   const [connected, setConnected] = useState(() => transport?.isConnected() ?? false)
   const [busy, setBusy] = useState(false)
+  const [backingUp, setBackingUp] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [retryable, setRetryable] = useState(false)
@@ -323,6 +324,7 @@ export function useFullDriveBackup(options: {
     }
     if (automatic && !transport.isConnected()) return
     if (!beginOperation()) return
+    setBackingUp(true)
     setError(null)
     setRetryable(false)
     setCleanupFileId(null)
@@ -372,6 +374,7 @@ export function useFullDriveBackup(options: {
       setRetryable(!automatic)
       setMessage(null)
     } finally {
+      setBackingUp(false)
       endOperation()
       setSchedule(loadBackupSchedule())
     }
@@ -542,6 +545,7 @@ export function useFullDriveBackup(options: {
     configured,
     connected,
     busy,
+    backingUp,
     error,
     message,
     retryable,

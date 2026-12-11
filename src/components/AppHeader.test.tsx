@@ -1,8 +1,8 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, act } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppHeader } from './AppHeader'
 
-afterEach(cleanup)
+afterEach(() => { cleanup(); vi.useRealTimers() })
 
 function renderHeader() {
   return render(
@@ -32,4 +32,25 @@ describe('AppHeader', () => {
     expect(container.querySelector('.brand-name')).toHaveTextContent('CubeLab')
     expect(screen.getByRole('button', { name: 'Timer' })).toBeEnabled()
   })
+})
+
+it('shows actual Drive connection, backup activity, success, and error without locking the timer controls', () => {
+  vi.useFakeTimers()
+  const props = { sessionName: '3×3', inspectionEnabled: false, onOpenSettings: vi.fn(), onOpenBackups: vi.fn(), settingsLocked: false, storageOk: true, view: 'timer' as const, onNavigate: vi.fn() }
+  const state = { connected: false, backingUp: false, error: false, lastBackupAt: null as number | null }
+  const { rerender } = render(<AppHeader {...props} backupState={state}/>)
+  const button = screen.getByTestId('home-backups-button')
+  expect(button).toHaveAttribute('data-backup-state', 'offline')
+  rerender(<AppHeader {...props} backupState={{...state, connected: true}}/>)
+  expect(button).toHaveAttribute('data-backup-state', 'connected')
+  rerender(<AppHeader {...props} backupState={{...state, connected: true, backingUp: true}}/>)
+  expect(button).toHaveAttribute('data-backup-state', 'backing')
+  expect(button).toBeEnabled()
+  const saved = {...state, connected: true, lastBackupAt: Date.now()}
+  rerender(<AppHeader {...props} backupState={saved}/>)
+  expect(button).toHaveAttribute('data-backup-state', 'success')
+  act(() => vi.advanceTimersByTime(4000))
+  expect(button).toHaveAttribute('data-backup-state', 'connected')
+  rerender(<AppHeader {...props} backupState={{...saved, error: true}}/>)
+  expect(button).toHaveAttribute('data-backup-state', 'error')
 })

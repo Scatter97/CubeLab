@@ -1,3 +1,4 @@
+import { BackupActionIcon } from './BackupActionIcon'
 import {
   useEffect,
   useRef,
@@ -27,6 +28,9 @@ import { CubeMark } from './Icons'
 
 interface DataDialogProps {
   open: boolean
+  embedded?: boolean
+  externallyDisabled?: boolean
+  onLocalBusy?: (busy: boolean) => void
   sessions: readonly Session[]
   sessionCount: number
   solveCount: number
@@ -80,6 +84,9 @@ function previewIdentity(preview: CsTimerImportPreview): string {
 
 export function DataDialog({
   open,
+  embedded = false,
+  externallyDisabled = false,
+  onLocalBusy,
   sessions,
   sessionCount,
   solveCount,
@@ -92,7 +99,7 @@ export function DataDialog({
   onExport,
   onImport,
 }: DataDialogProps) {
-  const { dialogRef, handleKeyDown } = useModalDialog(open)
+  const { dialogRef, handleKeyDown } = useModalDialog(open && !embedded)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const importBackupRef = useRef<HTMLButtonElement>(null)
   const previewScrollRef = useRef<HTMLDivElement>(null)
@@ -107,6 +114,8 @@ export function DataDialog({
 
   const previewOpen = csPreview !== null
   const busy = isReading || isExporting
+  const localLocked = busy || previewOpen
+  useEffect(() => { onLocalBusy?.(localLocked); return () => onLocalBusy?.(false) }, [localLocked, onLocalBusy])
   const localTraining = trainingData
     ? summarizeTrainingData(trainingData)
     : null
@@ -134,10 +143,12 @@ export function DataDialog({
     onClose()
   }
 
+  const importKind = useRef<"any" | "native" | "cstimer">("any")
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
+    if (externallyDisabled) { setError("Wait for the Google Drive operation to finish, then choose the file again."); return }
 
     setError(null)
     setPreviewNotice(null)
@@ -161,9 +172,10 @@ export function DataDialog({
       const raw = portable.raw
 
       const result = parseBackup(raw)
+      if (result.ok && importKind.current === "cstimer") { setError("Choose a csTimer backup file."); return }
       if (!result.ok) {
         // A compressed file is never treated as a csTimer payload.
-        if (!portable.compressed && isCsTimerBackup(raw)) {
+        if (importKind.current !== "native" && !portable.compressed && isCsTimerBackup(raw)) {
           const analyzed = analyzeCsTimerBackup(raw, {
             existingSessionNames: sessions.map((session) => session.name),
           })
@@ -193,7 +205,7 @@ export function DataDialog({
   }
 
   const handleExport = async () => {
-    if (busy) return
+    if (busy || externallyDisabled) return
     setError(null)
     setPreviewNotice(null)
     setIsExporting(true)
@@ -243,31 +255,10 @@ export function DataDialog({
     setPreviewNotice(null)
   }
 
-  return (
-    <dialog
-      ref={dialogRef}
-      className={`confirm-dialog data-dialog${previewOpen ? ' is-cs-preview' : ''}`}
-      aria-labelledby={previewOpen ? 'cs-preview-title' : 'data-title'}
-      aria-describedby={previewOpen ? 'cs-preview-total' : 'data-description'}
-      onKeyDown={handleKeyDown}
-      onCancel={(event) => {
-        event.preventDefault()
-        if (csPreview) {
-          handleCancelPreview()
-        } else {
-          handleClose()
-        }
-      }}
-      onClick={(event) => {
-        if (event.target === dialogRef.current) {
-          if (csPreview) handleCancelPreview()
-          else handleClose()
-        }
-      }}
-    >
-      {open ? (
+  const content = open ? (
         <div
-          className={`dialog-content${previewOpen ? ' cs-preview-content' : ''}`}
+          className={`${embedded ? "backup-local-content" : "dialog-content"}${previewOpen ? " cs-preview-content" : ""}`}
+          onKeyDown={event => { if (embedded && csPreview && event.key === "Escape") { event.preventDefault(); event.stopPropagation(); handleCancelPreview() } }}
         >
           <input
             ref={fileInputRef}
@@ -365,6 +356,17 @@ export function DataDialog({
                 </button>
               </div>
             </div>
+          ) : embedded ? (
+            <section className="backup-panel-group backup-local-panel" aria-label="Local files">
+              <h3>Local files</h3>
+              <div className="backup-action-grid">
+                <button ref={importBackupRef} type="button" className="button button-secondary" data-testid="import-backup" disabled={busy || externallyDisabled} onClick={() => { importKind.current = "native"; fileInputRef.current?.click() }}><BackupActionIcon kind="file-upload"/>Import file</button>
+                <button type="button" className="button button-secondary" data-testid="export-backup" disabled={busy || externallyDisabled} aria-busy={isExporting} onClick={() => void handleExport()}><BackupActionIcon kind="file-download"/>{isExporting ? "Exporting…" : "Export file"}</button>
+                <button type="button" className="button button-secondary backup-action-wide" data-testid="import-cstimer" disabled={busy || externallyDisabled} onClick={() => { importKind.current = "cstimer"; fileInputRef.current?.click() }}><BackupActionIcon kind="import"/>Import from csTimer</button>
+              </div>
+              {isReading && <p role="status">Reading…</p>}
+              {error && <p className="data-error" role="alert" data-testid="backup-error">{error}</p>}
+            </section>
           ) : (
             <>
               <span className="dialog-icon is-neutral" aria-hidden="true">
@@ -474,7 +476,32 @@ export function DataDialog({
             </>
           )}
         </div>
-      ) : null}
+      ) : null
+  if (embedded) return content
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className={`confirm-dialog data-dialog${previewOpen ? ' is-cs-preview' : ''}`}
+      aria-labelledby={previewOpen ? 'cs-preview-title' : 'data-title'}
+      aria-describedby={previewOpen ? 'cs-preview-total' : 'data-description'}
+      onKeyDown={handleKeyDown}
+      onCancel={(event) => {
+        event.preventDefault()
+        if (csPreview) {
+          handleCancelPreview()
+        } else {
+          handleClose()
+        }
+      }}
+      onClick={(event) => {
+        if (event.target === dialogRef.current) {
+          if (csPreview) handleCancelPreview()
+          else handleClose()
+        }
+      }}
+    >
+      {content}
     </dialog>
   )
 }

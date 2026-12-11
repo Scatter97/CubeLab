@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { BackupActionIcon } from './BackupActionIcon'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import type { useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import type { DriveTransport } from '../lib/driveTransport'
@@ -6,7 +7,6 @@ import { DriveBackupList } from './DriveBackupList'
 import { DriveRestoreDialog } from './DriveRestoreDialog'
 import { Select } from './Select'
 import type { BackupScheduleMode } from '../lib/backupSchedule'
-import { ChevronRightIcon } from './Icons'
 
 function formatWhen(value: string | number | null): string {
   if (value === null) return 'Not yet'
@@ -19,16 +19,21 @@ export function FullDriveBackupDialog({
   transport,
   drive,
   onClose,
-  onOpenLocal,
+  localContent,
+  localBusy = false,
 }: {
   open: boolean
   transport: DriveTransport | null
   drive: ReturnType<typeof useFullDriveBackup>
   onClose: () => void
-  onOpenLocal?: () => void
+  localContent?: ReactNode
+  localBusy?: boolean
 }) {
   const { dialogRef, handleKeyDown } = useModalDialog(open)
   const { refresh } = drive
+  const [showRestoreList, setShowRestoreList] = useState(false)
+  useEffect(() => { if (!open || !drive.connected) setShowRestoreList(false) }, [open, drive.connected])
+  const busy = drive.busy || localBusy || Boolean(drive.restoreRequest)
 
   useEffect(() => {
     // Explicit Connect already lists backups and may open a restore offer.
@@ -39,7 +44,7 @@ export function FullDriveBackupDialog({
 
   const account = transport?.accountLabel
   const close = () => {
-    if (drive.busy || drive.restoreRequest) return
+    if (busy) return
     dialogRef.current?.close()
     onClose()
   }
@@ -63,33 +68,21 @@ export function FullDriveBackupDialog({
       {open ? (
         <div className="dialog-content">
           <header className="backup-panel-heading">
-            <h2 id="full-backup-title">{onOpenLocal ? 'Backup & restore' : 'Google Drive backup'}</h2>
+            <h2 id="full-backup-title">{localContent ? 'Backup & restore' : 'Google Drive backup'}</h2>
             <p id="full-backup-description" className="sr-only">Save or restore complete CubeLab snapshots.</p>
           </header>
-          <section className="backup-panel-group" aria-label="Google Drive backup">
-            <div className="backup-panel-row">
-              <strong>Google Drive</strong>
+          <section className="backup-panel-group backup-cloud-panel" aria-label="Google Drive backup">
+            <header className="backup-provider">
+              <svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><path fill="#188038" d="M11 3h10L8 25H2l-2-4z"/><path fill="#fbbc04" d="M21 3 32 22l-5 8L11 3z"/><path fill="#4285f4" d="M8 22h24l-5 8H3z"/></svg>
+              <h3>Google Drive</h3>
               <span data-testid="drive-account" className="backup-account-value">
-                <span className={`backup-status-badge${drive.connected ? ' is-connected' : ''}`}><span className="backup-status-dot" aria-hidden="true" />{!drive.configured ? 'Unavailable' : drive.connected ? 'Connected' : 'Not connected'}</span>
+                <span className={`backup-status-badge${drive.connected ? ' is-connected' : ''}`}><span className="backup-status-dot" aria-hidden="true"/>{!drive.configured ? 'Unavailable' : drive.connected ? 'Connected' : 'Not connected'}</span>
                 {drive.connected && account && <span className="backup-account-label">{account}</span>}
               </span>
-            </div>
-            <label className="settings-field backup-panel-row">
-              <span>Automatic backup</span>
-              <span className="backup-schedule-value">
-                {drive.schedule.mode !== 'off' && <small>{drive.schedule.pending + drive.schedule.duringSeal} / {drive.schedule.mode} solves</small>}
-                <Select testId="settings-automatic-backup" value={drive.schedule.mode}
-                  disabled={drive.busy || Boolean(drive.restoreRequest)}
-                  options={[{value: 'off', label: 'Off'}, {value: '25', label: 'Every 25 solves'}, {value: '100', label: 'Every 100 solves'}]}
-                  onChange={value => drive.setScheduleMode(value as BackupScheduleMode)}/>
-              </span>
-            </label>
-            <div className="backup-panel-row" data-testid="drive-last-backup">
-              <span>Last backup</span>
-              <time>{formatWhen(drive.status.lastBackupAt)}</time>
-            </div>
-            {drive.status.lastRestoreAt && <div className="backup-panel-row"><span>Last restore</span><time>{formatWhen(drive.status.lastRestoreAt)}</time></div>}
-          </section>
+              <p data-testid="drive-last-backup">Last backup: {formatWhen(drive.status.lastBackupAt)}</p>
+              {drive.status.lastRestoreAt && <p>Last restore: {formatWhen(drive.status.lastRestoreAt)}</p>}
+            </header>
+
           {drive.message ? (
             <p className="backup-feedback" role="status" data-testid="drive-backup-status">
               {drive.message}
@@ -100,16 +93,13 @@ export function FullDriveBackupDialog({
               {drive.error}
             </p>
           ) : null}
-          {drive.connected && drive.backupListAvailable ? (
-            <DriveBackupList backups={drive.backups} busy={drive.busy} onRequestRestore={drive.requestRestore} />
-          ) : null}
           <div className="dialog-actions backup-drive-actions">
             {drive.configured && !drive.connected ? (
               <button
                 type="button"
                 className="button button-primary"
                 data-testid="drive-connect"
-                disabled={drive.busy}
+                disabled={busy}
                 onClick={() => {
                   void drive.connect()
                 }}
@@ -117,22 +107,12 @@ export function FullDriveBackupDialog({
                 {drive.busy ? 'Connecting…' : 'Connect Google Drive'}
               </button>
             ) : null}
-            {drive.connected ? (
-              <button
-                type="button"
-                className="button button-secondary"
-                data-testid="drive-disconnect"
-                disabled={drive.busy}
-                onClick={drive.disconnect}
-              >
-                Disconnect
-              </button>
-            ) : null}
+            {drive.connected && drive.backupListAvailable && <button type="button" className="button button-secondary" data-testid="drive-show-restore" disabled={busy || !drive.backups.length} aria-expanded={showRestoreList} onClick={() => setShowRestoreList(v => !v)}><BackupActionIcon kind="cloud-download"/>{showRestoreList ? 'Hide backups' : 'Restore backup'}</button>}
             {drive.connected && !drive.backupListAvailable ? (
               <button
                 type="button"
                 className="button button-secondary"
-                disabled={drive.busy}
+                disabled={busy}
                 onClick={() => { void refresh() }}
               >
                 Retry backup list
@@ -143,7 +123,7 @@ export function FullDriveBackupDialog({
                 type="button"
                 className="button button-secondary"
                 data-testid="drive-discard-unfinished"
-                disabled={drive.busy}
+                disabled={busy}
                 onClick={() => {
                   void drive.discardUnfinished()
                 }}
@@ -156,7 +136,7 @@ export function FullDriveBackupDialog({
                 type="button"
                 className="button button-secondary"
                 data-testid="drive-retry-cleanup"
-                disabled={drive.busy}
+                disabled={busy}
                 onClick={() => {
                   void drive.retryCleanup()
                 }}
@@ -169,11 +149,12 @@ export function FullDriveBackupDialog({
                 type="button"
                 className="button button-primary"
                 data-testid="drive-backup-now"
-                disabled={drive.busy}
+                disabled={busy}
                 onClick={() => {
                   void drive.backupNow()
                 }}
               >
+                <BackupActionIcon kind="cloud-upload"/>
                 {drive.busy
                   ? 'Working…'
                   : drive.waitingSeal || (drive.retryable && drive.error)
@@ -182,23 +163,21 @@ export function FullDriveBackupDialog({
               </button>
             ) : null}
           </div>
-          {drive.connected && <p className="dialog-note backup-retention-note">Keeps up to 10 verified backups.</p>}
-          {onOpenLocal && (
-            <button type="button" className="settings-data-button" data-testid="backup-menu-local"
-              disabled={drive.busy || Boolean(drive.restoreRequest)}
-              onClick={() => {
-                if (drive.busy || drive.restoreRequest) return
-                dialogRef.current?.close()
-                onOpenLocal()
-              }}>
-              <span className="settings-data-copy">
-                <span className="settings-data-title">Local files</span>
-                <span className="settings-data-description">Import / export</span>
+            <label className="settings-field backup-panel-row">
+              <span>Automatic backup</span>
+              <span className="backup-schedule-value">
+                {drive.schedule.mode !== 'off' && <small>{drive.schedule.pending + drive.schedule.duringSeal} / {drive.schedule.mode} solves</small>}
+                <Select testId="settings-automatic-backup" value={drive.schedule.mode} disabled={busy}
+                  options={[{value: 'off', label: 'Off'}, {value: '25', label: 'Every 25 solves'}, {value: '100', label: 'Every 100 solves'}]}
+                  onChange={value => drive.setScheduleMode(value as BackupScheduleMode)}/>
               </span>
-              <ChevronRightIcon size={16} />
-            </button>
-          )}
-          <div className="dialog-actions backup-close-actions"><button type="button" className="button button-secondary" onClick={close} disabled={drive.busy || Boolean(drive.restoreRequest)}>Close</button></div>
+            </label>
+          {drive.connected && drive.backupListAvailable && !drive.backups.length && <p className="backup-retention-note">No complete backups yet.</p>}
+          {drive.connected && drive.backupListAvailable && (showRestoreList || Boolean(drive.restoreRequest)) && drive.backups.length > 0 && <DriveBackupList backups={drive.backups} busy={busy} onRequestRestore={drive.requestRestore}/>}
+          {drive.connected && <div className="backup-provider-footer"><p className="dialog-note">Keeps up to 10 verified backups.</p><button type="button" className="button backup-disconnect" data-testid="drive-disconnect" disabled={busy} onClick={() => { setShowRestoreList(false); drive.disconnect() }}>Disconnect account</button></div>}
+          </section>
+          {localContent}
+          <div className="dialog-actions backup-close-actions"><button type="button" className="button button-secondary" onClick={close} disabled={busy}>Close</button></div>
         </div>
       ) : null}
     </dialog>
@@ -206,9 +185,9 @@ export function FullDriveBackupDialog({
       request={open ? drive.restoreRequest : null}
       onCancel={request => {
         if (drive.cancelRestore(request) && request.kind === 'connection') {
-          // The Connect button is gone. Return keyboard focus to the first
-          // listed backup rather than the document behind the parent dialog.
-          dialogRef.current?.querySelector<HTMLButtonElement>('[data-testid^="restore-backup-"]')?.focus()
+          // The Connect button is gone. Return keyboard focus to the restore
+          // action rather than the document behind the parent dialog.
+          dialogRef.current?.querySelector<HTMLButtonElement>('[data-testid="drive-show-restore"]')?.focus()
         }
       }}
       onConfirm={(request, fileId) => { void drive.confirmRestore(request, fileId) }}

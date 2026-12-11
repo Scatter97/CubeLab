@@ -59,12 +59,14 @@ test('Settings offers restore on explicit login, confirms manual restore and kee
   await expect(drive.getByTestId('drive-backup-status')).toContainText('Backup saved', {
     timeout: 20_000,
   })
+  await drive.getByTestId('drive-show-restore').click()
   await expect(drive.getByTestId('drive-backup-list')).toContainText('1 solve')
   const backedUp = await readLiveRepository(page)
   await drive.getByRole('button', { name: 'Close' }).click()
   await recordSolve(page)
   await expect(page.getByTestId('solve-count')).toHaveText('2')
   const again = await openDrive(page)
+  await again.getByTestId('drive-show-restore').click()
   await expect(again.getByTestId('drive-backup-list')).toBeVisible()
   await expect(page.getByRole('dialog', { name: 'Restore your CubeLab data?' })).toHaveCount(0)
   await again.getByTestId('drive-disconnect').click()
@@ -78,6 +80,7 @@ test('Settings offers restore on explicit login, confirms manual restore and kee
   await expect(offered).toBeHidden()
   await expect(again.getByTestId('drive-account')).toContainText('mock')
   expect((await readLiveSessions(page))?.sessions[0]?.solves).toHaveLength(2)
+  await again.getByTestId('drive-show-restore').click()
   await expect(again.getByText('Restoring a backup replaces this browser’s sessions, solves, settings, and Training history.')).toBeVisible()
   const row = again.getByRole('listitem').filter({ hasText: '1 solve' })
   await row.getByText(/1 solve/).click()
@@ -146,6 +149,7 @@ test('a corrupt backup and an old snapshot family do not replace local solves', 
   })
   await drive.getByRole('button', { name: 'Close' }).click()
   const again = await openDrive(page)
+  await again.getByTestId('drive-show-restore').click()
   await expect(again.getByTestId('drive-backup-list')).toContainText('Corrupt')
   await again.getByRole('button', { name: 'Restore' }).click()
   const confirmation = page.getByRole('dialog', { name: 'Restore backup?' })
@@ -283,6 +287,7 @@ test('automatic backup stays off until 25 solves and then uploads once', async (
   await drive.getByTestId('drive-connect').click()
   await drive.getByRole('button', { name: 'Close' }).click()
   await expect(drive).toBeHidden()
+  await expect(page.getByTestId('home-backups-button')).toHaveAttribute('data-backup-state', 'connected')
 
   for (let index = 0; index < 24; index += 1) await recordSolve(page)
   await expect(page.getByTestId('solve-count')).toHaveText('24')

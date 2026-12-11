@@ -29,14 +29,14 @@ test('Settings categories and contextual editors share the same preferences', as
   await expect(backup).toBeVisible()
   await expect(backup.getByTestId('drive-account')).toBeVisible()
   await expect(backup.getByTestId('settings-automatic-backup')).toBeVisible()
-  await expect(backup.getByTestId('backup-menu-local')).toBeVisible()
+  await expect(backup.getByTestId('import-backup')).toBeVisible()
   await expect(backup.getByTestId('backup-menu-drive')).toHaveCount(0)
   await backup.getByRole('button', { name: 'Close' }).click()
   await expect(page.getByTestId('home-backups-button')).toBeFocused()
   await page.getByTestId('home-backups-button').click()
-  await backup.getByTestId('backup-menu-local').click()
-  await expect(backup).toBeHidden()
-  await expect(page.getByRole('dialog', { name: 'Your local data' })).toBeVisible()
+  await expect(backup.getByTestId('export-backup')).toBeVisible()
+  await expect(backup.getByTestId('import-cstimer')).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Your local data' })).toHaveCount(0)
 })
 
 test('Settings remains reachable at 320px', async ({ page }) => {

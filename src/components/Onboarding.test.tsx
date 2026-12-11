@@ -28,6 +28,7 @@ function createDrive() {
     configured: false,
     connected: false,
     busy: false,
+    backingUp: false,
     error: null,
     message: null,
     retryable: false,

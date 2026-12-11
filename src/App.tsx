@@ -383,6 +383,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const [deleteAllOpen, setDeleteAllOpen] = useState(false)
   const [driveOpen, setDriveOpen] = useState(false)
   const [driveOpenedFromHome, setDriveOpenedFromHome] = useState(false)
+  const [localBackupBusy, setLocalBackupBusy] = useState(false)
   const backupFromHomeRef = useRef(false)
   const [sessionToDelete, setSessionToDelete] = useState<Session | null>(null)
   const [convertToPracticeOpen, setConvertToPracticeOpen] = useState(false)
@@ -1679,13 +1680,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     setDriveOpen(true)
   }, [timer.state.status])
 
-  const handleOpenLocalFromHomeDrive = useCallback(() => {
-    if (timer.state.status !== 'idle') return
-    setDriveOpen(false)
-    setDataOpen(true)
-  }, [timer.state.status])
-
   const fullBackupBlockedReason = useCallback((): string | null => {
+    if (localBackupBusy || pendingImport) return "Finish the local file operation first."
     if (timerStatusRef.current !== 'idle') {
       return 'Wait for the timer to return to idle.'
     }
@@ -1700,7 +1696,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     }
     return null
   }, [
-    timerStatusRef,
+    localBackupBusy, pendingImport, timerStatusRef,
     training.state.data?.activeVisitId,
     training.state.needsContinuity,
     training.state.pendingSave,
@@ -1821,6 +1817,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   const handleImportRequested = useCallback((backup: Backup) => {
     setDataOpen(false)
+    setDriveOpen(false)
     setPendingImport(backup)
   }, [])
 
@@ -2554,6 +2551,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         inspectionEnabled={activeInspectionEnabled}
         onOpenSettings={handleOpenSettings}
         onOpenBackups={handleOpenHomeBackups}
+        backupState={{ connected: driveBackup.connected, backingUp: driveBackup.backingUp, error: Boolean(driveBackup.error || driveBackup.cleanupFileId), lastBackupAt: driveBackup.status.lastBackupAt }}
         settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
         storageOk={storageHealthy}
         view={view}
@@ -2880,7 +2878,32 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             transport={driveTransport}
             drive={driveBackup}
             onClose={handleCloseDrive}
-            onOpenLocal={driveOpenedFromHome ? handleOpenLocalFromHomeDrive : undefined}
+            localBusy={localBackupBusy}
+            localContent={driveOpenedFromHome ? (<DataDialog
+            open
+            embedded
+            externallyDisabled={driveBackup.busy || Boolean(driveBackup.restoreRequest)}
+            onLocalBusy={setLocalBackupBusy}
+            sessions={sessions}
+            sessionCount={sessions.length}
+            solveCount={countSolves(sessions)}
+            trainingData={
+              trainingBackupSnapshot.status === 'absent'
+                ? null
+                : savedTrainingData
+            }
+            trainingUnreadable={training.state.data === null}
+            trainingIncluded={trainingBackupSnapshot.status === 'ready'}
+            trainingExportBlockedReason={
+              trainingBackupSnapshot.status === 'blocked'
+                ? trainingBackupSnapshot.reason
+                : null
+            }
+            trainingImportBlockedReason={trainingImportBlockedReason()}
+            onClose={handleCloseDrive}
+            onExport={async () => { const result = await handleExport(); if (result.ok) setDriveOpen(false); return result }}
+            onImport={handleImportRequested}
+          />) : undefined}
           />
         </Suspense>
       ) : null}
