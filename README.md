@@ -266,7 +266,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   preferences. Statistics panel customization and Time Trend have contextual
   preferences, and the Scramble panel provides explicit copy, regenerate and
   preference controls. The drawing tool header switches between 2D and 3D.
-  The homepage backup shortcut opens Backup & restore directly with Google Drive controls and a local-file action; there is no intermediate chooser.
+  The homepage backup shortcut opens Backup & restore directly with Google Drive controls and a local-file action; there is no intermediate chooser. The backup dialog uses compact labeled status rows, a connection badge and grouped actions.
   Storage diagnostics and destructive actions are collapsed under data management.
   Retired hide-even-seconds, scramble-height and click-action fields remain readable
   in existing backups but no longer control the application UI.

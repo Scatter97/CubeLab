@@ -6,7 +6,7 @@ import { DriveBackupList } from './DriveBackupList'
 import { DriveRestoreDialog } from './DriveRestoreDialog'
 import { Select } from './Select'
 import type { BackupScheduleMode } from '../lib/backupSchedule'
-import { ChevronRightIcon, CubeMark } from './Icons'
+import { ChevronRightIcon } from './Icons'
 
 function formatWhen(value: string | number | null): string {
   if (value === null) return 'Not yet'
@@ -62,32 +62,36 @@ export function FullDriveBackupDialog({
     >
       {open ? (
         <div className="dialog-content">
-          <span className="dialog-icon is-neutral" aria-hidden="true">
-            <CubeMark size={24} />
-          </span>
-          <h2 id="full-backup-title">{onOpenLocal ? 'Backup & restore' : 'Google Drive backup'}</h2>
-          <p id="full-backup-description">Save or restore complete CubeLab snapshots.</p>
-          {onOpenLocal && <h3 className="settings-row-label">Google Drive backup</h3>}
-          <label className="settings-field">
-            <span>Automatic backup</span>
-            <Select testId="settings-automatic-backup" value={drive.schedule.mode}
-              disabled={drive.busy || Boolean(drive.restoreRequest)}
-              options={[{value: 'off', label: 'Off'}, {value: '25', label: 'Every 25 solves'}, {value: '100', label: 'Every 100 solves'}]}
-              onChange={value => drive.setScheduleMode(value as BackupScheduleMode)}/>
-          </label>
-          <p className="settings-note">{drive.schedule.mode === 'off' ? 'Automatic backup is off.' : `${drive.schedule.pending + drive.schedule.duringSeal} new solves since the last backup. Automatic backup runs while connected and the timer is idle.`}</p>
-          <p className="full-backup-account" data-testid="drive-account">
-            {drive.configured
-              ? drive.connected
-                ? (account ?? 'Google Drive connected')
-                : 'Not connected'
-              : 'Google Drive is not configured for this build.'}
-          </p>
-          <p data-testid="drive-last-backup">
-            Last backup from this browser: {formatWhen(drive.status.lastBackupAt)}
-          </p>
+          <header className="backup-panel-heading">
+            <h2 id="full-backup-title">{onOpenLocal ? 'Backup & restore' : 'Google Drive backup'}</h2>
+            <p id="full-backup-description" className="sr-only">Save or restore complete CubeLab snapshots.</p>
+          </header>
+          <section className="backup-panel-group" aria-label="Google Drive backup">
+            <div className="backup-panel-row">
+              <strong>Google Drive</strong>
+              <span data-testid="drive-account" className="backup-account-value">
+                <span className={`backup-status-badge${drive.connected ? ' is-connected' : ''}`}><span className="backup-status-dot" aria-hidden="true" />{!drive.configured ? 'Unavailable' : drive.connected ? 'Connected' : 'Not connected'}</span>
+                {drive.connected && account && <span className="backup-account-label">{account}</span>}
+              </span>
+            </div>
+            <label className="settings-field backup-panel-row">
+              <span>Automatic backup</span>
+              <span className="backup-schedule-value">
+                {drive.schedule.mode !== 'off' && <small>{drive.schedule.pending + drive.schedule.duringSeal} / {drive.schedule.mode} solves</small>}
+                <Select testId="settings-automatic-backup" value={drive.schedule.mode}
+                  disabled={drive.busy || Boolean(drive.restoreRequest)}
+                  options={[{value: 'off', label: 'Off'}, {value: '25', label: 'Every 25 solves'}, {value: '100', label: 'Every 100 solves'}]}
+                  onChange={value => drive.setScheduleMode(value as BackupScheduleMode)}/>
+              </span>
+            </label>
+            <div className="backup-panel-row" data-testid="drive-last-backup">
+              <span>Last backup</span>
+              <time>{formatWhen(drive.status.lastBackupAt)}</time>
+            </div>
+            {drive.status.lastRestoreAt && <div className="backup-panel-row"><span>Last restore</span><time>{formatWhen(drive.status.lastRestoreAt)}</time></div>}
+          </section>
           {drive.message ? (
-            <p role="status" data-testid="drive-backup-status">
+            <p className="backup-feedback" role="status" data-testid="drive-backup-status">
               {drive.message}
             </p>
           ) : null}
@@ -99,15 +103,7 @@ export function FullDriveBackupDialog({
           {drive.connected && drive.backupListAvailable ? (
             <DriveBackupList backups={drive.backups} busy={drive.busy} onRequestRestore={drive.requestRestore} />
           ) : null}
-          <div className="dialog-actions">
-            <button
-              type="button"
-              className="button button-secondary"
-              onClick={close}
-              disabled={drive.busy}
-            >
-              Close
-            </button>
+          <div className="dialog-actions backup-drive-actions">
             {drive.configured && !drive.connected ? (
               <button
                 type="button"
@@ -186,13 +182,7 @@ export function FullDriveBackupDialog({
               </button>
             ) : null}
           </div>
-          <p className="dialog-note">
-            Each backup is a separate compressed file. CubeLab keeps the latest
-            10 successful backups for the connected account.{' '}
-            {drive.status.lastRestoreAt
-              ? `Last restore: ${formatWhen(drive.status.lastRestoreAt)}.`
-              : 'Nothing has been restored on this browser yet.'}
-          </p>
+          {drive.connected && <p className="dialog-note backup-retention-note">Keeps up to 10 verified backups.</p>}
           {onOpenLocal && (
             <button type="button" className="settings-data-button" data-testid="backup-menu-local"
               disabled={drive.busy || Boolean(drive.restoreRequest)}
@@ -203,11 +193,12 @@ export function FullDriveBackupDialog({
               }}>
               <span className="settings-data-copy">
                 <span className="settings-data-title">Local files</span>
-                <span className="settings-data-description">Export, restore or import csTimer data</span>
+                <span className="settings-data-description">Import / export</span>
               </span>
               <ChevronRightIcon size={16} />
             </button>
           )}
+          <div className="dialog-actions backup-close-actions"><button type="button" className="button button-secondary" onClick={close} disabled={drive.busy || Boolean(drive.restoreRequest)}>Close</button></div>
         </div>
       ) : null}
     </dialog>

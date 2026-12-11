@@ -81,7 +81,7 @@ async function fixture() {
 
 type Fixture = Awaited<ReturnType<typeof fixture>>
 
-function renderScreen(entry: string, f: Fixture) {
+function renderScreen(entry: string, f: Fixture, connect = true) {
   const settings = f.repository.settingsSnapshot()
   if (!settings.ok) throw new Error(settings.message)
   const localSettings = settings.settings
@@ -106,7 +106,7 @@ function renderScreen(entry: string, f: Fixture) {
   const rendered = render(<RestoreScreen />)
   if (entry === 'Onboarding') fireEvent.click(screen.getByTestId('onboarding-returning'))
   const connectButton = screen.queryByTestId(entry === 'Onboarding' ? 'onboarding-returning-connect' : 'drive-connect')
-  if (connectButton) fireEvent.click(connectButton)
+  if (connect && connectButton) fireEvent.click(connectButton)
   return rendered
 }
 
@@ -355,4 +355,20 @@ it('blocks confirmation while an Undo is pending, without downloading anything',
   expect(f.repository.getSessionsData()).toEqual(f.local)
   expect(f.download).not.toHaveBeenCalled()
   expect(f.upload).not.toHaveBeenCalled()
+})
+
+
+it('shows compact homepage backup status and actions before connection', async () => {
+  const f = await fixture()
+  renderScreen('Homepage', f, false)
+  const dialog = screen.getByRole('dialog', { name: 'Backup & restore' })
+  expect(within(dialog).getByTestId('drive-account')).toHaveTextContent('Not connected')
+  expect(within(dialog).getByTestId('drive-account').querySelector('.backup-status-badge')).not.toBeNull()
+  expect(within(dialog).getByTestId('settings-automatic-backup')).toHaveTextContent('Off')
+  expect(within(dialog).getByTestId('drive-last-backup')).toHaveTextContent('Not yet')
+  expect(within(dialog).getByTestId('drive-connect')).toBeEnabled()
+  expect(within(dialog).getByTestId('backup-menu-local')).toBeEnabled()
+  expect(within(dialog).queryByText('Automatic backup is off.')).not.toBeInTheDocument()
+  expect(f.upload).not.toHaveBeenCalled()
+  expect(f.download).not.toHaveBeenCalled()
 })
