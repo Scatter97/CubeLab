@@ -2270,7 +2270,7 @@ export default function AnalyticsPage({
               ariaLabel="Analytics session type"
               testId="analytics-session-kind"
               options={[
-                { value: 'all', label: 'All sessions' },
+                { value: 'all', label: 'All types' },
                 { value: 'practice', label: 'Practice' },
                 { value: 'competition', label: 'Competition' },
               ]}

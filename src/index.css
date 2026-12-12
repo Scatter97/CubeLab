@@ -5516,8 +5516,8 @@ body.cubelab-tool-menu-open .scramble-draw-3d-floating-host {
 
 .analytics-multiselect-chevron {
   flex: 0 0 auto;
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-right: 1.5px solid var(--text-muted);
   border-bottom: 1.5px solid var(--text-muted);
   transform: translateY(-2px) rotate(45deg);
@@ -7785,6 +7785,7 @@ select option {
   font-size: 0.66rem;
 }
 
+.analytics-filters .analytics-multiselect-trigger,
 .analytics-filters .cube-select {
   width: 100%;
   min-height: 38px;
@@ -10363,6 +10364,62 @@ select option {
 }
 .training-algorithms-filters label { font-size: var(--type-body); }
 .training-algorithms-section h2 { margin: 0 0 8px; font-size: 1rem; }
+
+/* Reserve space for the case list even when zoom or wrapped controls
+   force the charts and summary to scroll within their own pane. */
+.app-shell .analytics-page.training-algorithms {
+  overflow: hidden;
+}
+
+.training-algorithms-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.training-algorithms-overview > * {
+  flex: none;
+}
+
+.training-algorithms .training-stat-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  margin: 0;
+}
+
+.training-algorithms .analytics-chart-plot {
+  height: clamp(120px, 18vh, 244px);
+  min-height: 0;
+}
+
+.training-algorithms-cases {
+  display: flex;
+  flex: 1 0 min(40%, 190px);
+  flex-direction: column;
+  min-height: 0;
+}
+
+.training-algorithms-cases .training-table-wrap {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.training-algorithms-cases thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  box-shadow: 0 1px var(--line);
+}
+
+.training-algorithms-cases .training-table-wrap:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .training-algorithms-charts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

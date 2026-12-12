@@ -26,6 +26,17 @@ function Harness({ disabled = false }: { disabled?: boolean }) {
 afterEach(cleanup)
 
 describe('Select', () => {
+  it('carries the trigger accent into the portalled selection', () => {
+    render(<Harness />)
+    const trigger = screen.getByTestId('test-select')
+    trigger.style.setProperty('--accent-strong', '#c6a1ed')
+    trigger.style.setProperty('--accent-soft', '#251d30')
+    fireEvent.click(trigger)
+    const menu = screen.getByRole('listbox').parentElement!
+    expect(menu.style.getPropertyValue('--accent-strong')).toBe('#c6a1ed')
+    expect(menu.style.getPropertyValue('--accent-soft')).toBe('#251d30')
+  })
+
   it('opens with the keyboard and selects with arrows and Enter', () => {
     render(<Harness />)
     const trigger = screen.getByTestId('test-select')

@@ -1,5 +1,7 @@
 # CubeLab Training — Current Status
 
+**2026-12-11 Analytics:** Case performance scrolls within the fixed Algorithms view with pinned column headers. The summary and charts can scroll separately when space is limited.
+
 **2026-12-10 Settings update:** Training is a dedicated category in the new Settings dialog. Recalibration thresholds remain independent for OLL and PLL, displayed together under advanced preferences; domain settings and history formats are unchanged. Complete CubeLab snapshots include Training.
 
 **Last updated:** 2026-11-21 (algorithm-tracking retirement, main Settings

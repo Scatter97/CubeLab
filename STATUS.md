@@ -5,6 +5,14 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Analytics filters and case scrolling — 2026-12-11
+
+Select portals inherit accent tokens on open. Session type defaults to “All types”.
+Typecheck, lint (warnings), build and 32 focused tests passed locally. Isolated
+Firefox checks with synthetic history verified violet menu selection, matching
+filter heights and keyboard access to OLL 57 without page movement at 1440×900,
+1280×720 and 390×844. Full browser suites were not run.
+
 ## Analytics loading layout — 2026-12-11
 
 The Solves fallback uses the active event's session lengths to estimate available

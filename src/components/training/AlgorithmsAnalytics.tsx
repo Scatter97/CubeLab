@@ -36,46 +36,48 @@ export default function AlgorithmsAnalytics({ data, hidden, onStart, onHistory }
       </div>
     </header>
     {analytics ? <>
-      <div className="panel training-algorithms-filters">
-        <div role="group" aria-label="Practice type" className="training-actions">
-          {(['execution', 'recognition'] as const).map(option => <button type="button" key={option}
-            className="button button-secondary button-small" aria-pressed={mode === option} onClick={() => setMode(option)}>
-            {option === 'execution' ? 'Execution' : 'Recognition (BETA)'}</button>)}
+      <div className="training-algorithms-overview">
+        <div className="panel training-algorithms-filters">
+          <div role="group" aria-label="Practice type" className="training-actions">
+            {(['execution', 'recognition'] as const).map(option => <button type="button" key={option}
+              className="button button-secondary button-small" aria-pressed={mode === option} onClick={() => setMode(option)}>
+              {option === 'execution' ? 'Execution' : 'Recognition (BETA)'}</button>)}
+          </div>
+          <label>Algorithm set <TrainingSetSelect setId={set} onChange={setSet} /></label>
+          <label>Date range <select className="training-select" value={range} onChange={event => setRange(Number(event.target.value))}>
+            <option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={0}>All dates</option>
+          </select></label>
         </div>
-        <label>Algorithm set <TrainingSetSelect setId={set} onChange={setSet} /></label>
-        <label>Date range <select className="training-select" value={range} onChange={event => setRange(Number(event.target.value))}>
-          <option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={0}>All dates</option>
-        </select></label>
-      </div>
-      <section className="panel training-algorithms-section" aria-label="Practice summary">
-        <h2>Practice summary</h2>
-        {mode === 'recognition' ? <p className="training-muted">Measured times include setup moves.</p> : null}
-        <dl className="training-stat-grid">
-          <div><dt>Attempts</dt><dd data-testid="algorithms-attempt-count">{analytics.statistics.recordedAttempts}</dd></div>
-          <div><dt>Successes</dt><dd>{analytics.statistics.successfulAttempts}</dd></div>
-          <div><dt>DNF rate</dt><dd>{trainingPercentage(analytics.statistics.dnfPercentage)}</dd></div>
-          <div><dt>Best measured</dt><dd>{trainingTime(analytics.statistics.raw.bestMs)}</dd></div>
-          <div><dt>Mean measured</dt><dd>{trainingTime(analytics.statistics.raw.meanMs)}</dd></div>
-          {analytics.statistics.unsupportedAttempts ? <div><dt>Unsupported legacy</dt><dd>{analytics.statistics.unsupportedAttempts}</dd></div> : null}
-        </dl>
-      </section>
-      <div className="training-algorithms-charts">
-        <section className="panel training-algorithms-section">
-          <AnalyticsLineChart key={category} title="Time progression" ariaLabel="Daily mean measured time"
-            series={[{ key: 'time', label: 'Mean measured time', color: 'var(--accent-strong)', values: analytics.days.map(point => point.meanMs) }]}
-            xLabel={dateLabel} formatValue={trainingTime} formatTick={trainingTime}
-            emptyMessage="No successful attempts in this range." testId="algorithms-progression" />
+        <section className="panel training-algorithms-section" aria-label="Practice summary">
+          <h2>Practice summary</h2>
+          {mode === 'recognition' ? <p className="training-muted">Measured times include setup moves.</p> : null}
+          <dl className="training-stat-grid">
+            <div><dt>Attempts</dt><dd data-testid="algorithms-attempt-count">{analytics.statistics.recordedAttempts}</dd></div>
+            <div><dt>Successes</dt><dd>{analytics.statistics.successfulAttempts}</dd></div>
+            <div><dt>DNF rate</dt><dd>{trainingPercentage(analytics.statistics.dnfPercentage)}</dd></div>
+            <div><dt>Best measured</dt><dd>{trainingTime(analytics.statistics.raw.bestMs)}</dd></div>
+            <div><dt>Mean measured</dt><dd>{trainingTime(analytics.statistics.raw.meanMs)}</dd></div>
+            {analytics.statistics.unsupportedAttempts ? <div><dt>Unsupported legacy</dt><dd>{analytics.statistics.unsupportedAttempts}</dd></div> : null}
+          </dl>
         </section>
-        <section className="panel training-algorithms-section">
-          <AnalyticsLineChart key={category} title="Practice volume" ariaLabel="Attempts per practice day"
-            series={[{ key: 'volume', label: 'Attempts', color: 'var(--trend-pb)', values: analytics.days.map(point => point.count) }]}
-            xLabel={dateLabel} formatValue={countLabel} formatTick={countLabel}
-            emptyMessage="No attempts in this range." testId="algorithms-volume" />
-        </section>
+        <div className="training-algorithms-charts">
+          <section className="panel training-algorithms-section">
+            <AnalyticsLineChart key={category} title="Time progression" ariaLabel="Daily mean measured time"
+              series={[{ key: 'time', label: 'Mean measured time', color: 'var(--accent-strong)', values: analytics.days.map(point => point.meanMs) }]}
+              xLabel={dateLabel} formatValue={trainingTime} formatTick={trainingTime}
+              emptyMessage="No successful attempts in this range." testId="algorithms-progression" />
+          </section>
+          <section className="panel training-algorithms-section">
+            <AnalyticsLineChart key={category} title="Practice volume" ariaLabel="Attempts per practice day"
+              series={[{ key: 'volume', label: 'Attempts', color: 'var(--trend-pb)', values: analytics.days.map(point => point.count) }]}
+              xLabel={dateLabel} formatValue={countLabel} formatTick={countLabel}
+              emptyMessage="No attempts in this range." testId="algorithms-volume" />
+          </section>
+        </div>
       </div>
-      <section className="panel training-algorithms-section" aria-labelledby="algorithms-case-title">
+      <section className="panel training-algorithms-section training-algorithms-cases" aria-labelledby="algorithms-case-title">
         <h2 id="algorithms-case-title">Case performance</h2>
-        <div className="training-table-wrap" tabIndex={0} role="region" aria-label="Case performance table">
+        <div key={category} className="training-table-wrap" tabIndex={0} role="region" aria-label="Case performance table">
           <table><thead><tr><th>Case</th><th>Attempts</th><th>DNF rate</th><th>Mean measured</th><th>Best measured</th></tr></thead>
             <tbody>{analytics.cases.map(row => {
               const { caseId, name, statistics } = row

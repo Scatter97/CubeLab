@@ -236,6 +236,13 @@ export function Select({
 
   useLayoutEffect(() => {
     if (!open) return
+    // Body portals sit outside the shell that supplies the chosen accent.
+    if (triggerRef.current && menuRef.current) {
+      const theme = getComputedStyle(triggerRef.current)
+      for (const token of ['--accent', '--accent-strong', '--accent-soft', '--accent-line']) {
+        menuRef.current.style.setProperty(token, theme.getPropertyValue(token))
+      }
+    }
     const update = () => {
       const trigger = triggerRef.current
       if (!trigger) return
