@@ -12057,8 +12057,44 @@ select option {
   padding: 10px 12px;
 }
 .settings-disclosure > summary { cursor: pointer; font-weight: 600; }
-.tool-mode-buttons { display: flex; gap: 4px; }
-.tool-mode-buttons button[aria-pressed="true"] { color: var(--accent-strong); background: var(--accent-soft); }
+.tool-mode-buttons {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.tool-mode-buttons button {
+  appearance: none;
+  min-width: 2.2rem;
+  min-height: 24px;
+  padding: 0 6px;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.tool-mode-buttons button:enabled:hover {
+  color: var(--text);
+}
+
+.tool-mode-buttons button[aria-pressed="true"] {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+.tool-mode-buttons button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool-mode-buttons button { transition: none; }
+}
 @media (max-width: 650px) {
   .settings-dialog { width: calc(100vw - 16px); }
   .settings-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
