@@ -2773,7 +2773,14 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             onClick={() => showAnalyticsMode('algorithms')}>Algorithms</button>
         </nav>
         <Suspense
-          fallback={<AnalyticsSkeleton />}
+          fallback={analyticsMode === 'algorithms' ? <AnalyticsSkeleton algorithms /> : (
+            <AnalyticsSkeleton
+              sections={settings.analytics.sections}
+              count={sessions.reduce((total, session) =>
+                (session.event ?? session.solves[0]?.event) === activeEvent
+                  ? total + session.solves.length : total, 0)}
+            />
+          )}
         >
           {analyticsOpened.solves ? <AnalyticsPage
             sessions={sessions}

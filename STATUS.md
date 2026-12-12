@@ -1,9 +1,18 @@
 # CubeLab status
 
-**Updated:** 2026-12-10. This is the current implementation/verification record
+**Updated:** 2026-12-11. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Analytics loading layout — 2026-12-11
+
+The Solves fallback uses the active event's session lengths to estimate available
+averages and follows visible section order. Algorithms has its own summary and
+chart placeholders. Typecheck and build passed locally, lint reported warnings,
+and 26 focused Analytics and skeleton tests passed. Isolated Firefox renders at
+390, 1024 and 1280 CSS pixels fit without horizontal overflow with reduced motion.
+The full route transition was not measured.
 
 ## Google Drive restore confirmation and connection offer — 2026-12-10
 
