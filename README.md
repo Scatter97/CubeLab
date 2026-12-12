@@ -238,8 +238,12 @@ including interaction rules, settings defaults, session overrides and persistenc
   open a read-only detail dialog. The Statistics overview stays at the top and a
   left analysis list (or narrow-screen dropdown) shows one analysis at a time;
   on narrow screens the filter controls collapse behind a **Filters** button
-  that shows the active-filter count. Visibility and order preferences merge
-  with the other global settings.
+  that shows the active-filter count. **Customize** shows inline checkboxes for
+  the pinned overview and all nine analyses, including hidden ones. Drag a grip
+  or focus it and press Up/Down to reorder analyses. On narrow screens the list
+  replaces the analysis dropdown while editing. **Reset layout** previews the
+  defaults, **Cancel** discards layout edits and **Done** saves visibility and
+  order with the other global settings.
   Practice activity covers the complete filtered date range with year-aware
   labels, and the Sub-X session breakdown shares a resizable split with its
   chart. Analytics is lazy loaded, calculation results are memoized, large lines

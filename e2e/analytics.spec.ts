@@ -183,14 +183,10 @@ test.describe('analytics dashboard', () => {
     await page.getByRole('button', { name: 'Close solve list' }).click()
 
     await page.getByTestId('analytics-customize-toggle').click()
-    const consistencyRow = page
-      .locator('.analytics-customize-list li')
-      .filter({ hasText: 'Consistency' })
-    await consistencyRow.locator('input[type="checkbox"]').first().uncheck()
-    await expect(
-      page.getByRole('tab', { name: 'Consistency' }),
-    ).toBeHidden()
-    await page.getByTestId('analytics-customize-toggle').click()
+    const handle = (name: string) => page.getByRole('button', { name: 'Reorder ' + name })
+    await handle('Historical personal bests').dragTo(handle('Time progression'))
+    await page.getByRole('checkbox', { name: 'Consistency' }).uncheck()
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
 
     await page.reload()
     await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
@@ -198,8 +194,10 @@ test.describe('analytics dashboard', () => {
     await expect(
       page.getByRole('tab', { name: 'Consistency' }),
     ).toBeHidden()
+    await expect(page.locator('.analytics-analysis-tab').first()).toHaveText('Historical personal bests')
     await page.getByTestId('analytics-customize-toggle').click()
     await page.getByRole('button', { name: 'Reset layout' }).click()
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
     await expect(
       page.getByRole('tab', { name: 'Consistency' }),
     ).toBeVisible()
@@ -422,6 +420,10 @@ test.describe('analytics responsive layout', () => {
     await expect(eventTrigger).toBeFocused()
     await page.getByTestId('analytics-customize-toggle').click()
     await expect(page.getByRole('button', { name: 'Reset layout' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Reorder Practice activity' })).toBeVisible()
+    await page.getByRole('checkbox', { name: 'Time progression' }).uncheck()
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(page.getByTestId('analytics-analysis-select')).toBeVisible()
   })
 })
 

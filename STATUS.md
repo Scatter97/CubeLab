@@ -5,6 +5,16 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Inline Analytics customization — 2026-12-11
+
+Customize previews visibility and order in place. The overview stays pinned,
+hidden analyses remain editable, and only Done persists layout changes.
+Typecheck, lint (unrelated warnings), production build and 31 focused Analytics
+component/settings tests passed. Two Firefox Playwright cases passed using
+intercepted production assets, covering drag order, visibility after reload,
+reset and mobile cancellation. The sandbox blocked preview listening and
+Chromium startup. Touch drag and cancellation were simulated in component tests.
+
 ## Analytics filters and case scrolling — 2026-12-11
 
 Select portals inherit accent tokens on open. Session type defaults to “All types”.

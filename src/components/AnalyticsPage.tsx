@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
+import { AnalyticsSectionEditor } from './AnalyticsSectionEditor'
 import { RangeCalendar } from './RangeCalendar'
 import {
   ActivityHeatmap,
@@ -259,7 +260,7 @@ function Section({
   emptyMessage,
 }: {
   id: AnalyticsSectionId
-  title: string
+  title: ReactNode
   meta?: ReactNode
   wide: boolean
   children: ReactNode
@@ -1755,10 +1756,14 @@ export default function AnalyticsPage({
 }: AnalyticsPageProps) {
   const localDay = useLocalDayRefresh()
   const analyticsSettings = settings.analytics
-  const sectionSettings = useMemo(
+  const [draft, setDraft] = useState<Settings['analytics']['sections'] | null>(null)
+  const customizeOpen = draft !== null
+  const savedSections = useMemo(
     () => normalizeAnalyticsSections(analyticsSettings.sections),
     [analyticsSettings.sections],
   )
+  const sectionSettings = draft ?? savedSections
+  const overviewSection = sectionSettings.find(section => section.id === 'overview')!
   const analysisSections = useMemo(
     () => sectionSettings.filter((section) => section.id !== 'overview'),
     [sectionSettings],
@@ -1787,7 +1792,7 @@ export default function AnalyticsPage({
     () => new Set(['single', 'ao5', 'ao12']),
   )
   const [progressXAxis, setProgressXAxis] = useState<'solve' | 'date'>('solve')
-  const [customizeOpen, setCustomizeOpen] = useState(false)
+  const customizeButton = useRef<HTMLButtonElement>(null)
   const [subXChartPercent, setSubXChartPercent] = useState(58)
   const sessionsTriggerRef = useRef<HTMLButtonElement>(null)
   const sessionsPanelRef = useRef<HTMLDivElement>(null)
@@ -1911,18 +1916,10 @@ export default function AnalyticsPage({
   const updateAnalytics = (next: Partial<Settings['analytics']>) => {
     onChange({ analytics: { ...analyticsSettings, ...next } })
   }
-  const moveSection = (id: AnalyticsSectionId, direction: -1 | 1) => {
-    const sections = [...analyticsSettings.sections]
-    const index = sections.findIndex((section) => section.id === id)
-    const target = index + direction
-    if (index < 0 || target < 0 || target >= sections.length) return
-    const [entry] = sections.splice(index, 1)
-    if (entry) sections.splice(target, 0, entry)
-    updateAnalytics({ sections })
-  }
-  const resetLayout = () => {
-    const defaults = createDefaultAnalyticsSettings()
-    updateAnalytics({ sections: defaults.sections })
+  const toggleSection = (id: AnalyticsSectionId) => {
+    setDraft(current => current?.map(section =>
+      section.id === id ? { ...section, visible: !section.visible } : section,
+    ) ?? null)
   }
   const resetFilters = () => {
     setFilters(createAnalyticsFilters(initialEvent))
@@ -2189,29 +2186,50 @@ export default function AnalyticsPage({
           </span>
         </div>
         <div className="analytics-heading-actions">
+          {customizeOpen ? (
+            <>
+              <button type="button" className="analytics-action"
+                onClick={() => setDraft(createDefaultAnalyticsSettings().sections)}>
+                Reset layout
+              </button>
+              <button type="button" className="analytics-action" onClick={() => {
+                setDraft(null)
+                customizeButton.current?.focus()
+              }}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="analytics-action is-primary"
+              onClick={() => {
+                setSelectedBin(null)
+                setSolveListOpen(true)
+              }}
+              disabled={overview.count === 0}
+              data-testid="analytics-view-solves"
+            >
+              <ListIcon size={14} />
+              View solves
+            </button>
+          )}
           <button
+            ref={customizeButton}
             type="button"
-            className="analytics-action is-primary"
+            className={`analytics-action${customizeOpen ? ' is-primary' : ''}`}
             onClick={() => {
-              setSelectedBin(null)
-              setSolveListOpen(true)
+              if (draft) {
+                updateAnalytics({ sections: draft })
+                setDraft(null)
+              } else {
+                setDraft(savedSections)
+              }
             }}
-            disabled={overview.count === 0}
-            data-testid="analytics-view-solves"
-          >
-            <ListIcon size={14} />
-            View solves
-          </button>
-          <button
-            type="button"
-            className={`analytics-action${customizeOpen ? ' is-active' : ''}`}
-            aria-expanded={customizeOpen}
-            aria-controls="analytics-customize"
-            onClick={() => setCustomizeOpen((open) => !open)}
             data-testid="analytics-customize-toggle"
           >
-            <SlidersIcon size={14} />
-            Customize
+            {!customizeOpen && <SlidersIcon size={14} />}
+            {customizeOpen ? 'Done' : 'Customize'}
           </button>
         </div>
       </header>
@@ -2506,78 +2524,18 @@ export default function AnalyticsPage({
         </div>
       ) : null}
 
-      {customizeOpen ? (
-        <section
-          className="analytics-customize"
-          id="analytics-customize"
-          aria-label="Customize analytics dashboard"
-        >
-          <div className="analytics-customize-heading">
-            <div className="analytics-customize-title">
-              <h2>Sections</h2>
-              <span className="analytics-customize-count">
-                {analyticsSettings.sections.filter((section) => section.visible).length}{' '}
-                of {analyticsSettings.sections.length} visible
-              </span>
-            </div>
-            <button type="button" className="time-trend-button" onClick={resetLayout}>
-              Reset layout
-            </button>
-          </div>
-          <ol className="analytics-customize-list">
-            {analyticsSettings.sections.map((section, index) => (
-              <li key={section.id}>
-                <label className="analytics-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={section.visible}
-                    onChange={() =>
-                      updateAnalytics({
-                        sections: analyticsSettings.sections.map((entry) =>
-                          entry.id === section.id
-                            ? { ...entry, visible: !entry.visible }
-                            : entry,
-                        ),
-                      })
-                    }
-                  />
-                  {ANALYTICS_SECTION_LABELS[section.id]}
-                </label>
-                <span className="analytics-customize-move">
-                  <button
-                    type="button"
-                    className="time-trend-button"
-                    aria-label={`Move ${ANALYTICS_SECTION_LABELS[section.id]} up`}
-                    disabled={index === 0 || section.id === 'overview'}
-                    onClick={() => moveSection(section.id, -1)}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    className="time-trend-button"
-                    aria-label={`Move ${ANALYTICS_SECTION_LABELS[section.id]} down`}
-                    disabled={
-                      index === analyticsSettings.sections.length - 1 ||
-                      section.id === 'overview'
-                    }
-                    onClick={() => moveSection(section.id, 1)}
-                  >
-                    ↓
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
-
-      {sectionSettings.find((section) => section.id === 'overview')?.visible ? (
+      {customizeOpen || overviewSection.visible ? (
         <Section
           id="overview"
-          title={ANALYTICS_SECTION_LABELS.overview}
+          title={customizeOpen ? (
+            <label className="analytics-checkbox">
+              <input type="checkbox" checked={overviewSection.visible}
+                onChange={() => toggleSection('overview')} />
+              {ANALYTICS_SECTION_LABELS.overview}
+            </label>
+          ) : ANALYTICS_SECTION_LABELS.overview}
           meta={
-            overview.count === 0
+            !overviewSection.visible || overview.count === 0
               ? undefined
               : `${scopeSummary} · ${overview.validCount.toLocaleString()} valid ${
                   overview.validCount === 1 ? 'solve' : 'solves'
@@ -2585,11 +2543,11 @@ export default function AnalyticsPage({
           }
           wide
         >
-          {overviewContent}
+          {overviewSection.visible && overviewContent}
         </Section>
       ) : null}
 
-      {visibleAnalysisSections.length > 0 ? (
+      {customizeOpen || visibleAnalysisSections.length > 0 ? (
         <div className="analytics-analysis-layout">
           <nav
             className="analytics-analysis-nav"
@@ -2597,89 +2555,106 @@ export default function AnalyticsPage({
           >
             <div className="analytics-analysis-nav-heading">
               <h2 id="analytics-analysis-heading">Analysis</h2>
+              {customizeOpen && (
+                <span className="analytics-visible-count">
+                  {visibleAnalysisSections.length} of {analysisSections.length} visible
+                </span>
+              )}
             </div>
-            <div
-              className="analytics-analysis-tabs"
-              role="tablist"
-              aria-labelledby="analytics-analysis-heading"
-              aria-orientation="vertical"
-            >
-              {visibleAnalysisSections.map((section) => {
-                const selected = selectedAnalysis?.id === section.id
-                return (
-                  <button
-                    key={section.id}
-                    type="button"
-                    role="tab"
-                    id={`analytics-analysis-tab-${section.id}`}
-                    aria-selected={selected}
-                    aria-controls="analytics-analysis-panel"
-                    tabIndex={selected ? 0 : -1}
-                    className={`analytics-analysis-tab${selected ? ' is-selected' : ''}`}
-                    data-testid={`analytics-analysis-tab-${section.id}`}
-                    onPointerDown={(event) => event.preventDefault()}
-                    onClick={(event) => {
-                      setActiveAnalysis(section.id)
-                      // Keep a section switch from auto-scrolling the bounded
-                      // analysis rail and moving the heading or tab items.
-                      event.currentTarget.focus({ preventScroll: true })
-                    }}
-                    onKeyDown={(event) => {
-                      const index = visibleAnalysisSections.findIndex(
-                        (candidate) => candidate.id === section.id,
-                      )
-                      let nextIndex: number | null = null
-                      if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
-                        nextIndex = (index + 1) % visibleAnalysisSections.length
-                      } else if (
-                        event.key === 'ArrowUp' ||
-                        event.key === 'ArrowLeft'
-                      ) {
-                        nextIndex =
-                          (index - 1 + visibleAnalysisSections.length) %
-                          visibleAnalysisSections.length
-                      } else if (event.key === 'Home') {
-                        nextIndex = 0
-                      } else if (event.key === 'End') {
-                        nextIndex = visibleAnalysisSections.length - 1
-                      }
-                      if (nextIndex === null) return
-                      event.preventDefault()
-                      const next = visibleAnalysisSections[nextIndex]
-                      if (!next) return
-                      setActiveAnalysis(next.id)
-                      document
-                        .getElementById(`analytics-analysis-tab-${next.id}`)
-                        ?.focus({ preventScroll: true })
-                    }}
-                  >
-                    {ANALYTICS_SECTION_LABELS[section.id]}
-                  </button>
-                )
-              })}
-            </div>
-            <label className="analytics-analysis-mobile-select">
-              Analysis
-              <Select
-                ariaLabel="Select analysis"
-                testId="analytics-analysis-select"
-                value={selectedAnalysis?.id ?? ''}
-                options={visibleAnalysisSections.map((section) => ({
-                  value: section.id,
-                  label: ANALYTICS_SECTION_LABELS[section.id],
-                }))}
-                onChange={(value) =>
-                  setActiveAnalysis(value as AnalyticsSectionId)
-                }
+            {customizeOpen ? (
+              <AnalyticsSectionEditor
+                sections={analysisSections}
+                selected={selectedAnalysis?.id}
+                onSelect={setActiveAnalysis}
+                onToggle={toggleSection}
+                onOrder={ordered => setDraft([overviewSection, ...ordered])}
               />
-            </label>
+            ) : (
+              <>
+                <div
+                  className="analytics-analysis-tabs"
+                  role="tablist"
+                  aria-labelledby="analytics-analysis-heading"
+                  aria-orientation="vertical"
+                >
+                  {visibleAnalysisSections.map((section) => {
+                    const selected = selectedAnalysis?.id === section.id
+                    return (
+                      <button
+                        key={section.id}
+                        type="button"
+                        role="tab"
+                        id={`analytics-analysis-tab-${section.id}`}
+                        aria-selected={selected}
+                        aria-controls="analytics-analysis-panel"
+                        tabIndex={selected ? 0 : -1}
+                        className={`analytics-analysis-tab${selected ? ' is-selected' : ''}`}
+                        data-testid={`analytics-analysis-tab-${section.id}`}
+                        onPointerDown={(event) => event.preventDefault()}
+                        onClick={(event) => {
+                          setActiveAnalysis(section.id)
+                          // Keep a section switch from auto-scrolling the bounded
+                          // analysis rail and moving the heading or tab items.
+                          event.currentTarget.focus({ preventScroll: true })
+                        }}
+                        onKeyDown={(event) => {
+                          const index = visibleAnalysisSections.findIndex(
+                            (candidate) => candidate.id === section.id,
+                          )
+                          let nextIndex: number | null = null
+                          if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+                            nextIndex = (index + 1) % visibleAnalysisSections.length
+                          } else if (
+                            event.key === 'ArrowUp' ||
+                            event.key === 'ArrowLeft'
+                          ) {
+                            nextIndex =
+                              (index - 1 + visibleAnalysisSections.length) %
+                              visibleAnalysisSections.length
+                          } else if (event.key === 'Home') {
+                            nextIndex = 0
+                          } else if (event.key === 'End') {
+                            nextIndex = visibleAnalysisSections.length - 1
+                          }
+                          if (nextIndex === null) return
+                          event.preventDefault()
+                          const next = visibleAnalysisSections[nextIndex]
+                          if (!next) return
+                          setActiveAnalysis(next.id)
+                          document
+                            .getElementById(`analytics-analysis-tab-${next.id}`)
+                            ?.focus({ preventScroll: true })
+                        }}
+                      >
+                        {ANALYTICS_SECTION_LABELS[section.id]}
+                      </button>
+                    )
+                  })}
+                </div>
+                <label className="analytics-analysis-mobile-select">
+                  Analysis
+                  <Select
+                    ariaLabel="Select analysis"
+                    testId="analytics-analysis-select"
+                    value={selectedAnalysis?.id ?? ''}
+                    options={visibleAnalysisSections.map((section) => ({
+                      value: section.id,
+                      label: ANALYTICS_SECTION_LABELS[section.id],
+                    }))}
+                    onChange={(value) =>
+                      setActiveAnalysis(value as AnalyticsSectionId)
+                    }
+                  />
+                </label>
+              </>
+            )}
           </nav>
 
           <div
             className="analytics-analysis-content"
             id="analytics-analysis-panel"
             data-testid="analytics-analysis-panel"
-            role="tabpanel"
+            role={customizeOpen ? 'region' : 'tabpanel'}
             aria-labelledby={
               selectedAnalysis
                 ? `analytics-analysis-tab-${selectedAnalysis.id}`
@@ -2696,12 +2671,14 @@ export default function AnalyticsPage({
               >
                 {selectedAnalysisContent}
               </Section>
-            ) : null}
+            ) : (
+              <p className="analytics-empty">Check an analysis to preview it here.</p>
+            )}
           </div>
         </div>
       ) : null}
 
-      {sectionSettings.every((section) => !section.visible) ? (
+      {!customizeOpen && sectionSettings.every((section) => !section.visible) ? (
         <p className="analytics-empty">
           Every section is hidden. Use Customize to show dashboard sections.
         </p>

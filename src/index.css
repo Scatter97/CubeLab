@@ -5598,95 +5598,117 @@ body.cubelab-tool-menu-open .scramble-draw-3d-floating-host {
   white-space: nowrap;
 }
 
-/* Customize */
-.analytics-customize {
-  padding: 11px 12px 12px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--analytics-radius);
-}
-
-.analytics-customize-heading {
+/* Inline Analytics layout editor */
+.analytics-page.is-customizing .analytics-analysis-nav-heading {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 8px;
-  margin-bottom: 6px;
-  border-bottom: 1px solid var(--line-soft);
 }
 
-.analytics-customize-title {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  align-items: baseline;
-}
-
-.analytics-customize-heading h2 {
-  margin: 0;
-  font-size: 0.9rem;
-  font-weight: 680;
-  letter-spacing: -0.01em;
-}
-
-.analytics-customize-count {
-  font-family: var(--font-mono);
-  font-size: var(--type-sm);
-  font-weight: 500;
+.analytics-visible-count {
+  font-size: var(--type-xs);
   color: var(--text-muted);
-}
-
-.analytics-customize-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 0 18px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.analytics-customize-list li {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  min-height: 32px;
-  padding: 0 6px;
-  border-top: 1px solid var(--line-soft);
-  border-radius: 0;
-}
-
-.analytics-customize-list li:hover {
-  background: var(--surface-soft);
 }
 
 .analytics-checkbox {
   display: inline-flex;
-  gap: 7px;
+  gap: 8px;
   align-items: center;
-  font-size: var(--type-body);
-  color: var(--text);
   cursor: pointer;
 }
 
 .analytics-checkbox input {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   margin: 0;
   accent-color: var(--accent);
+  cursor: pointer;
 }
 
-.analytics-customize-move {
-  display: flex;
-  gap: 2px;
-  margin-left: auto;
+.analytics-checkbox:has(:not(:checked)) {
+  color: var(--text-muted);
 }
 
-.analytics-customize-move .time-trend-button {
-  min-width: 26px;
-  min-height: 26px;
-  padding: 0 6px;
+.analytics-editor {
+  position: relative;
+  user-select: none;
+}
+
+.analytics-editor-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px 30px minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 36px;
+  border-radius: 5px;
+}
+
+.analytics-editor-row .analytics-checkbox {
+  justify-content: center;
+}
+
+.analytics-editor-row .analytics-analysis-tab:disabled {
+  opacity: 0.65;
+  cursor: default;
+  background: transparent;
+}
+
+.analytics-grip {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  touch-action: none;
+  cursor: grab;
+}
+
+.analytics-grip:hover,
+.analytics-grip:focus-visible {
+  color: var(--accent-strong);
+  background: var(--surface-soft);
+}
+
+.analytics-editor-row.is-lifted {
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 5px 14px rgb(0 0 0 / 20%);
+}
+
+.analytics-editor-row.is-lifted .analytics-grip {
+  cursor: grabbing;
+}
+
+.analytics-drop-line {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.analytics-drop-line::before {
+  position: absolute;
+  top: -2px;
+  width: 6px;
+  height: 6px;
+  content: '';
+  background: inherit;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .analytics-editor:has(.is-lifted) .analytics-editor-row:not(.is-lifted) {
+    transition: transform 140ms ease;
+  }
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  .analytics-editor-row {
+    grid-template-columns: 40px 40px minmax(0, 1fr);
+    min-height: 44px;
+  }
 }
 
 /* Sections */
@@ -8462,7 +8484,6 @@ select option {
 
   .analytics-page > .analytics-heading,
   .analytics-page > .analytics-filters,
-  .analytics-page > .analytics-customize,
   .analytics-page > .analytics-empty-selection,
   .analytics-page > .analytics-footer {
     flex: 0 0 auto;
@@ -8591,12 +8612,6 @@ select option {
     flex: 1 1 205px;
   }
 
-  .analytics-customize {
-    max-height: 30vh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
   /* Empty scopes should not reserve a full chart-height panel. */
   .analytics-page.is-empty .analytics-analysis-layout,
   .analytics-page.is-analysis-empty .analytics-analysis-layout {
@@ -8650,6 +8665,8 @@ select option {
   }
 
   .analytics-page.is-customizing .analytics-analysis-layout {
+    grid-template-columns: minmax(260px, 19rem) minmax(0, 1fr);
+    grid-template-rows: auto;
     flex: 0 0 auto;
     min-height: 400px;
   }

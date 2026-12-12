@@ -583,22 +583,73 @@ describe('AnalyticsPage', () => {
       />,
     )
     fireEvent.click(screen.getByTestId('analytics-customize-toggle'))
-    const consistency = screen.getByRole('checkbox', { name: 'Consistency' })
-    fireEvent.click(consistency)
-    expect(
-      screen.queryByRole('tab', { name: 'Consistency' }),
-    ).toBeNull()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Reset layout' }))
+    const checkbox = (name: string) => screen.getByRole('checkbox', { name })
+    const action = (name: string) => screen.getByRole('button', { name })
+    fireEvent.click(checkbox('Consistency'))
+    fireEvent.click(checkbox('Statistics overview'))
+    expect(screen.queryByTestId('analytics-overview')).toBeNull()
+    expect(checkbox('Statistics overview')).not.toBeChecked()
+    fireEvent.click(action('Cancel'))
+    expect(screen.getByTestId('analytics-overview')).toBeVisible()
     expect(screen.getByRole('tab', { name: 'Consistency' })).toBeVisible()
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Move Practice activity up' }),
-    )
+    fireEvent.click(action('Customize'))
+    fireEvent.click(checkbox('Time progression'))
+    expect(screen.getByTestId('analytics-section-averages')).toBeVisible()
+    fireEvent.click(action('Reset layout'))
+    expect(checkbox('Time progression')).toBeChecked()
+    const grip = action('Reorder Practice activity')
+    fireEvent.keyDown(grip, { key: 'ArrowUp' })
+    expect(grip).toHaveFocus()
+    fireEvent.click(checkbox('Consistency'))
+    fireEvent.click(action('Done'))
+    expect(screen.queryByRole('tab', { name: 'Consistency' })).toBeNull()
     const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent)
     expect(tabs.indexOf('Practice activity')).toBeLessThan(
       tabs.indexOf('Session comparison'),
     )
+  })
+
+  it('drops a touch drag into the first slot and discards cancelled drags', () => {
+    render(<Harness />)
+    fireEvent.click(screen.getByTestId('analytics-customize-toggle'))
+    const grip = screen.getByRole('button', { name: 'Reorder Historical personal bests' })
+    const list = grip.closest('.analytics-editor') as HTMLElement
+    Object.defineProperty(list, 'offsetHeight', { value: 360 })
+    vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 300, 360))
+    Array.from(list.children).forEach((child, i) => {
+      Object.defineProperties(child, {
+        offsetTop: { value: i * 40 }, offsetHeight: { value: 40 },
+      })
+    })
+    grip.setPointerCapture = vi.fn()
+    const pointer = { pointerType: 'touch', pointerId: 1, isPrimary: true, button: 0 }
+    const drag = () => {
+      fireEvent.pointerDown(grip, { ...pointer, clientY: 100 })
+      fireEvent.pointerMove(grip, { ...pointer, clientY: 20 })
+      expect(list.querySelector('.analytics-drop-line')).toHaveStyle({ top: '0px' })
+    }
+    drag()
+    fireEvent.pointerCancel(grip, pointer)
+    expect(list.firstElementChild).toHaveTextContent('Time progression')
+    drag()
+    fireEvent.pointerUp(grip, { ...pointer, clientY: 20 })
+    expect(list.firstElementChild).toHaveTextContent('Historical personal bests')
+  })
+
+  it('can recover from a completely hidden layout', () => {
+    render(<Harness />)
+    const customize = () => fireEvent.click(screen.getByTestId('analytics-customize-toggle'))
+    customize()
+    for (const box of screen.getAllByRole('checkbox').filter((box) =>
+      box.closest('.analytics-analysis-nav, #analytics-overview'),
+    )) fireEvent.click(box)
+    customize()
+    expect(screen.getByText(/Every section is hidden/)).toBeVisible()
+    customize()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Practice activity' }))
+    customize()
+    expect(screen.getByRole('tab', { name: 'Practice activity' })).toBeVisible()
   })
 
   it('makes every analysis reachable and provides a narrow-screen selector', () => {
