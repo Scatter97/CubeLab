@@ -446,6 +446,16 @@ shown when the scramble is empty. Older custom-event sessions, solves and
 csTimer imports are migrated to MISC on load. The former custom-event manager is
 retired.
 
+On startup, CubeLab checks MISC practice sessions against the same scramble
+type map used for new csTimer imports. When support is added, the whole
+session moves to the mapped event if every solve has the same explicit
+csTimer type and neither the session nor any solve has an event edit.
+Empty sessions, local solves, conflicting types, and missing or defaulted
+source metadata prevent automatic changes. This preserves the original
+session ID, order, preferences, and solve history. The source type comes
+from the session in the export, so it cannot distinguish different puzzles
+recorded under one type. No scramble text or times are used to guess.
+
 ### Analytics
 
 The Analytics tab analyzes the current solve history without modifying it. Event,

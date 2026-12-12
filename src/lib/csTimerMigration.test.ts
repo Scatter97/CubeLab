@@ -1,0 +1,89 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import fixture from '../../tests/fixtures/storage/cstimer-misc-v7.json'
+import { parseSessionsData, SESSIONS_STORAGE_KEY } from './storage'
+import { reassignSessionsEvent } from './customEvents'
+import { closeApplicationRepository, getApplicationRepository } from './repository/authority'
+import { createMemoryIdb } from './repository/memoryIdb'
+import { migrateLocalStorageInto, openLocalRepository } from './repository/repository'
+import { migrateCsTimerSessions, reclassifyCsTimerSessions } from './csTimerMigration'
+
+afterEach(() => {
+  localStorage.clear()
+  closeApplicationRepository()
+  vi.restoreAllMocks()
+})
+
+it('moves whole sessions to their mapped events once, preserving every other field', () => {
+  const data = parseSessionsData(fixture)!
+  const other = structuredClone(data.sessions[0]!)
+  other.id = 'second'
+  for (const solve of other.solves) {
+    solve.id += '-other'
+    solve.importSource!.scrType = ' PyRsO '
+  }
+  data.sessions.push(other)
+  const original = structuredClone(data)
+  const next = reclassifyCsTimerSessions(data, 1800000000000)
+  expect(data).toEqual(original)
+  const first = reassignSessionsEvent(data, [data.activeSessionId], '222', 1800000000000, 'cstimer-migration')!
+  expect(next).toEqual(reassignSessionsEvent(first, ['second'], 'pyram', 1800000000000, 'cstimer-migration'))
+  expect(reclassifyCsTimerSessions(next)).toBe(next)
+  const manual = reassignSessionsEvent(next, [other.id], 'misc')!
+  expect(reclassifyCsTimerSessions(manual)).toBe(manual)
+})
+
+it('skips ambiguous, manual, empty, unsupported and non-MISC sessions', () => {
+  const data = parseSessionsData(fixture)!
+  const s = data.sessions[0]!
+  const [a, b] = [s.solves[0]!, s.solves[1]!]
+  const fieldUpdates = { event: { updatedAt: 123, editorId: 'user' } }
+  const source = b.importSource!
+  const cases = [
+    { ...s, solves: [] },
+    { ...s, fieldUpdates },
+    { ...s, kind: 'competition' as const },
+    { ...s, event: '333' as const },
+    { ...s, solves: [a, { ...b, fieldUpdates }] },
+    { ...s, solves: [a, { ...b, importSource: undefined }] },
+    ...['222wca', '333', 'unknown'].map(scrType => ({
+      ...s, solves: [a, { ...b, importSource: { ...source, scrType } }],
+    })),
+    ...['unknown', '', 'constructor'].map(scrType => ({
+      ...s, solves: [{ ...a, importSource: { ...source, scrType } }],
+    })),
+    ...([undefined, 'default', 'unavailable'] as const).map(scrTypeSource => ({
+      ...s, solves: [{ ...a, importSource: { ...source, scrTypeSource } }],
+    })),
+  ]
+  for (const session of cases) {
+    const input = { ...data, sessions: [session] }
+    expect(reclassifyCsTimerSessions(input)).toBe(input)
+  }
+})
+
+it('keeps failed writes out of memory and disk, then retries once across database reopens', async () => {
+  const factory = createMemoryIdb()
+  const opened = await openLocalRepository(factory)
+  if (opened.status !== 'needs-migration') throw new Error('expected fresh database')
+  const storage = localStorage
+  storage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(fixture))
+  expect((await migrateLocalStorageInto(opened.database, storage)).ok).toBe(true)
+  const repo = getApplicationRepository()!
+  const before = repo.getSessionsData()
+  vi.spyOn(opened.database, 'transaction').mockImplementationOnce(() => { throw new Error('quota') })
+  expect(await migrateCsTimerSessions(repo)).toBe(false)
+  expect(repo.getSessionsData()).toBe(before)
+  closeApplicationRepository()
+  expect((await openLocalRepository(factory)).status).toBe('active')
+  const retry = getApplicationRepository()!
+  expect(retry.getSessionsData()).toEqual(before)
+  expect(await migrateCsTimerSessions(retry)).toBe(true)
+  expect(retry.getSessionsData().sessions[0]?.event).toBe('222')
+  closeApplicationRepository()
+  expect((await openLocalRepository(factory)).status).toBe('active')
+  const reopened = getApplicationRepository()!
+  expect(reopened.getSessionsData()).toEqual(retry.getSessionsData())
+  const write = vi.spyOn(reopened, 'saveSessionsIfRevision')
+  expect(await migrateCsTimerSessions(reopened)).toBe(true)
+  expect(write).not.toHaveBeenCalled()
+})

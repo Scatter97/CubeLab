@@ -9,6 +9,7 @@ import {
   applyPendingCompletionAtStartup,
   applyPendingCompletionToRepository,
 } from './lib/pendingCompletion'
+import { migrateCsTimerSessions } from './lib/csTimerMigration'
 import { getApplicationRepository } from './lib/repository/authority'
 import {
   migrateLocalStorageInto,
@@ -197,6 +198,12 @@ export default function Bootstrap() {
           message,
           failure: { kind: 'storage', message },
         })
+        return
+      }
+      if (!(await migrateCsTimerSessions(repository))) {
+        const message =
+          'CubeLab could not save updated csTimer event types. Your sessions are unchanged. Check browser storage and retry.'
+        setPhase({ kind: 'blocked', message, failure: { kind: 'migration', message } })
         return
       }
       const snapshot: SessionsSnapshot = repository.sessionsSnapshot()

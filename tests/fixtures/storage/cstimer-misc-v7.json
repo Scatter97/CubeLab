@@ -1,0 +1,64 @@
+{
+  "version": 7,
+  "activeSessionId": "session-fixture",
+  "sessions": [
+    {
+      "id": "session-fixture",
+      "name": "Fixture session v7",
+      "event": "misc",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000000000,
+      "solves": [
+        {
+          "id": "import-1",
+          "event": "misc",
+          "rawMs": 12340,
+          "penalty": "none",
+          "scramble": "R U R' U'",
+          "comment": "fixture comment",
+          "createdAt": 1700000000001,
+          "importSource": {
+            "provider": "cstimer",
+            "scrType": "222so",
+            "scrTypeSource": "explicit",
+            "sessionNumber": 3,
+            "solveIndex": 1
+          }
+        },
+        {
+          "id": "import-0",
+          "event": "misc",
+          "rawMs": 12340,
+          "penalty": "+2",
+          "scramble": "R U R' U'",
+          "comment": "fixture comment",
+          "createdAt": 1700000000000,
+          "importSource": {
+            "provider": "cstimer",
+            "scrType": "222so",
+            "scrTypeSource": "explicit",
+            "sessionNumber": 3,
+            "solveIndex": 0
+          }
+        }
+      ],
+      "inspectionEnabled": false,
+      "preferences": {
+        "timerUpdateMode": "tenths"
+      },
+      "fieldUpdates": {
+        "name": {
+          "updatedAt": 1700000000000,
+          "editorId": "fixture-device"
+        }
+      }
+    }
+  ],
+  "sessionOrder": {
+    "ids": [
+      "session-fixture"
+    ],
+    "updatedAt": 1700000000000,
+    "editorId": "fixture-device"
+  }
+}

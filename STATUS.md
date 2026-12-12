@@ -5,6 +5,21 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## csTimer MISC reclassification — 2026-12-11
+
+After replacement, completion and Undo recovery, startup checks eligible
+MISC sessions against the import map before opening the timer. A single
+revision-checked IndexedDB write saves all changes. A failed write leaves
+the previous history in place for retry. Sessions v7, repository v1, native
+and Drive backup formats, Training and recovery archives are unchanged.
+Restored data is checked on the next startup. Downgrading does not undo
+reclassification. Older builds may treat unfamiliar event IDs as MISC.
+
+Typecheck, lint (unrelated warnings), production build, 174 focused tests
+and 279 data-safety tests passed. Three Firefox cases covering startup,
+reload and csTimer imports passed with intercepted production assets.
+The sandbox blocked Chromium startup and preview server listening.
+
 ## Inline Analytics customization — 2026-12-11
 
 Customize previews visibility and order in place. The overview stays pinned,
