@@ -42,7 +42,7 @@ describe('RecoveryCenter', () => {
       ],
     })
     saveSettings(DEFAULT_SETTINGS)
-    const corrupt = JSON.stringify({ version: 15, settings: { future: true } })
+    const corrupt = JSON.stringify({ version: 16, settings: { future: true } })
     localStorage.setItem(SETTINGS_STORAGE_KEY, corrupt)
     const onRetry = vi.fn()
     render(<RecoveryCenter failure={failure()} busy={false} onRetry={onRetry} />)

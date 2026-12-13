@@ -356,6 +356,24 @@ function SettingsContent({
               />
             </div>
 
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
+                <label className="settings-row-label" htmlFor="timer-progress-bars">
+                  Timer progress bars
+                </label>
+                <span className="settings-row-description" id="timer-progress-bars-description">
+                  Show bars while holding to start and during inspection.
+                </span>
+              </div>
+              <input
+                id="timer-progress-bars"
+                type="checkbox"
+                aria-describedby="timer-progress-bars-description"
+                checked={settings.showTimerProgressBars}
+                onChange={(event) => onChange({ showTimerProgressBars: event.target.checked })}
+              />
+            </div>
+
             <label className="settings-field">
               <span className="settings-field-label">Running timer display</span>
               <Select

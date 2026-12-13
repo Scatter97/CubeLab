@@ -3454,7 +3454,7 @@ or the Training destination. Its optional `onStart` gate runs exactly at the
 arming-to-running transition, captures a detached setup/preferred assumption/
 calibration/visit and stable attempt ID, and can veto an ineligible start.
 The machine, monotonic timestamps, input/repeat guards, keyboard/touch adapters,
-global hold/any-key/update preferences and TimerStage presentation are shared.
+global hold/any-key/update preferences and TimerStage presentation are shared. The running tenths display uses one decimal, and the global progress bar preference controls both hold and inspection bars.
 Completion consumes the context before save/notification/preparation, preventing
 duplicate attempts. Training passes inspection OFF and writes success or DNF
 only to its dedicated store; calibration repetitions use another destination.

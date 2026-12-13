@@ -323,6 +323,29 @@ async function runEventScenario(page: Page, event: CubeLabEvent) {
   expect(noHorizontalOverflow).toBe(true)
 }
 
+test('tenths and hidden timer bars persist without reducing result precision', async ({ page }) => {
+  await page.goto('/')
+  await waitForApp(page)
+  const settings = await openSettings(page)
+  await settings.getByRole('checkbox', { name: 'Timer progress bars' }).uncheck()
+  await chooseTestOption(page, 'timer-update-mode', 'tenths')
+  await settings.getByTestId('inspection-setting').click()
+  await settings.getByTestId('settings-done').click()
+  await page.reload()
+  await waitForApp(page)
+  await expect(page.locator('.arm-track')).toHaveCount(0)
+  await page.keyboard.press('Space')
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'inspection')
+  await expect(page.locator('.inspection-meter')).toHaveCount(0)
+  await page.keyboard.down('Space')
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'ready')
+  await page.keyboard.up('Space')
+  await expect(page.getByTestId('timer-display')).toHaveText(/^\d+\.\d$/)
+  await page.keyboard.press('Space')
+  await expect(page.getByTestId('timer-display')).toHaveText(/^\d+\.\d{2}$/)
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+})
+
 test('fullscreen timer keeps inspection, arming and solving together and restores the workspace', async ({ page }) => {
   await page.goto('/')
   await waitForApp(page)

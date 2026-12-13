@@ -365,6 +365,10 @@ it('enables the fullscreen timer by default and offers the original layout', () 
   expect(toggle).toBeChecked()
   fireEvent.click(toggle)
   expect(onChange).toHaveBeenCalledWith({ fullscreenTimer: false })
+  const bars = screen.getByRole('checkbox', { name: 'Timer progress bars' })
+  expect(bars).toBeChecked()
+  fireEvent.click(bars)
+  expect(onChange).toHaveBeenCalledWith({ showTimerProgressBars: false })
 })
 
 it('consolidates warnings without changing their persisted independent flags', () => {

@@ -2623,6 +2623,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           <TimerStage
             state={timer.state}
             eventLabel={getEventLabel(activeEvent)}
+            showTimerProgressBars={settings.showTimerProgressBars}
             timerUpdateMode={effectiveSettings.timerUpdateMode}
             inspectionElapsedMs={timer.inspectionElapsedMs}
             holdProgress={timer.holdProgress}

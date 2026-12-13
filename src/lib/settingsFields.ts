@@ -5,6 +5,7 @@ export const SETTINGS_FIELD_KEYS = [
   'inspectionEnabled',
   'inspectionCountDirection',
   'fullscreenTimer',
+  'showTimerProgressBars',
   'timerUpdateMode',
   'holdDurationMs',
   'stopWithAnyKey',

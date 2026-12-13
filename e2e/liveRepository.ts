@@ -63,7 +63,7 @@ export async function readLiveRepository(page: Page): Promise<{
         recordKey,
       )
       if (!collection) {
-        return { sessions: null, settings: settings ? { version: 14, settings } : null, trainingRaw: trainingMeta?.canonicalRaw ?? null }
+        return { sessions: null, settings: settings ? { version: 15, settings } : null, trainingRaw: trainingMeta?.canonicalRaw ?? null }
       }
       const blocks = (await all('solveBlocks')).filter((candidate) => {
         if (!candidate || typeof candidate !== 'object') return false
@@ -91,7 +91,7 @@ export async function readLiveRepository(page: Page): Promise<{
           ...(collection.sessionOrder ? { sessionOrder: collection.sessionOrder } : {}),
           ...(collection.sessionTransfers ? { sessionTransfers: collection.sessionTransfers } : {}),
         },
-        settings: settings ? { version: 14, settings } : null,
+        settings: settings ? { version: 15, settings } : null,
         trainingRaw: trainingMeta?.canonicalRaw ?? null,
       }
     } finally {

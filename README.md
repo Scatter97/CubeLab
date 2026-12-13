@@ -904,6 +904,14 @@ external production app still needs brand verification to show its name and logo
 Recheck the current Google Auth Platform classifications and requirements before
 publishing.
 
+### Running display and progress bars
+
+In **Settings → Timer**, choosing **Every 0.1 seconds** shows one decimal
+place while running (for example, `12.3`). Stopped times retain hundredths.
+Turn off **Timer progress bars** to hide the hold and inspection bars and
+their labels. The inspection countdown, warnings and penalties still apply.
+These preferences also apply to the shared Training timer.
+
 ### Fullscreen timer
 
 By default the timer fills the browser viewport during inspection and solving.
@@ -1365,7 +1373,7 @@ readable; unsupported event IDs normalize to MISC on load. Missing field
 metadata falls back to `createdAt` or `updatedAt` only when two local copies of a solve are combined, and is not written back as
 fabricated history.
 
-Settings are stored at schema version 14. Version 1–13 records are upgraded in
+Settings are stored at schema version 15. Version 1–14 records are upgraded in
 place with field-level defaults for newer settings; invalid individual values
 fall back without discarding the rest of the record. Version 7 adds the
 `theme` preference (`light`, `dark`, or `system`), defaulting to `light`.
@@ -1381,8 +1389,9 @@ optional custom `appearance` colors. Version 13 adds `timeTrendScale`
 (`auto`/`full`) and `timeTrendCutoff` (`gentle`/`balanced`/`strong`), defaulting
 to `auto`/`balanced` for older records and backups. Legacy `statTargetsMs`
 values remain accepted as inert data. Version 14 adds `fullscreenTimer`, defaulting
-to on for existing installations and older backups. Builds supporting only
-v13 reject v14 settings envelopes and may discard the preference when
+to on for existing installations and older backups. Version 15 adds
+`showTimerProgressBars` with the same default. Builds supporting only
+v14 reject v15 settings envelopes and may discard the new preference when
 rewriting unversioned IndexedDB settings. Restore newer Drive backups with
 a build that supports the preference.
 

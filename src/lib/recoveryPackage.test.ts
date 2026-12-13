@@ -78,7 +78,7 @@ const validSessions = serializeSessionsData(
 function seeded(): MemoryStorage {
   const storage = new MemoryStorage()
   storage.seed(SESSIONS_STORAGE_KEY, validSessions)
-  storage.seed(SETTINGS_STORAGE_KEY, '{"version":15,"settings":{"future":true}}')
+  storage.seed(SETTINGS_STORAGE_KEY, '{"version":16,"settings":{"future":true}}')
   storage.seed('cubelab:recovery:v1', JSON.stringify({ version: 1, operations: [] }))
   storage.seed('cubelab:oauth-access-token', 'secret')
   storage.seed('unrelated:key', 'leave me')
@@ -106,8 +106,8 @@ describe('emergency recovery package', () => {
     const settings = pkg.records.find((record) => record.key === SETTINGS_STORAGE_KEY)
     expect(settings).toMatchObject({
       present: true,
-      raw: '{"version":15,"settings":{"future":true}}',
-      sourceVersion: 15,
+      raw: '{"version":16,"settings":{"future":true}}',
+      sourceVersion: 16,
     })
     const legacy = pkg.records.find((record) => record.key === 'cubelab:solves:v1')
     expect(legacy).toMatchObject({ present: false, raw: null })

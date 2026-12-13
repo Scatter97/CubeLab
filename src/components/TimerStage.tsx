@@ -2,7 +2,7 @@ import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from '
 import type { InspectionCountDirection, InspectionWarningVisualScope, Solve, TimerUpdateMode } from '../types'
 import { useRunningElapsed } from '../hooks/useRunningElapsed'
 import type { AlertTone } from '../lib/alerts'
-import { formatSolveTime, formatTime } from '../lib/format'
+import { formatSolveTime, formatTimeWithPrecision } from '../lib/format'
 import {
   INSPECTION_DNF_MS,
   INSPECTION_LIMIT_MS,
@@ -35,6 +35,7 @@ function maskEvenSeconds(value: string): string {
 interface TimerStageProps {
   state: TimerState
   eventLabel: string
+  showTimerProgressBars?: boolean
   timerUpdateMode?: TimerUpdateMode
   inspectionElapsedMs: number | null
   holdProgress: number
@@ -95,6 +96,7 @@ function getInspectionDisplay(
 export function TimerStage({
   state,
   eventLabel,
+  showTimerProgressBars = true,
   timerUpdateMode = 'live',
   inspectionElapsedMs,
   holdProgress,
@@ -139,7 +141,10 @@ export function TimerStage({
   let toneClass = ''
 
   if (isRunning) {
-    mainValue = formatTime(elapsedMs ?? 0)
+    mainValue = formatTimeWithPrecision(
+      elapsedMs ?? 0,
+      timerUpdateMode === 'tenths' ? 'tenths' : 'centiseconds',
+    )
     if (hideEvenTimerSeconds) mainValue = maskEvenSeconds(mainValue)
     if (state.inspectionStartedAt !== null) {
       const penalty = penaltyForInspection(state.startedAt - state.inspectionStartedAt)
@@ -283,24 +288,26 @@ export function TimerStage({
           </span>
         </span>
 
-        <span className="meter-zone" aria-hidden="true">
-          {inspection ? (
-            <span className={`inspection-meter ${inspectionTone}`}>
-              <span className="inspection-track">
-                <span style={{ width: `${meterPercent}%` }} />
-                <span className="inspection-marker" />
+        {showTimerProgressBars && (
+          <span className="meter-zone" aria-hidden="true">
+            {inspection ? (
+              <span className={`inspection-meter ${inspectionTone}`}>
+                <span className="inspection-track">
+                  <span style={{ width: `${meterPercent}%` }} />
+                  <span className="inspection-marker" />
+                </span>
+                <span className="inspection-labels">
+                  <span>15s</span>
+                  <span>17s · DNF</span>
+                </span>
               </span>
-              <span className="inspection-labels">
-                <span>15s</span>
-                <span>17s · DNF</span>
+            ) : (
+              <span className={`arm-track ${state.status === 'ready' ? 'is-armed' : ''}`}>
+                <span style={{ width: `${holdProgress * 100}%` }} />
               </span>
-            </span>
-          ) : (
-            <span className={`arm-track ${state.status === 'ready' ? 'is-armed' : ''}`}>
-              <span style={{ width: `${holdProgress * 100}%` }} />
-            </span>
-          )}
-        </span>
+            )}
+          </span>
+        )}
 
         <span className="stage-bottom" aria-hidden="true">
           <span className="timer-hint">{hint}</span>

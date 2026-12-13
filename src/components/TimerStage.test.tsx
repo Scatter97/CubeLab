@@ -196,19 +196,33 @@ describe('timer display and input isolation', () => {
     }
   })
 
+  it('can hide both bars while retaining the inspection countdown', () => {
+    const idle = { status: 'idle' } as const
+    const inspection = { status: 'inspection', inspectionStartedAt: 0 } as const
+    const { rerender } = render(<TimerStage {...props} state={idle} />)
+    expect(document.querySelector('.arm-track')).toBeInTheDocument()
+    rerender(<TimerStage {...props} state={idle} showTimerProgressBars={false} />)
+    expect(document.querySelector('.arm-track')).toBeNull()
+    rerender(<TimerStage {...props} state={inspection} inspectionElapsedMs={2000} />)
+    expect(document.querySelector('.inspection-track')).toBeInTheDocument()
+    rerender(<TimerStage {...props} state={inspection} inspectionElapsedMs={2000} showTimerProgressBars={false} />)
+    expect(document.querySelector('.inspection-track')).toBeNull()
+    expect(screen.getByTestId('timer-display')).toHaveTextContent('13')
+  })
+
   it.each([
-    ['live', '1.23'], ['tenths', '1.20'], ['seconds', '1.00'],
+    ['live', '1.23'], ['tenths', '1.2'], ['seconds', '1.00'],
   ] as const)('retains %s display precision and resets a new run', (timerUpdateMode, expected) => {
     const running = (startedAt: number): TimerState => ({ status: 'running', startedAt,
       inspectionStartedAt: null, input: 'keyboard' })
     const { rerender } = render(<TimerStage {...props} state={running(100)} timerUpdateMode={timerUpdateMode} />)
     frame(1334)
-    expect(screen.getByTestId('timer-display')).toHaveTextContent(expected)
+    expect(screen.getByTestId('timer-display')).toHaveProperty('textContent', expected)
     rerender(<TimerStage {...props} state={{ status: 'idle' }} timerUpdateMode={timerUpdateMode} />)
     expect(frames.size).toBe(0)
     rerender(<TimerStage {...props} state={running(2000)} timerUpdateMode={timerUpdateMode} />)
-    expect(screen.getByTestId('timer-display')).toHaveTextContent('0.00')
+    expect(screen.getByTestId('timer-display').textContent).toBe(timerUpdateMode === 'tenths' ? '0.0' : '0.00')
     frame(3234)
-    expect(screen.getByTestId('timer-display')).toHaveTextContent(expected)
+    expect(screen.getByTestId('timer-display')).toHaveProperty('textContent', expected)
   })
 })

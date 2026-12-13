@@ -249,6 +249,7 @@ export interface Settings {
   inspectionEnabled: boolean
   inspectionCountDirection: InspectionCountDirection
   fullscreenTimer: boolean
+  showTimerProgressBars: boolean
   timerUpdateMode: TimerUpdateMode
   holdDurationMs: number
   stopWithAnyKey: boolean

@@ -1,9 +1,33 @@
 # CubeLab status
 
-**Updated:** 2026-12-12. This is the current implementation/verification record
+**Updated:** 2026-12-13. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Timer display — 2026-12-13
+
+Settings v15 adds `showTimerProgressBars`. Settings v1–14, unversioned
+IndexedDB records and native v1 backups missing it default to visible.
+The frozen v15 fixture disables both bars. Tests cover invalid values, failed
+writes, future versions and round trips. Archive and recovery rules stay
+unchanged. Complete Drive v1 checks the original digest before filling
+missing display defaults for comparison. Training v1 is unchanged.
+Older builds reject v15 envelopes, may lose the preference on unversioned
+writes and may reject new Drive files. Use a current build for restore.
+
+Verification passed with `npm run typecheck`, `npm run lint` (22 warnings),
+`npm run check:data` (282 tests), `npm run build` (chunk size warning)
+and `git diff --check`. Focused `npm test --` runs covered TimerStage,
+SettingsDialog, backup, fullBackup, TrainingPage, fullBackupDrive, useTimer
+and repository (102 tests). TimerStage passed on rerun after fixing the
+formatter call. The following browser command stopped before any cases ran.
+The preview server received EPERM on port 4173 and direct Chromium launch
+also failed with a sandbox permission error.
+
+```sh
+VITE_DRIVE_MOCK=true npm run test:e2e -- e2e/{timer,storage-safety,full-backup,average-trimming,training-backup}.spec.ts --project=chromium --workers=4 -g 'tenths and hidden|fullscreen timer|backup export and import|pre-upgrade archive|Settings offers restore|first-run onboarding offers|trimming migrates|native backup includes'
+```
 
 ## Fullscreen timer — 2026-12-12
 
