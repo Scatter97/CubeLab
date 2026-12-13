@@ -2446,8 +2446,15 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     createSessionOpenPrev.current = createSessionOpen
   }, [createSessionOpen, timer.state.status])
 
+  // Without inspection a short, unarmed hold leaves the scramble visible.
+  const fullscreenTimer = view === 'timer' && settings.fullscreenTimer && (
+    activeInspectionStartedAt(timer.state) !== null ||
+    timer.state.status === 'ready' ||
+    timer.state.status === 'running'
+  )
   const appShellClassName = [
     'app-shell',
+    fullscreenTimer ? 'is-timer-fullscreen' : '',
     settings.showTimerDecimalSmall ? 'is-decimal-small' : '',
   ]
     .filter(Boolean)

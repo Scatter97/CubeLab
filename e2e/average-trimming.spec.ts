@@ -112,7 +112,7 @@ test('trimming migrates, recalculates stats/chart/PB details, and persists witho
   settings = await openSettings(page)
   await expect(settings.getByTestId('average-trim-better')).toContainText('1 solve')
   await expect(settings.getByTestId('average-trim-worse')).toContainText('Auto')
-  expect((await readLiveSettings(page))?.version).toBe(13)
+  expect((await readLiveSettings(page))?.version).toBe(14)
   expect(await storedSolves(page)).toEqual(original)
 })
 

@@ -358,6 +358,15 @@ it('shows one category at a time and keeps retired preferences out of Settings',
   expect(screen.queryByTestId('scramble-action')).toBeNull()
 })
 
+it('enables the fullscreen timer by default and offers the original layout', () => {
+  const onChange = vi.fn()
+  renderSettings({ onChange })
+  const toggle = screen.getByRole('checkbox', { name: 'Fullscreen timer' })
+  expect(toggle).toBeChecked()
+  fireEvent.click(toggle)
+  expect(onChange).toHaveBeenCalledWith({ fullscreenTimer: false })
+})
+
 it('consolidates warnings without changing their persisted independent flags', () => {
   const onChange = vi.fn()
   renderSettings({ onChange })

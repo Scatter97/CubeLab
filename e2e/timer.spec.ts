@@ -323,6 +323,63 @@ async function runEventScenario(page: Page, event: CubeLabEvent) {
   expect(noHorizontalOverflow).toBe(true)
 }
 
+test('fullscreen timer keeps inspection, arming and solving together and restores the workspace', async ({ page }) => {
+  await page.goto('/')
+  await waitForApp(page)
+  const settings = await openSettings(page)
+  await settings.getByTestId('inspection-setting').click()
+  await settings.getByTestId('settings-done').click()
+  await page.getByTestId('current-tool-button').click()
+  const panel = page.getByTestId('tool-panel')
+  const timer = page.locator(TIMER)
+  await expect(panel).toBeVisible()
+  await timer.click({ position: { x: 20, y: 20 } })
+  await expect(timer).toHaveAttribute('data-phase', 'inspection')
+  await expect(panel).toBeHidden()
+  await expect(page.locator('.app-header')).toBeHidden()
+  await expect(page.locator('.side-column')).toBeHidden()
+  await expect(page.locator('.scramble-panel')).toBeHidden()
+  await expect(page.locator('.inspection-meter')).toBeVisible()
+  await page.getByRole('button', { name: 'Reset inspection and timer' }).click()
+  await expect(panel).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(timer).toHaveAttribute('data-phase', 'inspection')
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeVisible()
+  await expect(page.getByTestId('solve-count')).toHaveText('0')
+  await page.keyboard.press('Space')
+  await page.keyboard.down('Space')
+  await expect(timer).toHaveAttribute('data-phase', 'ready')
+  await expect(panel).toBeHidden()
+  await page.keyboard.up('Space')
+  await expect(timer).toHaveAttribute('data-phase', 'running')
+  await expect(panel).toBeHidden()
+  await page.mouse.click(5, 5)
+  await expect(timer).toHaveAttribute('data-phase', 'idle')
+  await expect(page.locator('.app-header')).toBeVisible()
+  await expect(page.locator('.scramble-panel')).toBeVisible()
+  await expect(panel).toBeVisible()
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+})
+
+test('fullscreen timer fills a phone viewport when armed without inspection', async ({ page }) => {
+  const viewport = { width: 360, height: 720 }
+  await page.setViewportSize(viewport)
+  await page.goto('/')
+  await waitForApp(page)
+  const timer = page.locator(TIMER)
+  await timer.hover({ position: { x: 20, y: 20 } })
+  await page.mouse.down()
+  await expect(timer).toHaveAttribute('data-phase', 'ready')
+  expect(await timer.boundingBox()).toEqual({ x: 0, y: 0, ...viewport })
+  await page.mouse.up()
+  await expect(timer).toHaveAttribute('data-phase', 'running')
+  expect(await timer.boundingBox()).toEqual({ x: 0, y: 0, ...viewport })
+  await page.mouse.click(5, 5)
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+  await expect(page.locator('.app-header')).toBeVisible()
+})
+
 test('keyboard timing records exactly one solve and advances the scramble', async ({
   page,
 }) => {
@@ -362,6 +419,11 @@ test('releasing a keyboard hold after focus moves still releases the timer', asy
   await page.goto('/')
   await waitForApp(page)
 
+  const settings = await openSettings(page)
+  await settings.getByRole('checkbox', { name: 'Fullscreen timer' }).uncheck()
+  await settings.getByTestId('settings-done').click()
+  await page.reload()
+  await waitForApp(page)
   await page.getByTestId('current-tool-button').click()
   await expect(page.getByTestId('tool-panel')).toBeVisible()
   await page.getByTestId('tool-select-button').click()
@@ -376,9 +438,11 @@ test('releasing a keyboard hold after focus moves still releases the timer', asy
   await page.keyboard.down('Space')
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'ready')
 
+  await expect(page.locator('.app-header')).toBeVisible()
   // Move focus inside the Space-owning tool while the key is still down.
   await interval.click()
   await page.keyboard.up('Space')
+  await expect(interval).toBeVisible()
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'running')
 
   await page.evaluate(() => {
@@ -1960,6 +2024,7 @@ test('backup export and import restore sessions, comments, and settings', async 
   const settings = await openSettings(page)
   await page.getByTestId('settings-category-timer').click()
   await settings.getByRole('switch', { name: /Inspection/ }).click()
+  await settings.getByRole('checkbox', { name: 'Fullscreen timer' }).uncheck()
   await chooseTestOption(page, 'inspection-direction', 'up')
   await chooseTestOption(page, 'inspection-warnings', '8')
   if (!(await settings.getByTestId('add-custom-average').isVisible())) {
@@ -2016,6 +2081,7 @@ test('backup export and import restore sessions, comments, and settings', async 
       averageTrimBetter: string
       averageTrimWorse: string
       inspectionEnabled: boolean
+      fullscreenTimer: boolean
       inspectionCountDirection: string
       inspectionWarning8s: boolean
       customAverages: { size: number }[]
@@ -2042,6 +2108,7 @@ test('backup export and import restore sessions, comments, and settings', async 
   expect(backup.settings.averageTrimBetter).toBe('p10')
   expect(backup.settings.averageTrimWorse).toBe('1')
   expect(backup.settings.inspectionEnabled).toBe(true)
+  expect(backup.settings.fullscreenTimer).toBe(false)
   expect(backup.settings.inspectionCountDirection).toBe('up')
   expect(backup.settings.inspectionWarning8s).toBe(true)
   expect(backup.settings.customAverages[0]?.size).toBe(6)
@@ -2064,6 +2131,8 @@ test('backup export and import restore sessions, comments, and settings', async 
   expect(await selectedSessionName(page)).toBe('Session 1')
   await expect(page.getByTestId('solve-count')).toHaveText('0')
   const emptySettings = await openSettings(page)
+  await emptySettings.getByTestId('settings-category-timer').click()
+  await expect(emptySettings.getByRole('checkbox', { name: 'Fullscreen timer' })).toBeChecked()
   await expect(
     emptySettings.getByRole('switch', { name: /Inspection/ }),
   ).toHaveAttribute('aria-checked', 'false')
@@ -2103,6 +2172,8 @@ test('backup export and import restore sessions, comments, and settings', async 
   expect(await sessionNames(page)).toHaveLength(2)
 
   const importedSettings = await openSettings(page)
+  await importedSettings.getByTestId('settings-category-timer').click()
+  await expect(importedSettings.getByRole('checkbox', { name: 'Fullscreen timer' })).not.toBeChecked()
   await expect(
     importedSettings.getByRole('switch', { name: /Inspection/ }),
   ).toHaveAttribute('aria-checked', 'true')
@@ -2112,6 +2183,8 @@ test('backup export and import restore sessions, comments, and settings', async 
   await expect(
     importedSettings.getByTestId('inspection-warnings'),
   ).toContainText('8 seconds elapsed')
+  await importedSettings.getByTestId('settings-category-statistics').click()
+  await importedSettings.getByRole('button', { name: 'Customize statistics panel' }).click()
   await expect(importedSettings.getByTestId('custom-average-size-0')).toHaveValue(
     '6',
   )
@@ -2130,6 +2203,8 @@ test('backup export and import restore sessions, comments, and settings', async 
   expect(await selectedSessionName(page)).toBe('Session 1')
   await expect(page.getByTestId('solve-count')).toHaveText('1')
   const persistedSettings = await openSettings(page)
+  await persistedSettings.getByTestId('settings-category-timer').click()
+  await expect(persistedSettings.getByRole('checkbox', { name: 'Fullscreen timer' })).not.toBeChecked()
   await expect(
     persistedSettings.getByRole('switch', { name: /Inspection/ }),
   ).toHaveAttribute('aria-checked', 'true')

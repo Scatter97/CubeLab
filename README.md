@@ -570,6 +570,7 @@ global Auto/Full range scale and Auto cutoff preset.
 | Choose the Draw Scramble 2D net or 3D puzzle | Use the **2D / 3D** buttons in the Draw Scramble tool header |
 | Copy or advance the scramble | Use the Copy scramble or Generate a new scramble button in the Scramble header |
 | Open Settings | Use the gear button in the header; it is unavailable while timing |
+| Keep the scramble, tools and sidebar visible while timing | Turn off **Settings → Timer → Fullscreen timer** |
 | Change the global inspection default | Open **Settings**, then toggle **Inspection** under **Timer** |
 | Override inspection for one session | Open the session settings gear, then toggle **Inspection for this session** |
 | Choose count-down or count-up inspection | Open **Settings → Timer → Inspection timer** |
@@ -902,6 +903,14 @@ and **Settings → About** has both legal links.
 external production app still needs brand verification to show its name and logo.
 Recheck the current Google Auth Platform classifications and requirements before
 publishing.
+
+### Fullscreen timer
+
+By default the timer fills the browser viewport during inspection and solving.
+With inspection off, it expands when the hold arms the timer. Stop the solve
+or cancel inspection to bring back the scramble, tools and session panels.
+The browser stays in its current window mode. Turn off **Settings → Timer →
+Fullscreen timer** for the original layout. Training keeps its own workspace.
 
 ### Inspection rules
 
@@ -1356,7 +1365,7 @@ readable; unsupported event IDs normalize to MISC on load. Missing field
 metadata falls back to `createdAt` or `updatedAt` only when two local copies of a solve are combined, and is not written back as
 fabricated history.
 
-Settings are stored at schema version 13. Version 1–12 records are upgraded in
+Settings are stored at schema version 14. Version 1–13 records are upgraded in
 place with field-level defaults for newer settings; invalid individual values
 fall back without discarding the rest of the record. Version 7 adds the
 `theme` preference (`light`, `dark`, or `system`), defaulting to `light`.
@@ -1371,8 +1380,11 @@ older records and backups. Version 12 adds `hideEvenTimerSeconds` and the
 optional custom `appearance` colors. Version 13 adds `timeTrendScale`
 (`auto`/`full`) and `timeTrendCutoff` (`gentle`/`balanced`/`strong`), defaulting
 to `auto`/`balanced` for older records and backups. Legacy `statTargetsMs`
-values remain accepted as inert data. Older builds that only understand v12
-reject a v13 settings record instead of silently dropping the new fields.
+values remain accepted as inert data. Version 14 adds `fullscreenTimer`, defaulting
+to on for existing installations and older backups. Builds supporting only
+v13 reject v14 settings envelopes and may discard the preference when
+rewriting unversioned IndexedDB settings. Restore newer Drive backups with
+a build that supports the preference.
 
 Backups use `{ app: "CubeLab", format: "cubelab-backup", version: 1,
 exportedAt, sessions, settings, importMode?, sync?, training? }`. The parser

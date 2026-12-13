@@ -248,6 +248,7 @@ export interface AnalyticsSettings {
 export interface Settings {
   inspectionEnabled: boolean
   inspectionCountDirection: InspectionCountDirection
+  fullscreenTimer: boolean
   timerUpdateMode: TimerUpdateMode
   holdDurationMs: number
   stopWithAnyKey: boolean

@@ -128,7 +128,7 @@ describe('recoverable startup migration', () => {
     expect(await archiveStore.list()).toEqual([])
   })
 
-  it('archives exact pre-upgrade bytes, then commits a validated v7/v13 candidate', async () => {
+  it('archives exact pre-upgrade bytes, then commits a validated v7/v14 candidate', async () => {
     const storage = seeded()
     const archiveStore = createMemoryUpgradeArchiveStore()
     const result = await runStartupMigration({
@@ -171,7 +171,7 @@ describe('recoverable startup migration', () => {
     const settings = loadSettingsChecked(storage)
     expect(settings.ok).toBe(true)
     if (settings.ok) {
-      expect(settings.sourceVersion).toBe(13)
+      expect(settings.sourceVersion).toBe(14)
       expect(settings.settings).toMatchObject({
         inspectionEnabled: false,
         theme: 'dark',

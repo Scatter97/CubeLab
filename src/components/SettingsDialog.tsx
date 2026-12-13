@@ -338,6 +338,24 @@ function SettingsContent({
               />
             </label>
 
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
+                <label className="settings-row-label" htmlFor="fullscreen-timer">
+                  Fullscreen timer
+                </label>
+                <span className="settings-row-description" id="fullscreen-timer-description">
+                  Hide the scramble, sidebar and tools during inspection and solving.
+                </span>
+              </div>
+              <input
+                id="fullscreen-timer"
+                type="checkbox"
+                aria-describedby="fullscreen-timer-description"
+                checked={settings.fullscreenTimer}
+                onChange={(event) => onChange({ fullscreenTimer: event.target.checked })}
+              />
+            </div>
+
             <label className="settings-field">
               <span className="settings-field-label">Running timer display</span>
               <Select

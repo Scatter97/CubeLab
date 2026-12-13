@@ -66,11 +66,12 @@ export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
 export const SESSIONS_VERSION = 7
-export const SETTINGS_STORAGE_VERSION = 13
+export const SETTINGS_STORAGE_VERSION = 14
 
 export const DEFAULT_SETTINGS: Settings = {
   inspectionEnabled: true,
   inspectionCountDirection: 'down',
+  fullscreenTimer: true,
   timerUpdateMode: 'live',
   holdDurationMs: 300,
   stopWithAnyKey: false,
@@ -709,6 +710,10 @@ export function parseSettingsData(value: unknown): Settings | null {
     )
       ? value.inspectionCountDirection
       : DEFAULT_SETTINGS.inspectionCountDirection,
+    fullscreenTimer:
+      typeof value.fullscreenTimer === 'boolean'
+        ? value.fullscreenTimer
+        : DEFAULT_SETTINGS.fullscreenTimer,
     timerUpdateMode: isValidTimerUpdateMode(value.timerUpdateMode)
       ? value.timerUpdateMode
       : DEFAULT_SETTINGS.timerUpdateMode,

@@ -172,7 +172,7 @@ test('first-run onboarding offers a restore, rejects corrupt bytes, then confirm
   const right = await second.newPage()
   await left.addInitScript(() => {
     localStorage.setItem('cubelab:settings:v1', JSON.stringify({
-      version: 13, settings: { inspectionEnabled: false, holdDurationMs: 0 },
+      version: 14, settings: { inspectionEnabled: false, holdDurationMs: 0, fullscreenTimer: false },
     }))
   })
   await left.goto('/')
@@ -246,6 +246,7 @@ test('first-run onboarding offers a restore, rejects corrupt bytes, then confirm
   await right.reload()
   await waitForApp(right)
   expect(await readLiveSessions(right)).toEqual(await readLiveSessions(left))
+  expect((await readLiveRepository(right)).settings?.settings.fullscreenTimer).toBe(false)
 
   const third = await browser.newContext({ storageState: { cookies: [], origins: [] } })
   const skipped = await third.newPage()
@@ -267,6 +268,7 @@ test('first-run onboarding offers a restore, rejects corrupt bytes, then confirm
   expect(await readLiveSessions(skipped)).toEqual(untouched)
   const kept = await openDrive(skipped)
   await expect(kept.getByTestId('drive-account')).toContainText('mock')
+  await kept.getByTestId('drive-show-restore').click()
   await expect(kept.getByTestId('drive-backup-list').getByRole('listitem')).toHaveCount(1)
   await expect(skipped.getByRole('dialog', { name: 'Restore your CubeLab data?' })).toHaveCount(0)
   await third.close()

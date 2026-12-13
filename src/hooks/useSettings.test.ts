@@ -244,7 +244,7 @@ describe('useSettings checked replacements and external reads', () => {
 
   it.each([
     '{not json',
-    JSON.stringify({ version: 14, settings: { inspectionEnabled: true } }),
+    JSON.stringify({ version: 15, settings: { inspectionEnabled: true } }),
     JSON.stringify({ version: 13, settings: { theme: 'dark' } }),
   ])('ignores invalid external settings bytes without overwriting them', (raw) => {
     const { result } = renderHook(() => useSettings())

@@ -1,9 +1,38 @@
 # CubeLab status
 
-**Updated:** 2026-12-11. This is the current implementation/verification record
+**Updated:** 2026-12-12. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Fullscreen timer — 2026-12-12
+
+The main timer now fills the viewport for inspection, arming and solving.
+Stopping or cancelling returns to the existing workspace. Without inspection
+the scramble remains visible until ready. Settings → Timer → Fullscreen timer
+restores the original layout when disabled. Training is unchanged.
+
+Settings v14 adds the global `fullscreenTimer` boolean.
+Older settings (v1–13), IndexedDB records and native v1 backups without it
+default to on. The new frozen v14 fixture opts out. Repository,
+Training, native and complete Drive envelopes remain at v1. For old Drive
+files the reader verifies the original digest first and allows only this
+missing default during the exact comparison. Tests cover invalid values,
+failed writes, future versions and backup round trips. Legacy migrations
+retain their existing archive and
+recovery checks. Older builds reject v14 settings envelopes and may drop
+the preference from unversioned records or refuse newer Drive snapshots.
+Use an updated build to restore those snapshots.
+
+Typecheck, lint (existing warnings), production build, 156 focused tests and check:data
+(281 tests) passed. Firefox passed 20 focused repository cases and three
+additional viewport, zoom and mock Drive checks using intercepted build
+assets. A Drive restore cancellation focus assertion also failed on
+unchanged master 5fcf28f. The fullscreen preference survived native import,
+mock Drive restore and reload. The sandbox blocked preview listening and
+Chromium launch. Retries disabled service workers and Web Audio. Physical
+touch devices, audible output, offline installation and live Drive were
+not exercised.
 
 ## csTimer MISC reclassification — 2026-12-11
 

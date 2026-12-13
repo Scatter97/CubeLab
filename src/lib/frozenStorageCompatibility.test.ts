@@ -121,8 +121,8 @@ describe('frozen sessions fixtures v1–v7', () => {
   }
 })
 
-describe('frozen settings fixtures v1–v13', () => {
-  for (let version = 1; version <= 13; version += 1) {
+describe('frozen settings fixtures v1–v14', () => {
+  for (let version = 1; version <= 14; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {
       const raw = readText(`settings-v${version}.json`)
       const storage = new MemoryStorage()
@@ -139,8 +139,9 @@ describe('frozen settings fixtures v1–v13', () => {
           expect((first.settings as unknown as Record<string, unknown>)[key]).toEqual(value)
         }
       }
+      expect(first.settings.fullscreenTimer).toBe(version < 14)
       const candidate = JSON.stringify({
-        version: 13,
+        version: 14,
         settings: first.settings,
       })
       const reload = new MemoryStorage()

@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v7.json` | Session collection schemas 1–7 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. |
-| `settings-v1.json` … `settings-v13.json` | Settings schemas 1–13 at `cubelab:settings:v1`. v13 contains the complete current settings object. |
+| `settings-v1.json` … `settings-v14.json` | Settings schemas 1–14 at `cubelab:settings:v1`. v14 opts out of the fullscreen timer. Earlier fixtures default to fullscreen. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
 | `native-backup-v1.json` | Native backup format v1 without a Training section. |
 | `sync-v1.json` | Solve synchronization provenance v1 (`cubelab:sync:v1`). |

@@ -4,6 +4,7 @@ import type { Settings } from '../types'
 export const SETTINGS_FIELD_KEYS = [
   'inspectionEnabled',
   'inspectionCountDirection',
+  'fullscreenTimer',
   'timerUpdateMode',
   'holdDurationMs',
   'stopWithAnyKey',

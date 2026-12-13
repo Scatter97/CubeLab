@@ -432,8 +432,14 @@ export async function parseFullBackup(
     training: native.backup.training,
     presentation: parsed.data.presentation,
   }
+  // Pre-v14 snapshots lack only this new preference. Compare after verifying
+  // the original digest, preserving every supplied value (including invalid ones).
+  const original = parsed.data
+  const comparable = isRecord(original.settings)
+    ? { ...original, settings: { fullscreenTimer: true, ...original.settings } }
+    : original
   const changedSection = (['sessions', 'settings', 'training', 'presentation'] as const).find(
-    (section) => canonicalJson(normalized[section]) !== canonicalJson((parsed.data as Record<string, unknown>)[section]),
+    (section) => canonicalJson(normalized[section]) !== canonicalJson(comparable[section]),
   )
   if (changedSection) {
     return {
