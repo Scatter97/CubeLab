@@ -803,8 +803,8 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.
 - Persistence failures are surfaced. Corrupt or unsafe state is not a reason to
-  silently clear user history. One tab owns editing. A waiting tab does not
-  adopt another tab's local writes, and a running solve stays with its session.
+  silently clear user history. Current tabs share committed history. A running
+  solve stays with the session and scramble chosen in its tab.
   This does not provide transactional simultaneous destructive editing.
   Destructive session mutations persist once before publishing instead of
   immediately autosaving the same bytes again. An absent legacy custom-event collection
@@ -852,7 +852,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 | Analytics | [calculations](src/lib/analytics.test.ts), [settings](src/lib/analyticsSettings.test.ts), [page](src/components/AnalyticsPage.test.tsx), [browser flows](e2e/analytics.spec.ts) |
 | Training | [domain modules](src/lib/training/), [page tests](src/components/TrainingPage.test.tsx), [deletion provenance](src/lib/trainingDeletion.test.ts), [native backup section](src/lib/training/backupSection.ts), [browser flows](e2e/training.spec.ts), [integrated flows](e2e/training-integrated.spec.ts), [native backup flows](e2e/training-backup.spec.ts) |
 | Complete Drive backup | [format](src/lib/fullBackup.test.ts), [upload and retention](src/lib/fullBackupDrive.test.ts), [schedule](src/lib/backupSchedule.test.ts), [browser flow](e2e/full-backup.spec.ts) |
-| Persistence/backup | [storage](src/lib/storage.test.ts), [backup](src/lib/backup.test.ts), [portable backup](src/lib/portableBackup.test.ts), [repository](src/lib/repository/repository.test.ts), [single tab](e2e/single-tab.spec.ts) |
+| Persistence/backup | [storage](src/lib/storage.test.ts), [backup](src/lib/backup.test.ts), [portable backup](src/lib/portableBackup.test.ts), [repository](src/lib/repository/repository.test.ts), [tab coordination](e2e/single-tab.spec.ts) |
 | Theme/accessibility | [theme tests](src/lib/theme.test.ts), [browser accessibility](e2e/accessibility.spec.ts) |
 
 For ongoing maintenance, update this file when a control, default, persisted

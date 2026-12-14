@@ -25,15 +25,18 @@ Opening Analytics never changes stored solves. A small uppercase, tilted
 **BETA** pill sits by the cube mark in the header, and the same inline pill
 marks **Settings → Data & backups → Google Drive backup**.
 
-## One active tab
+## Multiple tabs
 
-CubeLab opens one editable tab or window per origin in the same browser profile.
-Additional tabs show **CubeLab is already open** and wait automatically until the
-owner closes. Waiting tabs do not mount recovery, timing, settings or sync hooks,
-and do not write session data. Backgrounding the owner does not transfer control.
-Ownership uses a browser Web Lock; if coordination is unavailable or fails,
-CubeLab keeps the editable app closed and offers a retry. Separate browser
-profiles, browsers, devices and different origins do not share this lock.
+Open Timer and Analytics side by side in the same browser profile and origin.
+Each tab has its own timer, scramble, and session selection. Tabs share saved
+history and global settings. Idle tabs refresh after commits and on resume.
+An active timer keeps its session until it stops. For comments and penalties,
+the last committed change to each field wins. Editing a deleted solve does
+not restore it. Finish timing in all tabs before replacing or clearing data.
+
+A shared Web Lock keeps exclusive older builds out. Close old tabs if prompted.
+Web Locks are required. Different origins, profiles and devices keep separate
+databases. See the [storage review](docs/development/MULTI_TAB.md).
 
 ## Features
 
@@ -701,8 +704,7 @@ confirmation and state that they cannot be undone without a previous backup.
 Deleting always leaves at least one session. The
 original single-session data from earlier CubeLab versions is migrated
 automatically into **Session 1** the first time the new version loads; only
-3×3 records from that legacy key are migrated. One tab owns editing. A
-waiting tab does not adopt another tab's local changes, and a running solve
+3×3 records from that legacy key are migrated. Tabs share saved edits. A running solve
 stays with the session that started it. Duplicate session names are rejected
 while you type, with the field,
 icon, and message highlighted in red.

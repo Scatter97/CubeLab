@@ -1,4 +1,4 @@
-import { BUSY_MESSAGE, exclusiveActivity, sharedActivity } from '../lib/repository/tabLocks'
+import { BUSY_MESSAGE, exclusiveActivity, sharedActivity, holdShared, outsideReview, REVIEW_LOCK } from '../lib/repository/tabLocks'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { MutableRefObject } from 'react'
 import type { DriveTransport } from '../lib/driveTransport'
@@ -115,6 +115,10 @@ export function useFullDriveBackup(options: {
     setConnected(transport?.isConnected() ?? false)
     setRemembered(transport?.hasRememberedConnection?.() ?? false)
   }, [transport])
+
+  useLayoutEffect(() => {
+    if (restoreRequest) return holdShared(REVIEW_LOCK)
+  }, [restoreRequest])
 
   const openRestoreReview = useCallback((
     kind: DriveRestoreRequest['kind'],
@@ -343,45 +347,45 @@ export function useFullDriveBackup(options: {
         await transport.connect()
         setConnected(true)
       }
-      await runWithDriveWriteLock(() => sharedActivity(async () => {
-      if (automatic && !automaticBackupDue(await repository.readSchedule())) return
-      if (reviewRef.current || timerStatusRef.current !== 'idle') return
-      let sealed = waitingSeal
-      if (!sealed) {
-        setMessage('Preparing a complete backup…')
-        const created = await createSealedBackup(repository, loadOrCreateDeviceLabel())
-        if (!created.ok) {
-          setError(created.error)
-          setRetryable(created.retryable)
+      await runWithDriveWriteLock(() => outsideReview(automatic, () => sharedActivity(async () => {
+        if (automatic && !automaticBackupDue(await repository.readSchedule())) return
+        if (reviewRef.current || timerStatusRef.current !== 'idle') return
+        let sealed = waitingSeal
+        if (!sealed) {
+          setMessage('Preparing a complete backup…')
+          const created = await createSealedBackup(repository, loadOrCreateDeviceLabel())
+          if (!created.ok) {
+            setError(created.error)
+            setRetryable(created.retryable)
+            setMessage(null)
+            return
+          }
+          sealed = created.sealed
+          setWaitingSeal(sealed)
+        }
+        const published = await publishSealedBackup(transport, repository, sealed, setMessage)
+        if (!published.ok) {
+          setError(published.error)
+          setRetryable(published.retryable)
           setMessage(null)
           return
         }
-        sealed = created.sealed
-        setWaitingSeal(sealed)
-      }
-      const published = await publishSealedBackup(transport, repository, sealed, setMessage)
-      if (!published.ok) {
-        setError(published.error)
-        setRetryable(published.retryable)
-        setMessage(null)
-        return
-      }
-      setWaitingSeal(null)
-      const next = {
-        ...loadFullBackupStatus(),
-        lastBackupAt: Date.now(),
-        lastBackupId: sealed.opened.id,
-      }
-      saveFullBackupStatus(next)
-      setStatus(next)
-      setCleanupFileId(published.cleanupWarning ? published.fileId : null)
-      setMessage(published.cleanupWarning ?? 'Backup saved.')
-      if (!published.cleanupWarning) onNotify('Google Drive backup saved')
-      else onNotify(published.cleanupWarning)
-      setSchedule(loadBackupSchedule())
-      autoAttemptPending.current = null
-      await readBackups()
-      }))
+        setWaitingSeal(null)
+        const next = {
+          ...loadFullBackupStatus(),
+          lastBackupAt: Date.now(),
+          lastBackupId: sealed.opened.id,
+        }
+        saveFullBackupStatus(next)
+        setStatus(next)
+        setCleanupFileId(published.cleanupWarning ? published.fileId : null)
+        setMessage(published.cleanupWarning ?? 'Backup saved.')
+        if (!published.cleanupWarning) onNotify('Google Drive backup saved')
+        else onNotify(published.cleanupWarning)
+        setSchedule(loadBackupSchedule())
+        autoAttemptPending.current = null
+        await readBackups()
+      })))
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'The backup could not be uploaded.')
       setRetryable(!automatic)
@@ -602,6 +606,7 @@ export function useFullDriveBackup(options: {
   }, [transport, remembered, connected, busy, timerStatus, idleBlocked, beginOperation, endOperation, recoverInflight, readBackups])
 
   useEffect(() => {
+    if (!schedule.sealing && schedule.pending === 0) autoAttemptPending.current = null
     if (!connected || busy || lockRef.current || restoreRequest || reviewRef.current || offerAfterConnect.current || timerStatus !== 'idle' || idleBlocked) return
     if (!automaticBackupDue(schedule) || !transport?.isConnected()) return
     if (autoAttemptPending.current === schedule.pending) return

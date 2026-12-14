@@ -1,5 +1,10 @@
 # CubeLab Training — Persistent Project Memory
 
+**2026-12-13 multi-tab preview.** Saved Training history refreshes from IndexedDB
+on peer commits. Concurrent attempts in the same visit are rebased by ID and
+validated with their visit references. Training v1 retains one active visit.
+Validate simultaneous practice and recovery in browsers before production.
+
 **Status:** Active source of truth for the CubeLab Training feature
 **Last updated:** 2026-11-20 (Training native backup, portable gzip, separate
 Drive backup/merge sync and the follow-up safety/workspace decisions in

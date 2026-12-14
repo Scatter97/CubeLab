@@ -1,5 +1,10 @@
 # CubeLab Training — Current Status
 
+**2026-12-13 multi-tab preview.** Saved Training history refreshes from IndexedDB
+on peer commits. Concurrent attempts in the same visit are rebased by ID and
+validated with their visit references. Training v1 retains one active visit.
+Validate simultaneous practice and recovery in browsers before production.
+
 **2026-12-11 Analytics:** Case performance scrolls within the fixed Algorithms view with pinned column headers. The summary and charts can scroll separately when space is limited.
 
 **2026-12-13 Timer display:** The shared timer shows one decimal while running in tenths mode and respects the global Timer progress bars switch. Attempt timing is unchanged.

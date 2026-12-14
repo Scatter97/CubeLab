@@ -55,7 +55,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 
 | Area | Owner |
 | --- | --- |
-| Application wiring, single-tab ownership, startup, input and modals | `src/App.tsx`, `src/components/SingleTabGate.tsx`, `src/bootstrap.tsx`, `src/main.tsx` |
+| Application wiring, tab coordination, startup, input and modals | `src/App.tsx`, `src/components/SingleTabGate.tsx`, `src/bootstrap.tsx`, `src/main.tsx` |
 | First-run onboarding, setup drafts and setup/sync coordination | `src/components/Onboarding.tsx`, `src/lib/onboarding.ts`, `src/lib/onboardingCloud.ts`, `e2e/onboarding.spec.ts` |
 | Timer transitions and inspection penalties | `src/timer/machine.ts`, `src/hooks/useTimer.ts` |
 | Live readout and delayed insight presentation | `src/hooks/useRunningElapsed.ts`, `src/hooks/usePostPaintValue.ts` |
@@ -88,7 +88,11 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   deletion metadata and scheduling receive current data. Keep the session-ID
   guard on delayed insights. Do not debounce saves or weaken sync guards to
   improve responsiveness; track deletions even while sync is disabled.
-- **Preserve single-tab ownership.** Acquire the dedicated `cubelab-active-tab` Web Lock before startup recovery or application hooks mount. Waiting tabs must not edit, autosave, recover or sync. Never steal ownership on focus or a heartbeat timeout. Keep this lifetime lock separate from the short-lived Drive/replacement lock. Production has no bypass; explicit legacy-client simulations retain lower-level protocol coverage.
+- **Preserve tab coordination.** Keep the shared lifetime compatibility lock
+  before startup. A legacy exclusive holder blocks current tabs. Never steal
+  locks. Preserve the database writer lock, checked revisions, independent
+  session selection and activity exclusions. Verify changes with the
+  multi-tab repository tests and e2e/single-tab.spec.ts.
 - **Respect input boundaries.** Reserve global Space for timing outside text
   entry; preserve Enter/arrow access to focused controls, repeat suppression,
   optional any-key stop, modal locks and tool pointer isolation. Settings/session

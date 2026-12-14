@@ -402,17 +402,15 @@ These are current boundaries; dated repair details are in the
 
 ## Synchronization and recovery
 
-- **One editable tab per origin/profile.** A document-lifetime Web Lock is
-  acquired before startup recovery. Additional current-build tabs wait without
-  mounting the editable app and open automatically when the owner closes.
-  Background tabs keep ownership; focus and elapsed time never steal it.
-  Coordination failure or missing Web Locks blocks editing rather than using
-  a racy storage lease. Separate browsers/profiles/devices/origins and pages
-  already running an older build do not participate in this exclusion. Retain
-  the underlying sync/recovery safeguards; this does not repair ordinary
-  storage-read failures or invalid imported dates. Refresh older tabs after
-  deploying this policy. Legacy-client protocol tests explicitly simulate
-  pre-gate clients; production has no bypass.
+- **Multi-tab preview.** Web Locks coordinate current tabs in one origin and
+  browser profile. Refresh clients after upgrades. A suspended tab catches up
+  when resumed. A stale structural edit may require retrying. Reloading after
+  replacement discards unsaved form drafts. The existing Training v1 model
+  permits one open practice visit. Concurrent distinct named visits do not
+  become separate active visits. Cross-tab refresh currently validates a
+  complete generation when the cached revision falls behind. Check performance
+  on large histories before production. The deletion and recovery journals
+  are separate from the IndexedDB transaction.
 
 - **Drive convergence is eventual.** Each device must merge again to see another
   device's newest snapshot. Unique immutable files prevent overwriting a writer's

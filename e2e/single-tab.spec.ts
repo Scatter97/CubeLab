@@ -25,6 +25,11 @@ test('two simultaneous timers retain both solves and share penalty edits after r
   await page.keyboard.press('Space')
   for (const tab of [page, other]) await expect(tab.getByTestId('solve-count')).toHaveText('2')
   const newest = (tab: Page) => tab.getByTestId('history-row').first()
+  await page.getByTestId('history-main').first().click()
+  await page.getByRole('menuitem', { name: 'Add comment' }).click()
+  await page.getByRole('textbox', { name: 'Solve comment' }).fill('Two tabs')
+  await page.getByRole('button', { name: 'Save comment' }).click()
+  await expect(newest(other).locator('.history-comment')).toHaveText('Two tabs')
   await newest(page).getByTestId('solve-plus-two').click()
   await expect(newest(other).locator('.history-time')).toContainText('+2')
   await other.bringToFront()
@@ -33,8 +38,20 @@ test('two simultaneous timers retain both solves and share penalty edits after r
   await page.reload()
   await expect(page.getByTestId('solve-count')).toHaveText('2')
   await expect(newest(page).locator('.history-time')).toContainText('DNF')
+  await expect(newest(page).locator('.history-comment')).toHaveText('Two tabs')
   const solves = (await readLiveSessions(page))!.sessions[0]!.solves
   expect(new Set(solves.map(s => (s as { id: string }).id)).size).toBe(2)
+})
+
+test('five open tabs commit distinct solves without waiting for a peer to close', async ({ page, context }) => {
+  test.setTimeout(120000)
+  const tabs = [page, ...await Promise.all(Array.from({ length: 4 }, () => context.newPage()))]
+  await Promise.all(tabs.map(tab => tab.goto('/')))
+  for (const tab of tabs) await start(tab)
+  await Promise.all(tabs.map(tab => tab.keyboard.press('Space')))
+  for (const tab of tabs) await expect(tab.getByTestId('solve-count')).toHaveText('5', { timeout: 15000 })
+  await page.reload()
+  await expect(page.getByTestId('solve-count')).toHaveText('5')
 })
 
 test('an exclusive legacy client still blocks startup until it closes', async ({ page, context }) => {

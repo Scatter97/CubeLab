@@ -1,4 +1,4 @@
-import { TAB_REFRESH, timingActive } from '../lib/repository/tabLocks'
+import { ACTIVITY_LOCK, holdShared, TAB_REFRESH, timingActive } from '../lib/repository/tabLocks'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CompetitionFormat, CustomEventDefinition, NewSolve, Penalty, PuzzleEvent, Session, SessionOrdering, SessionPreferences, SessionsData, SessionTransfer, Solve } from '../types'
 import { createId } from '../lib/id'
@@ -188,7 +188,14 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
   const lastPersistedDataRef = useRef(data)
   const persistGeneration = useRef(0)
   const writeTail = useRef(Promise.resolve())
-  const timerIds = useRef(new Set<string>())
+  const timerIds = useRef(new Map<string, () => void>())
+  useEffect(() => {
+    const pending = timerIds.current
+    return () => {
+      for (const release of pending.values()) release()
+      pending.clear()
+    }
+  }, [])
   const directWrites = useRef(0)
   const overlays = useRef<Array<(current: SessionsData) => SessionsData>>([])
   // Resolved once per mount. Reading sync storage from the render body would
@@ -324,9 +331,13 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
       rememberPersisted(next, persistedRaw)
       return true
     }
-    const ids = new Set(timerIds.current)
+    const ids = new Set([...timerIds.current.keys()].filter(id =>
+      next.sessions.some(session => session.solves.some(solve => solve.id === id))))
     return repository.saveSessions(next, lastPersistedDataRef.current, ids).then((ok) => {
-      if (ok) for (const id of ids) timerIds.current.delete(id)
+      for (const id of ids) {
+        timerIds.current.get(id)?.()
+        if (ok) timerIds.current.delete(id)
+      }
       if (!ok) return false
       if (generation === persistGeneration.current) {
         lastPersistedRevisionRef.current = repository.contentRevision()
@@ -496,7 +507,7 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
         comment: '',
         createdAt: Date.now(),
       }
-      if (getApplicationRepository()) timerIds.current.add(solve.id)
+      if (getApplicationRepository()) timerIds.current.set(solve.id, holdShared(ACTIVITY_LOCK))
       else watchTimerSolve(solve.id)
       commit((current) => addSolveToData(current, solve, undefined, editorId))
       return solve

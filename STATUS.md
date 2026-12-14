@@ -20,6 +20,41 @@ npm test -- src/hooks/useWelcomeRoute.test.ts src/lib/onboarding.test.ts src/com
 VITE_DRIVE_MOCK=true npm run test:e2e -- e2e/onboarding.spec.ts e2e/legal.spec.ts e2e/timer.spec.ts --project=chromium --workers=4 -g 'Start Fresh creates|Skip Setup persists|interrupted onboarding|reopened setup|welcome visits|serve both standalone|Settings → About|opening a legal page|installed app loads scrambles'
 ```
 
+## Multi-tab feature preview — 2026-12-13
+
+Shared compatibility locks permit concurrent tabs. See the
+[storage and integration review](docs/development/MULTI_TAB.md). Keep the
+separate legal update on master when merging. No production release here.
+
+Local verification used Node 26 and the installed locked dependencies.
+Typecheck, lint (22 warnings), build and git diff --check passed.
+The simulated two-writer run retained all 2,000 solves. Five writers retained
+225. A temporary 10,000-solve repository probe retained 24 additional saves
+across a single writer and alternating writers. Browser latency at scale
+remains unverified. The native preview server failed with listen EPERM on
+127.0.0.1:4173. GitHub Actions runs the browser tests sequentially with four
+workers, synthetic data and mock Drive. See the branch workflow for the
+exact browser commands and results. No live Google account was used.
+
+After the first full local run, the Drive fixtures were updated for IndexedDB
+and the migration failure path repaired. The diagram tests could not spawn
+Node locally. Both generator checks passed when invoked directly. Local
+reruns passed 1,474 tests excluding that file, then 88 focused tests after
+the pending-save and restore-review lock changes, plus 282 data checks.
+
+```sh
+npm run typecheck
+npm run lint
+npm test
+npm test -- --exclude src/lib/training/diagrams/svgAssets.test.ts
+npm test -- src/hooks/useSessions.test.ts src/lib/repository/multiTab.test.ts src/components/DriveRestore.test.tsx src/lib/fullBackupDrive.test.ts src/hooks/useDurableReplacement.test.ts src/lib/repository/repository.test.ts
+npm run check:data
+node scripts/training/generate-diagrams.mjs --preview --check
+node scripts/training/generate-diagrams.mjs --all --check
+npm run build
+git diff --check
+```
+
 ## Timer footer — 2026-12-13
 
 Removed the Appearance timer preview and the fallback count. Missing progress

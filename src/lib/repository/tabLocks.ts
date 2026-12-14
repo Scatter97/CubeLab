@@ -47,3 +47,21 @@ export function startup<T>(work: () => Promise<T>): Promise<T> {
   if (!globalThis.navigator?.locks) return work()
   return navigator.locks.request('cubelab-startup', () => sharedActivity(work))
 }
+
+export const REVIEW_LOCK = 'cubelab-restore-review'
+
+/** Request before releasing the timer lock, so replacement cannot overtake a pending save. */
+export function holdShared(name: string): () => void {
+  if (!globalThis.navigator?.locks) return () => {}
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  void navigator.locks.request(name, { mode: 'shared' }, () => held)
+    .catch(() => window.dispatchEvent(new Event('cubelab:refresh-failed')))
+  return release
+}
+
+export function outsideReview(automatic: boolean, work: () => Promise<void>): Promise<void> {
+  if (!automatic || !globalThis.navigator?.locks) return work()
+  return navigator.locks.request(REVIEW_LOCK, { mode: 'exclusive', ifAvailable: true },
+    async lock => { if (lock) await work() })
+}

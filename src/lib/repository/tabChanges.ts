@@ -51,7 +51,8 @@ function sessionChange(base: Session, edit: Session, current: Session): Session 
 }
 
 export function sessionChanges(base: SessionsData, edit: SessionsData, current: SessionsData): SessionsData | null {
-  if (base === current) return edit
+  // The UI preserves a tab-local active ID on top of the committed arrays.
+  if (base.sessions === current.sessions) return edit
   // Transfers, reordering and session removal depend on the reviewed set.
   // Never replay such a plan across a conflicting change.
   if (!same(base.sessionTransfers, edit.sessionTransfers) ||

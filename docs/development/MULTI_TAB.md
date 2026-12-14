@@ -41,11 +41,13 @@ Measure the single-writer path separately from contended refreshes.
 
 ## Integration note — December 13, 2026
 
-This preview branches from master 166afb7. Separate work on master owns Terms
-of Service and Privacy Policy. Before merging, fetch current master, preserve
-its legal pages, links, routing and release record, reconcile any shared docs
-and App changes, then rerun legal, onboarding and multi-tab browser cases.
-This branch does not authorize a production merge.
+This preview branches from master 166afb7. The separate Terms of Service and
+Privacy Policy update landed in master 4006e07. Keep its STATUS.md entry,
+release 0.06.261213:4 and legal assets. Before merging, fetch current master,
+reconcile shared docs and App changes, then rerun legal, onboarding and
+multi-tab browser cases. This branch does not authorize a production merge.
+
+## Local metadata
 
 The schedule keeps its existing v1 shape and moves into local IndexedDB meta
 under backupSchedule. The original localStorage value seeds a missing record
@@ -53,3 +55,8 @@ and is maintained as a display and rollback projection. The solve transaction
 advances the count only for new timer IDs. There is no change to Drive data.
 Do not use a stale projection to authorize an automatic upload. Recheck the
 authoritative schedule under the uploader lock.
+
+Native staging writes a local tabReplacement barrier (the numeric revision of
+the stage) in the same transaction as its session write. An instance behind
+that barrier must reopen, including after rollback. Drive replacement checks
+the generation pointer instead. No broadcast can itself authorize a reload.
