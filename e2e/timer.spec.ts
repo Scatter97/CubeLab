@@ -2433,6 +2433,12 @@ test.describe('scramble recovery without service-worker interception', () => {
     let previousCreated = failedRecovery.created
     for (let index = 0; index < 3; index += 1) {
       await advanceScramble(page)
+      // The queued scramble becomes visible before the background refill
+      // finishes. Wait for this specific refill, then verify worker accounting.
+      await expect.poll(async () => {
+        const stats = await scrambleWorkerStats(page)
+        return stats.created > previousCreated && stats.live === 0
+      }, { timeout: 30000 }).toBe(true)
       const afterAdvance = await scrambleWorkerStats(page)
       expect(afterAdvance.live).toBe(0)
       expect(afterAdvance.created).toBeGreaterThan(previousCreated)

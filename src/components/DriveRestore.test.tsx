@@ -220,6 +220,7 @@ it.each(['Settings', 'Onboarding'])('%s manual Restore requires confirmation, ch
   expect(f.download).not.toHaveBeenCalled()
   expect(f.repository.getSessionsData()).toEqual(f.local)
   fireEvent.click(within(manual.dialog).getByRole('button', { name: 'Cancel' }))
+  expect(manual.restore).toHaveFocus()
   expect(f.download).not.toHaveBeenCalled()
   expect(f.upload).not.toHaveBeenCalled()
   expect(f.repository.getSessionsData()).toEqual(f.local)

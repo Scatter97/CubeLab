@@ -755,12 +755,17 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
   const replaceSessions = useCallback((next: SessionsData) => {
     const normalized = prepareSessionsReplacement(next)
     if (!normalized) return
-    // This collection is intentionally superseding what is currently stored,
-    // so the next write may replace an external candidate without buffering it.
-    const currentRaw = readSessionsRaw()
-    if (currentRaw !== undefined) lastPersistedRawRef.current = currentRaw
-    if (getApplicationRepository() && directWrites.current > 0) {
-      overlays.current.push(() => normalized)
+    // Both import and Drive activation have already committed. Replaying this
+    // as an ordinary edit would diff against the pre-restore collection.
+    const repository = getApplicationRepository()
+    if (repository) {
+      lastPersistedDataRef.current = normalized
+      lastPersistedRevisionRef.current = repository.contentRevision()
+      persistedSolveIdsRef.current = null
+      initialWrite.current = false
+    } else {
+      const currentRaw = readSessionsRaw()
+      if (currentRaw !== undefined) lastPersistedRawRef.current = currentRaw
     }
     applyData(normalized)
   }, [applyData, prepareSessionsReplacement])

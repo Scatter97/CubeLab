@@ -114,6 +114,7 @@ test('a corrupt backup and an old snapshot family do not replace local solves', 
   await recordSolve(page)
   const drive = await openDrive(page)
   await drive.getByTestId('drive-connect').click()
+  await expect(drive.getByText('No complete backups yet.')).toBeVisible()
   await page.evaluate(async () => {
     const transport = (window as {
       __cubeLabMockDrive?: {

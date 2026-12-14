@@ -41,6 +41,13 @@ and the migration failure path repaired. The diagram tests could not spawn
 Node locally. Both generator checks passed when invoked directly. Local
 reruns passed 1,474 tests excluding that file, then 88 focused tests after
 the pending-save and restore-review lock changes, plus 282 data checks.
+The branch run then passed all 1,483 unit tests and five multi-tab cases on
+each browser. A broader Chromium pass identified restore focus, an ambiguous
+settings selector and a worker-refill race. The follow-up restores focus after
+React re-enables the row, adopts restored data without another autosave, scopes
+the selector and checks worker cleanup after refill. The four local test files
+for DriveRestore, useSessions, useSettings and useDurableReplacement passed
+73 tests. Refer to the latest branch run for final browser results.
 
 ```sh
 npm run typecheck

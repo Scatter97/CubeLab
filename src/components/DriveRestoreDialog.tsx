@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import type { DriveRestoreRequest } from '../hooks/useFullDriveBackup'
 import type { FullBackupCounts } from '../lib/fullBackup'
@@ -127,8 +127,22 @@ export function DriveRestoreDialog({
   const titleId = useId()
   const descriptionId = useId()
 
+  // The row is disabled while its confirmation is open. Native close cannot
+  // focus it until React has committed the enabled state in the parent.
+  const returnTo = useRef<HTMLButtonElement | null>(null)
+  useLayoutEffect(() => {
+    if (request || !returnTo.current) return
+    returnTo.current.focus({ preventScroll: true })
+    returnTo.current = null
+  }, [request])
+
   const cancel = (reason: 'button' | 'dismiss') => {
     if (!request) return
+    if (request.kind === 'manual') {
+      const id = request.backups[0]?.backupId
+      returnTo.current = Array.from(document.querySelectorAll<HTMLButtonElement>('.full-backup-list button'))
+        .find(button => button.dataset.testid === `restore-backup-${id}`) ?? null
+    }
     // Close while still connected to the DOM so focus is restored correctly.
     dialogRef.current?.close()
     onCancel(request, reason)

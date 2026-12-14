@@ -14,7 +14,7 @@ export async function chooseTestOption(
     if (category) {
       await page.getByTestId('settings-category-' + category).click()
       if (testId.startsWith('time-trend')) await page.getByRole('button', { name: 'Time Trend preferences' }).click()
-      if (testId.startsWith('scramble-')) await page.getByRole('button', { name: 'Scramble preferences' }).click()
+      if (testId.startsWith('scramble-')) await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Scramble preferences' }).click()
     }
   }
   await trigger.click()

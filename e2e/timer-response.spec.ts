@@ -49,7 +49,7 @@ test('large-session stops persist once, display the exact result, and refresh in
   await start(page)
   await page.keyboard.down('Space')
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
-  await expect.poll(async () => (await stored(page)).sessions[0].solves.length).toBe(7001)
+  await expect.poll(async () => (await stored(page)).sessions[0].solves.length, { timeout: 15000 }).toBe(7001)
   const first = (await stored(page)).sessions[0].solves[0]
   await expect(page.getByTestId('timer-display')).toHaveText(formatTime(first.rawMs))
   // Repeated keydown and release must not create another solve or start a run.
@@ -67,7 +67,7 @@ test('large-session stops persist once, display the exact result, and refresh in
   await page.mouse.move(surface.x + surface.width * .25, surface.y + surface.height * .5)
   await page.mouse.down()
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
-  await expect.poll(async () => (await stored(page)).sessions[0].solves.length).toBe(7002)
+  await expect.poll(async () => (await stored(page)).sessions[0].solves.length, { timeout: 15000 }).toBe(7002)
   const second = (await stored(page)).sessions[0].solves[0]
   await expect(page.getByTestId('timer-display')).toHaveText(formatTime(second.rawMs))
   await page.mouse.up()

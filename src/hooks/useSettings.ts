@@ -228,6 +228,7 @@ export function useSettings(
     // are authoritative and must not be treated as pending cross-tab edits.
     localEdits.current.clear()
     adoptedFieldsRef.current = null
+    if (getApplicationRepository()) submitted.current = next
     setSettings(next)
     return true
   }, [])
