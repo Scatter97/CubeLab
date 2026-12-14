@@ -1,9 +1,18 @@
 # CubeLab status
 
-**Updated:** 2026-12-13. Production release `0.06.261213:3`. This is the current implementation/verification record
+**Updated:** 2026-12-13. Production release `0.06.261213:4`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Legal page navigation — 2026-12-13
+
+Privacy and Terms now share a sticky Back to timer link, footer return link,
+document switcher and mobile section menu. The legal text is unchanged.
+Passed production build, lint (22 warnings), diff checks and isolated Firefox
+checks of section jumps, header return links and horizontal overflow on both
+pages at 320, 390, 768 and 1280 px. The Chromium legal spec could not start
+its preview server. Direct Chromium launch failed with sandbox EPERM.
 
 ## Welcome route — 2026-12-13
 
