@@ -1,9 +1,15 @@
 # CubeLab status
 
-**Updated:** 2026-12-13. Production release `0.06.261213:4`. This is the current implementation/verification record
+**Updated:** 2026-12-14. Production release `0.06.261214:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Legal page copy — 2026-12-14
+
+Removed the technical paragraph from both Contact sections. Isolated Firefox
+checks confirmed the text is gone and all three footer links remain on each
+page. Visual inspection and `git diff --check` passed.
 
 ## Legal page navigation — 2026-12-13
 
