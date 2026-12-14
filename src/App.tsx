@@ -1,3 +1,5 @@
+import { exclusiveActivity, BUSY_MESSAGE } from './lib/repository/tabLocks'
+import { useTabUpdates } from './hooks/useTabUpdates'
 import type { SessionsSnapshot, SettingsSnapshot } from './lib/storage'
 import type {
   OnboardingBootstrap,
@@ -575,6 +577,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       } else handleSolve(completion)
     },
   })
+  useTabUpdates(timer.state.status === 'idle')
   const timerStatusRef = useRef(timer.state.status)
   useLayoutEffect(() => {
     timerStatusRef.current = timer.state.status
@@ -1227,7 +1230,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     }
   }, [solves.length, timer.state.status])
 
-  const confirmClear = useCallback(() => {
+  const confirmClear = useCallback(() => exclusiveActivity(async () => {
     const removed = activeSession.solves.map((solve) => ({
       id: solve.id,
       sessionId: activeSession.id,
@@ -1248,7 +1251,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     }
     // The deletion intent is durable now. Do not publish or announce an empty
     // collection unless that collection also reached storage.
-    whenSettled(clearSolves(), (cleared) => {
+    await Promise.resolve(clearSolves()).then((cleared) => {
       setClearOpen(false)
       setSessionSettingsOpen(false)
       if (!cleared) {
@@ -1260,7 +1263,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       }
       showToast({ message: 'Session cleared' })
     })
-  }, [
+  }, () => { showToast({ message: BUSY_MESSAGE }) }), [
     activeSession.id,
     activeSession.solves,
     clearSolves,
@@ -1294,7 +1297,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     setResetAllOpen(true)
   }, [timer.state.status])
 
-  const confirmResetAll = useCallback(() => {
+  const confirmResetAll = useCallback(() => exclusiveActivity(async () => {
     if (timer.state.status !== 'idle') {
       setResetAllOpen(false)
       showToast({
@@ -1332,7 +1335,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       return
     }
 
-    whenSettled(resetAllSolveData(), (result) => {
+    await Promise.resolve(resetAllSolveData()).then((result) => {
     setResetAllOpen(false)
     if (!result.ok) {
       const revoked = deletions.restoreDeletions(
@@ -1348,7 +1351,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
     showToast({ message: 'All solves reset locally.' })
     })
-  }, [
+  }, () => { showToast({ message: BUSY_MESSAGE }) }), [
     deletions,
     resetAllSolveData,
     sessions,
@@ -1388,9 +1391,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     driveTransport?.blockForReset?.()
 
     // Give other tabs a turn to receive the begin signal, gate their writes,
-    // and block Drive access before shared storage is cleared. Production
-    // normally has a single running tab, but a tab that was already waiting or
-    // a legacy client must not write stale data between the clear and reload.
+    // and block Drive access before shared storage is cleared. Other tabs must not
+    // write stale data between the clear and reload.
     await new Promise<void>((resolve) => window.setTimeout(resolve, 100))
 
     // Let any run that was already in flight abort and settle before local
@@ -1424,12 +1426,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   }, [driveTransport])
 
   const confirmSiteReset = useCallback(() => {
-    void runSiteReset()
-  }, [runSiteReset])
+    void exclusiveActivity(runSiteReset, () => { showToast({ message: BUSY_MESSAGE }) })
+  }, [runSiteReset, showToast])
 
   const retrySiteReset = useCallback(() => {
-    void runSiteReset()
-  }, [runSiteReset])
+    void exclusiveActivity(runSiteReset, () => { showToast({ message: BUSY_MESSAGE }) })
+  }, [runSiteReset, showToast])
 
   const abandonSiteReset = useCallback(() => {
     // The user explicitly chose to leave a partial reset. Tell gated tabs to
@@ -1449,7 +1451,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     setDeleteAllOpen(true)
   }, [timer.state.status])
 
-  const confirmDeleteAllSessions = useCallback(() => {
+  const confirmDeleteAllSessions = useCallback(() => exclusiveActivity(async () => {
     if (timer.state.status !== 'idle') {
       setDeleteAllOpen(false)
       showToast({
@@ -1475,7 +1477,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       return
     }
 
-    whenSettled(deleteAllSessions(), (deleted) => {
+    await Promise.resolve(deleteAllSessions()).then((deleted) => {
     if (!deleted) {
       setDeleteAllOpen(false)
       const revoked = deletions.restoreDeletions(
@@ -1497,7 +1499,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     setSessionSettingsOpen(false)
     showToast({ message: 'All sessions deleted locally. Session 1 is ready.' })
     })
-  }, [
+  }, () => { showToast({ message: BUSY_MESSAGE }) }), [
     deleteAllSessions,
     deletions,
     sessions,
@@ -1599,7 +1601,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     })
   }, [activeSession, convertSessionToPractice, showToast])
 
-  const confirmDeleteSession = useCallback(() => {
+  const confirmDeleteSession = useCallback(() => exclusiveActivity(async () => {
     if (!sessionToDelete) return
     if (!deletions.recordSessionDeletion(sessionToDelete)) {
       setSessionToDelete(null)
@@ -1612,7 +1614,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     }
     const sessionId = sessionToDelete.id
     const solveIds = sessionToDelete.solves.map((solve) => solve.id)
-    whenSettled(deleteSession(sessionId), (deleted) => {
+    await Promise.resolve(deleteSession(sessionId)).then((deleted) => {
     setSessionToDelete(null)
     setSessionSettingsOpen(false)
     if (deleted) {
@@ -1632,7 +1634,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         : 'Session deletion failed and its deletion record could not be revoked. Retry after storage recovers.',
     })
     })
-  }, [deleteSession, deletions, sessionToDelete, showToast])
+  }, () => { showToast({ message: BUSY_MESSAGE }) }), [deleteSession, deletions, sessionToDelete, showToast])
 
   const restoreHeaderSettingsFocus = useCallback(() => {
     // Wait for the dialog to unmount and close before moving focus back to the
@@ -1966,27 +1968,20 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       const targetName =
         sessions.find((session) => session.id === targetId)?.name ?? 'session'
       const uniqueSources = [...new Set(sourceIds)]
-      const merged = mergeSessions(targetId, uniqueSources)
-      if (typeof merged !== 'boolean') {
-        return merged.then((ok) => {
-          if (!ok) {
-            showToast({ message: 'Merge could not be saved. Nothing was removed.' })
-            return false
-          }
-          showToast({
-            message: `Merged ${uniqueSources.length === 1 ? '1 session' : `${uniqueSources.length} sessions`} into “${targetName}”`,
-          })
-          return true
-        })
-      }
-      if (!merged) {
-        showToast({ message: 'Merge could not be saved. Nothing was removed.' })
+      const merged = exclusiveActivity(async () => mergeSessions(targetId, uniqueSources), () => {
+        showToast({ message: BUSY_MESSAGE })
         return false
-      }
-      showToast({
-        message: `Merged ${uniqueSources.length === 1 ? '1 session' : `${uniqueSources.length} sessions`} into “${targetName}”`,
       })
-      return true
+      return merged.then((ok) => {
+        if (!ok) {
+          showToast({ message: 'Merge could not be saved. Nothing was removed.' })
+          return false
+        }
+        showToast({
+          message: `Merged ${uniqueSources.length === 1 ? '1 session' : `${uniqueSources.length} sessions`} into “${targetName}”`,
+        })
+        return true
+      })
     },
     [
       activeSessionId,
@@ -2022,12 +2017,15 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         })
         return null
       }
-      const newSessionId = splitSession(
+      const newSessionId = exclusiveActivity(async () => splitSession(
         sessionId,
         name,
         solveIds,
         competitionFormat,
-      )
+      ), () => {
+        showToast({ message: BUSY_MESSAGE })
+        return null
+      })
       const finishSplit = (createdId: string | null) => {
         if (!createdId) {
           showToast({
@@ -2040,10 +2038,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         })
         return createdId
       }
-      if (typeof newSessionId !== 'string' && newSessionId !== null) {
-        return newSessionId.then(finishSplit)
-      }
-      return finishSplit(newSessionId)
+      return newSessionId.then(finishSplit)
     },
     [showToast, splitSession, storageHealthy, timer.state.status],
   )

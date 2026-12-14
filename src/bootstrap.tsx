@@ -1,3 +1,4 @@
+import { startup } from './lib/repository/tabLocks'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import App from './App'
 import { RecoveryCenter, type RecoveryFailureInfo } from './components/RecoveryCenter'
@@ -88,6 +89,7 @@ export default function Bootstrap() {
     if (runningRef.current) return
     runningRef.current = true
     setBusy(true)
+    return startup(async () => {
     try {
       const opened = await openLocalRepository()
       if (opened.status === 'blocked') {
@@ -241,6 +243,7 @@ export default function Bootstrap() {
       runningRef.current = false
       setBusy(false)
     }
+    })
   }, [])
 
   useEffect(() => {

@@ -23,7 +23,7 @@ import type { ApplicationRepository } from './repository/repository'
 import { FULL_BACKUP_INFLIGHT_KEY } from './repository/schema'
 import { loadSolveRecoveryChecked } from './solveRecovery'
 import { loadLocalDeletionsChecked } from './localDeletions'
-import { abortOpenBackupSeal, beginBackupSeal, completeOpenBackupSeal } from './backupSchedule'
+import { abortOpenBackupSeal, completeOpenBackupSeal } from './backupSchedule'
 import { isSiteResetInProgress } from './siteReset'
 
 let fullBackupBusy = false
@@ -247,12 +247,11 @@ export async function createSealedBackup(
   if (!deletions.ok) {
     return { ok: false, error: `${deletions.message} No backup was uploaded.`, retryable: false }
   }
-  const sealToken = beginBackupSeal()
-  let captured = await repository.captureCommitted()
+  let captured = await repository.captureCommitted(true)
   if (!captured.ok) {
-    abortOpenBackupSeal(sealToken)
     return { ok: false, error: captured.error, retryable: false }
   }
+  const sealToken = captured.sealToken
   if (pending.status === 'ok') {
     const merged = applyPendingCompletion(
       captured.data.sessions,
@@ -261,7 +260,7 @@ export async function createSealedBackup(
     )
     const saved = await repository.saveSessionsIfRevision(merged, captured.revision)
     if (!saved) {
-      abortOpenBackupSeal(sealToken)
+      await repository.changeSchedule(store => abortOpenBackupSeal(sealToken, store))
       return {
         ok: false,
         error: 'A solve was still waiting to be saved and could not be included. No backup was uploaded.',
@@ -269,7 +268,7 @@ export async function createSealedBackup(
       }
     }
     if (!acknowledgePendingCompletionForData(merged, { tombstones: deletions.data.tombstones })) {
-      abortOpenBackupSeal(sealToken)
+      await repository.changeSchedule(store => abortOpenBackupSeal(sealToken, store))
       return {
         ok: false,
         error: 'A saved solve could not be cleared from its recovery buffer. No backup was uploaded.',
@@ -278,13 +277,13 @@ export async function createSealedBackup(
     }
     captured = await repository.captureCommitted()
     if (!captured.ok) {
-      abortOpenBackupSeal(sealToken)
+      await repository.changeSchedule(store => abortOpenBackupSeal(sealToken, store))
       return { ok: false, error: captured.error, retryable: false }
     }
   }
   const sealed = await sealFullBackup({ ...captured.data, deviceLabel })
   if (!sealed.ok) {
-    abortOpenBackupSeal(sealToken)
+    await repository.changeSchedule(store => abortOpenBackupSeal(sealToken, store))
     return { ok: false, error: sealed.error, retryable: !sealed.error.includes('too large') }
   }
   return { ok: true, sealed }
@@ -406,7 +405,7 @@ async function publishVerified(
   }
   onProgress?.('Removing older backups…')
   const pruned = await pruneFullBackups(transport, file.id)
-  completeOpenBackupSeal()
+  await repository.changeSchedule(completeOpenBackupSeal)
   return {
     ok: true,
     fileId: file.id,
@@ -587,6 +586,6 @@ export async function inspectInflight(
 
 export async function discardInflight(repository: ApplicationRepository): Promise<boolean> {
   const cleared = await repository.writeMeta(FULL_BACKUP_INFLIGHT_KEY, null)
-  if (cleared) abortOpenBackupSeal()
+  if (cleared) await repository.changeSchedule(store => abortOpenBackupSeal(undefined, store))
   return cleared
 }

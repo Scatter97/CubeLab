@@ -4,7 +4,7 @@ export const ACTIVE_TAB_LOCK = 'cubelab-active-tab'
 
 type Ownership = 'checking' | 'active' | 'waiting' | 'unavailable'
 
-/** Hold a separate document-lifetime lock before recovery or application hooks mount. */
+/** Share access with current tabs. Legacy builds request this name exclusively. */
 export function SingleTabGate({ children }: { children: ReactNode }) {
   const [ownership, setOwnership] = useState<Ownership>(() => navigator.locks ? 'checking' : 'unavailable')
   const [attempt, setAttempt] = useState(0)
@@ -28,15 +28,15 @@ export function SingleTabGate({ children }: { children: ReactNode }) {
 
     void locks.request(
       ACTIVE_TAB_LOCK,
-      { mode: 'exclusive', ifAvailable: true },
+      { mode: 'shared', ifAvailable: true },
       hold,
     ).then(() => {
       if (disposed || acquired) return
       setOwnership('waiting')
-      // Queue without polling. Closing the owner automatically admits one waiter.
+      // Queue without polling. Legacy owners release all waiting current clients together.
       return locks.request(
         ACTIVE_TAB_LOCK,
-        { mode: 'exclusive', signal: controller.signal },
+        { mode: 'shared', signal: controller.signal },
         hold,
       )
     }).catch(() => {
@@ -63,10 +63,10 @@ export function SingleTabGate({ children }: { children: ReactNode }) {
       aria-busy={ownership === 'checking'}
     >
       <section className="startup-recovery-card">
-        <h1>{waiting ? 'CubeLab is already open' : unavailable ? 'Unable to open CubeLab' : 'Opening CubeLab'}</h1>
+        <h1>{waiting ? 'An older CubeLab tab is open' : unavailable ? 'Unable to open CubeLab' : 'Opening CubeLab'}</h1>
         <p>
           {waiting
-            ? 'Another CubeLab tab or window is open in this browser. Close it and this tab will open automatically.'
+            ? 'Close the older version to open this tab safely.'
             : unavailable
               ? locksAvailable
                 ? 'CubeLab could not safely check for another open tab. Try again.'

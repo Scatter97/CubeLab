@@ -1,7 +1,8 @@
+import { TAB_REFRESH } from '../lib/repository/tabLocks'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { TrainingController } from '../lib/training/controller'
 
-/** Mounted only inside App, after SingleTabGate acquires the lifetime Web Lock. */
+/** Mounted only inside App, after checked startup. */
 export function useTraining() {
   const [controller] = useState(() => new TrainingController())
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot)
@@ -10,6 +11,7 @@ export function useTraining() {
     // Reload is the positive continuity signal. Session restore/back-forward is
     // deliberately ambiguous; pagehide does not prove a tab was closed.
     controller.recover(navigation?.type === 'reload' ? 'refresh' : 'unknown')
+    window.addEventListener(TAB_REFRESH, controller.refreshHistory)
     const tick = window.setInterval(controller.tick, 10_000)
     const onVisibility = () => {
       if (document.visibilityState === 'visible') controller.tick()
@@ -22,6 +24,7 @@ export function useTraining() {
     window.addEventListener('pointerdown', controller.notePracticeInput, true)
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
+      window.removeEventListener(TAB_REFRESH, controller.refreshHistory)
       window.clearInterval(tick)
       window.removeEventListener('pageshow', onVisibility)
       window.removeEventListener('pagehide', controller.checkpointPractice)

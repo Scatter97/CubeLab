@@ -1,3 +1,4 @@
+import { TAB_REFRESH, timingActive } from '../lib/repository/tabLocks'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CompetitionFormat, CustomEventDefinition, NewSolve, Penalty, PuzzleEvent, Session, SessionOrdering, SessionPreferences, SessionsData, SessionTransfer, Solve } from '../types'
 import { createId } from '../lib/id'
@@ -187,6 +188,7 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
   const lastPersistedDataRef = useRef(data)
   const persistGeneration = useRef(0)
   const writeTail = useRef(Promise.resolve())
+  const timerIds = useRef(new Set<string>())
   const directWrites = useRef(0)
   const overlays = useRef<Array<(current: SessionsData) => SessionsData>>([])
   // Resolved once per mount. Reading sync storage from the render body would
@@ -239,6 +241,32 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     }
     settleTimerSolves(present, pendingIds)
   }, [])
+
+  useEffect(() => {
+    const refresh = () => {
+      void enqueueWrite(async () => {
+        const repo = getApplicationRepository()
+        if (!repo || timingActive() || directWrites.current || dataRef.current !== lastPersistedDataRef.current) return
+        const committed = repo.getSessionsData()
+        const local = dataRef.current
+        if (committed.sessions === local.sessions) return
+        const next = committed.sessions.some(s => s.id === local.activeSessionId)
+          ? { ...committed, activeSessionId: local.activeSessionId } : committed
+        lastPersistedDataRef.current = next
+        lastPersistedRevisionRef.current = repo.contentRevision()
+        persistedSolveIdsRef.current = null
+        initialWrite.current = false
+        applyData(next)
+      })
+    }
+    const failed = () => setStorageOk(false)
+    window.addEventListener(TAB_REFRESH, refresh)
+    window.addEventListener('cubelab:refresh-failed', failed)
+    return () => {
+      window.removeEventListener(TAB_REFRESH, refresh)
+      window.removeEventListener('cubelab:refresh-failed', failed)
+    }
+  }, [applyData, enqueueWrite])
 
   const persistSessions = useCallback((
     next: SessionsData,
@@ -296,11 +324,14 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
       rememberPersisted(next, persistedRaw)
       return true
     }
-    return repository.saveSessions(next).then((ok) => {
+    const ids = new Set(timerIds.current)
+    return repository.saveSessions(next, lastPersistedDataRef.current, ids).then((ok) => {
+      if (ok) for (const id of ids) timerIds.current.delete(id)
       if (!ok) return false
       if (generation === persistGeneration.current) {
         lastPersistedRevisionRef.current = repository.contentRevision()
         rememberPersisted(next)
+        if (repository.getSessionsData() !== next) window.dispatchEvent(new Event(TAB_REFRESH))
       }
       return true
     })
@@ -465,7 +496,8 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
         comment: '',
         createdAt: Date.now(),
       }
-      watchTimerSolve(solve.id)
+      if (getApplicationRepository()) timerIds.current.add(solve.id)
+      else watchTimerSolve(solve.id)
       commit((current) => addSolveToData(current, solve, undefined, editorId))
       return solve
     },
@@ -736,7 +768,7 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     }
     return new Promise((resolve) => {
       void enqueueWrite(async () => {
-        const ok = await repository.saveSessions(normalized)
+        const ok = await repository.stageSessions(normalized)
         if (ok) rememberPersisted(normalized, repository.getCommittedSessionsRaw())
         setStorageOk(ok)
         resolve(ok)

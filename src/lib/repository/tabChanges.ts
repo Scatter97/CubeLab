@@ -1,0 +1,101 @@
+import type { Session, SessionsData, Solve } from '../../types'
+import type { TrainingData } from '../training/types'
+import { canonicalJson } from './blocks'
+
+export function same(a: unknown, b: unknown): boolean {
+  return a === b || canonicalJson(a) === canonicalJson(b)
+}
+
+/** Apply only fields edited in the submitting view. Commit order breaks ties. */
+export function fields<T extends object>(base: T, edit: T, current: T): T {
+  if (base === current) return edit
+  const out = { ...current }
+  for (const key of new Set([...Object.keys(base), ...Object.keys(edit)] as (keyof T)[])) {
+    if (same(base[key], edit[key])) continue
+    if (key in edit) out[key] = edit[key]
+    else delete out[key]
+  }
+  return out
+}
+
+function byId<T extends { id: string }>(
+  base: readonly T[], edit: readonly T[], current: readonly T[],
+  patch: (before: T, after: T, live: T) => T = fields,
+): T[] {
+  const before = new Map(base.map(item => [item.id, item]))
+  const after = new Map(edit.map(item => [item.id, item]))
+  const seen = new Set<string>()
+  const kept: T[] = []
+  for (const item of current) {
+    seen.add(item.id)
+    const old = before.get(item.id)
+    const changed = after.get(item.id)
+    if (!old) kept.push(item)
+    else if (changed) kept.push(old === changed ? item : patch(old, changed, item))
+  }
+  // An edit to a deleted record must never re-create it.
+  return [...edit.filter(item => !before.has(item.id) && !seen.has(item.id)), ...kept]
+}
+
+function solveChange(base: Solve, edit: Solve, current: Solve): Solve {
+  const result = fields(base, edit, current)
+  if (edit.fieldUpdates) result.fieldUpdates = fields(base.fieldUpdates ?? {}, edit.fieldUpdates, current.fieldUpdates ?? {})
+  return result
+}
+
+function sessionChange(base: Session, edit: Session, current: Session): Session {
+  const { solves: old, ...a } = base
+  const { solves: changed, ...b } = edit
+  const result = fields(a, b, current)
+  return { ...result, solves: byId(old, changed, current.solves, solveChange) }
+}
+
+export function sessionChanges(base: SessionsData, edit: SessionsData, current: SessionsData): SessionsData | null {
+  if (base === current) return edit
+  // Transfers, reordering and session removal depend on the reviewed set.
+  // Never replay such a plan across a conflicting change.
+  if (!same(base.sessionTransfers, edit.sessionTransfers) ||
+      (!same(base.sessionOrder, edit.sessionOrder) && !same(base.sessionOrder, current.sessionOrder))) return null
+  for (const old of base.sessions) {
+    const changed = edit.sessions.find(s => s.id === old.id)
+    const live = current.sessions.find(s => s.id === old.id)
+    if (!changed && !same(old, live)) return null
+    if (changed && !live && !same(old, changed)) return null
+    if (live && changed && live.event !== changed.event && !same(old, changed)) return null
+  }
+  const { sessions: before, ...a } = base
+  const { sessions: after, ...b } = edit
+  const sessions = byId(before, after, current.sessions, sessionChange)
+  const result = { ...fields(a, b, current), sessions }
+  if (!sessions.some(s => s.id === result.activeSessionId)) result.activeSessionId = current.activeSessionId
+  return result
+}
+
+export function trainingChanges(base: TrainingData, edit: TrainingData, current: TrainingData): TrainingData {
+  if (base === current) return edit
+  const counts = (set: 'oll' | 'pll') => Math.max(0, (current.recognitionCounts?.[set] ?? 0)
+    + (edit.recognitionCounts?.[set] ?? 0) - (base.recognitionCounts?.[set] ?? 0))
+  const attempts = byId([...base.attempts].reverse(), [...edit.attempts].reverse(),
+    [...current.attempts].reverse()).reverse()
+  const visits = byId(base.visits, edit.visits, current.visits, (old, next, live) => {
+    const merged = fields(old, next, live)
+    if (!merged.lifecycle || !live.lifecycle) return merged
+    return { ...merged, lifecycle: { ...merged.lifecycle,
+      lastActivityAt: Math.max(merged.lifecycle.lastActivityAt, live.lifecycle.lastActivityAt) } }
+  }).map(visit => {
+    const own = attempts.filter(a => a.visitId === visit.id)
+    return { ...visit, attemptIds: own.map(a => a.id),
+      categoryIds: [...new Set([...visit.categoryIds, ...own.map(a => a.categoryId)])] }
+  })
+  return {
+    ...current,
+    activeVisitId: base.activeVisitId === edit.activeVisitId ? current.activeVisitId : edit.activeVisitId,
+    ...(edit.recognitionCounts ? { recognitionCounts: { oll: counts('oll'), pll: counts('pll') } } : {}),
+    preferences: fields(base.preferences, edit.preferences, current.preferences),
+    attempts,
+    visits,
+    calibrations: byId(base.calibrations, edit.calibrations, current.calibrations),
+    presets: byId(base.presets, edit.presets, current.presets),
+    customAlgorithms: byId(base.customAlgorithms, edit.customAlgorithms, current.customAlgorithms),
+  }
+}

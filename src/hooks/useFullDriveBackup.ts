@@ -1,11 +1,12 @@
+import { BUSY_MESSAGE, exclusiveActivity, sharedActivity } from '../lib/repository/tabLocks'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { MutableRefObject } from 'react'
 import type { DriveTransport } from '../lib/driveTransport'
 import {
   automaticBackupDue,
   BACKUP_SCHEDULE_EVENT,
+  BACKUP_SCHEDULE_KEY,
   loadBackupSchedule,
-  resetBackupProgress,
   setBackupScheduleMode,
   type BackupScheduleMode,
   type BackupScheduleState,
@@ -212,7 +213,7 @@ export function useFullDriveBackup(options: {
   const recoverInflight = useCallback(async () => {
     const repository = getApplicationRepository()
     if (!transport?.isConnected() || !repository) return
-    const inspection = await inspectInflight(transport, repository)
+    const inspection = await runWithDriveWriteLock(() => inspectInflight(transport, repository))
     if (inspection.status === 'none') {
       setWaitingSeal(null)
       setInflightInvalid(false)
@@ -342,6 +343,9 @@ export function useFullDriveBackup(options: {
         await transport.connect()
         setConnected(true)
       }
+      await runWithDriveWriteLock(() => sharedActivity(async () => {
+      if (automatic && !automaticBackupDue(await repository.readSchedule())) return
+      if (reviewRef.current || timerStatusRef.current !== 'idle') return
       let sealed = waitingSeal
       if (!sealed) {
         setMessage('Preparing a complete backup…')
@@ -377,6 +381,7 @@ export function useFullDriveBackup(options: {
       setSchedule(loadBackupSchedule())
       autoAttemptPending.current = null
       await readBackups()
+      }))
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'The backup could not be uploaded.')
       setRetryable(!automatic)
@@ -394,7 +399,7 @@ export function useFullDriveBackup(options: {
     setError(null)
     try {
       setMessage('Removing older backups…')
-      const pruned = await pruneFullBackups(transport, cleanupFileId)
+      const pruned = await runWithDriveWriteLock(() => pruneFullBackups(transport, cleanupFileId))
       if (!pruned.ok) {
         setError(pruned.error)
         setMessage(null)
@@ -413,14 +418,14 @@ export function useFullDriveBackup(options: {
     if (!repository || reviewRef.current || !beginOperation()) return
     try {
       if (transport?.isConnected()) {
-        const inspection = await inspectInflight(transport, repository)
+        const inspection = await runWithDriveWriteLock(() => inspectInflight(transport, repository))
         if (inspection.status === 'recovered') {
           noteRecovered(inspection.backupId, inspection.cleanupWarning)
           await readBackups()
           return
         }
       }
-      const cleared = await discardInflight(repository)
+      const cleared = await runWithDriveWriteLock(() => discardInflight(repository))
       if (!cleared) {
         setError('The unfinished backup record could not be discarded.')
         return
@@ -494,13 +499,12 @@ export function useFullDriveBackup(options: {
       if (!downloaded.ok) throw new Error(downloaded.error)
       const opened = downloaded.backup
       setMessage('Replacing local data…')
-      const replaced = await runWithDriveWriteLock(async () => {
+      const replaced = await runWithDriveWriteLock(() => exclusiveActivity(async () => {
         checkReady()
         return repository.replacePortableData(opened, revision, { beforeActivate: checkReady })
-      })
+      }, () => { throw Error(BUSY_MESSAGE) }))
       if (!replaced.ok) throw new Error(replaced.error)
       const presentationSaved = applyPresentation(opened.presentation)
-      resetBackupProgress()
       setSchedule(loadBackupSchedule())
       autoAttemptPending.current = null
       onAdopted({
@@ -532,14 +536,25 @@ export function useFullDriveBackup(options: {
   }, [beginOperation, clearRestoreReview, deferDueAutomaticBackup, endOperation, onAdopted, onNotify, timerStatusRef, transport])
 
   const setScheduleMode = useCallback((mode: BackupScheduleMode) => {
-    setSchedule(setBackupScheduleMode(mode))
+    const repo = getApplicationRepository()
+    if (repo) {
+      void repo.changeSchedule(store => setBackupScheduleMode(mode, store)).then(setSchedule)
+        .catch(() => setError('The automatic backup schedule could not be saved.'))
+    } else setSchedule(setBackupScheduleMode(mode))
     autoAttemptPending.current = null
   }, [])
 
   useEffect(() => {
     const refresh = () => setSchedule(loadBackupSchedule())
     window.addEventListener(BACKUP_SCHEDULE_EVENT, refresh)
-    return () => window.removeEventListener(BACKUP_SCHEDULE_EVENT, refresh)
+    const stored = (event: StorageEvent) => {
+      if (event.key === BACKUP_SCHEDULE_KEY) refresh()
+    }
+    window.addEventListener('storage', stored)
+    return () => {
+      window.removeEventListener('storage', stored)
+      window.removeEventListener(BACKUP_SCHEDULE_EVENT, refresh)
+    }
   }, [])
 
   // Restore only a valid tab-session token (never open Google OAuth automatically). Poll expiry and try once per disconnected

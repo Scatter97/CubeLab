@@ -112,7 +112,7 @@ function save(state: BackupScheduleState, storage?: StorageLike | null): void {
     // The schedule is device-local feedback. A failed write leaves the last good copy.
     return
   }
-  if (typeof window !== 'undefined') {
+  if (storage === undefined && typeof window !== 'undefined') {
     window.dispatchEvent(new Event(BACKUP_SCHEDULE_EVENT))
   }
 }
@@ -236,4 +236,8 @@ export function resetBackupProgress(storage?: StorageLike | null): void {
   state.sealing = false
   state.sealToken += 1
   save(state, storage)
+}
+
+export function projectSchedule(state: BackupScheduleState) {
+  save(state)
 }

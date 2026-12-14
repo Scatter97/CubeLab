@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } 
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DataDialog } from './DataDialog'
 import { useFullDriveBackup } from '../hooks/useFullDriveBackup'
-import { BACKUP_SCHEDULE_KEY, loadBackupSchedule, settleTimerSolves, watchTimerSolve } from '../lib/backupSchedule'
+import { BACKUP_SCHEDULE_KEY, loadBackupSchedule } from '../lib/backupSchedule'
 import { createMemoryDriveTransport } from '../lib/driveTransport'
 import { createSealedBackup, publishSealedBackup } from '../lib/fullBackupDrive'
 import { getApplicationRepository, installApplicationRepository } from '../lib/repository/authority'
@@ -138,7 +138,7 @@ async function requestManualRestore(f: Fixture) {
 
 it.each(['Settings', 'Homepage', 'Onboarding', 'Fresh setup'])('%s offers a backup after explicit connection and restores the exact confirmed older file', async (entry) => {
   const f = await fixture()
-  localStorage.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(), mode: '25', pending: 25 }))
+  await f.repository.changeSchedule(store => store.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(store), mode: '25', pending: 25 })))
   renderScreen(entry, f)
   const offer = await connectionOffer(f)
   if (entry === 'Homepage') expect(screen.getByTestId('import-backup')).toBeDisabled()
@@ -263,7 +263,7 @@ it.each(['Settings', 'Onboarding'])('%s manual Restore requires confirmation, ch
 
 it.each(['Settings', 'Onboarding', 'Fresh setup'])('%s Restore later preserves local data, the connection and a due automatic-backup count', async (entry) => {
   const f = await fixture()
-  localStorage.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(), mode: '25', pending: 25 }))
+  await f.repository.changeSchedule(store => store.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(store), mode: '25', pending: 25 })))
   renderScreen(entry, f)
   const offer = await connectionOffer(f)
   fireEvent.click(within(offer).getByTestId(`drive-restore-option-${f.olderId}`))
@@ -328,7 +328,7 @@ it('Fresh setup connects to an empty account, chooses an automatic schedule and 
   expect(await screen.findByText('No complete backups yet.')).toBeVisible()
   expect(screen.getByRole('radio', { name: 'Off' })).toBeChecked()
   fireEvent.click(screen.getByRole('radio', { name: 'Every 25 solves' }))
-  expect(screen.getByRole('radio', { name: 'Every 25 solves' })).toBeChecked()
+  await waitFor(() => expect(screen.getByRole('radio', { name: 'Every 25 solves' })).toBeChecked())
   expect(loadBackupSchedule().mode).toBe('25')
   fireEvent.click(screen.getByTestId('onboarding-maybe-later'))
   expect(await screen.findByRole('heading', { name: "You're all set!" })).toBeVisible()
@@ -379,7 +379,7 @@ it.each(['Settings', 'Onboarding', 'Fresh setup'])('%s reports a listing failure
 
 it('does not upload on a failed restore with an already-due schedule; a later committed solve can trigger backup', async () => {
   const f = await fixture()
-  localStorage.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(), mode: '25', pending: 25 }))
+  await f.repository.changeSchedule(store => store.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(store), mode: '25', pending: 25 })))
   renderScreen('Settings', f)
   const offer = await connectionOffer(f)
   f.download.mockResolvedValueOnce(new Uint8Array([1, 2, 3]))
@@ -391,13 +391,11 @@ it('does not upload on a failed restore with an already-due schedule; a later co
   const session = f.local.sessions[0]!
   const solve = { ...session.solves[0]!, id: 'after-restore-failure' }
   await act(async () => {
-    watchTimerSolve(solve.id)
     expect(await f.repository.saveSessions({
       ...f.local,
       sessions: f.local.sessions.map(item => item.id === session.id
         ? { ...item, solves: [...item.solves, solve] } : item),
-    })).toBe(true)
-    settleTimerSolves(new Set([solve.id]), new Set())
+    }, f.local, new Set([solve.id]))).toBe(true)
   })
   await waitFor(() => expect(f.upload).toHaveBeenCalledOnce())
   await waitFor(() => expect(loadBackupSchedule().pending).toBe(0))
@@ -437,7 +435,7 @@ it('shows compact homepage backup status and actions before connection', async (
 it('reports automatic backup activity until the verified upload completes', async () => {
   const f = await fixture()
   await f.transport.connect()
-  localStorage.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(), mode: '25', pending: 25 }))
+  await f.repository.changeSchedule(store => store.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(store), mode: '25', pending: 25 })))
   let release!: () => void
   const gate = new Promise<void>(resolve => { release = resolve })
   f.upload.mockRestore()
@@ -461,7 +459,7 @@ it('reports automatic backup activity until the verified upload completes', asyn
 
 it('reconnects a remembered account without offering restore and resumes due automatic backup', async () => {
   const f = await fixture()
-  localStorage.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(), mode: '25', pending: 25 }))
+  await f.repository.changeSchedule(store => store.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(store), mode: '25', pending: 25 })))
   const reconnect = vi.fn(async () => f.transport.connect())
   const transport = { ...f.transport, hasRememberedConnection: () => true, reconnect }
   const { result } = renderHook(() => useFullDriveBackup({
@@ -477,7 +475,7 @@ it('reconnects a remembered account without offering restore and resumes due aut
 
 it('fails a remembered reconnection once without downloading or uploading', async () => {
   const f = await fixture()
-  localStorage.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(), mode: '25', pending: 25 }))
+  await f.repository.changeSchedule(store => store.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(store), mode: '25', pending: 25 })))
   const reconnect = vi.fn(async () => { throw new Error('popup blocked') })
   const transport = { ...f.transport, hasRememberedConnection: () => true, reconnect }
   const { result } = renderHook(() => useFullDriveBackup({

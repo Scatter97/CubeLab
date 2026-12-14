@@ -1,62 +1,56 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { readLiveSessions } from './liveRepository'
 
-test('only one tab mounts the app; closing it opens the waiting tab with saved history', async ({ page, context }) => {
-  await page.addInitScript(() => {
-    const now = Date.now()
-    if (!localStorage.getItem('cubelab:sessions:v1')) localStorage.setItem('cubelab:sessions:v1', JSON.stringify({
-      version: 6, activeSessionId: 'owner-session', sessions: [{
-        id: 'owner-session', name: 'Saved history', event: '333', createdAt: now, updatedAt: now,
-        solves: [{ id: 'saved-solve', event: '333', rawMs: 12340, penalty: 'none', scramble: 'R U', comment: 'Preserve me', createdAt: now }],
-      }],
-    }))
-  })
-  await page.goto('/')
-  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByTestId('solve-count')).toHaveText('1')
-  const before = await page.evaluate(() => localStorage.getItem('cubelab:sessions:v1'))
-  const waiting = await context.newPage()
-  await waiting.goto('/')
-  await expect(waiting.getByTestId('single-tab-waiting')).toBeVisible()
-  await expect(waiting.getByTestId('timer-surface')).toHaveCount(0)
-  await expect(waiting.getByTestId('settings-button')).toHaveCount(0)
-  expect(await waiting.evaluate(() => localStorage.getItem('cubelab:sessions:v1'))).toBe(before)
-  await page.close()
-  await expect(waiting.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
-  expect(await waiting.evaluate(() => JSON.parse(localStorage.getItem('cubelab:sessions:v1')!).activeSessionId)).toBe(JSON.parse(before!).activeSessionId)
-  await expect(waiting.getByTestId('solve-count')).toHaveText('1')
-  await waiting.reload()
-  await expect(waiting.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
-  await expect(waiting.getByTestId('solve-count')).toHaveText('1')
-})
-
-test('simultaneous openings and reload never mount two editable tabs', async ({ page, context }) => {
-  const other = await context.newPage()
-  await Promise.all([page.goto('/'), other.goto('/')])
-  await expect.poll(async () => (await page.getByTestId('timer-surface').count()) + (await other.getByTestId('timer-surface').count())).toBe(1)
-  await expect.poll(async () => (await page.getByTestId('single-tab-waiting').count()) + (await other.getByTestId('single-tab-waiting').count())).toBe(1)
-  const owner = await page.getByTestId('timer-surface').count() ? page : other
-  await owner.reload()
-  await expect.poll(async () => (await page.getByTestId('timer-surface').count()) + (await other.getByTestId('timer-surface').count())).toBe(1)
-  await expect.poll(async () => (await page.getByTestId('single-tab-waiting').count()) + (await other.getByTestId('single-tab-waiting').count())).toBe(1)
-})
-
-test('focusing a waiting tab cannot take ownership during a solve', async ({ page, context }) => {
-  await page.goto('/')
-  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
-  await page.locator('body').click({ position: { x: 2, y: 2 } })
+async function start(page: Page) {
+  await page.bringToFront()
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30000 })
   await page.keyboard.down('Space')
   await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'ready')
   await page.keyboard.up('Space')
   await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'running')
-  const waiting = await context.newPage()
-  await waiting.goto('/')
-  await expect(waiting.getByTestId('single-tab-waiting')).toBeVisible()
-  await waiting.bringToFront()
-  await waiting.keyboard.press('Space')
-  await expect(waiting.getByTestId('timer-surface')).toHaveCount(0)
+}
+
+test('two simultaneous timers retain both solves and share penalty edits after reload', async ({ page, context }) => {
+  test.setTimeout(90000)
+  const other = await context.newPage()
+  await Promise.all([page.goto('/'), other.goto('/')])
+  await start(page)
+  await start(other)
+  expect(await other.evaluate(() => navigator.locks.request('cubelab-activity',
+    { mode: 'exclusive', ifAvailable: true }, lock => Boolean(lock)))).toBe(false)
+  await other.keyboard.press('Space')
+  await expect(other.getByTestId('solve-count')).toHaveText('1')
+  await page.bringToFront()
   await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'running')
   await page.keyboard.press('Space')
-  await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'idle')
+  for (const tab of [page, other]) await expect(tab.getByTestId('solve-count')).toHaveText('2')
+  const newest = (tab: Page) => tab.getByTestId('history-row').first()
+  await newest(page).getByTestId('solve-plus-two').click()
+  await expect(newest(other).locator('.history-time')).toContainText('+2')
+  await other.bringToFront()
+  await newest(other).getByTestId('solve-dnf').click()
+  await expect(newest(page).locator('.history-time')).toContainText('DNF')
+  await page.reload()
+  await expect(page.getByTestId('solve-count')).toHaveText('2')
+  await expect(newest(page).locator('.history-time')).toContainText('DNF')
+  const solves = (await readLiveSessions(page))!.sessions[0]!.solves
+  expect(new Set(solves.map(s => (s as { id: string }).id)).size).toBe(2)
+})
+
+test('an exclusive legacy client still blocks startup until it closes', async ({ page, context }) => {
+  await page.route('**/legacy-lock', route => route.fulfill({ contentType: 'text/html', body: '<title>Legacy</title>' }))
+  await page.goto('/legacy-lock')
+  await page.evaluate(() => new Promise<void>(resolve => {
+    void navigator.locks.request('cubelab-active-tab', () => {
+      resolve()
+      return new Promise<void>(() => {})
+    })
+  }))
+  const other = await context.newPage()
+  await other.goto('/')
+  await expect(other.getByTestId('single-tab-waiting')).toBeVisible()
+  await page.close()
+  await expect(other.locator('.scramble-text')).toBeVisible({ timeout: 30000 })
 })
 
 test('unavailable ownership coordination keeps the editable app closed', async ({ page }) => {

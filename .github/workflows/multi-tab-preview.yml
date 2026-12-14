@@ -1,0 +1,37 @@
+name: Multi-tab preview checks
+on:
+  push:
+    branches: [feature/multi-tab]
+permissions:
+  contents: read
+concurrency:
+  group: cubelab-multi-tab-preview
+  cancel-in-progress: true
+jobs:
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      VITE_DRIVE_MOCK: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm test
+      - name: Check shared tabs in each browser sequentially
+        run: |
+          for engine in chromium firefox webkit
+          do
+            npm run test:e2e -- e2e/single-tab.spec.ts --project="$engine" --workers=4
+          done
+      - name: Check saves, imports, Drive, Training and reset
+        run: >-
+          npm run test:e2e -- e2e/timer-response.spec.ts e2e/full-backup.spec.ts
+          e2e/site-reset.spec.ts e2e/training-backup.spec.ts e2e/session-management.spec.ts
+          e2e/timer.spec.ts e2e/cstimer-migration.spec.ts e2e/storage-safety.spec.ts
+          --project=chromium --workers=4

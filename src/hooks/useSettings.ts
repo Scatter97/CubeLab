@@ -1,3 +1,4 @@
+import { TAB_REFRESH } from '../lib/repository/tabLocks'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MutableRefObject } from 'react'
 import type { Settings } from '../types'
@@ -77,6 +78,8 @@ export function useSettings(
   })
   const [settings, setSettings] = useState<Settings>(snapshot.settings)
   const [settingsStorageOk, setSettingsStorageOk] = useState(true)
+  const submitted = useRef(snapshot.settings)
+  const pending = useRef(0)
   const initialWrite = useRef(true)
   // Fields changed from this tab since the last external reconciliation. A
   // local pending edit wins over a stale external snapshot for the same field,
@@ -107,7 +110,17 @@ export function useSettings(
       return
     }
     let cancelled = false
-    void repository.saveSettings(settings).then((success) => {
+    const base = submitted.current
+    if (base === settings) return
+    submitted.current = settings
+    pending.current++
+    void repository.saveSettings(settings, base).then((success) => {
+      pending.current--
+      if (!success) submitted.current = base
+      if (success && !pending.current) {
+        localEdits.current.clear()
+        window.dispatchEvent(new Event(TAB_REFRESH))
+      }
       if (cancelled) return
       if (initialWrite.current) {
         initialWrite.current = false
@@ -119,6 +132,18 @@ export function useSettings(
       cancelled = true
     }
   }, [settings, snapshot.raw, snapshot.sourceVersion])
+
+  useEffect(() => {
+    const refresh = () => {
+      const loaded = getApplicationRepository()?.settingsSnapshot()
+      if (!loaded?.ok || pending.current || timerActiveRef.current || localEdits.current.size) return
+      if (fieldEquals(submitted.current, loaded.settings)) return
+      submitted.current = loaded.settings
+      setSettings(loaded.settings)
+    }
+    window.addEventListener(TAB_REFRESH, refresh)
+    return () => window.removeEventListener(TAB_REFRESH, refresh)
+  }, [])
 
   const mergeExternal = useCallback((loaded: Settings) => {
     setSettings((previous) => {

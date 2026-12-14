@@ -1,3 +1,5 @@
+import { exclusiveActivity, BUSY_MESSAGE } from '../lib/repository/tabLocks'
+import { getApplicationRepository } from '../lib/repository/authority'
 import { useCallback } from 'react'
 import type { MutableRefObject } from 'react'
 import type { SessionsData, Settings } from '../types'
@@ -132,7 +134,13 @@ export function useDurableReplacement(
         return false
       }
 
-      return runWithDriveWriteLock(async () => {
+      const repository = getApplicationRepository()
+      const revision = repository?.contentRevision()
+      return runWithDriveWriteLock(() => exclusiveActivity(async () => {
+        if (repository && await repository.noteRevision() !== revision) {
+          onNotify('Data changed in another tab. Review the import again.')
+          return false
+        }
         if (timerStatusRef.current !== 'idle' || isFullBackupBusy()) {
           onNotify(
             `${plan.failurePrefix}: timing or a Google Drive backup started before the replacement could commit.`,
@@ -224,7 +232,7 @@ export function useDurableReplacement(
             : `${plan.successMessage}. Recovery cleanup is pending and will finish after reload.`,
         )
         return true
-      })
+      }, () => { onNotify(BUSY_MESSAGE); return false }))
     },
     [
       onCollectionReplaced,

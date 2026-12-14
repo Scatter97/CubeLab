@@ -1,3 +1,4 @@
+import { ACTIVITY_LOCK, setTimingActive } from '../lib/repository/tabLocks'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   transitionTimer,
@@ -46,13 +47,24 @@ export function useTimer(options: UseTimerOptions): TimerController {
     onStartRef.current = options.onStart
   }, [options.onSolve, options.onStart])
 
-  const applyEvent = useCallback((event: TimerEvent) => {
+  const unlock = useRef<(() => void) | null>(null)
+  const buffered = useRef<TimerEvent[] | null>(null)
+  const releaseActivity = useCallback(() => {
+    buffered.current = null
+    setTimingActive(false)
+    unlock.current?.()
+    unlock.current = null
+  }, [])
+  useEffect(() => releaseActivity, [releaseActivity])
+
+  const dispatch = useCallback((event: TimerEvent) => {
     const previous = stateRef.current
     const { state: next, completed } = transitionTimer(previous, event)
 
     if (next.status === 'running' && previous.status !== 'running' && onStartRef.current?.() === false) {
       stateRef.current = { status: 'idle' }
       setState(stateRef.current)
+      releaseActivity()
       return
     }
 
@@ -65,7 +77,32 @@ export function useTimer(options: UseTimerOptions): TimerController {
     if (completed) {
       onSolveRef.current(completed)
     }
-  }, [])
+    if (next.status === 'idle') releaseActivity()
+  }, [releaseActivity])
+
+  const applyEvent = useCallback((event: TimerEvent) => {
+    if (buffered.current) {
+      if (event.type === 'cancel') releaseActivity()
+      else buffered.current.push(event)
+      return
+    }
+    if (event.type !== 'press' || stateRef.current.status !== 'idle' || !navigator.locks) {
+      dispatch(event)
+      return
+    }
+    // Preserve the captured monotonic timestamps even on a same-frame tap.
+    const queue = [event] as TimerEvent[]
+    buffered.current = queue
+    setTimingActive(true)
+    void navigator.locks.request(ACTIVITY_LOCK, { mode: 'shared', ifAvailable: true }, lock => {
+      if (buffered.current !== queue) return
+      if (!lock) { releaseActivity(); return }
+      buffered.current = null
+      const held = new Promise<void>(resolve => { unlock.current = resolve })
+      for (const pending of queue) dispatch(pending)
+      return held
+    }).catch(() => { if (buffered.current === queue) releaseActivity() })
+  }, [dispatch, releaseActivity])
 
   const press = useCallback(
     (input: TimerInput, at = now()) => {
@@ -129,7 +166,7 @@ export function useTimer(options: UseTimerOptions): TimerController {
   useEffect(() => {
     const handleBlur = () => {
       const current = stateRef.current
-      if (current.status === 'holding' || current.status === 'ready') {
+      if (buffered.current || current.status === 'holding' || current.status === 'ready') {
         applyEvent({ type: 'cancel' })
       }
     }

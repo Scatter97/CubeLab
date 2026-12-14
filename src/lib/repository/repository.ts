@@ -1,3 +1,7 @@
+import { changeScheduleRecord, readScheduleRecord, scheduleWrite } from './schedule'
+import { beginBackupSeal, projectSchedule, type BackupScheduleState } from '../backupSchedule'
+import { fields, sessionChanges, trainingChanges } from './tabChanges'
+import { announceRevision, TAB_REFRESH, withWriter } from './tabLocks'
 import type { Session, SessionsData, Settings, Solve } from '../../types'
 import { isSiteResetInProgress } from '../siteReset'
 import {
@@ -24,6 +28,7 @@ import {
 } from '../pendingCompletion'
 import {
   loadTraining,
+  saveTraining,
   serializeTrainingData,
   stageTrainingSnapshot,
   TRAINING_STORAGE_KEY,
@@ -216,6 +221,16 @@ function sessionMetaFields(session: Session): Record<string, unknown> {
   return meta
 }
 
+async function storedRevision(db: IDBDatabase): Promise<number> {
+  const value = await readStoreValue(db, 'meta', 'tabRevision')
+  if (value === undefined) return 0
+  const record = value as { version: number; revision: number }
+  if (record?.version !== 1 || !Number.isSafeInteger(record.revision) || record.revision < 0) {
+    throw Error('Unsupported CubeLab database revision. Update or reload CubeLab.')
+  }
+  return record.revision
+}
+
 export class ApplicationRepository {
   private chain: Promise<void> = Promise.resolve()
 
@@ -236,7 +251,7 @@ export class ApplicationRepository {
   /** The committed JSON cache is stale after a validated append. */
   private sessionsRawDirty = false
 
-  static fromLoaded(database: IDBDatabase, loaded: LoadedRepository): ApplicationRepository {
+  static fromLoaded(database: IDBDatabase, loaded: LoadedRepository, revision = 0): ApplicationRepository {
     return new ApplicationRepository(
       database,
       loaded.sessions,
@@ -248,6 +263,7 @@ export class ApplicationRepository {
       loaded.solveBlocks,
       loaded.attemptBlocks,
       loaded.activeGeneration,
+      revision,
     )
   }
 
@@ -265,8 +281,16 @@ export class ApplicationRepository {
   }
 
   /** Reads the committed generation after queued writes. Fails if memory and IndexedDB differ. */
-  captureCommitted(): Promise<
-    { ok: true; data: PortableRepositoryData; revision: number } | { ok: false; error: string }
+  readSchedule(): Promise<BackupScheduleState> {
+    return this.enqueue(() => readScheduleRecord(this.database))
+  }
+
+  changeSchedule<T>(change: (store: StorageLike) => T): Promise<T> {
+    return this.enqueue(() => changeScheduleRecord(this.database, change))
+  }
+
+  captureCommitted(seal = false): Promise<
+    { ok: true; data: PortableRepositoryData; revision: number; sealToken?: number } | { ok: false; error: string }
   > {
     return this.enqueue(async () => {
       try {
@@ -280,6 +304,7 @@ export class ApplicationRepository {
         }
         return {
           ok: true,
+          ...(seal ? { sealToken: await changeScheduleRecord(this.database, beginBackupSeal) } : {}),
           revision: this.dataRevision,
           data: {
             sessions: loaded.sessions,
@@ -387,9 +412,18 @@ export class ApplicationRepository {
     return this.solveBlocks.get(sessionId)?.length ?? 0
   }
 
-  saveSessions(next: SessionsData): Promise<boolean> {
+  /** Staged imports invalidate any outstanding edits based on the prior collection. */
+  stageSessions(next: SessionsData): Promise<boolean> {
     if (isSiteResetInProgress()) return Promise.resolve(false)
-    return this.enqueue(() => this.writeSessions(next))
+    return this.enqueue(() => this.writeSessions(next, undefined, true)).catch(() => false)
+  }
+
+  saveSessions(next: SessionsData, base = this.sessions, timerIds?: ReadonlySet<string>): Promise<boolean> {
+    if (isSiteResetInProgress()) return Promise.resolve(false)
+    return this.enqueue(async () => {
+      const merged = sessionChanges(base, next, this.sessions)
+      return merged !== null && this.writeSessions(merged, timerIds)
+    }).catch(() => false)
   }
 
   /**
@@ -401,17 +435,22 @@ export class ApplicationRepository {
     return this.enqueue(async () => {
       if (this.dataRevision !== revision) return false
       return this.writeSessions(next)
-    })
+    }).catch(() => false)
   }
 
-  saveSettings(next: Settings): Promise<boolean> {
+  saveSettings(next: Settings, base = this.settings): Promise<boolean> {
     if (isSiteResetInProgress()) return Promise.resolve(false)
-    return this.enqueue(() => this.writeSettings(next))
+    return this.enqueue(() => this.writeSettings(fields(base, next, this.settings))).catch(() => false)
   }
 
-  persistTraining(next: TrainingData, raw: string | null): Promise<boolean> {
+  persistTraining(next: TrainingData, raw: string | null, base = this.training, restored?: TrainingAttempt, archiveId?: string): Promise<boolean> {
     if (isSiteResetInProgress()) return Promise.resolve(false)
-    return this.enqueue(() => this.writeTraining(next, raw))
+    return this.enqueue(async () => {
+      const merged = trainingChanges(base, next, this.training)
+      if (merged === next) return this.writeTraining(next, raw)
+      const checked = saveTraining(merged, this.trainingRaw, scratchStorage(this.trainingRaw), restored, archiveId)
+      return checked.ok && this.writeTraining(merged, checked.raw)
+    }).catch(() => false)
   }
 
   stageTraining(next: TrainingData): Promise<TrainingSaveResult> {
@@ -473,8 +512,52 @@ export class ApplicationRepository {
     }
   }
 
+  refresh(): Promise<void> {
+    return this.enqueue(async () => undefined)
+  }
+
+  private nextRevision(): RepositoryWrite {
+    return { store: 'meta', type: 'put', key: 'tabRevision',
+      value: { version: 1, revision: this.dataRevision + 1 } }
+  }
+
+  private async catchUp(): Promise<boolean> {
+    const latest = await storedRevision(this.database)
+    if (latest === this.dataRevision) return false
+    const generation = generationPointer(await readStoreValue(this.database, 'meta', GENERATION_KEY))
+    const barrier = await readStoreValue(this.database, 'meta', 'tabReplacement')
+    if (generation !== this.activeGeneration || latest < this.dataRevision ||
+      (barrier !== undefined && (typeof barrier !== 'number' || barrier > this.dataRevision))) {
+      window.dispatchEvent(new Event('cubelab:replaced'))
+      throw Error('Data was replaced in another tab. Reload before continuing.')
+    }
+    const loaded = await this.readGeneration(this.activeGeneration)
+    this.sessions = loaded.sessions
+    this.sessionsRaw = loaded.sessionsRaw
+    this.sessionsRawDirty = false
+    this.settings = loaded.settings
+    this.settingsRaw = loaded.settingsRaw
+    this.training = loaded.training
+    this.trainingRaw = loaded.trainingRaw
+    this.solveBlocks = loaded.solveBlocks
+    this.attemptBlocks = loaded.attemptBlocks
+    this.dataRevision = latest
+    return true
+  }
+
   private enqueue<T>(work: () => Promise<T>): Promise<T> {
-    const run = this.chain.then(work, work)
+    const run = this.chain.then(() => withWriter(async () => {
+      const changed = await this.catchUp()
+      const before = this.dataRevision
+      try {
+        return await work()
+      } finally {
+        if (before !== this.dataRevision) announceRevision(this.dataRevision)
+        if (changed && typeof window !== 'undefined') {
+          window.setTimeout(() => window.dispatchEvent(new Event(TAB_REFRESH)), 0)
+        }
+      }
+    }))
     this.chain = run.then(
       () => undefined,
       () => undefined,
@@ -482,7 +565,7 @@ export class ApplicationRepository {
     return run
   }
 
-  private async writeSessions(next: SessionsData): Promise<boolean> {
+  private async writeSessions(next: SessionsData, timerIds?: ReadonlySet<string>, replacing = false): Promise<boolean> {
     const added = referenceStableAppend(this.sessions, next)
     let raw: string | null = null
     if (added) {
@@ -541,8 +624,23 @@ export class ApplicationRepository {
       }
       nextBlocks.set(session.id, applySolvePlan(previous, plan))
     }
+    if (replacing) writes.push({ store: 'meta', type: 'put', key: 'tabReplacement', value: this.dataRevision + 1 })
+    let schedule: BackupScheduleState | undefined
+    if (timerIds?.size) {
+      const fresh = added ?? next.sessions.flatMap(session => session.solves.filter(s =>
+        timerIds.has(s.id) && !this.sessions.sessions.some(old => old.solves.some(item => item.id === s.id))))
+      const count = fresh.filter(s => timerIds.has(s.id)).length
+      if (count) {
+        schedule = await readScheduleRecord(this.database)
+        if (schedule.mode !== 'off') {
+          if (schedule.sealing) schedule.duringSeal += count
+          else schedule.pending += count
+          writes.push(scheduleWrite(schedule))
+        }
+      }
+    }
     try {
-      await writeRepositoryRecords(this.database, writes)
+      await writeRepositoryRecords(this.database, [...writes, this.nextRevision()])
     } catch {
       return false
     }
@@ -552,6 +650,7 @@ export class ApplicationRepository {
       this.sessionsRaw = raw
       this.sessionsRawDirty = false
     }
+    if (schedule && schedule.mode !== 'off') projectSchedule(schedule)
     this.solveBlocks = nextBlocks
     this.dataRevision += 1
     return true
@@ -573,6 +672,7 @@ export class ApplicationRepository {
     }
     try {
       await writeRepositoryRecords(this.database, [
+        this.nextRevision(),
         { store: 'settings', type: 'put', key: this.recordKey(), value: settings },
       ])
     } catch {
@@ -618,7 +718,7 @@ export class ApplicationRepository {
       })
     }
     try {
-      await writeRepositoryRecords(this.database, writes)
+      await writeRepositoryRecords(this.database, [...writes, this.nextRevision()])
     } catch {
       return false
     }
@@ -741,8 +841,13 @@ export class ApplicationRepository {
           'The restored copy did not match the backup. Local data was not changed.',
         )
       }
+      const schedule = await readScheduleRecord(this.database)
+      const reset = { ...schedule, pending: 0, duringSeal: 0, awaiting: [], sealing: false,
+        sealToken: schedule.sealToken + 1 }
       await options.beforeActivate?.()
       await writeRepositoryRecords(this.database, [
+        this.nextRevision(),
+        scheduleWrite(reset),
         {
           store: 'meta',
           type: 'put',
@@ -755,6 +860,7 @@ export class ApplicationRepository {
         },
         { store: 'meta', type: 'delete', key: RESTORE_STAGING_KEY },
       ])
+      projectSchedule(reset)
     } catch (error) {
       const message =
         error instanceof Error && error.message === 'interrupted'
@@ -797,7 +903,11 @@ export class ApplicationRepository {
   }
 }
 
-export async function openLocalRepository(
+export function openLocalRepository(factory?: IDBFactory): Promise<OpenRepositoryResult> {
+  return withWriter(() => openUnderLock(factory))
+}
+
+async function openUnderLock(
   factory?: IDBFactory,
 ): Promise<OpenRepositoryResult> {
   if (factory === undefined && typeof indexedDB === 'undefined') {
@@ -856,7 +966,7 @@ export async function openLocalRepository(
     } catch {
       // The active generation is already valid. Leftover copies can be removed later.
     }
-    installApplicationRepository(ApplicationRepository.fromLoaded(database, loaded))
+    installApplicationRepository(ApplicationRepository.fromLoaded(database, loaded, await storedRevision(database)))
     return { status: 'active' }
   } catch {
     database.close()
@@ -967,7 +1077,7 @@ export async function migrateLocalStorageInto(
     }
   }
   const loaded = assembleLoaded(readBack)
-  installApplicationRepository(ApplicationRepository.fromLoaded(database, loaded))
+  installApplicationRepository(ApplicationRepository.fromLoaded(database, loaded, await storedRevision(database)))
   projectThemePreference(loaded.settings.theme)
   return { ok: true }
 }

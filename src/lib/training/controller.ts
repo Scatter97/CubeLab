@@ -1,4 +1,4 @@
-/** Imperative event coordinator. Constructing/reading it never writes; callers hold the active-tab lock. */
+/** Imperative event coordinator. Constructing/reading it never writes; repository serializes durable changes. */
 import type { StorageLike } from '../storage'
 import { createId } from '../id'
 import { MAX_SESSION_NAME_LENGTH, resolveSessionName, sessionNameKey, suggestSessionName } from '../sessionNames'
@@ -131,6 +131,14 @@ export class TrainingController {
       calibration: null, sample: null, lastResultId: loaded.ok ? loaded.data.attempts.at(-1)?.id ?? null : null, renewalRecommended: false, idlePrompt: null, storeEpoch: 0 }
   }
   getSnapshot = () => this.state
+  refreshHistory = () => {
+    if (this.busy || this.context || this.state.pendingSave || this.state.data !== this.savedData) return
+    const latest = getApplicationRepository()?.readTrainingLoad()
+    if (!latest?.ok || latest.raw === this.expectedRaw) return
+    this.savedData = latest.data
+    this.expectedRaw = latest.raw
+    this.patch({ data: latest.data, lastResultId: latest.data.attempts.at(-1)?.id ?? null })
+  }
   getSavedData = () => this.savedData
   /**
    * Last committed store for a complete native backup. `absent` is distinct
@@ -261,15 +269,8 @@ export class TrainingController {
         this.patch({ pendingSave: true, error: saved.error })
         return false
       }
-      const storedRaw = await repository.readStoredTrainingRaw()
-      if (storedRaw !== null && storedRaw !== this.expectedRaw) {
-        this.patch({
-          pendingSave: true,
-          error: 'Training data changed since it was read. Reload the checked snapshot before saving.',
-        })
-        return false
-      }
-      const ok = await repository.persistTraining(data, saved.raw)
+      const ok = await repository.persistTraining(data, saved.raw, this.savedData ?? undefined,
+        operation?.restoredAttempt, operation?.archiveDeleteId)
       if (!ok) {
         this.patch({
           pendingSave: true,
@@ -277,8 +278,10 @@ export class TrainingController {
         })
         return false
       }
-      this.expectedRaw = saved.raw
-      this.savedData = data
+      const committed = repository.readTrainingLoad()
+      this.expectedRaw = committed.ok ? committed.raw : saved.raw
+      this.savedData = committed.ok ? committed.data : data
+      if (this.state.data === data && this.savedData !== data) this.patch({ data: this.savedData })
       if (this.pendingOperation === operation) this.pendingOperation = null
       this.patch({ pendingSave: false, error: null })
       operation?.onSaved()

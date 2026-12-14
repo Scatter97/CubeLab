@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, expect, it, vi } from 'vitest'
 import { SingleTabGate } from './SingleTabGate'
 
-const lock = { name: 'cubelab-active-tab', mode: 'exclusive' } as Lock
+const lock = { name: 'cubelab-active-tab', mode: 'shared' } as Lock
 function install(request: ReturnType<typeof vi.fn>) {
   vi.stubGlobal('navigator', { locks: { request } })
 }
@@ -66,5 +66,6 @@ it('survives StrictMode cleanup and reacquires before mounting children', async 
   render(<StrictMode><SingleTabGate><div>Editable app</div></SingleTabGate></StrictMode>)
   await waitFor(() => expect(screen.getByText('Editable app')).toBeInTheDocument())
   expect(request).toHaveBeenCalledTimes(2)
+  expect(request.mock.calls[1]![1].mode).toBe('shared')
   expect(request.mock.calls[0]![1].signal).toBeUndefined()
 })
