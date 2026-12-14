@@ -24,6 +24,42 @@ async function holdSpace(page: Page) {
 test.describe('public legal pages', () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
+  test('appear on direct welcome visits and open the standalone pages in new tabs', async ({
+    page,
+  }) => {
+    await page.goto('/welcome')
+
+    const welcomeLinks = page.locator('.onboarding-legal-links')
+    await expect(welcomeLinks).toBeVisible()
+    const privacy = welcomeLinks.getByRole('link', { name: 'Privacy Policy' })
+    const terms = welcomeLinks.getByRole('link', { name: 'Terms of Service' })
+    await expect(privacy).toHaveAttribute('href', '/privacy')
+    await expect(privacy).toHaveAttribute('target', '_blank')
+    await expect(privacy).toHaveAttribute('rel', 'noopener noreferrer')
+    await expect(terms).toHaveAttribute('href', '/terms')
+    await expect(terms).toHaveAttribute('target', '_blank')
+    await expect(terms).toHaveAttribute('rel', 'noopener noreferrer')
+
+    const [privacyPopup] = await Promise.all([
+      page.waitForEvent('popup'),
+      privacy.click(),
+    ])
+    await privacyPopup.waitForLoadState('domcontentloaded')
+    expect(privacyPopup.url()).toBe('http://127.0.0.1:4173/privacy')
+    await expect(privacyPopup.locator('h1')).toHaveText('Privacy Policy')
+    await privacyPopup.close()
+
+    await terms.focus()
+    const [termsPopup] = await Promise.all([
+      page.waitForEvent('popup'),
+      page.keyboard.press('Enter'),
+    ])
+    await termsPopup.waitForLoadState('domcontentloaded')
+    expect(termsPopup.url()).toBe('http://127.0.0.1:4173/terms')
+    await expect(termsPopup.locator('h1')).toHaveText('Terms of Service')
+    await termsPopup.close()
+  })
+
   test('serve both standalone pages directly, on refresh, and between each other', async ({
     page,
   }) => {
@@ -65,7 +101,7 @@ test.describe('public legal pages', () => {
     await expect(page).toHaveURL(/\/privacy$/)
 
     await page.getByRole('link', { name: 'Back to CubeLab' }).click()
-    await expect(page).toHaveURL(/\/$/)
+    await expect(page).toHaveURL(/\/welcome$/)
     await expect(page.getByTestId('onboarding-skip')).toBeVisible({
       timeout: 30_000,
     })
@@ -91,7 +127,7 @@ test.describe('public legal pages', () => {
     await expect(privacy).toContainText('Limited Use')
     await expect(privacy).toContainText('Online Battle')
     await expect(privacy).toContainText('Reset All Site Data')
-    await expect(privacy).toContainText('JoshHTML5@gmail.com')
+    await expect(privacy).toContainText('cubelab.support.dev@gmail.com')
     await expect(
       privacy.getByRole('link', { name: 'Google API Services User Data Policy' }),
     ).toHaveAttribute(
@@ -105,7 +141,7 @@ test.describe('public legal pages', () => {
     await expect(terms).toContainText('Google Drive')
     await expect(terms).toContainText('Disclaimer of warranties')
     await expect(terms).toContainText('Ontario')
-    await expect(terms).toContainText('JoshHTML5@gmail.com')
+    await expect(terms).toContainText('cubelab.support.dev@gmail.com')
   })
 
   test('honor light and dark system themes and remain readable at desktop, tablet, and mobile widths', async ({
@@ -170,43 +206,6 @@ test.describe('public legal pages', () => {
 })
 
 test.describe('CubeLab legal links', () => {
-  test('appear in the timer footer and open the standalone pages in new tabs', async ({
-    page,
-  }) => {
-    await page.goto('/')
-    await waitForApp(page)
-
-    const footerLinks = page.locator('.app-legal-links')
-    await expect(footerLinks).toBeVisible()
-    const privacy = footerLinks.getByRole('link', { name: 'Privacy Policy' })
-    const terms = footerLinks.getByRole('link', { name: 'Terms of Service' })
-    await expect(privacy).toHaveAttribute('href', '/privacy')
-    await expect(privacy).toHaveAttribute('target', '_blank')
-    await expect(privacy).toHaveAttribute('rel', 'noopener noreferrer')
-    await expect(terms).toHaveAttribute('href', '/terms')
-    await expect(terms).toHaveAttribute('target', '_blank')
-    await expect(terms).toHaveAttribute('rel', 'noopener noreferrer')
-
-    const [privacyPopup] = await Promise.all([
-      page.waitForEvent('popup'),
-      privacy.click(),
-    ])
-    await privacyPopup.waitForLoadState('domcontentloaded')
-    expect(privacyPopup.url()).toBe('http://127.0.0.1:4173/privacy')
-    await expect(privacyPopup.locator('h1')).toHaveText('Privacy Policy')
-    await privacyPopup.close()
-
-    await terms.focus()
-    const [termsPopup] = await Promise.all([
-      page.waitForEvent('popup'),
-      page.keyboard.press('Enter'),
-    ])
-    await termsPopup.waitForLoadState('domcontentloaded')
-    expect(termsPopup.url()).toBe('http://127.0.0.1:4173/terms')
-    await expect(termsPopup.locator('h1')).toHaveText('Terms of Service')
-    await termsPopup.close()
-  })
-
   test('appear at the bottom of Settings → About and are keyboard accessible', async ({
     page,
   }) => {
@@ -214,6 +213,7 @@ test.describe('CubeLab legal links', () => {
     await waitForApp(page)
     await page.getByTestId('settings-button').click()
 
+    await page.getByTestId('settings-category-about').click()
     const about = page.locator('section[aria-labelledby="settings-about-title"]')
     const legal = about.locator('.settings-legal-links')
     await expect(legal).toBeVisible()
@@ -253,14 +253,8 @@ test.describe('CubeLab legal links', () => {
     await waitForApp(page)
     await holdSpace(page)
 
-    const [legal] = await Promise.all([
-      page.waitForEvent('popup'),
-      page
-        .locator('.app-legal-links')
-        .getByRole('link', { name: 'Privacy Policy' })
-        .click(),
-    ])
-    await legal.waitForLoadState('domcontentloaded')
+    const legal = await page.context().newPage()
+    await legal.goto('/privacy')
     await expect(legal.locator('h1')).toHaveText('Privacy Policy')
     await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'running')
 

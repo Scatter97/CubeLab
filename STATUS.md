@@ -1,9 +1,24 @@
 # CubeLab status
 
-**Updated:** 2026-12-13. Production release `0.06.261213:2`. This is the current implementation/verification record
+**Updated:** 2026-12-13. Production release `0.06.261213:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Welcome route — 2026-12-13
+
+First-run setup uses `/welcome`. Completion, skipping and returning visits
+replace the URL with `/` without remounting. Legal links remain on Welcome
+and Settings → About. Google Auth Platform branding is configured separately.
+
+Passed `npm run typecheck`, `npm run lint` (22 warnings), `npm run build`,
+`git diff --check` and 48 focused tests. Browser cases did not start because
+Vite preview could not bind port 4173 (EPERM). Commands used for the tests:
+
+```sh
+npm test -- src/hooks/useWelcomeRoute.test.ts src/lib/onboarding.test.ts src/components/Onboarding.test.tsx src/components/SettingsDialog.test.tsx
+VITE_DRIVE_MOCK=true npm run test:e2e -- e2e/onboarding.spec.ts e2e/legal.spec.ts e2e/timer.spec.ts --project=chromium --workers=4 -g 'Start Fresh creates|Skip Setup persists|interrupted onboarding|reopened setup|welcome visits|serve both standalone|Settings → About|opening a legal page|installed app loads scrambles'
+```
 
 ## Timer footer — 2026-12-13
 
@@ -618,7 +633,7 @@ at `/privacy` and `/terms`.
   dev and preview. The PWA `navigateFallbackDenylist` prevents the service
   worker from substituting `index.html` for either legal path.
 - **Links:** `LegalLinks` renders the two extensionless destinations in the
-  timer footer, first-run onboarding welcome, and at the bottom of
+  first-run onboarding welcome and at the bottom of
   **Settings → About**. Every app link opens a new tab with
   `noopener noreferrer`.
 - **Legal content:** documents the local solve/session/settings/Training data,

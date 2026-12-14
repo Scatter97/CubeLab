@@ -1033,7 +1033,7 @@ export function Onboarding({
               </h1>
               <p>
                 {stage === 'welcome'
-                  ? 'Your solves. Your progress. Your way.'
+                  ? 'Time your solves, track your averages, and practice algorithms. Back up to Google Drive if you choose.'
                   : stage === 'events'
                     ? 'Pick the puzzles you want ready to time. Each one gets its own session.'
                     : stage === 'import'

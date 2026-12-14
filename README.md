@@ -888,7 +888,7 @@ project that owns the client; they are not controlled by the CubeLab build.
 
 For the public deployment, Google Auth Platform branding should use:
 
-- Homepage: `https://cubelab-beryl.vercel.app/`
+- Homepage: `https://cubelab-beryl.vercel.app/welcome`
 - Privacy Policy: `https://cubelab-beryl.vercel.app/privacy`
 - Terms of Service: `https://cubelab-beryl.vercel.app/terms`
 - Authorized JavaScript origin: `https://cubelab-beryl.vercel.app`
@@ -896,9 +896,12 @@ For the public deployment, Google Auth Platform branding should use:
 
 Verify ownership of `cubelab-beryl.vercel.app` in Google Search Console before
 submitting branding. Keep the public verification file
-`public/google1c71cd06d7d4da3d.html` deployed with the site. The homepage
-includes the Privacy Policy link in the timer footer and first-run onboarding,
-and **Settings → About** has both legal links.
+`public/google1c71cd06d7d4da3d.html` deployed with the site. The first-run welcome screen
+and **Settings → About** have both legal links. Vercel serves the app at
+`/welcome` and `/`. A clean browser starts at `/welcome` and interrupted setup
+resumes there. Completing or skipping setup replaces the URL with `/`.
+Returning browsers visiting `/welcome` go straight to the timer. Reopening
+setup from Settings leaves the timer URL unchanged.
 `drive.appdata` is documented by Google as a non-sensitive Drive scope, but an
 external production app still needs brand verification to show its name and logo.
 Recheck the current Google Auth Platform classifications and requirements before
@@ -1442,8 +1445,8 @@ storage, or acquire the `cubelab-active-tab` lock. `vercel.json` enables
 `navigateFallbackDenylist` prevents the service worker from replacing either
 page with the app shell.
 
-`LegalLinks` renders the Privacy Policy and Terms of Service links in the timer
-footer, the first-run onboarding welcome, and the bottom of **Settings → About**.
+`LegalLinks` renders the Privacy Policy and Terms of Service links on the
+first-run welcome screen and at the bottom of **Settings → About**.
 All links use `/privacy` and `/terms` and open in a new tab with
 `noopener noreferrer`. To update the legal content, edit the two HTML files,
 change their `Last updated` dates and canonical URLs only if the deployment URL

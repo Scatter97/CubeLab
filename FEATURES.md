@@ -521,8 +521,8 @@ Owners: [tool panel](src/components/ToolPanel.tsx),
 - Both pages include the operator/contact details, last-updated date,
   cross-links, a link back to CubeLab, semantic headings, skip links and visible
   keyboard focus.
-- Legal links are at the bottom of **Settings → About**, in the timer footer, and
-  on the first-run onboarding welcome. They use `/privacy` and `/terms` and open
+- Legal links are at the bottom of **Settings → About** and on the first-run
+  welcome screen at `/welcome`. They use `/privacy` and `/terms` and open
   in a new tab with `noopener noreferrer`.
 - `vercel.json` clean URLs and the Vite dev/preview rewrite expose the
   extensionless paths locally and on Vercel. The PWA
@@ -587,7 +587,7 @@ storage keys to the user; keys here make the inventory auditable.
 | Warning display / `inspectionWarningVisualScope` | Timer | Timer surface/entire screen pulse. |
 | Theme / `theme` | Light | Light/dark/system; applied before first paint, system follows OS theme. |
 | Accent / `accentColor` | Green | Green/blue/violet/amber across themed controls and surfaces. |
-| Custom colors / `appearance` | None | Optional hex accent, page background, timer surface and timer digits layered over the theme; includes a hold-to-preview timer surface. |
+| Custom colors / `appearance` | None | Optional hex accent, page background, timer surface and timer digits layered over the theme. |
 | Hide even seconds / `hideEvenTimerSeconds` | Off | Masks the whole-second part while it is even; saved times are unchanged. |
 | Visible cards / `statVisibility` | Single, mo3, ao5, ao12 on | Each of the 11 built-in statistic keys independently visible; remaining seven initially off. |
 | Custom averages / `customAverages` | Empty | Up to five `{id, size, visible}` entries; valid integer size 3–10,000, excluding built-in average sizes and duplicates; add/edit/show/hide/remove. |
@@ -598,7 +598,7 @@ storage keys to the user; keys here make the inventory auditable.
 | Time Trend Auto cutoff / `timeTrendCutoff` | Standard (`balanced`) | Gentle (`max(Q3 + 4×IQR, 1.75×Q3)`), Standard (`max(Q3 + 3×IQR, 1.5×Q3)`), Strong (`max(Q3 + 2×IQR, 1.25×Q3)`). Disabled under Full range. |
 | Better trim / `averageTrimBetter` | 5% | 0, 1, 1%, 5%, 10%, 20%, median. |
 | Worse trim / `averageTrimWorse` | Auto | Auto matches better side; otherwise same individual choices. |
-| Session solve progress / `showSessionSolveProgress` | Off | Completed/total in timer footer, including accessible count labels. |
+| Session solve progress / `showSessionSolveProgress` | On | Completed/total in timer footer, including accessible count labels. |
 | Session total time / `showSessionTotalTime` | Off | Completed post-penalty recorded time, formatted in hours. |
 | Analytics / `analytics` | All sections visible | Ordered `sections` entries (`id`, `visible`, legacy `wide`) and `subXTargetsMs` per event; edited on Analytics. |
 

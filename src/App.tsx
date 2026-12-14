@@ -28,7 +28,6 @@ import { AnalyticsSkeleton, TrainingSkeleton } from './components/ContentSkeleto
 import { useDrawScrambleMode } from './hooks/useDrawScrambleMode'
 import { SessionPanel } from './components/SessionPanel'
 import { AppVersion } from './components/AppVersion'
-import { LegalLinks } from './components/LegalLinks'
 import { SessionSettingsDialog } from './components/SessionSettingsDialog'
 import { SettingsDialog, type SettingsCategory } from './components/SettingsDialog'
 import { SolveHistory } from './components/SolveHistory'
@@ -52,6 +51,7 @@ import { TrainingEndConfirmation } from './components/training/TrainingEndConfir
 import { downloadTrainingRecovery } from './components/training/downloadTrainingRecovery'
 import type { TrainingArchiveRequest } from './components/training/TrainingArchive'
 import { useTimer } from './hooks/useTimer'
+import { useWelcomeRoute } from './hooks/useWelcomeRoute'
 import { usePostPaintValue } from './hooks/usePostPaintValue'
 import { useToast } from './hooks/useToast'
 import { SessionSetupDialog } from './components/SessionSetupDialog'
@@ -279,6 +279,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         }
       : null,
   )
+  useWelcomeRoute(onboarding?.mode === 'first-run')
   const onboardingRef = useRef(onboarding)
   useLayoutEffect(() => {
     onboardingRef.current = onboarding
@@ -2698,10 +2699,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 ) : null}
               </span>
             ) : null}
-            <div className="session-caption-legal">
-              <AppVersion />
-              <LegalLinks className="app-legal-links" />
-            </div>
+            <AppVersion />
           </div>
         </div>
 

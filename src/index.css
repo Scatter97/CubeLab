@@ -1490,7 +1490,7 @@ kbd {
 .session-caption {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  grid-template-areas: "summary averages legal";
+  grid-template-areas: "summary averages version";
   flex-shrink: 0;
   gap: 12px;
   align-items: center;
@@ -1526,18 +1526,9 @@ kbd {
   white-space: nowrap;
 }
 
-.session-caption-legal {
-  grid-area: legal;
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  align-items: baseline;
-  justify-content: flex-end;
-  margin-left: auto;
-}
-
-.session-caption-legal .app-version {
-  margin-left: 0;
+.session-caption > .app-version {
+  grid-area: version;
+  justify-self: end;
 }
 
 .legal-links {
@@ -1566,12 +1557,6 @@ kbd {
 
 .legal-links-separator {
   color: var(--text-faint);
-}
-
-.app-legal-links {
-  font-size: 0.625rem;
-  font-weight: 600;
-  color: var(--text-muted);
 }
 
 .quick-stats {
@@ -4076,7 +4061,7 @@ kbd {
 
   .session-caption {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: "averages averages" "summary legal";
+    grid-template-areas: "averages averages" "summary version";
     gap: 3px 10px;
     font-size: 0.58rem;
   }

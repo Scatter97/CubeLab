@@ -162,6 +162,7 @@ test('Start Fresh creates one usable empty session per selected event and skips 
     page.getByRole('heading', { name: 'Welcome to CubeLab' }),
   ).toBeVisible()
 
+  await expect(page).toHaveURL(/\/welcome$/)
   await page.getByTestId('onboarding-start-fresh').click()
   await expect(
     page.getByRole('heading', { name: 'Select your events' }),
@@ -212,6 +213,10 @@ test('Start Fresh creates one usable empty session per selected event and skips 
     ).id,
   )
 
+  await expect(page).toHaveURL(/\/$/)
+  await page.goto('/welcome')
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.locator('.session-caption .legal-links')).toHaveCount(0)
   await page.reload()
   await expect(page.getByTestId('timer-surface')).toBeVisible()
   await expect(
@@ -423,6 +428,10 @@ test('Skip Setup persists without changing the default session', async ({ page }
   )
   expect(onboarding.decision.status).toBe('skipped')
 
+  await expect(page).toHaveURL(/\/$/)
+  await page.goto('/welcome')
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.locator('.session-caption .legal-links')).toHaveCount(0)
   await page.reload()
   await expect(page.getByTestId('timer-surface')).toBeVisible()
   await expect(
