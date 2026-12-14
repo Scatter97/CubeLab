@@ -293,12 +293,7 @@ function SettingsContent({
           <div className="settings-body" ref={bodyRef}>
             <h3 className="settings-page-title">{CATEGORIES.find(([id]) => id === category)?.[1] ??
               ({ 'stat-panel': 'Customize statistics', trend: 'Time Trend', scramble: 'Scramble' } as Record<string, string>)[category]}</h3>
-          <section hidden={category !== 'timer'} className="settings-section" aria-labelledby="settings-timer-title">
-            <div className="settings-section-heading">
-              <h3 id="settings-timer-title">Timing and inspection</h3>
-              <span className="settings-badge">WCA</span>
-            </div>
-
+          <section hidden={category !== 'timer'} className="settings-section">
             <div className="settings-row">
               <div className="settings-row-copy">
                 <label className="settings-row-label" htmlFor="inspection-setting">

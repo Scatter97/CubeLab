@@ -610,7 +610,7 @@ behavior.
 ### Display version and releases
 
 A subtle version label appears in the bottom-right footer; the current release
-record renders as `0.01.261123:1`. The format is `MAJOR.FEATURE.YYMMDD:PATCH`,
+record renders as `0.06.261213:1`. The format is `MAJOR.FEATURE.YYMMDD:PATCH`,
 and the date is the intentional release date in `America/Toronto`.
 
 [`src/release.json`](src/release.json) is the single source of release

@@ -349,6 +349,8 @@ describe('statistics settings', () => {
 it('shows one category at a time and keeps retired preferences out of Settings', () => {
   renderSettings()
   fireEvent.click(screen.getByTestId('settings-category-timer'))
+  expect(screen.queryByRole('heading', { name: 'Timing and inspection' })).toBeNull()
+  expect(screen.queryByText('WCA', { selector: '.settings-badge' })).toBeNull()
   expect(screen.getByTestId('inspection-setting')).toBeVisible()
   expect(screen.getByTestId('settings-drive-button')).not.toBeVisible()
   fireEvent.click(screen.getByTestId('settings-category-appearance'))
