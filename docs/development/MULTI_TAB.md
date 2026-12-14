@@ -39,13 +39,10 @@ fresh reopens, 100-record boundaries, same-field and disjoint changes,
 deletions, and browser tests with multiple pages in one isolated context.
 Measure the single-writer path separately from contended refreshes.
 
-## Integration note — December 13, 2026
+## Integration — December 14, 2026
 
-This preview branches from master 166afb7. The separate Terms of Service and
-Privacy Policy update landed in master 4006e07. Keep its STATUS.md entry,
-release 0.06.261213:4 and legal assets. Before merging, fetch current master,
-reconcile shared docs and App changes, then rerun legal, onboarding and
-multi-tab browser cases. This branch does not authorize a production merge.
+Release 0.07.261214:0 includes both legal-page updates through master 95c7eda.
+The standalone legal pages remain independent of application startup.
 
 ## Local metadata
 

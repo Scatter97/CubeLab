@@ -100,7 +100,7 @@ test.describe('public legal pages', () => {
       .click()
     await expect(page).toHaveURL(/\/privacy$/)
 
-    await page.getByRole('link', { name: 'Back to CubeLab' }).click()
+    await page.locator('.site-header').getByRole('link', { name: 'Back to timer' }).click()
     await expect(page).toHaveURL(/\/welcome$/)
     await expect(page.getByTestId('onboarding-skip')).toBeVisible({
       timeout: 30_000,
@@ -142,6 +142,23 @@ test.describe('public legal pages', () => {
     await expect(terms).toContainText('Disclaimer of warranties')
     await expect(terms).toContainText('Ontario')
     await expect(terms).toContainText('cubelab.support.dev@gmail.com')
+  })
+
+  test('keep timer navigation accessible throughout both documents', async ({ page }) => {
+    for (const path of ['/privacy', '/terms']) {
+      for (const width of [1280, 320]) {
+        await page.setViewportSize({ width, height: 700 })
+        await page.goto(path)
+        if (width === 320) await page.getByText('Browse sections').click()
+        await page.locator('.toc a[href="#contact"]').click()
+        await expect(page.locator('#contact-title')).toBeInViewport()
+        const links = page.getByRole('link', { name: 'Back to timer' })
+        await expect(links).toHaveCount(2)
+        await expect(links.first()).toBeInViewport()
+        for (const link of await links.all()) await expect(link).toHaveAttribute('href', '/')
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      }
+    }
   })
 
   test('honor light and dark system themes and remain readable at desktop, tablet, and mobile widths', async ({

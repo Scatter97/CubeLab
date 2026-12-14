@@ -81,12 +81,19 @@
           <span class="brand-name">Cube<span>Lab</span></span>
           <span class="brand-beta">Beta</span>
         </a>
-        <a class="header-link" href="/">Back to CubeLab</a>
+        <a class="header-link" href="/">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 12H4m7-7-7 7 7 7" />
+          </svg>
+          Back to timer
+        </a>
       </div>
     </header>
 
     <div class="page">
-      <aside class="toc">
+      <aside class="toc" id="sections">
+        <a class="browse" href="#sections">Browse sections</a>
+        <a class="collapse" href="#content">Hide sections</a>
         <nav aria-label="On this page">
           <p class="toc-label">On this page</p>
           <ol>
@@ -113,7 +120,10 @@
 
       <main class="article" id="content">
         <header class="doc-header">
-          <p class="eyebrow">CubeLab legal</p>
+          <nav class="documents" aria-label="Legal documents">
+            <a href="/privacy">Privacy Policy</a>
+            <a href="/terms" aria-current="page">Terms of Service</a>
+          </nav>
           <h1>Terms of Service</h1>
           <p class="lede">
             These terms govern your use of CubeLab, a free and offline-first
@@ -558,11 +568,6 @@
             <span>Joshua Wang · Toronto, Ontario, Canada</span>
             <a href="mailto:cubelab.support.dev@gmail.com">cubelab.support.dev@gmail.com</a>
           </div>
-          <p>
-            These legal pages are static HTML. They do not load the CubeLab
-            application, access CubeLab storage, or acquire the app’s
-            single-active-tab lock.
-          </p>
         </section>
       </main>
     </div>
@@ -571,7 +576,7 @@
       <div class="site-footer-inner">
         <span>© 2026 Joshua Wang. CubeLab is an independent project.</span>
         <nav class="footer-links" aria-label="Legal and CubeLab links">
-          <a href="/">CubeLab</a>
+          <a href="/">Back to timer</a>
           <a href="/privacy">Privacy Policy</a>
           <a class="footer-current" href="/terms" aria-current="page"
             >Terms of Service</a

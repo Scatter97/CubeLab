@@ -1,9 +1,32 @@
 # CubeLab status
 
-**Updated:** 2026-12-13. Production release `0.06.261213:3`. This is the current implementation/verification record
+**Updated:** 2026-12-14. Production release `0.07.261214:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Multi-tab release — 2026-12-14
+
+Multiple tabs can record solves and share history. Each timer keeps its own
+session selection and scramble. The latest committed comment and penalty win
+independently. The [preview checks](https://github.com/Scatter97/CubeLab/actions/runs/49201889959)
+passed 1,483 unit tests, 15 multi-tab browser cases and 121 broader Chromium
+cases with five retries. Both legal-page updates below are preserved.
+
+## Legal page copy — 2026-12-14
+
+Removed the technical paragraph from both Contact sections. Isolated Firefox
+checks confirmed the text is gone and all three footer links remain on each
+page. Visual inspection and `git diff --check` passed.
+
+## Legal page navigation — 2026-12-13
+
+Privacy and Terms now share a sticky Back to timer link, footer return link,
+document switcher and mobile section menu. The legal text is unchanged.
+Passed production build, lint (22 warnings), diff checks and isolated Firefox
+checks of section jumps, header return links and horizontal overflow on both
+pages at 320, 390, 768 and 1280 px. The Chromium legal spec could not start
+its preview server. Direct Chromium launch failed with sandbox EPERM.
 
 ## Welcome route — 2026-12-13
 

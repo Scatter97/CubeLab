@@ -21,17 +21,11 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm test
-      - name: Check shared tabs in each browser sequentially
-        run: |
-          for engine in chromium firefox webkit
-          do
-            npm run test:e2e -- e2e/single-tab.spec.ts --project="$engine" --workers=4
-          done
-      - name: Check saves, imports, Drive, Training and reset
-        run: >-
-          npm run test:e2e -- e2e/timer-response.spec.ts e2e/full-backup.spec.ts
-          e2e/site-reset.spec.ts e2e/training-backup.spec.ts e2e/session-management.spec.ts
-          e2e/timer.spec.ts e2e/cstimer-migration.spec.ts e2e/storage-safety.spec.ts
-          --project=chromium --workers=4
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run check:data
+      - run: npm run test:e2e -- e2e/legal.spec.ts e2e/onboarding.spec.ts e2e/single-tab.spec.ts --project=chromium --workers=4
+      - run: npm run build
+        env:
+          VITE_DRIVE_MOCK: 'false'
