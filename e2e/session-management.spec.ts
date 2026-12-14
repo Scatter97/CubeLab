@@ -2201,10 +2201,23 @@ test.describe('session management', () => {
     await page.goto('/')
     await waitForApp(page)
 
-    await expect(page.getByTestId('session-solve-progress')).toHaveCount(0)
-    await expect(page.getByTestId('session-total-time')).toHaveCount(0)
-
+    const expectCentered = async () => {
+      const offset = await page.locator('.quick-stats').evaluate((stats) => {
+        const footer = stats.parentElement!.getBoundingClientRect()
+        const box = stats.getBoundingClientRect()
+        return Math.abs(box.left + box.right - footer.left - footer.right) / 2
+      })
+      expect(offset).toBeLessThan(1)
+    }
+    await expect(page.getByTestId('session-solve-progress')).toBeVisible()
+    await expectCentered()
     const settings = await openSettings(page)
+    await page.getByTestId('settings-category-appearance').click()
+    await settings.getByTestId('session-solve-progress-setting').uncheck()
+    await settings.getByTestId('settings-done').click()
+    await expect(page.locator('.caption-session')).toHaveCount(0)
+    await expectCentered()
+    await openSettings(page)
     await page.getByTestId('settings-category-appearance').click()
     await settings.getByTestId('session-solve-progress-setting').check()
     await settings.getByTestId('settings-done').click()
@@ -2236,6 +2249,7 @@ test.describe('session management', () => {
       .getByTestId('session-total-time-setting')
       .check()
     await settingsWithTime.getByTestId('settings-done').click()
+    await expectCentered()
     await expect(page.getByTestId('session-total-time')).toContainText('39.43 h')
     await expect(page.getByTestId('session-total-time')).toHaveAttribute(
       'aria-label',

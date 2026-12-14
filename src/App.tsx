@@ -2668,24 +2668,16 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           />
 
           <div className="session-caption">
-            <span
-              className="caption-session"
-              data-testid="session-footer-summary"
-            >
-              {sessionSummaryContent ? (
-                <span
-                  className="session-footer-summary"
-                  role="group"
-                  aria-label="Current session summary"
-                >
-                  {sessionSummaryContent}
-                </span>
-              ) : stats.count === 0 ? (
-                'No solves yet'
-              ) : (
-                `${stats.count === 1 ? '1 solve' : `${stats.count} solves`} this session`
-              )}
-            </span>
+            {sessionSummaryContent ? (
+              <span
+                className="caption-session session-footer-summary"
+                data-testid="session-footer-summary"
+                role="group"
+                aria-label="Current session summary"
+              >
+                {sessionSummaryContent}
+              </span>
+            ) : null}
             {settings.statVisibility.ao5 || settings.statVisibility.ao12 ? (
               <span className="quick-stats" aria-label="Current averages">
                 {settings.statVisibility.ao5 ? (

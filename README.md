@@ -580,7 +580,7 @@ global Auto/Full range scale and Auto cutoff preset.
 | Adjust alert volume | Open **Settings → Timer** and move the **Alert volume** slider |
 | Choose a light, dark, or system theme | Open **Settings → Appearance → Theme** |
 | Change the accent color | Open **Settings → Appearance** and choose a preset or enter a custom hex color |
-| Customize page/timer colors | Open **Settings → Appearance**, edit the color fields, and hold the preview surface to test timer states |
+| Customize page/timer colors | Open **Settings → Appearance** and edit the color fields |
 | Configure Training preferences | Open **Settings → Training** for trimming, inactivity, baselines, renewal and upcoming-case display |
 | Configure average trimming | Open **Settings → Statistics → Average trimming**; changes recalculate averages and average PBs |
 | Show or hide statistic cards, add custom averages, and choose precision | Use the Statistics panel gear for visibility and custom averages; use Settings → Statistics for precision |
@@ -997,8 +997,8 @@ does not rewrite raw times.
   the editable target fields and expanded-row controls are gone.
 
 Optional session summaries are enabled independently in **Settings → Appearance**
-and appear in the slim timer footer beneath the timer, replacing the repeated
-solve-count text. **Session solve progress** shows completed / total solves, for
+and appear in the timer footer. The visible ao5 and ao12 averages stay centered
+when summaries change. **Session solve progress** shows completed / total solves, for
 example `7,012 / 7,061`, without an extra “solves” suffix; **Session total time**
 shows the completed-time sum in hours, for example `39.49 h`. When both are
 enabled they read `7,012 / 7,061 · 39.49 h`. The visible values keep accessible
@@ -1010,8 +1010,9 @@ seconds; a DNF is excluded from the time sum. The sum uses CubeLab's shared
 recorded-result precision (hundredths below ten minutes, whole seconds at or
 above), the same precision as every other displayed statistic. Summaries
 recalculate from stored solves after recording, penalty edits, deletion/Undo,
-imports, session switches, and event reassignment. Both options default to off
-in migrated settings.
+imports, session switches, and event reassignment. Progress defaults to on and total time defaults
+to off when those preferences are missing. Saved choices are preserved.
+Turning off progress hides the count entirely.
 
 The Statistics panel gear can hide individual cards and add or remove custom
 averages. **Settings → Statistics** selects average trimming and display precision between
@@ -1382,7 +1383,7 @@ and `auto` for older records/backups as well as new installations. Version 9
 adds the `analytics` dashboard layout and per-event Sub-X targets, defaulting to
 every section visible and the built-in targets for older records and backups.
 Version 10 adds independent `showSessionSolveProgress` and
-`showSessionTotalTime` options, both defaulting to off. Version 11 adds
+`showSessionTotalTime` options, originally both off. Version 11 adds
 `statMetricVisibility`, with Current and Best on and Target/BPA/WPA off for
 older records and backups. Version 12 adds `hideEvenTimerSeconds` and the
 optional custom `appearance` colors. Version 13 adds `timeTrendScale`

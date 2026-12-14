@@ -161,8 +161,6 @@ export function AppearanceControls({
       </div>
 
       {collapseCustomColors ? <details className="settings-disclosure"><summary>Customize colors</summary>{customColors}<button type="button" className="text-button" onClick={() => onChange({ appearance: { accent: null, background: null, timerBackground: null, timerText: null } })}>Reset all custom colors</button></details> : customColors}
-
-      <TimerColorPreview holdDurationMs={settings.holdDurationMs} />
     </div>
   )
 }
@@ -239,103 +237,5 @@ function HexColorInput({
         if (normalized !== value) commit(normalized)
       }}
     />
-  )
-}
-
-function TimerColorPreview({ holdDurationMs }: { holdDurationMs: number }) {
-  const [status, setStatus] = useState<'idle' | 'holding' | 'ready' | 'done'>(
-    'idle',
-  )
-  const timeoutRef = useRef<number | null>(null)
-  const doneTimeoutRef = useRef<number | null>(null)
-  const activeRef = useRef(false)
-
-  const clearTimers = () => {
-    if (timeoutRef.current !== null) {
-      window.clearTimeout(timeoutRef.current)
-      timeoutRef.current = null
-    }
-    if (doneTimeoutRef.current !== null) {
-      window.clearTimeout(doneTimeoutRef.current)
-      doneTimeoutRef.current = null
-    }
-  }
-
-  useEffect(
-    () => () => {
-      clearTimers()
-    },
-    [],
-  )
-
-  const begin = () => {
-    if (activeRef.current) return
-    activeRef.current = true
-    clearTimers()
-    setStatus('holding')
-    timeoutRef.current = window.setTimeout(() => {
-      timeoutRef.current = null
-      if (activeRef.current) setStatus('ready')
-    }, Math.max(0, holdDurationMs))
-  }
-
-  const end = () => {
-    if (!activeRef.current) return
-    activeRef.current = false
-    clearTimers()
-    setStatus((current) => (current === 'ready' ? 'done' : 'idle'))
-    doneTimeoutRef.current = window.setTimeout(() => {
-      doneTimeoutRef.current = null
-      if (!activeRef.current) setStatus('idle')
-    }, 900)
-  }
-
-  const className =
-    status === 'holding'
-      ? 'is-holding'
-      : status === 'ready'
-        ? 'is-ready'
-        : status === 'done'
-          ? 'is-done'
-          : ''
-
-  return (
-    <div className="appearance-preview-wrap">
-      <span className="settings-field-label">Timer colors</span>
-      <button
-        type="button"
-        className={`appearance-preview ${className}`}
-        aria-label="Hold to preview timer colors"
-        onPointerDown={(event) => {
-          if (event.pointerType === 'mouse' && event.button !== 0) return
-          event.currentTarget.setPointerCapture?.(event.pointerId)
-          begin()
-        }}
-        onPointerUp={end}
-        onPointerCancel={end}
-        onKeyDown={(event) => {
-          if (event.key !== ' ') return
-          event.preventDefault()
-          if (!event.repeat) begin()
-        }}
-        onKeyUp={(event) => {
-          if (event.key !== ' ') return
-          event.preventDefault()
-          end()
-        }}
-        onBlur={end}
-      >
-        <span aria-hidden="true">12.34</span>
-        <small>
-          {status === 'holding'
-            ? 'Holding…'
-            : status === 'ready'
-              ? 'Ready — release'
-              : status === 'done'
-                ? 'Started'
-                : 'Hold to preview'}
-        </small>
-      </button>
-    </div>
   )
 }

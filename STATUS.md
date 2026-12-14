@@ -1,9 +1,22 @@
 # CubeLab status
 
-**Updated:** 2026-12-13. Production release `0.06.261213:1`. This is the current implementation/verification record
+**Updated:** 2026-12-13. Production release `0.06.261213:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Timer footer — 2026-12-13
+
+Removed the Appearance timer preview and the fallback count. Missing progress
+preferences default to on. Explicit choices and settings v15 remain intact.
+The averages use a centered grid area independent of both side groups.
+
+Typecheck, lint (22 warnings), focused SettingsDialog, Onboarding, useSettings
+and storage tests (122 passed after correcting the opt-out fixture),
+check:data (282 passed), production build (chunk warning) and diff checks passed.
+The Chromium session-management case matching `shows optional session summaries`
+could not start. Preview binding returned EPERM on 4173 and Chromium launch
+was blocked by the sandbox. Browser layout remains unverified.
 
 ## Timer display — 2026-12-13
 

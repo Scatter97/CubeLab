@@ -123,7 +123,7 @@ export const DEFAULT_SETTINGS: Settings = {
   timeTrendCutoff: 'balanced',
   averageTrimBetter: DEFAULT_AVERAGE_TRIMMING.better,
   averageTrimWorse: DEFAULT_AVERAGE_TRIMMING.worse,
-  showSessionSolveProgress: false,
+  showSessionSolveProgress: true,
   showSessionTotalTime: false,
   analytics: createDefaultAnalyticsSettings(),
 }

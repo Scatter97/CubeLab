@@ -293,8 +293,10 @@ describe('session summary settings', () => {
   it('allows independent progress and total-time choices', () => {
     const onChange = vi.fn()
     renderSettings({ onChange })
+    expect(screen.queryByLabelText('Hold to preview timer colors')).toBeNull()
+    expect(screen.getByTestId('session-solve-progress-setting')).toBeChecked()
     fireEvent.click(screen.getByTestId('session-solve-progress-setting'))
-    expect(onChange).toHaveBeenCalledWith({ showSessionSolveProgress: true })
+    expect(onChange).toHaveBeenCalledWith({ showSessionSolveProgress: false })
     fireEvent.click(screen.getByTestId('session-total-time-setting'))
     expect(onChange).toHaveBeenCalledWith({ showSessionTotalTime: true })
   })

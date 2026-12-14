@@ -1227,9 +1227,10 @@ describe('session transfer persistence', () => {
 })
 
 describe('session summary settings migration', () => {
-  it('defaults both new summaries to off for older settings', () => {
+  it('defaults missing progress to on and respects an explicit opt-out', () => {
     const parsed = parseSettingsData({ inspectionEnabled: false })
-    expect(parsed?.showSessionSolveProgress).toBe(false)
+    expect(parsed?.showSessionSolveProgress).toBe(true)
+    expect(parseSettingsData({ inspectionEnabled: false, showSessionSolveProgress: false })?.showSessionSolveProgress).toBe(false)
     expect(parsed?.showSessionTotalTime).toBe(false)
   })
 

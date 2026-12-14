@@ -1488,11 +1488,12 @@ kbd {
 /* Session caption */
 
 .session-caption {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: "summary averages legal";
   flex-shrink: 0;
   gap: 12px;
   align-items: center;
-  justify-content: space-between;
   min-height: 18px;
   padding: 0 2px;
   font-size: 0.62rem;
@@ -1500,7 +1501,7 @@ kbd {
 }
 
 .caption-session {
-  flex-shrink: 0;
+  grid-area: summary;
 }
 
 .session-footer-summary {
@@ -1526,8 +1527,8 @@ kbd {
 }
 
 .session-caption-legal {
+  grid-area: legal;
   display: inline-flex;
-  flex: 0 0 auto;
   flex-wrap: wrap;
   gap: 4px 10px;
   align-items: baseline;
@@ -1574,6 +1575,8 @@ kbd {
 }
 
 .quick-stats {
+  grid-area: averages;
+  justify-self: center;
   display: flex;
   gap: 18px;
   margin: 0 auto;
@@ -4072,7 +4075,8 @@ kbd {
   }
 
   .session-caption {
-    flex-wrap: wrap;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "averages averages" "summary legal";
     gap: 3px 10px;
     font-size: 0.58rem;
   }
@@ -10903,55 +10907,6 @@ select option {
   font-size: 0.6rem;
   color: var(--text-faint);
   text-align: right;
-}
-
-.appearance-preview-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.appearance-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 74px;
-  padding: 10px;
-  font-family: var(--font-mono);
-  font-size: 2rem;
-  font-weight: 600;
-  color: var(--timer-display);
-  background: var(--timer-bg);
-  border: 1px solid var(--timer-border);
-  border-radius: 6px;
-  transition: background 120ms ease, border-color 120ms ease;
-  touch-action: none;
-  user-select: none;
-}
-
-.appearance-preview small {
-  font-family: var(--font-ui);
-  font-size: 0.6rem;
-  font-weight: 650;
-  letter-spacing: 0.03em;
-  color: var(--text-muted);
-  text-transform: uppercase;
-}
-
-.appearance-preview.is-holding {
-  background: var(--timer-holding-bg);
-}
-
-.appearance-preview.is-ready {
-  background: var(--timer-ready-bg);
-  border-color: var(--accent);
-}
-
-.appearance-preview.is-done {
-  border-color: var(--accent);
 }
 
 @media (max-width: 520px) {
