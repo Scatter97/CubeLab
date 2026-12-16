@@ -1,5 +1,5 @@
 import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import type { InspectionCountDirection, InspectionWarningVisualScope, Solve, TimerUpdateMode } from '../types'
+import type { InspectionCountDirection, InspectionWarningVisualScope, Settings, Solve, TimerUpdateMode } from '../types'
 import { useRunningElapsed } from '../hooks/useRunningElapsed'
 import type { AlertTone } from '../lib/alerts'
 import { formatSolveTime, formatTimeWithPrecision } from '../lib/format'
@@ -35,6 +35,7 @@ function maskEvenSeconds(value: string): string {
 interface TimerStageProps {
   state: TimerState
   eventLabel: string
+  timerInputMode?: Settings['timerInputMode']
   showTimerProgressBars?: boolean
   timerUpdateMode?: TimerUpdateMode
   inspectionElapsedMs: number | null
@@ -96,6 +97,7 @@ function getInspectionDisplay(
 export function TimerStage({
   state,
   eventLabel,
+  timerInputMode = 'keyboard',
   showTimerProgressBars = true,
   timerUpdateMode = 'live',
   inspectionElapsedMs,
@@ -146,6 +148,7 @@ export function TimerStage({
       timerUpdateMode === 'tenths' ? 'tenths' : 'centiseconds',
     )
     if (hideEvenTimerSeconds) mainValue = maskEvenSeconds(mainValue)
+    if (timerUpdateMode === 'seconds') mainValue = mainValue.replace(/\.\d+$/, '')
     if (state.inspectionStartedAt !== null) {
       const penalty = penaltyForInspection(state.startedAt - state.inspectionStartedAt)
       if (penalty === '+2') {
@@ -181,7 +184,7 @@ export function TimerStage({
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (disabled) return
-    if (event.pointerType === 'mouse' && event.button !== 0) return
+    if (event.pointerType === 'mouse' && (timerInputMode === 'keyboard' || event.button !== 0)) return
     if (activePointer.current !== null) return
 
     event.preventDefault()
@@ -211,29 +214,31 @@ export function TimerStage({
 
   const accessibleLabel = (() => {
     if (disabled) return `Timer unavailable: ${disabledHint}`
-    if (isRunning) return `Timer running at ${mainValue}. Press Space or tap to stop.`
+    const press = timerInputMode === 'mouse' ? 'Click or tap' : timerInputMode === 'both' ? 'Press Space, click or tap' : 'Press Space or tap'
+    const hold = timerInputMode === 'mouse' ? 'Press and hold the timer' : 'Hold Space or press and hold the timer'
+    if (isRunning) return `Timer running at ${mainValue}. ${press} to stop.`
     if (inspection) {
       if (state.status === 'ready') {
-        return `Inspection, ${inspection.value}. Timer armed. Release Space or the timer to start.`
+        return `Inspection, ${inspection.value}. Timer armed. Release to start.`
       }
       if (state.status === 'holding') {
         return `Inspection, ${inspection.value}. Keep holding to arm the timer.`
       }
-      return `Inspection, ${inspection.value}. Hold Space or press and hold the timer to arm.`
+      return `Inspection, ${inspection.value}. ${hold} to arm.`
     }
     if (state.status === 'ready') return `Timer armed at ${mainValue}. Release to start.`
     if (state.status === 'holding') return `Timer arming. Keep holding.`
     if (result) {
       const nextAction = inspectionEnabled
-        ? 'Press Space or tap to start inspection.'
-        : 'Hold Space or press and hold to start.'
+        ? `${press} to start inspection.`
+        : `${hold} to start.`
       return `Timer ready. ${latestResult ? 'Last result' : 'Last solve'} ${mainValue}${
         result.penalty === '+2' ? ' plus two' : ''
       }${result.penalty === 'dnf' ? ' DNF' : ''}. ${nextAction}`
     }
     return inspectionEnabled
-      ? 'Timer ready. Press Space or tap the timer to start 15-second inspection.'
-      : `Timer ready. ${eventLabel}. Hold Space or press and hold the timer to arm, then release.`
+      ? `Timer ready. ${press} to start 15-second inspection.`
+      : `Timer ready. ${eventLabel}. ${hold} to arm, then release.`
   })()
 
   const readout = showTimerDecimalSmall
@@ -270,6 +275,7 @@ export function TimerStage({
         className="timer-surface"
         data-testid="timer-surface"
         data-phase={state.status}
+        data-input-mode={timerInputMode}
         disabled={disabled}
         aria-label={accessibleLabel}
         onPointerDown={handlePointerDown}

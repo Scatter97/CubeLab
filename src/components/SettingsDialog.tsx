@@ -33,6 +33,12 @@ const INSPECTION_DIRECTION_OPTIONS = [
   { value: 'up', label: 'Count up' },
 ] as const
 
+const TIMER_INPUT_OPTIONS = [
+  { value: 'keyboard', label: 'Keyboard' },
+  { value: 'mouse', label: 'Mouse' },
+  { value: 'both', label: 'Both' },
+] as const
+
 const TIMER_UPDATE_OPTIONS = [
   { value: 'live', label: 'Live' },
   { value: 'tenths', label: 'Every 0.1 seconds' },
@@ -384,7 +390,21 @@ function SettingsContent({
             </label>
 
             <label className="settings-field">
-              <span className="settings-field-label">Space hold time (ms)</span>
+              <span className="settings-row-copy">
+                <span className="settings-field-label">Timer input</span>
+                <span className="settings-row-description">Touch works in all modes.</span>
+              </span>
+              <Select
+                ariaLabel="Timer input"
+                testId="timer-input-mode"
+                value={settings.timerInputMode}
+                options={TIMER_INPUT_OPTIONS}
+                onChange={(value) => onChange({ timerInputMode: value as Settings['timerInputMode'] })}
+              />
+            </label>
+
+            <label className="settings-field">
+              <span className="settings-field-label">Hold time (ms)</span>
               <input
                 data-testid="hold-duration"
                 type="number"
@@ -412,13 +432,16 @@ function SettingsContent({
                   Stop with any key
                 </label>
                 <span className="settings-row-description">
-                  Any non-modifier key stops a running solve.
+                  {settings.timerInputMode === 'mouse'
+                    ? 'Choose Keyboard or Both to use this option.'
+                    : 'Any non-modifier key stops a running solve.'}
                 </span>
               </div>
               <input
                 id="stop-with-any-key"
                 data-testid="stop-with-any-key"
                 type="checkbox"
+                disabled={settings.timerInputMode === 'mouse'}
                 checked={settings.stopWithAnyKey}
                 onChange={(event) =>
                   onChange({ stopWithAnyKey: event.target.checked })

@@ -1,9 +1,36 @@
 # CubeLab status
 
-**Updated:** 2026-12-15. Production release `0.07.261215:1`. This is the current implementation/verification record
+**Updated:** 2026-12-15. Production release `0.07.261215:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Running display and statistics — 2026-12-15
+
+Whole seconds shows no decimals while running in Timer and Training. Stopped
+results keep hundredths. The mo3 row omits WPA and retains BPA and Target.
+All 97 focused unit tests and six Chromium cases passed after correcting
+the statistics test's stale settings version expectation.
+
+## Timer input — 2026-12-15
+
+Settings v16 adds Keyboard (default), Mouse and Both for Timer and Training.
+Touch remains available in all three modes. Mouse disables any-key stopping
+without clearing the preference. The [storage review](tests/fixtures/storage/README.md)
+covers upgrades and rollback. Typecheck, lint (22 warnings), 283 data checks,
+187 focused unit tests and 26 Chromium cases passed. The 7,000-solve case
+passed after the browser test helper began reading counts and solve blocks
+in one IndexedDB transaction. Touch was emulated in Chromium.
+
+## Welcome setup — 2026-12-15
+
+The csTimer preview explains MISC on hover or focus. Main Event excludes
+MISC and is skipped for MISC-only imports. Start Fresh and csTimer setup
+link Drive without a restore prompt, including after a listing retry.
+Manual restore and returning-user offers remain available. Typecheck, lint
+(22 warnings), focused onboarding, import, migration and backup unit tests,
+13 Chromium onboarding cases and seven follow-up Chromium Drive cases
+passed with synthetic data and mock Drive. No live account was used.
 
 ## Timer controls — 2026-12-15
 

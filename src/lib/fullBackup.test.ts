@@ -50,7 +50,7 @@ async function sealedFixture() {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
     [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'sessions-v7.json'), 'utf8'),
-    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v15.json'), 'utf8'),
+    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v16.json'), 'utf8'),
     [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
   })
   const opened = await openLocalRepository(idb)
@@ -109,6 +109,7 @@ describe('complete backup format', () => {
     expect(isDriveBackupFileName('cubelab-backup-device.json')).toBe(true)
     expect(sealed.opened.settings.fullscreenTimer).toBe(false)
     expect(sealed.opened.settings.showTimerProgressBars).toBe(false)
+    expect(sealed.opened.settings.timerInputMode).toBe('both')
     expect(sealed.opened.counts.solves).toBeGreaterThan(0)
     expect(sealed.opened.training.attempts).toEqual([])
     expect(sealed.opened.counts.trainingAttempts).toBe(0)
@@ -125,6 +126,10 @@ describe('complete backup format', () => {
       return parseFullBackup(JSON.stringify(file))
     }
     expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { fullscreenTimer: true } } })
+    file.data.settings.timerInputMode = 'true'
+    expect((await reseal()).ok).toBe(false)
+    delete file.data.settings.timerInputMode
+    expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { timerInputMode: 'keyboard' } } })
     file.data.settings.showTimerProgressBars = "false"
     expect((await reseal()).ok).toBe(false)
     delete file.data.settings.showTimerProgressBars

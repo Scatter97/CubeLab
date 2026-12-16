@@ -224,6 +224,29 @@ test('Start Fresh creates one usable empty session per selected event and skips 
   ).toHaveCount(0)
 })
 
+test('MISC-only csTimer import finishes without assigning a Main Event', async ({ page }) => {
+  await page.goto('/')
+  await page.getByTestId('onboarding-import-cstimer').click()
+  const { session3, properties } = JSON.parse(CS_TIMER_FILE)
+  await page.getByTestId('onboarding-import-file').setInputFiles({
+    name: 'misc.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(JSON.stringify({ session3, properties })),
+  })
+  await page.getByTestId('onboarding-import-confirm').click()
+  await expect(page.getByTestId('onboarding-settings-continue')).toBeVisible()
+  await expect(page.getByText('Main Event')).toHaveCount(0)
+  await page.getByTestId('onboarding-settings-continue').click()
+  await page.getByTestId('onboarding-appearance-continue').click()
+  await page.getByTestId('onboarding-maybe-later').click()
+  await expect(page.getByText('Imported sessions')).toBeVisible()
+  await expect(page.getByText('Main Event')).toHaveCount(0)
+  await expect(page.getByTestId('timer-surface')).toBeVisible({ timeout: 6000 })
+  const data = await storedSessions(page)
+  expect(data.sessions).toHaveLength(1)
+  expect(data.sessions[0]).toMatchObject({ event: 'misc', id: data.activeSessionId })
+})
+
 test('csTimer import keeps imported sessions, solves and settings without event setup', async ({
   page,
 }) => {
@@ -248,14 +271,22 @@ test('csTimer import keeps imported sessions, solves and settings without event 
   await expect(page.getByText('Main 3x3')).toBeVisible()
   await expect(page.getByText('Two')).toBeVisible()
   await expect(page.getByRole('cell', { name: 'MISC', exact: true })).toBeVisible()
-  await expect(
-    page.getByText(/Unknown puzzle types are grouped into/),
-  ).toBeVisible()
+  await expect(page.getByText(/Unknown puzzle types are grouped into/)).toHaveCount(0)
+  const help = page.getByRole('button', { name: 'About MISC' })
+  const tip = page.getByRole('tooltip')
+  await expect(tip).toBeHidden()
+  await help.hover()
+  await expect(tip).toContainText('Unsupported scramble types')
+  await page.getByText('Main 3x3').hover()
+  await expect(tip).toBeHidden()
+  await help.focus()
+  await expect(tip).toContainText('automatically')
   await page.getByTestId('onboarding-import-confirm').click()
 
   await expect(
     page.getByRole('heading', { name: 'Set up CubeLab' }),
   ).toBeVisible()
+  await expect(page.getByTestId('onboarding-main-misc')).toHaveCount(0)
   await expect(page.getByTestId('onboarding-main-222')).toBeVisible()
   await page.getByTestId('onboarding-main-card-222').click()
   const inspection = page.getByRole('switch', { name: 'WCA inspection' })

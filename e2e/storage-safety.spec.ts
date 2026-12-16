@@ -175,7 +175,7 @@ test('a verified pre-upgrade archive restores exact old settings after corruptio
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByTestId('solve-count')).toHaveText('1')
   const migratedSettings = await readLiveSettings(page)
-  expect(migratedSettings?.version).toBe(15)
+  expect(migratedSettings?.version).toBe(16)
   expect(migratedSettings?.settings.theme).toBe('dark')
 
   await page.evaluate(async () => {

@@ -2367,6 +2367,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         return
       }
 
+      if (settings.timerInputMode === 'mouse') return
       if (
         (view === 'training' ? settings.stopWithAnyKey : effectiveSettings.stopWithAnyKey) &&
         timer.state.status === 'running' &&
@@ -2401,7 +2402,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     }
 
     const handleKeyUp = (event: KeyboardEvent) => {
-      if (event.code !== 'Space') return
+      if (settings.timerInputMode === 'mouse' || event.code !== 'Space') return
       // A keyboard hold must be releasable even if focus moved into a text
       // field, a tool, or a modal while Space was down. Otherwise the timer
       // stays armed but the next press is ignored.
@@ -2425,6 +2426,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   }, [
     canStart,
     modalOpen,
+    settings.timerInputMode,
     effectiveSettings.stopWithAnyKey,
     settings.stopWithAnyKey,
     timerCancel,
@@ -2620,6 +2622,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           <TimerStage
             state={timer.state}
             eventLabel={getEventLabel(activeEvent)}
+            timerInputMode={settings.timerInputMode}
             showTimerProgressBars={settings.showTimerProgressBars}
             timerUpdateMode={effectiveSettings.timerUpdateMode}
             inspectionElapsedMs={timer.inspectionElapsedMs}

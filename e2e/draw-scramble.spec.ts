@@ -367,6 +367,9 @@ test('the panel swallows pointer input instead of arming the timer', async ({
   browserName,
 }) => {
   await openToolPanel(page)
+  await page.getByTestId('settings-button').click()
+  await chooseTestOption(page, 'timer-input-mode', 'both')
+  await page.getByTestId('settings-done').click()
   const timer = page.locator('[data-testid="timer-surface"]')
   const net = page.getByTestId('scramble-net')
   const netBox = await net.boundingBox()

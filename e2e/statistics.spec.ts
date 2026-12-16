@@ -209,6 +209,8 @@ test.describe('statistics panel', () => {
     await expect(page.getByTestId('target-single')).toHaveText('11.99')
     await expect(page.getByTestId('bpa-single')).toHaveCount(0)
     await expect(page.getByTestId('wpa-single')).toHaveCount(0)
+    await expect(page.getByTestId('wpa-mo3')).toHaveCount(0)
+    await expect(page.getByTestId('bpa-mo3')).toBeVisible()
 
     await expect
       .poll(async () => {
@@ -219,7 +221,7 @@ test.describe('statistics panel', () => {
         }
       })
       .toEqual({
-        version: 13,
+        version: 16,
         metrics: {
           current: true,
           best: true,

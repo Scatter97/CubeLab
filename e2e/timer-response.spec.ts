@@ -35,7 +35,7 @@ test('large-session stops persist once, display the exact result, and refresh in
       { id: 'other', name: 'Other session', event: '333', createdAt: now, updatedAt: now,
         solves: [{ ...solves[0], id: 'other-result', rawMs: 98765 }] },
     ] }))
-    localStorage.setItem('cubelab:settings:v1', JSON.stringify({ version: 8, settings: {
+    localStorage.setItem('cubelab:settings:v1', JSON.stringify({ version: 16, settings: { timerInputMode: 'both',
       inspectionEnabled: false, holdDurationMs: 0, theme: 'dark', statVisibility: { ao1000: true },
     } }))
   })

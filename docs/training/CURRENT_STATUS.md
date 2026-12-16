@@ -1,5 +1,10 @@
 # CubeLab Training — Current Status
 
+**2026-12-15 Timer input:** Training follows the global Keyboard (default),
+Mouse or Both preference. Touch works in every mode. Mouse mode suspends
+any-key stopping. Whole seconds hides decimals during a run and keeps
+hundredths for the stopped result. Training data stays at v1.
+
 **2026-12-13 multi-tab preview.** Saved Training history refreshes from IndexedDB
 on peer commits. Concurrent attempts in the same visit are rebased by ID and
 validated with their visit references. Training v1 retains one active visit.

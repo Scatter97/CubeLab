@@ -34,6 +34,23 @@ describe('timer display and input isolation', () => {
   })
   afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
+  it.each(['keyboard', 'mouse', 'both'] as const)('filters mouse input but keeps touch in %s mode', (timerInputMode) => {
+    const onPress = vi.fn()
+    const onRelease = vi.fn()
+    render(<TimerStage {...props} state={{ status: 'idle' }} timerInputMode={timerInputMode}
+      onPress={onPress} onRelease={onRelease} />)
+    const surface = screen.getByTestId('timer-surface')
+    for (const pointerType of ['mouse', 'touch']) {
+      fireEvent.pointerDown(surface, { pointerType, pointerId: 1, button: 0 })
+      fireEvent.pointerUp(surface, { pointerType, pointerId: 1, button: 0 })
+      const allowed = pointerType === 'touch' || timerInputMode !== 'keyboard'
+      expect(onPress).toHaveBeenCalledTimes(allowed ? 1 : 0)
+      expect(onRelease).toHaveBeenCalledTimes(allowed ? 1 : 0)
+      onPress.mockClear()
+      onRelease.mockClear()
+    }
+  })
+
   it('animates the readout without re-rendering the timer owner and records the input timestamp once', () => {
     const onSolve = vi.fn()
     let ownerRenders = 0
@@ -210,9 +227,17 @@ describe('timer display and input isolation', () => {
     expect(screen.getByTestId('timer-display')).toHaveTextContent('13')
   })
 
+  it('shows whole minutes and seconds without a decimal span while running', () => {
+    render(<TimerStage {...props} timerUpdateMode="seconds" showTimerDecimalSmall
+      state={{ status: 'running', startedAt: 0, inspectionStartedAt: null, input: 'keyboard' }} />)
+    frame(65_999)
+    expect(screen.getByTestId('timer-display').textContent).toBe('1:05')
+    expect(document.querySelector('.timer-decimal')).toBeNull()
+  })
+
   it.each([
-    ['live', '1.23'], ['tenths', '1.2'], ['seconds', '1.00'],
-  ] as const)('retains %s display precision and resets a new run', (timerUpdateMode, expected) => {
+    ['live', '1.23', '0.00'], ['tenths', '1.2', '0.0'], ['seconds', '1', '0'],
+  ] as const)('retains %s display precision and resets a new run', (timerUpdateMode, expected, initial) => {
     const running = (startedAt: number): TimerState => ({ status: 'running', startedAt,
       inspectionStartedAt: null, input: 'keyboard' })
     const { rerender } = render(<TimerStage {...props} state={running(100)} timerUpdateMode={timerUpdateMode} />)
@@ -221,7 +246,7 @@ describe('timer display and input isolation', () => {
     rerender(<TimerStage {...props} state={{ status: 'idle' }} timerUpdateMode={timerUpdateMode} />)
     expect(frames.size).toBe(0)
     rerender(<TimerStage {...props} state={running(2000)} timerUpdateMode={timerUpdateMode} />)
-    expect(screen.getByTestId('timer-display').textContent).toBe(timerUpdateMode === 'tenths' ? '0.0' : '0.00')
+    expect(screen.getByTestId('timer-display').textContent).toBe(initial)
     frame(3234)
     expect(screen.getByTestId('timer-display')).toHaveProperty('textContent', expected)
   })

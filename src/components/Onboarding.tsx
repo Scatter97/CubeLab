@@ -18,6 +18,7 @@ import {
   createOnboardingDraft,
   DEVICE_SPECIFIC_ONBOARDING_SETTINGS,
   importedPreviewEvents,
+  resolveMainEvent,
   reconcileImportCheckpoint,
   saveOnboardingDraft,
   type FreshSessionSetup,
@@ -87,7 +88,7 @@ export interface OnboardingCompletionSummary {
   sessions: number
   solves: number
   events?: number
-  mainEvent: string
+  mainEvent?: string
   backup: 'restored' | 'connected' | 'not-connected'
 }
 
@@ -206,9 +207,6 @@ export function Onboarding({
   const [selectedEvents, setSelectedEvents] = useState<string[]>(() =>
     initialEvents(initialDraft),
   )
-  const [mainEvent, setMainEvent] = useState<string>(
-    initialDraft?.mainEvent ?? initialEvents(initialDraft)[0]!,
-  )
   const [eventError, setEventError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -263,7 +261,6 @@ export function Onboarding({
       draftRef.current = nextDraft
       setDraft(nextDraft)
       setSelectedEvents(events)
-      setMainEvent(events[0]!)
       setEventError(null)
       setActionError(null)
       setImportPreview(null)
@@ -300,10 +297,7 @@ export function Onboarding({
           status: 'committed',
           sessionIds: reconciliation.sessionIds,
         },
-        mainEvent:
-          initialDraft.mainEvent ??
-          checkpoint.preview[0]?.event ??
-          '333',
+        mainEvent: resolveMainEvent(importedPreviewEvents(checkpoint), initialDraft.mainEvent),
       })
       setStage('settings')
     } else {
@@ -321,21 +315,12 @@ export function Onboarding({
   }, [])
 
   const availableMainEvents = useMemo(() => {
-    if (draft?.path === 'cstimer') {
-      const checkpoint = draft.importCheckpoint
-      return checkpoint ? importedPreviewEvents(checkpoint) : []
-    }
-    return selectedEvents
+    const events = draft?.path === 'cstimer'
+      ? draft.importCheckpoint ? importedPreviewEvents(draft.importCheckpoint) : []
+      : selectedEvents
+    return events.filter((event) => event !== 'misc')
   }, [draft?.importCheckpoint, draft?.path, selectedEvents])
-
-  useEffect(() => {
-    if (availableMainEvents.length === 0) return
-    if (!availableMainEvents.includes(mainEvent)) {
-      const next = availableMainEvents[0]!
-      setMainEvent(next)
-      if (draftRef.current) patchDraft({ mainEvent: next })
-    }
-  }, [availableMainEvents, mainEvent, patchDraft])
+  const mainEvent = resolveMainEvent(availableMainEvents, draft?.mainEvent)
 
   const backupBusy = busy || drive.busy || Boolean(drive.restoreRequest) || syncOutcome === 'connecting'
   const selectedEventSet = useMemo(() => new Set(selectedEvents), [selectedEvents])
@@ -352,19 +337,16 @@ export function Onboarding({
       ? selectedEvents.filter((event) => event !== eventId)
       : sortSelectedEvents([...selectedEvents, eventId])
     setSelectedEvents(next)
-    const resolvedMain = next.includes(mainEvent) ? mainEvent : next[0]!
-    setMainEvent(resolvedMain)
     if (draftRef.current?.path === 'fresh') {
       patchDraft({
         selectedEvents: next,
-        mainEvent: resolvedMain,
+        mainEvent: resolveMainEvent(next, mainEvent),
         stage: 'events',
       })
     }
   }
 
   const handleMainEventChange = (eventId: string) => {
-    setMainEvent(eventId)
     if (draftRef.current) patchDraft({ mainEvent: eventId })
   }
 
@@ -496,7 +478,9 @@ export function Onboarding({
     setSyncError(null)
     setSyncOutcome('connecting')
     try {
-      const result = await drive.connect()
+      const result = await drive.connect({
+        offerRestore: draftRef.current?.path === 'returning',
+      })
       if (!result.ok) {
         setSyncOutcome('failed')
         setSyncError(result.error)
@@ -659,15 +643,11 @@ export function Onboarding({
       setEventError('Select at least one event.')
       return
     }
-    const resolvedMain = selectedEvents.includes(mainEvent)
-      ? mainEvent
-      : selectedEvents[0]!
-    setMainEvent(resolvedMain)
     patchDraft({
       path: 'fresh',
       stage: 'settings',
       selectedEvents,
-      mainEvent: resolvedMain,
+      mainEvent,
     })
     setStage('settings')
   }
@@ -841,7 +821,7 @@ export function Onboarding({
         path: 'cstimer',
         stage: 'import',
         importCheckpoint: checkpoint,
-        mainEvent: parsed.preview.sessions[0]?.event ?? '333',
+        mainEvent: resolveMainEvent(importedPreviewEvents(checkpoint)),
         selectedEvents: undefined,
       })
       setBusy(true)
@@ -858,19 +838,11 @@ export function Onboarding({
         status: 'committed',
         sessionIds: result.importedSessionIds,
       }
-      const importEvents = importedPreviewEvents(committedCheckpoint)
-      const activeEvent =
-        parsed.preview.sessions[0]?.event ?? importEvents[0] ?? '333'
-      setMainEvent(
-        importEvents.includes(activeEvent) ? activeEvent : importEvents[0] ?? '333',
-      )
       patchDraft({
         path: 'cstimer',
         stage: 'settings',
         importCheckpoint: committedCheckpoint,
-        mainEvent: importEvents.includes(activeEvent)
-          ? activeEvent
-          : importEvents[0] ?? '333',
+        mainEvent: resolveMainEvent(importedPreviewEvents(committedCheckpoint)),
       })
       setImportPreview(null)
       setImportRaw(null)
@@ -1203,6 +1175,24 @@ export function Onboarding({
                       <strong>{formatCount(importPreview.totalSolves)}</strong>{' '}
                       {plural(importPreview.totalSolves, 'solve', 'solves')}
                     </span>
+                    {importPreview.hasUnknown && (
+                      <span className="settings-hint onboarding-misc-hint">
+                        MISC
+                        <button
+                          type="button"
+                          className="settings-hint-trigger"
+                          aria-label="About MISC"
+                          aria-describedby="onboarding-misc-tip"
+                        >
+                          ?
+                        </button>
+                        <span id="onboarding-misc-tip" className="settings-hint-bubble" role="tooltip">
+                          Unsupported scramble types go into MISC. When CubeLab adds
+                          support, it automatically moves eligible sessions to the
+                          matching event the next time you open the app.
+                        </span>
+                      </span>
+                    )}
                   </div>
                   <div
                     className="onboarding-import-scroll"
@@ -1237,13 +1227,6 @@ export function Onboarding({
                       </tbody>
                     </table>
                   </div>
-                  {importPreview.hasUnknown ? (
-                    <p className="onboarding-note is-warning">
-                      Unknown puzzle types are grouped into{' '}
-                      <strong>MISC</strong> and are never treated as 3×3. MISC
-                      sessions have no generated scramble.
-                    </p>
-                  ) : null}
                   {importNotice ? (
                     <p className="onboarding-note" role="status">
                       {importNotice}
@@ -1452,9 +1435,9 @@ export function Onboarding({
 
               </div>
 
-              <fieldset className="onboarding-choice-group onboarding-main-event">
-                <legend>Main Event</legend>
-                {availableMainEvents.length > 0 ? (
+              {availableMainEvents.length > 0 && (
+                <fieldset className="onboarding-choice-group onboarding-main-event">
+                  <legend>Main Event</legend>
                   <div className="onboarding-main-event-grid">
                     {availableMainEvents.map((event) => (
                       <label
@@ -1475,12 +1458,8 @@ export function Onboarding({
                       </label>
                     ))}
                   </div>
-                ) : (
-                  <p className="onboarding-note">
-                    Import a csTimer file to choose a Main Event.
-                  </p>
-                )}
-              </fieldset>
+                </fieldset>
+              )}
 
               <div className="onboarding-actions">
                 <button
@@ -1883,10 +1862,12 @@ export function Onboarding({
                     </div>
                   </>
                 )}
-                <div>
-                  <dt>Main Event</dt>
-                  <dd>{getEventLabel(completion.mainEvent)}</dd>
-                </div>
+                {completion.mainEvent && completion.mainEvent !== 'misc' && (
+                  <div>
+                    <dt>Main Event</dt>
+                    <dd>{getEventLabel(completion.mainEvent)}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>Google Drive</dt>
                   <dd>

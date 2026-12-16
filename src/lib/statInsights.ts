@@ -37,7 +37,7 @@ export interface NextSolveTarget {
 export interface StatInsights {
   /** Null when the next window cannot be formed, is not an average, or was not requested. */
   bpa: StatResult
-  /** Null when the next window cannot be formed, is not an average, or was not requested. */
+  /** Only average rows have WPA. An untrimmed mo3 would always yield DNF. */
   wpa: StatResult
   target: NextSolveTarget
 }
@@ -294,7 +294,7 @@ export function calculateStatInsights({
   metrics,
 }: InsightOptions): StatInsights {
   const wantsBpa = metrics?.bpa ?? true
-  const wantsWpa = metrics?.wpa ?? true
+  const wantsWpa = kind === 'average' && (metrics?.wpa ?? true)
   const wantsTarget = metrics?.target ?? true
   const best =
     bestMs === undefined ? sessionBest(solves, kind, size) : bestMs

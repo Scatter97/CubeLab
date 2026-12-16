@@ -66,13 +66,14 @@ export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
 export const SESSIONS_VERSION = 7
-export const SETTINGS_STORAGE_VERSION = 15
+export const SETTINGS_STORAGE_VERSION = 16
 
 export const DEFAULT_SETTINGS: Settings = {
   inspectionEnabled: true,
   inspectionCountDirection: 'down',
   fullscreenTimer: true,
   showTimerProgressBars: true,
+  timerInputMode: 'keyboard',
   timerUpdateMode: 'live',
   holdDurationMs: 300,
   stopWithAnyKey: false,
@@ -719,6 +720,9 @@ export function parseSettingsData(value: unknown): Settings | null {
       typeof value.showTimerProgressBars === 'boolean'
         ? value.showTimerProgressBars
         : DEFAULT_SETTINGS.showTimerProgressBars,
+    timerInputMode: value.timerInputMode === 'mouse' || value.timerInputMode === 'both'
+      ? value.timerInputMode
+      : DEFAULT_SETTINGS.timerInputMode,
     timerUpdateMode: isValidTimerUpdateMode(value.timerUpdateMode)
       ? value.timerUpdateMode
       : DEFAULT_SETTINGS.timerUpdateMode,

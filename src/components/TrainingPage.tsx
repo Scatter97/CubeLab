@@ -180,6 +180,7 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
       <TimerStage
         state={timer.state}
         eventLabel="Training"
+        timerInputMode={settings.timerInputMode}
         showTimerProgressBars={settings.showTimerProgressBars}
         timerUpdateMode={settings.timerUpdateMode}
         inspectionElapsedMs={null}

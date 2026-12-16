@@ -436,7 +436,7 @@ export async function parseFullBackup(
   // the original digest, preserving every supplied value (including invalid ones).
   const original = parsed.data
   const comparable = isRecord(original.settings)
-    ? { ...original, settings: { fullscreenTimer: true, showTimerProgressBars: true, ...original.settings } }
+    ? { ...original, settings: { fullscreenTimer: true, showTimerProgressBars: true, timerInputMode: 'keyboard', ...original.settings } }
     : original
   const changedSection = (['sessions', 'settings', 'training', 'presentation'] as const).find(
     (section) => canonicalJson(normalized[section]) !== canonicalJson(comparable[section]),

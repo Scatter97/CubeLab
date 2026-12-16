@@ -23,16 +23,19 @@ export async function readLiveRepository(page: Page): Promise<{
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => reject(request.error ?? new Error('IndexedDB could not be opened.'))
     })
+    // Read counts and blocks from one snapshot even if a solve commits mid-read.
+    const transaction = database.transaction(
+      ['meta', 'collection', 'settings', 'trainingMeta', 'solveBlocks'],
+      'readonly',
+    )
     const read = <T>(store: string, key: IDBValidKey) =>
       new Promise<T>((resolve, reject) => {
-        const transaction = database.transaction(store, 'readonly')
         const request = transaction.objectStore(store).get(key)
         request.onsuccess = () => resolve(request.result as T)
         request.onerror = () => reject(request.error ?? new Error('IndexedDB read failed.'))
       })
     const all = (store: string) =>
       new Promise<unknown[]>((resolve, reject) => {
-        const transaction = database.transaction(store, 'readonly')
         const request = transaction.objectStore(store).getAll()
         request.onsuccess = () => resolve(request.result as unknown[])
         request.onerror = () => reject(request.error ?? new Error('IndexedDB read failed.'))
@@ -63,7 +66,7 @@ export async function readLiveRepository(page: Page): Promise<{
         recordKey,
       )
       if (!collection) {
-        return { sessions: null, settings: settings ? { version: 15, settings } : null, trainingRaw: trainingMeta?.canonicalRaw ?? null }
+        return { sessions: null, settings: settings ? { version: 16, settings } : null, trainingRaw: trainingMeta?.canonicalRaw ?? null }
       }
       const blocks = (await all('solveBlocks')).filter((candidate) => {
         if (!candidate || typeof candidate !== 'object') return false
@@ -91,7 +94,7 @@ export async function readLiveRepository(page: Page): Promise<{
           ...(collection.sessionOrder ? { sessionOrder: collection.sessionOrder } : {}),
           ...(collection.sessionTransfers ? { sessionTransfers: collection.sessionTransfers } : {}),
         },
-        settings: settings ? { version: 15, settings } : null,
+        settings: settings ? { version: 16, settings } : null,
         trainingRaw: trainingMeta?.canonicalRaw ?? null,
       }
     } finally {

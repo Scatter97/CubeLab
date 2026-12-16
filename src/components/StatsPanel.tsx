@@ -148,7 +148,7 @@ function StatRowContent({
   const showBest = metricVisibility.best
   const showTarget = metricVisibility.target
   const showBpa = metricVisibility.bpa && row.kind !== 'single'
-  const showWpa = metricVisibility.wpa && row.kind !== 'single'
+  const showWpa = metricVisibility.wpa && row.kind === 'average'
   const target = showTarget ? insights?.target : undefined
   const display = target
     ? targetDisplay(target, precision, row.label)
@@ -304,7 +304,7 @@ export const StatsPanel = memo(function StatsPanel({
     const insights = new Map<string, StatInsights | null>()
     for (const row of tiles) {
       const wantsBpa = metricVisibility.bpa && row.kind !== 'single'
-      const wantsWpa = metricVisibility.wpa && row.kind !== 'single'
+      const wantsWpa = metricVisibility.wpa && row.kind === 'average'
       const wantsTarget = metricVisibility.target
       if (!wantsBpa && !wantsWpa && !wantsTarget) {
         insights.set(row.key, null)

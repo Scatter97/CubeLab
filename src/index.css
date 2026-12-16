@@ -9399,6 +9399,20 @@ select option {
   color: var(--text);
 }
 
+.onboarding-misc-hint {
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.onboarding-misc-hint .settings-hint-bubble {
+  top: auto;
+  bottom: calc(100% + 6px);
+  right: 0;
+  left: auto;
+  font-size: var(--type-body);
+}
+
 .onboarding-import-scroll {
   max-height: min(260px, 34vh);
   overflow: auto;
@@ -12229,3 +12243,11 @@ select option {
   gap: 6px; min-height: 66px; padding: 10px;
 }
 .backup-action-grid .backup-action-wide { flex-direction: row; min-height: 40px; }
+
+.timer-surface[data-input-mode='keyboard']:enabled {
+  cursor: default;
+}
+
+.settings-row:has(#stop-with-any-key:disabled) {
+  opacity: 0.55;
+}

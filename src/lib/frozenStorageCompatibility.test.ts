@@ -121,8 +121,8 @@ describe('frozen sessions fixtures v1–v7', () => {
   }
 })
 
-describe('frozen settings fixtures v1–v15', () => {
-  for (let version = 1; version <= 15; version += 1) {
+describe('frozen settings fixtures v1–v16', () => {
+  for (let version = 1; version <= 16; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {
       const raw = readText(`settings-v${version}.json`)
       const storage = new MemoryStorage()
@@ -141,8 +141,9 @@ describe('frozen settings fixtures v1–v15', () => {
       }
       expect(first.settings.fullscreenTimer).toBe(version < 14)
       expect(first.settings.showTimerProgressBars).toBe(version < 15)
+      expect(first.settings.timerInputMode).toBe(version === 16 ? 'both' : 'keyboard')
       const candidate = JSON.stringify({
-        version: 15,
+        version: 16,
         settings: first.settings,
       })
       const reload = new MemoryStorage()

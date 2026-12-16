@@ -90,7 +90,7 @@ describe('stat insights', () => {
     expect(tiesBest).toEqual({ status: 'value', ms: 14_000 })
   })
 
-  it('uses untrimmed mo3 rules and reports the DNF worst case', () => {
+  it('uses untrimmed mo3 rules and omits WPA', () => {
     const insights = calculateStatInsights({
       solves: newestFirst(10_000, 20_000),
       kind: 'mo3',
@@ -98,7 +98,7 @@ describe('stat insights', () => {
       bestMs: 12_000,
     })
     expect(insights.bpa).toEqual({ status: 'value', ms: 10_000 })
-    expect(insights.wpa).toEqual({ status: 'dnf' })
+    expect(insights.wpa).toBeNull()
     expect(insights.target).toEqual({ status: 'value', ms: 5_980 })
     expect(
       calculateAverage(

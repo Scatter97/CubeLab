@@ -249,18 +249,44 @@ test('first-run onboarding offers a restore, rejects corrupt bytes, then confirm
   expect(await readLiveSessions(right)).toEqual(await readLiveSessions(left))
   expect((await readLiveRepository(right)).settings?.settings.fullscreenTimer).toBe(false)
 
-  const third = await browser.newContext({ storageState: { cookies: [], origins: [] } })
-  const skipped = await third.newPage()
-  await skipped.goto('/')
-  await expect(skipped.getByTestId('onboarding-returning')).toBeVisible()
+  const openWithBackup = async () => {
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+    const page = await context.newPage()
+    await page.goto('/')
+    await expect(page.getByTestId('onboarding-returning')).toBeVisible()
+    await page.evaluate(async file => {
+      const transport = (window as { __cubeLabMockDrive?: import('../src/lib/driveTransport').DriveTransport }).__cubeLabMockDrive
+      if (!transport?.uploadImmutableFile) throw new Error('Mock Drive cannot upload')
+      await transport.connect()
+      await transport.uploadImmutableFile({ ...file, bytes: new Uint8Array(file.bytes), mimeType: 'application/gzip' })
+      transport.disconnect()
+    }, transferred)
+    return { context, page }
+  }
+  const { context: importContext, page: importPage } = await openWithBackup()
+  // Link this same populated account after an import without prompting to replace it.
+  await importPage.getByTestId('onboarding-import-cstimer').click()
+  await importPage.getByTestId('onboarding-import-file').setInputFiles({
+    name: 'local.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(JSON.stringify({
+      session1: [[12345, 'R U', '', 1700000000]],
+      properties: { sessionData: JSON.stringify({ 1: { name: 'Imported', opt: { scrType: '222' } } }) },
+    })),
+  })
+  await importPage.getByTestId('onboarding-import-confirm').click()
+  await importPage.getByTestId('onboarding-settings-continue').click()
+  await importPage.getByTestId('onboarding-appearance-continue').click()
+  await importPage.getByTestId('onboarding-backup-connect').click()
+  await expect(importPage.getByTestId('onboarding-backup-list-toggle')).toBeEnabled()
+  await expect(importPage.getByRole('dialog')).toHaveCount(0)
+  await importPage.getByTestId('onboarding-maybe-later').click()
+  await waitForApp(importPage)
+  expect((await readLiveSessions(importPage))?.sessions[0]?.name).toBe('Imported')
+  await importContext.close()
+
+  const { context: third, page: skipped } = await openWithBackup()
   const untouched = await readLiveSessions(skipped)
-  await skipped.evaluate(async file => {
-    const transport = (window as { __cubeLabMockDrive?: import('../src/lib/driveTransport').DriveTransport }).__cubeLabMockDrive
-    if (!transport?.uploadImmutableFile) throw new Error('Mock Drive cannot upload')
-    await transport.connect()
-    await transport.uploadImmutableFile({ ...file, bytes: new Uint8Array(file.bytes), mimeType: 'application/gzip' })
-    transport.disconnect()
-  }, transferred)
   await skipped.getByTestId('onboarding-returning').click()
   await skipped.getByTestId('onboarding-returning-connect').click()
   await skipped.getByRole('dialog', { name: 'Restore your CubeLab data?' })

@@ -105,6 +105,9 @@ describe('statistics panel rows', () => {
   it('shows every enabled metric inline without expanding a row', () => {
     renderPanel({ metricVisibility: allMetrics })
     expect(screen.getByTestId('bpa-ao5')).toHaveTextContent('13.00')
+    expect(screen.queryByTestId('wpa-mo3')).toBeNull()
+    expect(screen.getByTestId('bpa-mo3')).toBeInTheDocument()
+    expect(screen.getByTestId('target-mo3')).toBeInTheDocument()
     expect(screen.getByTestId('wpa-ao5')).toHaveTextContent('15.67')
     expect(screen.getByTestId('target-ao5')).toHaveTextContent('14.98')
     expect(

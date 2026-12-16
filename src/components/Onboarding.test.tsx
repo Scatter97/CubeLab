@@ -5,6 +5,7 @@ import type { DriveTransport } from '../lib/driveTransport'
 import type { useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import { DEFAULT_SETTINGS } from '../lib/storage'
 import type { SessionsData, Settings } from '../types'
+import { createOnboardingDraft } from '../lib/onboarding'
 import { Onboarding } from './Onboarding'
 
 function defaultSessions(): SessionsData {
@@ -123,6 +124,17 @@ describe('Onboarding welcome and Start Fresh', () => {
     expect(screen.getByTestId('onboarding-returning')).toBeVisible()
     fireEvent.click(screen.getByTestId('onboarding-skip'))
     expect(onSkip).toHaveBeenCalledOnce()
+  })
+
+  it('ignores a stale MISC Main Event when resuming setup', () => {
+    const draft = {
+      ...createOnboardingDraft('fresh', 'settings'),
+      selectedEvents: ['misc', '333'],
+      mainEvent: 'misc',
+    }
+    render(<Onboarding {...baseProps()} initialDraft={draft} />)
+    expect(screen.getByTestId('onboarding-main-333')).toBeChecked()
+    expect(screen.queryByTestId('onboarding-main-misc')).toBeNull()
   })
 
   it('selects 3×3 by default, prevents an empty selection, and commits one empty session per event', async () => {
@@ -279,6 +291,7 @@ describe('Onboarding csTimer import', () => {
       fireEvent.change(input, { target: { files: [file] } })
     })
     expect(await screen.findByText('Main')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'About MISC' })).toBeNull()
     expect(screen.getByText('Two')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Import 2 sessions' })).toBeVisible()
     expect(screen.getAllByText('2', { selector: '.onboarding-import-summary strong' })).toHaveLength(2)

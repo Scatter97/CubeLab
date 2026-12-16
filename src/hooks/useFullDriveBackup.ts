@@ -268,7 +268,7 @@ export function useFullDriveBackup(options: {
     }
   }, [beginOperation, endOperation, offerFromListing, readBackups, recoverInflight, transport])
 
-  const connect = useCallback(async (): Promise<DriveConnectionResult> => {
+  const connect = useCallback(async ({ offerRestore = true } = {}): Promise<DriveConnectionResult> => {
     if (!transport || reviewRef.current || !beginOperation()) {
       return { ok: false, error: 'Google Drive is unavailable or another operation is in progress.' }
     }
@@ -282,7 +282,12 @@ export function useFullDriveBackup(options: {
     setMessage('Connecting…')
     try {
       await transport.connect()
-      if (newConnection) offerAfterConnect.current = true
+      if (!offerRestore) {
+        // Fresh and imported setups link for future backups. A failed list
+        // must not turn into a restore prompt on retry.
+        offerAfterConnect.current = false
+        deferDueAutomaticBackup()
+      } else if (newConnection) offerAfterConnect.current = true
       setRemembered(transport.hasRememberedConnection?.() ?? false)
       setConnected(true)
       setMessage(null)
@@ -301,7 +306,7 @@ export function useFullDriveBackup(options: {
     } finally {
       endOperation()
     }
-  }, [beginOperation, endOperation, offerFromListing, readBackups, recoverInflight, transport])
+  }, [beginOperation, deferDueAutomaticBackup, endOperation, offerFromListing, readBackups, recoverInflight, transport])
 
   const disconnect = useCallback(() => {
     if (lockRef.current || reviewRef.current) return

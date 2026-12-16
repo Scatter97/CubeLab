@@ -136,7 +136,7 @@ async function requestManualRestore(f: Fixture) {
   return { restore, dialog, confirm: within(dialog).getByRole('button', { name: 'Restore backup' }) }
 }
 
-it.each(['Settings', 'Homepage', 'Onboarding', 'Fresh setup'])('%s offers a backup after explicit connection and restores the exact confirmed older file', async (entry) => {
+it.each(['Settings', 'Homepage', 'Onboarding'])('%s offers a backup after explicit connection and restores the exact confirmed older file', async (entry) => {
   const f = await fixture()
   await f.repository.changeSchedule(store => store.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(store), mode: '25', pending: 25 })))
   renderScreen(entry, f)
@@ -182,11 +182,10 @@ it.each(['Settings', 'Homepage', 'Onboarding', 'Fresh setup'])('%s offers a back
   expect(screen.queryByTestId('onboarding-device-finish')).not.toBeInTheDocument()
   expect(f.upload).not.toHaveBeenCalled()
   if (entry === 'Onboarding') expect(within(screen.getByTestId('drive-backup-list')).getByTestId(`restore-backup-${f.olderId}`)).toBeDisabled()
-  else if (entry === 'Fresh setup') expect(screen.getByTestId('onboarding-maybe-later')).toBeDisabled()
   else expect(screen.getByTestId('drive-show-restore')).toBeDisabled()
 
   await act(async () => { activate() })
-  if (entry === 'Onboarding' || entry === 'Fresh setup') {
+  if (entry === 'Onboarding') {
     expect(await screen.findByTestId('onboarding-device-finish')).toBeVisible()
     expect(f.onCommitSetup).not.toHaveBeenCalled()
   } else expect(await screen.findByText('Backup restored.')).toBeVisible()
@@ -262,7 +261,7 @@ it.each(['Settings', 'Onboarding'])('%s manual Restore requires confirmation, ch
   expect(f.upload).not.toHaveBeenCalled()
 })
 
-it.each(['Settings', 'Onboarding', 'Fresh setup'])('%s Restore later preserves local data, the connection and a due automatic-backup count', async (entry) => {
+it.each(['Settings', 'Onboarding'])('%s Restore later preserves local data, the connection and a due automatic-backup count', async (entry) => {
   const f = await fixture()
   await f.repository.changeSchedule(store => store.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(store), mode: '25', pending: 25 })))
   renderScreen(entry, f)
@@ -279,11 +278,20 @@ it.each(['Settings', 'Onboarding', 'Fresh setup'])('%s Restore later preserves l
   expect(f.upload).not.toHaveBeenCalled()
   expect(f.onAdopted).not.toHaveBeenCalled()
   expect(f.onSkip).toHaveBeenCalledTimes(entry === 'Onboarding' ? 1 : 0)
-  if (entry === 'Fresh setup') {
-    expect(screen.getByRole('heading', { name: 'Protect your progress' })).toBeVisible()
-    expect(screen.getByTestId('onboarding-backup-status')).toHaveTextContent('Connected')
-    expect(f.onCommitSetup).not.toHaveBeenCalled()
-  }
+})
+
+it('Fresh setup links without a restore offer or uploading a due backup', async () => {
+  const f = await fixture()
+  await f.repository.changeSchedule(store => store.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(store), mode: '25', pending: 25 })))
+  renderScreen('Fresh setup', f)
+  expect(await screen.findByTestId('onboarding-backup-list-toggle')).toBeEnabled()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByTestId('onboarding-maybe-later')).toBeEnabled()
+  expect(loadBackupSchedule().pending).toBe(25)
+  expect(f.download).not.toHaveBeenCalled()
+  expect(f.upload).not.toHaveBeenCalled()
+  expect(f.repository.getSessionsData()).toEqual(f.local)
+  expect(f.onAdopted).not.toHaveBeenCalled()
 })
 
 it.each(['Settings', 'Onboarding'])('%s does not open an offer for a successfully listed empty account', async entry => {
@@ -305,9 +313,10 @@ it.each(['Settings', 'Onboarding'])('%s does not open an offer for a successfull
 it('Fresh setup can recover from a failed restore without committing the setup or uploading', async () => {
   const f = await fixture()
   renderScreen('Fresh setup', f)
-  const offer = await connectionOffer(f)
+  await screen.findByTestId('onboarding-backup-list-toggle')
+  const first = await requestManualRestore(f)
   f.download.mockResolvedValueOnce(new Uint8Array([1, 2, 3]))
-  fireEvent.click(within(offer).getByRole('button', { name: 'Restore backup' }))
+  fireEvent.click(first.confirm)
   expect(await screen.findByRole('alert')).toHaveTextContent(/integrity/)
   expect(f.repository.getSessionsData()).toEqual(f.local)
   expect(f.onCommitSetup).not.toHaveBeenCalled()
@@ -361,7 +370,7 @@ it('rejects local edits committed after review and requires a new confirmation',
   expect(f.repository.getSessionsData()).toEqual(f.original)
 })
 
-it.each(['Settings', 'Onboarding', 'Fresh setup'])('%s reports a listing failure without offering a restore or treating it as an empty account, then offers after retry', async entry => {
+it.each(['Settings', 'Onboarding', 'Fresh setup'])('%s reports a listing failure without offering a restore or treating it as an empty account, then respects the connection choice on retry', async entry => {
   const f = await fixture()
   vi.spyOn(f.transport, 'listAppData').mockRejectedValueOnce(new Error('Could not read backup list'))
   renderScreen(entry, f)
@@ -372,7 +381,10 @@ it.each(['Settings', 'Onboarding', 'Fresh setup'])('%s reports a listing failure
   expect(f.download).not.toHaveBeenCalled()
   expect(f.upload).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: entry === 'Onboarding' ? 'Retry' : 'Retry backup list' }))
-  await connectionOffer(f)
+  if (entry === 'Fresh setup') {
+    expect(await screen.findByTestId('onboarding-backup-list-toggle')).toBeEnabled()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  } else await connectionOffer(f)
   expect(f.repository.getSessionsData()).toEqual(f.local)
   expect(f.download).not.toHaveBeenCalled()
   expect(f.upload).not.toHaveBeenCalled()

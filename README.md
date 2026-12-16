@@ -69,10 +69,13 @@ including interaction rules, settings defaults, session overrides and persistenc
   recover** action appears and is disabled while a solve is active or local data
   is not saved.
 - **MISC event** for puzzle types CubeLab does not officially support. It is
-  available in every event picker with no generated scramble or 2D/3D diagram.
+  available for sessions with no generated scramble or 2D/3D diagram.
   Existing custom-event sessions and solves are migrated into MISC on load;
   their scramble text and csTimer provenance stay intact. Unsupported csTimer
-  identifiers also import into MISC.
+  identifiers also import into MISC. Hover over or focus the **?** next to
+  MISC in the import preview for details. MISC is excluded from Main Event
+  choices. If every imported session is MISC, setup skips that choice and
+  opens an imported session.
 - **First-run onboarding** for a clean browser: start fresh with one ready empty
   session per selected event, or import a csTimer backup without extra event
   setup. Returning users can connect Google Drive, choose and confirm a complete
@@ -83,10 +86,10 @@ including interaction rules, settings defaults, session overrides and persistenc
   System theme cards and four accent presets that apply immediately; custom
   colors remain in Settings → Appearance. Backup can connect Google Drive,
   choose an automatic schedule (Off, every 25 or 100 solves), or finish setup
-  without a Google account. Existing backups are offered through the same
-  explicit replacement confirmation; Restore later returns to the setup
-  without replacing or uploading data. A short completion summary (about 1.5
-  seconds, with a skip action) opens the timer automatically with the Main Event active. **Settings → Data & backups → Advanced data management → Setup assistant** reopens the
+  without a Google account. Linking Drive during Start Fresh or csTimer
+  import keeps setup on the Backup step. **View existing backups** lets
+  you request a restore manually. A short completion summary (about 1.5
+  seconds, with a skip action) opens the timer with the Main Event active when available. **Settings → Data & backups → Advanced data management → Setup assistant** reopens the
   flow non-destructively; existing users are not prompted after an update.
 - **Competition sessions** created from the normal session dialog. Choose
   Practice or Competition, then an immutable round format: ao5, ao12, ao50,
@@ -264,10 +267,11 @@ including interaction rules, settings defaults, session overrides and persistenc
   presses, return focus to the trigger, and stay inside the viewport and modal
   focus containment. Space operates a focused dropdown's own menu rather than
   starting or stopping the timer.
-- **Global keyboard controls** outside text-entry fields and modal dialogs,
-  plus pointer controls on the timer surface. An optional **Stop with any key**
-  setting stops a running solve with a non-modifier key. Timer keys are disabled
-  while the Analytics page is open.
+- **Settings → Timer → Timer input** controls both Timer and Training.
+  **Keyboard** (default) uses Space. **Mouse** uses the primary mouse button
+  on the timer surface. **Both** allows either. Touch works in every mode.
+  **Stop with any key** is disabled in Mouse mode and remembers your choice
+  when you switch back. Escape still cancels a hold or inspection.
 - **Optional WCA inspection**, enabled by default for new installs, with
   automatic `+2` and DNF penalties, a count-down or count-up display, and
   independent optional warnings when the **8 or 12 seconds have elapsed** (7 or
@@ -368,7 +372,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   Drive backup uploads a compressed copy of sessions, solves, settings,
   Training history and portable display preferences. It lists the newest
   backups with a **Restore** button beside each one that opens a confirmation.
-  An explicit new Google connection offers existing backups in a popup. The latest
+  A new connection from the backup dialog offers existing backups in a popup. The latest
   10 successful backups are kept. Automatic backup defaults to off and can run
   every 25 or 100 new solves. First-run onboarding can restore a selected
   complete backup through the same confirmation gate. Older cloud merge files are
@@ -541,9 +545,9 @@ global Auto/Full range scale and Auto cutoff preset.
 
 | Action | Input |
 | --- | --- |
-| Arm the timer | Hold <kbd>Space</kbd>, or press and hold the timer surface, for the configured hold time (300 ms by default) |
+| Arm the timer | Hold <kbd>Space</kbd> (Keyboard or Both), touch and hold, or hold the primary mouse button on the timer (Mouse or Both) for the configured hold time (300 ms by default) |
 | Start timing | Release <kbd>Space</kbd> or the pointer; an eligible hold starts from the release timestamp even if no animation frame arrived first |
-| Stop timing | Press <kbd>Space</kbd>, click, or tap once; if **Stop with any key** is enabled in **Settings → Timer**, any non-modifier key also stops the running timer |
+| Stop timing | Tap once or use an enabled input (Space or primary click). **Stop with any key** also accepts non-modifier keys when keyboard timing is enabled. |
 | Cancel a hold or inspection | <kbd>Esc</kbd> |
 | Copy the scramble | Click or tap the scramble text, or focus it and press Enter |
 | Browse scrambles | Use **← Last scramble** and **Next scramble →**. Next generates a new scramble at the end. The tab keeps up to 100 previous scrambles until reload or an event change. |
@@ -578,7 +582,7 @@ global Auto/Full range scale and Auto cutoff preset.
 | Override inspection for one session | Open the session settings gear, then toggle **Inspection for this session** |
 | Choose count-down or count-up inspection | Open **Settings → Timer → Inspection timer** |
 | Show 8-second or 12-second warnings | Open **Settings → Timer → Inspection warnings** |
-| Tune timer updates, Space hold, scramble layout, and display scaling | Open **Settings**, then adjust **Timer**, **Display**, or **Scramble** |
+| Tune timer updates, hold time, scramble layout, and display scaling | Open **Settings**, then adjust **Timer**, **Display**, or **Scramble** |
 | Choose solve/DNF and inspection feedback | Open **Settings → Timer** and choose visual, sound, haptic, or a combination |
 | Adjust alert volume | Open **Settings → Timer** and move the **Alert volume** slider |
 | Choose a light, dark, or system theme | Open **Settings → Appearance → Theme** |
@@ -603,8 +607,8 @@ global Auto/Full range scale and Auto cutoff preset.
 | Keep older Drive backups | CubeLab keeps the newest 10 complete backups after a successful upload |
 | Activate a focused button or switch | <kbd>Enter</kbd> |
 
-<kbd>Space</kbd> is reserved for timing throughout the app and never scrolls the
-page. Buttons and switches remain keyboard-operable with <kbd>Enter</kbd>.
+When keyboard timing is enabled, <kbd>Space</kbd> is reserved for timing and
+never scrolls the page. Buttons and switches remain keyboard-operable with <kbd>Enter</kbd>.
 CubeLab's custom dropdowns use <kbd>Space</kbd> only to open and operate their
 own menu, so interacting with a menu never starts or stops the timer. Text-entry
 fields such as the session-name or solve-comment editor keep their normal Space
@@ -613,7 +617,7 @@ behavior.
 ### Display version and releases
 
 A subtle version label appears in the bottom-right footer; the current release
-record renders as `0.06.261213:1`. The format is `MAJOR.FEATURE.YYMMDD:PATCH`,
+record renders as `0.07.261215:2`. The format is `MAJOR.FEATURE.YYMMDD:PATCH`,
 and the date is the intentional release date in `America/Toronto`.
 
 [`src/release.json`](src/release.json) is the single source of release
@@ -848,11 +852,10 @@ identity, the backup schedule, Undo or replacement journals, or onboarding
 drafts.
 
 After an explicit new Google connection in Settings or
-onboarding, CubeLab offers to restore if the backup listing succeeds and contains
+returning-user setup, CubeLab offers to restore if the backup listing succeeds and contains
 complete backups. The newest is selected by default; any listed older backup
 can be chosen instead. **Restore later** keeps the connection and local data
-(returning-user onboarding continues without restoring; guided fresh and
-csTimer setup return to the Backup step). Opening an already-connected dialog,
+and lets returning users continue without restoring. Opening an already-connected dialog,
 refreshing the list normally, or renewing a token does not repeat the offer.
 An empty list shows no offer; a failed listing shows an error and can be retried.
 
@@ -912,7 +915,8 @@ publishing.
 ### Running display and progress bars
 
 In **Settings → Timer**, choosing **Every 0.1 seconds** shows one decimal
-place while running (for example, `12.3`). Stopped times retain hundredths.
+place while running (for example, `12.3`). **Whole seconds** shows `12`
+or `1:05` without a decimal point. Stopped times retain hundredths.
 Turn off **Timer progress bars** to hide the hold and inspection bars and
 their labels. The inspection countdown, warnings and penalties still apply.
 These preferences also apply to the shared Training timer.
@@ -934,7 +938,7 @@ The solve starts from a second hold:
 - **Over 15 s through exactly 17 s:** `+2`
 - **Over 17 s:** `DNF`
 
-Inspection can count down from 15 or count up from 0. Pressing and holding Space
+Inspection can count down from 15 or count up from 0. Holding an enabled input
 during inspection arms the timer without hiding or resetting the countdown; the
 solve still starts only on release after the configured hold. The inspection
 display changes to `+2` after 15 seconds and `DNF` after 17 seconds even while
@@ -987,7 +991,8 @@ does not rewrite raw times.
 - **BPA and WPA:** BPA adds a hypothetical 0.00 next result to the newest N−1
   solves. WPA adds a DNF. Both use the same recorded-time, penalty and
   configurable trimming rules as Current and Best, so the hypothetical result
-  may itself be trimmed. mo3 remains untrimmed and reports a DNF WPA.
+  may itself be trimmed. The untrimmed mo3 omits WPA because a hypothetical
+  DNF always makes that mean a DNF. BPA and Target remain available.
 - **Target:** the maximum recorded next result that would make the next rolling
   average strictly faster than the session's historical Best. It is calculated
   from the retained N−1 window and the existing PB rather than a manually
@@ -1379,7 +1384,7 @@ readable; unsupported event IDs normalize to MISC on load. Missing field
 metadata falls back to `createdAt` or `updatedAt` only when two local copies of a solve are combined, and is not written back as
 fabricated history.
 
-Settings are stored at schema version 15. Version 1–14 records are upgraded in
+Settings are stored at schema version 16. Version 1–15 records are upgraded in
 place with field-level defaults for newer settings; invalid individual values
 fall back without discarding the rest of the record. Version 7 adds the
 `theme` preference (`light`, `dark`, or `system`), defaulting to `light`.
@@ -1396,8 +1401,9 @@ optional custom `appearance` colors. Version 13 adds `timeTrendScale`
 to `auto`/`balanced` for older records and backups. Legacy `statTargetsMs`
 values remain accepted as inert data. Version 14 adds `fullscreenTimer`, defaulting
 to on for existing installations and older backups. Version 15 adds
-`showTimerProgressBars` with the same default. Builds supporting only
-v14 reject v15 settings envelopes and may discard the new preference when
+`showTimerProgressBars` with the same default. Version 16 adds
+`timerInputMode`, defaulting to `keyboard` for older settings and backups.
+Builds supporting only v15 reject v16 settings envelopes and may discard the new preference when
 rewriting unversioned IndexedDB settings. Restore newer Drive backups with
 a build that supports the preference.
 

@@ -561,11 +561,8 @@ export function buildFreshSessionSetup(input: {
     ...created,
   ]
 
-  const mainEvent =
-    input.mainEvent && sessionIdsByEvent[input.mainEvent]
-      ? input.mainEvent
-      : events[0]!
-  const activeSessionId = sessionIdsByEvent[mainEvent] ?? finalSessions[0]?.id
+  const activeEvent = resolveMainEvent(events, input.mainEvent) ?? events[0]!
+  const activeSessionId = sessionIdsByEvent[activeEvent] ?? finalSessions[0]?.id
   if (!activeSessionId) return null
 
   let sessionOrder = input.data.sessionOrder
@@ -628,6 +625,13 @@ export function reconcileImportCheckpoint(
   return { committed: true, sessionIds: matched }
 }
 
+/** MISC can be the only session available without being a Main Event. */
+export function resolveMainEvent(events: readonly string[], preferred?: string) {
+  return preferred && preferred !== 'misc' && events.includes(preferred)
+    ? preferred
+    : events.find((event) => event !== 'misc')
+}
+
 /** Events represented by an imported preview, in source order. */
 export function importedPreviewEvents(
   checkpoint: OnboardingImportCheckpoint,
@@ -651,13 +655,13 @@ export function chooseImportedMainSession(input: {
   sessions: readonly Session[]
   importedSessionIds: readonly string[]
   activeSessionId: string
-  mainEvent: string
+  mainEvent?: string
 }): Session | null {
   const imported = new Set(input.importedSessionIds)
-  const candidates = input.sessions.filter(
-    (session) =>
-      imported.has(session.id) && (session.event ?? '333') === input.mainEvent,
-  )
+  const sessions = input.sessions.filter((session) => imported.has(session.id))
+  const activeEvent = input.mainEvent ?? 'misc'
+  if (activeEvent === 'misc' && sessions.some((session) => session.event !== 'misc')) return null
+  const candidates = sessions.filter((session) => (session.event ?? '333') === activeEvent)
   if (candidates.length === 0) return null
   return (
     candidates.find((session) => session.id === input.activeSessionId) ??

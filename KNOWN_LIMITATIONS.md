@@ -373,13 +373,13 @@ These are current boundaries; dated repair details are in the
   long-lived refresh token is used. Script access to sessionStorage is an
   additional XSS exposure compared with memory-only authorization.
 - **Returning-user setup can restore one complete backup.** An explicit new
-  Google connection in Settings or onboarding offers existing
+  Google connection in Settings or returning-user setup offers existing
   `cubelab-full-backup-*` files in a popup, newest selected by default. Users
   can restore later while remaining connected. Nothing is restored until
   **Restore backup** in the popup is clicked for a specific file. Failed or
   empty listings do not open an offer, and normal refreshes do not repeat it.
-  Older merge snapshots are not adopted. Start fresh and csTimer file import
-  remain available.
+  Older merge snapshots are not adopted. Start Fresh and csTimer setup
+  only show a restore confirmation when you select a backup to restore.
 - **Only the Draw Scramble 2D/3D choice is device-local onboarding configuration.**
   Tool-panel visibility and geometry remain local persisted UI state but are not
   requested during setup. Other global and session preferences are synchronized.

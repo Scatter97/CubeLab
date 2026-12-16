@@ -50,7 +50,7 @@ configurable trimmed statistics, the compact Time Trend/PB cards, the lazy
 Analytics dashboard, the OLL/PLL Training workspace, floating scramble/chart
 tools, native JSON/checked-gzip backup, additive csTimer import, optional solve
 and Training Drive sync, light/dark/system themes and an offline-capable PWA.
-Sessions use schema **v7**; settings use **v15**; Training remains **v1**. Storage-key
+Sessions use schema **v7**; settings use **v16**; Training remains **v1**. Storage-key
 suffixes remain `v1`; do not confuse key names with payload schema versions.
 
 | Area | Owner |
@@ -93,7 +93,7 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   locks. Preserve the database writer lock, checked revisions, independent
   session selection and activity exclusions. Verify changes with the
   multi-tab repository tests and e2e/single-tab.spec.ts.
-- **Respect input boundaries.** Reserve global Space for timing outside text
+- **Respect input boundaries.** When keyboard timing is enabled, reserve Space outside text
   entry; preserve Enter/arrow access to focused controls, repeat suppression,
   optional any-key stop, modal locks and tool pointer isolation. Settings/session
   controls stay locked while armed, inspecting or running; cross-tab/cloud
@@ -123,7 +123,8 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   `cubelab-full-backup-<uuid>.json.gz` snapshots. Upload only after a committed
   read and verify the uploaded bytes. In Settings and first-run onboarding, a
   backup's Restore button opens a CubeLab confirmation showing current and
-  backup counts. A new explicit Google connection with a successful nonempty
+  backup counts. Start Fresh and csTimer setup link without prompting to restore. In Settings
+  and returning-user setup, a new Google connection with a successful nonempty
   listing opens a restore offer with the newest backup selected and older files
   selectable. Both use the same confirmation gate (no typed phrase). Explain
   the replacement scope beside the list and in the popup. Only the popup's

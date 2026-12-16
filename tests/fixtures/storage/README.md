@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v7.json` | Session collection schemas 1–7 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. |
-| `settings-v1.json` … `settings-v15.json` | Settings schemas 1–15 at `cubelab:settings:v1`. v15 hides progress bars. v14 and v15 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. |
+| `settings-v1.json` … `settings-v16.json` | Settings schemas 1–16 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
 | `native-backup-v1.json` | Native backup format v1 without a Training section. |
 | `sync-v1.json` | Solve synchronization provenance v1 (`cubelab:sync:v1`). |
@@ -51,3 +51,19 @@ tests. Do not present them as verified historical samples.
 Add a new fixture when a schema version is introduced or a wire format changes.
 Keep old fixtures unchanged. `npm run check:data` runs the authoritative
 compatibility, migration, recovery and checked-adoption suites.
+
+## Settings v16 safety review — mouse timing
+
+- Version 16 adds `timerInputMode` (keyboard, mouse or both). New installs and v1–15
+  records without an explicit opt-in default to keyboard. Keep existing storage
+  keys, IndexedDB layout and session and Training schemas. Cover the opt-in
+  with the frozen v16 fixture and round-trip all previous fixtures.
+- Exercise a failed settings write, archive and restart migration, future
+  version rejection and recovery with unchanged bytes. Existing checked
+  migration and archive gates apply. The setting never rewrites solve data.
+- Native v1 and complete Drive v1 carry this global preference. After digest
+  verification, older snapshots default only a missing mode to keyboard. Reject
+  lossy full restores. Training shares the setting without storing a copy.
+- Before downgrade, preserve a full export. Older readers reject v16
+  envelopes, may drop the flag from native or unversioned IndexedDB settings
+  and may reject newer Drive snapshots. Use a v16-aware build for recovery.
