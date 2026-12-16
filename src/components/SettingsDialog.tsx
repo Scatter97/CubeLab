@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { HoldPresets } from './HoldPresets'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { formatSolveCount } from '../lib/format'
 import { CUBELAB_VERSION } from '../lib/version'
@@ -88,6 +89,38 @@ const CATEGORIES = [
   ['timer', 'Timer'], ['appearance', 'Appearance'], ['statistics', 'Statistics'],
   ['training', 'Training'], ['data', 'Data & backups'], ['about', 'About'],
 ] as const
+
+const CATEGORY_NAMES = {
+  ...Object.fromEntries(CATEGORIES),
+  'stat-panel': 'Customize statistics', trend: 'Time Trend', scramble: 'Scramble',
+} as Record<SettingsCategory, string>
+
+interface SearchMatch {
+  category: SettingsCategory
+  label: string
+  target: HTMLElement
+}
+
+// The dialog keeps pages mounted, so their labels stay in sync with the controls.
+function findSettings(body: HTMLElement, query: string): SearchMatch[] {
+  const terms = query.trim().toLowerCase().split(/\s+/)
+  const matches: SearchMatch[] = []
+  for (const target of body.querySelectorAll<HTMLElement>(
+    '.settings-field-label, .settings-row-label, .settings-checkbox, .settings-data-title, summary, .button-danger, .settings-about dt, .legal-links a',
+  )) {
+    const page = target.closest<HTMLElement>('[data-settings-page]')
+    const category = page?.dataset.settingsPage as SettingsCategory
+    if (!category || target.closest('[hidden].settings-field')) continue
+    const label = target.textContent?.trim().replace(/\s+/g, ' ')
+    if (!label) continue
+    const row = target.closest('.settings-row, .settings-field, .settings-data-button, .appearance-color-row')
+    const description = row?.querySelector('.settings-row-description, .settings-data-description')?.textContent ?? ''
+    const presets = target.closest('fieldset')?.querySelector('.hold-presets')?.textContent ?? ''
+    const text = `${CATEGORY_NAMES[category]} ${label} ${description} ${presets} ${target.dataset.keywords ?? ''}`.toLowerCase()
+    if (terms.every(term => text.includes(term))) matches.push({ category, label, target })
+  }
+  return matches
+}
 
 interface SettingsDialogProps {
   initialCategory?: SettingsCategory
@@ -223,10 +256,33 @@ function SettingsContent({
 }: Omit<SettingsDialogProps, 'open'> & { onCategoryChange: (category: SettingsCategory) => void }) {
   const [category, setCategory] = useState<SettingsCategory>(initialCategory ?? 'timer')
   const bodyRef = useRef<HTMLDivElement>(null)
+  const [query, setQuery] = useState('')
+  const [matches, setMatches] = useState<SearchMatch[]>([])
+  const searching = query.trim().length > 0
+  const destination = useRef<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    const target = destination.current
+    if (!target || searching) return
+    destination.current = null
+    const disclosure = target.closest('details')
+    if (disclosure && target.tagName !== 'SUMMARY') disclosure.open = true
+    const row = target.closest<HTMLElement>('.settings-row, .settings-field, .settings-checkbox, .appearance-color-row, button, fieldset') ?? target
+    const control = row.querySelector<HTMLElement>('input:enabled, button:enabled, select:enabled') ?? row
+    if (control.tabIndex < 0) control.tabIndex = -1
+    control.focus({ preventScroll: true })
+    row.scrollIntoView?.({ block: 'center' })
+  }, [searching])
+
   const navigate = (next: SettingsCategory) => {
+    setQuery('')
+    setMatches([])
     setCategory(next)
     if (CATEGORIES.some(([id]) => id === next)) onCategoryChange(next)
     bodyRef.current?.scrollTo?.(0, 0)
+  }
+  const selectMatch = (match: SearchMatch) => {
+    destination.current = match.target
+    navigate(match.category)
   }
   const updateCustomAverages = (next: CustomAverageSetting[]): string | null => {
     const sizes = next.map((average) => average.size)
@@ -272,6 +328,30 @@ function SettingsContent({
           <div>
             <h2 id="settings-title">Settings</h2>
           </div>
+          <input
+            type="search"
+            className="settings-search"
+            aria-label="Search settings"
+            placeholder="Search"
+            value={query}
+            onChange={event => {
+              const value = event.target.value
+              setQuery(value)
+              const body = bodyRef.current
+              setMatches(body && value.trim() ? findSettings(body, value) : [])
+              body?.scrollTo?.(0, 0)
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Escape' && query) {
+                event.preventDefault()
+                setQuery('')
+                setMatches([])
+              } else if (event.key === 'Enter' && matches[0]) {
+                event.preventDefault()
+                selectMatch(matches[0])
+              }
+            }}
+          />
           <button
             type="button"
             className="icon-button settings-close"
@@ -292,14 +372,28 @@ function SettingsContent({
             {CATEGORIES.map(([id, label]) => (
               <button key={id} type="button" className="settings-nav-button"
                 data-testid={`settings-category-${id}`}
-                aria-current={category === id ? 'page' : undefined}
+                aria-current={!searching && category === id ? 'page' : undefined}
                 onClick={() => navigate(id)}>{label}</button>
             ))}
           </nav>
           <div className="settings-body" ref={bodyRef}>
-            <h3 className="settings-page-title">{CATEGORIES.find(([id]) => id === category)?.[1] ??
-              ({ 'stat-panel': 'Customize statistics', trend: 'Time Trend', scramble: 'Scramble' } as Record<string, string>)[category]}</h3>
-          <section hidden={category !== 'timer'} className="settings-section">
+            {searching && (
+              <div className="settings-results">
+                <h3 className="settings-page-title" role="status">
+                  {matches.length ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'}` : 'No matching settings'}
+                </h3>
+                {matches.map((match, index) => (
+                  <button type="button" className="settings-nav-button" key={index}
+                    onClick={() => selectMatch(match)}>
+                    {match.label}
+                    <small>{CATEGORY_NAMES[match.category]}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+            <div hidden={searching}>
+            <h3 className="settings-page-title">{CATEGORY_NAMES[category]}</h3>
+          <section data-settings-page="timer" hidden={category !== 'timer'} className="settings-section">
             <div className="settings-row">
               <div className="settings-row-copy">
                 <label className="settings-row-label" htmlFor="inspection-setting">
@@ -325,7 +419,7 @@ function SettingsContent({
             </div>
 
             <label className="settings-field">
-              <span className="settings-field-label">Inspection timer</span>
+              <span className="settings-field-label" data-keywords={INSPECTION_DIRECTION_OPTIONS.map(option => option.label).join(' ')}>Inspection timer</span>
               <Select
                 testId="inspection-direction"
                 value={settings.inspectionCountDirection}
@@ -376,7 +470,7 @@ function SettingsContent({
             </div>
 
             <label className="settings-field">
-              <span className="settings-field-label">Running timer display</span>
+              <span className="settings-field-label" data-keywords={TIMER_UPDATE_OPTIONS.map(option => option.label).join(' ')}>Running timer display</span>
               <Select
                 testId="timer-update-mode"
                 value={settings.timerUpdateMode}
@@ -389,9 +483,25 @@ function SettingsContent({
               />
             </label>
 
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
+                <label className="settings-row-label" data-keywords="precision centiseconds hundredths thousandths" htmlFor="use-milliseconds">Use milliseconds</label>
+                <span className="settings-row-description" id="final-time-description">
+                  Show three decimal places for final times in Timer and Training (12.349 instead of 12.34).
+                </span>
+              </div>
+              <input
+                id="use-milliseconds"
+                type="checkbox"
+                aria-describedby="final-time-description"
+                checked={settings.useMilliseconds}
+                onChange={event => onChange({ useMilliseconds: event.target.checked })}
+              />
+            </div>
+
             <label className="settings-field">
               <span className="settings-row-copy">
-                <span className="settings-field-label">Timer input</span>
+                <span className="settings-field-label" data-keywords={TIMER_INPUT_OPTIONS.map(option => option.label).join(' ')}>Timer input</span>
                 <span className="settings-row-description">Touch works in all modes.</span>
               </span>
               <Select
@@ -403,6 +513,14 @@ function SettingsContent({
               />
             </label>
 
+            <fieldset className="settings-fieldset settings-hold">
+              <legend className="settings-field-label" data-keywords="hold time presets">Hold to start</legend>
+              <HoldPresets
+                name="settings-hold"
+                value={settings.holdDurationMs}
+                onChange={holdDurationMs => onChange({ holdDurationMs })}
+              />
+            </fieldset>
             <label className="settings-field">
               <span className="settings-field-label">Hold time (ms)</span>
               <input
@@ -462,13 +580,13 @@ function SettingsContent({
             </details>
           </section>
 
-          <section hidden={category !== 'timer'} className="settings-section" aria-labelledby="settings-alerts-title">
+          <section data-settings-page="timer" hidden={category !== 'timer'} className="settings-section" aria-labelledby="settings-alerts-title">
             <div className="settings-section-heading">
               <h3 id="settings-alerts-title">Feedback and warnings</h3>
             </div>
 
             <label className="settings-field">
-              <span className="settings-field-label">Solve feedback</span>
+              <span className="settings-field-label" data-keywords={ALERT_CHANNEL_OPTIONS.map(option => option.label).join(' ')}>Solve feedback</span>
               <Select
                 testId="alert-channel"
                 value={settings.alertChannel}
@@ -502,7 +620,7 @@ function SettingsContent({
             </div>
 
             <label className="settings-field">
-              <span className="settings-field-label">Inspection warning display</span>
+              <span className="settings-field-label" data-keywords={WARNING_DISPLAY_OPTIONS.map(option => option.label).join(' ')}>Inspection warning display</span>
               <Select
                 testId="inspection-warning-display"
                 value={settings.inspectionWarningVisualScope}
@@ -531,7 +649,7 @@ function SettingsContent({
             </label>
           </section>
 
-          <section hidden={category !== 'appearance'} className="settings-section" aria-labelledby="settings-appearance-title">
+          <section data-settings-page="appearance" hidden={category !== 'appearance'} className="settings-section" aria-labelledby="settings-appearance-title">
             <div className="settings-section-heading">
               <h3 id="settings-appearance-title">Colors and theme</h3>
             </div>
@@ -547,7 +665,7 @@ function SettingsContent({
             <button className="settings-data-button" type="button" onClick={() => navigate('scramble')}>Scramble preferences <ChevronRightIcon size={16}/></button>
           </section>
 
-          <section hidden={category !== 'appearance'} className="settings-section" aria-labelledby="settings-display-title">
+          <section data-settings-page="appearance" hidden={category !== 'appearance'} className="settings-section" aria-labelledby="settings-display-title">
             <div className="settings-section-heading">
               <h3 id="settings-display-title">Interface and timer footer</h3>
             </div>
@@ -614,7 +732,7 @@ function SettingsContent({
             </div>
           </section>
 
-          <section hidden={category !== 'statistics'} className="settings-section" aria-labelledby="settings-statistics-title">
+          <section data-settings-page="statistics" hidden={category !== 'statistics'} className="settings-section" aria-labelledby="settings-statistics-title">
             <div className="settings-section-heading">
               <h3 id="settings-statistics-title">Average calculation</h3>
             </div>
@@ -668,7 +786,7 @@ function SettingsContent({
             <button type="button" className="settings-data-button" onClick={() => navigate('stat-panel')}>Customize statistics panel <ChevronRightIcon size={16}/></button>
             <button type="button" className="settings-data-button" onClick={() => navigate('trend')}>Time Trend preferences <ChevronRightIcon size={16}/></button>
             <label className="settings-field">
-              <span className="settings-field-label">Stat precision</span>
+              <span className="settings-field-label" data-keywords={PRECISION_OPTIONS.map(option => option.label).join(' ')}>Stat precision</span>
               <Select
                 testId="stat-precision"
                 value={settings.statPrecision}
@@ -686,7 +804,7 @@ function SettingsContent({
             </p>
 
           </section>
-          <section hidden={category !== 'stat-panel'} className="settings-section" aria-label="Statistics panel preferences">
+          <section data-settings-page="stat-panel" hidden={category !== 'stat-panel'} className="settings-section" aria-label="Statistics panel preferences">
             <fieldset className="settings-fieldset">
               <legend className="settings-field-label">Row metrics</legend>
               <div className="settings-checkbox-grid">
@@ -780,7 +898,7 @@ function SettingsContent({
             </div>
 
           </section>
-          <section hidden={category !== 'trend'} className="settings-section" aria-label="Time Trend preferences">
+          <section data-settings-page="trend" hidden={category !== 'trend'} className="settings-section" aria-label="Time Trend preferences">
             <fieldset className="settings-fieldset" data-testid="time-trend-settings">
               <legend className="settings-field-label">Time Trend</legend>
               <label className="settings-field">
@@ -824,13 +942,13 @@ function SettingsContent({
             </fieldset>
           </section>
 
-          <section hidden={category !== 'scramble'} className="settings-section" aria-labelledby="settings-scramble-title">
+          <section data-settings-page="scramble" hidden={category !== 'scramble'} className="settings-section" aria-labelledby="settings-scramble-title">
             <div className="settings-section-heading">
               <h3 id="settings-scramble-title">Scramble presentation</h3>
             </div>
 
             <label className="settings-field">
-              <span className="settings-field-label">Alignment</span>
+              <span className="settings-field-label" data-keywords={SCRAMBLE_ALIGNMENT_OPTIONS.map(option => option.label).join(' ')}>Alignment</span>
               <Select
                 testId="scramble-alignment"
                 value={settings.scrambleAlignment}
@@ -844,7 +962,7 @@ function SettingsContent({
             </label>
 
             <label className="settings-field">
-              <span className="settings-field-label">Draw Scramble visualization</span>
+              <span className="settings-field-label" data-keywords={DRAW_SCRAMBLE_OPTIONS.map(option => option.label).join(' ')}>Draw Scramble visualization</span>
               <Select
                 testId="scramble-draw-mode"
                 value={drawScrambleMode}
@@ -856,7 +974,7 @@ function SettingsContent({
             </label>
           </section>
 
-          <section hidden={category !== 'data'} className="settings-section" aria-labelledby="settings-data-title">
+          <section data-settings-page="data" hidden={category !== 'data'} className="settings-section" aria-labelledby="settings-data-title">
             <div className="settings-section-heading">
               <h3 id="settings-data-title">Backup management</h3>
             </div>
@@ -882,7 +1000,7 @@ function SettingsContent({
               data-testid="settings-drive-button"
             >
               <span className="settings-data-copy">
-                <span className="settings-data-title settings-data-title-with-badge">
+                <span className="settings-data-title settings-data-title-with-badge" data-keywords="automatic schedule">
                   Google Drive backup
                   <BetaBadge />
                 </span>
@@ -910,7 +1028,7 @@ function SettingsContent({
             <p className="settings-note">Automatic backup: {automaticBackup.mode === 'off' ? 'Off' : `Every ${automaticBackup.mode} solves`}. Manage the schedule in Google Drive backup.</p>
           </section>
 
-          <details hidden={category !== 'data'}
+          <details data-settings-page="data" hidden={category !== 'data'}
             className="settings-section settings-developer"
             data-testid="settings-developer"
           >
@@ -1047,7 +1165,7 @@ function SettingsContent({
 
           {category === 'training' && !trainingData ? <p className="settings-note">Training preferences are unavailable until Training storage is ready.</p> : null}
           {trainingData && onUpdateTrainingSettings ? (
-            <div hidden={category !== 'training'}>
+            <div data-settings-page="training" hidden={category !== 'training'}>
             <TrainingSettingsSection
               data={trainingData}
               showUpcomingCase={showUpcomingCase}
@@ -1057,7 +1175,7 @@ function SettingsContent({
             </div>
           ) : null}
 
-          <section hidden={category !== 'about'} className="settings-section" aria-labelledby="settings-about-title">
+          <section data-settings-page="about" hidden={category !== 'about'} className="settings-section" aria-labelledby="settings-about-title">
             <div className="settings-section-heading">
               <h3 id="settings-about-title">Version and legal</h3>
             </div>
@@ -1070,6 +1188,7 @@ function SettingsContent({
             </dl>
             <LegalLinks className="settings-legal-links" />
           </section>
+            </div>
         </div>
         </div>
 

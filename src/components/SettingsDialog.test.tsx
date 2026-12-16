@@ -395,3 +395,44 @@ it('opens contextual statistics from the statistics category without changing pr
   expect(screen.getByTestId('average-trim-better')).not.toBeVisible()
   expect(onChange).not.toHaveBeenCalled()
 })
+
+it('finds controls across categories without activating them', () => {
+  const onChange = vi.fn()
+  renderSettings({ onChange })
+  const search = screen.getByRole('searchbox', { name: 'Search settings' })
+  fireEvent.change(search, { target: { value: 'unknownxyz' } })
+  expect(screen.getByText('No matching settings')).toBeTruthy()
+  fireEvent.change(search, { target: { value: 'stat PREC' } })
+  fireEvent.click(screen.getByRole('button', { name: /Stat precision/ }))
+  expect(screen.getByTestId('settings-category-statistics').getAttribute('aria-current')).toBe('page')
+  fireEvent.change(search, { target: { value: 'milliseconds' } })
+  fireEvent.click(screen.getByRole('button', { name: /Use milliseconds/ }))
+  expect(onChange).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Use milliseconds' }))
+  expect(onChange).toHaveBeenCalledWith({ useMilliseconds: true })
+})
+
+it('searches unselected options and opens collapsed settings on Enter', () => {
+  renderSettings()
+  const search = screen.getByRole('searchbox')
+  fireEvent.change(search, { target: { value: 'Mouse' } })
+  expect(screen.getByRole('button', { name: /Timer input/ })).toBeTruthy()
+  fireEvent.keyDown(search, { key: 'Escape' })
+  expect(search).toHaveValue('')
+  fireEvent.change(search, { target: { value: 'small decimal' } })
+  fireEvent.keyDown(search, { key: 'Enter' })
+  const decimal = screen.getByRole('checkbox', { name: 'Small decimal point' })
+  expect(decimal.closest('details')?.open).toBe(true)
+  expect(decimal).toHaveFocus()
+})
+
+it('offers the welcome hold presets and leaves custom values unselected', () => {
+  const onChange = vi.fn()
+  renderSettings({ settings: { ...DEFAULT_SETTINGS, holdDurationMs: 425 }, onChange })
+  for (const [name, ms] of [['Quick · 0.15 s', 150], ['Standard · 0.30 s', 300], ['Deliberate · 0.50 s', 500]] as const) {
+    const radio = screen.getByRole('radio', { name })
+    expect(radio).not.toBeChecked()
+    fireEvent.click(radio)
+    expect(onChange).toHaveBeenLastCalledWith({ holdDurationMs: ms })
+  }
+})

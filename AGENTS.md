@@ -50,7 +50,7 @@ configurable trimmed statistics, the compact Time Trend/PB cards, the lazy
 Analytics dashboard, the OLL/PLL Training workspace, floating scramble/chart
 tools, native JSON/checked-gzip backup, additive csTimer import, optional solve
 and Training Drive sync, light/dark/system themes and an offline-capable PWA.
-Sessions use schema **v7**; settings use **v16**; Training remains **v1**. Storage-key
+Sessions use schema **v7**; settings use **v17**; Training remains **v1**. Storage-key
 suffixes remain `v1`; do not confuse key names with payload schema versions.
 
 | Area | Owner |

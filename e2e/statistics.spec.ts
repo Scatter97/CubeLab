@@ -221,7 +221,7 @@ test.describe('statistics panel', () => {
         }
       })
       .toEqual({
-        version: 16,
+        version: 17,
         metrics: {
           current: true,
           best: true,

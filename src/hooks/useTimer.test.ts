@@ -30,6 +30,21 @@ describe('useTimer inspection and arming', () => {
     }
   }
 
+  it('reports an explicitly cancelled inspection only once, even while armed', () => {
+    const timer = setup()
+    act(() => {
+      timer.result.current.press('keyboard')
+      timer.result.current.press('keyboard')
+    })
+    timer.frame(400)
+    expect(timer.result.current.state.status).toBe('ready')
+    act(() => {
+      expect(timer.result.current.cancel()).toBe(true)
+      expect(timer.result.current.cancel()).toBe(false)
+    })
+    expect(timer.onSolve).not.toHaveBeenCalled()
+  })
+
   it('keeps inspection elapsed time advancing while armed and records at release', () => {
     const timer = setup()
     act(() => timer.result.current.press('keyboard'))

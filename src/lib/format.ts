@@ -2,21 +2,14 @@ import type { Penalty, Solve, StatPrecision } from '../types'
 import type { StatResult } from './stats'
 import { isDateTimestamp } from './dates'
 
-/** Formats a centisecond timer reading. Minutes are shown when needed. */
-export function formatTime(ms: number): string {
+/** Truncate the readout without rounding into the next second. */
+export function formatTime(ms: number, useMilliseconds = false): string {
   const safeMs = Number.isFinite(ms) ? Math.max(0, Math.floor(ms)) : 0
-  const centiseconds = Math.floor(safeMs / 10)
-  const minutes = Math.floor(centiseconds / 6_000)
-  const secondsPart = Math.floor((centiseconds % 6_000) / 100)
-  const hundredths = centiseconds % 100
-
-  if (minutes > 0) {
-    return `${minutes}:${String(secondsPart).padStart(2, '0')}.${String(
-      hundredths,
-    ).padStart(2, '0')}`
-  }
-
-  return `${secondsPart}.${String(hundredths).padStart(2, '0')}`
+  const minutes = Math.floor(safeMs / 60_000)
+  const seconds = Math.floor(safeMs / 1_000) % 60
+  const whole = minutes ? `${minutes}:${String(seconds).padStart(2, '0')}` : String(seconds)
+  const fraction = String(safeMs % 1_000).padStart(3, '0')
+  return `${whole}.${useMilliseconds ? fraction : fraction.slice(0, 2)}`
 }
 
 /**
@@ -26,10 +19,11 @@ export function formatTime(ms: number): string {
 export function formatSolveTime(
   rawMs: number,
   penalty: Penalty,
+  useMilliseconds = false,
 ): { display: string; suffix: string | null } {
   if (penalty === 'dnf') return { display: 'DNF', suffix: null }
   return {
-    display: formatTime(rawMs),
+    display: formatTime(rawMs, useMilliseconds),
     suffix: penalty === '+2' ? '+2' : null,
   }
 }

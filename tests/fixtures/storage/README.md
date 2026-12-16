@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v7.json` | Session collection schemas 1–7 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. |
-| `settings-v1.json` … `settings-v16.json` | Settings schemas 1–16 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. |
+| `settings-v1.json` … `settings-v17.json` | Settings schemas 1–17 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
 | `native-backup-v1.json` | Native backup format v1 without a Training section. |
 | `sync-v1.json` | Solve synchronization provenance v1 (`cubelab:sync:v1`). |
@@ -67,3 +67,17 @@ compatibility, migration, recovery and checked-adoption suites.
 - Before downgrade, preserve a full export. Older readers reject v16
   envelopes, may drop the flag from native or unversioned IndexedDB settings
   and may reject newer Drive snapshots. Use a v16-aware build for recovery.
+
+## Settings v17 safety review — final time
+
+- Add global boolean `useMilliseconds`. New installs and v1–16 records without
+  the field retain hundredths. Freeze a v17 opt-in and round-trip v1–17.
+- Exercise failed writes, future-version rejection, archived startup migration
+  and recovery. Existing keys, archives, database layout, solve and Training
+  schemas are unchanged. Training reads the global preference.
+- Native and complete Drive v1 backups carry the flag. After digest verification,
+  default a missing flag to false and reject malformed full snapshots. No legacy
+  sync protocol changes.
+- Export before downgrading. Older builds reject v17 envelopes, may reject
+  complete backups or drop the field from native or IndexedDB records.
+  Use a v17-aware build to recover.

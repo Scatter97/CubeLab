@@ -916,7 +916,22 @@ publishing.
 
 In **Settings → Timer**, choosing **Every 0.1 seconds** shows one decimal
 place while running (for example, `12.3`). **Whole seconds** shows `12`
-or `1:05` without a decimal point. Stopped times retain hundredths.
+or `1:05` without a decimal point. **Use milliseconds** is off by default.
+A stopped result of 12,349 ms shows as `12.34` by default and `12.349`
+when enabled. This changes only the final timer readout and announcement.
+Solve history and statistics keep their existing precision.
+
+**Hold to start** offers the same presets as welcome setup. Choose Quick
+(150 ms), Standard (300 ms, the default), or Deliberate (500 ms). Enter a
+custom value in **Hold time (ms)** to use a different duration.
+
+In Settings, search across categories by label or description. Select a match
+or press Enter to jump to the first result. Escape clears a search.
+
+During inspection, **Escape** or **Reset** advances one scramble without
+recording a solve, including while arming. Cancelling a hold without
+inspection keeps the current scramble.
+
 Turn off **Timer progress bars** to hide the hold and inspection bars and
 their labels. The inspection countdown, warnings and penalties still apply.
 These preferences also apply to the shared Training timer.
@@ -1384,7 +1399,7 @@ readable; unsupported event IDs normalize to MISC on load. Missing field
 metadata falls back to `createdAt` or `updatedAt` only when two local copies of a solve are combined, and is not written back as
 fabricated history.
 
-Settings are stored at schema version 16. Version 1–15 records are upgraded in
+Settings are stored at schema version 17. Version 1–16 records are upgraded in
 place with field-level defaults for newer settings; invalid individual values
 fall back without discarding the rest of the record. Version 7 adds the
 `theme` preference (`light`, `dark`, or `system`), defaulting to `light`.
@@ -1403,7 +1418,8 @@ values remain accepted as inert data. Version 14 adds `fullscreenTimer`, default
 to on for existing installations and older backups. Version 15 adds
 `showTimerProgressBars` with the same default. Version 16 adds
 `timerInputMode`, defaulting to `keyboard` for older settings and backups.
-Builds supporting only v15 reject v16 settings envelopes and may discard the new preference when
+Version 17 adds `useMilliseconds`, defaulting to false.
+Builds supporting only v16 reject v17 settings envelopes and may discard the new preference when
 rewriting unversioned IndexedDB settings. Restore newer Drive backups with
 a build that supports the preference.
 

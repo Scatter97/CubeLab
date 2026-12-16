@@ -1,14 +1,51 @@
 # CubeLab status
 
-**Updated:** 2026-12-15. Production release `0.07.261215:2`. This is the current implementation/verification record
+**Updated:** 2026-12-15. Production release `0.07.261215:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Final time, Settings search and inspection — 2026-12-15
+
+Settings v17 defaults to centiseconds for stopped Timer and Training results.
+Enable **Use milliseconds** to show three decimal places. Settings and
+welcome setup share the three hold presets and support custom durations.
+Search jumps to matching settings across
+categories. Escape and Reset during inspection advance one scramble without
+saving a solve. See the [storage review](tests/fixtures/storage/README.md).
+
+Typecheck and lint passed (22 warnings). All 284 data checks and the 93
+focused backup, formatting, Timer, Training and Settings tests passed.
+The hold preset follow-up passed 32 component tests and four Chromium cases.
+The original 14 focused Chromium cases
+passed, including inspection cancellation, precision after reload, backup
+restore, keyboard focus and large-session stops. Production preview checks
+at 320 and 1280 px also covered searching by unselected option.
+
+<details>
+<summary>Focused verification commands</summary>
+
+```bash
+npm run typecheck
+npm run lint
+npm run check:data
+npm test -- src/hooks/useSettings.test.ts src/components/RecoveryCenter.test.tsx src/lib/{backup,fullBackup,format}.test.ts src/timer/machine.test.ts src/hooks/{useTimer,useScramble}.test.ts src/components/{TrainingPage,TimerStage}.test.tsx
+npm test -- src/components/SettingsDialog.test.tsx
+npm test -- src/components/SettingsDialog.test.tsx src/components/AppearanceControls.test.tsx
+npm test -- src/lib/{backup,fullBackup,format}.test.ts src/components/{TrainingPage,TimerStage,SettingsDialog,AppearanceControls}.test.tsx
+npm run test:e2e -- e2e/timer.spec.ts e2e/statistics.spec.ts e2e/full-backup.spec.ts e2e/timer-response.spec.ts --project=chromium --workers=4 --grep 'fullscreen timer keeps|search finds|settings dialog contains|narrow mobile layout keeps|whole seconds|tenths and hidden|enables all metrics|backup export and import|full-backup.spec|timer-response.spec|inspection supports'
+npm test -- src/components/{SettingsDialog,Onboarding}.test.tsx
+npm run test:e2e -- e2e/timer.spec.ts e2e/onboarding.spec.ts --project=chromium --workers=4 --grep 'custom Space hold|Start Fresh creates|onboarding respects reduced motion|narrow mobile layout keeps'
+npm run build
+git diff --check
+```
+
+</details>
+
 ## Running display and statistics — 2026-12-15
 
 Whole seconds shows no decimals while running in Timer and Training. Stopped
-results keep hundredths. The mo3 row omits WPA and retains BPA and Target.
+results default to hundredths. The mo3 row omits WPA and retains BPA and Target.
 All 97 focused unit tests and six Chromium cases passed after correcting
 the statistics test's stale settings version expectation.
 

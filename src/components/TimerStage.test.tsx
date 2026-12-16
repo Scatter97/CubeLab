@@ -227,6 +227,12 @@ describe('timer display and input isolation', () => {
     expect(screen.getByTestId('timer-display')).toHaveTextContent('13')
   })
 
+  it.each([[false, '1:02.34'], [true, '1:02.349']] as const)('formats stopped results with useMilliseconds=%s', (useMilliseconds, value) => {
+    render(<TimerStage {...props} state={{ status: 'idle' }} useMilliseconds={useMilliseconds}
+      timerUpdateMode="seconds" latestResult={{ rawMs: 62349.9, penalty: 'none' }} />)
+    expect(screen.getByTestId('timer-display').textContent).toBe(value)
+  })
+
   it('shows whole minutes and seconds without a decimal span while running', () => {
     render(<TimerStage {...props} timerUpdateMode="seconds" showTimerDecimalSmall
       state={{ status: 'running', startedAt: 0, inspectionStartedAt: null, input: 'keyboard' }} />)

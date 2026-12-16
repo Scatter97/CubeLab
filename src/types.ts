@@ -250,6 +250,7 @@ export interface Settings {
   inspectionCountDirection: InspectionCountDirection
   fullscreenTimer: boolean
   showTimerProgressBars: boolean
+  useMilliseconds: boolean
   timerInputMode: 'keyboard' | 'mouse' | 'both'
   timerUpdateMode: TimerUpdateMode
   holdDurationMs: number

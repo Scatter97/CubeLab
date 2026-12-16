@@ -35,6 +35,7 @@ function maskEvenSeconds(value: string): string {
 interface TimerStageProps {
   state: TimerState
   eventLabel: string
+  useMilliseconds?: boolean
   timerInputMode?: Settings['timerInputMode']
   showTimerProgressBars?: boolean
   timerUpdateMode?: TimerUpdateMode
@@ -97,6 +98,7 @@ function getInspectionDisplay(
 export function TimerStage({
   state,
   eventLabel,
+  useMilliseconds = false,
   timerInputMode = 'keyboard',
   showTimerProgressBars = true,
   timerUpdateMode = 'live',
@@ -163,7 +165,7 @@ export function TimerStage({
     mainValue = inspection.value
     toneClass = inspection.tone === 'danger' ? 'is-dnf' : inspection.tone === 'warning' ? 'is-penalty' : ''
   } else if (state.status === 'idle' && result) {
-    const last = formatSolveTime(result.rawMs, result.penalty)
+    const last = formatSolveTime(result.rawMs, result.penalty, useMilliseconds)
     mainValue = last.display
     suffix = last.suffix
     toneClass = result.penalty === 'dnf' ? 'is-dnf' : result.penalty === '+2' ? 'is-penalty' : ''

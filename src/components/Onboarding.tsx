@@ -1,3 +1,4 @@
+import { HoldPresets } from './HoldPresets'
 import {
   useCallback,
   useEffect,
@@ -50,12 +51,6 @@ const TIMER_UPDATE_OPTIONS = [
 const DRAW_SCRAMBLE_OPTIONS = [
   { value: 'net', label: '2D net' },
   { value: '3d', label: '3D puzzle' },
-] as const
-
-const HOLD_OPTIONS = [
-  { value: 150, label: 'Quick · 0.15 s' },
-  { value: 300, label: 'Standard · 0.30 s' },
-  { value: 500, label: 'Deliberate · 0.50 s' },
 ] as const
 
 const THEME_CHOICES = [
@@ -324,7 +319,6 @@ export function Onboarding({
 
   const backupBusy = busy || drive.busy || Boolean(drive.restoreRequest) || syncOutcome === 'connecting'
   const selectedEventSet = useMemo(() => new Set(selectedEvents), [selectedEvents])
-  const holdOptions = useMemo(() => HOLD_OPTIONS.map((option) => ({ ...option })), [])
 
   const handleToggleEvent = (eventId: string) => {
     setEventError(null)
@@ -1369,24 +1363,11 @@ export function Onboarding({
 
                 <fieldset className="onboarding-choice-group">
                   <legend>Hold to start</legend>
-                  <div className="onboarding-segments">
-                    {holdOptions.map((option) => (
-                      <label
-                        key={option.value}
-                        className="onboarding-segment"
-                      >
-                        <input
-                          type="radio"
-                          name="onboarding-hold"
-                          checked={settings.holdDurationMs === option.value}
-                          onChange={() =>
-                            onChangeSettings({ holdDurationMs: option.value })
-                          }
-                        />
-                        <span>{option.label}</span>
-                      </label>
-                    ))}
-                  </div>
+                  <HoldPresets
+                    name="onboarding-hold"
+                    value={settings.holdDurationMs}
+                    onChange={holdDurationMs => onChangeSettings({ holdDurationMs })}
+                  />
                   <label className="onboarding-custom-hold">
                     <span>Custom hold time</span>
                     <input

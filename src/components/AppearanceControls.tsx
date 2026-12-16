@@ -136,7 +136,7 @@ export function AppearanceControls({
     <div className="appearance-controls">
       <div className="appearance-presets">
         <label className="settings-field">
-          <span className="settings-field-label">Theme</span>
+          <span className="settings-field-label" data-keywords={THEME_OPTIONS.map(option => option.label).join(' ')}>Theme</span>
           <Select
             testId={themeTestId}
             value={settings.theme}
@@ -148,7 +148,7 @@ export function AppearanceControls({
         </label>
 
         <label className="settings-field">
-          <span className="settings-field-label">Accent preset</span>
+          <span className="settings-field-label" data-keywords={ACCENT_OPTIONS.map(option => option.label).join(' ')}>Accent preset</span>
           <Select
             testId={accentTestId}
             value={settings.accentColor}

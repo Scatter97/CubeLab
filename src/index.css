@@ -12251,3 +12251,37 @@ select option {
 .settings-row:has(#stop-with-any-key:disabled) {
   opacity: 0.55;
 }
+
+.settings-search {
+  margin-left: auto;
+  width: min(240px, 100%);
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-soft);
+  color: var(--text);
+  font: inherit;
+}
+.settings-results .settings-nav-button {
+  min-height: 44px;
+  font-size: var(--type-body);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  color: var(--text);
+  border-bottom-color: var(--line-soft);
+}
+.settings-results .settings-nav-button:hover { background: var(--accent-soft); }
+.settings-results small { color: var(--text-muted); text-align: right; }
+
+.settings-hold { min-width: 0; }
+.settings-hold .hold-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 520px) {
+  .settings-hold .hold-presets { grid-template-columns: 1fr; }
+}

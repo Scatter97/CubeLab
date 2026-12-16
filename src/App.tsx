@@ -508,10 +508,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         setAnnouncement('Solve recorded. DNF.')
       } else if (completion.penalty === '+2') {
         setAnnouncement(
-          `Solve recorded. ${formatTime(completion.rawMs + 2_000)}, plus two.`,
+          `Solve recorded. ${formatTime(completion.rawMs + 2_000, settings.useMilliseconds)}, plus two.`,
         )
       } else {
-        setAnnouncement(`Solve recorded. ${formatTime(completion.rawMs)}.`)
+        setAnnouncement(`Solve recorded. ${formatTime(completion.rawMs, settings.useMilliseconds)}.`)
       }
 
       triggerAlert(
@@ -528,6 +528,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       addSolve,
       advanceScramble,
       activeEvent,
+      settings.useMilliseconds,
       settings.alertChannel,
       settings.alertVolume,
       triggerAlert,
@@ -572,8 +573,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       if (view === 'training') {
         const outcome = training.controller.completeAttempt(completion.rawMs)
         const announce = (value: typeof outcome extends Promise<infer R> ? R : typeof outcome) => {
-          setAnnouncement(value === 'sample' ? `Sample ${formatTime(completion.rawMs)}. Review to keep or retry.`
-            : value === 'saved' ? `Attempt recorded. ${formatTime(completion.rawMs)}.` : '')
+          setAnnouncement(value === 'sample' ? `Sample ${formatTime(completion.rawMs, settings.useMilliseconds)}. Review to keep or retry.`
+            : value === 'saved' ? `Attempt recorded. ${formatTime(completion.rawMs, settings.useMilliseconds)}.` : '')
         }
         whenSettled(outcome, announce)
       } else handleSolve(completion)
@@ -940,9 +941,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     // ignores cancel while running, so clear only the Training attempt context
     // when the timer is not running; otherwise the stop would lose its attempt.
     const running = timerStatusRef.current === 'running'
-    cancelTimerBase()
+    if (cancelTimerBase()) advanceScramble()
     if (!running) training.controller.cancelAttempt()
-  }, [cancelTimerBase, training.controller])
+  }, [advanceScramble, cancelTimerBase, training.controller])
   const timerPressBase = timer.press
   const timerPress = useCallback(
     (input: TimerInput) => {
@@ -2622,6 +2623,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           <TimerStage
             state={timer.state}
             eventLabel={getEventLabel(activeEvent)}
+            useMilliseconds={settings.useMilliseconds}
             timerInputMode={settings.timerInputMode}
             showTimerProgressBars={settings.showTimerProgressBars}
             timerUpdateMode={effectiveSettings.timerUpdateMode}

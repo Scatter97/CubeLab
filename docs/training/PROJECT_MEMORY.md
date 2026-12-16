@@ -3464,6 +3464,9 @@ Completion consumes the context before save/notification/preparation, preventing
 duplicate attempts. Training passes inspection OFF and writes success or DNF
 only to its dedicated store; calibration repetitions use another destination.
 TimerStage accepts a presentation-only result without fabricating Solve records.
+The global Use milliseconds preference controls stopped Timer and Training
+readouts (hundredths by default, milliseconds when off). It leaves stored
+attempts, reports and running display modes unchanged.
 Normal event-scramble generation suspends outside Timer and resumes its queue.
 
 **4B UI:** header navigation has Timer, Analytics, Training; navigation locks

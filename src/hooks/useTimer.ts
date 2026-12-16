@@ -24,7 +24,8 @@ export interface TimerController {
   inspectionElapsedMs: number | null
   press: (input: TimerInput, at?: number) => void
   release: (input: TimerInput) => void
-  cancel: () => void
+  /** True only when an explicit cancellation ended inspection. */
+  cancel: () => boolean
 }
 
 /**
@@ -126,7 +127,10 @@ export function useTimer(options: UseTimerOptions): TimerController {
   )
 
   const cancel = useCallback(() => {
+    const previous = stateRef.current
     applyEvent({ type: 'cancel' })
+    return previous.status !== 'idle' && previous.inspectionStartedAt !== null &&
+      stateRef.current.status === 'idle'
   }, [applyEvent])
 
   useEffect(() => {
