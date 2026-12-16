@@ -581,6 +581,16 @@ test.describe('analytics controls', () => {
     expect(positions.median).toBeCloseTo(4.8) // 12.40 s
     const meanMs = (120 * 12_380 + 600_000) / 121
     expect(positions.mean).toBeCloseTo(10 + (meanMs - 15_000) / (600_001 - 15_000))
+    for (const kind of ['median', 'mean']) {
+      const marker = chart.locator(`.analytics-marker.is-${kind}`)
+      const label = marker.locator('..').locator('text')
+      await expect(label).toHaveCSS('fill', await marker.evaluate((line) => getComputedStyle(line).stroke))
+      const bounds = await label.boundingBox()
+      const line = await marker.boundingBox()
+      expect(bounds!.y + bounds!.height).toBeLessThan(line!.y)
+      if (kind === 'median') expect(bounds!.x + bounds!.width).toBeLessThan(line!.x)
+      else expect(bounds!.x).toBeGreaterThan(line!.x)
+    }
     await bars.last().click()
     const listDialog = page.getByTestId('analytics-solve-list-dialog')
     await expect(listDialog).toContainText('1 solve')

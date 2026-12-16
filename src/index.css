@@ -1889,7 +1889,6 @@ kbd {
 .stats-table {
   width: 100%;
   height: 100%;
-  border: 1px dashed var(--line-strong);
   border-spacing: 0;
   color: var(--text);
   font-size: clamp(0.6875rem, 4.5cqi, 0.875rem);
@@ -6362,20 +6361,25 @@ body.cubelab-tool-menu-open .scramble-draw-3d-floating-host {
   pointer-events: none;
 }
 
-.analytics-marker {
-  stroke: var(--trend-pb);
-  stroke-width: 1.2;
-  stroke-dasharray: 4 3;
+.analytics-marker-group {
+  color: var(--trend-pb);
+  pointer-events: none;
 }
 
-.analytics-marker.is-median {
-  stroke: var(--trend-ao12);
+.analytics-marker-group[data-kind="median"] {
+  color: var(--trend-ao12);
+}
+
+.analytics-marker {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
 }
 
 .analytics-marker-label {
-  font-size: 9px;
-  font-weight: 600;
-  fill: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  fill: currentColor;
 }
 
 /* Empty and notes */

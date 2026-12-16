@@ -532,7 +532,7 @@ export const AnalyticsHistogram = memo(function AnalyticsHistogram({
     140,
     Math.round(measured.height > 0 ? measured.height : 240),
   )
-  const margin = { top: 18, right: 14, bottom: 28, left: 42 }
+  const margin = { top: 34, right: 14, bottom: 28, left: 42 }
   const plotW = Math.max(1, width - margin.left - margin.right)
   const plotH = Math.max(1, height - margin.top - margin.bottom)
   const maxCount = Math.max(1, ...bins.map((bin) => bin.count))
@@ -550,6 +550,36 @@ export const AnalyticsHistogram = memo(function AnalyticsHistogram({
   }
   const meanX = meanMs === null ? null : xValue(meanMs)
   const medianX = medianMs === null ? null : xValue(medianMs)
+  const meanOnLeft = meanX !== null && medianX !== null && meanX < medianX
+  function marker(kind: 'mean' | 'median', x: number | null, left: boolean) {
+    if (x === null) return null
+    // Reserve room for both labels even when the lines meet at a plot edge.
+    const tip = left
+      ? Math.max(52, Math.min(x - 4, width - 64))
+      : Math.min(width - 52, Math.max(x + 4, 64))
+    return (
+      <g className="analytics-marker-group" data-kind={kind}>
+        <line
+          className={`analytics-marker is-${kind}`}
+          x1={x}
+          x2={x}
+          y1={20}
+          y2={margin.top + plotH}
+          strokeDashoffset={kind === 'median' && meanX === medianX ? 4 : 0}
+        />
+        <path d={`M${tip} 9 L${x} 20`} stroke="currentColor" strokeWidth={1.5} />
+        <circle cx={tip} cy={9} r={2.5} fill="currentColor" />
+        <text
+          className="analytics-marker-label"
+          x={tip + (left ? -6 : 6)}
+          y={13}
+          textAnchor={left ? 'end' : 'start'}
+        >
+          {kind === 'mean' ? 'Mean' : 'Median'}
+        </text>
+      </g>
+    )
+  }
   const tickCount = Math.max(2, Math.min(6, bins.length))
   const ticks = Array.from({ length: tickCount }, (_, index) =>
     Math.round((index * (bins.length - 1)) / Math.max(1, tickCount - 1)),
@@ -678,43 +708,8 @@ export const AnalyticsHistogram = memo(function AnalyticsHistogram({
                 </g>
               )
             })}
-            {meanX !== null ? (
-              <g>
-                <line
-                  className="analytics-marker is-mean"
-                  x1={meanX}
-                  x2={meanX}
-                  y1={margin.top}
-                  y2={margin.top + plotH}
-                />
-                <text
-                  className="analytics-marker-label"
-                  x={meanX - 4}
-                  y={margin.top + 10}
-                  textAnchor="end"
-                >
-                  Mean
-                </text>
-              </g>
-            ) : null}
-            {medianX !== null ? (
-              <g>
-                <line
-                  className="analytics-marker is-median"
-                  x1={medianX}
-                  x2={medianX}
-                  y1={margin.top}
-                  y2={margin.top + plotH}
-                />
-                <text
-                  className="analytics-marker-label"
-                  x={medianX + 3}
-                  y={margin.top + 22}
-                >
-                  Median
-                </text>
-              </g>
-            ) : null}
+            {marker('mean', meanX, meanOnLeft)}
+            {marker('median', medianX, !meanOnLeft)}
             {ticks.map((index) => {
               const bin = bins[index]
               if (!bin) return null

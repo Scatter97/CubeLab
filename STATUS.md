@@ -1,9 +1,17 @@
 # CubeLab status
 
-**Updated:** 2026-12-16. Production release `0.07.261216:4`. This is the current implementation/verification record
+**Updated:** 2026-12-16. Production release `0.07.261216:5`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Histogram labels and Statistics table — 2026-12-16 (0.07.261216:5)
+
+Color-matched labels sit above the bars with connectors to the mean and median.
+The csTimer Statistics table no longer has a dashed border. Verified in Chromium.
+Focused Chromium regression, 56 analytics tests, typecheck and production build
+passed. Lint reported 22 warnings. Inspected close, equal and reversed markers
+in Chromium at desktop and narrow widths.
 
 ## Solve time distribution — 2026-12-16 (0.07.261216:4)
 
