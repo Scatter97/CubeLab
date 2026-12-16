@@ -1,9 +1,17 @@
 # CubeLab status
 
-**Updated:** 2026-12-16. Production release `0.07.261216:3`. This is the current implementation/verification record
+**Updated:** 2026-12-16. Production release `0.07.261216:4`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Solve time distribution — 2026-12-16 (0.07.261216:4)
+
+Mean and median markers now use the same equal-width intervals as the bars,
+including grouped extremes. Statistics and solve data are unchanged.
+The focused Chromium regression failed before the fix and passed afterward,
+including edge-bar drill-down. Typecheck and 56 analytics tests passed.
+Lint reported existing warnings.
 
 ## Training session continuation — 2026-12-16 (0.07.261216:3)
 

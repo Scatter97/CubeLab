@@ -568,6 +568,19 @@ test.describe('analytics controls', () => {
     await expect(page.getByTestId('analytics-section-distribution')).toContainText(
       'central 98%',
     )
+    // Ten 500 ms intervals starting at 10 s, then one grouped tail.
+    const chart = page.getByTestId('analytics-histogram')
+    const positions = await chart.evaluate((root) => {
+      const axis = root.querySelector<SVGLineElement>('.time-trend-axis')!
+      const start = axis.x1.baseVal.value
+      const step = (axis.x2.baseVal.value - start) / 11
+      const slot = (selector: string) =>
+        (root.querySelector<SVGLineElement>(selector)!.x1.baseVal.value - start) / step
+      return { median: slot('.is-median'), mean: slot('.is-mean') }
+    })
+    expect(positions.median).toBeCloseTo(4.8) // 12.40 s
+    const meanMs = (120 * 12_380 + 600_000) / 121
+    expect(positions.mean).toBeCloseTo(10 + (meanMs - 15_000) / (600_001 - 15_000))
     await bars.last().click()
     const listDialog = page.getByTestId('analytics-solve-list-dialog')
     await expect(listDialog).toContainText('1 solve')

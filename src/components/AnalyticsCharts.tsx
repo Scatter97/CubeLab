@@ -537,17 +537,25 @@ export const AnalyticsHistogram = memo(function AnalyticsHistogram({
   const plotH = Math.max(1, height - margin.top - margin.bottom)
   const maxCount = Math.max(1, ...bins.map((bin) => bin.count))
   const dense = bins.length > 14
-  const domainStart = bins[0]?.startMs ?? 0
-  const domainEnd = bins[bins.length - 1]?.endMs ?? 1
-  const xValue = (value: number) =>
-    margin.left +
-    ((value - domainStart) / Math.max(1, domainEnd - domainStart)) * plotW
+  const binWidth = plotW / Math.max(1, bins.length)
+  const xBin = (index: number) => margin.left + index * binWidth
+  // Grouped tails occupy one slot each, regardless of their duration.
+  // Interpolate within the containing interval on the same scale as the bars.
+  const xValue = (value: number) => {
+    const index = bins.findIndex((bin) => value < bin.endMs)
+    const bin = bins[index]
+    if (!bin) return xBin(bins.length)
+    const fraction = Math.max(0, value - bin.startMs) / (bin.endMs - bin.startMs)
+    return xBin(index + fraction)
+  }
+  const meanX = meanMs === null ? null : xValue(meanMs)
+  const medianX = medianMs === null ? null : xValue(medianMs)
   const tickCount = Math.max(2, Math.min(6, bins.length))
   const ticks = Array.from({ length: tickCount }, (_, index) =>
     Math.round((index * (bins.length - 1)) / Math.max(1, tickCount - 1)),
   )
   const barGap = 1.5
-  const barWidth = Math.max(1, plotW / Math.max(1, bins.length) - barGap)
+  const barWidth = Math.max(1, binWidth - barGap)
   const hovered = hoveredBin !== null ? bins[hoveredBin] ?? null : null
   const hoveredLeft =
     hoveredBin === null
@@ -617,8 +625,7 @@ export const AnalyticsHistogram = memo(function AnalyticsHistogram({
               y2={margin.top + plotH}
             />
             {bins.map((bin, index) => {
-              const x =
-                margin.left + (index / bins.length) * plotW + barGap / 2
+              const x = xBin(index) + barGap / 2
               const barHeight = (bin.count / maxCount) * plotH
               const selected = selectedIndex === index
               return (
@@ -671,18 +678,18 @@ export const AnalyticsHistogram = memo(function AnalyticsHistogram({
                 </g>
               )
             })}
-            {meanMs !== null ? (
+            {meanX !== null ? (
               <g>
                 <line
                   className="analytics-marker is-mean"
-                  x1={xValue(meanMs)}
-                  x2={xValue(meanMs)}
+                  x1={meanX}
+                  x2={meanX}
                   y1={margin.top}
                   y2={margin.top + plotH}
                 />
                 <text
                   className="analytics-marker-label"
-                  x={xValue(meanMs) - 4}
+                  x={meanX - 4}
                   y={margin.top + 10}
                   textAnchor="end"
                 >
@@ -690,18 +697,18 @@ export const AnalyticsHistogram = memo(function AnalyticsHistogram({
                 </text>
               </g>
             ) : null}
-            {medianMs !== null ? (
+            {medianX !== null ? (
               <g>
                 <line
                   className="analytics-marker is-median"
-                  x1={xValue(medianMs)}
-                  x2={xValue(medianMs)}
+                  x1={medianX}
+                  x2={medianX}
                   y1={margin.top}
                   y2={margin.top + plotH}
                 />
                 <text
                   className="analytics-marker-label"
-                  x={xValue(medianMs) + 3}
+                  x={medianX + 3}
                   y={margin.top + 22}
                 >
                   Median
@@ -715,7 +722,7 @@ export const AnalyticsHistogram = memo(function AnalyticsHistogram({
                 <text
                   key={index}
                   className="time-trend-axis-label"
-                  x={margin.left + (index / bins.length) * plotW}
+                  x={xBin(index)}
                   y={height - 6}
                   textAnchor={
                     index === 0 ? 'start' : index === bins.length - 1 ? 'end' : 'middle'
