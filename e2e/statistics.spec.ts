@@ -321,11 +321,11 @@ test.describe('statistics panel', () => {
     await settings.getByTestId('stat-visible-ao5').uncheck()
     await settings.getByTestId('settings-done').click()
     await expect(page.getByTestId('stat-row-ao5')).toHaveCount(0)
-    await expect(page.getByTestId('best-ao12')).toBeVisible()
-    await expect(page.getByTestId('target-ao12')).toBeVisible()
+    await expect(page.getByTestId('best-ao12')).toHaveCount(0)
+    await expect(page.getByTestId('target-ao12')).toHaveCount(0)
   })
 
-  test('shows dash and N/A target states honestly', async ({ page }) => {
+  test('shows first-average and N/A target states honestly', async ({ page }) => {
     await seed(page, {
       inspectionEnabled: false,
       statMetricVisibility: {
@@ -348,7 +348,7 @@ test.describe('statistics panel', () => {
     await remigrateFromLocalStorage(page)
     await page.reload()
     await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
-    await expect(page.getByTestId('target-ao5')).toHaveText('—')
+    await expect(page.getByTestId('target-ao5')).toHaveText('∞')
 
     await page.evaluate(() => {
       const key = 'cubelab:sessions:v1'
@@ -437,7 +437,7 @@ test('wraps complete metric groups for long values without separating labels and
   if (!sessions || !settings) throw new Error('Live repository was not readable')
   const session = sessions.sessions.find((item) => item.id === sessions.activeSessionId)
   if (!session) throw new Error('Active session was not readable')
-  session.solves = Array.from({ length: 30 }, (_, index) => ({
+  session.solves = Array.from({ length: 9998 }, (_, index) => ({
     id: `long-${index}`,
     event: '333',
     rawMs: 6_000_000 + ((index * 733) % 50_000),
@@ -560,10 +560,17 @@ test('csTimer table shares metric choices with cards across reloads', async ({ p
   const value = await wpa.innerText()
   await toggle(true)
   await expect(table).toBeVisible()
+  const divider = page.getByTestId('stats-solves-divider')
+  await divider.press('Home')
+  const compact = (await table.boundingBox())!.height
+  await divider.press('End')
+  await expect.poll(async () => (await table.boundingBox())!.height).toBeGreaterThan(compact + 50)
+  await divider.press('Enter')
   await page.reload()
   await expect(table.getByTestId('wpa-ao5')).toHaveText(value)
   await page.setViewportSize({ width: 320, height: 720 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  expect(await table.evaluate(node => node.scrollWidth <= node.parentElement!.clientWidth)).toBe(true)
   await enableMetrics(page, ['current', 'bpa'])
   await expect(table.getByRole('columnheader')).toHaveText(['', 'current', 'BPA'])
   await toggle(false)

@@ -172,7 +172,16 @@ describe('stat insights', () => {
       bestMs: null,
     })
     expect(retained.bpa).not.toBeNull()
-    expect(retained.target).toEqual({ status: 'insufficient', ms: null })
+    expect(retained.target).toEqual({ status: 'any', ms: null })
+  })
+
+  it('accounts for retained DNFs when setting the first PB', () => {
+    const firstTarget = (solves: Solve[]) => calculateStatInsights({
+      solves, kind: 'average', size: 5, bestMs: null,
+      metrics: { bpa: false, wpa: false, target: true },
+    }).target.status
+    expect(firstTarget(newestFirst(10000, 11000, 12000, [13000, 'dnf']))).toBe('any-valid')
+    expect(firstTarget(newestFirst(10000, 11000, [12000, 'dnf'], [13000, 'dnf']))).toBe('impossible')
   })
 
   it('includes +2 penalties in the retained window and target', () => {
@@ -326,7 +335,7 @@ describe('stat insights', () => {
         size: 5,
         bestMs: noBest?.best ?? null,
       }).target,
-    ).toEqual({ status: 'insufficient', ms: null })
+    ).toEqual({ status: 'any', ms: null })
   })
 
   it('respects recorded-precision boundaries at ten minutes', () => {
@@ -412,7 +421,7 @@ describe('stat insights', () => {
         size: 5,
         bestMs: calculateBestAverage(deleted, 5),
       }).target,
-    ).toEqual({ status: 'insufficient', ms: null })
+    ).toEqual({ status: 'any', ms: null })
   })
 
   it('uses the newest retained window when older solves exist', () => {

@@ -82,9 +82,25 @@ describe('statistics panel rows', () => {
     localStorage.clear()
   })
 
-  it('shows single, mo3, ao5 and ao12 with current and best values by default', () => {
+  it.each([false, true])('reveals only eligible rows as history changes (table %s)', csTimerStats => {
+    for (const count of [0, 1, 2, 3, 4, 5, 3]) {
+      const history = solves.slice(0, count)
+      const { unmount } = renderPanel({
+        csTimerStats, solves: history, stats: getSessionStats(history, [5, 12, 5000]),
+        visibleStats: { ...visibleStats, ao5000: true }, metricVisibility: allMetrics,
+      })
+      expect(screen.queryAllByTestId(/^stat-row-/).map(row => row.dataset.testid)).toEqual(
+        ['stat-row-single', 'stat-row-mo3', 'stat-row-ao5'].slice(0, Number(count >= 1) + Number(count >= 2) + Number(count >= 4)),
+      )
+      if (count === 4) expect(screen.getByTestId('target-ao5')).toHaveTextContent('∞')
+      expect(document.querySelector('.stats-panel .count-pill')).toBeNull()
+      unmount()
+    }
+  })
+
+  it('shows single, mo3 and ao5 with current and best values by default', () => {
     renderPanel()
-    for (const key of ['single', 'mo3', 'ao5', 'ao12']) {
+    for (const key of ['single', 'mo3', 'ao5']) {
       expect(screen.getByTestId(`stat-row-${key}`)).toBeVisible()
       expect(screen.getByTestId(`best-${key}`)).toBeVisible()
       expect(screen.getByTestId(`current-${key}`)).toBeVisible()
@@ -151,7 +167,7 @@ describe('statistics panel rows', () => {
 
   it('keeps visible rows when every metric is disabled', () => {
     renderPanel({ metricVisibility: noMetrics })
-    for (const key of ['single', 'mo3', 'ao5', 'ao12']) {
+    for (const key of ['single', 'mo3', 'ao5']) {
       expect(screen.getByTestId(`stat-row-${key}`)).toBeVisible()
     }
     expect(screen.queryByTestId('current-ao5')).toBeNull()
@@ -169,18 +185,20 @@ describe('statistics panel rows', () => {
       visibleStats: { ...visibleStats, ao5: false },
     })
     expect(screen.queryByTestId('stat-row-ao5')).toBeNull()
-    expect(screen.getByTestId('target-ao12')).toBeVisible()
-    expect(screen.getByTestId('current-ao12')).toBeVisible()
+    expect(screen.getByTestId('target-mo3')).toBeVisible()
+    expect(screen.getByTestId('current-mo3')).toBeVisible()
   })
 
   it('applies metrics and targets to custom averages', () => {
     const customAverages: CustomAverageSetting[] = [
       { id: 'custom-seven', size: 7, visible: true },
     ]
+    const six = [...solves, solve(16_000)]
     renderPanel({
+      solves: six,
       customAverages,
       metricVisibility: { ...noMetrics, current: true, target: true },
-      stats: getSessionStats(solves, [5, 12, 7]),
+      stats: getSessionStats(six, [5, 12, 7]),
     })
     expect(screen.getByTestId('stat-row-custom:custom-seven')).toBeVisible()
     expect(screen.getByTestId('current-ao7')).toBeVisible()
@@ -194,7 +212,7 @@ describe('statistics panel rows', () => {
       solves: shortSolves,
       metricVisibility: { ...noMetrics, target: true },
     })
-    expect(screen.getByTestId('target-ao5')).toHaveTextContent('—')
+    expect(screen.queryByTestId('target-ao5')).toBeNull()
     unmount()
 
     const tiedSolves = [

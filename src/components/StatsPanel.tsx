@@ -3,7 +3,6 @@ import { StatColumns, StatisticsPanel } from './StatisticsPanel'
 import type { CSSProperties } from 'react'
 import {
   formatOptionalTime,
-  formatSolveCount,
   formatStatValue,
   formatTimeWithPrecision,
 } from '../lib/format'
@@ -14,7 +13,7 @@ import {
   type StatInsightKind,
   type StatInsights,
 } from '../lib/statInsights'
-import { BUILT_IN_STAT_DEFINITIONS } from '../lib/statDefinitions'
+import { BUILT_IN_STAT_DEFINITIONS, canShowStat } from '../lib/statDefinitions'
 import type { SessionStats, StatPair, StatResult } from '../lib/stats'
 import type { CompetitionRound } from '../lib/competition'
 import type {
@@ -285,7 +284,7 @@ export const StatsPanel = memo(function StatsPanel({
   onMinimumHeightChange,
   style,
 }: StatsPanelProps) {
-  const tiles = useMemo(() => {
+  const enabledTiles = useMemo(() => {
     const builtInTiles = BUILT_IN_STAT_DEFINITIONS.filter(
       (definition) => visibleStats[definition.key],
     ).map((definition): StatRowModel => {
@@ -335,6 +334,11 @@ export const StatsPanel = memo(function StatsPanel({
     return [...builtInTiles, ...customTiles]
   }, [customAverages, stats, visibleStats])
 
+  const tiles = useMemo(
+    () => enabledTiles.filter(row => canShowStat(stats.count, row.size)),
+    [enabledTiles, stats.count],
+  )
+
   const insightsByKey = useMemo(() => {
     const insights = new Map<string, StatInsights | null>()
     for (const row of tiles) {
@@ -367,9 +371,8 @@ export const StatsPanel = memo(function StatsPanel({
   return (
     <StatisticsPanel
       headingAction={onOpenPreferences && <button type="button" className="icon-button" aria-label="Customize statistics" title="Customize statistics" disabled={preferencesLocked} onClick={onOpenPreferences}><SettingsIcon size={16}/></button>}
-      count={formatSolveCount(stats.count)}
       hasRows={tiles.length > 0}
-      empty="No statistics shown. Enable at least one in Settings."
+      empty={enabledTiles.length ? 'More solves needed.' : 'No statistics shown. Enable at least one in Settings.'}
       onMinimumHeightChange={onMinimumHeightChange}
       style={style}
       footer={

@@ -1,15 +1,9 @@
 import { useEffect, useState } from 'react'
 import { BetaBadge } from './BetaBadge'
 import { CubeMark, SettingsIcon } from './Icons'
-import { getEventLabel } from '../lib/events'
-
-import type { PuzzleEvent } from '../types'
-
 export type AppView = 'timer' | 'analytics' | 'training'
 
 interface AppHeaderProps {
-  sessionName: string
-  event?: PuzzleEvent
   inspectionEnabled: boolean
   onOpenSettings: () => void
   onOpenBackups?: () => void
@@ -21,8 +15,6 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({
-  sessionName,
-  event = '333',
   inspectionEnabled,
   onOpenSettings,
   onOpenBackups,
@@ -91,17 +83,6 @@ export function AppHeader({
         <button type="button" className="app-nav-button" aria-current={view === 'training' ? 'page' : undefined}
           disabled={settingsLocked} onClick={event => onNavigate('training', event.currentTarget)} data-testid="training-nav">Training</button>
       </nav>
-
-      {view !== 'training' ? <div className="header-context" aria-hidden="true">
-        <span className="context-divider" />
-        <span className="context-label" title={sessionName}>
-          {sessionName}
-        </span>
-        <span className="context-dot" />
-        <span className="context-meta">
-          {`${getEventLabel(event)} · Inspection ${inspectionLabel}`}
-        </span>
-      </div> : null}
 
       <div className="header-actions">
         {!storageOk ? (

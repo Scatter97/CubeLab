@@ -244,9 +244,7 @@ async function runEventScenario(page: Page, event: CubeLabEvent) {
   await expect(page.locator('.scramble-badge')).toContainText(
     `${event.label}`,
   )
-  await expect(page.locator('.header-context .context-meta')).toContainText(
-    event.label,
-  )
+  await expect(page.locator('.header-context')).toHaveCount(0)
 
   const scrambles: string[] = []
   for (let index = 0; index < 3; index += 1) {

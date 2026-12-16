@@ -420,9 +420,10 @@ larger, Home/End select the limits, and Enter or a double-click restores the
 default split. The split is saved locally with the display preferences. The
 minimum is measured from the intrinsic compact height of the header and every
 enabled row, including wrapped metrics, so resizing never removes an average.
-Remaining height is shared between rows; when the viewport genuinely cannot fit
-both panel minimums, the Statistics content scrolls internally and Solves keeps
-its floor. Narrow screens show every enabled statistic in the stacked layout
+The minimum also includes competition rounds. Rows share any remaining height.
+When both panels cannot fit, the sidebar scrolls as a whole. Statistics never
+scrolls independently and Solves retains its minimum height. Narrow screens
+show every enabled statistic in the stacked layout
 without the desktop divider. The accessible separator's percentage range and
 value reflect the effective content and Solves constraints.
 
@@ -997,7 +998,12 @@ does not rewrite raw times.
 - **Best** values scan every valid window in the session; a DNF is never reported
   as a personal best. Large averages use a Fenwick-tree sliding-window pass so
   ao1000–ao10000 remain responsive.
-- **Statistics rows:** each enabled row shows Current and Best inline. **Settings
+- **Statistics rows:** Single appears after the first solve. Enabled rolling
+  rows appear one attempt before their first complete result, including mo3
+  after two solves, ao5 after four and ao12 after eleven. This applies to
+  custom averages, the csTimer table and the timer footer. Deleting solves
+  can hide rows without changing preferences. Current and Best are blank
+  (`—`) until a result is available. **Settings
   → Statistics → Row metrics** independently controls Current, Best, Target, BPA,
   and WPA; Current and Best default on and the other three default off. Row
   visibility remains a separate control, so custom averages and any built-in
@@ -1012,8 +1018,9 @@ does not rewrite raw times.
   average strictly faster than the session's historical Best. It is calculated
   from the retained N−1 window and the existing PB rather than a manually
   entered goal, and it accounts for the new result being trimmed as fastest,
-  retained, or trimmed as slowest. `—` means there is not enough history or no
-  PB; `N/A` means no achievable next result can beat it; `∞` means any next
+  retained, or trimmed as slowest. Before a first rolling PB, any valid
+  average sets the record. `N/A` means no achievable result can set or
+  improve the record. `∞` means any next
   result qualifies, either because every finite result qualifies or because
   even a DNF still produces a new best. A tie with the PB never counts as a new
   best. Display precision does not change the comparison.
@@ -1043,7 +1050,8 @@ Turn on **Settings → Statistics → csTimer statistics table (experimental)**
 to replace the Timer's cards with a compact table. The time row shows the
 single result. Use the Statistics gear to choose the same rows, custom averages
 and Current, Best, Target, BPA and WPA metrics in either layout. Switching
-layouts keeps your choices. Wide results scroll within the table.
+layouts keeps your choices. The table fills the height selected with the same
+divider as the cards. Wide results wrap within table cells.
 
 **Settings → Statistics** selects average trimming and display precision between
 hundredths and tenths. Better-side choices are 0 solves, 1 solve, 1%, 5%, 10%,

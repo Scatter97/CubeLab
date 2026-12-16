@@ -5,6 +5,24 @@ import { readLiveSessions, readLiveSettings, remigrateFromLocalStorage } from '.
 // Also run against Vite to exercise development Strict Mode, not just production.
 if (process.env.CUBELAB_TEST_URL) test.use({ baseURL: process.env.CUBELAB_TEST_URL })
 
+async function openWithHistory(page: Page, count = 12) {
+  await page.addInitScript(length => {
+    if (sessionStorage.getItem('sidebar-seeded')) return
+    sessionStorage.setItem('sidebar-seeded', '1')
+    const now = Date.now()
+    localStorage.setItem('cubelab:sessions:v1', JSON.stringify({
+      version: 4, activeSessionId: 'sidebar', sessions: [{
+        id: 'sidebar', name: 'Practice', event: '333', createdAt: now - length * 1000, updatedAt: now,
+        solves: Array.from({ length }, (_, index) => ({
+          id: 'sidebar-' + index, event: '333', rawMs: 10000 + index, penalty: 'none',
+          scramble: 'R U F2', comment: '', createdAt: now - index * 1000,
+        })),
+      }],
+    }))
+  }, count)
+  await page.goto('/')
+}
+
 async function openSettings(page: Page) {
   await page.getByTestId('settings-button').click()
   return page.getByRole('dialog', { name: 'Settings' })
@@ -44,16 +62,19 @@ async function statsGeometry(page: Page) {
     ]
     const panelRect = panel.getBoundingClientRect()
     const scrollRect = scroll.getBoundingClientRect()
-    const measureRect = measure.getBoundingClientRect()
+    const measureHeight = measure.getBoundingClientRect().height
+      + scroll.querySelector('.panel-heading')!.getBoundingClientRect().height
+      + scroll.querySelector('.stats-footer')!.getBoundingClientRect().height
     const failures: string[] = []
     const epsilon = 1.5
-    if (panelRect.height < measureRect.height - epsilon) {
-      // Only valid when the viewport cannot fit both panel minimums.
+    if (panelRect.height < measureHeight - epsilon) {
+      failures.push('statistics below compact height')
     }
+    if (scrollRect.bottom > panelRect.bottom + epsilon) failures.push('statistics clipped')
     if (scroll.scrollWidth > scroll.clientWidth + epsilon) {
       failures.push('statistics overflow horizontally')
     }
-    const canFit = panelRect.height + epsilon >= measureRect.height
+    const canFit = panelRect.height + epsilon >= measureHeight
     if (canFit) {
       if (scroll.scrollHeight > scroll.clientHeight + epsilon) {
         failures.push('statistics scroll despite enough panel height')
@@ -67,14 +88,12 @@ async function statsGeometry(page: Page) {
           failures.push(`row ${index} below visible area`)
         }
       }
-    } else if (scroll.scrollHeight <= scroll.clientHeight + epsilon) {
-      failures.push('expected internal scroll fallback')
     }
     return {
       failures,
       count: rows.length,
       panelHeight: panelRect.height,
-      measureHeight: measureRect.height,
+      measureHeight,
       scrollHeight: scroll.scrollHeight,
       clientHeight: scroll.clientHeight,
       scrollWidth: scroll.scrollWidth,
@@ -109,8 +128,7 @@ async function expectMinimumFit(page: Page) {
       return {
         failures: geometry.failures,
         atOrAboveMinimum:
-          geometry.panelHeight + 2 >= geometry.measureHeight ||
-          !geometry.canFit,
+          geometry.panelHeight + 2 >= geometry.measureHeight,
       }
     })
     .toEqual({ failures: [], atOrAboveMinimum: true })
@@ -121,7 +139,7 @@ test.describe('resizable statistics panel', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1366, height: 900 })
-    await page.goto('/')
+    await openWithHistory(page)
     await expectEveryRowMounted(page, 4)
     const initial = await statsGeometry(page)
 
@@ -158,7 +176,7 @@ test.describe('resizable statistics panel', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1366, height: 900 })
-    await page.goto('/')
+    await openWithHistory(page, 9999)
     await expectEveryRowMounted(page, 4)
     await dragPanelToHeight(page, 20)
     const base = await statsGeometry(page)
@@ -278,7 +296,7 @@ test.describe('resizable statistics panel', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1366, height: 900 })
-    await page.goto('/')
+    await openWithHistory(page)
     const divider = page.getByTestId('stats-solves-divider')
     await divider.focus()
     const bounds = await statsGeometry(page)
@@ -331,7 +349,7 @@ test.describe('resizable statistics panel', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1366, height: 1200 })
-    await page.goto('/')
+    await openWithHistory(page, 9999)
     await enableAllStats(page)
     await setMetrics(page, ['current', 'best', 'target', 'bpa', 'wpa'])
     const settings = await readLiveSettings(page)
@@ -361,7 +379,7 @@ test.describe('resizable statistics panel', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1366, height: 900 })
-    await page.goto('/')
+    await openWithHistory(page)
     await dragPanelToHeight(page, 280)
     const beforeReload = (await page
       .getByTestId('stats-solves-divider')
@@ -402,26 +420,22 @@ test.describe('resizable statistics panel', () => {
     expect(zoomed.scrollWidth).toBeLessThanOrEqual(zoomed.clientWidth + 1)
   })
 
-  test('uses internal scrolling when the viewport cannot fit every enabled row', async ({
+  test('keeps all statistics together and lets the sidebar scroll on short screens', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1366, height: 500 })
-    await page.goto('/')
+    await openWithHistory(page, 9999)
     await enableAllStats(page)
     await setMetrics(page, ['current', 'best', 'target', 'bpa', 'wpa'])
     await expectEveryRowMounted(page, 11)
-    await expect
-      .poll(async () => (await statsGeometry(page)).canFit)
-      .toBe(false)
-    const constrained = await statsGeometry(page)
-    expect(constrained.failures).toEqual([])
-    expect(constrained.scrollHeight).toBeGreaterThan(constrained.clientHeight)
-
-    const scroll = page.locator('.stats-scroll')
-    await scroll.evaluate((node) => {
-      node.scrollTop = node.scrollHeight
-    })
-    await expect(page.getByTestId('stat-row-ao10000')).toBeVisible()
+    await expectMinimumFit(page)
+    const content = page.locator('.stats-scroll')
+    await content.evaluate(node => { node.scrollTop = node.scrollHeight })
+    expect(await content.evaluate(node => node.scrollTop)).toBe(0)
+    const history = page.locator('.history-panel')
+    await history.scrollIntoViewIfNeeded()
+    await expect(history).toBeInViewport()
+    expect(await page.locator('.side-column').evaluate(node => node.scrollTop)).toBeGreaterThan(0)
     await expect(page.locator('.history-panel')).toBeVisible()
     const statsBox = (await page.locator('.stats-panel').boundingBox())!
     const dividerBox = (await page
@@ -444,7 +458,7 @@ test.describe('resizable statistics panel', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/')
+    await openWithHistory(page, 9999)
     await enableAllStats(page)
     await setMetrics(page, ['current', 'best', 'target', 'bpa', 'wpa'])
     const divider = page.getByTestId('stats-solves-divider')
@@ -469,7 +483,7 @@ test.describe('resizable statistics panel', () => {
 
   test('empty selection restores one custom average and refits', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 900 })
-    await page.goto('/')
+    await openWithHistory(page)
     const settings = await openSettings(page)
     await page.getByTestId('settings-category-statistics').click()
     await page.getByRole('button', { name: 'Customize statistics panel' }).click()

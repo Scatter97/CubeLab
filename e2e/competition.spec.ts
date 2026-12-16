@@ -510,6 +510,12 @@ test('keeps a contested round unscored in Statistics and Solve History', async (
   await page.goto('/')
   await waitForApp(page)
 
+  await expect(page.getByTestId('competition-round-list')).toBeVisible()
+  await expect.poll(() => page.locator('.stats-panel').evaluate(panel =>
+    panel.querySelector('.competition-round-list')!.getBoundingClientRect().bottom
+      <= panel.getBoundingClientRect().bottom,
+  )).toBe(true)
+
   const bestRow = page.getByTestId('competition-stat-round-1')
   const dnfRow = page.getByTestId('competition-stat-round-2')
   const contestedRow = page.getByTestId('competition-stat-round-3')

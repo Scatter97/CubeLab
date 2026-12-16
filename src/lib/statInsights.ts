@@ -17,7 +17,7 @@ import {
 export type StatInsightKind = 'single' | 'mo3' | 'average'
 
 export type TargetStatus =
-  /** No session best or retained next window exists yet. Displayed as "—". */
+  /** No single PB or insufficient history for a rolling window. Displayed as "—". */
   | 'insufficient'
   /** No achievable next result can be strictly faster than the session best. */
   | 'impossible'
@@ -210,7 +210,7 @@ function maximumNextResult(
   return { status: 'value', ms: recordedTimeMs(low) }
 }
 
-/** Finds the largest finite next result that is strictly faster than the PB. */
+/** Finds the next result needed to establish or improve a rolling PB. */
 function calculateTarget(
   evaluator: NextWindowEvaluator,
   kind: StatInsightKind,
@@ -219,7 +219,12 @@ function calculateTarget(
   bestMs: number | null,
   largestExistingMs: number,
 ): NextSolveTarget {
-  if (bestMs === null || !Number.isFinite(bestMs) || bestMs <= 0) {
+  if (bestMs === null) {
+    // With no valid PB, the first finite average sets the record.
+    if (evaluator(null)?.status === 'value') return { status: 'any', ms: null }
+    return { status: evaluator(0)?.status === 'value' ? 'any-valid' : 'impossible', ms: null }
+  }
+  if (!Number.isFinite(bestMs) || bestMs <= 0) {
     return { status: 'insufficient', ms: null }
   }
   if (kind === 'single') return singleTarget(bestMs)
@@ -338,7 +343,7 @@ export function calculateStatInsights({
     0,
   )
   const target =
-    wantsTarget && best !== null
+    wantsTarget
       ? calculateTarget(
           evaluator,
           kind,

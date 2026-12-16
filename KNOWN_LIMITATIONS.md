@@ -150,7 +150,7 @@ These are current boundaries; dated repair details are in the
   the active fonts, panel width, enabled rows and wrapped metrics, so browser
   font fallback, extreme text scaling or an unusually narrow sidebar can change
   the stopping height. If the viewport cannot fit that minimum and the Solves
-  floor, Statistics scrolls internally rather than hiding an average.
+  floor, the entire sidebar scrolls to keep every average reachable.
 - **Saving still writes the full collection.** Browser storage serialization and
   writes are synchronous. Sync fingerprints memoize the latest immutable
   `(sessions, settings)` identity pair, so repeated boundary checks in one run

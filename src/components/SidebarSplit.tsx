@@ -69,8 +69,8 @@ export function SidebarSplit({ percent, onPercentChange, historyLabel, statistic
     return () => observer.disconnect()
   }, [desktop])
 
-  const max = Math.max(0, height - grip - MIN_HISTORY_SPACE)
-  const min = Math.min(minimum, max)
+  const min = minimum
+  const max = Math.max(min, height - grip - MIN_HISTORY_SPACE)
   const clamp = (value: number) => Math.min(max, Math.max(min, value))
   const pixels = clamp(dragHeight ?? Math.round(height * percent / 100))
   const asPercent = (value: number) => Math.round(value / height * 100)
@@ -85,7 +85,11 @@ export function SidebarSplit({ percent, onPercentChange, historyLabel, statistic
   }
 
   return (
-    <div ref={ref} className="sidebar-split">
+    <div
+      ref={ref}
+      className="sidebar-split"
+      style={desktop ? { minHeight: minimum + grip + MIN_HISTORY_SPACE } : undefined}
+    >
       {statistics(desktop ? {
         style: { height: height > 0 ? pixels : undefined },
         onMinimumHeightChange: setMinimum,

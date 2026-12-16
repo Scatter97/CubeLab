@@ -468,45 +468,14 @@ kbd {
   text-transform: uppercase;
 }
 
-.header-context {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-right: auto;
-  font-size: 0.7rem;
-  color: var(--text-muted);
-}
-
-.context-divider {
-  width: 1px;
-  height: 20px;
-  margin-right: 4px;
-  background: var(--line);
-}
-
-.context-label {
-  max-width: 220px;
-  overflow: hidden;
-  font-weight: 600;
-  color: var(--text-soft);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.context-dot {
-  width: 3px;
-  height: 3px;
-  background: var(--dot);
-  border-radius: 50%;
-}
-
 .header-actions {
+  margin-inline-start: auto;
   display: flex;
   gap: 12px;
   align-items: center;
 }
 
-.app-header[data-view='training'] .header-actions { margin-inline-start: auto; }
+
 
 .storage-state {
   display: inline-flex;
@@ -823,8 +792,7 @@ kbd {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  /* Keep the headings and history reachable when the viewport is short. */
-  min-height: 208px;
+  /* SidebarSplit reserves room for all statistics and the history minimum. */
   gap: 0;
 }
 
@@ -840,7 +808,6 @@ kbd {
 
 .sidebar-split > .stats-panel {
   flex: 0 0 auto;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -850,11 +817,15 @@ kbd {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar) transparent;
+}
+
+.stats-scroll > .panel-heading,
+.stats-footer {
+  flex: none;
+}
+
+.stats-footer {
+  display: flow-root;
 }
 
 .sidebar-split .stats-scroll > .stats-grid {
@@ -868,7 +839,7 @@ kbd {
 }
 
 /* An offscreen intrinsic sample measures compact content without depending on
-   the panel's resized height or participating in its scroll. */
+   the resized height. The real header and footer are measured separately. */
 .stats-panel-measure {
   position: absolute;
   inset: 0 0 auto;
@@ -1875,7 +1846,7 @@ kbd {
 
 .stats-panel {
   flex-shrink: 0;
-  overflow: hidden;
+  overflow: clip;
   padding: 11px 13px 10px;
 }
 
@@ -1907,15 +1878,17 @@ kbd {
 }
 
 .stats-table-scroll {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
   grid-column: 1 / -1;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: thin;
   container-type: inline-size;
 }
 
 .stats-table {
   width: 100%;
+  height: 100%;
   border: 1px dashed var(--line-strong);
   border-spacing: 0;
   color: var(--text);
@@ -1923,7 +1896,7 @@ kbd {
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
   text-align: center;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .stats-table :is(th, td) {
@@ -1931,8 +1904,6 @@ kbd {
 }
 
 .stats-table th:first-child {
-  position: sticky;
-  left: 0;
   background: var(--surface);
 }
 
@@ -3934,10 +3905,6 @@ kbd {
   .app-header {
     gap: 12px;
     padding: 8px 12px;
-  }
-
-  .header-context {
-    display: none;
   }
 
   .workspace {

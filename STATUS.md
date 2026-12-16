@@ -1,9 +1,24 @@
 # CubeLab status
 
-**Updated:** 2026-12-16. Production release `0.07.261216:1`. This is the current implementation/verification record
+**Updated:** 2026-12-16. Production release `0.07.261216:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Statistics visibility and sizing — 2026-12-16 (0.07.261216:2)
+
+Timer shows Single after one solve and rolling rows when the next attempt
+can complete the window. The first valid average establishes a PB. Cards
+and the csTimer table share these rules and fill the resized panel. The
+Timer Statistics count and header context were removed. Timer and Training
+keep Statistics at least as tall as its header, rows and competition footer.
+Short windows scroll the surrounding sidebar.
+
+The short-window and row eligibility regressions failed before their fixes.
+Typecheck, lint (22 warnings), 81 focused unit tests, 285 data checks,
+25 targeted Chromium cases, build and diff checks passed. Isolated local
+production-build checks covered four and five solves, both layouts and
+divider resizing. Full browser matrix and live Drive were outside this patch.
 
 ## Experimental statistics table — 2026-12-16 (0.07.261216:1)
 

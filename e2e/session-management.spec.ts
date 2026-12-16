@@ -358,7 +358,7 @@ test.describe('session management', () => {
 
     await page.reload()
     await waitForApp(page)
-    await expect(page.locator('.header-context .context-meta')).toContainText(
+    await expect(page.locator('.scramble-badge')).toContainText(
       '2×2',
     )
     expect(

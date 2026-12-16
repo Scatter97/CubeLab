@@ -7,8 +7,6 @@ afterEach(() => { cleanup(); vi.useRealTimers() })
 function renderHeader() {
   return render(
     <AppHeader
-      sessionName="Session 1"
-      event="333"
       inspectionEnabled={false}
       onOpenSettings={vi.fn()}
       settingsLocked={false}
@@ -36,7 +34,7 @@ describe('AppHeader', () => {
 
 it('shows actual Drive connection, backup activity, success, and error without locking the timer controls', () => {
   vi.useFakeTimers()
-  const props = { sessionName: '3×3', inspectionEnabled: false, onOpenSettings: vi.fn(), onOpenBackups: vi.fn(), settingsLocked: false, storageOk: true, view: 'timer' as const, onNavigate: vi.fn() }
+  const props = { inspectionEnabled: false, onOpenSettings: vi.fn(), onOpenBackups: vi.fn(), settingsLocked: false, storageOk: true, view: 'timer' as const, onNavigate: vi.fn() }
   const state = { connected: false, backingUp: false, error: false, lastBackupAt: null as number | null }
   const { rerender } = render(<AppHeader {...props} backupState={state}/>)
   const button = screen.getByTestId('home-backups-button')

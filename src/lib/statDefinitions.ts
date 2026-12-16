@@ -7,6 +7,11 @@ export interface BuiltInStatDefinition {
   size: number | null
 }
 
+/** Single needs a result. Rolling rows appear as soon as the next solve can complete them. */
+export function canShowStat(count: number, size: number | null): boolean {
+  return count >= (size === null ? 1 : size - 1)
+}
+
 export const BUILT_IN_STAT_DEFINITIONS: readonly BuiltInStatDefinition[] = [
   { key: 'single', label: 'Best single', size: null },
   { key: 'mo3', label: 'Best mo3', size: 3 },

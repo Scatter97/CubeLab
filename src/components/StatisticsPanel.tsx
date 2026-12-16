@@ -1,7 +1,7 @@
 import { useCallback, useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 
 interface Props {
-  count: string
+  count?: string
   empty: string
   hasRows: boolean
   renderRows: (measurement: boolean) => ReactNode
@@ -14,9 +14,13 @@ interface Props {
 export function StatisticsPanel({ count, empty, hasRows, renderRows, headingAction, footer, onMinimumHeightChange, style }: Props) {
   const titleId = useId()
   const measure = useRef<HTMLDivElement>(null)
+  const heading = useRef<HTMLDivElement>(null)
+  const footerBox = useRef<HTMLDivElement>(null)
   const reportMinimum = useCallback(() => {
     const height = measure.current?.offsetHeight
-    if (height) onMinimumHeightChange?.(height)
+    if (height && heading.current && footerBox.current) {
+      onMinimumHeightChange?.(height + heading.current.offsetHeight + footerBox.current.offsetHeight)
+    }
   }, [onMinimumHeightChange])
 
   useLayoutEffect(reportMinimum)
@@ -26,23 +30,15 @@ export function StatisticsPanel({ count, empty, hasRows, renderRows, headingActi
     if (!sample || !onMinimumHeightChange || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(reportMinimum)
     observer.observe(sample)
+    if (heading.current) observer.observe(heading.current)
+    if (footerBox.current) observer.observe(footerBox.current)
     return () => observer.disconnect()
   }, [onMinimumHeightChange, reportMinimum])
 
   const content = (measurement: boolean) => (
-    <>
-      <div className="panel-heading">
-        <h2 id={measurement ? undefined : titleId}>Statistics</h2>
-        <div className="statistics-heading-meta">
-          <span className="count-pill">{count}</span>
-          {measurement ? null : headingAction}
-        </div>
-      </div>
-      {hasRows
-        ? <div className="stats-grid">{renderRows(measurement)}</div>
-        : <p className={measurement ? 'stats-empty-measure' : 'stats-empty'}>{empty}</p>}
-      {measurement ? null : footer}
-    </>
+    hasRows
+      ? <div className="stats-grid">{renderRows(measurement)}</div>
+      : <p className={measurement ? 'stats-empty-measure' : 'stats-empty'}>{empty}</p>
   )
 
   return (
@@ -50,7 +46,17 @@ export function StatisticsPanel({ count, empty, hasRows, renderRows, headingActi
       <div className="stats-panel-measure" ref={measure} aria-hidden="true" inert>
         {content(true)}
       </div>
-      <div className="stats-scroll">{content(false)}</div>
+      <div className="stats-scroll">
+        <div className="panel-heading" ref={heading}>
+          <h2 id={titleId}>Statistics</h2>
+          <div className="statistics-heading-meta">
+            {count && <span className="count-pill">{count}</span>}
+            {headingAction}
+          </div>
+        </div>
+        {content(false)}
+        <div className="stats-footer" ref={footerBox}>{footer}</div>
+      </div>
     </section>
   )
 }

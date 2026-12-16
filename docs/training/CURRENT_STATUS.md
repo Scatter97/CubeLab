@@ -1,5 +1,9 @@
 # CubeLab Training — Current Status
 
+**2026-12-16 Sidebar (0.07.261216:2)** — Statistics expands to fit all rows.
+On short screens the sidebar scrolls as a whole. Attempts keeps its own
+list scrolling. The Chromium Training split test passed.
+
 **2026-12-15 Timer input:** Training follows the global Keyboard (default),
 Mouse or Both preference. Touch works in every mode. Mouse mode suspends
 any-key stopping. Whole seconds hides decimals during a run and the global

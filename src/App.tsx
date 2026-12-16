@@ -111,7 +111,7 @@ import {
   pendingReplacementMessage,
   recoverPendingReplacement,
 } from './lib/replacement'
-import { BUILT_IN_STAT_DEFINITIONS } from './lib/statDefinitions'
+import { BUILT_IN_STAT_DEFINITIONS, canShowStat } from './lib/statDefinitions'
 import type {
   AlertChannel,
   CompetitionFormat,
@@ -980,6 +980,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     () => getSessionStats(insightSolves, visibleAverageSizes, averageTrimming),
     [insightSolves, visibleAverageSizes, averageTrimming],
   )
+  const showAo5 = settings.statVisibility.ao5 && canShowStat(stats.count, 5)
+  const showAo12 = settings.statVisibility.ao12 && canShowStat(stats.count, 12)
   const latestAo5 = stats.averages.get(5)?.latest ?? null
   const latestAo12 = stats.averages.get(12)?.latest ?? null
   const sessionSummary = useMemo(
@@ -2554,8 +2556,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       style={appShellStyle}
     >
       <AppHeader
-        sessionName={activeSession.name}
-        event={activeEvent}
         inspectionEnabled={activeInspectionEnabled}
         onOpenSettings={handleOpenSettings}
         onOpenBackups={handleOpenHomeBackups}
@@ -2680,9 +2680,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 {sessionSummaryContent}
               </span>
             ) : null}
-            {settings.statVisibility.ao5 || settings.statVisibility.ao12 ? (
+            {showAo5 || showAo12 ? (
               <span className="quick-stats" aria-label="Current averages">
-                {settings.statVisibility.ao5 ? (
+                {showAo5 ? (
                   <span>
                     <span>ao5</span>
                     <strong>
@@ -2690,7 +2690,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                     </strong>
                   </span>
                 ) : null}
-                {settings.statVisibility.ao12 ? (
+                {showAo12 ? (
                   <span>
                     <span>ao12</span>
                     <strong>
