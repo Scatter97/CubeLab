@@ -66,7 +66,7 @@ export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
 export const SESSIONS_VERSION = 7
-export const SETTINGS_STORAGE_VERSION = 17
+export const SETTINGS_STORAGE_VERSION = 18
 
 export const DEFAULT_SETTINGS: Settings = {
   inspectionEnabled: true,
@@ -112,6 +112,7 @@ export const DEFAULT_SETTINGS: Settings = {
     ao10000: false,
   },
   customAverages: [],
+  csTimerStats: false,
   statMetricVisibility: {
     current: true,
     best: true,
@@ -820,6 +821,7 @@ export function parseSettingsData(value: unknown): Settings | null {
         : DEFAULT_SETTINGS.showSessionTotalTime,
     statVisibility: parseStatVisibility(value.statVisibility),
     customAverages: parseCustomAverages(value.customAverages),
+    csTimerStats: value.csTimerStats === true,
     statMetricVisibility: parseStatMetricVisibility(value.statMetricVisibility),
     statTargetsMs: parseStatTargets(value.statTargetsMs),
     statPrecision: isValidStatPrecision(value.statPrecision)

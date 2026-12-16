@@ -28,6 +28,7 @@ export const SETTINGS_FIELD_KEYS = [
   'appearance',
   'statVisibility',
   'customAverages',
+  'csTimerStats',
   'statMetricVisibility',
   'statTargetsMs',
   'statPrecision',

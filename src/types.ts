@@ -275,6 +275,7 @@ export interface Settings {
   statVisibility: StatVisibility
   customAverages: CustomAverageSetting[]
   /** Independent Current/Best/Target/BPA/WPA visibility for statistics rows. */
+  csTimerStats: boolean
   statMetricVisibility: StatMetricVisibility
   /** Legacy per-event goal times retained for backup and sync compatibility. */
   statTargetsMs: StatTargetsMs

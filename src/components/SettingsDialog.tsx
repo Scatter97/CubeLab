@@ -783,6 +783,24 @@ function SettingsContent({
               </p>
             </fieldset>
 
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
+                <label className="settings-row-label" htmlFor="cstimer-stats" data-keywords="compact layout BPA WPA target">
+                  csTimer statistics table (experimental)
+                </label>
+                <span className="settings-row-description" id="cstimer-stats-description">
+                  Show one row per statistic. Both layouts use the same metrics and averages.
+                </span>
+              </div>
+              <input
+                id="cstimer-stats"
+                type="checkbox"
+                aria-describedby="cstimer-stats-description"
+                checked={settings.csTimerStats}
+                onChange={event => onChange({ csTimerStats: event.target.checked })}
+              />
+            </div>
+
             <button type="button" className="settings-data-button" onClick={() => navigate('stat-panel')}>Customize statistics panel <ChevronRightIcon size={16}/></button>
             <button type="button" className="settings-data-button" onClick={() => navigate('trend')}>Time Trend preferences <ChevronRightIcon size={16}/></button>
             <label className="settings-field">

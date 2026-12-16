@@ -1039,8 +1039,13 @@ imports, session switches, and event reassignment. Progress defaults to on and t
 to off when those preferences are missing. Saved choices are preserved.
 Turning off progress hides the count entirely.
 
-The Statistics panel gear can hide individual cards and add or remove custom
-averages. **Settings → Statistics** selects average trimming and display precision between
+Turn on **Settings → Statistics → csTimer statistics table (experimental)**
+to replace the Timer's cards with a compact table. The time row shows the
+single result. Use the Statistics gear to choose the same rows, custom averages
+and Current, Best, Target, BPA and WPA metrics in either layout. Switching
+layouts keeps your choices. Wide results scroll within the table.
+
+**Settings → Statistics** selects average trimming and display precision between
 hundredths and tenths. Better-side choices are 0 solves, 1 solve, 1%, 5%, 10%,
 20%, and 50% / median; **Auto** on the worse side matches the better side, or
 choose a separate rule. An even median retains the two middle results. **1
@@ -1399,7 +1404,7 @@ readable; unsupported event IDs normalize to MISC on load. Missing field
 metadata falls back to `createdAt` or `updatedAt` only when two local copies of a solve are combined, and is not written back as
 fabricated history.
 
-Settings are stored at schema version 17. Version 1–16 records are upgraded in
+Settings are stored at schema version 18. Version 1–17 records are upgraded in
 place with field-level defaults for newer settings; invalid individual values
 fall back without discarding the rest of the record. Version 7 adds the
 `theme` preference (`light`, `dark`, or `system`), defaulting to `light`.
@@ -1419,7 +1424,8 @@ to on for existing installations and older backups. Version 15 adds
 `showTimerProgressBars` with the same default. Version 16 adds
 `timerInputMode`, defaulting to `keyboard` for older settings and backups.
 Version 17 adds `useMilliseconds`, defaulting to false.
-Builds supporting only v16 reject v17 settings envelopes and may discard the new preference when
+Version 18 adds `csTimerStats`, defaulting to false.
+Builds supporting only v17 reject v18 settings envelopes and may discard the new preference when
 rewriting unversioned IndexedDB settings. Restore newer Drive backups with
 a build that supports the preference.
 

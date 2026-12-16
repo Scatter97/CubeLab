@@ -30,6 +30,7 @@ import { SettingsIcon } from './Icons'
 import { CompetitionRounds } from './competition/CompetitionRounds'
 
 interface StatsPanelProps {
+  csTimerStats?: boolean
   onOpenPreferences?: () => void
   preferencesLocked?: boolean
   stats: SessionStats
@@ -117,6 +118,14 @@ function targetDisplay(
   }
 }
 
+const tableColumns = [
+  ['current', 'current', 'Latest result'],
+  ['best', 'best', 'Session best'],
+  ['target', 'target', 'Maximum next result for a new session best.'],
+  ['bpa', 'BPA', 'Best possible average if the next solve is 0.00.'],
+  ['wpa', 'WPA', 'Worst possible average if the next solve is a DNF.'],
+] as const
+
 function MetricLabel({
   children,
   title,
@@ -136,12 +145,14 @@ function StatRowContent({
   precision,
   metricVisibility,
   insights,
+  table = false,
   measurement = false,
 }: {
   row: StatRowModel
   precision: StatPrecision
   metricVisibility: StatMetricVisibility
   insights: StatInsights | null
+  table?: boolean
   measurement?: boolean
 }) {
   const showCurrent = metricVisibility.current
@@ -154,6 +165,29 @@ function StatRowContent({
     ? targetDisplay(target, precision, row.label)
     : null
   const hasSecondary = showBpa || showWpa || display !== null
+
+  if (table) {
+    return (
+      <>
+        <th scope="row">{row.kind === 'single' ? 'time' : row.label}</th>
+        {showCurrent && <td className={`stat-result ${resultClass(row.pair.latest)}`} data-testid={measurement ? undefined : row.currentTestId}>
+          {formatStatValue(row.pair.latest, precision)}
+        </td>}
+        {showBest && <td className={row.pair.best === null ? 'is-empty' : 'stat-result'} data-testid={measurement ? undefined : row.testId}>
+          {formatOptionalTime(row.pair.best, precision)}
+        </td>}
+        {showTarget && <td title={display?.title} data-testid={measurement ? undefined : `target-${row.key}`}>
+          {display?.text ?? '—'}
+        </td>}
+        {metricVisibility.bpa && <td data-testid={measurement || !showBpa ? undefined : `bpa-${row.key}`}>
+          {showBpa && insights ? formatStatValue(insights.bpa, precision) : '—'}
+        </td>}
+        {metricVisibility.wpa && <td data-testid={measurement || !showWpa ? undefined : `wpa-${row.key}`}>
+          {showWpa && insights ? formatStatValue(insights.wpa, precision) : '—'}
+        </td>}
+      </>
+    )
+  }
 
   return (
     <>
@@ -238,6 +272,7 @@ const StatRow = memo(function StatRow({
 
 export const StatsPanel = memo(function StatsPanel({
   stats,
+  csTimerStats = false,
   onOpenPreferences,
   preferencesLocked,
   visibleStats,
@@ -346,7 +381,28 @@ export const StatsPanel = memo(function StatsPanel({
           />
         ) : undefined
       }
-      renderRows={measurement => tiles.map(row => {
+      renderRows={measurement => csTimerStats ? (
+        <div className="stats-table-scroll">
+          <table className="stats-table" aria-label="Session statistics">
+            <thead>
+              <tr>
+                <th scope="col" aria-label="Statistic" />
+                {tableColumns.map(([key, label, title]) => metricVisibility[key] && (
+                  <th scope="col" key={key} title={title}>{label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {tiles.map(row => (
+                <tr key={row.key} data-testid={measurement ? undefined : `stat-row-${row.key}`}>
+                  <StatRowContent table measurement={measurement} row={row} precision={precision}
+                    metricVisibility={metricVisibility} insights={insightsByKey.get(row.key) ?? null} />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : tiles.map(row => {
         const props = { row, precision, metricVisibility, insights: insightsByKey.get(row.key) ?? null }
         return measurement ? (
           <div className="stat-entry" key={row.key}>

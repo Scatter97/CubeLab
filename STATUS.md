@@ -1,9 +1,24 @@
 # CubeLab status
 
-**Updated:** 2026-12-15. Production release `0.07.261215:3`. This is the current implementation/verification record
+**Updated:** 2026-12-16. Production release `0.07.261216:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Experimental statistics table — 2026-12-16 (0.07.261216:1)
+
+Settings → Statistics can switch the Timer between cards (default) and a
+compact csTimer table. Both use the existing row, metric, precision and
+trimming preferences. Settings v18 saves only one new boolean. See the
+[storage review](tests/fixtures/storage/README.md).
+
+Typecheck, lint (22 warnings), 285 data checks, focused panel, Settings,
+statistics, backup and repository tests, and the normal build passed.
+All 22 focused Chromium cases passed, including shared metrics across
+reloads, native import, mock Drive restore and multi-tab coordination.
+Production preview checks at 1280 px (light) and 320 px (dark) showed all
+five metrics without overflow for the sample session. The full browser
+matrix and live Drive were outside this change.
 
 ## Final time, Settings search and inspection — 2026-12-15
 

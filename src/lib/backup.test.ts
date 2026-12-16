@@ -66,7 +66,7 @@ describe('backup format', () => {
       {
         ...DEFAULT_SETTINGS,
         inspectionEnabled: true,
-        fullscreenTimer: false, showTimerProgressBars: false, timerInputMode: 'both', useMilliseconds: true,
+        fullscreenTimer: false, showTimerProgressBars: false, timerInputMode: 'both', useMilliseconds: true, csTimerStats: true,
         statMetricVisibility: {
           ...DEFAULT_SETTINGS.statMetricVisibility,
           target: true,

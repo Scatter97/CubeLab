@@ -1902,6 +1902,56 @@ kbd {
   border-top: 1px solid var(--line-soft);
 }
 
+.stats-grid:has(> .stats-table-scroll) {
+  border-top: none;
+}
+
+.stats-table-scroll {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  container-type: inline-size;
+}
+
+.stats-table {
+  width: 100%;
+  border: 1px dashed var(--line-strong);
+  border-spacing: 0;
+  color: var(--text);
+  font-size: clamp(0.6875rem, 4.5cqi, 0.875rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.stats-table :is(th, td) {
+  padding: 0.25em 0.2em;
+}
+
+.stats-table th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+}
+
+.stats-table tbody tr:hover > * {
+  background: var(--surface-soft);
+}
+
+.stats-table .stat-result {
+  color: var(--trend-ao12);
+}
+
+.stats-table .is-dnf {
+  color: var(--danger);
+}
+
+.stats-table .is-empty {
+  color: var(--text-muted);
+}
+
 .stat-entry {
   position: relative;
   display: flex;

@@ -432,11 +432,11 @@ export async function parseFullBackup(
     training: native.backup.training,
     presentation: parsed.data.presentation,
   }
-  // Older snapshots may lack timer preferences. Compare after verifying
+  // Older snapshots may lack newer preferences. Compare after verifying
   // the original digest, preserving every supplied value (including invalid ones).
   const original = parsed.data
   const comparable = isRecord(original.settings)
-    ? { ...original, settings: { fullscreenTimer: true, showTimerProgressBars: true, timerInputMode: 'keyboard', useMilliseconds: false, ...original.settings } }
+    ? { ...original, settings: { fullscreenTimer: true, showTimerProgressBars: true, timerInputMode: 'keyboard', useMilliseconds: false, csTimerStats: false, ...original.settings } }
     : original
   const changedSection = (['sessions', 'settings', 'training', 'presentation'] as const).find(
     (section) => canonicalJson(normalized[section]) !== canonicalJson(comparable[section]),

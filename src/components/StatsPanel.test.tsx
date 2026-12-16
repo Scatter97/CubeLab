@@ -262,3 +262,13 @@ describe('statistics panel rows', () => {
     )
   })
 })
+
+it('aligns shared metrics in csTimer order, including unavailable projections', () => {
+  renderPanel({ csTimerStats: true, metricVisibility: allMetrics })
+  const table = screen.getByRole('table', { name: 'Session statistics' })
+  expect([...table.querySelectorAll('thead th')].map(cell => cell.textContent))
+    .toEqual(['', 'current', 'best', 'target', 'BPA', 'WPA'])
+  expect(screen.getByTestId('current-single').textContent).toBe('12.00')
+  expect(screen.getByTestId('stat-row-mo3').lastElementChild?.textContent).toBe('—')
+  expect(screen.getByTestId('stat-row-ao5').lastElementChild).toBe(screen.getByTestId('wpa-ao5'))
+})

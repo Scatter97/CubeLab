@@ -221,7 +221,7 @@ test.describe('statistics panel', () => {
         }
       })
       .toEqual({
-        version: 17,
+        version: 18,
         metrics: {
           current: true,
           best: true,
@@ -543,4 +543,31 @@ test.describe('statistics responsive layout', () => {
     expect(light).not.toBe(dark)
     await expect(target).toBeVisible()
   })
+})
+
+test('csTimer table shares metric choices with cards across reloads', async ({ page }) => {
+  await seed(page)
+  const table = page.getByRole('table', { name: 'Session statistics' })
+  await expect(table).toHaveCount(0)
+  await enableMetrics(page, allMetrics)
+  const toggle = async (enabled: boolean) => {
+    const dialog = await openSettings(page)
+    await page.getByTestId('settings-category-statistics').click()
+    await dialog.getByLabel('csTimer statistics table').setChecked(enabled)
+    await dialog.getByTestId('settings-done').click()
+  }
+  const wpa = page.getByTestId('wpa-ao5')
+  const value = await wpa.innerText()
+  await toggle(true)
+  await expect(table).toBeVisible()
+  await page.reload()
+  await expect(table.getByTestId('wpa-ao5')).toHaveText(value)
+  await page.setViewportSize({ width: 320, height: 720 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await enableMetrics(page, ['current', 'bpa'])
+  await expect(table.getByRole('columnheader')).toHaveText(['', 'current', 'BPA'])
+  await toggle(false)
+  await expect(table).toHaveCount(0)
+  await expect(wpa).toHaveCount(0)
+  await expect(page.getByTestId('bpa-ao5')).toBeVisible()
 })

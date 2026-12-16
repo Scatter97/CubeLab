@@ -2726,6 +2726,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 onOpenPreferences={() => openContextSettings('stat-panel')}
                 preferencesLocked={timerActive}
                 customAverages={settings.customAverages}
+                csTimerStats={settings.csTimerStats}
                 metricVisibility={settings.statMetricVisibility}
                 precision={settings.statPrecision}
                 solves={insightSolves}
