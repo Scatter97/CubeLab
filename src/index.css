@@ -2135,6 +2135,14 @@ kbd {
   border-radius: 4px;
 }
 
+.solves-scroll {
+  scrollbar-width: none;
+}
+
+.solves-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 .history-list {
   padding: 0;
   margin: 0;

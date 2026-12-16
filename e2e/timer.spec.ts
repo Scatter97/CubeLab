@@ -107,7 +107,7 @@ async function advanceScramble(page: Page) {
   const text = page.locator('.scramble-text')
   const previous = (await text.innerText()).trim()
   await page
-    .getByRole('button', { name: 'Generate a new scramble' })
+    .getByRole('button', { name: 'Next scramble' })
     .click()
   await expect
     .poll(
@@ -119,7 +119,7 @@ async function advanceScramble(page: Page) {
     )
     .toBe(true)
   await expect(
-    page.getByRole('button', { name: 'Generate a new scramble' }),
+    page.getByRole('button', { name: 'Next scramble' }),
   ).toBeEnabled({ timeout: 30_000 })
   const current = (await text.innerText()).trim()
   expect(isPlausibleScramble(current)).toBe(true)
@@ -917,7 +917,9 @@ test('display and scramble preferences apply and keyboard activation works', asy
   const bodyBox = await scrambleBody.boundingBox()
   expect(bodyBox).not.toBeNull()
   if (!bodyBox) throw new Error('Scramble body has no bounding box')
-  await page.getByRole('button', { name: 'Copy scramble', exact: true }).click()
+  const last = page.getByRole('button', { name: 'Last scramble' })
+  await expect(last).toBeDisabled()
+  await page.locator('.scramble-text').click()
   await expect(page.getByRole('status')).toContainText(
     'Scramble copied to clipboard',
   )
@@ -955,16 +957,26 @@ test('display and scramble preferences apply and keyboard activation works', asy
   ).toBe('right')
 
   const before = await scramble.innerText()
-  await page.getByRole('button', { name: 'Generate a new scramble' }).focus()
+  await page.getByRole('button', { name: 'Next scramble' }).focus()
   await page.keyboard.press('Enter')
   await expect.poll(() => scramble.innerText()).not.toBe(before)
   await waitForApp(page)
 
+  const second = await scramble.innerText()
+  await last.click()
+  await expect(scramble).toHaveText(before)
+  await page.getByRole('button', { name: 'Next scramble' }).click()
+  await expect(scramble).toHaveText(second)
+  await last.click()
+  await expect(scramble).toHaveText(before)
+
   // Space remains reserved for timing after keyboard scramble regeneration.
-  await page.getByRole('button', { name: 'Generate a new scramble' }).blur()
+  await page.getByRole('button', { name: 'Next scramble' }).blur()
   await holdSpace(page)
   await stopWithSpace(page)
   await expect(page.getByTestId('solve-count')).toHaveText('1')
+  await expect(scramble).toHaveText(second)
+  await expect(page.locator(".history-scramble")).toHaveText(before)
 })
 
 test('effective +2 labels are not clipped in the history rail', async ({
@@ -1532,6 +1544,7 @@ test('long desktop sessions scroll inside the history panel', async ({ page }) =
   expect(migrated?.sessions).toHaveLength(1)
   expect(migrated?.sessions[0]?.name).toBe('Session 1')
 
+  await expect(page.locator('.history-scroll')).toHaveCSS('scrollbar-width', 'none')
   const metrics = await page.locator('.history-scroll').evaluate((element) => ({
     scrollHeight: element.scrollHeight,
     clientHeight: element.clientHeight,
@@ -1607,14 +1620,7 @@ test('large histories window rows without losing actions or access', async ({ pa
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByTestId('solve-count')).toHaveText('2000')
 
-  // "Show all" restores full access for find-in-page and assistive technology.
-  await scroller.evaluate((element) => {
-    element.scrollTop = 0
-  })
-  await page.getByTestId('history-window-toggle').click()
-  await expect(list).toHaveAttribute('data-virtualized', 'false')
-  await expect(rows).toHaveCount(2000, { timeout: 30_000 })
-  await page.getByTestId('history-window-toggle').click()
+  await expect(page.getByTestId('history-window-toggle')).toHaveCount(0)
   await expect(list).toHaveAttribute('data-virtualized', 'true')
 
   const overflow = await page.evaluate(
@@ -2350,7 +2356,7 @@ test('scramble Retry starts a fresh worker after the cached one stalls', async (
   await error.getByRole('button', { name: 'Retry', exact: true }).click()
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
   await expect(
-    page.getByRole('button', { name: 'Generate a new scramble' }),
+    page.getByRole('button', { name: 'Next scramble' }),
   ).toBeEnabled({ timeout: 30_000 })
   // The service worker may serve the fresh worker from cache without invoking
   // page.route again. A visible scramble still proves the silent cached worker
@@ -2424,7 +2430,7 @@ test.describe('scramble recovery without service-worker interception', () => {
     await error.getByRole('button', { name: 'Retry', exact: true }).click()
     await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
     await expect(
-      page.getByRole('button', { name: 'Generate a new scramble' }),
+      page.getByRole('button', { name: 'Next scramble' }),
     ).toBeEnabled({ timeout: 30_000 })
     await expect(
       page.getByRole('button', { name: 'Reload to recover' }),
@@ -2531,7 +2537,7 @@ test.describe('scramble recovery without service-worker interception', () => {
     expect(recovered.terminated).toBe(recovered.created)
     expect(recovered.maxLive).toBeLessThanOrEqual(2)
     await expect(
-      page.getByRole('button', { name: 'Generate a new scramble' }),
+      page.getByRole('button', { name: 'Next scramble' }),
     ).toBeEnabled({ timeout: 30_000 })
 
     await advanceScramble(page)
@@ -2590,7 +2596,7 @@ test.describe('scramble recovery without service-worker interception', () => {
     expect(isPlausibleScramble(scramble, '222')).toBe(true)
     expect(workerRequests).toBeGreaterThanOrEqual(4)
     await expect(
-      page.getByRole('button', { name: 'Generate a new scramble' }),
+      page.getByRole('button', { name: 'Next scramble' }),
     ).toBeEnabled({ timeout: 30_000 })
 
     const stats = await scrambleWorkerStats(page)

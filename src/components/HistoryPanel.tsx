@@ -9,7 +9,7 @@ interface Props {
   listLabel: string
   listTestId: string
   countTestId: string
-  windowToggleTestId: string
+  windowToggleTestId?: string
   history: ReturnType<typeof useHistoryList>
   renderRows: (start: number, end: number) => ReactNode
   children?: ReactNode
@@ -29,7 +29,7 @@ export function HistoryPanel({ title, count, empty, listLabel, listTestId, count
           {title}
           <span className="heading-count" aria-live="polite" data-testid={countTestId}>{count}</span>
         </h2>
-        {canWindow ? (
+        {canWindow && windowToggleTestId ? (
           <button type="button" className="text-button history-window-toggle" data-testid={windowToggleTestId}
             aria-pressed={showAll} onClick={toggleShowAll} disabled={locked}>
             {showAll ? 'Use windowed view' : `Show all ${noun}`}
@@ -38,11 +38,11 @@ export function HistoryPanel({ title, count, empty, listLabel, listTestId, count
       </div>
       {canWindow ? (
         <p id={noteId} className="sr-only">
-          For performance, only {noun} near the visible area are rendered. Use
-          Show all {noun} to make every row available to find-in-page and assistive technology.
+          For performance, only {noun} near the visible area are rendered.
+          {windowToggleTestId && ` Use Show all ${noun} to make every row available to find-in-page and assistive technology.`}
         </p>
       ) : null}
-      <div className={`history-scroll${virtualized ? ' is-virtualized' : ''}`} ref={scrollRef} onScroll={handleScroll}>
+      <div className={`history-scroll${title === "Solves" ? " solves-scroll" : ""}${virtualized ? ' is-virtualized' : ''}`} ref={scrollRef} onScroll={handleScroll}>
         {count === 0 ? (
           <div className="history-empty">
             <span className="empty-mark"><CubeMark size={44} /></span>

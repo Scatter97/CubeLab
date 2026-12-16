@@ -2239,10 +2239,7 @@ test.describe('session management', () => {
     await expect(
       page.locator('.history-heading [data-testid="session-total-time"]'),
     ).toHaveCount(0)
-    await expect(page.getByTestId('history-window-toggle')).toBeVisible()
-    await expect(page.getByTestId('history-window-toggle')).toHaveText(
-      'Show all solves',
-    )
+    await expect(page.getByTestId('history-window-toggle')).toHaveCount(0)
 
     const settingsWithTime = await openSettings(page)
     await settingsWithTime

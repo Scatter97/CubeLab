@@ -125,7 +125,7 @@ test.describe('stalled scramble recovery', () => {
       timeout: 30_000,
     })
     await expect(
-      page.getByRole('button', { name: 'Generate a new scramble' }),
+      page.getByRole('button', { name: 'Next scramble' }),
     ).toBeEnabled({ timeout: 30_000 })
     await chooseBattle(page)
 

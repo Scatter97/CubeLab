@@ -416,7 +416,6 @@ export const SolveHistory = memo(function SolveHistory({
       listLabel={competition ? 'Attempt history' : 'Solve history'}
       listTestId="history-list"
       countTestId="solve-count"
-      windowToggleTestId="history-window-toggle"
       history={history}
       renderRows={(start, end) => historyItems.slice(start, end).map((item) => {
         if (item.type === 'round') {

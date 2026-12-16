@@ -17,6 +17,8 @@ export interface ScrambleController {
   nextScramble: string | null
   isLoading: boolean
   error: string | null
+  hasPrevious: boolean
+  previous: () => void
   /** Promotes the queued scramble and starts generating another. */
   advance: () => void
   retry: () => void
@@ -29,6 +31,7 @@ const EMPTY_SLOTS: Slots = [null, null]
 /** A stalled worker request must not leave the timer disabled forever. */
 export const SCRAMBLE_GENERATION_TIMEOUT_MS = DEFAULT_SCRAMBLE_TIMEOUT_MS
 const FAILURES_BEFORE_RELOAD = 2
+const HISTORY_LIMIT = 100
 
 /**
  * Keeps one scramble visible and one queued so a new scramble is almost always
@@ -37,6 +40,9 @@ const FAILURES_BEFORE_RELOAD = 2
  */
 export function useScramble(event: import('../types').PuzzleEvent = '333', enabled = true): ScrambleController {
   const [slots, setSlots] = useState<Slots>(EMPTY_SLOTS)
+  const [history, setHistory] = useState<string[]>([])
+  // Zero follows the live queue. Browsing earlier entries leaves prefetch intact.
+  const [offset, setOffset] = useState(0)
   const slotsRef = useRef<Slots>(EMPTY_SLOTS)
   const [isGenerating, setIsGenerating] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -60,7 +66,8 @@ export function useScramble(event: import('../types').PuzzleEvent = '333', enabl
     if (!enabled) return
     if (eventRef.current !== event) {
       eventRef.current = event
-      slotsRef.current = EMPTY_SLOTS
+      setHistory([])
+      setOffset(0)
       commitSlots(EMPTY_SLOTS)
       // oxlint-disable-next-line react/set-state-in-effect
       setFailureCount(0)
@@ -137,11 +144,17 @@ export function useScramble(event: import('../types').PuzzleEvent = '333', enabl
   }, [commitSlots, enabled, event, fillVersion, placeholder])
 
   const advance = useCallback(() => {
+    if (offset > 0) {
+      setOffset(offset - 1)
+      return
+    }
+    const current = slotsRef.current[0]
+    if (current && !placeholder) setHistory((past) => [...past.slice(1 - HISTORY_LIMIT), current])
     const next: Slots = [slotsRef.current[1], null]
     slotsRef.current = next
     setSlots(next)
     setFillVersion((version) => version + 1)
-  }, [])
+  }, [offset, placeholder])
 
   const retry = useCallback(() => {
     setError(null)
@@ -149,8 +162,10 @@ export function useScramble(event: import('../types').PuzzleEvent = '333', enabl
   }, [])
 
   return {
-    scramble: slots[0],
-    nextScramble: slots[1],
+    scramble: offset ? history.at(-offset) ?? null : slots[0],
+    nextScramble: offset > 1 ? history.at(1 - offset) ?? null : offset ? slots[0] : slots[1],
+    hasPrevious: offset < history.length,
+    previous: () => setOffset((value) => Math.min(value + 1, history.length)),
     isLoading: isGenerating || (slots[0] === null && error === null),
     error,
     advance,

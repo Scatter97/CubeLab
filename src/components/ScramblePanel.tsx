@@ -1,7 +1,7 @@
 import { copyText } from '../lib/clipboard'
 import { toolLabel, type CurrentTool } from '../lib/tools'
-import { WrenchIcon, RefreshIcon, CopyIcon, SettingsIcon } from './Icons'
-import type { ScrambleAction, ScrambleAlignment, PuzzleEvent } from '../types'
+import { WrenchIcon, ArrowLeftIcon, ArrowRightIcon } from './Icons'
+import type { ScrambleAlignment, PuzzleEvent } from '../types'
 import { getEventLabel } from '../lib/events'
 
 interface ScramblePanelProps {
@@ -9,18 +9,16 @@ interface ScramblePanelProps {
   scramble: string | null
   isLoading: boolean
   error: string | null
-  canRegenerate: boolean
-  onRegenerate: () => void
+  canNavigate: boolean
+  onNext: () => void
   onRetry: () => void
   /** Show the explicit fallback once repeated retries cannot recover. */
   showReload?: boolean
   canReload?: boolean
   onReload?: () => void
   onNotify: (message: string) => void
-  explicitActions?: boolean
-  onOpenPreferences?: () => void
-  preferencesLocked?: boolean
-  scrambleAction?: ScrambleAction
+  hasPrevious: boolean
+  onPrevious: () => void
   alignment?: ScrambleAlignment
   limitHeight?: boolean
   /** True when the text is a custom-event placeholder, not a real scramble. */
@@ -35,17 +33,15 @@ export function ScramblePanel({
   scramble,
   isLoading,
   error,
-  canRegenerate,
-  onRegenerate,
+  canNavigate,
+  onNext,
   onRetry,
   showReload = false,
   canReload = true,
   onReload,
   onNotify,
-  explicitActions = false,
-  onOpenPreferences,
-  preferencesLocked = false,
-  scrambleAction = 'none',
+  hasPrevious,
+  onPrevious,
   alignment,
   limitHeight = false,
   placeholder = false,
@@ -59,16 +55,7 @@ export function ScramblePanel({
     onNotify(didCopy ? 'Scramble copied to clipboard' : 'Could not copy the scramble')
   }
 
-  const activateScramble = () => {
-    if (scrambleAction === 'copy') {
-      void handleCopy()
-    } else if (scrambleAction === 'next' && canRegenerate) {
-      onRegenerate()
-    }
-  }
-
-  const canActivate =
-    !explicitActions && Boolean(scramble) && !placeholder && scrambleAction !== 'none'
+  const canActivate = Boolean(scramble) && !placeholder
 
   return (
     <section className="panel scramble-panel" aria-labelledby="scramble-title">
@@ -83,20 +70,25 @@ export function ScramblePanel({
         </div>
 
         <div className="scramble-tools">
-          {explicitActions && <button type="button" className="icon-button" aria-label="Copy scramble" title="Copy scramble" disabled={!scramble || placeholder} onClick={() => void handleCopy()}><CopyIcon size={17}/></button>}
-          {onOpenPreferences && <button type="button" className="icon-button" aria-label="Scramble preferences" title="Scramble preferences" disabled={preferencesLocked} onClick={onOpenPreferences}><SettingsIcon size={17}/></button>}
           <button
             type="button"
             className="icon-button"
-            onClick={onRegenerate}
-            disabled={!canRegenerate}
-            aria-label="Generate a new scramble"
-            title="New scramble"
+            onClick={onPrevious}
+            disabled={!canNavigate || !hasPrevious}
+            aria-label="Last scramble"
+            title="Last scramble"
           >
-            <RefreshIcon
-              size={17}
-              className={isLoading && !scramble ? 'is-spinning' : undefined}
-            />
+            <ArrowLeftIcon size={17} />
+          </button>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={onNext}
+            disabled={!canNavigate}
+            aria-label="Next scramble"
+            title="Next scramble"
+          >
+            <ArrowRightIcon size={17} />
           </button>
           <button
             type="button"
@@ -118,20 +110,15 @@ export function ScramblePanel({
         aria-busy={isLoading && !scramble}
         role={canActivate ? 'button' : undefined}
         tabIndex={canActivate ? 0 : undefined}
-        aria-label={
-          canActivate
-            ? scrambleAction === 'copy'
-              ? `Copy scramble: ${scramble}`
-              : `Generate next scramble: ${scramble}`
-            : undefined
-        }
-        onClick={canActivate ? activateScramble : undefined}
+        aria-label={canActivate ? `Copy scramble: ${scramble}` : undefined}
+        title={canActivate ? 'Copy scramble' : undefined}
+        onClick={canActivate ? handleCopy : undefined}
         onKeyDown={(event) => {
           // Space remains reserved for the timer; Enter activates the
           // scramble action for keyboard users.
-          if (!canActivate || event.key !== 'Enter') return
+          if (!canActivate || event.repeat || event.key !== 'Enter') return
           event.preventDefault()
-          activateScramble()
+          void handleCopy()
         }}
       >
         {scramble ? (

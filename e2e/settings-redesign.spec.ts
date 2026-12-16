@@ -19,6 +19,8 @@ test('Settings categories and contextual editors share the same preferences', as
   await page.getByRole('button', { name: 'Customize statistics', exact: true }).click()
   await expect(dialog.getByTestId('stat-visible-ao5')).toBeVisible()
   await dialog.getByTestId('settings-done').click()
+  await page.getByTestId('settings-button').click()
+  await dialog.getByTestId('settings-category-appearance').click()
   await page.getByRole('button', { name: 'Scramble preferences', exact: true }).click()
   await expect(dialog.getByTestId('scramble-alignment')).toBeVisible()
   await expect(dialog.getByTestId('scramble-action')).toHaveCount(0)

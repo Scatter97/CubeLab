@@ -276,8 +276,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   Data & backups, and About. Timer includes inspection, controls, feedback and
   warnings; Appearance includes theme, accent, custom colors, zoom and footer
   preferences. Statistics panel customization and Time Trend have contextual
-  preferences, and the Scramble panel provides explicit copy, regenerate and
-  preference controls. The drawing tool header switches between 2D and 3D.
+  preferences. Scramble preferences are under **Settings → Appearance**.
+  The drawing tool header switches between 2D and 3D.
   The homepage backup shortcut opens Backup & restore directly, with centered Google Drive controls and direct local import, export and csTimer actions. Restore backup reveals the verified snapshot list before the existing review confirmation. The shortcut shows a gray disconnected light, green connected light, animated backup activity, temporary success check or amber attention indicator; reduced-motion preferences disable spinning.
   Storage diagnostics and destructive actions are collapsed under data management.
   Retired hide-even-seconds, scramble-height and click-action fields remain readable
@@ -424,12 +424,12 @@ value reflect the effective content and Solves constraints.
 
 ![Resizable Statistics panel](docs/cubelab-statistics-panel.png)
 
-The desktop history rail scrolls internally rather than stretching the page.
+The desktop Solves list scrolls internally with its scrollbar hidden.
 Histories above 200 solves are windowed so only the rows
 near the visible area render; spacers preserve scroll height and
-`aria-setsize`/`aria-posinset` expose the full count. A **Show all solves**
-control restores every row for find-in-page and full keyboard traversal. Solve
-rows open a compact menu anchored
+`aria-setsize`/`aria-posinset` expose the full count. Scroll to reach older
+solves. Browser Find and keyboard traversal cover only rendered rows.
+Solve rows open a compact menu anchored
 near the row; the menu stays inside the viewport on narrow screens.
 
 ![CubeLab Settings dialog](docs/cubelab-settings.png)
@@ -545,7 +545,8 @@ global Auto/Full range scale and Auto cutoff preset.
 | Start timing | Release <kbd>Space</kbd> or the pointer; an eligible hold starts from the release timestamp even if no animation frame arrived first |
 | Stop timing | Press <kbd>Space</kbd>, click, or tap once; if **Stop with any key** is enabled in **Settings → Timer**, any non-modifier key also stops the running timer |
 | Cancel a hold or inspection | <kbd>Esc</kbd> |
-| Regenerate the scramble | Use the regenerate button in the scramble panel |
+| Copy the scramble | Click or tap the scramble text, or focus it and press Enter |
+| Browse scrambles | Use **← Last scramble** and **Next scramble →**. Next generates a new scramble at the end. The tab keeps up to 100 previous scrambles until reload or an event change. |
 | Show or hide the tool panel | Click the **Current tool** button above the scramble |
 | Move the tool panel | Drag the panel's header handle |
 | Resize the tool panel | Drag the resize handle at the panel's top-left corner; the bottom-right stays fixed |
@@ -571,7 +572,6 @@ global Auto/Full range scale and Auto cutoff preset.
 | Start a metronome | Select **Function → Metronome**, set the interval in milliseconds, then **Start** |
 | Race another CubeLab user | Select **Function → Online Battle**; create a room or paste an invitation, exchange the answer code, then start the shared scramble |
 | Choose the Draw Scramble 2D net or 3D puzzle | Use the **2D / 3D** buttons in the Draw Scramble tool header |
-| Copy or advance the scramble | Use the Copy scramble or Generate a new scramble button in the Scramble header |
 | Open Settings | Use the gear button in the header; it is unavailable while timing |
 | Keep the scramble, tools and sidebar visible while timing | Turn off **Settings → Timer → Fullscreen timer** |
 | Change the global inspection default | Open **Settings**, then toggle **Inspection** under **Timer** |

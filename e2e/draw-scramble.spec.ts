@@ -312,7 +312,7 @@ test('Current Tool toggles the panel and the footer selects the tool', async ({
   const before = await stickerState()
   const scrambleBefore = await page.locator('.scramble-text').innerText()
 
-  await page.getByRole('button', { name: 'Generate a new scramble' }).click()
+  await page.getByRole('button', { name: 'Next scramble' }).click()
   await expect
     .poll(() => page.locator('.scramble-text').innerText(), { timeout: 10_000 })
     .not.toBe(scrambleBefore)

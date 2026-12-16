@@ -1,9 +1,20 @@
 # CubeLab status
 
-**Updated:** 2026-12-14. Production release `0.07.261214:0`. This is the current implementation/verification record
+**Updated:** 2026-12-15. Production release `0.07.261215:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Timer controls — 2026-12-15
+
+The scramble text copies on activation. Last and Next browse the current
+event’s in-memory history. Solves keeps scrolling with its scrollbar hidden.
+Large solve lists stay windowed. Typecheck, lint
+(22 warnings), 31 focused unit tests and 10 Chromium cases passed, including
+recording a revisited scramble and scrolling, deleting and undoing in a
+2,000-solve fixture. The scrollbar follow-up passed 282 data checks, two
+SolveHistory tests, three Chromium history checks, a visual wheel-scroll
+check and the normal production build.
 
 ## Multi-tab release — 2026-12-14
 

@@ -185,6 +185,14 @@ export function ChevronRightIcon(props: IconProps) {
   )
 }
 
+export function ArrowLeftIcon(props: IconProps) {
+  return <Icon {...props}><path d="M19 12H5m6-6-6 6 6 6" /></Icon>
+}
+
+export function ArrowRightIcon(props: IconProps) {
+  return <Icon {...props}><path d="M5 12h14m-6-6 6 6-6 6" /></Icon>
+}
+
 export function ArrowUpIcon(props: IconProps) {
   return (
     <Icon {...props}>

@@ -198,3 +198,28 @@ it('switches puzzles while a recovery request is pending and abandons its result
   expect(result.current.scramble).toBe("R U R' U' F2 D L2 B' R2 U2")
   expect(result.current.nextScramble).toBe("R U R' U' F2 D L2 B' R2 U2")
 })
+
+it('walks back and forward without losing the queue and resets on event change', async () => {
+  vi.mocked(generateScramble).mockResolvedValueOnce('A').mockResolvedValueOnce('B')
+    .mockResolvedValueOnce('C').mockResolvedValueOnce('D').mockResolvedValue('E')
+  const { result, rerender } = renderHook(
+    (event: '333' | '222') => useScramble(event), { initialProps: '333' as '333' | '222' },
+  )
+  await waitFor(() => expect(result.current.nextScramble).toBe('B'))
+  expect(result.current.hasPrevious).toBe(false)
+  await act(async () => result.current.advance())
+  await act(async () => result.current.advance())
+  act(() => result.current.previous())
+  act(() => result.current.previous())
+  expect(result.current.scramble).toBe('A')
+  expect(result.current.nextScramble).toBe('B')
+  act(() => result.current.advance())
+  expect(result.current.scramble).toBe('B')
+  act(() => result.current.advance())
+  expect(result.current.scramble).toBe('C')
+  expect(result.current.nextScramble).toBe('D')
+  expect(generateScramble).toHaveBeenCalledTimes(4)
+  rerender('222')
+  await waitFor(() => expect(result.current.scramble).toBe('E'))
+  expect(result.current.hasPrevious).toBe(false)
+})

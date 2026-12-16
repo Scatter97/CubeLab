@@ -374,6 +374,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     isLoading: scrambleLoading,
     error: scrambleError,
     recoveryRequired: scrambleRecoveryRequired,
+    hasPrevious,
+    previous: previousScramble,
     advance: advanceScramble,
     retry: retryScramble,
   } = useScramble(activeEvent, view === 'timer')
@@ -2594,21 +2596,20 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             scramble={scramble}
             isLoading={scrambleLoading}
             error={scrambleError}
-            canRegenerate={
+            canNavigate={
               !timerActive &&
               !isUnscrambledEvent(activeEvent) &&
               !scrambleLoading &&
               scramble !== null
             }
-            onRegenerate={handleRegenerate}
+            onNext={handleRegenerate}
             onRetry={retryScramble}
             showReload={scrambleRecoveryRequired}
             canReload={timer.state.status === 'idle' && storageHealthy}
             onReload={handleReloadScramble}
             onNotify={(message) => showToast({ message })}
-            explicitActions
-            onOpenPreferences={() => openContextSettings('scramble')}
-            preferencesLocked={timerActive}
+            hasPrevious={hasPrevious}
+            onPrevious={previousScramble}
             alignment={effectiveSettings.scrambleAlignment}
             placeholder={isUnscrambledEvent(activeEvent)}
             activeTool={currentTool}
