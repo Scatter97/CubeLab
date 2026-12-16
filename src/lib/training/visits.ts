@@ -1,4 +1,5 @@
 /** Pure decisions only. The caller supplies continuity; no listeners, hooks or navigation. */
+import { trainingArchiveVisits } from './archive'
 import { createTrainingVisit, finishTrainingVisit } from './records'
 import { assertTrainingData, assertTrainingJson } from './schema'
 import { assertTrainingTimestamp, getTrainingDomainSettings } from './settings'
@@ -16,6 +17,21 @@ export interface TrainingVisitTransition { readonly decision: TrainingVisitDecis
 
 export function activeTrainingSession(data: TrainingData | null) {
   return data?.visits.find(visit => visit.id === data.activeVisitId && visit.session !== undefined)
+}
+
+/** Only the newest completed, nonempty named session can return to practice. */
+export function continueTrainingSession(data: TrainingData, id: string, at: number): TrainingData | null {
+  if (data.activeVisitId || data.visits.some(v => v.session && v.lifecycle?.reportPending)) return null
+  const visit = trainingArchiveVisits(data).find(v => v.session)
+  if (!visit?.lifecycle || visit.id !== id || visit.endedAt === null || at < visit.endedAt) return null
+  const { reportDestination: _destination, ...lifecycle } = visit.lifecycle
+  const pausedMs = (lifecycle.pausedMs ?? 0) + (at - visit.endedAt)
+  return {
+    ...data, activeVisitId: id,
+    visits: data.visits.map(v => v === visit ? {
+      ...v, endedAt: null, lifecycle: { ...lifecycle, endReason: null, lastActivityAt: at, pausedMs },
+    } : v),
+  }
 }
 
 /** Begin with validated, selected revisions supplied by the future practice flow. */

@@ -4,10 +4,11 @@ import { trainingChangeLabel } from '../../lib/training/format'
 import { trainingCategoryLabel } from '../../lib/training/statisticsView'
 import type { TrainingData, TrainingVisit } from '../../lib/training/types'
 
-export const TrainingArchiveRows = memo(function TrainingArchiveRows({ data, visits, onReview, onDelete }: {
+export const TrainingArchiveRows = memo(function TrainingArchiveRows({ data, visits, onReview, onDelete, onContinue }: {
   data: TrainingData
   visits: readonly TrainingVisit[]
   onReview: (id: string) => void
+  onContinue?: (id: string) => void
   onDelete?: (visit: TrainingVisit) => void
 }) {
   return <ul className="training-archive-rows">{visits.map(visit => {
@@ -21,6 +22,8 @@ export const TrainingArchiveRows = memo(function TrainingArchiveRows({ data, vis
       </div>
       <time dateTime={new Date(visit.startedAt).toISOString()}>{new Date(visit.startedAt).toLocaleDateString()}</time>
       <div className="training-actions">
+        {onContinue && visit === visits[0] && visit.session && !visit.lifecycle?.reportPending &&
+          <button type="button" className="button button-primary button-small" onClick={() => onContinue(visit.id)}>Continue</button>}
         <button type="button" className="button button-secondary button-small" aria-label={`Review ${name}`} onClick={() => onReview(visit.id)}>Review</button>
         {onDelete && visit.session && !visit.lifecycle?.reportPending ? <button type="button" className="text-button"
           aria-label={`Delete ${name}`} onClick={() => onDelete(visit)}>Delete</button> : null}

@@ -1,9 +1,22 @@
 # CubeLab status
 
-**Updated:** 2026-12-16. Production release `0.07.261216:2`. This is the current implementation/verification record
+**Updated:** 2026-12-16. Production release `0.07.261216:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Training session continuation — 2026-12-16 (0.07.261216:3)
+
+End session commits directly. Timer and Analytics show one confirmation
+action. The Hub can reopen the latest nonempty session after its report.
+Training v1 uses existing timestamps and accumulated pause time. No migration.
+
+Typecheck, lint (22 warnings), 96 focused unit tests, 285 data checks,
+eight distinct Chromium cases across focused runs, production build and
+diff checks passed. Fixed tests to open the Training settings category and
+wait for committed attempts. Checks included reload, repeated breaks,
+failed saves, report delivery and a local production-build smoke test.
+No full browser matrix or live Drive run.
 
 ## Statistics visibility and sizing — 2026-12-16 (0.07.261216:2)
 

@@ -3995,6 +3995,15 @@ continuity handling.
 
 #### E16.5. O4 lifecycle decisions — 2026-11-11
 
+**2026-12-16 navigation and continuation.** End session commits directly.
+Timer and Analytics use a single confirmation action with outside/Escape
+dismissal. The Hub can continue only the newest nonempty named session after
+report acknowledgement, with no other active visit. Reconstruct this exact
+transition from the stored snapshot before saving. Keep identity, attempts,
+configuration and baseline. Add the gap from endedAt to the new lastActivityAt
+to pausedMs and clear the end reason, end time and old report destination.
+The next end queues a fresh report. Existing v1 fields cover this transition.
+
 Named practice counts intentional keyboard and pointer input and saved
 attempts as activity. Checkpoint input periodically while idle and when the
 page is hidden. The Training Settings interval applies to the active named

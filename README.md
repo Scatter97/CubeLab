@@ -205,7 +205,11 @@ including interaction rules, settings defaults, session overrides and persistenc
   the selected set. Invalid repetitions can be retried, and cancelling returns
   to the Hub draft. Once practice starts, renewal waits for the next session.
   **Current session** shows the captured selection and offers **End session**.
-  End and navigation away ask for confirmation. A nonempty session opens its
+  **End session** ends practice immediately. Selecting **Timer** or
+  **Analytics** shows **Confirm to end session**. Press Escape or click
+  outside to stay. In **Recent sessions**, **Continue** reopens the latest
+  nonempty session with its original cases and attempts. Report duration
+  excludes every break between ending and continuing. A nonempty session opens its
   report before returning to the Hub or selected view. The inactivity prompt
   defaults to 15 minutes and waits while the timer is armed or running.
   Reopening with unfinished practice offers a choice to continue or end; a

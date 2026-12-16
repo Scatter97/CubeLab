@@ -54,7 +54,7 @@ interface Props {
   initialHistoryOpen?: boolean
   sessionFlow?: boolean
   onCloseHistory?: () => void
-  onRequestEnd?: (anchor: HTMLButtonElement) => void
+  onRequestEnd?: () => void
   lifecycleLocked?: boolean
   showUpcomingCase?: boolean
 }
@@ -252,7 +252,7 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
             </button>
           ) : null}
           <button type="button" className="button button-secondary button-small" disabled={locked}
-            onClick={event => onRequestEnd?.(event.currentTarget)}>End session</button>
+            onClick={onRequestEnd}>End session</button>
         </div>
       </section> : <TrainingSetup data={data} state={state} controller={controller} eligible={eligible} locked={locked}
         openCases={() => setDialog('cases')} openReports={() => setDialog('reports')} />}

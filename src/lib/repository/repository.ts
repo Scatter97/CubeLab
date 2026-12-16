@@ -443,12 +443,12 @@ export class ApplicationRepository {
     return this.enqueue(() => this.writeSettings(fields(base, next, this.settings))).catch(() => false)
   }
 
-  persistTraining(next: TrainingData, raw: string | null, base = this.training, restored?: TrainingAttempt, archiveId?: string): Promise<boolean> {
+  persistTraining(next: TrainingData, raw: string | null, base = this.training, restored?: TrainingAttempt, archiveId?: string, continueId?: string): Promise<boolean> {
     if (isSiteResetInProgress()) return Promise.resolve(false)
     return this.enqueue(async () => {
       const merged = trainingChanges(base, next, this.training)
-      if (merged === next) return this.writeTraining(next, raw)
-      const checked = saveTraining(merged, this.trainingRaw, scratchStorage(this.trainingRaw), restored, archiveId)
+      if (continueId === undefined && merged === next) return this.writeTraining(next, raw)
+      const checked = saveTraining(merged, this.trainingRaw, scratchStorage(this.trainingRaw), restored, archiveId, continueId)
       return checked.ok && this.writeTraining(merged, checked.raw)
     }).catch(() => false)
   }

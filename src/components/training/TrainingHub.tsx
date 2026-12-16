@@ -124,7 +124,7 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
             <button type="button" className="text-button" aria-label="View all practice history" disabled={pendingSave}
               onClick={() => onOpenHistory()} data-training-focus-fallback>View all</button>
           </div>
-          {recent.length ? <TrainingArchiveRows data={data} visits={recent} onReview={onOpenHistory} /> : <p className="training-muted">Completed sessions appear here.</p>}
+          {recent.length ? <TrainingArchiveRows data={data} visits={recent} onReview={onOpenHistory} onContinue={locked ? undefined : controller.continueSession} /> : <p className="training-muted">Completed sessions appear here.</p>}
         </section>
       </div>
       {dialog === 'cases' ? <CaseSelectionDialog data={data} setId={setId} controller={controller} locked={locked} onClose={() => setDialog(null)}

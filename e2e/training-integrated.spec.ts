@@ -255,9 +255,8 @@ async function attempt(page: Page) {
   await stop(page)
 }
 
-async function confirmEnd(page: Page) {
+async function clickEnd(page: Page) {
   await page.getByRole('region', { name: 'Current session' }).getByRole('button', { name: 'End session', exact: true }).click()
-  await page.getByRole('group', { name: 'Confirm end session' }).getByRole('button', { name: 'End session', exact: true }).click()
 }
 
 async function dismissReport(page: Page, name: string) {
@@ -312,7 +311,7 @@ test('integrated legacy and named history survives capture, end, reload, review,
   expect(live.session?.name).toBe('Integrated drill')
   expect(live.attemptIds).toHaveLength(5)
 
-  await confirmEnd(page)
+  await clickEnd(page)
   const report = page.getByRole('dialog', { name: 'Integrated drill' })
   await expect(report).toBeVisible()
   const reportRegion = report.getByRole('region', { name: 'Practice report' })
@@ -405,7 +404,7 @@ test('chart-heavy legacy and active history renders reports and Algorithms acros
   const saved = (await read(page)).attempts.filter(item => item.visitId === 'chart-session')
   const beforeRender = saved.map(item => ({ id: item.id, rawMs: item.rawMs, createdAt: item.createdAt }))
 
-  await confirmEnd(page)
+  await clickEnd(page)
   const report = page.getByRole('dialog', { name: 'Chart review' })
   const reportRegion = report.getByRole('region', { name: 'Practice report' })
   const chart = reportRegion.getByTestId('training-report-chart')

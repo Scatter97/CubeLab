@@ -3,6 +3,7 @@ import type { StorageLike } from '../storage'
 import { DEFAULT_TRAINING_DOMAIN_SETTINGS } from './settings'
 import { isUsableTrainingCalibration, recognitionCount } from './calibration'
 import { trainingOutcome } from './results'
+import { continueTrainingSession } from './visits'
 import { removeArchivedTrainingSession } from './records'
 import { OLL_STANDARD_CASES, PLL_NAMED_CASES } from './catalog/standardCases'
 import { assertTrainingData } from './schema'
@@ -111,6 +112,7 @@ export function saveTraining(
   storage: StorageLike | null = browserStorage(),
   restoredAttempt?: TrainingData['attempts'][number],
   archiveDeleteId?: string,
+  continueId?: string,
 ): TrainingSaveResult {
   if (isSiteResetInProgress()) {
     return {
@@ -127,6 +129,15 @@ export function saveTraining(
     return { ok: false, reason: 'invalid', error: error instanceof Error ? error.message : 'Invalid Training data.' }
   }
   try {
+    if (continueId !== undefined) {
+      // Reconstruct from the committed snapshot so no other history can change.
+      const at = data.visits.find(v => v.id === continueId)?.lifecycle?.lastActivityAt
+      const expected = at === undefined ? null : continueTrainingSession(current.data, continueId, at)
+      if (restoredAttempt || archiveDeleteId !== undefined || !expected || !sameJson(data, expected)) {
+        return { ok: false, reason: 'invalid', error: 'Only the latest completed session can be continued with its history intact.' }
+      }
+      return writeTrainingSnapshot(storage!, raw)
+    }
     if (archiveDeleteId !== undefined) {
       const expected = removeArchivedTrainingSession(current.data, archiveDeleteId)
       if (restoredAttempt || !expected || !sameJson(data, expected)) {

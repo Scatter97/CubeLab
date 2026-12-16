@@ -415,7 +415,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const savedTrainingSession = activeTrainingSession(savedTrainingData)
   const trainingWorkspace = Boolean(training.state.category)
   const requiredReport = !savedTrainingData?.activeVisitId ? savedTrainingData?.visits.findLast(visit => visit.session && visit.lifecycle?.reportPending) : undefined
-  const [trainingEndRequest, setTrainingEndRequest] = useState<{ anchor: HTMLButtonElement; destination: AppView } | null>(null)
+  const [trainingEndRequest, setTrainingEndRequest] = useState<{ anchor: HTMLButtonElement; destination: Exclude<AppView, 'training'> } | null>(null)
   const trainingIdle = training.state.idlePrompt !== null
   const trainingLifecycleLocked = Boolean(requiredReport || trainingIdle || trainingEndRequest)
   const [trainingArchive, setTrainingArchive] = useState<TrainingArchiveRequest | null>(null)
@@ -2588,7 +2588,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         }}>End visit</button>}
       </div> : null}
       {trainingEndRequest ? <TrainingEndConfirmation key={trainingEndRequest.destination}
-        anchor={trainingEndRequest.anchor} leave={trainingEndRequest.destination !== 'training'}
+        anchor={trainingEndRequest.anchor}
         onClose={() => setTrainingEndRequest(null)} onConfirm={() => endTrainingSession(trainingEndRequest.destination)} /> : null}
       {view === 'timer' ? (
       <main className="workspace">
@@ -2761,7 +2761,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           {trainingWorkspace || !training.state.data ? (
             <TrainingPage controller={training.controller} state={training.state} timer={timer} sessionFlow
             settings={settings} onPress={timerPress} onCancel={handleCancel} onModalChange={setTrainingModalOpen} onNotify={handleNotify} onDeleteAttempt={handleDeleteTrainingAttempt} showUpcomingCase={trainingShowUpcomingCase}
-            onRequestEnd={anchor => setTrainingEndRequest({ anchor, destination: 'training' })} lifecycleLocked={trainingLifecycleLocked}
+            onRequestEnd={() => endTrainingSession('training')} lifecycleLocked={trainingLifecycleLocked}
             toastHostRef={setTrainingToastHost} />
           ) : null}
         </Suspense>

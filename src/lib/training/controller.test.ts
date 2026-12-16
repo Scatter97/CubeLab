@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TrainingController } from './controller'
-import { createEmptyTrainingData, TRAINING_STORAGE_KEY } from './storage'
+import { createEmptyTrainingData, saveTraining, TRAINING_STORAGE_KEY } from './storage'
 import { NOW, calibration, setup } from './persistenceFixtures.test-support'
 import { STANDARD_CASE_BY_ID } from './catalog/standardCases'
 import { trainingVisitElapsed } from './records'
@@ -24,6 +24,56 @@ function fixture(data = createEmptyTrainingData(), generate?: NonNullable<Constr
 }
 
 describe('Training controller ownership and durability', () => {
+  it('continues only the last reported session and excludes every break across restarts', async () => {
+    const f = fixture(), c = f.controller
+    await c.beginSession({ name: 'Drill', categoryId: 'oll:execution', caseIds: ['oll:27'] })
+    const id = f.read().activeVisitId
+    expect(c.beginAttempt()).toBe(true)
+    f.time(NOW + 2000)
+    c.completeAttempt(1200)
+    f.time(NOW + 5000)
+    expect(c.endSession({ destination: 'timer' })).toBe(true)
+    expect(c.continueSession(id)).toBe(false)
+    expect(c.closeSessionReport(id)).toBe(true)
+    const ended = f.read()
+    const g = fixture(ended), resumed = g.controller
+    g.time(NOW + 8000)
+    g.fail(true)
+    expect(resumed.continueSession(id)).toBe(false)
+    expect(g.read()).toEqual(ended)
+    expect(resumed.getSnapshot().category).toBeNull()
+    g.fail(false)
+    resumed.retrySave()
+    await Promise.resolve()
+    expect(g.read().activeVisitId).toBe(id)
+    expect(g.read().attempts).toEqual(ended.attempts)
+    expect(g.read().visits[0].lifecycle).not.toHaveProperty('reportDestination')
+    expect(trainingVisitElapsed(g.read().visits[0])).toBe(5000)
+    const forged = g.read()
+    forged.visits[0].lifecycle.pausedMs = 0
+    expect(saveTraining(forged, JSON.stringify(ended), f.storage, undefined, undefined, id).ok).toBe(false)
+    expect(resumed.beginAttempt()).toBe(true)
+    g.time(NOW + 10000)
+    resumed.completeAttempt(1500)
+    expect(resumed.endSession()).toBe(true)
+    expect(resumed.closeSessionReport(id)).toBe(true)
+    g.time(NOW + 86400000)
+    expect(resumed.continueSession(id)).toBe(true)
+    g.time(NOW + 86404000)
+    expect(resumed.endSession()).toBe(true)
+    expect(trainingVisitElapsed(g.read().visits[0])).toBe(11000)
+    expect(g.read().visits).toHaveLength(1)
+    expect(g.read().attempts).toHaveLength(2)
+    expect(resumed.closeSessionReport(id)).toBe(true)
+    await resumed.beginSession({ name: 'New', categoryId: 'oll:execution', caseIds: ['oll:27'] })
+    const latest = g.read().activeVisitId
+    expect(resumed.beginAttempt()).toBe(true)
+    resumed.completeAttempt(1300)
+    expect(resumed.endSession()).toBe(true)
+    expect(resumed.closeSessionReport(latest)).toBe(true)
+    expect(resumed.continueSession(id)).toBe(false)
+  })
+
   it('deletes only an acknowledged archived session after retry and never restores its stale Undo', async () => {
     const f = fixture(), c = f.controller
     const draft = { name: 'Archived drill', categoryId: 'oll:execution' as const, caseIds: ['oll:27'] as const }

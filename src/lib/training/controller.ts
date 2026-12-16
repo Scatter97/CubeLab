@@ -7,7 +7,7 @@ import { loadTraining, saveTraining, deserializeTrainingData, TRAINING_STORAGE_K
 import { assertTrainingData } from './schema'
 import { addCalibrationSample, beginCalibration, completeCalibration, decideTrainingActivation, isUsableTrainingCalibration, latestTrainingCalibration, recognitionCount, type CalibrationDraft } from './calibration'
 import { appendTrainingAttempt, correctTrainingAttribution, correctTrainingResult, createTrainingAttempt, finishTrainingVisit, removeArchivedTrainingSession } from './records'
-import { acknowledgeTrainingReport, activeTrainingSession, beginTrainingSession, transitionTrainingVisit, type TrainingVisitEvent } from './visits'
+import { acknowledgeTrainingReport, activeTrainingSession, beginTrainingSession, continueTrainingSession, transitionTrainingVisit, type TrainingVisitEvent } from './visits'
 import { getTrainingDomainSettings } from './settings'
 import { trainingOutcome } from './results'
 import { algorithmSnapshot, availableAlgorithm, prepareTrainingSetup } from './runtime'
@@ -90,6 +90,7 @@ interface AttemptDeletion {
 }
 interface PendingOperation {
   readonly archiveDeleteId?: string
+  readonly continueId?: string
   readonly restoredAttempt?: TrainingAttempt
   /** Re-asserts deletion intent before a delayed retry writes the candidate. */
   readonly beforeRetry?: () => boolean
@@ -246,7 +247,7 @@ export class TrainingController {
     const repository = getApplicationRepository()
     const operation = this.pendingOperation
     if (!repository) {
-      const saved = saveTraining(data, this.expectedRaw, this.storage, operation?.restoredAttempt, operation?.archiveDeleteId)
+      const saved = saveTraining(data, this.expectedRaw, this.storage, operation?.restoredAttempt, operation?.archiveDeleteId, operation?.continueId)
       if (saved.ok) {
         this.expectedRaw = saved.raw
         this.savedData = data
@@ -264,13 +265,14 @@ export class TrainingController {
         trainingScratch(this.expectedRaw),
         operation?.restoredAttempt,
         operation?.archiveDeleteId,
+        operation?.continueId,
       )
       if (!saved.ok) {
         this.patch({ pendingSave: true, error: saved.error })
         return false
       }
       const ok = await repository.persistTraining(data, saved.raw, this.savedData ?? undefined,
-        operation?.restoredAttempt, operation?.archiveDeleteId)
+        operation?.restoredAttempt, operation?.archiveDeleteId, operation?.continueId)
       if (!ok) {
         this.patch({
           pendingSave: true,
@@ -413,6 +415,23 @@ export class TrainingController {
     if (begun === true || (typeof begun !== 'boolean' && await begun)) {
       await this.prepare()
     }
+  }
+
+  continueSession = (id: string) => {
+    const { data, category } = this.state
+    if (!data || category || this.busy || this.pendingBegin || this.pendingOperation || !this.writable()) return false
+    const at = this.now()
+    const next = continueTrainingSession(data, id, at)
+    const visit = activeTrainingSession(next)
+    if (!next || !visit) return false
+    this.pendingOperation = { continueId: id, onSaved: () => {
+      this.namedActivityAt = at
+      this.attemptDeletion = null
+      this.patch({ category: visit.startedCategoryId, lastResultId: visit.attemptIds.at(-1) ?? null,
+        renewalRecommended: false, closedSessionName: undefined })
+      void this.prepare()
+    } }
+    return this.commit(next)
   }
 
   resumeSession = (onSaved?: () => void) => {
