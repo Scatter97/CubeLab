@@ -1906,7 +1906,38 @@ kbd {
   background: var(--surface);
 }
 
-.stats-table tbody tr:hover > * {
+.icon-button.stats-reorder {
+  width: auto;
+  padding: 0 7px;
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+.stats-table .stats-drag-handle {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-inline: 1px solid var(--surface);
+  border-radius: 4px;
+}
+
+.stats-drag-handle svg {
+  display: block;
+  margin: 0 auto;
+  transform: rotate(90deg);
+}
+
+.stats-table .stats-dragged {
+  background: var(--accent-soft);
+}
+
+.stats-table:has(.stats-dragged) .stats-drag-handle {
+  cursor: grabbing;
+}
+
+.stats-table:not(:has(.stats-dragged)) tbody tr:hover > * {
   background: var(--surface-soft);
 }
 

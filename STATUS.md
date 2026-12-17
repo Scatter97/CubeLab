@@ -1,9 +1,18 @@
 # CubeLab status
 
-**Updated:** 2026-12-16. Production release `0.07.261216:5`. This is the current implementation/verification record
+**Updated:** 2026-12-17. Production release `0.07.261217:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Statistics column order — 2026-12-17 (0.07.261217:1)
+
+The experimental csTimer table supports drag-only column reordering with
+live preview. The order is browser-local. Settings and backups are unchanged.
+Typecheck, production build, 17 StatsPanel tests and 13 distinct Chromium
+statistics cases passed across focused runs. Lint reported 22 existing
+warnings. Inspected light and dark layouts and tested touch dragging at
+320 px with a hidden metric. No full browser matrix or live Drive run.
 
 ## Histogram labels and Statistics table — 2026-12-16 (0.07.261216:5)
 

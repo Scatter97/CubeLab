@@ -25,7 +25,8 @@ import type {
   StatPrecision,
   StatVisibility,
 } from '../types'
-import { SettingsIcon } from './Icons'
+import { useStatColumns, type StatColumn } from '../hooks/useStatColumns'
+import { GripVerticalIcon, SettingsIcon } from './Icons'
 import { CompetitionRounds } from './competition/CompetitionRounds'
 
 interface StatsPanelProps {
@@ -117,13 +118,13 @@ function targetDisplay(
   }
 }
 
-const tableColumns = [
-  ['current', 'current', 'Latest result'],
-  ['best', 'best', 'Session best'],
-  ['target', 'target', 'Maximum next result for a new session best.'],
-  ['bpa', 'BPA', 'Best possible average if the next solve is 0.00.'],
-  ['wpa', 'WPA', 'Worst possible average if the next solve is a DNF.'],
-] as const
+const tableHeaders = {
+  current: ['current', 'Latest result'],
+  best: ['best', 'Session best'],
+  target: ['target', 'Maximum next result for a new session best.'],
+  bpa: ['BPA', 'Best possible average if the next solve is 0.00.'],
+  wpa: ['WPA', 'Worst possible average if the next solve is a DNF.'],
+} as const
 
 function MetricLabel({
   children,
@@ -144,14 +145,14 @@ function StatRowContent({
   precision,
   metricVisibility,
   insights,
-  table = false,
+  columns,
   measurement = false,
 }: {
   row: StatRowModel
   precision: StatPrecision
   metricVisibility: StatMetricVisibility
   insights: StatInsights | null
-  table?: boolean
+  columns?: StatColumn[]
   measurement?: boolean
 }) {
   const showCurrent = metricVisibility.current
@@ -165,25 +166,33 @@ function StatRowContent({
     : null
   const hasSecondary = showBpa || showWpa || display !== null
 
-  if (table) {
+  if (columns) {
     return (
       <>
         <th scope="row">{row.kind === 'single' ? 'time' : row.label}</th>
-        {showCurrent && <td className={`stat-result ${resultClass(row.pair.latest)}`} data-testid={measurement ? undefined : row.currentTestId}>
-          {formatStatValue(row.pair.latest, precision)}
-        </td>}
-        {showBest && <td className={row.pair.best === null ? 'is-empty' : 'stat-result'} data-testid={measurement ? undefined : row.testId}>
-          {formatOptionalTime(row.pair.best, precision)}
-        </td>}
-        {showTarget && <td title={display?.title} data-testid={measurement ? undefined : `target-${row.key}`}>
-          {display?.text ?? '—'}
-        </td>}
-        {metricVisibility.bpa && <td data-testid={measurement || !showBpa ? undefined : `bpa-${row.key}`}>
-          {showBpa && insights ? formatStatValue(insights.bpa, precision) : '—'}
-        </td>}
-        {metricVisibility.wpa && <td data-testid={measurement || !showWpa ? undefined : `wpa-${row.key}`}>
-          {showWpa && insights ? formatStatValue(insights.wpa, precision) : '—'}
-        </td>}
+        {columns.map(key => {
+          switch (key) {
+            case 'current':
+              return <td key={key} className={`stat-result ${resultClass(row.pair.latest)}`} data-testid={measurement ? undefined : row.currentTestId}>
+                {formatStatValue(row.pair.latest, precision)}
+              </td>
+            case 'best':
+              return <td key={key} className={row.pair.best === null ? 'is-empty' : 'stat-result'} data-testid={measurement ? undefined : row.testId}>
+                {formatOptionalTime(row.pair.best, precision)}
+              </td>
+            case 'target':
+              return <td key={key} title={display?.title} data-testid={measurement ? undefined : `target-${row.key}`}>
+                {display?.text ?? '—'}
+              </td>
+            case 'bpa':
+            case 'wpa': {
+              const shown = key === 'bpa' ? showBpa : showWpa
+              return <td key={key} data-testid={measurement || !shown ? undefined : `${key}-${row.key}`}>
+                {shown && insights ? formatStatValue(insights[key], precision) : '—'}
+              </td>
+            }
+          }
+        })}
       </>
     )
   }
@@ -368,9 +377,32 @@ export const StatsPanel = memo(function StatsPanel({
     return insights
   }, [metricVisibility, solves, tiles, trimming])
 
+  const hasTable = csTimerStats && tiles.length > 0
+  const { columns, editing, dragging, toggle, start, rowHandlers } =
+    useStatColumns(metricVisibility, hasTable && !preferencesLocked)
+
   return (
     <StatisticsPanel
-      headingAction={onOpenPreferences && <button type="button" className="icon-button" aria-label="Customize statistics" title="Customize statistics" disabled={preferencesLocked} onClick={onOpenPreferences}><SettingsIcon size={16}/></button>}
+      headingAction={<>
+        {hasTable && columns.length > 1 && (
+          <button
+            type="button"
+            className="icon-button stats-reorder"
+            disabled={preferencesLocked}
+            onClick={toggle}
+            aria-label={editing ? 'Done reordering columns' : 'Reorder columns'}
+            title={editing ? 'Done reordering columns' : 'Drag column headers to reorder'}
+          >
+            {editing ? 'Done' : 'Reorder columns'}
+          </button>
+        )}
+        {onOpenPreferences && (
+          <button type="button" className="icon-button" aria-label="Customize statistics"
+            title="Customize statistics" disabled={preferencesLocked} onClick={onOpenPreferences}>
+            <SettingsIcon size={16}/>
+          </button>
+        )}
+      </>}
       hasRows={tiles.length > 0}
       empty={enabledTiles.length ? 'More solves needed.' : 'No statistics shown. Enable at least one in Settings.'}
       onMinimumHeightChange={onMinimumHeightChange}
@@ -387,18 +419,36 @@ export const StatsPanel = memo(function StatsPanel({
       renderRows={measurement => csTimerStats ? (
         <div className="stats-table-scroll">
           <table className="stats-table" aria-label="Session statistics">
+            {dragging && (
+              <colgroup>
+                <col />
+                {columns.map(key => <col key={key} className={key === dragging ? 'stats-dragged' : undefined} />)}
+              </colgroup>
+            )}
             <thead>
-              <tr>
+              <tr {...(editing && !measurement ? rowHandlers : {})}>
                 <th scope="col" aria-label="Statistic" />
-                {tableColumns.map(([key, label, title]) => metricVisibility[key] && (
-                  <th scope="col" key={key} title={title}>{label}</th>
-                ))}
+                {columns.map((key, index) => {
+                  const [label, title] = tableHeaders[key]
+                  return (
+                    <th
+                      scope="col"
+                      key={key}
+                      title={editing ? 'Drag to reorder' : title}
+                      className={editing ? 'stats-drag-handle' : undefined}
+                      onPointerDown={editing && !measurement ? event => start(event, index) : undefined}
+                    >
+                      {editing && <GripVerticalIcon size={14} />}
+                      {label}
+                    </th>
+                  )
+                })}
               </tr>
             </thead>
             <tbody>
               {tiles.map(row => (
                 <tr key={row.key} data-testid={measurement ? undefined : `stat-row-${row.key}`}>
-                  <StatRowContent table measurement={measurement} row={row} precision={precision}
+                  <StatRowContent columns={columns} measurement={measurement} row={row} precision={precision}
                     metricVisibility={metricVisibility} insights={insightsByKey.get(row.key) ?? null} />
                 </tr>
               ))}

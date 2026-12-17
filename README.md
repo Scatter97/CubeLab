@@ -1057,6 +1057,13 @@ and Current, Best, Target, BPA and WPA metrics in either layout. Switching
 layouts keeps your choices. The table fills the height selected with the same
 divider as the cards. Wide results wrap within table cells.
 
+With at least two visible metrics, select **Reorder columns** in Statistics.
+Drag a header with a mouse or touch to move the entire column. Drop to save
+the order in this browser, or press Escape during a drag to cancel it. Select
+**Done** to hide the handles. Row labels stay on the left, and hidden metrics
+keep their positions. Arrow keys do not move columns. The order is local to
+this browser and is excluded from backups.
+
 **Settings → Statistics** selects average trimming and display precision between
 hundredths and tenths. Better-side choices are 0 solves, 1 solve, 1%, 5%, 10%,
 20%, and 50% / median; **Auto** on the worse side matches the better side, or
