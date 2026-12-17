@@ -358,7 +358,9 @@ Owners: [solve history](src/components/SolveHistory.tsx),
 ## Statistics and calculation behavior
 
 - The experimental csTimer table shares metric visibility with the cards.
-  **Reorder columns** enables drag-only movement of visible metric headers.
+  Open **Settings → Statistics → Customize statistics panel → Reorder columns**
+  to drag headers directly in the Timer sidebar. The rest of the page dims
+  and stays inactive until Done or Escape.
   The browser remembers the order across sessions and reloads.
 - Built-in cards: **single, mo3, ao5, ao12, ao25, ao100, ao200, ao500,
   ao1000, ao5000, ao10000**, with current/latest and best values as applicable.

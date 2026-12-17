@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type {
   CustomAverageSetting,
@@ -82,34 +82,11 @@ describe('statistics panel rows', () => {
     localStorage.clear()
   })
 
-  it('leaves columns in place for clicks and arrow keys in reorder mode', () => {
-    renderPanel({ csTimerStats: true, metricVisibility: allMetrics })
-    fireEvent.click(screen.getByRole('button', { name: 'Reorder columns' }))
-    const current = screen.getByRole('columnheader', { name: 'current' })
-    fireEvent.click(current)
-    fireEvent.keyDown(current, { key: 'ArrowRight' })
-    fireEvent.keyDown(current, { key: 'ArrowLeft' })
-    expect(screen.getByTestId('stat-row-ao5').children[1]).toBe(screen.getByTestId('current-ao5'))
-    expect(localStorage.getItem('cubelab:statsColumnOrder:v1')).toBeNull()
-  })
-
   it('ignores invalid saved column orders', () => {
     localStorage.setItem('cubelab:statsColumnOrder:v1', '["best","best","target","bpa","wpa"]')
     renderPanel({ csTimerStats: true, metricVisibility: allMetrics })
     expect(screen.getAllByRole('columnheader').map(cell => cell.textContent))
       .toEqual(['', 'current', 'best', 'target', 'BPA', 'WPA'])
-  })
-
-  it('only offers column reordering for a table with multiple metrics and locks it during timing', () => {
-    const button = () => screen.queryByRole('button', { name: 'Reorder columns' })
-    const cards = renderPanel({ metricVisibility: allMetrics })
-    expect(button()).toBeNull()
-    cards.unmount()
-    const one = renderPanel({ csTimerStats: true, metricVisibility: { ...noMetrics, best: true } })
-    expect(button()).toBeNull()
-    one.unmount()
-    renderPanel({ csTimerStats: true, metricVisibility: allMetrics, preferencesLocked: true })
-    expect(button()).toBeDisabled()
   })
 
   it.each([false, true])('reveals only eligible rows as history changes (table %s)', csTimerStats => {

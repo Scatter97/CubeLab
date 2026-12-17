@@ -1,9 +1,22 @@
 # CubeLab status
 
-**Updated:** 2026-12-17. Production release `0.07.261217:1`. This is the current implementation/verification record
+**Updated:** 2026-12-17. Production release `0.07.261217:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## In-place Statistics reordering — 2026-12-17 (0.07.261217:2)
+
+Reorder columns now closes Settings and highlights the existing Timer panel.
+Columns follow the pointer and slide into place. The surrounding controls
+and timer stay inactive until Done or Escape. Global preferences open from
+the header. Session settings remain separate.
+
+Typecheck, build, 57 focused unit tests and 19 distinct Chromium cases passed
+across targeted runs. Lint reported 22 existing warnings. Inspected desktop
+and 320 px layouts. One emulated touch run timed out on Done, then a repeat
+and five consecutive drag and close cycles passed, including reload.
+No full browser matrix or live Drive run.
 
 ## Statistics column order — 2026-12-17 (0.07.261217:1)
 

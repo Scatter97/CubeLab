@@ -1906,17 +1906,47 @@ kbd {
   background: var(--surface);
 }
 
-.icon-button.stats-reorder {
-  width: auto;
-  padding: 0 7px;
-  font-size: var(--type-sm);
-  font-weight: 600;
+.app-shell:has(.stats-reorder-done)::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  background: rgb(20 24 30 / 54%);
+  backdrop-filter: grayscale(1);
 }
 
-.stats-table .stats-drag-handle {
+.stats-panel:has(.stats-reorder-done) {
+  z-index: 1601;
+  border-color: var(--accent);
+  box-shadow: var(--shadow-dialog);
+}
+
+.stats-panel:has(.stats-reorder-done) .stats-table {
+  table-layout: fixed;
+  font-size: clamp(0.625rem, 3.7cqi, 0.875rem);
+}
+
+.stats-panel:has(.stats-reorder-done) .stats-table thead th:first-child {
+  width: 13%;
+}
+
+.stats-drag-hint {
+  font-size: var(--type-sm);
+  color: var(--text-muted);
+}
+
+.stats-panel .stats-reorder-done {
+  min-height: 28px;
+  padding: 4px 9px;
+  font-size: var(--type-sm);
+}
+
+.stats-panel .stats-table .stats-drag-handle {
   cursor: grab;
   touch-action: none;
   user-select: none;
+  padding-inline: 0;
+  letter-spacing: -0.025em;
   color: var(--accent-strong);
   background: var(--accent-soft);
   border-inline: 1px solid var(--surface);
@@ -1925,19 +1955,33 @@ kbd {
 
 .stats-drag-handle svg {
   display: block;
-  margin: 0 auto;
+  margin: 0 auto 2px;
   transform: rotate(90deg);
 }
 
-.stats-table .stats-dragged {
+.stats-panel .stats-table [data-lifted] {
+  position: relative;
+  z-index: 1;
+  transform: translateX(var(--column-offset, 0));
   background: var(--accent-soft);
-}
-
-.stats-table:has(.stats-dragged) .stats-drag-handle {
+  box-shadow: 0 4px 10px rgb(0 0 0 / 14%);
   cursor: grabbing;
 }
 
-.stats-table:not(:has(.stats-dragged)) tbody tr:hover > * {
+.stats-panel .stats-table th[data-lifted] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.stats-panel .stats-table td[data-lifted] {
+  box-shadow: inset 1px 0 var(--accent-line), inset -1px 0 var(--accent-line);
+}
+
+.stats-panel .stats-table tr:last-child td[data-lifted] {
+  border-radius: 0 0 4px 4px;
+}
+
+.stats-panel:not(:has(.stats-reorder-done)) .stats-table tbody tr:hover > * {
   background: var(--surface-soft);
 }
 

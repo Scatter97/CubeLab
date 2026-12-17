@@ -229,7 +229,6 @@ interface Props {
   solves?: readonly Solve[]
   timerActive?: boolean
   trimming?: AverageTrimming
-  onOpenTrendPreferences?: () => void
   timeTrendScale?: TimeTrendScale
   timeTrendCutoff?: TimeTrendCutoff
   roundLabel?: string | null
@@ -252,7 +251,7 @@ interface InteractionState {
   scale: number
 }
 
-export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onSelectTool, solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING, onOpenTrendPreferences, timeTrendScale = 'auto', timeTrendCutoff = 'balanced', roundLabel = null, onSetPenalty, onSetComment, onDeleteSolve, onNotify, panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized }: Props) {
+export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onSelectTool, solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING, timeTrendScale = 'auto', timeTrendCutoff = 'balanced', roundLabel = null, onSetPenalty, onSetComment, onDeleteSolve, onNotify, panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuOpensUp, setMenuOpensUp] = useState(true)
   const [menuMaxHeight, setMenuMaxHeight] = useState<number | null>(null)
@@ -569,7 +568,6 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
         {!children && activeTool === 'drawScramble' && !modePromptOpen && onSelectMode ? <div className="tool-mode-buttons" onPointerDown={event => event.stopPropagation()}>
           {(['net', '3d'] as const).map(option => <button key={option} type="button" disabled={timerActive} aria-pressed={mode === option} onClick={() => chooseDrawMode(option)}>{option === 'net' ? '2D' : '3D'}</button>)}
         </div> : null}
-        {!children && activeTool === 'timeTrend' && onOpenTrendPreferences ? <button type="button" disabled={timerActive} onPointerDown={event => event.stopPropagation()} onClick={onOpenTrendPreferences}>Preferences</button> : null}
       </div>
       {!minimized ? <><div className="scramble-draw-stage" style={{ position: 'relative' }}>
         {children ?? (activeTool === 'drawScramble' ? (

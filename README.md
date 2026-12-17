@@ -595,7 +595,7 @@ global Auto/Full range scale and Auto cutoff preset.
 | Customize page/timer colors | Open **Settings → Appearance** and edit the color fields |
 | Configure Training preferences | Open **Settings → Training** for trimming, inactivity, baselines, renewal and upcoming-case display |
 | Configure average trimming | Open **Settings → Statistics → Average trimming**; changes recalculate averages and average PBs |
-| Show or hide statistic cards, add custom averages, and choose precision | Use the Statistics panel gear for visibility and custom averages; use Settings → Statistics for precision |
+| Show or hide statistic cards, add custom averages, and choose precision | Use Settings → Statistics for precision and open Customize statistics panel for visibility and custom averages |
 | Switch session | Open the session selector, then choose a name with the pointer or arrow keys and <kbd>Enter</kbd> |
 | Create a competition | Choose **New session**, set **Competition**, then pick the round format |
 | Convert a competition to practice | Open the session settings gear and use **Convert to practice…** |
@@ -1008,7 +1008,7 @@ does not rewrite raw times.
   custom averages, the csTimer table and the timer footer. Deleting solves
   can hide rows without changing preferences. Current and Best are blank
   (`—`) until a result is available. **Settings
-  → Statistics → Row metrics** independently controls Current, Best, Target, BPA,
+  → Statistics → Customize statistics panel → Row metrics** independently controls Current, Best, Target, BPA,
   and WPA; Current and Best default on and the other three default off. Row
   visibility remains a separate control, so custom averages and any built-in
   size can be shown without changing which metrics appear. Rows are not
@@ -1052,17 +1052,21 @@ Turning off progress hides the count entirely.
 
 Turn on **Settings → Statistics → csTimer statistics table (experimental)**
 to replace the Timer's cards with a compact table. The time row shows the
-single result. Use the Statistics gear to choose the same rows, custom averages
+single result. Open **Customize statistics panel** on that Settings page
+to choose the same rows, custom averages
 and Current, Best, Target, BPA and WPA metrics in either layout. Switching
 layouts keeps your choices. The table fills the height selected with the same
 divider as the cards. Wide results wrap within table cells.
 
-With at least two visible metrics, select **Reorder columns** in Statistics.
-Drag a header with a mouse or touch to move the entire column. Drop to save
-the order in this browser, or press Escape during a drag to cancel it. Select
-**Done** to hide the handles. Row labels stay on the left, and hidden metrics
-keep their positions. Arrow keys do not move columns. The order is local to
-this browser and is excluded from backups.
+With at least two visible metrics, open **Settings → Statistics → Customize
+statistics panel → Reorder columns**. Settings closes and the Timer highlights
+its Statistics panel. The rest of the page dims and timing is disabled.
+Drag a header with a mouse or touch to move the entire column. Other columns
+slide aside unless reduced motion is enabled. Drop to save or press Escape
+during a drag to cancel it. Select **Done** or press Escape between drags to
+exit. Row labels stay on the left, and hidden metrics keep their positions.
+Arrow keys do not move columns. The order is local to this browser and is
+excluded from backups.
 
 **Settings → Statistics** selects average trimming and display precision between
 hundredths and tenths. Better-side choices are 0 solves, 1 solve, 1%, 5%, 10%,

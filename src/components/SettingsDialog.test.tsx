@@ -33,6 +33,7 @@ afterEach(() => {
 })
 
 function renderSettings(overrides: {
+  onReorderColumns?: () => void
   settings?: Settings
   solveCount?: number
   resetAllDisabledReason?: string | null
@@ -54,6 +55,7 @@ function renderSettings(overrides: {
   return render(
     <SettingsDialog
       open
+      onReorderColumns={overrides.onReorderColumns}
       settings={overrides.settings ?? DEFAULT_SETTINGS}
       storageOk
       sessionCount={2}
@@ -435,4 +437,22 @@ it('offers the welcome hold presets and leaves custom values unselected', () => 
     fireEvent.click(radio)
     expect(onChange).toHaveBeenLastCalledWith({ holdDurationMs: ms })
   }
+})
+
+
+it('only enables column editing with multiple visible metrics in the table', () => {
+  const onReorderColumns = vi.fn()
+  for (const best of [false, true]) {
+    const view = renderSettings({ onReorderColumns, settings: {
+      ...DEFAULT_SETTINGS, csTimerStats: true,
+      statMetricVisibility: { current: true, best, bpa: false, wpa: false, target: false },
+    } })
+    fireEvent.click(screen.getByTestId('settings-category-statistics'))
+    fireEvent.click(screen.getByRole('button', { name: 'Customize statistics panel' }))
+    const reorder = screen.getByRole('button', { name: 'Reorder columns' })
+    expect(reorder).toHaveProperty('disabled', !best)
+    fireEvent.click(reorder)
+    view.unmount()
+  }
+  expect(onReorderColumns).toHaveBeenCalledOnce()
 })

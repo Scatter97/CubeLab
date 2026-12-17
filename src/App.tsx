@@ -31,7 +31,7 @@ import { useDrawScrambleMode } from './hooks/useDrawScrambleMode'
 import { SessionPanel } from './components/SessionPanel'
 import { AppVersion } from './components/AppVersion'
 import { SessionSettingsDialog } from './components/SessionSettingsDialog'
-import { SettingsDialog, type SettingsCategory } from './components/SettingsDialog'
+import { SettingsDialog } from './components/SettingsDialog'
 import { SolveHistory } from './components/SolveHistory'
 import { StatsPanel } from './components/StatsPanel'
 import { DEFAULT_STATS_SPLIT, SidebarSplit } from './components/SidebarSplit'
@@ -398,7 +398,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   )
   const [pendingImport, setPendingImport] = useState<Backup | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [settingsCategory, setSettingsCategory] = useState<SettingsCategory | undefined>()
+  const [reorderingColumns, setReorderingColumns] = useState(false)
   const [siteResetOpen, setSiteResetOpen] = useState(false)
   const [siteResetPhase, setSiteResetPhase] = useState<
     'idle' | 'resetting' | 'failed'
@@ -918,6 +918,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     trainingModalOpen ||
     onboarding !== null ||
     settingsOpen ||
+    reorderingColumns ||
     sessionSettingsOpen ||
     dataOpen ||
     clearOpen ||
@@ -1055,15 +1056,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   const handleOpenSettings = useCallback(() => {
     if (timer.state.status !== 'idle') return
-    setSettingsCategory(undefined)
     setSettingsOpen(true)
   }, [timer.state.status])
-
-  const openContextSettings = (category: SettingsCategory) => {
-    if (timer.state.status !== 'idle') return
-    setSettingsCategory(category)
-    setSettingsOpen(true)
-  }
 
   const routeTo = useCallback((next: AppView, analyticsTarget: 'solves' | 'algorithms' = 'solves') => {
     setTrainingArchive(null)
@@ -2658,7 +2652,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                   trimming={averageTrimming}
                   timeTrendScale={settings.timeTrendScale}
                   timeTrendCutoff={settings.timeTrendCutoff}
-                  onOpenTrendPreferences={() => openContextSettings('trend')}
                   roundLabel={latestRoundLabel}
                   onSetPenalty={handleSetPenalty}
                   onSetComment={handleSetComment}
@@ -2723,8 +2716,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               <StatsPanel
                 stats={stats}
                 visibleStats={settings.statVisibility}
-                onOpenPreferences={() => openContextSettings('stat-panel')}
-                preferencesLocked={timerActive}
+                onFinishReorder={reorderingColumns ? () => setReorderingColumns(false) : undefined}
                 customAverages={settings.customAverages}
                 csTimerStats={settings.csTimerStats}
                 metricVisibility={settings.statMetricVisibility}
@@ -2800,7 +2792,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
       <SettingsDialog
         open={settingsOpen}
-        initialCategory={settingsCategory}
+        onReorderColumns={!timerActive && !(view === 'training' && trainingWorkspace) ? () => {
+          setSettingsOpen(false)
+          if (view !== 'timer') handleNavigate('timer')
+          setReorderingColumns(true)
+        } : undefined}
         settings={settings}
         storageOk={storageHealthy}
         sessionCount={sessions.length}

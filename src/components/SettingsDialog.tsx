@@ -84,7 +84,7 @@ const DRAW_SCRAMBLE_OPTIONS = [
   { value: '3d', label: '3D puzzle' },
 ] as const
 
-export type SettingsCategory = 'timer' | 'appearance' | 'statistics' | 'training' | 'data' | 'about' | 'stat-panel' | 'trend' | 'scramble'
+type SettingsCategory = 'timer' | 'appearance' | 'statistics' | 'training' | 'data' | 'about' | 'stat-panel' | 'trend' | 'scramble'
 const CATEGORIES = [
   ['timer', 'Timer'], ['appearance', 'Appearance'], ['statistics', 'Statistics'],
   ['training', 'Training'], ['data', 'Data & backups'], ['about', 'About'],
@@ -123,7 +123,7 @@ function findSettings(body: HTMLElement, query: string): SearchMatch[] {
 }
 
 interface SettingsDialogProps {
-  initialCategory?: SettingsCategory
+  onReorderColumns?: () => void
   open: boolean
   settings: Settings
   storageOk: boolean
@@ -157,7 +157,7 @@ interface SettingsDialogProps {
 
 export function SettingsDialog({
   open,
-  initialCategory,
+  onReorderColumns,
   settings,
   storageOk,
   sessionCount,
@@ -200,7 +200,11 @@ export function SettingsDialog({
     >
       {open ? (
         <SettingsContent
-          initialCategory={initialCategory ?? lastCategory}
+          initialCategory={lastCategory}
+          onReorderColumns={onReorderColumns && (() => {
+            dialogRef.current?.close()
+            onReorderColumns()
+          })}
           onCategoryChange={setLastCategory}
           settings={settings}
           storageOk={storageOk}
@@ -231,6 +235,7 @@ export function SettingsDialog({
 
 function SettingsContent({
   initialCategory,
+  onReorderColumns,
   onCategoryChange,
   settings,
   storageOk,
@@ -253,8 +258,8 @@ function SettingsContent({
   onShowUpcomingCaseChange,
   onUpdateTrainingSettings,
   onClose,
-}: Omit<SettingsDialogProps, 'open'> & { onCategoryChange: (category: SettingsCategory) => void }) {
-  const [category, setCategory] = useState<SettingsCategory>(initialCategory ?? 'timer')
+}: Omit<SettingsDialogProps, 'open'> & { initialCategory: SettingsCategory; onCategoryChange: (category: SettingsCategory) => void }) {
+  const [category, setCategory] = useState<SettingsCategory>(initialCategory)
   const bodyRef = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
   const [matches, setMatches] = useState<SearchMatch[]>([])
@@ -284,6 +289,13 @@ function SettingsContent({
     destination.current = match.target
     navigate(match.category)
   }
+  const multipleMetrics = Object.values(settings.statMetricVisibility).filter(Boolean).length >= 2
+  const reorderHint = !onReorderColumns
+    ? 'Open Settings from the Timer to reorder columns.'
+    : !multipleMetrics
+      ? 'Show at least two metrics to reorder columns.'
+      : 'Drag the column headers in the Statistics panel.'
+
   const updateCustomAverages = (next: CustomAverageSetting[]): string | null => {
     const sizes = next.map((average) => average.size)
     if (new Set(sizes).size !== sizes.length) {
@@ -846,6 +858,23 @@ function SettingsContent({
                 ))}
               </div>
             </fieldset>
+
+            {settings.csTimerStats && (
+              <button
+                type="button"
+                className="settings-data-button"
+                aria-label="Reorder columns"
+                aria-describedby="reorder-hint"
+                disabled={!onReorderColumns || !multipleMetrics}
+                onClick={onReorderColumns}
+              >
+                <span className="settings-data-copy">
+                  <span className="settings-data-title">Reorder columns</span>
+                  <span className="settings-data-description" id="reorder-hint">{reorderHint}</span>
+                </span>
+                <ChevronRightIcon size={16} />
+              </button>
+            )}
 
             <fieldset className="settings-fieldset">
               <legend className="settings-field-label">Visible rows</legend>
