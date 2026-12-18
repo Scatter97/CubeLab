@@ -431,6 +431,40 @@ it('searches unselected options and focuses a result without toggling it on Ente
   expect(onChange).not.toHaveBeenCalled()
 })
 
+it('focuses search and keeps the typed character from the rest of Settings', () => {
+  const onChange = vi.fn()
+  renderSettings({ onChange })
+  const search = screen.getByRole('searchbox', { name: 'Search settings' })
+  const dialog = screen.getByRole('dialog', { name: 'Settings' })
+  fireEvent.keyDown(dialog, { key: 'q' })
+  expect(search).toHaveFocus()
+  expect(search).toHaveValue('q')
+  expect(screen.getByRole('button', { name: /Hold to start/ })).toBeTruthy()
+
+  fireEvent.keyDown(screen.getByTestId('settings-category-data'), { key: 'u' })
+  expect(search).toHaveValue('qu')
+  expect(search).toHaveFocus()
+
+  const hold = screen.getByTestId('hold-duration')
+  hold.focus()
+  fireEvent.keyDown(hold, { key: '4' })
+  expect(hold).toHaveFocus()
+  expect(search).toHaveValue('qu')
+
+  const inspection = screen.getByTestId('inspection-setting')
+  inspection.focus()
+  fireEvent.keyDown(inspection, { key: ' ' })
+  expect(inspection).toHaveFocus()
+  expect(search).toHaveValue('qu')
+  expect(onChange).not.toHaveBeenCalled()
+
+  const mode = screen.getByTestId('timer-input-mode')
+  fireEvent.keyDown(mode, { key: 'm' })
+  expect(search).toHaveValue('qu')
+  expect(screen.getByTestId('timer-input-mode-option-mouse')).toHaveClass('is-active')
+  expect(onChange).not.toHaveBeenCalled()
+})
+
 it('jumps to and highlights the whole Visible rows group without changing a setting', () => {
   const onChange = vi.fn()
   renderSettings({ onChange })

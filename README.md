@@ -942,11 +942,14 @@ Solve history and statistics keep their existing precision.
 (150 ms), Standard (300 ms, the default), or Deliberate (500 ms). Enter a
 custom value in **Hold time (ms)** to use a different duration.
 
-Search Settings by subheading, label, description or option. Change a toggle
-or dropdown directly in the results. Select a group such as **Visible rows**
-to jump to it and briefly highlight it. Enter focuses the first control or
-follows the first group result without changing any value. Escape closes an
-open dropdown first, then clears search and restores your scroll position.
+Search Settings by subheading, label, description or option. Typing while
+Settings is open focuses the search field and includes that character, unless
+the key is already going to a text field, a dropdown, or Space on a control.
+Change a toggle or dropdown directly in the results. Select a group such as
+**Visible rows** to jump to it and briefly highlight it. Enter focuses the
+first control or follows the first group result without changing any value.
+Escape closes an open dropdown first, then clears search and restores your
+scroll position.
 
 During inspection, **Escape** or **Reset** advances one scramble without
 recording a solve, including while arming. Cancelling a hold without

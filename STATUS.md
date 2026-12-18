@@ -1,9 +1,24 @@
 # CubeLab status
 
-**Updated:** 2026-12-17. Production release `0.07.261217:8`. This is the current implementation/verification record
+**Updated:** 2026-12-18. Production release `0.07.261218:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Settings type-to-search — 2026-12-18
+
+Typing a character while Settings is open focuses the search field and includes
+that character. Text fields, dropdown typeahead, and Space on a control keep
+their own keys. No stored format changed.
+
+Typecheck, 25 Settings unit tests, and a normal production build passed.
+Five existing Chromium settings cases passed, and the new type-to-search
+case passed after it stopped typing into a field hidden by the results.
+Lint reported 21 existing warnings. The new case typed into hold time,
+toggled inspection with Space, used dropdown typeahead, then typed `insp`
+from the Timer category. A local browser check confirmed search received
+`insp` and a later digit stayed in hold time. No full browser matrix or
+live Drive run.
 
 ## Merged Timer workspace — 2026-12-17
 

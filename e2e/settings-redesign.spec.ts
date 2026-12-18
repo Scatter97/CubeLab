@@ -84,6 +84,36 @@ test('Settings remains reachable at 320px', async ({ page }) => {
   expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
 })
 
+test('typing in Settings focuses search and keeps the first character', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+  await page.getByTestId('settings-button').click()
+  const dialog = page.getByRole('dialog', { name: 'Settings' })
+  const search = dialog.getByRole('searchbox', { name: 'Search settings' })
+  await dialog.getByTestId('hold-duration').focus()
+  await page.keyboard.type('8')
+  await expect(dialog.getByTestId('hold-duration')).toBeFocused()
+  await expect(search).toHaveValue('')
+
+  await dialog.getByTestId('inspection-setting').focus()
+  await page.keyboard.press('Space')
+  await expect(dialog.getByTestId('inspection-setting')).toBeFocused()
+  await expect(search).toHaveValue('')
+
+  await dialog.getByTestId('timer-input-mode').focus()
+  await page.keyboard.press('m')
+  await expect(search).toHaveValue('')
+  await expect(dialog.getByRole('listbox', { name: 'Timer input' })).toBeVisible()
+  await expect(dialog.getByTestId('timer-input-mode-option-mouse')).toHaveClass(/is-active/)
+  await page.keyboard.press('Escape')
+
+  await dialog.getByTestId('settings-category-timer').focus()
+  await page.keyboard.type('insp')
+  await expect(search).toBeFocused()
+  await expect(search).toHaveValue('insp')
+  await expect(dialog.getByTestId('inspection-setting')).toBeVisible()
+})
+
 test('scrolling tracks the category and search goes directly to inline controls', async ({ page }) => {
   await page.goto('/')
   await page.getByTestId('settings-button').click()

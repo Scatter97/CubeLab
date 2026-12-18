@@ -1,5 +1,5 @@
 import { HoldPresets } from './HoldPresets'
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { formatSolveCount } from '../lib/format'
 import { CUBELAB_VERSION } from '../lib/version'
@@ -96,7 +96,35 @@ const CATEGORIES = [
 ] as const
 
 type SettingsCategory = (typeof CATEGORIES)[number][0]
+type SettingsTypeToSearch = (event: ReactKeyboardEvent<HTMLElement>) => void
 const CATEGORY_NAMES = Object.fromEntries(CATEGORIES) as Record<SettingsCategory, string>
+
+const TEXT_ENTRY_TYPES = new Set([
+  'text', 'search', 'email', 'url', 'tel', 'password', 'number',
+  'date', 'datetime-local', 'month', 'time', 'week',
+])
+
+// Letters in a field or a native select belong to that control. Checkboxes,
+// radios and buttons are not text entry: typing those starts a search.
+function isSettingsTextEntry(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  const field = target.closest('textarea, select, input')
+  if (field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement) return true
+  return field instanceof HTMLInputElement && TEXT_ENTRY_TYPES.has(field.type)
+}
+
+function keepsSettingsSpace(target: EventTarget | null) {
+  return target instanceof Element && Boolean(target.closest(
+    'a, button, input, select, summary, textarea, [role="button"], [role="checkbox"], [role="combobox"], [role="listbox"], [role="menuitem"], [role="option"], [role="radio"], [role="slider"], [role="switch"], [role="tab"]',
+  ))
+}
+
+function isSettingsTypingKey(event: ReactKeyboardEvent<HTMLElement>) {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent.isComposing) return false
+  if (event.key === 'Dead' || event.key === 'Process' || event.key === 'Unidentified') return false
+  return event.key.length === 1
+}
 const CATEGORY_ICONS = {
   timer: StopwatchIcon,
   appearance: PaletteIcon,
@@ -221,6 +249,7 @@ export function SettingsDialog({
   onClose,
 }: SettingsDialogProps) {
   const { dialogRef, handleKeyDown } = useModalDialog(open)
+  const typeToSearchRef = useRef<SettingsTypeToSearch>(() => {})
   const [category, setCategory] = useState<SettingsCategory>('timer')
 
   // The native dialog must be open before its scroll container has a layout.
@@ -239,7 +268,11 @@ export function SettingsDialog({
       className="confirm-dialog settings-dialog"
       aria-labelledby="settings-title"
       aria-describedby="settings-description"
-      onKeyDown={handleKeyDown}
+      onKeyDown={(event) => {
+        handleKeyDown(event)
+        if (!open || event.defaultPrevented) return
+        typeToSearchRef.current(event)
+      }}
       onCancel={(event) => {
         event.preventDefault()
         if (!backupBusy) onClose()
@@ -250,6 +283,7 @@ export function SettingsDialog({
     >
       {open ? (
         <SettingsContent
+          typeToSearchRef={typeToSearchRef}
           category={category}
           onReorderColumns={!backupBusy && onReorderColumns ? (() => {
             dialogRef.current?.close()
@@ -283,6 +317,7 @@ export function SettingsDialog({
 }
 
 function SettingsContent({
+  typeToSearchRef,
   category,
   onReorderColumns,
   onCategoryChange,
@@ -306,7 +341,11 @@ function SettingsContent({
   onShowUpcomingCaseChange,
   onUpdateTrainingSettings,
   onClose,
-}: Omit<SettingsDialogProps, 'open'> & { category: SettingsCategory; onCategoryChange: (category: SettingsCategory) => void }) {
+}: Omit<SettingsDialogProps, 'open'> & {
+  typeToSearchRef: RefObject<SettingsTypeToSearch>
+  category: SettingsCategory
+  onCategoryChange: (category: SettingsCategory) => void
+}) {
   const bodyRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
@@ -314,6 +353,45 @@ function SettingsContent({
   const searching = query.trim().length > 0
   const destination = useRef<HTMLElement | null>(null)
   const previousScroll = useRef(0)
+  const caretRef = useRef<number | null>(null)
+
+  const commitQuery = (value: string) => {
+    setQuery(value)
+    const body = bodyRef.current
+    if (!value.trim()) setMatches([])
+    if (body && value.trim()) {
+      if (!searching) previousScroll.current = body.scrollTop
+      body.scrollTop = 0
+    }
+  }
+
+  // Printable keys focus search unless a text field already owns them, or
+  // Space is operating a control. Dropdown typeahead stops the event first.
+  const typeToSearch = useEffectEvent((event: ReactKeyboardEvent<HTMLElement>) => {
+    if (!isSettingsTypingKey(event) || isSettingsTextEntry(event.target)) return
+    if (event.key === ' ' && keepsSettingsSpace(event.target)) return
+    event.preventDefault()
+    const next = `${query}${event.key}`
+    caretRef.current = next.length
+    searchRef.current?.focus({ preventScroll: true })
+    commitQuery(next)
+  })
+
+  useEffect(() => {
+    typeToSearchRef.current = typeToSearch
+    return () => {
+      typeToSearchRef.current = () => {}
+    }
+  }, [typeToSearchRef])
+
+  useLayoutEffect(() => {
+    const field = searchRef.current
+    const caret = caretRef.current
+    if (!field || caret == null) return
+    caretRef.current = null
+    if (document.activeElement !== field) return
+    field.setSelectionRange(caret, caret)
+  }, [query])
 
   // Filter the mounted rows in place. Their labels, IDs, disabled states and
   // save handlers stay identical to those in the unfiltered settings list.
@@ -1278,16 +1356,7 @@ function SettingsContent({
             aria-label="Search settings"
             placeholder="Search"
             value={query}
-            onChange={event => {
-              const value = event.target.value
-              setQuery(value)
-              const body = bodyRef.current
-              if (!value.trim()) setMatches([])
-              if (body && value.trim()) {
-                if (!searching) previousScroll.current = body.scrollTop
-                body.scrollTop = 0
-              }
-            }}
+            onChange={event => commitQuery(event.target.value)}
             onKeyDown={event => {
               if (event.key === 'Escape' && query) {
                 event.preventDefault()
