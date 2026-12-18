@@ -1,9 +1,18 @@
 # CubeLab status
 
-**Updated:** 2026-12-17. Production release `0.07.261217:4`. This is the current implementation/verification record
+**Updated:** 2026-12-17. Production release `0.07.261217:5`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Fullscreen Timer border — 2026-12-17
+
+The Timer keeps its theme border color while fullscreen, so returning to the
+workspace after a solve no longer flashes a near-white border in Dark Blue.
+
+Production build and 14 versioning tests passed. Isolated Chromium checks
+covered Space and mouse stops, the keyboard focus indicator, and one recorded
+solve per stop.
 
 ## Data & backups and Settings search — 2026-12-17
 
