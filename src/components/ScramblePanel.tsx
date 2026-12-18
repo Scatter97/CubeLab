@@ -58,52 +58,9 @@ export function ScramblePanel({
   const canActivate = Boolean(scramble) && !placeholder
 
   return (
-    <section className="panel scramble-panel" aria-labelledby="scramble-title">
-      <div className="scramble-header">
-        <div className="section-heading">
-          <h2 id="scramble-title" className="scramble-heading">
-            Scramble
-          </h2>
-          <span className="scramble-badge">
-            {getEventLabel(event)}
-          </span>
-        </div>
-
-        <div className="scramble-tools">
-          <button
-            type="button"
-            className="icon-button"
-            onClick={onPrevious}
-            disabled={!canNavigate || !hasPrevious}
-            aria-label="Last scramble"
-            title="Last scramble"
-          >
-            <ArrowLeftIcon size={17} />
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            onClick={onNext}
-            disabled={!canNavigate}
-            aria-label="Next scramble"
-            title="Next scramble"
-          >
-            <ArrowRightIcon size={17} />
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            onClick={onToggleToolPanel}
-            aria-label={`${toolPanelOpen ? 'Hide' : 'Show'} current tool panel: ${toolLabel(activeTool)}`}
-            aria-expanded={toolPanelOpen}
-            aria-controls="tool-panel"
-            title={toolPanelOpen ? 'Hide tool panel' : 'Show tool panel'}
-            data-testid="current-tool-button"
-          >
-            <WrenchIcon size={17} />
-          </button>
-        </div>
-      </div>
+    <section className="panel scramble-panel timer-scramble" aria-labelledby="scramble-title">
+      <h2 id="scramble-title" className="sr-only">Scramble</h2>
+      <span className="scramble-badge">{getEventLabel(event)}</span>
 
       <div
         className="scramble-body"
@@ -160,6 +117,41 @@ export function ScramblePanel({
             <span />
           </div>
         )}
+      </div>
+
+      <div className="scramble-tools">
+        <button
+          type="button"
+          className="icon-button"
+          onClick={onPrevious}
+          disabled={!canNavigate || !hasPrevious}
+          aria-label="Last scramble"
+          title="Last scramble"
+        >
+          <ArrowLeftIcon size={17} />
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          onClick={onNext}
+          disabled={!canNavigate}
+          aria-label="Next scramble"
+          title="Next scramble"
+        >
+          <ArrowRightIcon size={17} />
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          onClick={onToggleToolPanel}
+          aria-label={`${toolPanelOpen ? 'Hide' : 'Show'} current tool panel: ${toolLabel(activeTool)}`}
+          aria-expanded={toolPanelOpen}
+          aria-controls="tool-panel"
+          title={toolPanelOpen ? 'Hide tool panel' : 'Show tool panel'}
+          data-testid="current-tool-button"
+        >
+          <WrenchIcon size={17} />
+        </button>
       </div>
 
       {error && scramble ? (

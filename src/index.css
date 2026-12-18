@@ -952,6 +952,37 @@ kbd {
   padding: 10px 10px 0;
 }
 
+.scramble-panel.timer-scramble {
+  display: grid;
+  grid-template-areas: "badge moves tools";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 14px 10px;
+}
+
+.timer-scramble .scramble-badge {
+  grid-area: badge;
+  justify-self: start;
+  white-space: nowrap;
+}
+
+.timer-scramble .scramble-body {
+  grid-area: moves;
+  min-height: 0;
+  padding: 0;
+}
+
+.timer-scramble .scramble-tools {
+  grid-area: tools;
+  justify-self: end;
+}
+
+.timer-scramble .scramble-footer {
+  grid-column: 1 / -1;
+  padding-bottom: 0;
+}
+
 .scramble-header {
   display: flex;
   gap: 12px;
@@ -4088,6 +4119,14 @@ kbd {
     padding: 9px 8px 0;
   }
 
+  .scramble-panel.timer-scramble {
+    grid-template-areas:
+      "badge tools"
+      "moves moves";
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 10px 8px;
+  }
+
   .scramble-header {
     gap: 8px;
   }
@@ -4354,6 +4393,11 @@ kbd {
 
   .scramble-panel {
     padding: 6px 8px 0;
+  }
+
+  .scramble-panel.timer-scramble {
+    gap: 5px 8px;
+    padding: 7px 8px;
   }
 
   .scramble-header {

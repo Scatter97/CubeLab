@@ -1,9 +1,21 @@
 # CubeLab status
 
-**Updated:** 2026-12-17. Production release `0.07.261217:5`. This is the current implementation/verification record
+**Updated:** 2026-12-17. Production release `0.07.261217:6`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Timer Scramble bar — 2026-12-17
+
+The Timer shows the puzzle type badge, moves and controls in one undivided
+bar with more vertical padding. The moves sit below the badge and controls
+inside the same panel on narrow screens. The app still exposes Scramble as
+an accessible heading.
+
+Typecheck, 20 focused component and version tests, seven Chromium cases and
+the normal production build passed. Lint reported 21 existing warnings.
+Isolated Chromium checked the built release at 1440 and 320 px, including
+copying the moves, browsing history and opening Draw Scramble.
 
 ## Fullscreen Timer border — 2026-12-17
 
