@@ -31,7 +31,6 @@ async function openSettings(page: Page) {
 async function enableAllStats(page: Page) {
   const settings = await openSettings(page)
   await page.getByTestId('settings-category-statistics').click()
-  await page.getByRole('button', { name: 'Customize statistics panel' }).click()
   const boxes = settings.locator('[data-testid^="stat-visible-"]')
   for (let i = 0; i < (await boxes.count()); i++) await boxes.nth(i).check()
   await settings.getByTestId('settings-done').click()
@@ -44,7 +43,6 @@ async function setMetrics(
 ) {
   const settings = await openSettings(page)
   await page.getByTestId('settings-category-statistics').click()
-  await page.getByRole('button', { name: 'Customize statistics panel' }).click()
   for (const key of ['current', 'best', 'target', 'bpa', 'wpa'] as const) {
     const checkbox = settings.getByTestId(`stat-metric-${key}`)
     if (metrics.includes(key)) await checkbox.check()
@@ -208,20 +206,8 @@ test.describe('resizable statistics panel', () => {
     await expect(page.getByTestId('best-ao10000')).toBeAttached()
 
     const settings = await openSettings(page)
-    if (!(await settings.getByTestId('stat-visible-ao1000').isVisible())) {
-      await page.getByTestId('settings-category-statistics').click()
-      await page.getByRole('button', { name: 'Customize statistics panel' }).click()
-    }
     await settings.getByTestId('stat-visible-ao1000').uncheck()
-    if (!(await settings.getByTestId('stat-visible-ao5000').isVisible())) {
-      await page.getByTestId('settings-category-statistics').click()
-      await page.getByRole('button', { name: 'Customize statistics panel' }).click()
-    }
     await settings.getByTestId('stat-visible-ao5000').uncheck()
-    if (!(await settings.getByTestId('stat-visible-ao10000').isVisible())) {
-      await page.getByTestId('settings-category-statistics').click()
-      await page.getByRole('button', { name: 'Customize statistics panel' }).click()
-    }
     await settings.getByTestId('stat-visible-ao10000').uncheck()
     await settings.getByTestId('settings-done').click()
     await expectEveryRowMounted(page, 8)
@@ -486,7 +472,6 @@ test.describe('resizable statistics panel', () => {
     await openWithHistory(page)
     const settings = await openSettings(page)
     await page.getByTestId('settings-category-statistics').click()
-    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
     const boxes = settings.locator('[data-testid^="stat-visible-"]')
     for (let i = 0; i < (await boxes.count()); i++) await boxes.nth(i).uncheck()
     await settings.getByTestId('settings-done').click()
@@ -495,10 +480,6 @@ test.describe('resizable statistics panel', () => {
     await expectMinimumFit(page)
 
     await page.getByTestId('settings-button').click()
-    if (!(await settings.getByTestId('add-custom-average').isVisible())) {
-      await page.getByTestId('settings-category-statistics').click()
-      await page.getByRole('button', { name: 'Customize statistics panel' }).click()
-    }
     await settings.getByTestId('add-custom-average').click()
     await chooseTestOption(page, 'stat-precision', 'tenths')
     await settings.getByTestId('settings-done').click()

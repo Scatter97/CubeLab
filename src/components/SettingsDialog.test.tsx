@@ -309,7 +309,6 @@ describe('statistics settings', () => {
     const onChange = vi.fn()
     renderSettings({ onChange })
     fireEvent.click(screen.getByTestId('settings-category-statistics'))
-    fireEvent.click(screen.getByRole('button', { name: 'Time Trend preferences' }))
     expect(screen.getByTestId('time-trend-scale')).toHaveTextContent('Auto')
     expect(screen.getByTestId('time-trend-cutoff')).toHaveTextContent('Standard')
     fireEvent.click(screen.getByTestId('time-trend-scale'))
@@ -323,7 +322,6 @@ describe('statistics settings', () => {
   it('disables the Auto cutoff when Full range is selected', () => {
     renderSettings({ settings: { ...DEFAULT_SETTINGS, timeTrendScale: 'full' } })
     fireEvent.click(screen.getByTestId('settings-category-statistics'))
-    fireEvent.click(screen.getByRole('button', { name: 'Time Trend preferences' }))
     expect(screen.getByTestId('time-trend-cutoff')).toBeDisabled()
     cleanup()
     renderSettings({ settings: { ...DEFAULT_SETTINGS, timeTrendScale: 'auto' } })
@@ -334,7 +332,6 @@ describe('statistics settings', () => {
     const onChange = vi.fn()
     renderSettings({ onChange })
     fireEvent.click(screen.getByTestId('settings-category-statistics'))
-    fireEvent.click(screen.getByRole('button', { name: 'Customize statistics panel' }))
     const defaults = DEFAULT_SETTINGS.statMetricVisibility
     for (const key of ['current', 'best', 'target', 'bpa', 'wpa'] as const) {
       const checkbox = screen.getByTestId(`stat-metric-${key}`)
@@ -350,16 +347,24 @@ describe('statistics settings', () => {
   })
 })
 
-it('shows one category at a time and keeps retired preferences out of Settings', () => {
+it('shows inline Appearance preferences alongside the other settings', () => {
   renderSettings()
   fireEvent.click(screen.getByTestId('settings-category-timer'))
   expect(screen.queryByRole('heading', { name: 'Timing and inspection' })).toBeNull()
   expect(screen.queryByText('WCA', { selector: '.settings-badge' })).toBeNull()
   expect(screen.getByTestId('inspection-setting')).toBeVisible()
-  expect(screen.getByTestId('settings-drive-button')).not.toBeVisible()
+  expect(screen.getByTestId('settings-drive-button')).toBeVisible()
   fireEvent.click(screen.getByTestId('settings-category-appearance'))
   expect(screen.getByTestId('theme-setting')).toBeVisible()
-  expect(screen.getByTestId('inspection-setting')).not.toBeVisible()
+  expect(screen.getByTestId('inspection-setting')).toBeVisible()
+  const appearance = within(screen.getByRole('region', { name: 'Appearance' }))
+  for (const name of ['Customize colors', 'Scramble preferences']) {
+    expect(appearance.getByRole('heading', { name, level: 4 })).toBeVisible()
+    expect(appearance.queryByRole('button', { name })).toBeNull()
+  }
+  expect(appearance.getByLabelText('Custom accent hex value')).toBeVisible()
+  expect(appearance.getByTestId('scramble-alignment')).toBeVisible()
+  expect(appearance.getByTestId('scramble-draw-mode')).toBeVisible()
   expect(screen.queryByTestId('hide-even-seconds')).toBeNull()
   expect(screen.queryByTestId('scramble-action')).toBeNull()
 })
@@ -388,13 +393,16 @@ it('consolidates warnings without changing their persisted independent flags', (
   expect(onChange).toHaveBeenCalledWith({ inspectionWarning8s: true, inspectionWarning12s: true })
 })
 
-it('opens contextual statistics from the statistics category without changing preferences', () => {
+it('shows all statistics preferences inline without changing preferences', () => {
   const onChange = vi.fn()
   renderSettings({ onChange })
   fireEvent.click(screen.getByTestId('settings-category-statistics'))
-  fireEvent.click(screen.getByRole('button', { name: 'Customize statistics panel' }))
   expect(screen.getByTestId('stat-visible-ao5')).toBeVisible()
-  expect(screen.getByTestId('average-trim-better')).not.toBeVisible()
+  expect(screen.getByTestId('average-trim-better')).toBeVisible()
+  const stats = within(screen.getByRole('region', { name: 'Statistics' }))
+  expect(stats.getByRole('heading', { name: 'Customize statistics panel', level: 4 })).toBeVisible()
+  expect(stats.getByRole('heading', { name: 'Time Trend preferences', level: 4 })).toBeVisible()
+  expect(stats.getByTestId('time-trend-scale')).toBeVisible()
   expect(onChange).not.toHaveBeenCalled()
 })
 
@@ -406,7 +414,7 @@ it('finds controls across categories without activating them', () => {
   expect(screen.getByText('No matching settings')).toBeTruthy()
   fireEvent.change(search, { target: { value: 'stat PREC' } })
   fireEvent.click(screen.getByRole('button', { name: /Stat precision/ }))
-  expect(screen.getByTestId('settings-category-statistics').getAttribute('aria-current')).toBe('page')
+  expect(screen.getByTestId('settings-category-statistics').getAttribute('aria-current')).toBe('location')
   fireEvent.change(search, { target: { value: 'milliseconds' } })
   fireEvent.click(screen.getByRole('button', { name: /Use milliseconds/ }))
   expect(onChange).not.toHaveBeenCalled()
@@ -414,7 +422,7 @@ it('finds controls across categories without activating them', () => {
   expect(onChange).toHaveBeenCalledWith({ useMilliseconds: true })
 })
 
-it('searches unselected options and opens collapsed settings on Enter', () => {
+it('searches unselected options and focuses inline settings on Enter', () => {
   renderSettings()
   const search = screen.getByRole('searchbox')
   fireEvent.change(search, { target: { value: 'Mouse' } })
@@ -424,7 +432,7 @@ it('searches unselected options and opens collapsed settings on Enter', () => {
   fireEvent.change(search, { target: { value: 'small decimal' } })
   fireEvent.keyDown(search, { key: 'Enter' })
   const decimal = screen.getByRole('checkbox', { name: 'Small decimal point' })
-  expect(decimal.closest('details')?.open).toBe(true)
+  expect(decimal.closest('details')).toBeNull()
   expect(decimal).toHaveFocus()
 })
 
@@ -448,7 +456,6 @@ it('only enables column editing with multiple visible metrics in the table', () 
       statMetricVisibility: { current: true, best, bpa: false, wpa: false, target: false },
     } })
     fireEvent.click(screen.getByTestId('settings-category-statistics'))
-    fireEvent.click(screen.getByRole('button', { name: 'Customize statistics panel' }))
     const reorder = screen.getByRole('button', { name: 'Reorder columns' })
     expect(reorder).toHaveProperty('disabled', !best)
     fireEvent.click(reorder)

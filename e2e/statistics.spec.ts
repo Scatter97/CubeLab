@@ -111,7 +111,6 @@ async function enableMetrics(
 ) {
   const settings = await openSettings(page)
   await page.getByTestId('settings-category-statistics').click()
-  await page.getByRole('button', { name: 'Customize statistics panel' }).click()
   for (const key of ['current', 'best', 'target', 'bpa', 'wpa'] as const) {
     const checkbox = settings.getByTestId(`stat-metric-${key}`)
     if (metrics.includes(key)) await checkbox.check()
@@ -314,10 +313,6 @@ test.describe('statistics panel', () => {
     await expect(page.getByTestId('target-ao5')).toHaveText('4.28')
 
     const settings = await openSettings(page)
-    if (!(await settings.getByTestId('stat-visible-ao5').isVisible())) {
-      await page.getByTestId('settings-category-statistics').click()
-      await page.getByRole('button', { name: 'Customize statistics panel' }).click()
-    }
     await settings.getByTestId('stat-visible-ao5').uncheck()
     await settings.getByTestId('settings-done').click()
     await expect(page.getByTestId('stat-row-ao5')).toHaveCount(0)
@@ -594,7 +589,6 @@ test('csTimer columns follow dragged headers, cancel on Escape and persist only 
   const before = (await panel.boundingBox())!
   const settings = await openSettings(page)
   await settings.getByTestId('settings-category-statistics').click()
-  await settings.getByRole('button', { name: 'Customize statistics panel' }).click()
   await settings.getByRole('button', { name: 'Reorder columns' }).click()
   await expect(settings).toBeHidden()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -648,7 +642,6 @@ test('reordering from Analytics opens the actual Timer panel with no solves on m
   const settings = await openSettings(page)
   await settings.getByTestId('settings-category-statistics').click()
   await settings.getByLabel('csTimer statistics table').check()
-  await settings.getByRole('button', { name: 'Customize statistics panel' }).click()
   await settings.getByRole('button', { name: 'Reorder columns' }).click()
   const panel = page.getByRole('region', { name: 'Statistics', exact: true })
   await expect(panel.getByRole('columnheader', { name: 'current' })).toBeInViewport()

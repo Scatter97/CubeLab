@@ -1009,7 +1009,6 @@ test('display and scramble preferences apply and keyboard activation works', asy
 
   const settings = await openSettings(page)
   await page.getByTestId('settings-category-timer').click()
-  await settings.getByText('Advanced timer display').click()
   await settings.locator('#decimal-small').check()
   await chooseTestOption(page, 'scramble-alignment', 'right')
   await settings.getByTestId('settings-done').click()
@@ -1288,26 +1287,10 @@ test('custom statistics are display-only and persist', async ({
   await waitForApp(page)
 
   let settings = await openSettings(page)
-  if (!(await settings.getByTestId('stat-visible-mo3').isVisible())) {
-    await page.getByTestId('settings-category-statistics').click()
-    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
-  }
   await settings.getByTestId('stat-visible-mo3').uncheck()
-  if (!(await settings.getByTestId('stat-visible-ao25').isVisible())) {
-    await page.getByTestId('settings-category-statistics').click()
-    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
-  }
   await settings.getByTestId('stat-visible-ao25').check()
-  if (!(await settings.getByTestId('stat-visible-ao100').isVisible())) {
-    await page.getByTestId('settings-category-statistics').click()
-    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
-  }
   await settings.getByTestId('stat-visible-ao100').check()
   await chooseTestOption(page, 'stat-precision', 'tenths')
-  if (!(await settings.getByTestId('add-custom-average').isVisible())) {
-    await page.getByTestId('settings-category-statistics').click()
-    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
-  }
   await settings.getByTestId('add-custom-average').click()
   const customSize = settings.getByTestId('custom-average-size-0')
   await expect(customSize).toHaveValue('6')
@@ -1356,35 +1339,11 @@ test('custom statistics are display-only and persist', async ({
   await expect(settings.getByTestId('custom-average-size-0')).toHaveValue('7')
   await expect(settings.getByRole('alert')).toHaveCount(0)
 
-  if (!(await settings.getByTestId('stat-visible-single').isVisible())) {
-    await page.getByTestId('settings-category-statistics').click()
-    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
-  }
   await settings.getByTestId('stat-visible-single').uncheck()
-  if (!(await settings.getByTestId('stat-visible-ao5').isVisible())) {
-    await page.getByTestId('settings-category-statistics').click()
-    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
-  }
   await settings.getByTestId('stat-visible-ao5').uncheck()
-  if (!(await settings.getByTestId('stat-visible-ao12').isVisible())) {
-    await page.getByTestId('settings-category-statistics').click()
-    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
-  }
   await settings.getByTestId('stat-visible-ao12').uncheck()
-  if (!(await settings.getByTestId('stat-visible-ao25').isVisible())) {
-    await page.getByTestId('settings-category-statistics').click()
-    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
-  }
   await settings.getByTestId('stat-visible-ao25').uncheck()
-  if (!(await settings.getByTestId('stat-visible-ao100').isVisible())) {
-    await page.getByTestId('settings-category-statistics').click()
-    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
-  }
   await settings.getByTestId('stat-visible-ao100').uncheck()
-  if (!(await settings.getByTestId('custom-average-visible-0').isVisible())) {
-    await page.getByTestId('settings-category-statistics').click()
-    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
-  }
   await settings.getByTestId('custom-average-visible-0').uncheck()
   await settings.getByTestId('settings-done').click()
   await expect(settings).toBeHidden()
@@ -2142,10 +2101,6 @@ test('backup export and import restore sessions, comments, and settings', async 
   await settings.getByRole('checkbox', { name: 'Fullscreen timer' }).uncheck()
   await chooseTestOption(page, 'inspection-direction', 'up')
   await chooseTestOption(page, 'inspection-warnings', '8')
-  if (!(await settings.getByTestId('add-custom-average').isVisible())) {
-    await page.getByTestId('settings-category-statistics').click()
-    await page.getByRole('button', { name: 'Customize statistics panel' }).click()
-  }
   await settings.getByTestId('add-custom-average').click()
   await chooseTestOption(page, 'average-trim-better', 'p10')
   await chooseTestOption(page, 'average-trim-worse', '1')
@@ -2299,7 +2254,6 @@ test('backup export and import restore sessions, comments, and settings', async 
     importedSettings.getByTestId('inspection-warnings'),
   ).toContainText('8 seconds elapsed')
   await importedSettings.getByTestId('settings-category-statistics').click()
-  await importedSettings.getByRole('button', { name: 'Customize statistics panel' }).click()
   await expect(importedSettings.getByTestId('custom-average-size-0')).toHaveValue(
     '6',
   )

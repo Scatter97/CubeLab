@@ -5,6 +5,20 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Settings navigation — 2026-12-17 (local)
+
+Settings uses one scrolling list. Category shortcuts track the visible section.
+Appearance includes inline color and scramble controls. Statistics includes
+panel and Time Trend controls. Search jumps to subheadings and controls.
+Diagnostics and advanced data management retain explicit disclosure controls.
+No storage format or release version changed.
+
+Typecheck, 98 focused unit tests, 24 distinct Chromium cases across targeted
+runs, normal production build and diff checks passed. Lint reported 22 existing
+warnings. Inspected light and dark layouts and checked widths down to 320 px.
+Browser checks used synthetic data and mock Drive. No full browser matrix or
+live Drive run.
+
 ## In-place Statistics reordering — 2026-12-17 (0.07.261217:2)
 
 Reorder columns now closes Settings and highlights the existing Timer panel.

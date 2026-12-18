@@ -28,6 +28,50 @@ function Icon({
   )
 }
 
+export function StopwatchIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="14" r="8" />
+      <path d="M10 2h4m-2 0v4m6 2 2-2m-8 8 3-4" />
+    </Icon>
+  )
+}
+
+export function PaletteIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 3a9 9 0 1 0 0 18c2 0 2.6-1.6 1.6-3.2C12.4 16 13.5 14 16 14h1a4 4 0 0 0 4-4c0-4-4-7-9-7Z" />
+      <path d="M7 12h.1M9 8h.1M13 7h.1M17 9h.1" strokeWidth="2.5" />
+    </Icon>
+  )
+}
+
+export function BarChartIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 20h18M6 16v-5m6 5V4m6 12V8" />
+    </Icon>
+  )
+}
+
+export function DatabaseIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <ellipse cx="12" cy="6" rx="8" ry="3" />
+      <path d="M4 6v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0" />
+    </Icon>
+  )
+}
+
+export function InfoIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8h.01M11 12h1v4h1" />
+    </Icon>
+  )
+}
+
 export function CopyIcon(props: IconProps) {
   return (
     <Icon {...props}>

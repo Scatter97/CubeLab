@@ -1,5 +1,5 @@
 import { HoldPresets } from './HoldPresets'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { formatSolveCount } from '../lib/format'
 import { CUBELAB_VERSION } from '../lib/version'
@@ -13,7 +13,15 @@ import {
   isBuiltInAverageSize,
   nextCustomAverageSize,
 } from '../lib/statDefinitions'
-import { ChevronRightIcon, CloseIcon } from './Icons'
+import {
+  BarChartIcon,
+  CloseIcon,
+  CubeIcon,
+  DatabaseIcon,
+  InfoIcon,
+  PaletteIcon,
+  StopwatchIcon,
+} from './Icons'
 import { BetaBadge } from './BetaBadge'
 import { AppearanceControls } from './AppearanceControls'
 import { LegalLinks } from './LegalLinks'
@@ -84,16 +92,38 @@ const DRAW_SCRAMBLE_OPTIONS = [
   { value: '3d', label: '3D puzzle' },
 ] as const
 
-type SettingsCategory = 'timer' | 'appearance' | 'statistics' | 'training' | 'data' | 'about' | 'stat-panel' | 'trend' | 'scramble'
 const CATEGORIES = [
   ['timer', 'Timer'], ['appearance', 'Appearance'], ['statistics', 'Statistics'],
   ['training', 'Training'], ['data', 'Data & backups'], ['about', 'About'],
 ] as const
 
-const CATEGORY_NAMES = {
-  ...Object.fromEntries(CATEGORIES),
-  'stat-panel': 'Customize statistics', trend: 'Time Trend', scramble: 'Scramble',
-} as Record<SettingsCategory, string>
+type SettingsCategory = (typeof CATEGORIES)[number][0]
+const CATEGORY_NAMES = Object.fromEntries(CATEGORIES) as Record<SettingsCategory, string>
+const CATEGORY_ICONS = {
+  timer: StopwatchIcon,
+  appearance: PaletteIcon,
+  statistics: BarChartIcon,
+  training: CubeIcon,
+  data: DatabaseIcon,
+  about: InfoIcon,
+}
+
+function SettingsGroup({ id, children }: { id: SettingsCategory; children: ReactNode }) {
+  const Icon = CATEGORY_ICONS[id]
+  return (
+    <section data-settings-group={id} aria-labelledby={`settings-${id}-heading`}>
+      <h3 className="settings-group-title" id={`settings-${id}-heading`} tabIndex={-1}>
+        <Icon size={18} />
+        {CATEGORY_NAMES[id]}
+      </h3>
+      {children}
+    </section>
+  )
+}
+
+function groupHeading(root: HTMLElement, id: SettingsCategory) {
+  return root.querySelector<HTMLElement>(`#settings-${id}-heading`)
+}
 
 interface SearchMatch {
   category: SettingsCategory
@@ -101,22 +131,23 @@ interface SearchMatch {
   target: HTMLElement
 }
 
-// The dialog keeps pages mounted, so their labels stay in sync with the controls.
+// Use the actual labels and subheadings so results follow conditional settings.
 function findSettings(body: HTMLElement, query: string): SearchMatch[] {
   const terms = query.trim().toLowerCase().split(/\s+/)
   const matches: SearchMatch[] = []
   for (const target of body.querySelectorAll<HTMLElement>(
-    '.settings-field-label, .settings-row-label, .settings-checkbox, .settings-data-title, summary, .button-danger, .settings-about dt, .legal-links a',
+    'h4.settings-subheading, .settings-field-label, .settings-row-label, .settings-checkbox, .settings-data-title, summary, .button-danger, .settings-about dt, .legal-links a',
   )) {
-    const page = target.closest<HTMLElement>('[data-settings-page]')
-    const category = page?.dataset.settingsPage as SettingsCategory
+    const group = target.closest<HTMLElement>('[data-settings-group]')
+    const category = group?.dataset.settingsGroup as SettingsCategory
     if (!category || target.closest('[hidden].settings-field')) continue
     const label = target.textContent?.trim().replace(/\s+/g, ' ')
     if (!label) continue
     const row = target.closest('.settings-row, .settings-field, .settings-data-button, .appearance-color-row')
     const description = row?.querySelector('.settings-row-description, .settings-data-description')?.textContent ?? ''
     const presets = target.closest('fieldset')?.querySelector('.hold-presets')?.textContent ?? ''
-    const text = `${CATEGORY_NAMES[category]} ${label} ${description} ${presets} ${target.dataset.keywords ?? ''}`.toLowerCase()
+    const section = target.closest('.settings-section')?.querySelector('h4')?.textContent ?? ''
+    const text = `${CATEGORY_NAMES[category]} ${section} ${label} ${description} ${presets} ${target.dataset.keywords ?? ''}`.toLowerCase()
     if (terms.every(term => text.includes(term))) matches.push({ category, label, target })
   }
   return matches
@@ -181,7 +212,17 @@ export function SettingsDialog({
   onClose,
 }: SettingsDialogProps) {
   const { dialogRef, handleKeyDown } = useModalDialog(open)
-  const [lastCategory, setLastCategory] = useState<SettingsCategory>('timer')
+  const [category, setCategory] = useState<SettingsCategory>('timer')
+
+  // The native dialog must be open before its scroll container has a layout.
+  const restoreCategory = useEffectEvent(() => {
+    if (dialogRef.current) {
+      groupHeading(dialogRef.current, category)?.scrollIntoView?.({ block: 'start' })
+    }
+  })
+  useEffect(() => {
+    if (open) restoreCategory()
+  }, [open])
 
   return (
     <dialog
@@ -200,12 +241,12 @@ export function SettingsDialog({
     >
       {open ? (
         <SettingsContent
-          initialCategory={lastCategory}
+          category={category}
           onReorderColumns={onReorderColumns && (() => {
             dialogRef.current?.close()
             onReorderColumns()
           })}
-          onCategoryChange={setLastCategory}
+          onCategoryChange={setCategory}
           settings={settings}
           storageOk={storageOk}
           sessionCount={sessionCount}
@@ -234,7 +275,7 @@ export function SettingsDialog({
 }
 
 function SettingsContent({
-  initialCategory,
+  category,
   onReorderColumns,
   onCategoryChange,
   settings,
@@ -258,16 +299,36 @@ function SettingsContent({
   onShowUpcomingCaseChange,
   onUpdateTrainingSettings,
   onClose,
-}: Omit<SettingsDialogProps, 'open'> & { initialCategory: SettingsCategory; onCategoryChange: (category: SettingsCategory) => void }) {
-  const [category, setCategory] = useState<SettingsCategory>(initialCategory)
+}: Omit<SettingsDialogProps, 'open'> & { category: SettingsCategory; onCategoryChange: (category: SettingsCategory) => void }) {
   const bodyRef = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
   const [matches, setMatches] = useState<SearchMatch[]>([])
   const searching = query.trim().length > 0
   const destination = useRef<HTMLElement | null>(null)
+  const previousScroll = useRef(0)
+  const [showStorage, setShowStorage] = useState(false)
+
+  const trackScroll = () => {
+    const body = bodyRef.current
+    if (!body || searching) return
+    const atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 1
+    // Track the upper fifth of the pane. The short About section cannot reach the top.
+    const threshold = body.scrollTop + body.clientHeight * 0.2
+    const current = CATEGORIES.findLast(([id]) =>
+      (groupHeading(body, id)?.offsetTop ?? Infinity) <= threshold,
+    )
+    const next = atEnd ? 'about' : current?.[0] ?? 'timer'
+    if (category !== next) onCategoryChange(next)
+  }
+
   useLayoutEffect(() => {
+    const body = bodyRef.current
+    if (!body || searching) return
     const target = destination.current
-    if (!target || searching) return
+    if (!target) {
+      body.scrollTop = previousScroll.current
+      return
+    }
     destination.current = null
     const disclosure = target.closest('details')
     if (disclosure && target.tagName !== 'SUMMARY') disclosure.open = true
@@ -275,20 +336,30 @@ function SettingsContent({
     const control = row.querySelector<HTMLElement>('input:enabled, button:enabled, select:enabled') ?? row
     if (control.tabIndex < 0) control.tabIndex = -1
     control.focus({ preventScroll: true })
-    row.scrollIntoView?.({ block: 'center' })
+    if (target.matches('h3, h4')) {
+      target.scrollIntoView?.({ block: 'start' })
+    } else {
+      // Show the category for nearby matches, then reveal deeper rows as needed.
+      target.closest('[data-settings-group]')?.querySelector('h3')?.scrollIntoView?.({ block: 'start' })
+      row.scrollIntoView?.({ block: 'nearest' })
+    }
   }, [searching])
 
-  const navigate = (next: SettingsCategory) => {
-    setQuery('')
-    setMatches([])
-    setCategory(next)
-    if (CATEGORIES.some(([id]) => id === next)) onCategoryChange(next)
-    bodyRef.current?.scrollTo?.(0, 0)
+  const navigate = (next: SettingsCategory, target?: HTMLElement) => {
+    const body = bodyRef.current
+    if (!body) return
+    onCategoryChange(next)
+    const heading = groupHeading(body, next)
+    if (searching) {
+      destination.current = target ?? heading
+      setQuery('')
+      setMatches([])
+    } else {
+      heading?.focus({ preventScroll: true })
+      heading?.scrollIntoView?.({ block: 'start' })
+    }
   }
-  const selectMatch = (match: SearchMatch) => {
-    destination.current = match.target
-    navigate(match.category)
-  }
+  const selectMatch = (match: SearchMatch) => navigate(match.category, match.target)
   const multipleMetrics = Object.values(settings.statMetricVisibility).filter(Boolean).length >= 2
   const reorderHint = !onReorderColumns
     ? 'Open Settings from the Timer to reorder columns.'
@@ -334,78 +405,11 @@ function SettingsContent({
     ])
   }
 
-  return (
-    <div className="dialog-content settings-content">
-        <header className="settings-header">
-          <div>
-            <h2 id="settings-title">Settings</h2>
-          </div>
-          <input
-            type="search"
-            className="settings-search"
-            aria-label="Search settings"
-            placeholder="Search"
-            value={query}
-            onChange={event => {
-              const value = event.target.value
-              setQuery(value)
-              const body = bodyRef.current
-              setMatches(body && value.trim() ? findSettings(body, value) : [])
-              body?.scrollTo?.(0, 0)
-            }}
-            onKeyDown={event => {
-              if (event.key === 'Escape' && query) {
-                event.preventDefault()
-                setQuery('')
-                setMatches([])
-              } else if (event.key === 'Enter' && matches[0]) {
-                event.preventDefault()
-                selectMatch(matches[0])
-              }
-            }}
-          />
-          <button
-            type="button"
-            className="icon-button settings-close"
-            aria-label="Close settings"
-            title="Close settings"
-            onClick={onClose}
-          >
-            <CloseIcon size={16} />
-          </button>
-        </header>
-
-        <p id="settings-description" className="sr-only">
-          Configure CubeLab preferences.
-        </p>
-
-        <div className="settings-layout">
-          <nav className="settings-navigation" aria-label="Settings categories">
-            {CATEGORIES.map(([id, label]) => (
-              <button key={id} type="button" className="settings-nav-button"
-                data-testid={`settings-category-${id}`}
-                aria-current={!searching && category === id ? 'page' : undefined}
-                onClick={() => navigate(id)}>{label}</button>
-            ))}
-          </nav>
-          <div className="settings-body" ref={bodyRef}>
-            {searching && (
-              <div className="settings-results">
-                <h3 className="settings-page-title" role="status">
-                  {matches.length ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'}` : 'No matching settings'}
-                </h3>
-                {matches.map((match, index) => (
-                  <button type="button" className="settings-nav-button" key={index}
-                    onClick={() => selectMatch(match)}>
-                    {match.label}
-                    <small>{CATEGORY_NAMES[match.category]}</small>
-                  </button>
-                ))}
-              </div>
-            )}
-            <div hidden={searching}>
-            <h3 className="settings-page-title">{CATEGORY_NAMES[category]}</h3>
-          <section data-settings-page="timer" hidden={category !== 'timer'} className="settings-section">
+  const preferences = (
+      <div className="settings-list" hidden={searching}>
+        <SettingsGroup id="timer">
+          <section className="settings-section" aria-labelledby="settings-inspection-title">
+            <h4 className="settings-subheading" id="settings-inspection-title">Inspection and display</h4>
             <div className="settings-row">
               <div className="settings-row-copy">
                 <label className="settings-row-label" htmlFor="inspection-setting">
@@ -511,6 +515,19 @@ function SettingsContent({
               />
             </div>
 
+            <label className="settings-field" htmlFor="decimal-small">
+              <span className="settings-field-label">Small decimal point</span>
+              <input
+                id="decimal-small"
+                type="checkbox"
+                checked={settings.showTimerDecimalSmall}
+                onChange={(event) => onChange({ showTimerDecimalSmall: event.target.checked })}
+              />
+            </label>
+          </section>
+
+          <section className="settings-section" aria-labelledby="settings-controls-title">
+            <h4 className="settings-subheading" id="settings-controls-title">Timer controls</h4>
             <label className="settings-field">
               <span className="settings-row-copy">
                 <span className="settings-field-label" data-keywords={TIMER_INPUT_OPTIONS.map(option => option.label).join(' ')}>Timer input</span>
@@ -578,24 +595,10 @@ function SettingsContent({
                 }
               />
             </div>
-            <details className="settings-disclosure"><summary>Advanced timer display</summary>
-            <label className="settings-field" htmlFor="decimal-small">
-              <span className="settings-field-label">Small decimal point</span>
-              <input
-                id="decimal-small"
-                type="checkbox"
-                checked={settings.showTimerDecimalSmall}
-                onChange={(event) => onChange({ showTimerDecimalSmall: event.target.checked })}
-              />
-            </label>
-
-            </details>
           </section>
 
-          <section data-settings-page="timer" hidden={category !== 'timer'} className="settings-section" aria-labelledby="settings-alerts-title">
-            <div className="settings-section-heading">
-              <h3 id="settings-alerts-title">Feedback and warnings</h3>
-            </div>
+          <section className="settings-section" aria-labelledby="settings-alerts-title">
+            <h4 className="settings-subheading" id="settings-alerts-title">Feedback and warnings</h4>
 
             <label className="settings-field">
               <span className="settings-field-label" data-keywords={ALERT_CHANNEL_OPTIONS.map(option => option.label).join(' ')}>Solve feedback</span>
@@ -660,27 +663,54 @@ function SettingsContent({
               />
             </label>
           </section>
+        </SettingsGroup>
 
-          <section data-settings-page="appearance" hidden={category !== 'appearance'} className="settings-section" aria-labelledby="settings-appearance-title">
-            <div className="settings-section-heading">
-              <h3 id="settings-appearance-title">Colors and theme</h3>
-            </div>
+        <SettingsGroup id="appearance">
+          <section className="settings-section" aria-labelledby="settings-appearance-title">
+            <h4 className="settings-subheading" id="settings-appearance-title">Colors and theme</h4>
 
             <AppearanceControls
               settings={settings}
               onChange={onChange}
               testIdPrefix="settings-appearance"
-              collapseCustomColors
+              inSettings
               themeTestId="theme-setting"
               accentTestId="accent-color"
             />
-            <button className="settings-data-button" type="button" onClick={() => navigate('scramble')}>Scramble preferences <ChevronRightIcon size={16}/></button>
           </section>
 
-          <section data-settings-page="appearance" hidden={category !== 'appearance'} className="settings-section" aria-labelledby="settings-display-title">
-            <div className="settings-section-heading">
-              <h3 id="settings-display-title">Interface and timer footer</h3>
-            </div>
+          <section className="settings-section" aria-labelledby="settings-scramble-title">
+            <h4 className="settings-subheading" id="settings-scramble-title">Scramble preferences</h4>
+
+            <label className="settings-field">
+              <span className="settings-field-label" data-keywords={SCRAMBLE_ALIGNMENT_OPTIONS.map(option => option.label).join(' ')}>Alignment</span>
+              <Select
+                testId="scramble-alignment"
+                value={settings.scrambleAlignment}
+                options={SCRAMBLE_ALIGNMENT_OPTIONS}
+                onChange={(value) =>
+                  onChange({
+                    scrambleAlignment: value as Settings['scrambleAlignment'],
+                  })
+                }
+              />
+            </label>
+
+            <label className="settings-field">
+              <span className="settings-field-label" data-keywords={DRAW_SCRAMBLE_OPTIONS.map(option => option.label).join(' ')}>Draw Scramble visualization</span>
+              <Select
+                testId="scramble-draw-mode"
+                value={drawScrambleMode}
+                options={DRAW_SCRAMBLE_OPTIONS}
+                onChange={(value) =>
+                  onDrawScrambleModeChange(value as DrawScrambleMode)
+                }
+              />
+            </label>
+          </section>
+
+          <section className="settings-section" aria-labelledby="settings-display-title">
+            <h4 className="settings-subheading" id="settings-display-title">Interface and timer footer</h4>
 
             <label className="settings-field">
               <span className="settings-field-label">Interface zoom</span>
@@ -743,11 +773,11 @@ function SettingsContent({
               />
             </div>
           </section>
+        </SettingsGroup>
 
-          <section data-settings-page="statistics" hidden={category !== 'statistics'} className="settings-section" aria-labelledby="settings-statistics-title">
-            <div className="settings-section-heading">
-              <h3 id="settings-statistics-title">Average calculation</h3>
-            </div>
+        <SettingsGroup id="statistics">
+          <section className="settings-section" aria-labelledby="settings-statistics-title">
+            <h4 className="settings-subheading" id="settings-statistics-title">Average calculation</h4>
 
             <fieldset className="settings-fieldset" data-testid="average-trimming-settings">
               <legend className="settings-field-label">Average trimming</legend>
@@ -795,26 +825,6 @@ function SettingsContent({
               </p>
             </fieldset>
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="cstimer-stats" data-keywords="compact layout BPA WPA target">
-                  csTimer statistics table (experimental)
-                </label>
-                <span className="settings-row-description" id="cstimer-stats-description">
-                  Show one row per statistic. Both layouts use the same metrics and averages.
-                </span>
-              </div>
-              <input
-                id="cstimer-stats"
-                type="checkbox"
-                aria-describedby="cstimer-stats-description"
-                checked={settings.csTimerStats}
-                onChange={event => onChange({ csTimerStats: event.target.checked })}
-              />
-            </div>
-
-            <button type="button" className="settings-data-button" onClick={() => navigate('stat-panel')}>Customize statistics panel <ChevronRightIcon size={16}/></button>
-            <button type="button" className="settings-data-button" onClick={() => navigate('trend')}>Time Trend preferences <ChevronRightIcon size={16}/></button>
             <label className="settings-field">
               <span className="settings-field-label" data-keywords={PRECISION_OPTIONS.map(option => option.label).join(' ')}>Stat precision</span>
               <Select
@@ -832,9 +842,27 @@ function SettingsContent({
             <p className="settings-note">
               Display only. Recorded times keep their original precision.
             </p>
-
           </section>
-          <section data-settings-page="stat-panel" hidden={category !== 'stat-panel'} className="settings-section" aria-label="Statistics panel preferences">
+
+          <section className="settings-section" aria-labelledby="settings-panel-title">
+            <h4 className="settings-subheading" id="settings-panel-title">Customize statistics panel</h4>
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
+                <label className="settings-row-label" htmlFor="cstimer-stats" data-keywords="compact layout BPA WPA target">
+                  csTimer statistics table (experimental)
+                </label>
+                <span className="settings-row-description" id="cstimer-stats-description">
+                  Show one row per statistic. Both layouts use the same metrics and averages.
+                </span>
+              </div>
+              <input
+                id="cstimer-stats"
+                type="checkbox"
+                aria-describedby="cstimer-stats-description"
+                checked={settings.csTimerStats}
+                onChange={event => onChange({ csTimerStats: event.target.checked })}
+              />
+            </div>
             <fieldset className="settings-fieldset">
               <legend className="settings-field-label">Row metrics</legend>
               <div className="settings-checkbox-grid">
@@ -872,7 +900,7 @@ function SettingsContent({
                   <span className="settings-data-title">Reorder columns</span>
                   <span className="settings-data-description" id="reorder-hint">{reorderHint}</span>
                 </span>
-                <ChevronRightIcon size={16} />
+                <span className="settings-action" aria-hidden="true">Edit</span>
               </button>
             )}
 
@@ -943,11 +971,12 @@ function SettingsContent({
                 Built-in sizes are already listed above.
               </p>
             </div>
-
           </section>
-          <section data-settings-page="trend" hidden={category !== 'trend'} className="settings-section" aria-label="Time Trend preferences">
+
+          <section className="settings-section" aria-labelledby="settings-trend-title">
+            <h4 className="settings-subheading" id="settings-trend-title">Time Trend preferences</h4>
             <fieldset className="settings-fieldset" data-testid="time-trend-settings">
-              <legend className="settings-field-label">Time Trend</legend>
+              <legend className="sr-only">Time Trend</legend>
               <label className="settings-field">
                 <span className="settings-field-label">Y scale</span>
                 <Select
@@ -988,43 +1017,24 @@ function SettingsContent({
               </p>
             </fieldset>
           </section>
+        </SettingsGroup>
 
-          <section data-settings-page="scramble" hidden={category !== 'scramble'} className="settings-section" aria-labelledby="settings-scramble-title">
-            <div className="settings-section-heading">
-              <h3 id="settings-scramble-title">Scramble presentation</h3>
-            </div>
+        <SettingsGroup id="training">
+          {trainingData && onUpdateTrainingSettings ? (
+            <TrainingSettingsSection
+              data={trainingData}
+              showUpcomingCase={showUpcomingCase}
+              onShowUpcomingCaseChange={onShowUpcomingCaseChange}
+              onUpdate={onUpdateTrainingSettings}
+            />
+          ) : (
+            <p className="settings-note">Training preferences are unavailable until Training storage is ready.</p>
+          )}
+        </SettingsGroup>
 
-            <label className="settings-field">
-              <span className="settings-field-label" data-keywords={SCRAMBLE_ALIGNMENT_OPTIONS.map(option => option.label).join(' ')}>Alignment</span>
-              <Select
-                testId="scramble-alignment"
-                value={settings.scrambleAlignment}
-                options={SCRAMBLE_ALIGNMENT_OPTIONS}
-                onChange={(value) =>
-                  onChange({
-                    scrambleAlignment: value as Settings['scrambleAlignment'],
-                  })
-                }
-              />
-            </label>
-
-            <label className="settings-field">
-              <span className="settings-field-label" data-keywords={DRAW_SCRAMBLE_OPTIONS.map(option => option.label).join(' ')}>Draw Scramble visualization</span>
-              <Select
-                testId="scramble-draw-mode"
-                value={drawScrambleMode}
-                options={DRAW_SCRAMBLE_OPTIONS}
-                onChange={(value) =>
-                  onDrawScrambleModeChange(value as DrawScrambleMode)
-                }
-              />
-            </label>
-          </section>
-
-          <section data-settings-page="data" hidden={category !== 'data'} className="settings-section" aria-labelledby="settings-data-title">
-            <div className="settings-section-heading">
-              <h3 id="settings-data-title">Backup management</h3>
-            </div>
+        <SettingsGroup id="data">
+          <section className="settings-section" aria-labelledby="settings-data-title">
+            <h4 className="settings-subheading" id="settings-data-title">Backup management</h4>
             <div className="settings-row">
               <div className="settings-row-copy">
                 <span className="settings-row-label">Local storage</span>
@@ -1055,7 +1065,7 @@ function SettingsContent({
                   Save or restore a complete backup
                 </span>
               </span>
-              <ChevronRightIcon size={16} />
+              <span className="settings-action" aria-hidden="true">Open</span>
             </button>
             <button
               type="button"
@@ -1069,44 +1079,32 @@ function SettingsContent({
                   Export, restore or import csTimer data
                 </span>
               </span>
-              <ChevronRightIcon size={16} />
+              <span className="settings-action" aria-hidden="true">Open</span>
             </button>
-            <details className="settings-disclosure"><summary>Storage health and recovery</summary>{category === 'data' && <StorageHealthPanel storageOk={storageOk} />}</details>
+            <details className="settings-disclosure" onToggle={event => setShowStorage(event.currentTarget.open)}>
+              <summary>Storage health and recovery</summary>
+              {showStorage && <StorageHealthPanel storageOk={storageOk} />}
+            </details>
             <p className="settings-note">Automatic backup: {automaticBackup.mode === 'off' ? 'Off' : `Every ${automaticBackup.mode} solves`}. Manage the schedule in Google Drive backup.</p>
           </section>
 
-          <details data-settings-page="data" hidden={category !== 'data'}
-            className="settings-section settings-developer"
-            data-testid="settings-developer"
-          >
-            <summary className="settings-developer-summary">
-              <span className="settings-developer-title">
-                <span className="settings-section-heading">
-                  <span className="settings-developer-heading">
-                    Advanced data management
+          <details className="settings-disclosure" data-testid="settings-developer">
+            <summary>Advanced data management</summary>
+            <div className="settings-developer-body">
+              <button
+                type="button"
+                className="settings-data-button"
+                onClick={onOpenOnboarding}
+                data-testid="settings-onboarding-button"
+              >
+                <span className="settings-data-copy">
+                  <span className="settings-data-title">Setup assistant</span>
+                  <span className="settings-data-description">
+                    Reconfigure events, import, or restore data
                   </span>
                 </span>
-              </span>
-              <ChevronRightIcon
-                className="settings-developer-chevron"
-                size={16}
-              />
-            </summary>
-            <div className="settings-developer-body">
-            <button
-              type="button"
-              className="settings-data-button"
-              onClick={onOpenOnboarding}
-              data-testid="settings-onboarding-button"
-            >
-              <span className="settings-data-copy">
-                <span className="settings-data-title">Setup assistant</span>
-                <span className="settings-data-description">
-                  Reconfigure events, import, or restore data
-                </span>
-              </span>
-              <ChevronRightIcon size={16} />
-            </button>
+                <span className="settings-action" aria-hidden="true">Open</span>
+              </button>
 
               <h4 className="settings-clear-heading">Clear data</h4>
               <div
@@ -1209,23 +1207,11 @@ function SettingsContent({
               </div>
             </div>
           </details>
+        </SettingsGroup>
 
-          {category === 'training' && !trainingData ? <p className="settings-note">Training preferences are unavailable until Training storage is ready.</p> : null}
-          {trainingData && onUpdateTrainingSettings ? (
-            <div data-settings-page="training" hidden={category !== 'training'}>
-            <TrainingSettingsSection
-              data={trainingData}
-              showUpcomingCase={showUpcomingCase}
-              onShowUpcomingCaseChange={onShowUpcomingCaseChange}
-              onUpdate={onUpdateTrainingSettings}
-            />
-            </div>
-          ) : null}
-
-          <section data-settings-page="about" hidden={category !== 'about'} className="settings-section" aria-labelledby="settings-about-title">
-            <div className="settings-section-heading">
-              <h3 id="settings-about-title">Version and legal</h3>
-            </div>
+        <SettingsGroup id="about">
+          <section className="settings-section" aria-labelledby="settings-about-title">
+            <h4 className="settings-subheading" id="settings-about-title">Version and legal</h4>
             <dl className="settings-about">
               <div>
                 <dt>Version</dt>
@@ -1235,8 +1221,94 @@ function SettingsContent({
             </dl>
             <LegalLinks className="settings-legal-links" />
           </section>
-            </div>
-        </div>
+        </SettingsGroup>
+      </div>
+  )
+
+  return (
+      <div className="dialog-content settings-content">
+        <header className="settings-header">
+          <div>
+            <h2 id="settings-title">Settings</h2>
+          </div>
+          <input
+            type="search"
+            className="settings-search"
+            aria-label="Search settings"
+            placeholder="Search"
+            value={query}
+            onChange={event => {
+              const value = event.target.value
+              setQuery(value)
+              const body = bodyRef.current
+              setMatches(body && value.trim() ? findSettings(body, value) : [])
+              if (body && value.trim()) {
+                if (!searching) previousScroll.current = body.scrollTop
+                body.scrollTop = 0
+              }
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Escape' && query) {
+                event.preventDefault()
+                setQuery('')
+                setMatches([])
+              } else if (event.key === 'Enter' && matches[0]) {
+                event.preventDefault()
+                selectMatch(matches[0])
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="icon-button settings-close"
+            aria-label="Close settings"
+            title="Close settings"
+            onClick={onClose}
+          >
+            <CloseIcon size={16} />
+          </button>
+        </header>
+
+        <p id="settings-description" className="sr-only">
+          Configure CubeLab preferences.
+        </p>
+
+        <div className="settings-layout">
+          <nav className="settings-navigation" aria-label="Settings categories">
+            {CATEGORIES.map(([id, label]) => {
+              const Icon = CATEGORY_ICONS[id]
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className="settings-nav-button"
+                  data-testid={`settings-category-${id}`}
+                  aria-current={!searching && category === id ? 'location' : undefined}
+                  onClick={() => navigate(id)}
+                >
+                  <Icon size={18} />
+                  {label}
+                </button>
+              )
+            })}
+          </nav>
+          <div className="settings-body" ref={bodyRef} onScroll={trackScroll}>
+            {searching && (
+              <div className="settings-results">
+                <h3 className="settings-page-title" role="status">
+                  {matches.length ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'}` : 'No matching settings'}
+                </h3>
+                {matches.map((match, index) => (
+                  <button type="button" className="settings-nav-button" key={index}
+                    onClick={() => selectMatch(match)}>
+                    {match.label}
+                    <small>{CATEGORY_NAMES[match.category]}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+            {preferences}
+          </div>
         </div>
 
         <footer className="settings-footer">
@@ -1431,7 +1503,7 @@ function TrainingSettingsSection({
   return (
     <section className="settings-section" aria-labelledby="settings-training-title">
       <div className="settings-section-heading">
-        <h3 id="settings-training-title">Practice preferences</h3>
+        <h4 className="settings-subheading" id="settings-training-title">Practice preferences</h4>
         <span className="settings-badge">OLL / PLL</span>
       </div>
 
@@ -1504,8 +1576,7 @@ function TrainingSettingsSection({
         />
       </label>
 
-      <details className="settings-disclosure">
-        <summary>Advanced statistics and recalibration</summary>
+      <h4 className="settings-subheading">Advanced statistics and recalibration</h4>
       <label className="settings-field">
         <span className="settings-field-label">Rolling average trim per side (%)</span>
         <input
@@ -1523,17 +1594,16 @@ function TrainingSettingsSection({
         />
       </label>
 
-        <table className="training-renewal-table">
-          <caption>Recognition recalibration thresholds</caption>
-          <thead><tr><th scope="col">Renew after</th><th scope="col">OLL</th><th scope="col">PLL</th></tr></thead>
-          <tbody>{([{ key: 'renewalDays', label: 'Days' }, { key: 'renewalAttempts', label: 'Attempts' }] as const).map(({ key, label }) => (
-            <tr key={key}><th scope="row">{label}</th>{(['oll', 'pll'] as const).map(setId => (
-              <td key={setId}><input type="number" min={1} aria-label={`${setId.toUpperCase()} recalibration after ${label.toLowerCase()}`} value={renewals[setId][key]}
-                onChange={event => changeRenewals({ ...renewals, [setId]: { ...renewals[setId], [key]: Number(event.target.value) } })}/></td>
-            ))}</tr>
-          ))}</tbody>
-        </table>
-      </details>
+      <table className="training-renewal-table">
+        <caption>Recognition recalibration thresholds</caption>
+        <thead><tr><th scope="col">Renew after</th><th scope="col">OLL</th><th scope="col">PLL</th></tr></thead>
+        <tbody>{([{ key: 'renewalDays', label: 'Days' }, { key: 'renewalAttempts', label: 'Attempts' }] as const).map(({ key, label }) => (
+          <tr key={key}><th scope="row">{label}</th>{(['oll', 'pll'] as const).map(setId => (
+            <td key={setId}><input type="number" min={1} aria-label={`${setId.toUpperCase()} recalibration after ${label.toLowerCase()}`} value={renewals[setId][key]}
+              onChange={event => changeRenewals({ ...renewals, [setId]: { ...renewals[setId], [key]: Number(event.target.value) } })}/></td>
+          ))}</tr>
+        ))}</tbody>
+      </table>
 
       <p className="settings-note">
         Training history is included in complete CubeLab backups. Recalibration is available from the Training workspace.

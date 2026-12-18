@@ -607,14 +607,16 @@ storage keys to the user; keys here make the inventory auditable.
 | Session total time / `showSessionTotalTime` | Off | Completed post-penalty recorded time, formatted in hours. |
 | Analytics / `analytics` | All sections visible | Ordered `sections` entries (`id`, `visible`, legacy `wide`) and `subXTargetsMs` per event; edited on Analytics. |
 
-Settings sections are **Timer, Alerts, Display, Appearance, Statistics,
-Scramble, Data, Training, Developer options and About**. The Training section
+Settings shows **Timer, Appearance, Statistics, Training, Data & backups
+and About** in one scrolling list. Category shortcuts follow the current
+section. Scramble preferences appear under Appearance. Panel customization
+and Time Trend preferences appear under Statistics. The Training section
 edits the separate checked Training store (domain trimming, inactivity,
 baselines, per-set renewal thresholds and the device-local upcoming-case view)
 and saves each valid change automatically without a separate Save button;
-it is not part of the solve Settings schema or solve sync envelope. Data shows local-data status and
-opens Backup & restore or Google Drive. Developer options is collapsed initially
-and contains the typed-confirmation Danger Zone: solve reset, session deletion
+it is not part of the solve Settings schema or solve sync envelope. Data & backups shows local storage status and
+opens Backup & restore or Google Drive. Advanced data management starts
+collapsed and contains the typed confirmations for solve reset, session deletion
 and full local site reset. About identifies the application. They are not
 additional hidden calculation or timing modes.
 
@@ -642,7 +644,7 @@ session-summary display and Analytics preferences remain global.
 
 | Preference | Initial behavior | Scope |
 | --- | --- | --- |
-| Draw Scramble visualization | 2D net (`net`); alternative `3d` | Local `cubelab:drawScrambleMode:v1`, edited in Settings → Scramble; outside `Settings`, native backup and settings sync. |
+| Draw Scramble visualization | 2D net (`net`); alternative `3d` | Local `cubelab:drawScrambleMode:v1`, edited in Settings → Appearance → Scramble preferences; outside `Settings`, native backup and settings sync. |
 | Floating panel visibility | Closed | Local `cubelab:toolPanelOpen:v1`. |
 | Floating panel geometry | Default position/size constrained to stage | Local `cubelab:toolPanelLayout:v1`; end-of-gesture persistence. |
 | Current tool | Draw Scramble | Local `cubelab:currentTool:v1`; missing, invalid or retired IDs fall back to Draw Scramble. |

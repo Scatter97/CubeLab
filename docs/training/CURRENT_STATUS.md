@@ -24,7 +24,7 @@ Validate simultaneous practice and recovery in browsers before production.
 
 **2026-12-13 Timer display:** The shared timer shows one decimal while running in tenths mode and respects the global Timer progress bars switch. Attempt timing is unchanged.
 
-**2026-12-10 Settings update:** Training is a dedicated category in the new Settings dialog. Recalibration thresholds remain independent for OLL and PLL, displayed together under advanced preferences; domain settings and history formats are unchanged. Complete CubeLab snapshots include Training.
+**2026-12-17 Settings update** — The Training shortcut jumps to practice preferences in the continuous Settings list. Advanced statistics and recalibration appear inline, with separate OLL and PLL thresholds. Training settings, history and backup formats are unchanged.
 
 **Last updated:** 2026-11-21 (algorithm-tracking retirement, main Settings
 merge, and Begin training; earlier scope: native Training history backup/restore, the

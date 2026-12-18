@@ -54,7 +54,7 @@ interface AppearanceControlsProps {
   onChange: (next: Partial<Settings>) => void
   /** Prefix for test IDs so onboarding and Settings can be tested separately. */
   testIdPrefix?: string
-  collapseCustomColors?: boolean
+  inSettings?: boolean
   themeTestId?: string
   accentTestId?: string
 }
@@ -67,7 +67,7 @@ export function AppearanceControls({
   settings,
   onChange,
   testIdPrefix = 'appearance',
-  collapseCustomColors = false,
+  inSettings = false,
   themeTestId = `${testIdPrefix}-theme`,
   accentTestId = `${testIdPrefix}-accent`,
 }: AppearanceControlsProps) {
@@ -140,7 +140,7 @@ export function AppearanceControls({
           <Select
             testId={themeTestId}
             value={settings.theme}
-            options={collapseCustomColors ? THEME_OPTIONS.map(option => ({ ...option, text: option.label, label: <span className="theme-option"><span className={`theme-sample theme-sample-${option.value}`} aria-hidden="true">12.34</span>{option.label}</span> })) : THEME_OPTIONS}
+            options={inSettings ? THEME_OPTIONS.map(option => ({ ...option, text: option.label, label: <span className="theme-option"><span className={`theme-sample theme-sample-${option.value}`} aria-hidden="true">12.34</span>{option.label}</span> })) : THEME_OPTIONS}
             onChange={(value) =>
               onChange({ theme: value as Settings['theme'] })
             }
@@ -152,7 +152,7 @@ export function AppearanceControls({
           <Select
             testId={accentTestId}
             value={settings.accentColor}
-            options={collapseCustomColors ? ACCENT_OPTIONS.map(option => ({ ...option, text: option.label, label: <span className="theme-option"><span className={`accent-sample accent-sample-${option.value}`} aria-hidden="true"/>{option.label}</span> })) : ACCENT_OPTIONS}
+            options={inSettings ? ACCENT_OPTIONS.map(option => ({ ...option, text: option.label, label: <span className="theme-option"><span className={`accent-sample accent-sample-${option.value}`} aria-hidden="true"/>{option.label}</span> })) : ACCENT_OPTIONS}
             onChange={(value) =>
               onChange({ accentColor: value as Settings['accentColor'] })
             }
@@ -160,7 +160,20 @@ export function AppearanceControls({
         </label>
       </div>
 
-      {collapseCustomColors ? <details className="settings-disclosure"><summary>Customize colors</summary>{customColors}<button type="button" className="text-button" onClick={() => onChange({ appearance: { accent: null, background: null, timerBackground: null, timerText: null } })}>Reset all custom colors</button></details> : customColors}
+      {inSettings && (
+        <div className="settings-section-heading">
+          <h4 className="settings-subheading">Customize colors</h4>
+          <button
+            type="button"
+            className="text-button"
+            aria-label="Reset all custom colors"
+            onClick={() => onChange({ appearance: { accent: null, background: null, timerBackground: null, timerText: null } })}
+          >
+            Reset all
+          </button>
+        </div>
+      )}
+      {customColors}
     </div>
   )
 }

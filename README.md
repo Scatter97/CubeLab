@@ -282,9 +282,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   3 seconds remaining in count-down mode).
 - **Categorized Settings dialog** with Timer, Appearance, Statistics, Training,
   Data & backups, and About. Timer includes inspection, controls, feedback and
-  warnings; Appearance includes theme, accent, custom colors, zoom and footer
-  preferences. Statistics panel customization and Time Trend have contextual
-  preferences. Scramble preferences are under **Settings → Appearance**.
+  warnings. Appearance includes theme, accent, custom colors, scramble preferences,
+  zoom and footer settings. Statistics groups average calculation, panel
+  customization and Time Trend preferences under separate subheadings.
   The drawing tool header switches between 2D and 3D.
   The homepage backup shortcut opens Backup & restore directly, with centered Google Drive controls and direct local import, export and csTimer actions. Restore backup reveals the verified snapshot list before the existing review confirmation. The shortcut shows a gray disconnected light, green connected light, animated backup activity, temporary success check or amber attention indicator; reduced-motion preferences disable spinning.
   Storage diagnostics and destructive actions are collapsed under data management.
@@ -411,12 +411,12 @@ statistics, and history stacked below it. Short portrait and landscape viewports
 give the timer a readable minimum height and let the workspace scroll beneath
 it, so panels never paint over the readout.
 
-The header **Settings** button opens a categorized preferences dialog with persistent
-navigation inside the current app instance. Desktop uses a sidebar and narrow
-screens use a compact category grid. Only the selected category is displayed;
-the content scrolls independently of navigation and the Done button. Changes
-continue saving through the existing repository. No backup or settings schema
-version changed.
+The header **Settings** button opens one scrolling list. Choose a category
+in the desktop sidebar or the compact grid on narrow screens to jump to its
+heading. The highlight follows the list as you scroll. Reopening Settings
+returns to the last category while the app stays open. Changes save automatically.
+**Open** launches a separate dialog. **Show** and **Hide** expand and collapse
+storage diagnostics and advanced data management.
 
 On desktop, drag the divider between Statistics and Solves to resize the
 statistics area. Arrow keys resize a focused divider; Shift makes the step
@@ -595,7 +595,7 @@ global Auto/Full range scale and Auto cutoff preset.
 | Customize page/timer colors | Open **Settings → Appearance** and edit the color fields |
 | Configure Training preferences | Open **Settings → Training** for trimming, inactivity, baselines, renewal and upcoming-case display |
 | Configure average trimming | Open **Settings → Statistics → Average trimming**; changes recalculate averages and average PBs |
-| Show or hide statistic cards, add custom averages, and choose precision | Use Settings → Statistics for precision and open Customize statistics panel for visibility and custom averages |
+| Show or hide statistic cards, add custom averages, and choose precision | Use Settings → Statistics for precision and scroll to Customize statistics panel for visibility and custom averages |
 | Switch session | Open the session selector, then choose a name with the pointer or arrow keys and <kbd>Enter</kbd> |
 | Create a competition | Choose **New session**, set **Competition**, then pick the round format |
 | Convert a competition to practice | Open the session settings gear and use **Convert to practice…** |
@@ -930,8 +930,9 @@ Solve history and statistics keep their existing precision.
 (150 ms), Standard (300 ms, the default), or Deliberate (500 ms). Enter a
 custom value in **Hold time (ms)** to use a different duration.
 
-In Settings, search across categories by label or description. Select a match
-or press Enter to jump to the first result. Escape clears a search.
+Search Settings by subheading, label, description or option. Select a match
+or press Enter to jump to the first result. Escape clears the search and
+returns to your previous scroll position.
 
 During inspection, **Escape** or **Reset** advances one scramble without
 recording a solve, including while arming. Cancelling a hold without
@@ -1052,7 +1053,7 @@ Turning off progress hides the count entirely.
 
 Turn on **Settings → Statistics → csTimer statistics table (experimental)**
 to replace the Timer's cards with a compact table. The time row shows the
-single result. Open **Customize statistics panel** on that Settings page
+single result. Under **Statistics**, scroll to **Customize statistics panel**
 to choose the same rows, custom averages
 and Current, Best, Target, BPA and WPA metrics in either layout. Switching
 layouts keeps your choices. The table fills the height selected with the same
@@ -1316,8 +1317,8 @@ src/
   lib/localDeletions.ts  Local solve/session deletion records for Undo
   lib/trainingDeletion.ts Durable Training attempt/session/preset deletion intent
   components/            Timer, scramble, sessions, stats, history, and dialogs
-  components/SettingsDialog.tsx  Timer, Alerts, Display, Appearance, Statistics,
-                                 Scramble, Data, and About preferences
+  components/SettingsDialog.tsx  Timer, Appearance, Statistics, Training,
+                                 Data & backups and About preferences
   components/LegalLinks.tsx  Shared Privacy Policy and Terms of Service links
   public/privacy.html    Standalone public Privacy Policy
   public/terms.html      Standalone public Terms of Service
