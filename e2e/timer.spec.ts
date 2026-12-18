@@ -201,11 +201,8 @@ async function openSettings(page: Page) {
 async function openBackup(page: Page) {
   const settings = await openSettings(page)
   await page.getByTestId('settings-category-data').click()
-  await settings.getByTestId('settings-backup-button').click()
-  await expect(settings).toBeHidden()
-  const dialog = page.getByRole('dialog', { name: 'Your local data' })
-  await expect(dialog).toBeVisible()
-  return dialog
+  await expect(settings.getByTestId('export-backup')).toBeVisible()
+  return settings
 }
 
 async function openSessionSettings(page: Page) {
@@ -2108,8 +2105,8 @@ test('backup export and import restore sessions, comments, and settings', async 
   await expect(settings).toBeHidden()
 
   const dialog = await openBackup(page)
-  await expect(dialog.locator('.data-summary')).toContainText('2 sessions')
-  await expect(dialog.locator('.data-summary')).toContainText('2 solves')
+  await expect(dialog.getByTestId('local-storage-summary')).toContainText('2 sessions')
+  await expect(dialog.getByTestId('local-storage-summary')).toContainText('2 solves')
 
   // Invalid files fail inline and leave the dialog open.
   await page.getByTestId('backup-file-input').setInputFiles({
@@ -2120,7 +2117,7 @@ test('backup export and import restore sessions, comments, and settings', async 
   await expect(page.getByTestId('backup-error')).toHaveText(
     'That file is not valid JSON.',
   )
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  await dialog.getByTestId('settings-done').click()
   await expect(dialog).toBeHidden()
   await expect(page.getByTestId('settings-button')).toBeFocused()
 
@@ -2682,6 +2679,8 @@ test('csTimer rejects invalid values before preview and adds valid sessions with
   await page.goto('/')
   await waitForApp(page)
   await recordSolve(page, 80)
+  // The timer becomes idle before the IndexedDB write is acknowledged.
+  await expect.poll(async () => (await storedSessions(page))?.sessions[0]?.solves.length).toBe(1)
   const before = await readLiveRepository(page)
   const sameLiveData = async () => {
     const current = await readLiveRepository(page)
@@ -2708,7 +2707,9 @@ test('csTimer rejects invalid values before preview and adds valid sessions with
     [[0, 54321], 'F R', 'second import', 1700000001],
   ], properties: { sessionData: { '1': { name: 'Imported practice', opt: { scrType: '333' }, date: [1700000000] } } } })
   const chooseValid = async () => {
-    await page.getByTestId('backup-file-input').setInputFiles({ name: 'valid-cstimer.json', mimeType: 'application/json', buffer: Buffer.from(valid) })
+    const picker = page.waitForEvent('filechooser')
+    await dialog.getByTestId('import-cstimer').click()
+    await (await picker).setFiles({ name: 'valid-cstimer.json', mimeType: 'application/json', buffer: Buffer.from(valid) })
     await expect(page.getByTestId('cs-preview')).toContainText(
       'Import csTimer backup',
     )
@@ -2723,7 +2724,8 @@ test('csTimer rejects invalid values before preview and adds valid sessions with
     )
   }
   await chooseValid()
-  await page.getByTestId('cs-preview-cancel').click()
+  await page.keyboard.press('Escape')
+  await expect(dialog.getByTestId('import-cstimer')).toBeFocused()
   await sameLiveData()
   await chooseValid()
   await page.getByTestId('cs-preview-import').click()
@@ -2909,11 +2911,11 @@ test('search finds final time precision and the saved result survives reload', a
   await waitForApp(page)
   const settings = await openSettings(page)
   await settings.getByRole('searchbox').fill('milliseconds')
-  await settings.getByRole('button', { name: /Use milliseconds/ }).click()
   const option = settings.getByRole('checkbox', { name: 'Use milliseconds' })
-  await expect(option).toBeFocused()
+  await expect(option).toBeInViewport()
   await expect(option).not.toBeChecked()
   await option.check()
+  await expect(settings.getByRole('searchbox')).toHaveValue('milliseconds')
   await settings.getByTestId('settings-done').click()
   await holdSpace(page)
   await stopWithSpace(page)

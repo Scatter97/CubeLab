@@ -133,11 +133,7 @@ async function openDeveloper(page: Page) {
   const settings = page.getByRole('dialog', { name: 'Settings' })
   await expect(settings).toBeVisible()
   await page.getByTestId('settings-category-data').click()
-  await settings.getByText('Advanced data management').click()
-  await expect(settings.getByTestId('settings-developer')).toHaveAttribute(
-    'open',
-    '',
-  )
+  await expect(settings.getByTestId('settings-developer')).toBeVisible()
   return settings
 }
 

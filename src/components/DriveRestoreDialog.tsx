@@ -140,8 +140,8 @@ export function DriveRestoreDialog({
     if (!request) return
     if (request.kind === 'manual') {
       const id = request.backups[0]?.backupId
-      returnTo.current = Array.from(document.querySelectorAll<HTMLButtonElement>('.full-backup-list button'))
-        .find(button => button.dataset.testid === `restore-backup-${id}`) ?? null
+      returnTo.current = Array.from(document.querySelectorAll<HTMLButtonElement>('.full-backup-list button, button[data-backup-id]'))
+        .find(button => button.dataset.backupId === id || button.dataset.testid === `restore-backup-${id}`) ?? null
     }
     // Close while still connected to the DOM so focus is restored correctly.
     dialogRef.current?.close()
@@ -155,8 +155,11 @@ export function DriveRestoreDialog({
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
       data-testid="drive-restore-dialog"
-      onKeyDown={handleKeyDown}
-      onCancel={event => { event.preventDefault(); cancel('dismiss') }}
+      onKeyDown={event => {
+        event.stopPropagation()
+        handleKeyDown(event)
+      }}
+      onCancel={event => { event.preventDefault(); event.stopPropagation(); cancel('dismiss') }}
       onClick={event => { if (event.target === dialogRef.current) cancel('dismiss') }}
     >
       {request ? (

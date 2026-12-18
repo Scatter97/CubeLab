@@ -1,17 +1,32 @@
 # CubeLab status
 
-**Updated:** 2026-12-17. Production release `0.07.261217:2`. This is the current implementation/verification record
+**Updated:** 2026-12-17. Production release `0.07.261217:4`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Settings navigation — 2026-12-17 (local)
+## Data & backups and Settings search — 2026-12-17
+
+Settings now presents file actions, Drive, csTimer import, recovery and data
+management inline. The homepage shortcut shares the same controls.
+Restore latest and individual older backups both require review before
+download. Search edits matching dropdowns and toggles in place. Grouped
+results such as Visible rows jump to a temporarily highlighted section.
+No storage or backup format changed.
+
+Typecheck, 176 focused unit tests, 285 data-safety checks, 43 distinct
+Chromium cases across targeted runs and a normal production build passed.
+Lint reported 21 existing warnings. Checked 320–1280 px layouts, light and
+dark themes, mock Drive restore selection and cancellation, file imports,
+typed resets and keyboard focus. Stabilized the csTimer test by waiting
+for its baseline solve to commit. Migration assertions now use the current
+Settings schema constant. No full browser matrix or live Drive run.
+
+## Settings navigation — 2026-12-17
 
 Settings uses one scrolling list. Category shortcuts track the visible section.
 Appearance includes inline color and scramble controls. Statistics includes
-panel and Time Trend controls. Search jumps to subheadings and controls.
-Diagnostics and advanced data management retain explicit disclosure controls.
-No storage format or release version changed.
+panel and Time Trend controls.
 
 Typecheck, 98 focused unit tests, 24 distinct Chromium cases across targeted
 runs, normal production build and diff checks passed. Lint reported 22 existing

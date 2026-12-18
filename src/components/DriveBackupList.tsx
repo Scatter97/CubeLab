@@ -31,14 +31,15 @@ export function DriveBackupSummary({ backup, latest = false }: {
   )
 }
 
-export function DriveBackupList({ backups, busy, onRequestRestore }: {
+export function DriveBackupList({ backups, busy, onRequestRestore, showWarning = true }: {
   backups: readonly ListedFullBackup[]
   busy: boolean
+  showWarning?: boolean
   onRequestRestore: (backup: ListedFullBackup) => void
 }) {
   return (
     <>
-      {backups.length > 0 ? (
+      {showWarning && backups.length > 0 ? (
         <p>Restoring a backup replaces this browser’s sessions, solves, settings, and Training history.</p>
       ) : null}
       <ul className="full-backup-list" data-testid="drive-backup-list">

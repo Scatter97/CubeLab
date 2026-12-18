@@ -52,7 +52,7 @@ verified local development environment.
 - A bottom-right display version identifies the running build. It is separate
   from storage and backup schema versions.
 - A small uppercase, tilted **BETA** pill sits by the cube mark in the header,
-  and the same inline pill marks **Settings → Data → Google Drive backup**.
+  and the same inline pill marks **Settings → Data & backups → Google Drive backup**.
 - Toasts report actions, failures and available follow-up actions such as Undo
   or Review Merge. Empty, loading and error states are part of each relevant flow.
 
@@ -614,11 +614,15 @@ and Time Trend preferences appear under Statistics. The Training section
 edits the separate checked Training store (domain trimming, inactivity,
 baselines, per-set renewal thresholds and the device-local upcoming-case view)
 and saves each valid change automatically without a separate Save button;
-it is not part of the solve Settings schema or solve sync envelope. Data & backups shows local storage status and
-opens Backup & restore or Google Drive. Advanced data management starts
-collapsed and contains the typed confirmations for solve reset, session deletion
-and full local site reset. About identifies the application. They are not
-additional hidden calculation or timing modes.
+it is not part of the solve Settings schema or solve sync envelope.
+
+Search allows direct editing of matching toggles and dropdowns. Choosing a
+group such as Visible rows scrolls to it and temporarily highlights the group.
+
+Data & backups shows storage status, CubeLab export and restore, Google Drive,
+csTimer import, recovery tools, setup and data resets in a single scrolling
+section. Solve reset, session deletion and full site reset each require typed
+confirmation. About identifies the application.
 
 ### Session-specific settings
 
@@ -780,8 +784,8 @@ the device id, the backup schedule, Undo journals, or onboarding drafts.
 | Control | Default | Behavior |
 | --- | --- | --- |
 | Automatic backup | Off | Off, every 25 committed timer solves, or every 100. The count is device-local and is not inside the backup. +2 and DNF count. Edits, deletes, imports, restores, and Training attempts do not. |
-| Backup now | Manual | Uploads only while the timer is idle and no replacement, Undo, or pending save is open. The uploaded bytes are read back before success. |
-| Restore | Confirm a specific backup | A CubeLab popup compares local and backup counts. A newly connected Google account with backups offers the newest by default, with older backups selectable or Restore later. Only the explicit confirmation downloads and replaces local data by activating a new IndexedDB generation. A failure before that pointer leaves the previous data in place. |
+| Back up now | Manual | Uploads only while the timer is idle and no replacement, Undo, or pending save is open. The uploaded bytes are read back before success. |
+| Restore latest / Older backups | Confirm a specific backup | The latest snapshot is available directly. Earlier files appear under Older backups. A CubeLab popup compares local and backup counts. A newly connected Google account with backups offers the newest by default, with older backups selectable or Restore later. Only the explicit confirmation downloads and replaces local data by activating a new IndexedDB generation. A failure before that pointer leaves the previous data in place. |
 | Retention | Newest 10 verified files | Runs only after a verified upload. An incomplete listing deletes nothing. `cubelab-backup-*` and `cubelab-training-*` files are never selected or deleted. |
 
 A failed upload can be retried from the local inflight record. A verified file

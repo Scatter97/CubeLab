@@ -215,10 +215,8 @@ async function openSettings(page: Page) {
 async function openBackup(page: Page) {
   const settings = await openSettings(page)
   await page.getByTestId('settings-category-data').click()
-  await settings.getByTestId('settings-backup-button').click()
-  const dialog = page.getByRole('dialog', { name: 'Your local data' })
-  await expect(dialog).toBeVisible()
-  return dialog
+  await expect(settings.getByTestId('export-backup')).toBeVisible()
+  return settings
 }
 
 async function currentNativeBackup(page: Page) {
@@ -237,11 +235,7 @@ async function currentNativeBackup(page: Page) {
 async function openDeveloper(page: Page) {
   const settings = await openSettings(page)
   await page.getByTestId('settings-category-data').click()
-  await settings.getByText('Advanced data management').click()
-  await expect(settings.getByTestId('settings-developer')).toHaveAttribute(
-    'open',
-    '',
-  )
+  await expect(settings.getByTestId('settings-developer')).toBeVisible()
   return settings
 }
 
@@ -368,8 +362,7 @@ test.describe('session management', () => {
 
     const settings = await openSettings(page)
     await page.getByTestId('settings-category-data').click()
-    await settings.getByTestId('settings-backup-button').click()
-    const dataDialog = page.getByRole('dialog', { name: 'Your local data' })
+    const dataDialog = settings
     const downloadPromise = page.waitForEvent('download')
     await dataDialog.getByTestId('export-backup').click()
     const download = await downloadPromise
@@ -1276,8 +1269,7 @@ test.describe('session management', () => {
 
     const settings = await openSettings(page)
     await page.getByTestId('settings-category-data').click()
-    await settings.getByTestId('settings-backup-button').click()
-    const dataDialog = page.getByRole('dialog', { name: 'Your local data' })
+    const dataDialog = settings
     const downloadPromise = page.waitForEvent('download')
     await dataDialog.getByTestId('export-backup').click()
     const download = await downloadPromise
@@ -2543,8 +2535,7 @@ test.describe('session management', () => {
 
     const settings = await openSettings(page)
     await page.getByTestId('settings-category-data').click()
-    await settings.getByTestId('settings-backup-button').click()
-    const dataDialog = page.getByRole('dialog', { name: 'Your local data' })
+    const dataDialog = settings
     const downloadPromise = page.waitForEvent('download')
     await dataDialog.getByTestId('export-backup').click()
     const download = await downloadPromise
@@ -2723,11 +2714,10 @@ test('connecting Drive does not undo a local split or a confirmed delete-all', a
 
   const settings = await openSettings(page)
   await page.getByTestId('settings-category-data').click()
-  await settings.getByTestId('settings-drive-button').click()
-  const drive = page.getByRole('dialog', { name: 'Google Drive backup' })
+  const drive = settings
   await drive.getByTestId('drive-connect').click()
   await expect(drive.getByTestId('drive-account')).toContainText('mock')
-  await drive.getByRole('button', { name: 'Close' }).click()
+  await drive.getByTestId('settings-done').click()
   await expect(drive).toBeHidden()
 
   const afterConnect = await stored(page)

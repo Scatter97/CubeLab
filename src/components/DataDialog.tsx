@@ -1,9 +1,11 @@
 import { BackupActionIcon } from './BackupActionIcon'
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
+  type ReactNode,
 } from 'react'
 import type { Backup } from '../lib/backup'
 import { parseBackup } from '../lib/backup'
@@ -29,6 +31,7 @@ import { CubeMark } from './Icons'
 interface DataDialogProps {
   open: boolean
   embedded?: boolean
+  children?: ReactNode
   externallyDisabled?: boolean
   onLocalBusy?: (busy: boolean) => void
   sessions: readonly Session[]
@@ -85,6 +88,7 @@ function previewIdentity(preview: CsTimerImportPreview): string {
 export function DataDialog({
   open,
   embedded = false,
+  children,
   externallyDisabled = false,
   onLocalBusy,
   sessions,
@@ -99,7 +103,6 @@ export function DataDialog({
   onExport,
   onImport,
 }: DataDialogProps) {
-  const { dialogRef, handleKeyDown } = useModalDialog(open && !embedded)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const importBackupRef = useRef<HTMLButtonElement>(null)
   const previewScrollRef = useRef<HTMLDivElement>(null)
@@ -113,12 +116,15 @@ export function DataDialog({
   const [previewNotice, setPreviewNotice] = useState<string | null>(null)
 
   const previewOpen = csPreview !== null
+  const { dialogRef, handleKeyDown } = useModalDialog(open && (!embedded || previewOpen))
+  const csButton = useRef<HTMLButtonElement>(null)
   const busy = isReading || isExporting
   const localLocked = busy || previewOpen
   useEffect(() => { onLocalBusy?.(localLocked); return () => onLocalBusy?.(false) }, [localLocked, onLocalBusy])
-  const localTraining = trainingData
-    ? summarizeTrainingData(trainingData)
-    : null
+  const localTraining = useMemo(
+    () => trainingData ? summarizeTrainingData(trainingData) : null,
+    [trainingData],
+  )
 
   useEffect(() => {
     if (previewOpen) {
@@ -128,7 +134,8 @@ export function DataDialog({
     }
     if (hadPreviewRef.current && open) {
       hadPreviewRef.current = false
-      importBackupRef.current?.focus()
+      const trigger = csButton.current ?? importBackupRef.current
+      trigger?.focus()
     }
   }, [open, previewOpen])
 
@@ -143,7 +150,12 @@ export function DataDialog({
     onClose()
   }
 
-  const importKind = useRef<"any" | "native" | "cstimer">("any")
+  const [importKind, setImportKind] = useState<'any' | 'native' | 'cstimer'>('any')
+  const chooseFile = (kind: 'native' | 'cstimer') => {
+    setError(null)
+    setImportKind(kind)
+    fileInputRef.current?.click()
+  }
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -172,10 +184,10 @@ export function DataDialog({
       const raw = portable.raw
 
       const result = parseBackup(raw)
-      if (result.ok && importKind.current === "cstimer") { setError("Choose a csTimer backup file."); return }
+      if (result.ok && importKind === "cstimer") { setError("Choose a csTimer backup file."); return }
       if (!result.ok) {
         // A compressed file is never treated as a csTimer payload.
-        if (importKind.current !== "native" && !portable.compressed && isCsTimerBackup(raw)) {
+        if (importKind !== "native" && !portable.compressed && isCsTimerBackup(raw)) {
           const analyzed = analyzeCsTimerBackup(raw, {
             existingSessionNames: sessions.map((session) => session.name),
           })
@@ -208,6 +220,7 @@ export function DataDialog({
     if (busy || externallyDisabled) return
     setError(null)
     setPreviewNotice(null)
+    if (embedded) setImportKind('native')
     setIsExporting(true)
     try {
       const result = await onExport()
@@ -255,20 +268,72 @@ export function DataDialog({
     setPreviewNotice(null)
   }
 
-  const content = open ? (
-        <div
-          className={`${embedded ? "backup-local-content" : "dialog-content"}${previewOpen ? " cs-preview-content" : ""}`}
-          onKeyDown={event => { if (embedded && csPreview && event.key === "Escape") { event.preventDefault(); event.stopPropagation(); handleCancelPreview() } }}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json,.json.gz,.gz,.txt,application/json,application/gzip,application/x-gzip,text/plain"
-            hidden
-            data-testid="backup-file-input"
-            onChange={handleFileChange}
-          />
+  const feedback = isReading ? <p role="status">Reading…</p> :
+    error && <p className="data-error" role="alert" data-testid="backup-error">{error}</p>
 
+  const fileInput = (
+    <input
+      ref={fileInputRef}
+      type="file"
+      accept=".json,.json.gz,.gz,.txt,application/json,application/gzip,application/x-gzip,text/plain"
+      hidden
+      data-testid="backup-file-input"
+      onChange={handleFileChange}
+    />
+  )
+
+  // Keep the initiating button and Drive panel mounted behind the modal preview.
+  // Cancelling can restore focus without refreshing the account or losing scroll.
+  const controls = embedded && open && (
+    <div className="backup-local-content">
+      {fileInput}
+      <section className="backup-panel-group backup-local-panel" aria-label="Local files">
+        <h4 className="settings-subheading">Local files</h4>
+        <div className="backup-action-grid">
+          <button type="button" className="button button-secondary" data-search-action
+            data-testid="export-backup" disabled={busy || externallyDisabled}
+            aria-busy={isExporting} onClick={() => void handleExport()}>
+            <BackupActionIcon kind="file-download"/>{isExporting ? 'Exporting…' : 'Export backup'}
+          </button>
+          <button ref={importBackupRef} type="button" className="button button-secondary"
+            data-testid="import-backup" data-search-action data-keywords="import native CubeLab"
+            disabled={busy || externallyDisabled}
+            onClick={() => chooseFile('native')}>
+            <BackupActionIcon kind="file-upload"/>Restore from file
+          </button>
+        </div>
+        <p className="settings-note">Restoring a CubeLab file replaces local sessions and settings after confirmation.</p>
+        {localTraining && (
+          <p className="settings-note" data-testid="data-training-summary">
+            Training: {formatCount(localTraining.attempts)} {plural(localTraining.attempts, 'attempt', 'attempts')} · {formatCount(localTraining.sessions)} {plural(localTraining.sessions, 'session', 'sessions')} · {formatCount(localTraining.calibrations)} {plural(localTraining.calibrations, 'calibration', 'calibrations')}
+          </p>
+        )}
+        {(trainingIncluded || trainingExportBlockedReason || trainingUnreadable) && (
+          <p className="settings-note" data-testid="training-backup-note">
+            {trainingExportBlockedReason ?? (trainingUnreadable ? 'Training history is unreadable. Export is blocked.' : 'Training history is included in new backups.')}
+          </p>
+        )}
+        {importKind !== 'cstimer' && feedback}
+      </section>
+      {children}
+      <section className="backup-import" aria-label="Import from another timer">
+        <div>
+          <h4 className="settings-subheading">Import from another timer</h4>
+          <p className="settings-note">Preview and add sessions without replacing your solves or settings.</p>
+        </div>
+        <button type="button" ref={csButton} className="button button-secondary" data-search-action
+          data-testid="import-cstimer" disabled={busy || externallyDisabled}
+          onClick={() => chooseFile('cstimer')}>
+          <BackupActionIcon kind="import"/>Import from csTimer
+        </button>
+        {importKind === 'cstimer' && feedback}
+      </section>
+    </div>
+  )
+
+  const content = open ? (
+        <div className={previewOpen ? 'dialog-content cs-preview-content' : 'dialog-content'}>
+          {!embedded && fileInput}
           {csPreview ? (
             <div className="cs-preview" data-testid="cs-preview">
               <header className="cs-preview-header">
@@ -356,17 +421,6 @@ export function DataDialog({
                 </button>
               </div>
             </div>
-          ) : embedded ? (
-            <section className="backup-panel-group backup-local-panel" aria-label="Local files">
-              <h3>Local files</h3>
-              <div className="backup-action-grid">
-                <button ref={importBackupRef} type="button" className="button button-secondary" data-testid="import-backup" disabled={busy || externallyDisabled} onClick={() => { importKind.current = "native"; fileInputRef.current?.click() }}><BackupActionIcon kind="file-upload"/>Import file</button>
-                <button type="button" className="button button-secondary" data-testid="export-backup" disabled={busy || externallyDisabled} aria-busy={isExporting} onClick={() => void handleExport()}><BackupActionIcon kind="file-download"/>{isExporting ? "Exporting…" : "Export file"}</button>
-                <button type="button" className="button button-secondary backup-action-wide" data-testid="import-cstimer" disabled={busy || externallyDisabled} onClick={() => { importKind.current = "cstimer"; fileInputRef.current?.click() }}><BackupActionIcon kind="import"/>Import from csTimer</button>
-              </div>
-              {isReading && <p role="status">Reading…</p>}
-              {error && <p className="data-error" role="alert" data-testid="backup-error">{error}</p>}
-            </section>
           ) : (
             <>
               <span className="dialog-icon is-neutral" aria-hidden="true">
@@ -477,17 +531,20 @@ export function DataDialog({
           )}
         </div>
       ) : null
-  if (embedded) return content
 
-  return (
+  const dialog = (
     <dialog
       ref={dialogRef}
       className={`confirm-dialog data-dialog${previewOpen ? ' is-cs-preview' : ''}`}
       aria-labelledby={previewOpen ? 'cs-preview-title' : 'data-title'}
       aria-describedby={previewOpen ? 'cs-preview-total' : 'data-description'}
-      onKeyDown={handleKeyDown}
+      onKeyDown={event => {
+        event.stopPropagation()
+        handleKeyDown(event)
+      }}
       onCancel={(event) => {
         event.preventDefault()
+        event.stopPropagation()
         if (csPreview) {
           handleCancelPreview()
         } else {
@@ -504,4 +561,6 @@ export function DataDialog({
       {content}
     </dialog>
   )
+
+  return embedded ? <>{controls}{previewOpen && dialog}</> : dialog
 }

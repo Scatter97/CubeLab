@@ -89,7 +89,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   without a Google account. Linking Drive during Start Fresh or csTimer
   import keeps setup on the Backup step. **View existing backups** lets
   you request a restore manually. A short completion summary (about 1.5
-  seconds, with a skip action) opens the timer with the Main Event active when available. **Settings → Data & backups → Advanced data management → Setup assistant** reopens the
+  seconds, with a skip action) opens the timer with the Main Event active when available. **Settings → Data & backups → Setup assistant** reopens the
   flow non-destructively; existing users are not prompted after an update.
 - **Competition sessions** created from the normal session dialog. Choose
   Practice or Competition, then an immutable round format: ao5, ao12, ao50,
@@ -286,8 +286,11 @@ including interaction rules, settings defaults, session overrides and persistenc
   zoom and footer settings. Statistics groups average calculation, panel
   customization and Time Trend preferences under separate subheadings.
   The drawing tool header switches between 2D and 3D.
-  The homepage backup shortcut opens Backup & restore directly, with centered Google Drive controls and direct local import, export and csTimer actions. Restore backup reveals the verified snapshot list before the existing review confirmation. The shortcut shows a gray disconnected light, green connected light, animated backup activity, temporary success check or amber attention indicator; reduced-motion preferences disable spinning.
-  Storage diagnostics and destructive actions are collapsed under data management.
+  The homepage backup shortcut and Settings share the same file and Drive
+  controls. **Import from csTimer** has a separate row because it adds sessions.
+  **Restore latest** opens a review of the newest Drive snapshot. Expand
+  **Older backups** to choose a previous snapshot. The shortcut shows a gray disconnected light, green connected light, animated backup activity, temporary success check or amber attention indicator; reduced-motion preferences disable spinning.
+  Storage diagnostics, recovery tools and the three destructive actions appear inline in Data & backups.
   Retired hide-even-seconds, scramble-height and click-action fields remain readable
   in existing backups but no longer control the application UI.
   Enabled inspection warnings always pulse visually and announce a direction-aware
@@ -337,7 +340,7 @@ including interaction rules, settings defaults, session overrides and persistenc
 - **JSON backup and restore** covering every session, solve, setting and the
   available Training history. Imports are validated and replace local data only
   after explicit confirmation; large native backups use checked gzip.
-- **Advanced data management** in Settings are collapsed by default. **Danger Zone**
+- The **Danger Zone** at the bottom of **Data & backups**
   provides three typed-confirmation actions: **Reset All Solve Data** removes
   every solve while keeping session names, event assignments, preferences,
   and application settings; **Delete All Sessions** removes every session and
@@ -374,9 +377,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   add sessions while leaving existing settings and history unchanged.
 - **Google Drive backup is a complete snapshot.** Settings → Data & backups → Google
   Drive backup uploads a compressed copy of sessions, solves, settings,
-  Training history and portable display preferences. It lists the newest
-  backups with a **Restore** button beside each one that opens a confirmation.
-  A new connection from the backup dialog offers existing backups in a popup. The latest
+  Training history and portable display preferences. It shows the latest backup,
+  with earlier copies under **Older backups** when available.
+  A new connection from Settings or the homepage offers existing backups in a popup. The latest
   10 successful backups are kept. Automatic backup defaults to off and can run
   every 25 or 100 new solves. First-run onboarding can restore a selected
   complete backup through the same confirmation gate. Older cloud merge files are
@@ -607,8 +610,8 @@ global Auto/Full range scale and Auto cutoff preset.
 | Clear or delete a session | Open the session settings gear beside the select |
 | Open solve actions | Click a solve row or focus it and press <kbd>Enter</kbd> |
 | Add a solve comment | Open solve actions, choose **Add comment**, then **Save comment** |
-| Export or import a backup | Open **Settings → Data & backups → Backup & restore** |
-| Back up or restore from Google Drive | Open **Settings → Data & backups → Google Drive backup**, connect, then choose **Backup now** or **Restore** and confirm |
+| Export or import a backup | Open **Settings → Data & backups → Local files** |
+| Back up or restore from Google Drive | Open **Settings → Data & backups → Google Drive backup**, connect, then choose **Back up now** or review **Restore latest** |
 | Keep older Drive backups | CubeLab keeps the newest 10 complete backups after a successful upload |
 | Activate a focused button or switch | <kbd>Enter</kbd> |
 
@@ -720,7 +723,7 @@ icon, and message highlighted in red.
 
 ### Backup and restore
 
-Open **Settings → Data & backups → Backup & restore**. **Backup** exports a local native
+Open **Settings → Data & backups → Local files**. **Export backup** exports a local native
 backup file containing every session, every solve, the
 active session, the session order, partial-split ownership records, all settings,
 and the complete checked Training history when that local key exists. The file is
@@ -832,7 +835,7 @@ OAuth popup; after expiry, closing the tab, or failed verification, connect
 manually. No token is stored in localStorage, IndexedDB or backups, and no
 refresh token is stored. A different account is rejected until disconnect.
 Reconnect does not offer or perform a restore. CubeLab does not merge cloud
-files into local history. **Backup now** uploads a new
+files into local history. **Back up now** uploads a new
 immutable `cubelab-full-backup-<uuid>.json.gz` file. The upload is verified by
 reading the file back. After that, CubeLab keeps the newest 10 complete backups
 for the account and does not select older `cubelab-backup-*` or
@@ -864,7 +867,8 @@ and lets returning users continue without restoring. Opening an already-connecte
 refreshing the list normally, or renewing a token does not repeat the offer.
 An empty list shows no offer; a failed listing shows an error and can be retried.
 
-To restore manually, click **Restore** beside the backup you want. Both flows
+To restore manually, select **Restore latest** or expand **Older backups**
+and choose **Restore** beside the backup you want. Both flows
 use a CubeLab popup with the current and incoming sessions, solves and Training
 attempt counts, backup date and device details, and an explicit replacement
 warning. Only **Restore backup** in that popup begins the download. There is no
@@ -930,9 +934,11 @@ Solve history and statistics keep their existing precision.
 (150 ms), Standard (300 ms, the default), or Deliberate (500 ms). Enter a
 custom value in **Hold time (ms)** to use a different duration.
 
-Search Settings by subheading, label, description or option. Select a match
-or press Enter to jump to the first result. Escape clears the search and
-returns to your previous scroll position.
+Search Settings by subheading, label, description or option. Change a toggle
+or dropdown directly in the results. Select a group such as **Visible rows**
+to jump to it and briefly highlight it. Enter focuses the first control or
+follows the first group result without changing any value. Escape closes an
+open dropdown first, then clears search and restores your scroll position.
 
 During inspection, **Escape** or **Reset** advances one scramble without
 recording a solve, including while arming. Cancelling a hold without

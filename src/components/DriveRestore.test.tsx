@@ -97,7 +97,7 @@ function renderScreen(entry: string, f: Fixture, connect = true) {
       onNotify: f.onNotify,
     })
     if (entry === 'Settings' || entry === 'Homepage') {
-      return <FullDriveBackupDialog open drive={drive} transport={f.transport} onClose={vi.fn()} localContent={entry === 'Homepage' ? <DataDialog open embedded externallyDisabled={drive.busy || Boolean(drive.restoreRequest)} sessions={f.local.sessions} sessionCount={f.local.sessions.length} solveCount={countSolves(f.local.sessions)} onClose={vi.fn()} onExport={vi.fn()} onImport={vi.fn()}/> : undefined} />
+      return <FullDriveBackupDialog open inline={entry === 'Settings'} drive={drive} transport={f.transport} onClose={vi.fn()} localContent={entry === 'Homepage' ? <DataDialog open embedded externallyDisabled={drive.busy || Boolean(drive.restoreRequest)} sessions={f.local.sessions} sessionCount={f.local.sessions.length} solveCount={countSolves(f.local.sessions)} onClose={vi.fn()} onExport={vi.fn()} onImport={vi.fn()}/> : undefined} />
     }
     return <Onboarding mode="first-run" drive={drive} transport={f.transport}
       sessionsData={f.local} settings={localSettings}
@@ -182,7 +182,7 @@ it.each(['Settings', 'Homepage', 'Onboarding'])('%s offers a backup after explic
   expect(screen.queryByTestId('onboarding-device-finish')).not.toBeInTheDocument()
   expect(f.upload).not.toHaveBeenCalled()
   if (entry === 'Onboarding') expect(within(screen.getByTestId('drive-backup-list')).getByTestId(`restore-backup-${f.olderId}`)).toBeDisabled()
-  else expect(screen.getByTestId('drive-show-restore')).toBeDisabled()
+  else expect(screen.getByTestId('drive-restore-latest')).toBeDisabled()
 
   await act(async () => { activate() })
   if (entry === 'Onboarding') {
@@ -503,4 +503,25 @@ it('fails a remembered reconnection once without downloading or uploading', asyn
   expect(f.upload).not.toHaveBeenCalled()
   expect(f.download).not.toHaveBeenCalled()
   expect(loadBackupSchedule().pending).toBe(25)
+})
+
+it.each(['Settings', 'Homepage'])('%s separates the latest backup from older choices and waits for confirmation', async entry => {
+  const f = await fixture()
+  await f.transport.connect()
+  renderScreen(entry, f)
+  const latest = await screen.findByTestId('drive-restore-latest')
+  await waitFor(() => expect(latest).toBeEnabled())
+  expect(screen.queryByTestId('drive-backup-list')).toBeNull()
+  fireEvent.click(latest)
+  const review = await screen.findByRole('dialog', { name: 'Restore backup?' })
+  expect(within(review).queryByText(/Older device/)).toBeNull()
+  expect(f.download).not.toHaveBeenCalled()
+  fireEvent.click(within(review).getByRole('button', { name: 'Cancel' }))
+  expect(latest).toHaveFocus()
+  fireEvent.click(screen.getByTestId('drive-show-restore'))
+  const older = within(screen.getByTestId('drive-backup-list'))
+  expect(older.getAllByRole('listitem')).toHaveLength(1)
+  expect(older.getByTestId(`restore-backup-${f.olderId}`)).toBeEnabled()
+  expect(f.download).not.toHaveBeenCalled()
+  expect(f.upload).not.toHaveBeenCalled()
 })

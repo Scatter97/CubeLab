@@ -63,8 +63,7 @@ function renderSettings(overrides: {
       drawScrambleMode="net"
       onDrawScrambleModeChange={vi.fn()}
       onChange={overrides.onChange ?? vi.fn()}
-      onOpenBackup={vi.fn()}
-      onOpenDriveBackup={vi.fn()}
+      backupContent={<div>File and Drive actions</div>}
       onOpenOnboarding={overrides.onOpenOnboarding ?? vi.fn()}
       onRequestResetAllSolveData={
         overrides.onRequestResetAllSolveData ?? vi.fn()
@@ -79,15 +78,6 @@ function renderSettings(overrides: {
       onRequestResetAllSiteData={
         overrides.onRequestResetAllSiteData ?? vi.fn()
       }
-      automaticBackup={{
-        version: 1,
-        mode: 'off',
-        pending: 0,
-        duringSeal: 0,
-        awaiting: [],
-        sealing: false,
-        sealToken: 0,
-      }}
       trainingData={overrides.trainingData ?? null}
       onUpdateTrainingSettings={overrides.onUpdateTrainingSettings}
       onClose={vi.fn()}
@@ -97,7 +87,6 @@ function renderSettings(overrides: {
 
 function openDeveloper() {
   fireEvent.click(screen.getByTestId('settings-category-data'))
-  fireEvent.click(screen.getByText('Advanced data management'))
 }
 
 
@@ -131,15 +120,11 @@ describe('Training settings', () => {
 })
 
 describe('Developer settings', () => {
-  it('collapses developer options by default and reveals the danger zone', () => {
+  it('keeps data management and storage recovery inline', () => {
     renderSettings()
-    fireEvent.click(screen.getByTestId('settings-category-data'))
-    const developer = screen.getByTestId('settings-developer')
-    expect(developer.tagName).toBe('DETAILS')
-    expect(developer).not.toHaveAttribute('open')
-
     openDeveloper()
-    expect(developer).toHaveAttribute('open')
+    expect(screen.getByTestId('storage-health')).toBeVisible()
+    expect(screen.getByTestId('settings-developer').closest('details')).toBeNull()
     expect(screen.getByText('Danger Zone')).toBeVisible()
     expect(screen.getByTestId('settings-danger-zone')).toHaveTextContent(
       'Danger Zone',
@@ -172,22 +157,12 @@ describe('Developer settings', () => {
         drawScrambleMode="net"
         onDrawScrambleModeChange={vi.fn()}
         onChange={vi.fn()}
-        onOpenBackup={vi.fn()}
-        onOpenDriveBackup={vi.fn()}
+        backupContent={<div>File and Drive actions</div>}
         onOpenOnboarding={vi.fn()}
         onRequestResetAllSolveData={vi.fn()}
         resetAllDisabledReason="Reset is blocked because browser storage is unavailable."
         onRequestDeleteAllSessions={vi.fn()}
         onRequestResetAllSiteData={vi.fn()}
-        automaticBackup={{
-        version: 1,
-        mode: 'off',
-        pending: 0,
-        duringSeal: 0,
-        awaiting: [],
-        sealing: false,
-        sealToken: 0,
-      }}
         onClose={vi.fn()}
       />,
     )
@@ -277,17 +252,11 @@ describe('Data settings', () => {
     expect(onOpenOnboarding).toHaveBeenCalledOnce()
   })
 
-  it('marks Google Drive backup as beta inside the existing button', () => {
+  it('renders file and cloud controls directly in Settings', () => {
     renderSettings()
-    const button = screen.getByTestId('settings-drive-button')
-    const badge = within(button).getByText('Beta')
-    const title = button.querySelector('.settings-data-title-with-badge')
-
-    expect(badge.tagName).toBe('SPAN')
-    expect(badge).not.toHaveAttribute('tabindex')
-    expect(badge).not.toHaveAttribute('role')
-    expect(title).toContainElement(badge)
-    expect(title).toHaveTextContent(/^Google Drive backup/)
+    expect(screen.getByText('File and Drive actions')).toBeVisible()
+    expect(screen.queryByTestId('settings-drive-button')).toBeNull()
+    expect(screen.queryByTestId('settings-backup-button')).toBeNull()
   })
 })
 
@@ -353,7 +322,7 @@ it('shows inline Appearance preferences alongside the other settings', () => {
   expect(screen.queryByRole('heading', { name: 'Timing and inspection' })).toBeNull()
   expect(screen.queryByText('WCA', { selector: '.settings-badge' })).toBeNull()
   expect(screen.getByTestId('inspection-setting')).toBeVisible()
-  expect(screen.getByTestId('settings-drive-button')).toBeVisible()
+  expect(screen.getByText('File and Drive actions')).toBeVisible()
   fireEvent.click(screen.getByTestId('settings-category-appearance'))
   expect(screen.getByTestId('theme-setting')).toBeVisible()
   expect(screen.getByTestId('inspection-setting')).toBeVisible()
@@ -406,34 +375,64 @@ it('shows all statistics preferences inline without changing preferences', () =>
   expect(onChange).not.toHaveBeenCalled()
 })
 
-it('finds controls across categories without activating them', () => {
+it('edits dropdowns, switches and checkboxes in results without leaving search', () => {
   const onChange = vi.fn()
   renderSettings({ onChange })
   const search = screen.getByRole('searchbox', { name: 'Search settings' })
-  fireEvent.change(search, { target: { value: 'unknownxyz' } })
+  const find = (value: string) => fireEvent.change(search, { target: { value } })
+  find('unknownxyz')
   expect(screen.getByText('No matching settings')).toBeTruthy()
-  fireEvent.change(search, { target: { value: 'stat PREC' } })
-  fireEvent.click(screen.getByRole('button', { name: /Stat precision/ }))
-  expect(screen.getByTestId('settings-category-statistics').getAttribute('aria-current')).toBe('location')
-  fireEvent.change(search, { target: { value: 'milliseconds' } })
-  fireEvent.click(screen.getByRole('button', { name: /Use milliseconds/ }))
-  expect(onChange).not.toHaveBeenCalled()
+  find('stat PREC')
+  const precision = screen.getByTestId('stat-precision')
+  expect(precision.closest('[data-search-control]')).toBeTruthy()
+  fireEvent.click(precision)
+  fireEvent.click(screen.getByRole('option', { name: 'Tenths (12.3)' }))
+  expect(onChange).toHaveBeenCalledWith({ statPrecision: 'tenths' })
+  expect(search).toHaveValue('stat PREC')
+  find('milliseconds')
+  expect(screen.queryByRole('button', { name: /Use milliseconds/ })).toBeNull()
   fireEvent.click(screen.getByRole('checkbox', { name: 'Use milliseconds' }))
   expect(onChange).toHaveBeenCalledWith({ useMilliseconds: true })
+  expect(search).toHaveValue('milliseconds')
+  find('inspection')
+  const inspection = screen.getByTestId('inspection-setting')
+  expect(inspection.closest('[data-search-control]')).toBeTruthy()
+  fireEvent.click(inspection)
+  expect(onChange).toHaveBeenCalledWith({ inspectionEnabled: !DEFAULT_SETTINGS.inspectionEnabled })
+  find('show wpa')
+  expect(screen.getByTestId('stat-metric-wpa').closest('[data-search-control]')).toBeTruthy()
 })
 
-it('searches unselected options and focuses inline settings on Enter', () => {
-  renderSettings()
+it('searches unselected options and focuses a result without toggling it on Enter', () => {
+  const onChange = vi.fn()
+  renderSettings({ onChange })
   const search = screen.getByRole('searchbox')
   fireEvent.change(search, { target: { value: 'Mouse' } })
-  expect(screen.getByRole('button', { name: /Timer input/ })).toBeTruthy()
+  expect(screen.getByTestId('timer-input-mode').closest('[data-search-control]')).toBeTruthy()
   fireEvent.keyDown(search, { key: 'Escape' })
   expect(search).toHaveValue('')
   fireEvent.change(search, { target: { value: 'small decimal' } })
   fireEvent.keyDown(search, { key: 'Enter' })
-  const decimal = screen.getByRole('checkbox', { name: 'Small decimal point' })
-  expect(decimal.closest('details')).toBeNull()
-  expect(decimal).toHaveFocus()
+  expect(screen.getByRole('checkbox', { name: 'Small decimal point' })).toHaveFocus()
+  expect(search).toHaveValue('small decimal')
+  expect(onChange).not.toHaveBeenCalled()
+})
+
+it('jumps to and highlights the whole Visible rows group without changing a setting', () => {
+  const onChange = vi.fn()
+  renderSettings({ onChange })
+  const search = screen.getByRole('searchbox')
+  fireEvent.change(search, { target: { value: 'visible rows' } })
+  fireEvent.click(screen.getByRole('button', { name: /Visible rows/ }))
+  expect(search).toHaveValue('')
+  const group = screen.getByRole('group', { name: 'Visible rows' })
+  expect(group).toHaveAttribute('data-search-highlight')
+  expect(within(group).getAllByRole('checkbox')[0]).toHaveFocus()
+  expect(screen.getByTestId('settings-category-statistics')).toHaveAttribute('aria-current', 'location')
+  expect(onChange).not.toHaveBeenCalled()
+  fireEvent.change(search, { target: { value: 'delete all sessions' } })
+  expect(group).not.toHaveAttribute('data-search-highlight')
+  expect(screen.getByRole('button', { name: /Delete All Sessions.*Data/ })).toBeTruthy()
 })
 
 it('offers the welcome hold presets and leaves custom values unselected', () => {

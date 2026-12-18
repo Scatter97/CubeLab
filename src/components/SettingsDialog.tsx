@@ -22,12 +22,10 @@ import {
   PaletteIcon,
   StopwatchIcon,
 } from './Icons'
-import { BetaBadge } from './BetaBadge'
 import { AppearanceControls } from './AppearanceControls'
 import { LegalLinks } from './LegalLinks'
 import { Select } from './Select'
 import { StorageHealthPanel } from './StorageHealthPanel'
-import type { BackupScheduleState } from '../lib/backupSchedule'
 import type { CustomAverageSetting, Settings } from '../types'
 import type { TrainingData, TrainingSetId } from '../lib/training/types'
 import type { TrainingDomainSettings } from '../lib/training/types'
@@ -129,6 +127,16 @@ interface SearchMatch {
   category: SettingsCategory
   label: string
   target: HTMLElement
+  inlineRow: HTMLElement | null
+}
+
+function inlineSetting(target: HTMLElement) {
+  const row = target.closest<HTMLElement>('.settings-row, .settings-field, .settings-checkbox')
+  if (!row || row.closest('.settings-custom-average')) return null
+  const controls = row.querySelectorAll('input, button, select')
+  return controls.length === 1 && controls[0]?.matches(
+    'input[type="checkbox"], [role="switch"], [role="combobox"], select',
+  ) ? row : null
 }
 
 // Use the actual labels and subheadings so results follow conditional settings.
@@ -136,19 +144,22 @@ function findSettings(body: HTMLElement, query: string): SearchMatch[] {
   const terms = query.trim().toLowerCase().split(/\s+/)
   const matches: SearchMatch[] = []
   for (const target of body.querySelectorAll<HTMLElement>(
-    'h4.settings-subheading, .settings-field-label, .settings-row-label, .settings-checkbox, .settings-data-title, summary, .button-danger, .settings-about dt, .legal-links a',
+    'h4.settings-subheading, .settings-field-label, .settings-row-label, .settings-checkbox, .settings-data-title, [data-search-action], .button-danger, .settings-about dt, .legal-links a',
   )) {
     const group = target.closest<HTMLElement>('[data-settings-group]')
     const category = group?.dataset.settingsGroup as SettingsCategory
     if (!category || target.closest('[hidden].settings-field')) continue
-    const label = target.textContent?.trim().replace(/\s+/g, ' ')
+    const label = target.closest('.settings-custom-average')?.querySelector('input[type="checkbox"]')?.getAttribute('aria-label')
+      ?? target.textContent?.trim().replace(/\s+/g, ' ')
     if (!label) continue
     const row = target.closest('.settings-row, .settings-field, .settings-data-button, .appearance-color-row')
     const description = row?.querySelector('.settings-row-description, .settings-data-description')?.textContent ?? ''
     const presets = target.closest('fieldset')?.querySelector('.hold-presets')?.textContent ?? ''
     const section = target.closest('.settings-section')?.querySelector('h4')?.textContent ?? ''
     const text = `${CATEGORY_NAMES[category]} ${section} ${label} ${description} ${presets} ${target.dataset.keywords ?? ''}`.toLowerCase()
-    if (terms.every(term => text.includes(term))) matches.push({ category, label, target })
+    if (terms.every(term => text.includes(term))) {
+      matches.push({ category, label, target, inlineRow: inlineSetting(target) })
+    }
   }
   return matches
 }
@@ -163,8 +174,8 @@ interface SettingsDialogProps {
   drawScrambleMode: DrawScrambleMode
   onDrawScrambleModeChange: (mode: DrawScrambleMode) => void
   onChange: (next: Partial<Settings>) => void
-  onOpenBackup: () => void
-  onOpenDriveBackup: () => void
+  backupContent: ReactNode
+  backupBusy?: boolean
   onOpenOnboarding: () => void
   onRequestResetAllSolveData: () => void
   /** Why the destructive reset is unavailable, if it is. */
@@ -174,7 +185,6 @@ interface SettingsDialogProps {
   deleteAllSessionsDisabledReason?: string | null
   /** Opens the typed-confirmation full local site reset. */
   onRequestResetAllSiteData: () => void
-  automaticBackup: BackupScheduleState
   /** Training settings are merged into the main Settings dialog. */
   trainingData?: TrainingData | null
   showUpcomingCase?: boolean
@@ -196,15 +206,14 @@ export function SettingsDialog({
   drawScrambleMode,
   onDrawScrambleModeChange,
   onChange,
-  onOpenBackup,
-  onOpenDriveBackup,
+  backupContent,
+  backupBusy = false,
   onOpenOnboarding,
   onRequestResetAllSolveData,
   resetAllDisabledReason,
   onRequestDeleteAllSessions,
   deleteAllSessionsDisabledReason,
   onRequestResetAllSiteData,
-  automaticBackup,
   trainingData = null,
   showUpcomingCase = false,
   onShowUpcomingCaseChange,
@@ -233,19 +242,19 @@ export function SettingsDialog({
       onKeyDown={handleKeyDown}
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        if (!backupBusy) onClose()
       }}
       onClick={(event) => {
-        if (event.target === dialogRef.current) onClose()
+        if (!backupBusy && event.target === dialogRef.current) onClose()
       }}
     >
       {open ? (
         <SettingsContent
           category={category}
-          onReorderColumns={onReorderColumns && (() => {
+          onReorderColumns={!backupBusy && onReorderColumns ? (() => {
             dialogRef.current?.close()
             onReorderColumns()
-          })}
+          }) : undefined}
           onCategoryChange={setCategory}
           settings={settings}
           storageOk={storageOk}
@@ -254,15 +263,14 @@ export function SettingsDialog({
           drawScrambleMode={drawScrambleMode}
           onDrawScrambleModeChange={onDrawScrambleModeChange}
           onChange={onChange}
-          onOpenBackup={onOpenBackup}
-          onOpenDriveBackup={onOpenDriveBackup}
+          backupContent={backupContent}
+          backupBusy={backupBusy}
           onOpenOnboarding={onOpenOnboarding}
           onRequestResetAllSolveData={onRequestResetAllSolveData}
           resetAllDisabledReason={resetAllDisabledReason}
           onRequestDeleteAllSessions={onRequestDeleteAllSessions}
           deleteAllSessionsDisabledReason={deleteAllSessionsDisabledReason}
           onRequestResetAllSiteData={onRequestResetAllSiteData}
-          automaticBackup={automaticBackup}
           trainingData={trainingData}
           showUpcomingCase={showUpcomingCase}
           onShowUpcomingCaseChange={onShowUpcomingCaseChange}
@@ -285,15 +293,14 @@ function SettingsContent({
   drawScrambleMode,
   onDrawScrambleModeChange,
   onChange,
-  onOpenBackup,
-  onOpenDriveBackup,
+  backupContent,
+  backupBusy = false,
   onOpenOnboarding,
   onRequestResetAllSolveData,
   resetAllDisabledReason,
   onRequestDeleteAllSessions,
   deleteAllSessionsDisabledReason,
   onRequestResetAllSiteData,
-  automaticBackup,
   trainingData = null,
   showUpcomingCase = false,
   onShowUpcomingCaseChange,
@@ -301,12 +308,36 @@ function SettingsContent({
   onClose,
 }: Omit<SettingsDialogProps, 'open'> & { category: SettingsCategory; onCategoryChange: (category: SettingsCategory) => void }) {
   const bodyRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [matches, setMatches] = useState<SearchMatch[]>([])
   const searching = query.trim().length > 0
   const destination = useRef<HTMLElement | null>(null)
   const previousScroll = useRef(0)
-  const [showStorage, setShowStorage] = useState(false)
+
+  // Filter the mounted rows in place. Their labels, IDs, disabled states and
+  // save handlers stay identical to those in the unfiltered settings list.
+  useLayoutEffect(() => {
+    const list = bodyRef.current?.querySelector<HTMLElement>('.settings-list')
+    if (!list || !query.trim()) return
+    const results = findSettings(list, query)
+    setMatches(results)
+    list.dataset.searchPath = ''
+    for (const { inlineRow } of results) {
+      if (!inlineRow) continue
+      inlineRow.dataset.searchControl = ''
+      for (let node = inlineRow.parentElement; node && node !== list; node = node.parentElement) {
+        node.dataset.searchPath = ''
+      }
+    }
+    return () => {
+      delete list.dataset.searchPath
+      for (const node of list.querySelectorAll<HTMLElement>('[data-search-path], [data-search-control]')) {
+        delete node.dataset.searchPath
+        delete node.dataset.searchControl
+      }
+    }
+  }, [query, settings, trainingData, backupContent])
 
   const trackScroll = () => {
     const body = bodyRef.current
@@ -330,18 +361,26 @@ function SettingsContent({
       return
     }
     destination.current = null
-    const disclosure = target.closest('details')
-    if (disclosure && target.tagName !== 'SUMMARY') disclosure.open = true
-    const row = target.closest<HTMLElement>('.settings-row, .settings-field, .settings-checkbox, .appearance-color-row, button, fieldset') ?? target
+    const row = target.closest<HTMLElement>('.settings-row, .settings-field, .settings-custom-average, .settings-fieldset, .appearance-color-row, button, fieldset') ?? target
     const control = row.querySelector<HTMLElement>('input:enabled, button:enabled, select:enabled') ?? row
     if (control.tabIndex < 0) control.tabIndex = -1
     control.focus({ preventScroll: true })
     if (target.matches('h3, h4')) {
       target.scrollIntoView?.({ block: 'start' })
+    } else if (row.matches('.settings-fieldset')) {
+      row.scrollIntoView?.({ block: 'center' })
     } else {
       // Show the category for nearby matches, then reveal deeper rows as needed.
       target.closest('[data-settings-group]')?.querySelector('h3')?.scrollIntoView?.({ block: 'start' })
       row.scrollIntoView?.({ block: 'nearest' })
+    }
+    if (target.matches('h3')) return
+    row.dataset.searchHighlight = ''
+    const clear = () => { delete row.dataset.searchHighlight }
+    const timeout = window.setTimeout(clear, 2400)
+    return () => {
+      window.clearTimeout(timeout)
+      clear()
     }
   }, [searching])
 
@@ -359,7 +398,22 @@ function SettingsContent({
       heading?.scrollIntoView?.({ block: 'start' })
     }
   }
-  const selectMatch = (match: SearchMatch) => navigate(match.category, match.target)
+  const jumps = matches.filter(match => !match.inlineRow)
+  const firstControl = matches.find(match => match.inlineRow)
+  const exactGroup = jumps.find(match => match.label.toLowerCase() === query.trim().toLowerCase())
+  const firstMatch = exactGroup ?? firstControl ?? jumps[0]
+  const orderedJumps = exactGroup ? [exactGroup, ...jumps.filter(match => match !== exactGroup)] : jumps
+  const jumpResults = (
+    <div className="settings-results">
+      {orderedJumps.map((match, index) => (
+        <button type="button" className="settings-nav-button" key={index}
+          onClick={() => navigate(match.category, match.target)}>
+          {match.label}
+          <small>{CATEGORY_NAMES[match.category]} <span aria-hidden="true">↗</span></small>
+        </button>
+      ))}
+    </div>
+  )
   const multipleMetrics = Object.values(settings.statMetricVisibility).filter(Boolean).length >= 2
   const reorderHint = !onReorderColumns
     ? 'Open Settings from the Timer to reorder columns.'
@@ -406,7 +460,7 @@ function SettingsContent({
   }
 
   const preferences = (
-      <div className="settings-list" hidden={searching}>
+      <div className="settings-list">
         <SettingsGroup id="timer">
           <section className="settings-section" aria-labelledby="settings-inspection-title">
             <h4 className="settings-subheading" id="settings-inspection-title">Inspection and display</h4>
@@ -1033,12 +1087,11 @@ function SettingsContent({
         </SettingsGroup>
 
         <SettingsGroup id="data">
-          <section className="settings-section" aria-labelledby="settings-data-title">
-            <h4 className="settings-subheading" id="settings-data-title">Backup management</h4>
+          <section className="settings-section settings-backups" aria-label="Backup management">
             <div className="settings-row">
               <div className="settings-row-copy">
                 <span className="settings-row-label">Local storage</span>
-                <span className="settings-row-description">
+                <span className="settings-row-description" data-testid="local-storage-summary">
                   {storageOk
                     ? `${formatSolveCount(solveCount)} in ${sessionCount === 1 ? '1 session' : `${sessionCount} sessions`}.`
                     : 'Browser storage is unavailable. Sessions and settings will not survive a refresh.'}
@@ -1050,50 +1103,17 @@ function SettingsContent({
               </span>
             </div>
 
-            <button
-              type="button"
-              className="settings-data-button"
-              onClick={onOpenDriveBackup}
-              data-testid="settings-drive-button"
-            >
-              <span className="settings-data-copy">
-                <span className="settings-data-title settings-data-title-with-badge" data-keywords="automatic schedule">
-                  Google Drive backup
-                  <BetaBadge />
-                </span>
-                <span className="settings-data-description">
-                  Save or restore a complete backup
-                </span>
-              </span>
-              <span className="settings-action" aria-hidden="true">Open</span>
-            </button>
-            <button
-              type="button"
-              className="settings-data-button"
-              onClick={onOpenBackup}
-              data-testid="settings-backup-button"
-            >
-              <span className="settings-data-copy">
-                <span className="settings-data-title">Local files</span>
-                <span className="settings-data-description">
-                  Export, restore or import csTimer data
-                </span>
-              </span>
-              <span className="settings-action" aria-hidden="true">Open</span>
-            </button>
-            <details className="settings-disclosure" onToggle={event => setShowStorage(event.currentTarget.open)}>
-              <summary>Storage health and recovery</summary>
-              {showStorage && <StorageHealthPanel storageOk={storageOk} />}
-            </details>
-            <p className="settings-note">Automatic backup: {automaticBackup.mode === 'off' ? 'Off' : `Every ${automaticBackup.mode} solves`}. Manage the schedule in Google Drive backup.</p>
+            {backupContent}
+            <h4 className="settings-subheading">Storage health and recovery</h4>
+            <StorageHealthPanel storageOk={storageOk} />
           </section>
 
-          <details className="settings-disclosure" data-testid="settings-developer">
-            <summary>Advanced data management</summary>
+          <section aria-label="Advanced data management" data-testid="settings-developer">
             <div className="settings-developer-body">
               <button
                 type="button"
                 className="settings-data-button"
+                disabled={backupBusy}
                 onClick={onOpenOnboarding}
                 data-testid="settings-onboarding-button"
               >
@@ -1103,10 +1123,9 @@ function SettingsContent({
                     Reconfigure events, import, or restore data
                   </span>
                 </span>
-                <span className="settings-action" aria-hidden="true">Open</span>
+                <span className="settings-action" aria-hidden="true">Run setup</span>
               </button>
 
-              <h4 className="settings-clear-heading">Clear data</h4>
               <div
                 className="settings-danger-zone"
                 data-testid="settings-danger-zone"
@@ -1124,7 +1143,7 @@ function SettingsContent({
                   type="button"
                   className="button button-danger"
                   data-testid="settings-reset-all-solves"
-                  disabled={solveCount === 0 || Boolean(resetAllDisabledReason)}
+                  disabled={backupBusy || solveCount === 0 || Boolean(resetAllDisabledReason)}
                   title={
                     solveCount === 0
                       ? 'There are no solves to reset.'
@@ -1162,7 +1181,7 @@ function SettingsContent({
                   type="button"
                   className="button button-danger"
                   data-testid="settings-delete-all-sessions"
-                  disabled={Boolean(deleteAllSessionsDisabledReason)}
+                  disabled={backupBusy || Boolean(deleteAllSessionsDisabledReason)}
                   title={deleteAllSessionsDisabledReason ?? undefined}
                   onClick={onRequestDeleteAllSessions}
                 >
@@ -1190,7 +1209,7 @@ function SettingsContent({
                   type="button"
                   className="button button-danger"
                   data-testid="settings-reset-all-site-data"
-                  disabled={Boolean(resetAllDisabledReason)}
+                  disabled={backupBusy || Boolean(resetAllDisabledReason)}
                   title={resetAllDisabledReason ?? undefined}
                   onClick={onRequestResetAllSiteData}
                 >
@@ -1206,7 +1225,7 @@ function SettingsContent({
                 </p>
               </div>
             </div>
-          </details>
+          </section>
         </SettingsGroup>
 
         <SettingsGroup id="about">
@@ -1232,6 +1251,7 @@ function SettingsContent({
             <h2 id="settings-title">Settings</h2>
           </div>
           <input
+            ref={searchRef}
             type="search"
             className="settings-search"
             aria-label="Search settings"
@@ -1241,7 +1261,7 @@ function SettingsContent({
               const value = event.target.value
               setQuery(value)
               const body = bodyRef.current
-              setMatches(body && value.trim() ? findSettings(body, value) : [])
+              if (!value.trim()) setMatches([])
               if (body && value.trim()) {
                 if (!searching) previousScroll.current = body.scrollTop
                 body.scrollTop = 0
@@ -1252,9 +1272,13 @@ function SettingsContent({
                 event.preventDefault()
                 setQuery('')
                 setMatches([])
-              } else if (event.key === 'Enter' && matches[0]) {
+              } else if (event.key === 'Enter' && firstMatch) {
                 event.preventDefault()
-                selectMatch(matches[0])
+                if (firstMatch.inlineRow) {
+                  firstMatch.inlineRow.querySelector<HTMLElement>('input, button, select')?.focus()
+                } else {
+                  navigate(firstMatch.category, firstMatch.target)
+                }
               }
             }}
           />
@@ -1263,6 +1287,7 @@ function SettingsContent({
             className="icon-button settings-close"
             aria-label="Close settings"
             title="Close settings"
+            disabled={backupBusy}
             onClick={onClose}
           >
             <CloseIcon size={16} />
@@ -1292,22 +1317,27 @@ function SettingsContent({
               )
             })}
           </nav>
-          <div className="settings-body" ref={bodyRef} onScroll={trackScroll}>
+          <div
+            className="settings-body"
+            ref={bodyRef}
+            onScroll={trackScroll}
+            onKeyDown={event => {
+              if (searching && event.key === 'Escape' && !event.defaultPrevented) {
+                event.preventDefault()
+                setQuery('')
+                setMatches([])
+                searchRef.current?.focus()
+              }
+            }}
+          >
             {searching && (
-              <div className="settings-results">
-                <h3 className="settings-page-title" role="status">
-                  {matches.length ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'}` : 'No matching settings'}
-                </h3>
-                {matches.map((match, index) => (
-                  <button type="button" className="settings-nav-button" key={index}
-                    onClick={() => selectMatch(match)}>
-                    {match.label}
-                    <small>{CATEGORY_NAMES[match.category]}</small>
-                  </button>
-                ))}
-              </div>
+              <h3 className="settings-page-title" role="status">
+                {matches.length ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'}` : 'No matching settings'}
+              </h3>
             )}
+            {searching && exactGroup && jumpResults}
             {preferences}
+            {searching && !exactGroup && jumpResults}
           </div>
         </div>
 
@@ -1315,6 +1345,7 @@ function SettingsContent({
           <button
             type="button"
             className="button button-secondary"
+            disabled={backupBusy}
             onClick={onClose}
             data-testid="settings-done"
           >

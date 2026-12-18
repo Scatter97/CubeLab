@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { chooseTestOption } from './interactions'
 import { readLiveSessions, readLiveSettings } from './liveRepository'
+import { SETTINGS_STORAGE_VERSION } from '../src/lib/storage'
 
 async function seedHistory(page: Page) {
   await page.addInitScript(() => {
@@ -112,7 +113,7 @@ test('trimming migrates, recalculates stats/chart/PB details, and persists witho
   settings = await openSettings(page)
   await expect(settings.getByTestId('average-trim-better')).toContainText('1 solve')
   await expect(settings.getByTestId('average-trim-worse')).toContainText('Auto')
-  expect((await readLiveSettings(page))?.version).toBe(16)
+  expect((await readLiveSettings(page))?.version).toBe(SETTINGS_STORAGE_VERSION)
   expect(await storedSolves(page)).toEqual(original)
 })
 
@@ -145,11 +146,10 @@ test('a trim choice stays on this browser when Google Drive is connected', async
   const settings = await openSettings(page)
   await chooseTestOption(page, 'average-trim-better', 'p10')
   await page.getByTestId('settings-category-data').click()
-  await settings.getByTestId('settings-drive-button').click()
-  const drive = page.getByRole('dialog', { name: 'Google Drive backup' })
+  const drive = settings
   await drive.getByTestId('drive-connect').click()
   await expect(drive.getByTestId('drive-account')).toContainText('mock')
-  await drive.getByRole('button', { name: 'Close' }).click()
+  await drive.getByTestId('settings-done').click()
   expect((await readLiveSettings(page))?.settings.averageTrimBetter).toBe('p10')
   const after = await openSettings(page)
   await expect(after.getByTestId('average-trim-better')).toContainText('10%')

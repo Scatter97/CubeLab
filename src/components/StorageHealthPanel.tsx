@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { loadFullBackupStatus } from '../lib/fullBackupDrive'
 import {
   createRecoveryPackage,
   recoveryPackageFileName,
@@ -57,9 +56,6 @@ export function StorageHealthPanel({
   storageOk,
 }: StorageHealthPanelProps) {
   const [health, setHealth] = useState<StorageHealth | null>(null)
-  const [lastBackupAt, setLastBackupAt] = useState<number | null>(
-    () => loadFullBackupStatus().lastBackupAt,
-  )
   const [lastArchiveAt, setLastArchiveAt] = useState<number | null>(null)
   const [status, setStatus] = useState<string | null>(null)
   const [requesting, setRequesting] = useState(false)
@@ -79,7 +75,6 @@ export function StorageHealthPanel({
     ]).then(([nextHealth, archives]) => {
       if (cancelled) return
       setHealth(nextHealth)
-      setLastBackupAt(loadFullBackupStatus().lastBackupAt)
       setLastArchiveAt(
         archives
           .filter((archive) => archive.status === 'complete')
@@ -177,10 +172,6 @@ export function StorageHealthPanel({
         <span className="settings-row-label">Last verified local archive</span>
         <span>{formatTimestamp(lastArchiveAt)}</span>
       </div>
-      <div className="settings-row">
-        <span className="settings-row-label">Last complete Drive backup</span>
-        <span>{formatTimestamp(lastBackupAt)}</span>
-      </div>
       <p className="storage-health-note">
         A Google Drive backup is a complete copy you choose to restore. It does
         not replace an exported file kept on this device.
@@ -197,6 +188,7 @@ export function StorageHealthPanel({
           className="settings-data-button"
           onClick={() => void requestPersistence()}
           disabled={requesting || health?.persisted === true}
+          data-search-action
           data-testid="storage-request-persistence"
         >
           Request persistent storage
@@ -205,6 +197,7 @@ export function StorageHealthPanel({
           type="button"
           className="settings-data-button"
           onClick={() => void exportRecovery()}
+          data-search-action
           data-testid="storage-recovery-export"
         >
           Download recovery copy

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { readLiveSettings } from './liveRepository'
+import { SETTINGS_STORAGE_VERSION } from '../src/lib/storage'
 
 const now = Date.now()
 const original = { version: 6, activeSessionId: 'safe-session', sessions: [{ id: 'safe-session', name: 'Keep history', event: '333', createdAt: now, updatedAt: now, solves: [{ id: 'safe-solve', event: '333', rawMs: 12340, penalty: 'none', scramble: 'R U', comment: 'Keep me', createdAt: now }] }] }
@@ -60,7 +61,6 @@ test('native import rejects an invalid date while leaving the current collection
   const backup = { app: 'CubeLab', format: 'cubelab-backup', version: 1, exportedAt: new Date().toISOString(), sessions: invalid, settings }
   await page.getByTestId('settings-button').click()
   await page.getByTestId('settings-category-data').click()
-  await page.getByTestId('settings-backup-button').click()
   await page.getByTestId('backup-file-input').setInputFiles({ name: 'invalid-date.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) })
   await expect(page.getByTestId('backup-error')).toContainText(/date/i)
   expect(await page.evaluate(() => localStorage.getItem('cubelab:sessions:v1'))).toBe(before)
@@ -140,7 +140,6 @@ test('backup export blocks a pending Undo when deletion provenance is unreadable
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
   await page.getByTestId('settings-button').click()
   await page.getByTestId('settings-category-data').click()
-  await page.getByTestId('settings-backup-button').click()
   await page.getByRole('button', { name: 'Export backup' }).click()
   await expect(page.getByTestId('backup-error')).toContainText(/provenance|deletion records/i)
   expect(await page.evaluate(() => localStorage.getItem('cubelab:sync:v1'))).toBe('{broken sync provenance')
@@ -175,7 +174,7 @@ test('a verified pre-upgrade archive restores exact old settings after corruptio
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByTestId('solve-count')).toHaveText('1')
   const migratedSettings = await readLiveSettings(page)
-  expect(migratedSettings?.version).toBe(16)
+  expect(migratedSettings?.version).toBe(SETTINGS_STORAGE_VERSION)
   expect(migratedSettings?.settings.theme).toBe('dark')
 
   await page.evaluate(async () => {

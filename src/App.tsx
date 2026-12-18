@@ -387,7 +387,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const [resetAllOpen, setResetAllOpen] = useState(false)
   const [deleteAllOpen, setDeleteAllOpen] = useState(false)
   const [driveOpen, setDriveOpen] = useState(false)
-  const [driveOpenedFromHome, setDriveOpenedFromHome] = useState(false)
   const [localBackupBusy, setLocalBackupBusy] = useState(false)
   const backupFromHomeRef = useRef(false)
   const [sessionToDelete, setSessionToDelete] = useState<Session | null>(null)
@@ -434,7 +433,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const [createSessionOpen, setCreateSessionOpen] = useState(false)
   const createSessionOpenPrev = useRef(false)
 
-  const [dataOpen, setDataOpen] = useState(false)
   const [announcement, setAnnouncement] = useState('')
   const [timerAlert, setTimerAlert] = useState<TimerAlert | null>(null)
   const scrambleRef = useRef(scramble)
@@ -920,7 +918,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     settingsOpen ||
     reorderingColumns ||
     sessionSettingsOpen ||
-    dataOpen ||
     clearOpen ||
     resetAllOpen ||
     deleteAllOpen ||
@@ -1650,11 +1647,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     })
   }, [])
 
-  const handleCloseData = useCallback(() => {
-    setDataOpen(false)
-    restoreHeaderSettingsFocus()
-  }, [restoreHeaderSettingsFocus])
-
   const handleCloseDrive = useCallback(() => {
     setDriveOpen(false)
     restoreHeaderSettingsFocus()
@@ -1663,22 +1655,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const handleOpenHomeBackups = useCallback(() => {
     if (timer.state.status !== 'idle') return
     backupFromHomeRef.current = true
-    setDriveOpenedFromHome(true)
-    setDriveOpen(true)
-  }, [timer.state.status])
-
-  const handleOpenBackup = useCallback(() => {
-    if (timer.state.status !== 'idle') return
-    backupFromHomeRef.current = false
-    setSettingsOpen(false)
-    setDataOpen(true)
-  }, [timer.state.status])
-
-  const handleOpenDriveBackup = useCallback(() => {
-    if (timer.state.status !== 'idle') return
-    backupFromHomeRef.current = false
-    setDriveOpenedFromHome(false)
-    setSettingsOpen(false)
     setDriveOpen(true)
   }, [timer.state.status])
 
@@ -1798,7 +1774,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         serialized.fileName,
         serialized.compressed ? 'application/gzip' : 'application/json',
       )
-      setDataOpen(false)
+      setSettingsOpen(false)
       const trainingLabel =
         trainingSnapshot.status === 'ready' ? ' with Training history' : ''
       const formatLabel = serialized.compressed
@@ -1818,7 +1794,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   }, [activeSessionId, sessions, customEvents, sessionOrder, sessionTransfers, settings, showToast, timer.state.status, restoreHeaderSettingsFocus, training.controller])
 
   const handleImportRequested = useCallback((backup: Backup) => {
-    setDataOpen(false)
+    setSettingsOpen(false)
     setDriveOpen(false)
     setPendingImport(backup)
   }, [])
@@ -2541,6 +2517,42 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     )
   }
 
+  const driveBusy = driveBackup.busy || Boolean(driveBackup.restoreRequest)
+  const localFiles = (settingsOpen || driveOpen) && (
+    <DataDialog
+      open
+      embedded
+      externallyDisabled={driveBusy}
+      onLocalBusy={setLocalBackupBusy}
+      sessions={sessions}
+      sessionCount={sessions.length}
+      solveCount={totalSolveCount}
+      trainingData={trainingBackupSnapshot.status === 'absent' ? null : savedTrainingData}
+      trainingUnreadable={training.state.data === null}
+      trainingIncluded={trainingBackupSnapshot.status === 'ready'}
+      trainingExportBlockedReason={trainingBackupSnapshot.status === 'blocked' ? trainingBackupSnapshot.reason : null}
+      trainingImportBlockedReason={trainingImportBlockedReason()}
+      onClose={handleCloseDrive}
+      onExport={async () => {
+        const result = await handleExport()
+        if (result.ok) setDriveOpen(false)
+        return result
+      }}
+      onImport={handleImportRequested}
+    >
+      {settingsOpen && (
+        <FullDriveBackupDialog
+          open
+          inline
+          transport={driveTransport}
+          drive={driveBackup}
+          localBusy={localBackupBusy}
+          onClose={handleCloseDrive}
+        />
+      )}
+    </DataDialog>
+  )
+
   return (
     <div
       className={appShellClassName}
@@ -2804,15 +2816,14 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         drawScrambleMode={drawScrambleMode}
         onDrawScrambleModeChange={setDrawScrambleMode}
         onChange={updateSettings}
-        onOpenBackup={handleOpenBackup}
-        onOpenDriveBackup={handleOpenDriveBackup}
+        backupContent={<Suspense fallback={<p role="status">Loading backup controls…</p>}>{localFiles}</Suspense>}
+        backupBusy={localBackupBusy || driveBusy}
         onOpenOnboarding={handleOpenOnboardingFromSettings}
         onRequestResetAllSolveData={handleOpenResetAll}
         resetAllDisabledReason={resetAllDisabledReason}
         onRequestDeleteAllSessions={handleOpenDeleteAllSessions}
         deleteAllSessionsDisabledReason={deleteAllSessionsDisabledReason}
         onRequestResetAllSiteData={handleOpenSiteReset}
-        automaticBackup={driveBackup.schedule}
         trainingData={training.state.data}
         showUpcomingCase={trainingShowUpcomingCase}
         onShowUpcomingCaseChange={handleTrainingUpcomingCaseChange}
@@ -2847,34 +2858,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onClose={() => setRoundSummary(null)}
       />
 
-      {dataOpen ? (
-        <Suspense fallback={<DialogLoadingFallback />}>
-          <DataDialog
-            open
-            sessions={sessions}
-            sessionCount={sessions.length}
-            solveCount={countSolves(sessions)}
-            trainingData={
-              trainingBackupSnapshot.status === 'absent'
-                ? null
-                : savedTrainingData
-            }
-            trainingUnreadable={training.state.data === null}
-            trainingIncluded={trainingBackupSnapshot.status === 'ready'}
-            trainingExportBlockedReason={
-              trainingBackupSnapshot.status === 'blocked'
-                ? trainingBackupSnapshot.reason
-                : null
-            }
-            trainingImportBlockedReason={trainingImportBlockedReason()}
-            onClose={handleCloseData}
-            onExport={handleExport}
-            onImport={handleImportRequested}
-          />
-        </Suspense>
-      ) : null}
-
-      {driveOpen ? (
+      {driveOpen && (
         <Suspense fallback={<DialogLoadingFallback />}>
           <FullDriveBackupDialog
             open
@@ -2882,34 +2866,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             drive={driveBackup}
             onClose={handleCloseDrive}
             localBusy={localBackupBusy}
-            localContent={driveOpenedFromHome ? (<DataDialog
-            open
-            embedded
-            externallyDisabled={driveBackup.busy || Boolean(driveBackup.restoreRequest)}
-            onLocalBusy={setLocalBackupBusy}
-            sessions={sessions}
-            sessionCount={sessions.length}
-            solveCount={countSolves(sessions)}
-            trainingData={
-              trainingBackupSnapshot.status === 'absent'
-                ? null
-                : savedTrainingData
-            }
-            trainingUnreadable={training.state.data === null}
-            trainingIncluded={trainingBackupSnapshot.status === 'ready'}
-            trainingExportBlockedReason={
-              trainingBackupSnapshot.status === 'blocked'
-                ? trainingBackupSnapshot.reason
-                : null
-            }
-            trainingImportBlockedReason={trainingImportBlockedReason()}
-            onClose={handleCloseDrive}
-            onExport={async () => { const result = await handleExport(); if (result.ok) setDriveOpen(false); return result }}
-            onImport={handleImportRequested}
-          />) : undefined}
+            localContent={localFiles}
           />
         </Suspense>
-      ) : null}
+      )}
 
       <ConfirmDialog
         open={confirmContent !== null}
