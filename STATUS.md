@@ -1,9 +1,22 @@
 # CubeLab status
 
-**Updated:** 2026-12-17. Production release `0.07.261217:7`. This is the current implementation/verification record
+**Updated:** 2026-12-17. Production release `0.07.261217:8`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Merged Timer workspace — 2026-12-17
+
+Settings → Appearance → Merged workspace (experimental) draws the scramble,
+timer, session, statistics and solve list as one panel. The floating tools
+panel keeps its own frame. The choice starts off. Settings schema v19 stores
+one boolean, `mergedWorkspace`. Older records migrate to separate panels.
+
+Typecheck, lint, 219 focused unit tests, 287 data checks and five Chromium
+settings cases passed. The new case checked desktop and 320 px frames, tool
+panel separation, reload and turning the layout back off. Isolated Chromium
+also inspected the light layout at desktop and phone width with the tools
+panel open, and confirmed Training keeps its own panels. Lint reported 21 existing warnings. No full browser matrix or live Drive run.
 
 ## Timer Time Distribution — 2026-12-17
 

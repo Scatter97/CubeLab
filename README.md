@@ -1442,7 +1442,7 @@ readable; unsupported event IDs normalize to MISC on load. Missing field
 metadata falls back to `createdAt` or `updatedAt` only when two local copies of a solve are combined, and is not written back as
 fabricated history.
 
-Settings are stored at schema version 18. Version 1–17 records are upgraded in
+Settings are stored at schema version 19. Version 1–18 records are upgraded in
 place with field-level defaults for newer settings; invalid individual values
 fall back without discarding the rest of the record. Version 7 adds the
 `theme` preference (`light`, `dark`, or `system`), defaulting to `light`.
@@ -1463,9 +1463,10 @@ to on for existing installations and older backups. Version 15 adds
 `timerInputMode`, defaulting to `keyboard` for older settings and backups.
 Version 17 adds `useMilliseconds`, defaulting to false.
 Version 18 adds `csTimerStats`, defaulting to false.
-Builds supporting only v17 reject v18 settings envelopes and may discard the new preference when
-rewriting unversioned IndexedDB settings. Restore newer Drive backups with
-a build that supports the preference.
+Version 19 adds `mergedWorkspace`, defaulting to false. It only changes the
+Timer layout. Builds supporting only v18 reject v19 settings envelopes and may
+discard the new preference when rewriting unversioned IndexedDB settings.
+Restore newer Drive backups with a build that supports the preference.
 
 Backups use `{ app: "CubeLab", format: "cubelab-backup", version: 1,
 exportedAt, sessions, settings, importMode?, sync?, training? }`. The parser

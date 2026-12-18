@@ -201,6 +201,9 @@ It reuses the timer machine, input handling, readout and floating Tools frame.
   relevant data-changing actions are locked while holding, ready, inspecting or
   running. Floating tools do not start/stop timing through their pointer events.
 - Cross-tab or cloud adoption cannot switch the session of an in-flight solve.
+- Settings → Appearance → Merged workspace (experimental) draws the Timer
+  scramble, timer, session, statistics and solve list as one panel. The
+  floating tools panel keeps its own frame. The choice starts off.
 
 ### Inspection
 
@@ -581,6 +584,7 @@ storage keys to the user; keys here make the inventory auditable.
 | Stop with any key / `stopWithAnyKey` | Off | Running-only non-modifier stop with input boundaries described above. |
 | Small decimal point / `showTimerDecimalSmall` | Off | Smaller decimal portion of timer display; no timing/data change. |
 | Interface zoom / `uiZoomPercent` | 100 | 70, 80, 90, 100, 110, 125, 150%; scales interface. |
+| Merged workspace / `mergedWorkspace` | Off | Experimental Timer layout. One panel holds the scramble, timer, session, statistics and solve list. The tools panel stays separate. |
 | Statistics split / `statsPanelHeightPercent` | 36 | Saved desktop Statistics/Solves divider proportion; storage accepts 5–95%, while the effective range is clamped by the measured Statistics minimum and the Solves floor. |
 | Scramble alignment / `scrambleAlignment` | Center | Left/center/right. |
 | Limit scramble height / `scrambleLimitHeight` | Off | Constrain long scramble presentation. |

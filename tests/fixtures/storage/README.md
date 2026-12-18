@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v7.json` | Session collection schemas 1–7 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. |
-| `settings-v1.json` … `settings-v18.json` | Settings schemas 1–18 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. |
+| `settings-v1.json` … `settings-v19.json` | Settings schemas 1–19 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
 | `native-backup-v1.json` | Native backup format v1 without a Training section. |
 | `sync-v1.json` | Solve synchronization provenance v1 (`cubelab:sync:v1`). |
@@ -96,3 +96,19 @@ compatibility, migration, recovery and checked-adoption suites.
 - Export before downgrade. Earlier builds reject v18 envelopes, may reject
   complete snapshots or drop the flag from native or IndexedDB settings.
   Recover with a v18-aware build.
+
+## Settings v19 safety review — merged Timer workspace
+
+- Add one global boolean, `mergedWorkspace`. Missing values in v1–18 and new
+  installs keep separate panels. Freeze an enabled v19 fixture and round-trip
+  v1–19. The flag only changes Timer presentation. Solve, session and Training
+  records are unchanged. The tools panel stays a separate frame.
+- Exercise failed writes, future-version rejection, archived migration and
+  recovery. Storage keys, archives, IndexedDB layout, solve and Training
+  schemas stay unchanged.
+- Native and complete Drive v1 backups carry the flag. After digest verification,
+  accept older snapshots without it as false and reject malformed flags.
+  Training and legacy sync protocols are unaffected.
+- Export before downgrade. Earlier builds reject v19 envelopes, may reject
+  complete snapshots or drop the flag from native or IndexedDB settings.
+  Recover with a v19-aware build.

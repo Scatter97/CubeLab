@@ -5,6 +5,7 @@ import {
   DEFAULT_SETTINGS,
   SESSIONS_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
+  SETTINGS_STORAGE_VERSION,
   saveSessions,
   saveSettings,
 } from '../lib/storage'
@@ -42,7 +43,7 @@ describe('RecoveryCenter', () => {
       ],
     })
     saveSettings(DEFAULT_SETTINGS)
-    const corrupt = JSON.stringify({ version: 19, settings: { future: true } })
+    const corrupt = JSON.stringify({ version: SETTINGS_STORAGE_VERSION + 1, settings: { future: true } })
     localStorage.setItem(SETTINGS_STORAGE_KEY, corrupt)
     const onRetry = vi.fn()
     render(<RecoveryCenter failure={failure()} busy={false} onRetry={onRetry} />)

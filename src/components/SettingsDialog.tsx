@@ -766,6 +766,27 @@ function SettingsContent({
           <section className="settings-section" aria-labelledby="settings-display-title">
             <h4 className="settings-subheading" id="settings-display-title">Interface and timer footer</h4>
 
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
+                <label className="settings-row-label" htmlFor="merged-workspace" data-keywords="layout panels unified experimental">
+                  Merged workspace (experimental)
+                </label>
+                <span className="settings-row-description" id="merged-workspace-description">
+                  Combines the scramble, timer, session, statistics, and solve list into one panel. The tools panel stays separate.
+                </span>
+              </div>
+              <input
+                id="merged-workspace"
+                data-testid="merged-workspace-setting"
+                type="checkbox"
+                aria-describedby="merged-workspace-description"
+                checked={settings.mergedWorkspace}
+                onChange={(event) =>
+                  onChange({ mergedWorkspace: event.target.checked })
+                }
+              />
+            </div>
+
             <label className="settings-field">
               <span className="settings-field-label">Interface zoom</span>
               <Select

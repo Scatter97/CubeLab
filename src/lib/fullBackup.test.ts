@@ -132,6 +132,10 @@ describe('complete backup format', () => {
     expect((await reseal()).ok).toBe(false)
     delete file.data.settings.csTimerStats
     expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { csTimerStats: false } } })
+    file.data.settings.mergedWorkspace = 'yes'
+    expect((await reseal()).ok).toBe(false)
+    delete file.data.settings.mergedWorkspace
+    expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { mergedWorkspace: false } } })
     file.data.settings.useMilliseconds = 'false'
     expect((await reseal()).ok).toBe(false)
     delete file.data.settings.useMilliseconds

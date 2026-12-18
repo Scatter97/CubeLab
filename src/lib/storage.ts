@@ -66,7 +66,7 @@ export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
 export const SESSIONS_VERSION = 7
-export const SETTINGS_STORAGE_VERSION = 18
+export const SETTINGS_STORAGE_VERSION = 19
 
 export const DEFAULT_SETTINGS: Settings = {
   inspectionEnabled: true,
@@ -81,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showTimerDecimalSmall: false,
   hideEvenTimerSeconds: false,
   uiZoomPercent: 100,
+  mergedWorkspace: false,
   statsPanelHeightPercent: 36,
   scrambleAlignment: 'center',
   scrambleLimitHeight: false,
@@ -757,6 +758,7 @@ export function parseSettingsData(value: unknown): Settings | null {
       value.uiZoomPercent <= 150
         ? value.uiZoomPercent
         : DEFAULT_SETTINGS.uiZoomPercent,
+    mergedWorkspace: value.mergedWorkspace === true,
     statsPanelHeightPercent:
       typeof value.statsPanelHeightPercent === 'number' &&
       Number.isFinite(value.statsPanelHeightPercent) &&

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { SETTINGS_STORAGE_VERSION } from '../src/lib/storage'
 import {
   metricLayout,
   selectSession,
@@ -220,7 +221,7 @@ test.describe('statistics panel', () => {
         }
       })
       .toEqual({
-        version: 18,
+        version: SETTINGS_STORAGE_VERSION,
         metrics: {
           current: true,
           best: true,

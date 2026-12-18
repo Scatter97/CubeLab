@@ -5,6 +5,7 @@ import {
   loadSettings,
   saveSettings,
   SETTINGS_STORAGE_KEY,
+  SETTINGS_STORAGE_VERSION,
 } from '../lib/storage'
 import { useSettings } from './useSettings'
 
@@ -244,7 +245,7 @@ describe('useSettings checked replacements and external reads', () => {
 
   it.each([
     '{not json',
-    JSON.stringify({ version: 19, settings: { inspectionEnabled: true } }),
+    JSON.stringify({ version: SETTINGS_STORAGE_VERSION + 1, settings: { inspectionEnabled: true } }),
     JSON.stringify({ version: 13, settings: { theme: 'dark' } }),
   ])('ignores invalid external settings bytes without overwriting them', (raw) => {
     const { result } = renderHook(() => useSettings())

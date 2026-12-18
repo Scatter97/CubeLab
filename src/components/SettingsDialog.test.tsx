@@ -260,6 +260,19 @@ describe('Data settings', () => {
   })
 })
 
+describe('merged workspace setting', () => {
+  it('turns the experimental single panel on from Appearance', () => {
+    const onChange = vi.fn()
+    renderSettings({ onChange })
+    fireEvent.click(screen.getByTestId('settings-category-appearance'))
+    const toggle = screen.getByTestId('merged-workspace-setting')
+    expect(toggle).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Merged workspace (experimental)' })).toBe(toggle)
+    fireEvent.click(toggle)
+    expect(onChange).toHaveBeenCalledWith({ mergedWorkspace: true })
+  })
+})
+
 describe('session summary settings', () => {
   it('allows independent progress and total-time choices', () => {
     const onChange = vi.fn()

@@ -14,6 +14,7 @@ export const SETTINGS_FIELD_KEYS = [
   'showTimerDecimalSmall',
   'hideEvenTimerSeconds',
   'uiZoomPercent',
+  'mergedWorkspace',
   'statsPanelHeightPercent',
   'scrambleAlignment',
   'scrambleLimitHeight',

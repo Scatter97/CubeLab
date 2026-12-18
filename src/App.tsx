@@ -2597,7 +2597,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         anchor={trainingEndRequest.anchor}
         onClose={() => setTrainingEndRequest(null)} onConfirm={() => endTrainingSession(trainingEndRequest.destination)} /> : null}
       {view === 'timer' ? (
-      <main className="workspace">
+      <main
+        className={settings.mergedWorkspace ? 'workspace is-merged' : 'workspace'}
+        data-testid="timer-workspace"
+        data-merged={settings.mergedWorkspace ? 'true' : 'false'}
+      >
         <h1 className="sr-only">CubeLab — offline speedcubing timer</h1>
         <div className="primary-column">
           <ScramblePanel

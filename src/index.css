@@ -906,6 +906,79 @@ kbd {
   display: none;
 }
 
+/* Experimental merged Timer workspace. The scramble, timer, session,
+   statistics and solve list share one frame. The floating tool panel keeps
+   its own frame. */
+.workspace.is-merged {
+  gap: 0;
+}
+
+.workspace.is-merged .primary-column,
+.workspace.is-merged .side-column {
+  gap: 0;
+  background: var(--surface);
+}
+
+.workspace.is-merged :is(.scramble-panel, .session-panel, .stats-panel, .history-panel) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.workspace.is-merged .scramble-panel,
+.workspace.is-merged .session-panel {
+  border-bottom: 1px solid var(--line);
+}
+
+.workspace.is-merged .timer-stage {
+  border-width: 0;
+  border-radius: 0;
+}
+
+.workspace.is-merged .session-caption {
+  padding: 8px 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.workspace.is-merged .stats-panel:has(.stats-reorder-done) {
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  box-shadow: var(--shadow-dialog);
+}
+
+@media (min-width: 901px) {
+  .workspace.is-merged .side-column {
+    border: 1px solid var(--line);
+    border-right: 0;
+    border-radius: 3px 0 0 3px;
+  }
+
+  .workspace.is-merged .primary-column {
+    border: 1px solid var(--line);
+    border-radius: 0 3px 3px 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .workspace.is-merged .primary-column {
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 3px 3px 0 0;
+  }
+
+  .workspace.is-merged .side-column {
+    border: 1px solid var(--line);
+    border-radius: 0 0 3px 3px;
+  }
+
+  .workspace.is-merged .stats-panel {
+    border-bottom: 1px solid var(--line);
+  }
+}
+
 .panel {
   position: relative;
   background: var(--surface);

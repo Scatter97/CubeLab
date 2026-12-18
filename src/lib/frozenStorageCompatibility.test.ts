@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import {
   SESSIONS_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
+  SETTINGS_STORAGE_VERSION,
   SOLVES_STORAGE_KEY,
   loadSessionsChecked,
   loadSettingsChecked,
@@ -121,8 +122,8 @@ describe('frozen sessions fixtures v1–v7', () => {
   }
 })
 
-describe('frozen settings fixtures v1–v18', () => {
-  for (let version = 1; version <= 18; version += 1) {
+describe('frozen settings fixtures v1–v19', () => {
+  for (let version = 1; version <= SETTINGS_STORAGE_VERSION; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {
       const raw = readText(`settings-v${version}.json`)
       const storage = new MemoryStorage()
@@ -143,9 +144,10 @@ describe('frozen settings fixtures v1–v18', () => {
       expect(first.settings.showTimerProgressBars).toBe(version < 15)
       expect(first.settings.timerInputMode).toBe(version >= 16 ? 'both' : 'keyboard')
       expect(first.settings.useMilliseconds).toBe(version >= 17)
-      expect(first.settings.csTimerStats).toBe(version === 18)
+      expect(first.settings.csTimerStats).toBe(version >= 18)
+      expect(first.settings.mergedWorkspace).toBe(version === SETTINGS_STORAGE_VERSION)
       const candidate = JSON.stringify({
-        version: 18,
+        version: SETTINGS_STORAGE_VERSION,
         settings: first.settings,
       })
       const reload = new MemoryStorage()

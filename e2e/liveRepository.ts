@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { SETTINGS_STORAGE_VERSION } from '../src/lib/storage'
 
 /**
  * Reads the authoritative IndexedDB repository from a Playwright page.
@@ -17,7 +18,7 @@ export async function readLiveRepository(page: Page): Promise<{
   settings: { version: number; settings: Record<string, unknown> } | null
   trainingRaw: string | null
 }> {
-  return page.evaluate(async () => {
+  return page.evaluate(async (settingsVersion) => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('cubelab')
       request.onsuccess = () => resolve(request.result)
@@ -66,7 +67,7 @@ export async function readLiveRepository(page: Page): Promise<{
         recordKey,
       )
       if (!collection) {
-        return { sessions: null, settings: settings ? { version: 18, settings } : null, trainingRaw: trainingMeta?.canonicalRaw ?? null }
+        return { sessions: null, settings: settings ? { version: settingsVersion, settings } : null, trainingRaw: trainingMeta?.canonicalRaw ?? null }
       }
       const blocks = (await all('solveBlocks')).filter((candidate) => {
         if (!candidate || typeof candidate !== 'object') return false
@@ -94,13 +95,13 @@ export async function readLiveRepository(page: Page): Promise<{
           ...(collection.sessionOrder ? { sessionOrder: collection.sessionOrder } : {}),
           ...(collection.sessionTransfers ? { sessionTransfers: collection.sessionTransfers } : {}),
         },
-        settings: settings ? { version: 18, settings } : null,
+        settings: settings ? { version: settingsVersion, settings } : null,
         trainingRaw: trainingMeta?.canonicalRaw ?? null,
       }
     } finally {
       database.close()
     }
-  })
+  }, SETTINGS_STORAGE_VERSION)
 }
 
 export async function readLiveSessions(page: Page) {

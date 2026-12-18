@@ -3,6 +3,7 @@ import {
   DEFAULT_SETTINGS,
   SESSIONS_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
+  SETTINGS_STORAGE_VERSION,
   SOLVES_STORAGE_KEY,
   loadSessionsChecked,
   loadSettingsChecked,
@@ -128,7 +129,7 @@ describe('recoverable startup migration', () => {
     expect(await archiveStore.list()).toEqual([])
   })
 
-  it('archives exact pre-upgrade bytes, then commits a validated v7/v18 candidate', async () => {
+  it('archives exact pre-upgrade bytes, then commits a validated v7/current-settings candidate', async () => {
     const storage = seeded()
     const archiveStore = createMemoryUpgradeArchiveStore()
     const result = await runStartupMigration({
@@ -171,7 +172,7 @@ describe('recoverable startup migration', () => {
     const settings = loadSettingsChecked(storage)
     expect(settings.ok).toBe(true)
     if (settings.ok) {
-      expect(settings.sourceVersion).toBe(18)
+      expect(settings.sourceVersion).toBe(SETTINGS_STORAGE_VERSION)
       expect(settings.settings).toMatchObject({
         inspectionEnabled: false,
         theme: 'dark',

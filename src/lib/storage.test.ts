@@ -4,6 +4,7 @@ import {
   DEFAULT_SETTINGS,
   SESSIONS_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
+  SETTINGS_STORAGE_VERSION,
   SOLVES_STORAGE_KEY,
   loadSessions,
   loadSettings,
@@ -819,7 +820,7 @@ describe('settings persistence', () => {
     saveSettings({ ...DEFAULT_SETTINGS, theme: 'dark' }, storage)
     expect(loadSettings(storage)).toMatchObject({ theme: 'dark' })
     expect(JSON.parse(storage.getItem(SETTINGS_STORAGE_KEY) ?? '{}')).toMatchObject({
-      version: 18,
+      version: SETTINGS_STORAGE_VERSION,
     })
   })
 
@@ -884,7 +885,7 @@ describe('settings persistence', () => {
     const storage = new MemoryStorage()
     storage.seed(
       SETTINGS_STORAGE_KEY,
-      JSON.stringify({ version: 19, settings: { inspectionEnabled: true } }),
+      JSON.stringify({ version: SETTINGS_STORAGE_VERSION + 1, settings: { inspectionEnabled: true } }),
     )
     expect(loadSettings(storage)).toEqual(DEFAULT_SETTINGS)
   })
@@ -898,7 +899,7 @@ describe('trimming settings schema v8', () => {
     const settings = loadSettings(storage)
     expect(settings).toMatchObject({ inspectionEnabled: true, theme: 'dark', averageTrimBetter: 'p5', averageTrimWorse: 'auto' })
     expect(saveSettings(settings, storage)).toBe(true)
-    expect(JSON.parse(storage.getItem(SETTINGS_STORAGE_KEY)!)).toMatchObject({ version: 18, settings: { averageTrimBetter: 'p5', averageTrimWorse: 'auto' } })
+    expect(JSON.parse(storage.getItem(SETTINGS_STORAGE_KEY)!)).toMatchObject({ version: SETTINGS_STORAGE_VERSION, settings: { averageTrimBetter: 'p5', averageTrimWorse: 'auto' } })
   })
   it('round-trips independent side choices and recovers bad fields independently', () => {
     const storage = new MemoryStorage()
@@ -929,6 +930,27 @@ describe('fullscreen timer settings', () => {
   })
 })
 
+describe('merged workspace settings schema v19', () => {
+  it('keeps older records as separate panels and round-trips an opt-in', () => {
+    const storage = new MemoryStorage()
+    storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({
+      version: 18,
+      settings: { inspectionEnabled: true, csTimerStats: true },
+    }))
+    const settings = loadSettings(storage)
+    expect(settings.mergedWorkspace).toBe(false)
+    expect(settings.csTimerStats).toBe(true)
+    expect(saveSettings({ ...settings, mergedWorkspace: true }, storage)).toBe(true)
+    expect(JSON.parse(storage.getItem(SETTINGS_STORAGE_KEY)!)).toMatchObject({
+      version: SETTINGS_STORAGE_VERSION,
+      settings: { mergedWorkspace: true, csTimerStats: true },
+    })
+    expect(loadSettings(storage).mergedWorkspace).toBe(true)
+    expect(parseSettingsData({ inspectionEnabled: true, mergedWorkspace: 'yes' })?.mergedWorkspace).toBe(false)
+    expect(parseSettingsData({ inspectionEnabled: true, mergedWorkspace: true })?.mergedWorkspace).toBe(true)
+  })
+})
+
 describe('Time Trend settings schema v13', () => {
   it('defaults older v12 records to Auto / Standard without losing preferences', () => {
     const storage = new MemoryStorage()
@@ -946,7 +968,7 @@ describe('Time Trend settings schema v13', () => {
     })
     expect(saveSettings(settings, storage)).toBe(true)
     expect(JSON.parse(storage.getItem(SETTINGS_STORAGE_KEY)!)).toMatchObject({
-      version: 18,
+      version: SETTINGS_STORAGE_VERSION,
       settings: { timeTrendScale: 'auto', timeTrendCutoff: 'balanced' },
     })
   })
@@ -1432,7 +1454,7 @@ describe('checked settings reader', () => {
   })
 
   it('reads every supported historical settings version without writing', () => {
-    for (let version = 1; version <= 18; version += 1) {
+    for (let version = 1; version <= SETTINGS_STORAGE_VERSION; version += 1) {
       const storage = new MemoryStorage()
       const payload = JSON.stringify({
         version,
@@ -1463,7 +1485,7 @@ describe('checked settings reader', () => {
     ['a missing settings object', JSON.stringify({ version: 13 }), 'invalid-schema'],
     ['a missing version', JSON.stringify({ settings: { inspectionEnabled: true } }), 'invalid-schema'],
     ['an unsupported older version', JSON.stringify({ version: 0, settings: { inspectionEnabled: true } }), 'unsupported-version'],
-    ['an unsupported future version', JSON.stringify({ version: 19, settings: { inspectionEnabled: true } }), 'unsupported-version'],
+    ['an unsupported future version', JSON.stringify({ version: SETTINGS_STORAGE_VERSION + 1, settings: { inspectionEnabled: true } }), 'unsupported-version'],
     ['a missing mandatory field', JSON.stringify({ version: 13, settings: { theme: 'dark' } }), 'invalid-schema'],
   ])('fails closed for %s and keeps the exact bytes', (_label, raw, reason) => {
     const storage = new MemoryStorage()

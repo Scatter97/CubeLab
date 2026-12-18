@@ -259,6 +259,8 @@ export interface Settings {
   /** Mask the whole-second digits while the running second is even. */
   hideEvenTimerSeconds: boolean
   uiZoomPercent: number
+  /** Experimental Timer layout: one panel for scramble, timer, session, statistics and solves. */
+  mergedWorkspace: boolean
   statsPanelHeightPercent: number
   scrambleAlignment: ScrambleAlignment
   scrambleLimitHeight: boolean
