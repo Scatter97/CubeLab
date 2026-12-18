@@ -11849,12 +11849,123 @@ select option {
 .tool-stat-grid > div { padding: 6px 7px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 4px; }
 .tool-stat-grid dt { font-size: 0.52rem; font-weight: 700; letter-spacing: 0.05em; color: var(--text-muted); text-transform: uppercase; }
 .tool-stat-grid dd { margin: 2px 0 0; font-family: var(--font-mono); font-size: 0.7rem; }
-.tool-bars { display: flex; flex-direction: column; gap: 5px; }
-.tool-bar-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 26px; gap: 5px; align-items: center; }
-.tool-bar-label { font-family: var(--font-mono); font-size: 0.52rem; color: var(--text-muted); }
-.tool-bar-track { display: block; height: 8px; overflow: hidden; background: var(--surface-muted); border-radius: 999px; }
-.tool-bar-fill { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
-.tool-bar-value { font-family: var(--font-mono); font-size: 0.55rem; text-align: right; }
+/* Distribution uses the live tool dimensions, independent of the viewport. */
+.tool-panel[data-tool='distribution'] { container: distribution-panel / inline-size; }
+@container distribution-panel (max-width: 155px) {
+  .scramble-draw-footer-label { display: none; }
+}
+.tool-bars {
+  container: distribution / size;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+.distribution-table {
+  --head: 22px;
+  --pad: 4px;
+  --row-min: 21px;
+  --available: calc(100cqh - var(--head));
+  display: grid;
+  grid-template-columns: fit-content(45%) minmax(min-content, 1fr) max-content;
+  grid-template-rows: minmax(var(--head), auto);
+  grid-auto-rows: minmax(clamp(var(--row-min), var(--available) / var(--distribution-rows), 44px), auto);
+  align-content: start;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  font-size: clamp(11px, 5.6cqw, 14px);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.distribution-table:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.distribution-head,
+.tool-bar-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  text-align: right;
+  border-bottom: 1px solid var(--line-soft);
+}
+.distribution-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: var(--head);
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: .9em;
+  font-weight: 650;
+}
+.distribution-head > span,
+.tool-bar-row > span { padding-inline: var(--pad); }
+.distribution-head > :first-child,
+.tool-bar-row > :first-child { text-align: left; overflow-wrap: anywhere; }
+.distribution-head > :last-child,
+.distribution-pair {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: stretch;
+  gap: .12em;
+  color: var(--text);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+.distribution-table strong { color: var(--accent-strong); }
+.distribution-pair > span { min-width: calc(var(--distribution-digits) * 1ch - .45ch); }
+.distribution-count {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 2px;
+}
+.distribution-count b { font-weight: 600; }
+.tool-bar-track { height: clamp(3px, 1.6cqh, 6px); background: var(--track); border-radius: 2px; }
+.tool-bar-track > span { display: block; min-width: 1px; height: 100%; background: var(--accent); border-radius: inherit; }
+
+@container distribution (min-width: 260px) {
+  .distribution-table { --pad: 7px; --head: 25px; }
+  .distribution-count { flex-direction: row; align-items: center; gap: 8px; }
+  .distribution-count b { min-width: calc(var(--distribution-digits) * 1ch); }
+  .tool-bar-track { flex: 1; height: clamp(5px, 3cqh, 10px); }
+}
+@container distribution (max-width: 190px) {
+  .distribution-table { --pad: 2px; --head: 19px; font-size: 10px; }
+  .distribution-pair { gap: 0; }
+  .tool-bar-track { display: none; }
+}
+@container distribution (max-height: 125px) {
+  .distribution-table { --head: 18px; --row-min: max(18px, var(--available) / 4); font-size: min(11px, 7cqw); }
+  .tool-bar-track { max-height: 3px; }
+}
+@container distribution (max-width: 153px) {
+  .distribution-table { --pad: 1px; font-size: 9px; }
+}
+
+/* The phone default is only 128px wide. Keep the pair intact below the
+   range and count there, and for unusually large session totals. */
+@container distribution (max-width: 240px) {
+  .tool-bars[data-large="true"] .distribution-table {
+    --row-min: 32px;
+    --head: 30px;
+    grid-template-columns: 1fr auto;
+  }
+  .tool-bars[data-large="true"] [role="row"] > :last-child { grid-column: 1 / -1; }
+}
+@container distribution (max-width: 130px) {
+  .distribution-table {
+    --row-min: 30px;
+    --head: 28px;
+    grid-template-columns: 1fr auto;
+    font-size: 10px;
+  }
+  .distribution-table [role="row"] > :last-child { grid-column: 1 / -1; }
+}
+
 .tool-table { width: 100%; border-collapse: collapse; font-size: 0.58rem; }
 .tool-table th,
 .tool-table td { padding: 4px 3px; text-align: right; border-bottom: 1px solid var(--line); }

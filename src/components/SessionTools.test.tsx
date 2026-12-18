@@ -96,7 +96,23 @@ describe('DistributionTool', () => {
 
     expect(screen.getByText('150000 valid solves')).toBeInTheDocument()
     expect(screen.queryAllByRole('progressbar')).toHaveLength(0)
-    expect(document.querySelectorAll('.tool-bar-row')).toHaveLength(8)
+    const rows = document.querySelectorAll('.tool-bar-row')
+    expect(rows.length).toBeLessThanOrEqual(12)
+    expect(rows[rows.length - 1]).toHaveTextContent('150,000/150,000')
+  })
+
+  it('shows the streak before the cumulative total for every occupied range', () => {
+    const solves = [12_480, 11_720, 12_000, 13_390, 10_200, 16_500].map(rawMs => solve({ rawMs }))
+    const { rerender } = render(<DistributionTool solves={solves} />)
+    expect(screen.getAllByRole('columnheader').map(cell => cell.textContent))
+      .toEqual(['Range (s)', 'Count', 'Streak/Total'])
+    const row = () => screen.getByRole('row', { name: /12–12.99/ })
+    expect(row()).toHaveTextContent('3/4')
+    expect(within(row()).getByRole('cell', { name: '3 in a row, 4 total under 13 seconds' })).toBeVisible()
+    rerender(<DistributionTool solves={[solve({ penalty: 'dnf' }), ...solves]} />)
+    expect(row()).toHaveTextContent('0/4')
+    rerender(<DistributionTool solves={[]} />)
+    expect(screen.getByText('No solves in this session yet.')).toBeVisible()
   })
 
   it('still shows only valid times in a mixed session', () => {

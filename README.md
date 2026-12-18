@@ -177,8 +177,14 @@ including interaction rules, settings defaults, session overrides and persistenc
   lets you set OK/+2/DNF, edit its comment, copy the solve or scramble, or
   delete it with Undo; **Statistics** summarizes the session, keeps an all-DNF
   session visible with its real counts and unavailable time metrics, and uses
-  only valid times for time statistics; **Time Distribution** draws a local
-  histogram from valid times; **Daily Stats** groups solves by full local
+  only valid times for time statistics; **Time Distribution** shows each occupied
+  range in seconds, its count and **Streak/Total**. For example, 77/7,183
+  beside 20–29.99 means the latest 77 attempts finished under 30 seconds
+  and 7,183 solves beat 30 seconds overall. A DNF breaks the streak and
+  contributes to no total. The tool uses recorded times including +2.
+  Resizing changes the bars and row spacing while preserving the cutoffs.
+  Scroll within the table to see more rows.
+  **Daily Stats** groups solves by full local
   calendar date and adds the year when the history spans multiple years;
   **Metronome** clicks at a chosen interval (no BPM setting); and **Online
   Battle** pairs two peers with manual WebRTC invitation/answer codes, a room ID

@@ -1,9 +1,25 @@
 # CubeLab status
 
-**Updated:** 2026-12-17. Production release `0.07.261217:6`. This is the current implementation/verification record
+**Updated:** 2026-12-17. Production release `0.07.261217:7`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Timer Time Distribution — 2026-12-17
+
+The floating tool shows Range (s), Count and Streak/Total for every occupied
+interval. Resizing on either axis preserves the range boundaries. The compact
+phone layout keeps the pair together below the range and count. No stored
+format changed.
+
+Typecheck, 87 focused unit and release tests, 285 data checks, eight distinct
+Chromium tools and timer-response cases across targeted runs, and the normal
+production build passed. Lint reported 21 existing warnings. Isolated Chromium
+checked six synthetic reference rows at 1350 and 320 px, including a 150 × 170
+resize. Three stops per condition in the local build measured keydown to idle
+DOM medians of 7.3 ms closed and 4.6 ms open at 7,000 solves, and 8.6 ms
+closed and 9.2 ms open at 10,000 solves. These small samples exclude paint
+and storage latency. No full browser matrix or live Drive checks.
 
 ## Timer Scramble bar — 2026-12-17
 

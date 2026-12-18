@@ -247,3 +247,80 @@ test('online battle validates room credentials and invalid invitation codes with
   )
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
 })
+
+test('distribution reflows on each axis without changing ranges or streaks', async ({ page }) => {
+  const solves = [12, 11, 13, 12, 10, 14, 15, 16, 17, 18].map((seconds, i) => ({
+    ...SEEDED_SOLVE, id: 'range-' + i, rawMs: seconds * 1000, createdAt: SEEDED_AT - i * 1000,
+  }))
+  await page.addInitScript(data => {
+    localStorage.setItem('cubelab:sessions:v1', JSON.stringify(data))
+  }, { ...SEEDED_SESSIONS, sessions: [{ ...SEEDED_SESSIONS.sessions[0], solves }] })
+  await page.goto('/')
+  await page.getByTestId('current-tool-button').click()
+  await selectTool(page, 'Time Distribution')
+  const table = page.getByRole('table', { name: 'Time distribution' })
+  const rows = table.locator('.tool-bar-row')
+  await expect(rows).toHaveCount(9)
+  const original = await rows.allTextContents()
+  await expect(rows.nth(2)).toContainText('2/4')
+  const handle = page.getByTestId('tool-panel-resize-handle')
+  const resize = async (dx: number, dy: number) => {
+    const rect = (await handle.boundingBox())!
+    const x = rect.x + rect.width / 2
+    const y = rect.y + rect.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + dx, y + dy, { steps: 4 })
+    await expect(page.getByTestId('tool-panel')).toHaveClass(/is-live-resize/)
+    await expect.poll(() => table.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+    await page.mouse.up()
+    expect(await rows.allTextContents()).toEqual(original)
+  }
+
+  const barWidth = () => rows.first().locator('.tool-bar-track').evaluate(el => el.clientWidth)
+  const rowHeight = () => rows.first().evaluate(el => el.clientHeight)
+  const initialWidth = await barWidth()
+  const initialHeight = await rowHeight()
+  await resize(-160, 0)
+  expect(await barWidth()).toBeGreaterThan(initialWidth)
+  await resize(0, -130)
+  expect(await rowHeight()).toBeGreaterThan(initialHeight)
+  await resize(250, 230)
+  await expect(rows.first().locator('.tool-bar-track')).toBeHidden()
+  await expect.poll(() => table.evaluate(el =>
+    [...el.querySelectorAll('[role="row"]')].every(row =>
+      [...row.children].every(cell => cell.clientHeight <= row.clientHeight + 1),
+    ),
+  )).toBe(true)
+  await table.focus()
+  await page.keyboard.press('End')
+  await expect(rows.last()).toBeInViewport()
+  await expect(table.getByText('Count', { exact: true })).toBeInViewport()
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+})
+
+test('phone distribution fits four-digit totals without overlapping rows', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.addInitScript(data => {
+    const session = data.sessions[0]!
+    session.solves = Array.from({ length: 1200 }, (_, i) => ({
+      ...session.solves[0]!, id: 'phone-' + i,
+      rawMs: 10_000 + (i % 6) * 10_000, createdAt: session.createdAt - i * 1000,
+    }))
+    localStorage.setItem('cubelab:sessions:v1', JSON.stringify(data))
+  }, SEEDED_SESSIONS)
+  await page.goto('/')
+  await page.getByTestId('current-tool-button').click()
+  await selectTool(page, 'Time Distribution')
+  const table = page.getByRole('table', { name: 'Time distribution' })
+  await expect(table.locator('.distribution-pair').last()).toHaveText('1,200/1,200')
+  expect(await table.evaluate(el => el.scrollWidth <= el.clientWidth + 1 &&
+    [...el.querySelectorAll('[role="row"]')].every(row => {
+      const rect = row.getBoundingClientRect()
+      return [...row.children].every(cell => {
+        const bounds = cell.getBoundingClientRect()
+        return bounds.top >= rect.top - 1 && bounds.bottom <= rect.bottom + 1
+      })
+    }),
+  )).toBe(true)
+})

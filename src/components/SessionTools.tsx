@@ -1,23 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Solve } from '../types'
 import { effectiveTimeMs } from '../lib/stats'
+import { timeDistribution } from '../lib/timeDistribution'
 import { formatTime } from '../lib/format'
 
 function validTimes(solves: readonly Solve[]): number[] {
   return solves
     .map((solve) => effectiveTimeMs(solve))
     .filter((time): time is number => time !== null && Number.isFinite(time))
-}
-
-function minMax(values: readonly number[]): { min: number; max: number } | null {
-  if (values.length === 0) return null
-  let min = Number.POSITIVE_INFINITY
-  let max = Number.NEGATIVE_INFINITY
-  for (const value of values) {
-    if (value < min) min = value
-    if (value > max) max = value
-  }
-  return { min, max }
 }
 
 export function StatisticsTool({ solves }: { solves: readonly Solve[] }) {
@@ -68,45 +58,65 @@ export function StatisticsTool({ solves }: { solves: readonly Solve[] }) {
   )
 }
 
-export function DistributionTool({ solves }: { solves: readonly Solve[] }) {
-  const values = useMemo(() => validTimes(solves), [solves])
-  const buckets = useMemo(() => {
-    const range = minMax(values)
-    if (!range) return []
-    const { min, max } = range
-    const span = Math.max(1, max - min)
-    const count = 8
-    const step = span / count
-    const result = Array.from({ length: count }, (_, index) => ({
-      from: min + index * step,
-      to: min + (index + 1) * step,
-      count: 0,
-    }))
-    for (const value of values) {
-      const index = Math.min(count - 1, Math.floor((value - min) / step))
-      result[index]!.count += 1
-    }
-    return result
-  }, [values])
+const distributionCount = new Intl.NumberFormat('en-US')
 
-  if (values.length === 0)
-    return <p className="tool-note">No valid solves to distribute.</p>
-  const peak = Math.max(...buckets.map((bucket) => bucket.count), 1)
+function rangeLabel(startMs: number, endMs: number) {
+  // The last reportable result before the cutoff is a hundredth below
+  // ten minutes and a whole second above it.
+  const lastMs = endMs - (endMs > 600_000 ? 1000 : 10)
+  const start = String(startMs / 1000)
+  if (lastMs <= startMs) return start
+  return start + '–' + (lastMs / 1000).toFixed(lastMs >= 600_000 ? 0 : 2)
+}
+
+export function DistributionTool({ solves }: { solves: readonly Solve[] }) {
+  const { rows, validCount, peak } = useMemo(() => timeDistribution(solves), [solves])
+  if (!solves.length) return <p className="tool-note">No solves in this session yet.</p>
+  if (!validCount) return <p className="tool-note">No valid solves to distribute.</p>
+
+  const totalWidth = distributionCount.format(validCount).length
   return (
-    <div className="tool-scroll tool-bars">
-      {buckets.map((bucket) => (
-        <div className="tool-bar-row" key={bucket.from}>
-          <span className="tool-bar-label">{formatTime(bucket.from)}</span>
-          <span className="tool-bar-track">
-            <span
-              className="tool-bar-fill"
-              style={{ width: `${(bucket.count / peak) * 100}%` }}
-            />
+    <div className="tool-bars" data-large={totalWidth > 5}>
+      <div
+        className="distribution-table"
+        role="table"
+        aria-label="Time distribution"
+        aria-describedby="distribution-description"
+        tabIndex={0}
+        style={{
+          '--distribution-rows': rows.length,
+          '--distribution-digits': totalWidth,
+        } as React.CSSProperties}
+      >
+        <div role="row" className="distribution-head">
+          <span role="columnheader">Range (s)</span>
+          <span role="columnheader">Count</span>
+          <span role="columnheader" title="Current streak and total solves below each upper cutoff">
+            <strong>Streak</strong>/Total
           </span>
-          <span className="tool-bar-value">{bucket.count}</span>
         </div>
-      ))}
-      <p className="tool-note">{values.length} valid solves</p>
+        {rows.map(({ startMs, endMs, count, total, streak }) => {
+          const description = `${streak} in a row, ${total} total under ${endMs / 1000} seconds`
+          return (
+            <div role="row" className="tool-bar-row" key={startMs}>
+              <span role="cell">{rangeLabel(startMs, endMs)}</span>
+              <span role="cell" className="distribution-count">
+                <span className="tool-bar-track" aria-hidden="true">
+                  <span style={{ width: `${count / peak * 100}%` }} />
+                </span>
+                <b>{distributionCount.format(count)}</b>
+              </span>
+              <span role="cell" className="distribution-pair" title={description} aria-label={description}>
+                <strong>{distributionCount.format(streak)}</strong>/<span>{distributionCount.format(total)}</span>
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      <span className="sr-only" id="distribution-description">
+        <span>{validCount} valid solves</span>. Streak counts consecutive attempts below the cutoff,
+        starting with the latest attempt. Total includes all faster ranges.
+      </span>
     </div>
   )
 }

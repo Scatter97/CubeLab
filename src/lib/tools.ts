@@ -45,7 +45,7 @@ export const TOOL_OPTIONS: readonly ToolOption[] = [
   {
     id: 'distribution',
     label: 'Time Distribution',
-    description: 'Histogram of solve times in this session',
+    description: 'Solve counts, current streaks and totals by time range',
   },
   {
     id: 'dailyStats',
