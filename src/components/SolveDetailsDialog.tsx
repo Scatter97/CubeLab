@@ -80,7 +80,7 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
   const text = report ? reportText(props) : ''
   const dirty = draft.trim() !== solve.comment
 
-  const save = async (write: () => boolean | Promise<boolean>, done: () => void) => {
+  const save = async (write: () => boolean | Promise<boolean>, done?: () => void) => {
     setBusy(true)
     setMessage('')
     let saved = false
@@ -91,7 +91,7 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
     } finally {
       setBusy(false)
     }
-    if (saved) done()
+    if (saved) done?.()
     else setMessage('Could not save. Your draft is still here. Try again.')
   }
   const finish = (done: () => void) => {
@@ -137,7 +137,7 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
             {(['none', '+2', 'dnf'] as const).map(penalty => (
               <button type="button" key={penalty} aria-pressed={solve.penalty === penalty} disabled={busy}
                 aria-label={penalty === 'none' ? 'No penalty' : penalty.toUpperCase()}
-                onClick={() => void save(() => onSetPenalty(solve.id, penalty), () => setMessage('Penalty saved'))}>
+                onClick={() => void save(() => onSetPenalty(solve.id, penalty))}>
                 {penalty === 'none' ? 'OK' : penalty.toUpperCase()}
               </button>
             ))}

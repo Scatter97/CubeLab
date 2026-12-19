@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import * as clipboard from '../lib/clipboard'
 import { DEFAULT_AVERAGE_TRIMMING } from '../lib/averageTrimming'
@@ -31,6 +31,22 @@ it('copies the displayed result directly from the digits without a copy icon', a
   fireEvent.click(time)
   expect(copy).toHaveBeenCalledWith('16.34', expect.any(HTMLElement))
   expect(await screen.findByRole('status')).toHaveTextContent('Copied to clipboard')
+})
+
+it('shows a penalty save error but clears it silently on successful retry', async () => {
+  const save = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+  render(<SolveDetailsDialog
+    solves={[{ id: 'a', event: '333', rawMs: 16340, scramble: 'R U', penalty: 'none', comment: '', createdAt: 100 }]}
+    index={0} size={1} event="333" trimming={DEFAULT_AVERAGE_TRIMMING} precision="centiseconds"
+    onSetPenalty={save} onSetComment={vi.fn()} onDelete={vi.fn()} onReplay={vi.fn()} onClose={vi.fn()}
+  />)
+  const penalty = screen.getByRole('button', { name: '+2' })
+  fireEvent.click(penalty)
+  expect(await screen.findByRole('status')).toHaveTextContent('Could not save')
+  fireEvent.click(penalty)
+  await waitFor(() => expect(penalty).toBeEnabled())
+  expect(save).toHaveBeenLastCalledWith('a', '+2')
+  expect(screen.queryByRole('status')).toBeNull()
 })
 
 it('retains an unsaved draft on failure and only retries the scramble after a durable save', async () => {
