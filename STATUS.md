@@ -1,6 +1,6 @@
 # CubeLab status
 
-**Updated:** 2026-12-19. Production release `0.07.261219:5`. This is the current implementation/verification record
+**Updated:** 2026-12-19. Production release `0.07.261219:6`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
@@ -8,8 +8,8 @@ and immediate work queue. [README.md](README.md) describes the product;
 ## Experimental Solves panel — 2026-12-19
 
 The centered solve dialog now copies the time directly from the digits.
-The scramble appears as plain clickable text with its copy icon and an
-underline on hover or keyboard focus. The single report still copies
+The scramble keeps its copy icon and changes color on hover. Keyboard
+focus keeps the outline. The scramble has no underline. The single report copies
 the full result. Typecheck, two dialog tests and the production build passed.
 Local Chromium checks at 1280 and 320 px verified mouse, touch and keyboard
 copying, feedback and report contents with a simulated clipboard. Lint reported 21 existing
