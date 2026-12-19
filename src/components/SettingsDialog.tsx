@@ -1169,7 +1169,7 @@ function SettingsContent({
                   csTimer Solves panel (experimental)
                 </label>
                 <span className="settings-row-description" id="cstimer-solves-help">
-                  Click a time to edit the solve or an average to see its solves.
+                  Show a compact table with optional ao5 and ao12 columns. Click an average to see its solves.
                 </span>
               </div>
               <input id="cstimer-solves" type="checkbox" aria-describedby="cstimer-solves-help"
@@ -1192,11 +1192,10 @@ function SettingsContent({
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
                 <label className="settings-row-label" htmlFor="cstimer-solve-menu" data-keywords="history click dialog penalty comment">
-                  csTimer menu on classic rows (experimental)
+                  csTimer solve menu (experimental)
                 </label>
                 <span className="settings-row-description" id="cstimer-solve-menu-help">
-                  Keep the original Solves panel and open the csTimer menu when you click a row.
-                  The compact table always uses this menu.
+                  Open the csTimer dialog when you click a solve in either layout. Turn this off to use CubeLab’s usual menu.
                 </span>
               </div>
               <input id="cstimer-solve-menu" type="checkbox" aria-describedby="cstimer-solve-menu-help"

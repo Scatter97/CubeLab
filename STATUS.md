@@ -1,6 +1,6 @@
 # CubeLab status
 
-**Updated:** 2026-12-19. Production release `0.07.261219:2`. This is the current implementation/verification record
+**Updated:** 2026-12-19. Production release `0.07.261219:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
@@ -9,11 +9,17 @@ and immediate work queue. [README.md](README.md) describes the product;
 
 Settings → Statistics → Solves panel offers a compact table with optional
 ao5 and ao12 columns. Each average opens the window ending at that solve.
-The same solve dialog is available separately for classic rows. Settings
-v22 keeps both experiments off by default. The table starts with both
+The csTimer solve menu switch alone controls clicks on solves in both
+layouts. With it off, both use the anchored CubeLab menu. Settings v22
+keeps both experiments off by default. The table starts with both
 columns visible. Retry reuses a matching scramble and keeps the live queue.
 
-Typecheck, focused Vitest, 292 data checks, 45 Chromium cases and the normal
+The menu correction passed typecheck, 93 focused Vitest cases, 14 Chromium
+cases and a production build. Tests cover all four panel/menu combinations,
+including the anchored menu on a 320 px screen with 7,000 solves.
+Lint reported 21 existing warnings. No data format changes.
+
+For the initial release, typecheck, focused Vitest, 292 data checks, 45 Chromium cases and the normal
 production build passed. Nine affected Chromium cases passed again after
 final edits. Coverage included a 7,000-solve mobile history, saved settings,
 modal keyboard isolation, failed comment writes, deletion and Undo, tab

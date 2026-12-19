@@ -478,13 +478,12 @@ that work with any Timer layout or Statistics panel.
   ends at its row and uses your trimming and precision preferences. A dash
   means the window is incomplete. Click a completed average to inspect or
   copy its solves in chronological order. Parentheses mark excluded results.
-- **csTimer menu on classic rows** opens the same dialog from the original
-  rows while keeping their inline penalty buttons. The table always uses
-  the dialog. Switching panels retains both the menu and column choices.
+- **csTimer solve menu** controls clicks on solve numbers and times in both
+  layouts. Leave it off for CubeLab’s anchored menu or turn it on for the
+  centered dialog. Switching panels retains both the menu and column choices.
 
-Click a solve number or time to open the dialog. OK in the penalty strip
-clears a penalty. Penalty changes save immediately. Save comment commits the
-note, while closing the dialog discards an unsaved draft. Copy a time,
+In the csTimer dialog, OK in the penalty strip clears a penalty. Penalty
+changes save immediately. Save comment commits the note, while closing the dialog discards an unsaved draft. Copy a time,
 scramble or solve text, open the single result, or confirm deletion and use
 Undo. Retry brings back the recorded scramble for a matching scrambled
 event and preserves the queued scramble. It leaves the original solve intact.

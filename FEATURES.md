@@ -340,9 +340,9 @@ Owners: [sessions](src/lib/sessions.ts),
   metadata.
 - Settings → Statistics → Solves panel offers a compact csTimer table with
   independent ao5 and ao12 columns. Completed averages open a copyable report.
-  Time and number open a dialog with penalty controls, comment, scramble,
-  date, copy, single result, Retry for matching scrambles and confirmed delete.
-  Classic rows can opt into the same dialog without changing layout.
+  The separate csTimer solve menu switch opens a dialog for time and number
+  clicks in either layout. It includes penalties, comment, scramble, date,
+  copy, single result, Retry for matching scrambles and confirmed delete.
 - By default, click a row or press Enter to open its anchored action menu.
   Wider screens also show inline +2 and DNF buttons for direct penalty toggles;
   narrow screens keep those actions in the row menu so touch targets and

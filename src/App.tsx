@@ -2841,7 +2841,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               summary={sessionSummary}
               precision={settings.statPrecision}
               trimming={averageTrimming}
-              onOpenDetails={settings.csTimerSolves || settings.csTimerSolveMenu ? openSolveDetails : undefined}
+              csTimerSolveMenu={settings.csTimerSolveMenu}
+              onOpenDetails={openSolveDetails}
               solves={insightSolves}
               competition={competition ?? undefined}
               onSetPenalty={handleSetPenalty}

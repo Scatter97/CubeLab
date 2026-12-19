@@ -29,6 +29,7 @@ import {
 
 interface SolveHistoryProps {
   compact?: boolean
+  csTimerSolveMenu?: boolean
   showAo5?: boolean
   showAo12?: boolean
   precision?: StatPrecision
@@ -198,6 +199,7 @@ const SolveRow = memo(function SolveRow({
 
 export const SolveHistory = memo(function SolveHistory({
   compact = false,
+  csTimerSolveMenu = false,
   showAo5 = true,
   showAo12 = true,
   precision,
@@ -300,14 +302,16 @@ export const SolveHistory = memo(function SolveHistory({
     setCommentEditing(false)
     setCommentError(null)
   }, [])
+  const useDialog = csTimerSolveMenu && !!onOpenDetails
   const { openMenu, menuRef, toggleMenu, hoverMenu, closeMenu } =
-    useHistoryMenu(solves, scrollRef, captureAnchor, false, resetEditor)
+    useHistoryMenu(solves, scrollRef, captureAnchor, useDialog, resetEditor)
 
   const openDetails = useCallback((solve: Solve, trigger: HTMLElement) => {
     captureAnchor()
     trigger.focus({ preventScroll: true })
     onOpenDetails?.(solve.id, 1)
   }, [captureAnchor, onOpenDetails])
+  const openActions = useDialog ? openDetails : toggleMenu
   const sizes = ([5, 12] as const).filter(size => size === 5 ? showAo5 : showAo12)
   const grid = { gridTemplateColumns: 'minmax(3.6em, 18%) repeat(' + (sizes.length + 1) + ', minmax(0, 1fr))' }
 
@@ -509,8 +513,11 @@ export const SolveHistory = memo(function SolveHistory({
               data-history-id={solve.id} data-solve-id={solve.id} data-testid="history-row"
               aria-posinset={number} aria-setsize={solves.length}>
               <button type="button" className="solve-table-single" data-testid="history-main"
-                aria-label={`Solve ${number}, ${time}. Open solve actions.`} aria-haspopup="dialog"
-                onClick={event => openDetails(solve, event.currentTarget)}>
+                aria-label={`Solve ${number}, ${time}. Open solve actions.`}
+                aria-haspopup={useDialog ? 'dialog' : 'menu'}
+                aria-expanded={useDialog ? undefined : openMenu?.id === solve.id}
+                onMouseEnter={event => hoverMenu(solve, event.currentTarget)}
+                onClick={event => openActions(solve, event.currentTarget)}>
                 <span className="solve-table-number" title={solve.comment || undefined}>
                   {number}{solve.comment && '*'}
                 </span>
@@ -540,8 +547,8 @@ export const SolveHistory = memo(function SolveHistory({
             number={item.number}
             setSize={solves.length}
             menuOpen={openMenu?.id === item.solve.id}
-            dialog={!!onOpenDetails}
-            onOpenMenu={onOpenDetails ? openDetails : toggleMenu}
+            dialog={useDialog}
+            onOpenMenu={openActions}
             onHoverMenu={hoverMenu}
             onSetPenalty={handleRowPenalty}
           />

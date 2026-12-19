@@ -76,6 +76,22 @@ describe('csTimer Solves', () => {
     onNotify: vi.fn(), onOpenDetails: vi.fn(),
   }
 
+  it.each([false, true])('uses the menu preference independently of compact=%s', compact => {
+    const details = vi.fn()
+    const { rerender } = render(<SolveHistory {...props} compact={compact} onOpenDetails={details} />)
+    const trigger = screen.getAllByTestId('history-main')[0]!
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
+    fireEvent.click(trigger)
+    expect(screen.getByRole('menu', { name: 'Solve 13 actions' })).toBeVisible()
+    expect(details).not.toHaveBeenCalled()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    rerender(<SolveHistory {...props} compact={compact} onOpenDetails={details} csTimerSolveMenu />)
+    expect(trigger).toHaveAttribute('aria-haspopup', 'dialog')
+    fireEvent.click(trigger)
+    expect(details).toHaveBeenCalledWith('13', 1)
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
   it('ends each window at its own solve and leaves incomplete averages inactive', () => {
     const { rerender } = render(<SolveHistory {...props} compact />)
     fireEvent.click(screen.getByRole('button', { name: 'Solve 12, ao5 10.00' }))
@@ -98,7 +114,7 @@ describe('csTimer Solves', () => {
     rerender(<SolveHistory {...props} compact solves={changed} precision="tenths"
       trimming={{ better: 'median', worse: 'auto' }} />)
     expect(screen.getByRole('button', { name: 'Solve 13, ao5 11.0' })).toBeVisible()
-    rerender(<SolveHistory {...props} />)
+    rerender(<SolveHistory {...props} csTimerSolveMenu />)
     fireEvent.click(screen.getAllByTestId('history-main')[0]!)
     expect(props.onOpenDetails).toHaveBeenCalledWith('13', 1)
     expect(screen.queryByRole('menu')).toBeNull()

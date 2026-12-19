@@ -37,7 +37,7 @@ export function useHistoryMenu<T extends { id: string }>(
     if (locked) return
     captureAnchor()
     onOpen?.(item)
-    const row = trigger.closest('.history-row') ?? trigger
+    const row = trigger.closest('[data-history-id]') ?? trigger
     const nextAnchor = {
       id: item.id,
       rect: row.getBoundingClientRect(),
