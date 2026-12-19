@@ -1,6 +1,6 @@
 # CubeLab status
 
-**Updated:** 2026-12-19. Production release `0.07.261219:8`. This is the current implementation/verification record
+**Updated:** 2026-12-19. Production release `0.07.261219:9`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
@@ -92,16 +92,18 @@ panel open, and confirmed Training keeps its own panels. Lint reported 21 existi
 
 ## Timer Time Distribution — 2026-12-19
 
-The floating table keeps a 10 px minimum font size without scrolling. Narrow
-panels put Streak/Total below the range and count. When space runs out, the
-slowest rows disappear first and return as space increases. Calculations still
-use the full session. No stored format changed.
+Time Distribution keeps Range, Count and Streak/Total in three columns
+down to 150 × 170 px. The phone default now respects the same minimum
+width. Tight layouts reduce spacing, then omit grouping commas if needed.
+Long ranges can wrap at the dash. The table keeps the 10 px floor, never
+scrolls and hides the slowest ranges first when height runs out.
+Calculations still use the full session. No stored format changed.
 
-Typecheck, 26 focused unit and release tests, 290 data checks, four Chromium
-tools cases and the production build passed. Firefox checks covered 16 size
-and session combinations up to 10,000 solves. Lint reported 21 existing
-warnings. WebKit could not launch due to missing host libraries. No full
-browser suite or live Drive run.
+Typecheck, 14 focused unit and release tests, 292 data checks, eight
+Chromium tools cases and the production build passed. Isolated Chromium
+and Firefox checks covered every integer width from 150 to 280 px with
+10,000 synthetic solves and three-digit ranges. Lint reported 21 warnings
+in unchanged files. No full browser matrix or live Drive run.
 
 **2026-12-17 verification.** Typecheck, 87 focused unit and release tests, 285 data checks, eight distinct
 Chromium tools and timer-response cases across targeted runs, and the normal

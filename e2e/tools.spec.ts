@@ -254,7 +254,10 @@ async function expectDistributionToFit(table: import('@playwright/test').Locator
     return el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth &&
       [...el.querySelectorAll('[role="row"]')].every(row => {
         const rect = row.getBoundingClientRect()
-        return rect.top >= bounds.top - 0.5 && rect.bottom <= bounds.bottom + 0.5 &&
+        const [range, count, pair] = [...row.children].map(cell => cell.getBoundingClientRect())
+        return range.right <= count.left && count.right <= pair.left &&
+          Math.abs(count.top + count.height / 2 - pair.top - pair.height / 2) < 1 &&
+          rect.top >= bounds.top - 0.5 && rect.bottom <= bounds.bottom + 0.5 &&
           [...row.children].every(cell => {
             const box = cell.getBoundingClientRect()
             return parseFloat(getComputedStyle(cell).fontSize) >= 10 &&
@@ -311,8 +314,8 @@ test('distribution drops slowest ranges first and restores them when enlarged', 
   await expect(rows).toHaveCount(7)
   await expect(rows.last()).toContainText('16–16.99')
   await resize(250, 0)
-  await expect(rows).toHaveCount(3)
-  await expect(rows.last()).toContainText('2/4')
+  await expect(rows).toHaveCount(7)
+  await expect(rows.last()).toContainText('16–16.99')
   await expect(rows.first().locator('.tool-bar-track')).toBeHidden()
   await expect(rows.last()).toBeInViewport()
   await expect(table.getByText('Count', { exact: true })).toBeInViewport()
@@ -322,20 +325,46 @@ test('distribution drops slowest ranges first and restores them when enlarged', 
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
 })
 
-test('phone distribution fits four-digit totals without overlapping rows', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 740 })
-  await page.addInitScript(data => {
+async function openDistribution(page: import('@playwright/test').Page, count: number, startMs: number) {
+  await page.addInitScript(({ data, count, startMs }) => {
     const session = data.sessions[0]!
-    session.solves = Array.from({ length: 1200 }, (_, i) => ({
+    session.solves = Array.from({ length: count }, (_, i) => ({
       ...session.solves[0]!, id: 'phone-' + i,
-      rawMs: 10_000 + (i % 6) * 10_000, createdAt: session.createdAt - i * 1000,
+      rawMs: startMs + (i % 6) * 10_000, createdAt: session.createdAt - i * 1000,
     }))
     localStorage.setItem('cubelab:sessions:v1', JSON.stringify(data))
-  }, SEEDED_SESSIONS)
+  }, { data: SEEDED_SESSIONS, count, startMs })
   await page.goto('/')
   await page.getByTestId('current-tool-button').click()
   await selectTool(page, 'Time Distribution')
-  const table = page.getByRole('table', { name: 'Time distribution' })
+  return page.getByRole('table', { name: 'Time distribution' })
+}
+
+test('phone distribution fits four-digit totals without overlapping rows', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  const table = await openDistribution(page, 1200, 10_000)
   await expect(table.locator('.distribution-pair').last()).toHaveText('1,200/1,200')
   await expectDistributionToFit(table)
+
+  // At minimum width the streak must stay beside its count, including
+  // when both sides of the slash contain thousands separators.
+  const panel = page.getByTestId('tool-panel')
+  await panel.evaluate(el => {
+    el.style.width = '150px'
+    el.style.height = '170px'
+  })
+  await expect(table.locator('.distribution-pair').last()).toHaveText('1,200/1,200')
+  await expectDistributionToFit(table)
+})
+
+test('distribution keeps five-digit totals aligned with long ranges', async ({ page }) => {
+  const table = await openDistribution(page, 10_000, 110_000)
+  const panel = page.getByTestId('tool-panel')
+  for (const width of [150, 217, 224]) {
+    await panel.evaluate((el, px) => { el.style.width = px + 'px' }, width)
+    await expect(table.locator('.distribution-pair').last()).toHaveText(
+      width === 150 ? '10000/10000' : '10,000/10,000',
+    )
+    await expectDistributionToFit(table)
+  }
 })

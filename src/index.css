@@ -12649,9 +12649,17 @@ select option {
 .tool-stat-grid dt { font-size: 0.52rem; font-weight: 700; letter-spacing: 0.05em; color: var(--text-muted); text-transform: uppercase; }
 .tool-stat-grid dd { margin: 2px 0 0; font-family: var(--font-mono); font-size: 0.7rem; }
 /* Distribution uses the live tool dimensions, independent of the viewport. */
-.tool-panel[data-tool='distribution'] { container: distribution-panel / inline-size; }
+.tool-panel[data-tool='distribution'] {
+  container: distribution-panel / inline-size;
+  /* Match the drag minimum even when the phone default is 128px. */
+  min-width: 150px;
+}
 @container distribution-panel (max-width: 155px) {
   .scramble-draw-footer-label { display: none; }
+}
+/* Reclaim up to 5px of each gutter as the tool approaches minimum width. */
+@container distribution-panel (max-width: 166px) {
+  .scramble-draw-stage { margin-inline: max(-5px, (100cqw - 166px) / 6); }
 }
 .tool-bars {
   container: distribution / size;
@@ -12663,11 +12671,11 @@ select option {
 .distribution-table {
   --bar-space: 1.6;
   --row: min(44px, 100cqh / var(--distribution-rows));
-  --lines: 1;
   /* One monospace character is 0.6em. Leave room for padding, the
      separator and the row border even at the smallest drag size. */
   --fit-width: calc((100cqw - 6 * var(--pad)) / (var(--distribution-columns) * .6 + .4 + var(--bar-space)));
-  --fit-height: calc((var(--row) - 1px) / (1.08 * var(--lines)));
+  /* Reserve the border and a pixel for fractional line box rounding. */
+  --fit-height: calc((var(--row) - 2px) / 1.08);
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) max-content;
   /* Firefox rounds fractional scroll and client heights differently. */
@@ -12676,6 +12684,8 @@ select option {
   height: round(down, 100cqh, 1px);
   max-height: calc(44px * var(--distribution-rows));
   font-family: var(--font-mono);
+  /* Keep fractional glyph advances consistent with the 0.6em width budget. */
+  text-rendering: geometricPrecision;
   font-size: clamp(10px, min(5.6cqw, var(--fit-width), var(--fit-height)), 14px);
   line-height: 1.08;
   white-space: nowrap;
@@ -12725,11 +12735,17 @@ select option {
 .tool-bars[data-bars="false"] .distribution-table { --bar-space: 0; }
 .tool-bars[data-bars="false"] .distribution-count { display: block; }
 .tool-bars[data-bars="false"] .tool-bar-track { display: none; }
-.tool-bars[data-stacked="true"] .distribution-table {
-  --lines: 2;
-  grid-template-columns: 1fr auto;
+/* Use the panel gutters and tighten character spacing before breaking a row. */
+.tool-bars[data-compact="true"] .distribution-table {
+  font-size: 10px;
+  letter-spacing: clamp(-.8px, (100cqw - 6px) / var(--distribution-columns) - .6em, 0px);
 }
-.tool-bars[data-stacked="true"] [role="row"] > :last-child { grid-column: 1 / -1; }
+.tool-bars[data-compact="true"] :is(.distribution-head > :last-child, .distribution-pair) { gap: 0; }
+.tool-bars[data-compact="true"] .distribution-pair > span { min-width: 0; }
+.tool-bars[data-wrap-range="true"] .distribution-table {
+  grid-template-columns: minmax(0, 1fr) max-content max-content;
+}
+.tool-bars[data-wrap-range="true"] [role="row"] > :first-child { white-space: normal; }
 
 .tool-table { width: 100%; border-collapse: collapse; font-size: 0.58rem; }
 .tool-table th,

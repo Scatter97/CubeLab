@@ -88,30 +88,39 @@ export function DistributionTool({ solves }: { solves: readonly Solve[] }) {
   if (!solves.length) return <p className="tool-note">No solves in this session yet.</p>
   if (!validCount) return <p className="tool-note">No valid solves to distribute.</p>
 
-  const totalWidth = distributionCount.format(validCount).length
   const labels = rows.map(({ startMs, endMs }) => rangeLabel(startMs, endMs))
-  // Reserve enough monospace characters for each column, including its heading.
   const rangeWidth = Math.max('Range (s)'.length, ...labels.map(label => label.length))
-  const countDigits = distributionCount.format(peak).length
-  const countWidth = Math.max('Count'.length, countDigits)
-  const pairWidth = Math.max('Streak/Total'.length, 2 * totalWidth + 1)
-  // At 10px, each character needs 6px. Allow for cell padding and the slash gaps.
-  const columns = rangeWidth + countWidth + pairWidth
+  function measure(format: (n: number) => string) {
+    const totalWidth = format(validCount).length
+    const countDigits = format(peak).length
+    const countWidth = Math.max('Count'.length, countDigits)
+    const pairWidth = Math.max('Streak/Total'.length, 2 * totalWidth + 1)
+    return { format, totalWidth, countDigits, columns: rangeWidth + countWidth + pairWidth }
+  }
+
+  // With 1px cell padding and at most 0.8px tighter letter spacing, a
+  // 10px monospace character needs 5.2px. Drop commas only if necessary.
+  const capacityChars = (size.width - 6) / 5.2
+  const grouped = measure(distributionCount.format)
+  const { format, totalWidth, countDigits, columns } =
+    size.width && grouped.columns > capacityChars ? measure(String) : grouped
   const padding = Math.min(7, Math.max(1, Math.floor(size.width * .04 - 5)))
   const singleLineWidth = 6 * columns + 6 * padding + 4
-  const stacked = size.width < singleLineWidth
+  const compact = size.width < singleLineWidth
+  // For unusually long ranges or counts, wrap only the range at the dash.
+  const wrapRange = columns > capacityChars
   const showBars = size.width >= singleLineWidth + 20
   // Reserve one row for the headings. Slice only the presentation, after
   // computing the ranges, streaks and totals from the complete session.
   // At the 10px floor, allow 1.08 line height per line and a 1px border.
-  const minRowHeight = Math.ceil(10 * 1.08 * (stacked ? 2 : 1) + 1)
+  const minRowHeight = Math.ceil(10 * 1.08 * (wrapRange ? 2 : 1) + 1)
   const capacity = Math.max(1, Math.floor(size.height / minRowHeight) - 1)
   const visible = size.height ? rows.slice(0, capacity) : rows
   const hint = visible.length < rows.length
     ? `Showing the fastest ${visible.length} of ${rows.length} ranges. Enlarge the panel to see more.`
     : undefined
   return (
-    <div className="tool-bars" ref={host} data-stacked={stacked} data-bars={showBars}>
+    <div className="tool-bars" ref={host} data-wrap-range={wrapRange} data-compact={compact} data-bars={showBars}>
       <div
         className="distribution-table"
         role="table"
@@ -119,9 +128,9 @@ export function DistributionTool({ solves }: { solves: readonly Solve[] }) {
         aria-describedby="distribution-description"
         title={hint}
         style={{
-          '--pad': padding + 'px',
+          '--pad': (compact ? 1 : padding) + 'px',
           '--distribution-rows': visible.length + 1,
-          '--distribution-columns': stacked ? Math.max(rangeWidth + countWidth, pairWidth) : columns,
+          '--distribution-columns': columns,
           '--distribution-digits': totalWidth,
           '--count-digits': countDigits,
         } as React.CSSProperties}
@@ -142,10 +151,10 @@ export function DistributionTool({ solves }: { solves: readonly Solve[] }) {
                 <span className="tool-bar-track" aria-hidden="true">
                   <span style={{ width: `${count / peak * 100}%` }} />
                 </span>
-                <b>{distributionCount.format(count)}</b>
+                <b>{format(count)}</b>
               </span>
               <span role="cell" className="distribution-pair" title={description} aria-label={description}>
-                <strong>{distributionCount.format(streak)}</strong>/<span>{distributionCount.format(total)}</span>
+                <strong>{format(streak)}</strong>/<span>{format(total)}</span>
               </span>
             </div>
           )

@@ -183,7 +183,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   and 7,183 solves beat 30 seconds overall. A DNF breaks the streak and
   contributes to no total. The tool uses recorded times including +2.
   The table uses a minimum font size of 10 px and fits without scrolling.
-  If space runs out, it hides the slowest ranges first. Enlarge the panel to
+  Narrow panels keep Count and Streak/Total side by side. They drop
+  thousands separators when needed and can wrap long ranges at the dash.
+  If height runs out, the table hides the slowest ranges first. Enlarge the panel to
   bring them back. Resizing leaves the cutoffs, counts and streaks unchanged.
   **Daily Stats** groups solves by full local
   calendar date and adds the year when the history spans multiple years;
