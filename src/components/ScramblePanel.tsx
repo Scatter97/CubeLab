@@ -1,10 +1,11 @@
-import { copyText } from '../lib/clipboard'
+import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
 import { toolLabel, type CurrentTool } from '../lib/tools'
 import { WrenchIcon, ArrowLeftIcon, ArrowRightIcon } from './Icons'
 import type { ScrambleAlignment, PuzzleEvent } from '../types'
 import { getEventLabel } from '../lib/events'
 
 interface ScramblePanelProps {
+  closeButton?: React.ReactNode
   event: PuzzleEvent
   scramble: string | null
   isLoading: boolean
@@ -29,6 +30,7 @@ interface ScramblePanelProps {
 }
 
 export function ScramblePanel({
+  closeButton,
   event,
   scramble,
   isLoading,
@@ -52,7 +54,7 @@ export function ScramblePanel({
   const handleCopy = async () => {
     if (!scramble) return
     const didCopy = await copyText(scramble)
-    onNotify(didCopy ? 'Scramble copied to clipboard' : 'Could not copy the scramble')
+    onNotify(didCopy ? SCRAMBLE_COPIED : 'Could not copy the scramble')
   }
 
   const canActivate = Boolean(scramble) && !placeholder
@@ -140,18 +142,20 @@ export function ScramblePanel({
         >
           <ArrowRightIcon size={17} />
         </button>
-        <button
-          type="button"
-          className="icon-button"
-          onClick={onToggleToolPanel}
-          aria-label={`${toolPanelOpen ? 'Hide' : 'Show'} current tool panel: ${toolLabel(activeTool)}`}
-          aria-expanded={toolPanelOpen}
-          aria-controls="tool-panel"
-          title={toolPanelOpen ? 'Hide tool panel' : 'Show tool panel'}
-          data-testid="current-tool-button"
-        >
-          <WrenchIcon size={17} />
-        </button>
+        {closeButton ?? (
+          <button
+            type="button"
+            className="icon-button"
+            onClick={onToggleToolPanel}
+            aria-label={`${toolPanelOpen ? 'Hide' : 'Show'} current tool panel: ${toolLabel(activeTool)}`}
+            aria-expanded={toolPanelOpen}
+            aria-controls="tool-panel"
+            title={toolPanelOpen ? 'Hide tool panel' : 'Show tool panel'}
+            data-testid="current-tool-button"
+          >
+            <WrenchIcon size={17} />
+          </button>
+        )}
       </div>
 
       {error && scramble ? (

@@ -35,6 +35,14 @@ import {
 } from '../lib/training/settings'
 import type { DrawScrambleMode } from '../hooks/useDrawScrambleMode'
 
+const LOGO_MESSAGES = [
+  ['logoSessionSingle', 'Session best single', 'A faster single in the current session.'],
+  ['logoSessionAverage', 'Session best averages', 'A faster mo3 or enabled average in the current session.'],
+  ['logoSinglePB', 'Personal best single', 'A faster single across all sessions for this event.'],
+  ['logoAveragePB', 'Personal best averages', 'A faster mo3 or enabled average across all sessions for this event.'],
+  ['logoScrambleCopied', 'Scramble copied', 'Show successful scramble copies in the logo instead of a pop-up.'],
+] as const
+
 const INSPECTION_DIRECTION_OPTIONS = [
   { value: 'down', label: 'Count down' },
   { value: 'up', label: 'Count up' },
@@ -844,25 +852,52 @@ function SettingsContent({
           <section className="settings-section" aria-labelledby="settings-display-title">
             <h4 className="settings-subheading" id="settings-display-title">Interface and timer footer</h4>
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="merged-workspace" data-keywords="layout panels unified experimental">
-                  Merged workspace (experimental)
-                </label>
-                <span className="settings-row-description" id="merged-workspace-description">
-                  Combines the scramble, timer, session, statistics, and solve list into one panel. The tools panel stays separate.
-                </span>
-              </div>
-              <input
-                id="merged-workspace"
-                data-testid="merged-workspace-setting"
-                type="checkbox"
-                aria-describedby="merged-workspace-description"
-                checked={settings.mergedWorkspace}
-                onChange={(event) =>
-                  onChange({ mergedWorkspace: event.target.checked })
+            <label className="settings-field">
+              <span className="settings-field-label" data-keywords="layout panels merged cstimer experimental overlay">Timer layout</span>
+              <Select
+                testId="timer-layout"
+                ariaLabel="Timer layout"
+                value={settings.timerLayout}
+                options={[
+                  { value: 'separate', label: 'Separate panels' },
+                  { value: 'merged', label: 'Merged workspace (experimental)' },
+                  { value: 'cstimer', label: 'csTimer layout (experimental)' },
+                ]}
+                onChange={(value) =>
+                  onChange({
+                    timerLayout: value as Settings['timerLayout'],
+                  })
                 }
               />
+            </label>
+            <div className="settings-row-description" id="timer-layout-description">
+              Separate panels is the original Timer. Merged workspace draws the scramble, timer, session, statistics, and solve list as one panel. csTimer layout puts the clock behind those panels and uses a button square instead of the header.
+            </div>
+
+            <div className="logo-message-options" role="group" aria-labelledby="logo-options-title">
+              <h4 id="logo-options-title" className="settings-subheading">CubeLab logo messages</h4>
+              {settings.timerLayout !== 'cstimer' && (
+                <div className="settings-row-description">Select the csTimer layout to use logo messages.</div>
+              )}
+              {LOGO_MESSAGES.map(([field, label, description]) => (
+                <div key={field} className="settings-row">
+                  <div className="settings-row-copy">
+                    <label className="settings-row-label" htmlFor={field} data-keywords="cstimer logo messages personal best">
+                      {label}
+                    </label>
+                    <span className="settings-row-description" id={field + '-help'}>{description}</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    id={field}
+                    data-testid={field}
+                    aria-describedby={field + '-help'}
+                    disabled={settings.timerLayout !== 'cstimer'}
+                    checked={settings.timerLayout === 'cstimer' && settings[field]}
+                    onChange={event => onChange({ [field]: event.target.checked })}
+                  />
+                </div>
+              ))}
             </div>
 
             <label className="settings-field">

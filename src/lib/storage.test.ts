@@ -930,24 +930,34 @@ describe('fullscreen timer settings', () => {
   })
 })
 
-describe('merged workspace settings schema v19', () => {
-  it('keeps older records as separate panels and round-trips an opt-in', () => {
+describe('timer layout and logo settings', () => {
+  it('remembers disabled messages across layout changes and rejects malformed flags', () => {
+    const storage = new MemoryStorage()
+    const settings = { ...DEFAULT_SETTINGS, logoSessionSingle: false, logoSessionAverage: false, logoSinglePB: false, logoAveragePB: false, logoScrambleCopied: false }
+    expect(saveSettings(settings, storage)).toBe(true)
+    expect(loadSettings(storage)).toMatchObject(settings)
+    expect(parseSettingsData({ ...settings, logoSinglePB: 'false' })?.logoSinglePB).toBe(true)
+  })
+
+  it('keeps older records as separate panels and migrates the merged opt-in', () => {
     const storage = new MemoryStorage()
     storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({
       version: 18,
       settings: { inspectionEnabled: true, csTimerStats: true },
     }))
     const settings = loadSettings(storage)
-    expect(settings.mergedWorkspace).toBe(false)
+    expect(settings.timerLayout).toBe('separate')
     expect(settings.csTimerStats).toBe(true)
-    expect(saveSettings({ ...settings, mergedWorkspace: true }, storage)).toBe(true)
+    expect(saveSettings({ ...settings, timerLayout: 'cstimer' }, storage)).toBe(true)
     expect(JSON.parse(storage.getItem(SETTINGS_STORAGE_KEY)!)).toMatchObject({
       version: SETTINGS_STORAGE_VERSION,
-      settings: { mergedWorkspace: true, csTimerStats: true },
+      settings: { timerLayout: 'cstimer', csTimerStats: true },
     })
-    expect(loadSettings(storage).mergedWorkspace).toBe(true)
-    expect(parseSettingsData({ inspectionEnabled: true, mergedWorkspace: 'yes' })?.mergedWorkspace).toBe(false)
-    expect(parseSettingsData({ inspectionEnabled: true, mergedWorkspace: true })?.mergedWorkspace).toBe(true)
+    expect(loadSettings(storage).timerLayout).toBe('cstimer')
+    expect(parseSettingsData({ inspectionEnabled: true, mergedWorkspace: true })?.timerLayout).toBe('merged')
+    expect(parseSettingsData({ inspectionEnabled: true, mergedWorkspace: 'yes' })?.timerLayout).toBe('separate')
+    expect(parseSettingsData({ inspectionEnabled: true, timerLayout: 'cstimer', mergedWorkspace: true })?.timerLayout).toBe('cstimer')
+    expect(parseSettingsData({ inspectionEnabled: true, timerLayout: 'sideways' })?.timerLayout).toBe('separate')
   })
 })
 

@@ -1,0 +1,164 @@
+import { useEffect, useRef, useState } from 'react'
+import { BetaBadge } from './BetaBadge'
+import { SettingsIcon, StopwatchIcon, BarChartIcon, CubeIcon } from './Icons'
+
+import { logoHintDurationMs, subscribeLogoHint } from '../lib/cstimerLayout'
+import type { AppView } from './AppHeader'
+
+interface CsTimerDockProps {
+  logoKey?: string
+  toolsOpen: boolean
+  settingsLocked: boolean
+  storageOk: boolean
+  backupLabel: string
+  timerActive: boolean
+  view: AppView
+  onOpenSettings: () => void
+  onOpenBackups: () => void
+  onToggleTools: () => void
+  onNavigate: (view: AppView, anchor: HTMLButtonElement) => void
+}
+
+export function CsTimerDock({
+  logoKey,
+  toolsOpen,
+  settingsLocked,
+  storageOk,
+  backupLabel,
+  timerActive,
+  view,
+  onOpenSettings,
+  onOpenBackups,
+  onToggleTools,
+  onNavigate,
+}: CsTimerDockProps) {
+  return (
+    <div className="cstimer-dock" data-testid="cstimer-dock" aria-label="Timer controls">
+      <button
+        type="button"
+        className="cstimer-dock-button"
+        style={{ gridArea: 'settings' }}
+        aria-label={storageOk ? 'Settings' : 'Settings. Storage unavailable.'}
+        aria-haspopup="dialog"
+        disabled={settingsLocked}
+        data-storage={storageOk ? 'ok' : 'error'}
+        data-testid="settings-button"
+        title={settingsLocked ? 'Finish or reset the current timer before opening settings' : 'Open timer, data, and app settings'}
+        onClick={onOpenSettings}
+      >
+        <SettingsIcon size={18} />
+        <span>Settings</span>
+        {storageOk ? null : <span className="cstimer-storage-dot" aria-hidden="true" />}
+      </button>
+      <button
+        type="button"
+        className="cstimer-dock-button"
+        style={{ gridArea: 'backup' }}
+        aria-label={`Backup & restore. ${backupLabel}`}
+        aria-haspopup="dialog"
+        disabled={settingsLocked}
+        data-testid="home-backups-button"
+        title={`Backup & restore — ${backupLabel}`}
+        onClick={onOpenBackups}
+      >
+        <BackupGlyph />
+        <span>Backup</span>
+      </button>
+      <LogoMessages key={logoKey} paused={timerActive} />
+      {([['timer','Timer',StopwatchIcon], ['analytics','Analytics',BarChartIcon], ['training','Training',CubeIcon]] as const).map(([page,label,Icon]) => (
+        <button type="button" key={page} style={{ gridArea: page }} className="cstimer-dock-button"
+          aria-label={label} data-testid={page + '-nav'} aria-current={page === view ? 'page' : undefined}
+          disabled={settingsLocked} onClick={event=>onNavigate(page,event.currentTarget)}>
+          <Icon size={19} /><span>{label}</span>
+        </button>
+      ))}
+      <button
+        type="button"
+        className="cstimer-dock-button"
+        style={{ gridArea: 'tools' }}
+        aria-label="Tools"
+        disabled={settingsLocked}
+        aria-pressed={toolsOpen}
+        data-testid="cstimer-tools-toggle"
+        onClick={onToggleTools}
+      >
+        <ToolsGlyph />
+        <span>Tools</span>
+      </button>
+    </div>
+  )
+}
+
+function BackupGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 7h16v13H4zM3 3h18v4H3zM10 11h4" />
+    </svg>
+  )
+}
+
+function ToolsGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14.7 6.3a4 4 0 0 0-5.6 5.6L4 17l3 3 5.1-5.1a4 4 0 0 0 5.6-5.6l-2.3 2.3-2.1-2.1z" />
+    </svg>
+  )
+}
+
+function Brand() {
+  return (
+    <span className="cstimer-logo-brand">
+      Cube<span>Lab</span>
+      <BetaBadge className="brand-beta" />
+    </span>
+  )
+}
+
+function LogoMessages({ paused }: { paused: boolean }) {
+  const [queue, setQueue] = useState<{ id: number; message: string }[]>([])
+  const sequence = useRef(0)
+  const active = paused ? undefined : queue[0]
+  const [reduced, setReduced] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+
+  useEffect(() => {
+    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    const update = () => setReduced(!!media?.matches)
+    media?.addEventListener?.('change', update)
+    return () => media?.removeEventListener?.('change', update)
+  }, [])
+
+  useEffect(() => subscribeLogoHint(message => {
+    const item = { id: ++sequence.current, message }
+    setQueue(items => [...items, item])
+  }), [])
+
+  const duration = active ? logoHintDurationMs(active.message) : 0
+  useEffect(() => {
+    if (!active || !reduced) return
+    const timeout = window.setTimeout(() => setQueue(items => items[0] === active ? items.slice(1) : items), duration)
+    return () => window.clearTimeout(timeout)
+  }, [active, duration, reduced])
+
+  return (
+    <div className="cstimer-logo" style={{ gridArea: 'logo' }} data-testid="cstimer-logo">
+      {!active ? <Brand /> : reduced ? (
+        <span className="cstimer-logo-static">{active.message}</span>
+      ) : (
+        <div
+          key={active.id}
+          className="cstimer-logo-track"
+          aria-hidden="true"
+          style={{ animationDuration: duration + 'ms' }}
+          onAnimationEnd={event => {
+            if (event.target === event.currentTarget) setQueue(items => items[0] === active ? items.slice(1) : items)
+          }}
+        >
+          <Brand />
+          <span className="cstimer-logo-message">{active.message}</span>
+          <Brand />
+        </div>
+      )}
+      <span className="sr-only" role="status" aria-live="polite">{active?.message}</span>
+    </div>
+  )
+}

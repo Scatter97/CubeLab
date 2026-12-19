@@ -132,10 +132,22 @@ describe('complete backup format', () => {
     expect((await reseal()).ok).toBe(false)
     delete file.data.settings.csTimerStats
     expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { csTimerStats: false } } })
+    for (const key of ['logoSessionSingle', 'logoSessionAverage', 'logoSinglePB', 'logoAveragePB', 'logoScrambleCopied']) {
+      file.data.settings[key] = 'false'
+      expect((await reseal()).ok).toBe(false)
+      delete file.data.settings[key]
+      expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { [key]: true } } })
+    }
+    file.data.settings.timerLayout = 'sideways'
+    expect((await reseal()).ok).toBe(false)
+    delete file.data.settings.timerLayout
+    expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { timerLayout: 'separate' } } })
     file.data.settings.mergedWorkspace = 'yes'
     expect((await reseal()).ok).toBe(false)
+    file.data.settings.mergedWorkspace = true
+    expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { timerLayout: 'merged' } } })
     delete file.data.settings.mergedWorkspace
-    expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { mergedWorkspace: false } } })
+    expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { timerLayout: 'separate' } } })
     file.data.settings.useMilliseconds = 'false'
     expect((await reseal()).ok).toBe(false)
     delete file.data.settings.useMilliseconds

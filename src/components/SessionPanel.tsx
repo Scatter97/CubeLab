@@ -29,6 +29,7 @@ import {
 } from './Icons'
 
 interface SessionPanelProps {
+  closeButton?: React.ReactNode
   sessions: readonly Session[]
   activeSessionId: string
   locked: boolean
@@ -73,6 +74,7 @@ function sessionName(session: Session, displayName: string | undefined): string 
 }
 
 export function SessionPanel({
+  closeButton,
   sessions,
   activeSessionId,
   locked,
@@ -539,7 +541,7 @@ export function SessionPanel({
   return (
     <section className="panel session-panel" aria-labelledby="session-title">
       <div className="panel-heading">
-        <h2 id="session-title">Sessions</h2>
+        <h2 id="session-title">Sessions</h2>{closeButton}
       </div>
 
         <div className="session-controls">

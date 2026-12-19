@@ -23,6 +23,8 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { AppHeader, type AppView } from './components/AppHeader'
+import { TimesWidthHandle } from './components/TimesWidthHandle'
+import { CsTimerDock } from './components/CsTimerDock'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { ScramblePanel } from './components/ScramblePanel'
 import { ToolPanel } from './components/ToolPanel'
@@ -56,6 +58,8 @@ import { useTimer } from './hooks/useTimer'
 import { useWelcomeRoute } from './hooks/useWelcomeRoute'
 import { usePostPaintValue } from './hooks/usePostPaintValue'
 import { useToast } from './hooks/useToast'
+import { SCRAMBLE_COPIED } from './lib/clipboard'
+import { loadCsTimerPanels, publishLogoHint, saveCsTimerPanels } from './lib/cstimerLayout'
 import { SessionSetupDialog } from './components/SessionSetupDialog'
 import { RoundSummaryDialog } from './components/competition/RoundSummaryDialog'
 import { useDurableReplacement } from './hooks/useDurableReplacement'
@@ -77,6 +81,7 @@ import { stageTrainingSnapshot } from './lib/training/storage'
 import { getEventLabel, isUnscrambledEvent } from './lib/events'
 import { formatSessionHours, formatSolveCount, formatStatValue, formatTime } from './lib/format'
 import { countSolves, getSessionMergeError, getSessionSummary, appendSessionsInOrder, isUntouchedDefaultSession } from './lib/sessions'
+import { recordMessages } from './lib/recordMessages'
 import { getSessionStats } from './lib/stats'
 import {
   getCompetitionRounds,
@@ -379,7 +384,32 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     advance: advanceScramble,
     retry: retryScramble,
   } = useScramble(activeEvent, view === 'timer')
-  const { toast, showToast, dismissToast } = useToast()
+  const { toast, showToast: showToastPopup, dismissToast } = useToast()
+  const showToast = useCallback((input: { message: string; actionLabel?: string; onAction?: () => void }) => {
+    if (!input.onAction && input.message === SCRAMBLE_COPIED && settings.timerLayout === 'cstimer'
+        && settings.logoScrambleCopied && publishLogoHint('Scramble copied')) return
+    showToastPopup(input)
+  }, [showToastPopup, settings.logoScrambleCopied, settings.timerLayout])
+  const [cstimerPanels, setCsTimerPanels] = useState(loadCsTimerPanels)
+  const togglePane = (key: 'scramble' | 'times') => {
+    const next = { ...cstimerPanels, [key]: !cstimerPanels[key] }
+    setCsTimerPanels(next)
+    saveCsTimerPanels(next)
+    requestAnimationFrame(() => document.getElementById('toggle-' + key)?.focus({ preventScroll: true }))
+  }
+  const panelButton = (key: 'scramble' | 'times') => {
+    const open = cstimerPanels[key]
+    const title = key === 'scramble' ? 'Scramble' : 'Times'
+    const label = (open ? 'Close ' : 'Show ') + title
+    return (
+      <button type="button" id={'toggle-' + key} aria-label={label} title={label}
+        className={open ? 'icon-button cl-close' : 'cl-restore restore-' + key}
+        onClick={() => togglePane(key)}>
+        {open ? '×' : key === 'times' ? '› Times' : '⌄ Scramble'}
+      </button>
+    )
+  }
+
   const [trainingToastHost, setTrainingToastHost] = useState<HTMLDivElement | null>(null)
   const driveTransport = useMemo(() => createDriveTransport(), [])
 
@@ -488,12 +518,15 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     [],
   )
 
+  // Only newly timed solves can trigger a logo record. Imports, edits and
+  // session changes also refresh the statistics but never set this marker.
+  const pendingRecord = useRef<string | null>(null)
   const handleSolve = useCallback(
     (completion: { rawMs: number; penalty: Penalty }) => {
       const activeScramble = scrambleRef.current
       if (!activeScramble) return
 
-      addSolve(
+      const recorded = addSolve(
         {
           rawMs: completion.rawMs,
           penalty: completion.penalty,
@@ -502,6 +535,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         activeEvent,
       )
 
+      pendingRecord.current = settings.timerLayout === 'cstimer' ? recorded.id : null
       if (completion.penalty === 'dnf') {
         setAnnouncement('Solve recorded. DNF.')
       } else if (completion.penalty === '+2') {
@@ -527,6 +561,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       advanceScramble,
       activeEvent,
       settings.useMilliseconds,
+      settings.timerLayout,
       settings.alertChannel,
       settings.alertVolume,
       triggerAlert,
@@ -978,6 +1013,17 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     () => getSessionStats(insightSolves, visibleAverageSizes, averageTrimming),
     [insightSolves, visibleAverageSizes, averageTrimming],
   )
+  const previousStats = useRef({ sessionId: activeSessionId, stats })
+  useEffect(() => {
+    if (insightSolves !== solves) return
+    const previous = previousStats.current
+    previousStats.current = { sessionId: activeSessionId, stats }
+    const id = pendingRecord.current
+    pendingRecord.current = null
+    if (!id || id !== solves[0]?.id || previous.sessionId !== activeSessionId || view !== 'timer') return
+    const hints = recordMessages(previous.stats, stats, activeSession, sessions, settings)
+    for (const hint of hints) publishLogoHint(hint)
+  }, [activeSession, activeSessionId, insightSolves, sessions, solves, stats, settings, view])
   const showAo5 = settings.statVisibility.ao5 && canShowStat(stats.count, 5)
   const showAo12 = settings.statVisibility.ao12 && canShowStat(stats.count, 12)
   const latestAo5 = stats.averages.get(5)?.latest ?? null
@@ -2420,11 +2466,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   }, [createSessionOpen, timer.state.status])
 
   // Without inspection a short, unarmed hold leaves the scramble visible.
-  const fullscreenTimer = view === 'timer' && settings.fullscreenTimer && (
+  const timingOverlay = view === 'timer' && (
     activeInspectionStartedAt(timer.state) !== null ||
     timer.state.status === 'ready' ||
     timer.state.status === 'running'
   )
+  const fullscreenTimer = timingOverlay && (settings.fullscreenTimer || settings.timerLayout === 'cstimer')
+  const cstimerLayout = view === 'timer' && settings.timerLayout === 'cstimer'
   const appShellClassName = [
     'app-shell',
     fullscreenTimer ? 'is-timer-fullscreen' : '',
@@ -2561,7 +2609,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       data-ui-zoom={settings.uiZoomPercent}
       style={appShellStyle}
     >
-      <AppHeader
+      {cstimerLayout ? null : <AppHeader
         inspectionEnabled={activeInspectionEnabled}
         onOpenSettings={handleOpenSettings}
         onOpenBackups={handleOpenHomeBackups}
@@ -2570,7 +2618,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         storageOk={storageHealthy}
         view={view}
         onNavigate={handleNavigate}
-      />
+      />}
 
       {view === 'training' && training.state.closedSessionName ? <div className="training-notice" role="status">
         <span>{training.state.closedSessionName} ended when the site closed.</span>
@@ -2598,13 +2646,33 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onClose={() => setTrainingEndRequest(null)} onConfirm={() => endTrainingSession(trainingEndRequest.destination)} /> : null}
       {view === 'timer' ? (
       <main
-        className={settings.mergedWorkspace ? 'workspace is-merged' : 'workspace'}
+        className={settings.timerLayout === 'merged' ? 'workspace is-merged' : settings.timerLayout === 'cstimer' ? 'workspace is-cstimer' : 'workspace'}
         data-testid="timer-workspace"
-        data-merged={settings.mergedWorkspace ? 'true' : 'false'}
+        data-layout={settings.timerLayout}
+        data-scramble={cstimerPanels.scramble ? 'open' : 'closed'}
+        data-times={cstimerPanels.times ? 'open' : 'closed'}
       >
         <h1 className="sr-only">CubeLab — offline speedcubing timer</h1>
+        {cstimerLayout ? (
+          <CsTimerDock
+            logoKey={[activeSessionId, settings.logoSessionSingle, settings.logoSessionAverage, settings.logoSinglePB, settings.logoAveragePB, settings.logoScrambleCopied].join('-')}
+            toolsOpen={toolPanelOpen}
+            settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
+            storageOk={storageHealthy}
+            backupLabel={driveBackup.reconnecting ? 'Reconnecting Google Drive' : driveBackup.backingUp ? 'Backup in progress' : driveBackup.error || driveBackup.cleanupFileId || (driveBackup.remembered && !driveBackup.connected) ? 'Backup needs attention' : driveBackup.connected ? 'Google Drive connected' : 'Google Drive not connected'}
+            timerActive={timerActive}
+            view={view}
+            onOpenSettings={handleOpenSettings}
+            onOpenBackups={handleOpenHomeBackups}
+            onToggleTools={() => setToolPanelOpen(!toolPanelOpen)}
+            onNavigate={handleNavigate}
+          />
+        ) : null}
+        {cstimerLayout && !cstimerPanels.times && panelButton('times')}
+        {cstimerLayout && !cstimerPanels.scramble && panelButton('scramble')}
         <div className="primary-column">
           <ScramblePanel
+            closeButton={cstimerLayout && cstimerPanels.scramble ? panelButton('scramble') : null}
             event={activeEvent}
             scramble={scramble}
             isLoading={scrambleLoading}
@@ -2631,6 +2699,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           />
 
           <TimerStage
+            segmented={cstimerLayout}
+            previous={solves[1]}
             state={timer.state}
             eventLabel={getEventLabel(activeEvent)}
             useMilliseconds={settings.useMilliseconds}
@@ -2713,8 +2783,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           </div>
         </div>
 
+        {cstimerLayout && cstimerPanels.times && <TimesWidthHandle locked={timerActive || reorderingColumns} />}
         <aside className="side-column" aria-label="Sessions and solve insights">
           <SessionPanel
+            closeButton={cstimerLayout && cstimerPanels.times ? panelButton('times') : null}
             sessions={visibleSessions}
             activeSessionId={activeSessionId}
             locked={timerActive}
@@ -2811,6 +2883,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onReorderColumns={!timerActive && !(view === 'training' && trainingWorkspace) ? () => {
           setSettingsOpen(false)
           if (view !== 'timer') handleNavigate('timer')
+          if (settings.timerLayout === 'cstimer' && !cstimerPanels.times) {
+            const open = { ...cstimerPanels, times: true }
+            setCsTimerPanels(open)
+            saveCsTimerPanels(open)
+          }
           setReorderingColumns(true)
         } : undefined}
         settings={settings}

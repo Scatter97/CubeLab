@@ -979,6 +979,547 @@ kbd {
   }
 }
 
+/* Experimental csTimer Timer layout. The clock fills the workspace and the
+   scramble, session column and tools sit above it. The button square replaces
+   the app header on the Timer view. */
+.cstimer-dock {
+  display: grid;
+  grid-template-areas: "settings backup tools"
+    "logo logo logo"
+    "timer analytics training";
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  width: 296px;
+  height: 296px;
+  overflow: visible;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.cstimer-dock-button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 4px;
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text);
+  cursor: pointer;
+  background: var(--surface);
+  border: 0;
+}
+
+.cstimer-dock-button:hover {
+  background: var(--surface-muted);
+}
+
+.cstimer-dock-button[aria-pressed='true'] {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.cstimer-dock-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.cstimer-dock-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.cstimer-storage-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  background: var(--danger);
+  border-radius: 999px;
+}
+
+.cstimer-logo {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  color: var(--bg);
+  background: var(--text);
+  container-type: inline-size;
+}
+
+/* The trailing brand sits just outside the track. Moving one track width
+   replaces the leading brand exactly, including after a zoom or resize. */
+.cstimer-logo-track {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: max-content;
+  height: 100%;
+  animation: cstimer-logo-hint 1 ease-in-out forwards;
+}
+
+.cstimer-logo-track .cstimer-logo-brand {
+  flex: 0 0 100cqw;
+  width: 100cqw;
+}
+
+.cstimer-logo-track .cstimer-logo-brand:last-child {
+  margin-right: -100cqw;
+}
+
+.cstimer-logo-brand {
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.cstimer-logo-brand span {
+  color: var(--accent);
+}
+
+.cstimer-logo-message {
+  flex: none;
+  margin: 0 1em;
+  font-size: clamp(1rem, 10cqw, 1.65rem);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.cstimer-logo-static {
+  width: 100%;
+  text-align: center;
+  font-weight: 650;
+  font-size: clamp(10px, 7cqw, 1rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+@keyframes cstimer-logo-hint {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+.logo-message-options {
+  margin: 14px 0;
+}
+
+.logo-message-options .settings-row:has(input:disabled) {
+  opacity: 0.52;
+}
+
+@media (min-width: 901px) {
+  .workspace.is-cstimer {
+    display: block;
+    padding: 0;
+    --dock: clamp(190px, min(17vw, 27vh), 272px);
+    --tray: 296px;
+    --mid: 52%;
+    --digit-width: min(53vw, 85vh);
+    --footer-space: 28px;
+    position: relative;
+  }
+
+  .workspace.is-cstimer .cstimer-dock {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    width: var(--dock);
+    height: var(--dock);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .workspace.is-cstimer .primary-column {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    pointer-events: none;
+    background: var(--timer-bg);
+    transition: background 140ms ease;
+  }
+
+  .workspace.is-cstimer .primary-column:has(> .timer-stage.phase-holding) {
+    background: var(--timer-holding-bg);
+  }
+
+  .workspace.is-cstimer .primary-column:has(> .timer-stage.phase-ready) {
+    background: var(--timer-ready-bg);
+  }
+
+  .workspace.is-cstimer .timer-stage {
+    height: calc(100% - var(--footer-space));
+    pointer-events: auto;
+    border-width: 0;
+    border-radius: 0;
+  }
+
+  .workspace.is-cstimer .scramble-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: calc(var(--dock) + 7px);
+    z-index: 4;
+    pointer-events: auto;
+    grid-template-areas: "badge tools" "moves moves";
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 10px 18px 16px;
+  }
+
+  .workspace.is-cstimer .session-caption {
+    position: absolute;
+    inset: 0;
+    display: block;
+    z-index: 2;
+    padding: 0;
+    pointer-events: none;
+  }
+
+  .workspace.is-cstimer .session-caption > .session-footer-summary,
+  .workspace.is-cstimer .session-caption > .app-version {
+    position: absolute;
+    bottom: 0;
+    height: var(--footer-space);
+    display: flex;
+    align-items: center;
+  }
+
+  .workspace.is-cstimer .session-caption > .session-footer-summary {
+    left: calc(var(--tray) + 20px);
+  }
+
+  .workspace.is-cstimer[data-times="closed"] .session-footer-summary {
+    left: 10px;
+  }
+
+  .workspace.is-cstimer .session-caption > .app-version {
+    right: 10px;
+  }
+
+  .workspace.is-cstimer .quick-stats {
+    position: absolute;
+    top: 64%;
+    left: var(--mid);
+    transform: translateX(-50%);
+    flex-direction: column;
+    gap: 3px;
+    font-size: clamp(24px, min(3vw, 5vh), 55px);
+    letter-spacing: -.045em;
+  }
+
+  .is-timer-fullscreen .workspace.is-cstimer .timer-stage {
+    height: 100%;
+  }
+
+  .workspace.is-cstimer .meter-zone {
+    position: absolute;
+    bottom: max(4%, 20px);
+    left: var(--mid);
+    transform: translateX(-50%);
+    width: min(340px, 25%);
+    padding: 0;
+  }
+
+  .workspace.is-cstimer .arm-track {
+    width: 100%;
+  }
+
+  .workspace.is-cstimer .inspection-meter {
+    width: 100%;
+  }
+
+  .workspace.is-cstimer .times-width-handle {
+    position: absolute;
+    top: calc(var(--dock) + 7px);
+    bottom: var(--footer-space);
+    left: var(--tray);
+    width: 18px;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+  }
+
+  .times-width-handle::before {
+    content: '';
+    width: 3px;
+    height: 44px;
+    border-radius: 4px;
+    background: var(--line-strong);
+    opacity: 0;
+    transition: opacity 140ms ease, background 120ms ease;
+  }
+
+  @media (hover: none) {
+    .times-width-handle::before {
+      opacity: .42;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .times-width-handle::before {
+      transition: none;
+    }
+  }
+
+  .times-width-handle:hover::before {
+    opacity: .85;
+  }
+
+  .times-width-handle:is(:focus-visible,.resizing)::before {
+    opacity: 1;
+    background: var(--accent);
+  }
+
+  .times-width-handle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .times-width-handle[aria-disabled=true] {
+    visibility: hidden;
+  }
+
+  .workspace.is-cstimer .side-column {
+    position: absolute;
+    top: calc(var(--dock) + 7px);
+    bottom: 0;
+    left: 0;
+    z-index: 4;
+    width: var(--tray);
+    gap: 7px;
+  }
+
+  .workspace.is-cstimer[data-scramble='closed'] .scramble-panel,
+  .workspace.is-cstimer[data-times='closed'] .side-column {
+    display: none;
+  }
+
+  .workspace.is-cstimer .cstimer-dock-button {
+    font-size: clamp(10px, .85vw, 13px);
+    gap: 5px;
+  }
+
+  .workspace.is-cstimer .cstimer-dock-button svg {
+    width: clamp(19px, 1.85vw, 27px);
+    height: auto;
+  }
+
+  .workspace.is-cstimer .cstimer-logo-brand {
+    font-size: calc(.142 * var(--dock));
+    letter-spacing: -.04em;
+    gap: 0;
+  }
+
+  .workspace.is-cstimer .brand-beta {
+    margin-left: 8px;
+  }
+
+  .workspace.is-cstimer .scramble-badge {
+    font-size: 14px;
+    padding: 4px 9px;
+  }
+
+  .workspace.is-cstimer .scramble-text {
+    font-size: clamp(21px, min(2.4vw, 3.9vh), 44px);
+    word-spacing: .22em;
+    line-height: 1.35;
+    text-wrap: balance;
+    max-height: max(3em, 23vh);
+    overflow-y: auto;
+  }
+
+  .workspace.is-cstimer :is(.cstimer-dock,.scramble-panel) {
+    box-shadow: 0 3px 10px #0f223310;
+  }
+
+  .is-timer-fullscreen .workspace.is-cstimer {
+    --footer-space: 0px;
+  }
+
+  .workspace.is-cstimer .quick-stats > span {
+    justify-content: flex-end;
+    gap: .45em;
+  }
+
+  .workspace.is-cstimer .quick-stats :is(span,strong) {
+    color: var(--accent-strong);
+    font-weight: 500;
+  }
+
+  .workspace.is-cstimer .timer-display {
+    position: absolute;
+    left: var(--mid);
+    top: calc(44% + var(--footer-space) * .44);
+    transform: translate(-50%, -50%);
+    font-size: min(15vw, 25vh);
+    width: max-content;
+  }
+
+  .workspace.is-cstimer .cl-restore {
+    position: absolute;
+    z-index: 8;
+  }
+
+  .restore-scramble {
+    top: 0;
+    left: calc(var(--dock) + 7px);
+  }
+
+  .restore-times {
+    top: calc(var(--dock) + 7px);
+    left: 0;
+  }
+
+  .workspace.is-cstimer .timer-surface {
+    position: relative;
+  }
+
+  .workspace.is-cstimer .standard-readout {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .workspace.is-cstimer .cstimer-dock {
+    width: 100%;
+    height: 48px;
+    grid-template-areas: "settings backup tools logo timer analytics training";
+    grid-template-columns: repeat(3, min(11vw, 46px)) minmax(0, 1fr) repeat(3, min(11vw, 46px));
+    grid-template-rows: 1fr;
+    flex-shrink: 0;
+  }
+
+  .cstimer-dock-button span,
+  .cstimer-logo-brand .brand-beta {
+    display: none;
+  }
+
+  .cstimer-logo-brand,
+  .cstimer-logo-message {
+    font-size: 0.82rem;
+  }
+
+  .workspace.is-cstimer[data-scramble='closed'] .scramble-panel,
+  .workspace.is-cstimer[data-times='closed'] .side-column {
+    display: none;
+  }
+
+  .times-width-handle {
+    display: none;
+  }
+
+  .segment-clock, .cl-diff {
+    display: none;
+  }
+
+  .workspace.is-cstimer .cl-restore {
+    flex: none;
+  }
+
+  .workspace.is-cstimer .cstimer-dock-button {
+    min-width: 0;
+    padding: 2px;
+  }
+}
+
+.cstimer-dock-button[aria-current=page] {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  box-shadow: inset 0 -3px var(--accent);
+}
+
+.is-cstimer .cl-close {
+  font-size: 21px;
+  line-height: 1;
+  font-weight: 400;
+}
+
+.is-cstimer .session-panel .panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.is-cstimer .session-panel .session-controls {
+  margin-top: 3px;
+}
+
+.cl-restore {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font: 600 13px var(--font-ui);
+  color: var(--accent-strong);
+  cursor: pointer;
+  padding: 9px 14px;
+  box-shadow: 0 3px 9px #06172c14;
+}
+
+.cl-restore:hover {
+  background: var(--accent-soft);
+}
+
+.is-timer-fullscreen .cl-restore {
+  visibility: hidden;
+}
+
+.workspace.is-cstimer .cstimer-logo-brand span:first-child {
+  color: color-mix(in srgb, var(--accent) 50%, var(--bg));
+}
+
+.cl-diff {
+  position: absolute;
+  right: auto;
+  left: 100%;
+  bottom: .15em;
+  font: 500 min(2.6vw, 4.2vh) var(--font-ui);
+  letter-spacing: -.04em;
+  color: #148158;
+  white-space: nowrap;
+}
+
+@media (min-width: 901px) and (max-width: 1199px) {
+  .workspace.is-cstimer {
+    --mid: 54%;
+    --digit-width: min(46vw, 80vh);
+  }
+
+  .workspace.is-cstimer .quick-stats {
+    font-size: 2.5vw;
+  }
+
+  .workspace.is-cstimer .meter-zone {
+    width: 22%;
+  }
+}
+
+.cl-diff[data-slower=true] {
+  color: var(--danger);
+}
+
 .panel {
   position: relative;
   background: var(--surface);
@@ -1255,7 +1796,7 @@ kbd {
 /* Keep the workspace and tools mounted so pointer capture, panel state and
    keyboard controls survive the transition back to the recorded result. */
 .is-timer-fullscreen :is(.app-header, .training-notice, .scramble-panel,
-  .session-caption, .side-column, .scramble-draw-panel, .scramble-draw-ghost, .toast) {
+  .session-caption, .side-column, .cstimer-dock, .scramble-draw-panel, .scramble-draw-ghost, .toast) {
   visibility: hidden;
 }
 

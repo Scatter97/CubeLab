@@ -11,7 +11,7 @@ import {
   formatSolveTime,
   formatTime,
 } from '../lib/format'
-import { copyText } from '../lib/clipboard'
+import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
 import { dateTimeAttribute, isDateTimestamp } from '../lib/dates'
 import { useHistoryList } from '../hooks/useHistoryList'
 import { useHistoryMenu } from '../hooks/useHistoryMenu'
@@ -388,7 +388,7 @@ export const SolveHistory = memo(function SolveHistory({
         {solve.penalty === 'dnf' ? 'Remove DNF' : 'Mark as DNF'}
       </HistoryMenuAction>
       <HistoryMenuAction icon={<CopyIcon size={14} />}
-        onClick={() => void handleCopy(solve.scramble, 'Scramble copied to clipboard')}>
+        onClick={() => void handleCopy(solve.scramble, SCRAMBLE_COPIED)}>
         Copy scramble
       </HistoryMenuAction>
       <HistoryMenuAction icon={<CopyIcon size={14} />}

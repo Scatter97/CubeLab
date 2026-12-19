@@ -149,6 +149,31 @@ function countsFor(data: FullBackupPortable): FullBackupCounts {
   }
 }
 
+/** Match the settings parser's migration so an older boolean still compares equal. */
+function settingsComparable(original: Record<string, unknown>): Record<string, unknown> {
+  const filled: Record<string, unknown> = {
+    fullscreenTimer: true,
+    showTimerProgressBars: true,
+    timerInputMode: 'keyboard',
+    useMilliseconds: false,
+    csTimerStats: false,
+    timerLayout: 'separate',
+    logoSessionSingle: true,
+    logoSinglePB: true,
+    logoSessionAverage: true,
+    logoAveragePB: true,
+    logoScrambleCopied: true,
+    ...original,
+  }
+  if ('mergedWorkspace' in original && typeof original.mergedWorkspace === 'boolean') {
+    if (!('timerLayout' in original)) {
+      filled.timerLayout = original.mergedWorkspace ? 'merged' : 'separate'
+    }
+    delete filled.mergedWorkspace
+  }
+  return filled
+}
+
 function nonNegativeInt(value: unknown): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null
 }
@@ -436,7 +461,7 @@ export async function parseFullBackup(
   // the original digest, preserving every supplied value (including invalid ones).
   const original = parsed.data
   const comparable = isRecord(original.settings)
-    ? { ...original, settings: { fullscreenTimer: true, showTimerProgressBars: true, timerInputMode: 'keyboard', useMilliseconds: false, csTimerStats: false, mergedWorkspace: false, ...original.settings } }
+    ? { ...original, settings: settingsComparable(original.settings) }
     : original
   const changedSection = (['sessions', 'settings', 'training', 'presentation'] as const).find(
     (section) => canonicalJson(normalized[section]) !== canonicalJson(comparable[section]),

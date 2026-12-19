@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Penalty, Solve } from '../types'
-import { copyText } from '../lib/clipboard'
+import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
 import { dateTimeAttribute, isDateTimestamp } from '../lib/dates'
 import {
   formatEffectiveSolveTime,
@@ -283,7 +283,7 @@ export function ConfirmTimeTool({
           className="text-button"
           disabled={!solve.scramble}
           data-testid="confirm-time-copy-scramble"
-          onClick={() => void copy(solve.scramble, 'Scramble copied to clipboard')}
+          onClick={() => void copy(solve.scramble, SCRAMBLE_COPIED)}
         >
           Copy scramble
         </button>

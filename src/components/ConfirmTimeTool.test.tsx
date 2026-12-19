@@ -4,7 +4,7 @@ import type { Solve } from '../types'
 import { copyText } from '../lib/clipboard'
 import { ConfirmTimeTool } from './ConfirmTimeTool'
 
-vi.mock('../lib/clipboard', () => ({ copyText: vi.fn() }))
+vi.mock('../lib/clipboard', async importOriginal => ({ ...await importOriginal<typeof import('../lib/clipboard')>(), copyText: vi.fn() }))
 
 const copyTextMock = vi.mocked(copyText)
 

@@ -1,3 +1,5 @@
+export const SCRAMBLE_COPIED = 'Scramble copied to clipboard'
+
 export async function copyText(text: string, container = document.body): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text)

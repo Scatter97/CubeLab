@@ -122,7 +122,7 @@ describe('frozen sessions fixtures v1–v7', () => {
   }
 })
 
-describe('frozen settings fixtures v1–v19', () => {
+describe('frozen settings fixtures v1–v21', () => {
   for (let version = 1; version <= SETTINGS_STORAGE_VERSION; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {
       const raw = readText(`settings-v${version}.json`)
@@ -135,6 +135,7 @@ describe('frozen settings fixtures v1–v19', () => {
       expect(first.raw).toBe(raw)
       const fixture = JSON.parse(raw) as { settings: Record<string, unknown> }
       for (const [key, value] of Object.entries(fixture.settings)) {
+        if (key === 'mergedWorkspace') continue
         expect(first.settings).toHaveProperty(key)
         if (typeof value !== 'object' || value === null) {
           expect((first.settings as unknown as Record<string, unknown>)[key]).toEqual(value)
@@ -145,7 +146,14 @@ describe('frozen settings fixtures v1–v19', () => {
       expect(first.settings.timerInputMode).toBe(version >= 16 ? 'both' : 'keyboard')
       expect(first.settings.useMilliseconds).toBe(version >= 17)
       expect(first.settings.csTimerStats).toBe(version >= 18)
-      expect(first.settings.mergedWorkspace).toBe(version === SETTINGS_STORAGE_VERSION)
+      expect(first.settings.logoSessionSingle).toBe(version < 21)
+      expect(first.settings.logoSinglePB).toBe(version < 21)
+      expect(first.settings.logoSessionAverage).toBe(version < 21)
+      expect(first.settings.logoAveragePB).toBe(version < 21)
+      expect(first.settings.logoScrambleCopied).toBe(version < 21)
+      expect(first.settings.timerLayout).toBe(
+        version >= 20 ? 'cstimer' : version === 19 ? 'merged' : 'separate',
+      )
       const candidate = JSON.stringify({
         version: SETTINGS_STORAGE_VERSION,
         settings: first.settings,

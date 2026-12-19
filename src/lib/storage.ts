@@ -23,6 +23,7 @@ import type {
   StatTargetsMs,
   StatVisibility,
   ThemePreference,
+  TimerLayout,
   TimerUpdateMode,
   TimeTrendCutoff,
   TimeTrendScale,
@@ -66,7 +67,18 @@ export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
 export const SESSIONS_VERSION = 7
-export const SETTINGS_STORAGE_VERSION = 19
+export const SETTINGS_STORAGE_VERSION = 21
+
+function readTimerLayout(value: Record<string, unknown>): TimerLayout {
+  if (
+    value.timerLayout === 'separate' ||
+    value.timerLayout === 'merged' ||
+    value.timerLayout === 'cstimer'
+  ) {
+    return value.timerLayout
+  }
+  return value.mergedWorkspace === true ? 'merged' : 'separate'
+}
 
 export const DEFAULT_SETTINGS: Settings = {
   inspectionEnabled: true,
@@ -81,7 +93,12 @@ export const DEFAULT_SETTINGS: Settings = {
   showTimerDecimalSmall: false,
   hideEvenTimerSeconds: false,
   uiZoomPercent: 100,
-  mergedWorkspace: false,
+  timerLayout: 'separate',
+  logoSessionSingle: true,
+  logoSinglePB: true,
+  logoSessionAverage: true,
+  logoAveragePB: true,
+  logoScrambleCopied: true,
   statsPanelHeightPercent: 36,
   scrambleAlignment: 'center',
   scrambleLimitHeight: false,
@@ -758,7 +775,12 @@ export function parseSettingsData(value: unknown): Settings | null {
       value.uiZoomPercent <= 150
         ? value.uiZoomPercent
         : DEFAULT_SETTINGS.uiZoomPercent,
-    mergedWorkspace: value.mergedWorkspace === true,
+    timerLayout: readTimerLayout(value),
+    logoSessionSingle: value.logoSessionSingle !== false,
+    logoSinglePB: value.logoSinglePB !== false,
+    logoSessionAverage: value.logoSessionAverage !== false,
+    logoAveragePB: value.logoAveragePB !== false,
+    logoScrambleCopied: value.logoScrambleCopied !== false,
     statsPanelHeightPercent:
       typeof value.statsPanelHeightPercent === 'number' &&
       Number.isFinite(value.statsPanelHeightPercent) &&

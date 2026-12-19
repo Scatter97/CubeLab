@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v7.json` | Session collection schemas 1–7 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. |
-| `settings-v1.json` … `settings-v19.json` | Settings schemas 1–19 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. |
+| `settings-v1.json` … `settings-v21.json` | Settings schemas 1–21 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
 | `native-backup-v1.json` | Native backup format v1 without a Training section. |
 | `sync-v1.json` | Solve synchronization provenance v1 (`cubelab:sync:v1`). |
@@ -112,3 +112,41 @@ compatibility, migration, recovery and checked-adoption suites.
 - Export before downgrade. Earlier builds reject v19 envelopes, may reject
   complete snapshots or drop the flag from native or IndexedDB settings.
   Recover with a v19-aware build.
+
+## Settings v20 safety review — csTimer Timer layout
+
+- Replace `mergedWorkspace` with `timerLayout`: `separate`, `merged`, or
+  `cstimer`. v1–18 and new installs use `separate`. A v19 record with
+  `mergedWorkspace: true` migrates to `merged`; any other missing or
+  non-boolean value migrates to `separate`. An explicit valid `timerLayout`
+  wins over the retired boolean. Invalid layout strings fall back through
+  that boolean, then to `separate`. Freeze a `cstimer` v20 fixture and
+  round-trip v1–20. Solve, session and Training records are unchanged.
+  Scramble and Times visibility for this layout stays in
+  `cubelab:cstimer-panels:v1` on this browser and is excluded from backups.
+- Exercise failed writes, future-version rejection, archived migration and
+  recovery. Storage keys, archives, IndexedDB layout, solve and Training
+  schemas stay unchanged.
+- Native and complete Drive v1 backups carry `timerLayout`. After digest
+  verification, a boolean `mergedWorkspace` and no layout becomes `merged`
+  or `separate`. A non-boolean `mergedWorkspace` or an invalid `timerLayout`
+  fails the unchanged-settings check and does not restore. Training and
+  legacy sync protocols are unaffected.
+- Export before downgrade. Earlier builds reject v20 envelopes, may reject
+  complete snapshots or drop the field from native or IndexedDB settings.
+  Recover with a v20-aware build.
+
+## Settings v21 safety review — CubeLab logo messages
+
+- Preserve the frozen v20 layout fixture. The v21 fixture turns off the
+  session and personal records for singles and averages, plus scramble-copy hints. Missing fields in v1–20
+  default to enabled and remain inactive outside the csTimer layout.
+- Native v1 and complete Drive v1 snapshots include the five booleans.
+  Complete backup comparison adds defaults only for missing fields after
+  integrity verification. Malformed types fail comparison. Test old and
+  malformed settings, failed writes and frozen v1–21 round trips.
+- Storage keys, archive/recovery paths, IndexedDB, session, Training and
+  sync formats are unchanged. Panel visibility and sidebar width are local
+  to this browser. Older clients can reject v21 envelopes or new complete
+  backups and drop new fields on rewrite. Export before downgrading and
+  recover with a v21-aware build.

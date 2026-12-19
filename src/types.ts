@@ -245,6 +245,9 @@ export interface AnalyticsSettings {
   subXTargetsMs: Partial<Record<PuzzleEvent, number>>
 }
 
+/** Timer workspace arrangement. Separate panels is the original layout. */
+export type TimerLayout = 'separate' | 'merged' | 'cstimer'
+
 export interface Settings {
   inspectionEnabled: boolean
   inspectionCountDirection: InspectionCountDirection
@@ -259,8 +262,16 @@ export interface Settings {
   /** Mask the whole-second digits while the running second is even. */
   hideEvenTimerSeconds: boolean
   uiZoomPercent: number
-  /** Experimental Timer layout: one panel for scramble, timer, session, statistics and solves. */
-  mergedWorkspace: boolean
+  /**
+   * Timer workspace arrangement. `merged` shares one frame. `cstimer` puts the
+   * clock behind the panels and replaces the Timer header with a button square.
+   */
+  timerLayout: TimerLayout
+  logoSessionSingle: boolean
+  logoSinglePB: boolean
+  logoSessionAverage: boolean
+  logoAveragePB: boolean
+  logoScrambleCopied: boolean
   statsPanelHeightPercent: number
   scrambleAlignment: ScrambleAlignment
   scrambleLimitHeight: boolean

@@ -584,7 +584,8 @@ storage keys to the user; keys here make the inventory auditable.
 | Stop with any key / `stopWithAnyKey` | Off | Running-only non-modifier stop with input boundaries described above. |
 | Small decimal point / `showTimerDecimalSmall` | Off | Smaller decimal portion of timer display; no timing/data change. |
 | Interface zoom / `uiZoomPercent` | 100 | 70, 80, 90, 100, 110, 125, 150%; scales interface. |
-| Merged workspace / `mergedWorkspace` | Off | Experimental Timer layout. One panel holds the scramble, timer, session, statistics and solve list. The tools panel stays separate. |
+| Timer layout / `timerLayout` | Separate panels | `separate` keeps the original panels. `merged` joins them while leaving Tools separate. `cstimer` floats the panels over the desktop clock and provides direct navigation. Panel visibility and Times width stay in this browser. |
+| CubeLab logo messages / `logoSessionSingle`, `logoSessionAverage`, `logoSinglePB`, `logoAveragePB`, `logoScrambleCopied` | On in csTimer | Independently announce session and event-wide personal bests for singles and enabled averages, plus successful scramble copies. A personal best takes priority for the same metric. Other layouts disable these controls and keep their values. |
 | Statistics split / `statsPanelHeightPercent` | 36 | Saved desktop Statistics/Solves divider proportion; storage accepts 5–95%, while the effective range is clamped by the measured Statistics minimum and the Solves floor. |
 | Scramble alignment / `scrambleAlignment` | Center | Left/center/right. |
 | Limit scramble height / `scrambleLimitHeight` | Off | Constrain long scramble presentation. |
@@ -813,7 +814,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v7, Settings schema v13, Training schema v1, and native backup
+- Sessions schema v7, Settings schema v21, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.

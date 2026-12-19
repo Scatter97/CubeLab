@@ -10,6 +10,7 @@ import {
   type TimerInput,
   type TimerState,
 } from '../timer/machine'
+import { SegmentClock, SolveDelta } from './SegmentClock'
 import { ResetIcon } from './Icons'
 
 function splitDecimalTime(value: string): ReactNode {
@@ -33,6 +34,8 @@ function maskEvenSeconds(value: string): string {
 }
 
 interface TimerStageProps {
+  segmented?: boolean
+  previous?: Solve
   state: TimerState
   eventLabel: string
   useMilliseconds?: boolean
@@ -96,6 +99,8 @@ function getInspectionDisplay(
 }
 
 export function TimerStage({
+  segmented = false,
+  previous,
   state,
   eventLabel,
   useMilliseconds = false,
@@ -291,7 +296,15 @@ export function TimerStage({
             data-testid="timer-display"
             aria-hidden="true"
           >
-            {readout}
+            {segmented && /^\d+(?::\d\d)?(?:\.\d+)?$/.test(mainValue) ? (
+              <>
+                <span className="standard-readout">{readout}</span>
+                <SegmentClock value={mainValue} smallDecimals={!!showTimerDecimalSmall} />
+              </>
+            ) : readout}
+            {segmented && previous && latestSolve && state.status === 'idle' && !suffix && (
+              <SolveDelta latest={latestSolve} previous={previous} milliseconds={useMilliseconds} />
+            )}
             {suffix ? <span className="timer-suffix">{suffix}</span> : null}
           </span>
         </span>

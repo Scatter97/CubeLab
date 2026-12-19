@@ -260,16 +260,30 @@ describe('Data settings', () => {
   })
 })
 
-describe('merged workspace setting', () => {
-  it('turns the experimental single panel on from Appearance', () => {
+describe('timer layout setting', () => {
+  it.each(['separate', 'merged', 'cstimer'] as const)('gates logo messages in %s', timerLayout => {
+    const onChange = vi.fn()
+    renderSettings({ settings: { ...DEFAULT_SETTINGS, timerLayout }, onChange })
+    fireEvent.click(screen.getByTestId('settings-category-appearance'))
+    for (const key of ['logoSessionSingle', 'logoSessionAverage', 'logoSinglePB', 'logoAveragePB', 'logoScrambleCopied']) {
+      const input = screen.getByTestId(key)
+      if (timerLayout === 'cstimer') {
+        expect(input).toBeChecked()
+        fireEvent.click(input)
+        expect(onChange).toHaveBeenCalledWith({ [key]: false })
+      } else {
+        expect(input).toBeDisabled()
+      }
+    }
+  })
+
+  it('selects the csTimer layout from Appearance', () => {
     const onChange = vi.fn()
     renderSettings({ onChange })
     fireEvent.click(screen.getByTestId('settings-category-appearance'))
-    const toggle = screen.getByTestId('merged-workspace-setting')
-    expect(toggle).not.toBeChecked()
-    expect(screen.getByRole('checkbox', { name: 'Merged workspace (experimental)' })).toBe(toggle)
-    fireEvent.click(toggle)
-    expect(onChange).toHaveBeenCalledWith({ mergedWorkspace: true })
+    fireEvent.click(screen.getByTestId('timer-layout'))
+    fireEvent.click(screen.getByTestId('timer-layout-option-cstimer'))
+    expect(onChange).toHaveBeenCalledWith({ timerLayout: 'cstimer' })
   })
 })
 
