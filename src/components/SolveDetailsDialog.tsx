@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { getAverageTrimCounts } from '../lib/averageTrimming'
-import { copyText } from '../lib/clipboard'
+import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
 import { isDateTimestamp } from '../lib/dates'
 import { isUnscrambledEvent } from '../lib/events'
 import { formatEffectiveSolveTime, formatStatValue, formatTime } from '../lib/format'
@@ -21,6 +21,8 @@ interface Props {
   onSetComment: (id: string, comment: string) => boolean | Promise<boolean>
   onDelete: (id: string) => void
   onReplay: (text: string) => void
+  onNotify: (message: string) => void
+  notification?: ReactNode
   onClose: () => void
 }
 
@@ -62,6 +64,7 @@ export function SolveDetailsDialog(props: Props) {
         if (event.target === event.currentTarget && !busy) props.onClose()
       }}>
       {solve && <SolveDetails key={solve.id} {...props} solve={solve} busy={busy} setBusy={setBusy} />}
+      {props.notification}
     </dialog>
   )
 }
@@ -98,8 +101,9 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
     if (dirty) void save(() => onSetComment(solve.id, draft.trim()), done)
     else done()
   }
-  const copy = async (value: string) => {
-    setMessage(await copyText(value, content.current ?? document.body) ? 'Copied to clipboard' : 'Could not copy to the clipboard')
+  const copy = async (value: string, success: string) => {
+    const copied = await copyText(value, content.current ?? document.body)
+    props.onNotify(copied ? success : 'Could not copy to the clipboard')
   }
 
   return (
@@ -115,7 +119,8 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
           {size > 1 && <p>Parentheses mark results excluded from the average.</p>}
           <div className="dialog-actions">
             {size === 1 && <button type="button" className="button button-secondary" onClick={() => setReport(false)}>Back</button>}
-            <button type="button" className="button button-secondary" onClick={() => void copy(text)}>Copy</button>
+            <button type="button" className="button button-secondary" onClick={() => void copy(text,
+              size === 1 ? 'Solve copied to clipboard' : `ao${size} copied to clipboard`)}>Copy</button>
             <button type="button" className="button button-primary" onClick={onClose}>OK</button>
           </div>
         </>
@@ -131,7 +136,7 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
         <>
           <div className="solve-details-result">
             <button type="button" className="text-button" title="Copy solve time" aria-label="Copy solve time"
-              onClick={() => void copy(time)}>{time}</button>
+              onClick={() => void copy(time, 'Solve time copied')}>{time}</button>
           </div>
           <div className="solve-details-controls">
             {(['none', '+2', 'dnf'] as const).map(penalty => (
@@ -150,7 +155,7 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
           </label>
           <div className="solve-details-field">Scramble
             <button type="button" className="solve-details-scramble" title="Copy scramble" aria-label="Copy scramble"
-              disabled={!solve.scramble} onClick={() => void copy(solve.scramble)}>
+              disabled={!solve.scramble} onClick={() => void copy(solve.scramble, SCRAMBLE_COPIED)}>
               {solve.scramble || '—'} <CopyIcon size={14} />
             </button>
           </div>

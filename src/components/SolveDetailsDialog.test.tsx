@@ -16,12 +16,13 @@ beforeEach(() => {
   })
 })
 
-it('copies the displayed result directly from the digits without a copy icon', async () => {
+it('routes time, scramble and report copy feedback to notifications without adding inline text', async () => {
   const copy = vi.spyOn(clipboard, 'copyText').mockResolvedValue(true)
+  const notify = vi.fn()
   render(<SolveDetailsDialog
     solves={[{ id: 'a', event: '333', rawMs: 16340, scramble: 'R U', penalty: 'none', comment: '', createdAt: 100 }]}
     index={0} size={1} event="333" trimming={DEFAULT_AVERAGE_TRIMMING} precision="centiseconds"
-    onSetPenalty={vi.fn()} onSetComment={vi.fn()} onDelete={vi.fn()} onReplay={vi.fn()} onClose={vi.fn()}
+    onNotify={notify} onSetPenalty={vi.fn()} onSetComment={vi.fn()} onDelete={vi.fn()} onReplay={vi.fn()} onClose={vi.fn()}
   />)
   const time = screen.getByRole('button', { name: 'Copy solve time' })
   expect(time).toHaveTextContent('16.34')
@@ -30,7 +31,17 @@ it('copies the displayed result directly from the digits without a copy icon', a
   expect(screen.getByRole('button', { name: 'Copy scramble' })).toBeVisible()
   fireEvent.click(time)
   expect(copy).toHaveBeenCalledWith('16.34', expect.any(HTMLElement))
-  expect(await screen.findByRole('status')).toHaveTextContent('Copied to clipboard')
+  await waitFor(() => expect(notify).toHaveBeenLastCalledWith('Solve time copied'))
+  fireEvent.click(screen.getByRole('button', { name: 'Copy scramble' }))
+  await waitFor(() => expect(notify).toHaveBeenLastCalledWith(clipboard.SCRAMBLE_COPIED))
+  fireEvent.click(screen.getByRole('button', { name: '1-solve stat.' }))
+  const reportCopy = screen.getByRole('button', { name: 'Copy' })
+  fireEvent.click(reportCopy)
+  await waitFor(() => expect(notify).toHaveBeenLastCalledWith('Solve copied to clipboard'))
+  copy.mockResolvedValueOnce(false)
+  fireEvent.click(reportCopy)
+  await waitFor(() => expect(notify).toHaveBeenLastCalledWith('Could not copy to the clipboard'))
+  expect(screen.queryByRole('status')).toBeNull()
 })
 
 it('shows a penalty save error but clears it silently on successful retry', async () => {
@@ -38,7 +49,7 @@ it('shows a penalty save error but clears it silently on successful retry', asyn
   render(<SolveDetailsDialog
     solves={[{ id: 'a', event: '333', rawMs: 16340, scramble: 'R U', penalty: 'none', comment: '', createdAt: 100 }]}
     index={0} size={1} event="333" trimming={DEFAULT_AVERAGE_TRIMMING} precision="centiseconds"
-    onSetPenalty={save} onSetComment={vi.fn()} onDelete={vi.fn()} onReplay={vi.fn()} onClose={vi.fn()}
+    onNotify={vi.fn()} onSetPenalty={save} onSetComment={vi.fn()} onDelete={vi.fn()} onReplay={vi.fn()} onClose={vi.fn()}
   />)
   const penalty = screen.getByRole('button', { name: '+2' })
   fireEvent.click(penalty)
@@ -56,7 +67,7 @@ it('retains an unsaved draft on failure and only retries the scramble after a du
   render(<SolveDetailsDialog
     solves={[{ id: 'a', event: '333', rawMs: 12340, scramble: 'R U', penalty: 'none', comment: '', createdAt: 100 }]}
     index={0} size={1} event="333" trimming={DEFAULT_AVERAGE_TRIMMING} precision="centiseconds"
-    onSetPenalty={vi.fn()} onSetComment={save} onDelete={vi.fn()} onReplay={replay} onClose={close}
+    onNotify={vi.fn()} onSetPenalty={vi.fn()} onSetComment={save} onDelete={vi.fn()} onReplay={replay} onClose={close}
   />)
   const comment = screen.getByRole('textbox', { name: 'Comment' })
   fireEvent.change(comment, { target: { value: 'Try again' } })

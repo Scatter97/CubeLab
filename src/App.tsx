@@ -2618,6 +2618,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     </DataDialog>
   )
 
+  // Native dialogs sit above the app. Keep passive notifications visible and
+  // dismissible there, while actions such as Undo stay outside the editor.
+  const notification = <Toast toast={toast} onAction={handleToastAction} onDismiss={dismissToast} />
+  const notifyInSolveDialog = detailIndex >= 0 && !toast?.onAction
+
   return (
     <div
       className={appShellClassName}
@@ -2914,6 +2919,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onSetComment={handleSetComment}
         onDelete={handleDelete}
         onReplay={replayScramble}
+        onNotify={handleNotify}
+        notification={notifyInSolveDialog ? notification : null}
         onClose={() => setSolveDetails(null)}
       />
       <SettingsDialog
@@ -3118,9 +3125,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         />
       ) : null}
 
-      {trainingToastHost
-        ? createPortal(<Toast toast={toast} onAction={handleToastAction} onDismiss={dismissToast} />, trainingToastHost)
-        : <Toast toast={toast} onAction={handleToastAction} onDismiss={dismissToast} />}
+      {!notifyInSolveDialog && (trainingToastHost ? createPortal(notification, trainingToastHost) : notification)}
     </div>
   )
 }

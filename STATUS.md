@@ -1,6 +1,6 @@
 # CubeLab status
 
-**Updated:** 2026-12-19. Production release `0.07.261219:7`. This is the current implementation/verification record
+**Updated:** 2026-12-19. Production release `0.07.261219:8`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
@@ -11,11 +11,14 @@ The centered solve dialog now copies the time directly from the digits.
 The scramble keeps its copy icon and changes color on hover. Keyboard
 focus keeps the outline. The scramble has no underline. The single report copies
 the full result. Penalty changes save silently. The selected penalty stays
-highlighted, and failed saves still display an error. Typecheck, three
-dialog tests and the production build passed.
-Local Chromium checks at 1280 and 320 px verified mouse, touch and keyboard
-copying, feedback and report contents with a simulated clipboard. Lint reported 21 existing
-warnings.
+highlighted, and failed saves still display an error. Time, scramble and
+report copies use temporary notifications. Successful scramble copies
+respect the csTimer logo setting. The dialog stays open and keeps drafts.
+
+Typecheck, 28 focused unit tests, seven Chromium cases and the production
+build passed. Checks covered notification dismissal and expiry, stable
+dialog size, clipboard errors, penalty edits and Undo. Lint reported 21
+existing warnings. No full browser matrix or live Drive run.
 
 Settings → Statistics → Solves panel offers a compact table with optional
 ao5 and ao12 columns. Each average opens the window ending at that solve.

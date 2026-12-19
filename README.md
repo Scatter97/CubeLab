@@ -486,6 +486,8 @@ In the csTimer dialog, OK in the penalty strip clears a penalty. Penalty
 changes save immediately. Save comment commits the note, while closing
 the dialog discards an unsaved draft. Click the displayed time or scramble
 to copy it. Use **1-solve stat. → Copy** to share the full result.
+Copy feedback uses the usual temporary notification or, for scrambles,
+the CubeLab logo when enabled. Save errors stay in the dialog.
 Deleting a solve requires confirmation and offers Undo. For a matching
 event, Retry brings back the recorded scramble and preserves the queued
 scramble. It leaves the original solve intact.
