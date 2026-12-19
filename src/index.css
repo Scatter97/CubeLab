@@ -3237,7 +3237,8 @@ kbd {
   margin-right: 0;
 }
 
-.solve-details-result .text-button:is(:hover, :focus-visible) {
+.solve-details-result .text-button:is(:hover, :focus-visible),
+.solve-details-scramble:enabled:is(:hover, :focus-visible) {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.15em;
@@ -3280,8 +3281,7 @@ kbd {
 }
 
 .solve-details-field span { color: var(--text); }
-.solve-details textarea,
-.solve-details-scramble {
+.solve-details textarea {
   width: 100%;
   padding: 7px;
   border: 1px solid var(--line);
@@ -3295,13 +3295,26 @@ kbd {
 
 .solve-details-scramble,
 .solve-details .solve-report {
-  background: var(--surface-soft);
   font: var(--type-body)/1.6 var(--font-mono);
   overflow-wrap: anywhere;
 }
 
-.solve-details-scramble:hover { border-color: var(--accent); }
-.solve-details .solve-report { height: 38svh; margin: 14px 0 6px; }
+.solve-details-scramble {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.solve-details-scramble svg { vertical-align: middle; }
+.solve-details-scramble:enabled:is(:hover, :focus-visible) { color: var(--accent); }
+.solve-details .solve-report {
+  height: 38svh;
+  margin: 14px 0 6px;
+  background: var(--surface-soft);
+}
 .solve-details [role="status"] { margin-top: 8px; }
 .solve-details .dialog-actions { flex-wrap: wrap; }
 
