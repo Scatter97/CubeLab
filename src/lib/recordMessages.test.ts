@@ -21,11 +21,12 @@ function hints(active: Session, others: Session[] = [], options: Partial<Setting
 
 it('reports session-only improvements separately from event-wide PBs', () => {
   const current = session('now', [14000, ...prior])
+  expect(hints(session('now', [14000, 16000, 17000, 15000]))).toEqual(['Personal best single, mo3!'])
   const fast = session('fast', [10000, 10000, 10000, 10000, 10000])
-  expect(hints(current, [fast])).toEqual(['Session best single mo3 ao5!'])
-  expect(hints(current, [session('two', [1000], '222')])).toEqual(['Personal best single mo3 ao5!'])
-  expect(hints(current, [session('old', [12000])])).toEqual(['Personal best mo3 ao5!', 'Session best single!'])
-  expect(hints(current, [], {logoSinglePB: false, logoAveragePB: false})).toEqual(['Session best single mo3 ao5!'])
+  expect(hints(current, [fast])).toEqual(['Session best single, mo3, ao5!'])
+  expect(hints(current, [session('two', [1000], '222')])).toEqual(['Personal best single, mo3, ao5!'])
+  expect(hints(current, [session('old', [12000])])).toEqual(['Personal best mo3, ao5!', 'Session best single!'])
+  expect(hints(current, [], {logoSinglePB: false, logoAveragePB: false})).toEqual(['Session best single, mo3, ao5!'])
   expect(hints(current, [fast], {logoSessionSingle: false, logoSessionAverage: false})).toEqual([])
   expect(hints(current, [], {timerLayout: 'merged'})).toEqual([])
 })

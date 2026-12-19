@@ -44,10 +44,10 @@ for (const [name, priorBest] of [
     await page.waitForTimeout(100)
     await page.keyboard.press('Space')
     if (name === 'Mixed') {
-      await expect(hint).toHaveText('Personal best mo3 ao5!')
+      await expect(hint).toHaveText('Personal best mo3, ao5!')
       await expect(hint).toHaveText('Session best single!', { timeout: 7000 })
     } else {
-      await expect(hint).toHaveText(name + ' best single mo3 ao5!')
+      await expect(hint).toHaveText(name + ' best single, mo3, ao5!')
     }
     await expect(page.locator('.cstimer-logo-track')).toHaveCSS('animation-timing-function', 'ease-in-out')
     await expect(hint).toHaveCount(0, { timeout: 7000 })

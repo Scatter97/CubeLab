@@ -69,7 +69,7 @@ export function recordMessages(
   if (settings.statVisibility.mo3) check('mo3', stats => stats.mo3)
   for (const size of after.averages.keys()) check('ao' + size, stats => stats.averages.get(size))
   const messages: string[] = []
-  if (personal.length) messages.push('Personal best ' + personal.join(' ') + '!')
-  if (local.length) messages.push('Session best ' + local.join(' ') + '!')
+  if (personal.length) messages.push('Personal best ' + personal.join(', ') + '!')
+  if (local.length) messages.push('Session best ' + local.join(', ') + '!')
   return messages
 }

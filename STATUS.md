@@ -1,6 +1,6 @@
 # CubeLab status
 
-**Updated:** 2026-12-18. Production release `0.07.261218:3`. This is the current implementation/verification record
+**Updated:** 2026-12-18. Production release `0.07.261218:4`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
@@ -18,8 +18,8 @@ Settings v21 preserves v20 layout choices and adds five csTimer-only logo
 message switches. Session records compare against the current session.
 Personal records compare against the same event across all sessions, with
 average windows kept within each session. For a given metric, a personal
-record takes priority when both announcements are enabled. The logo queues
-different records and successful scramble copies, with a still alternative
+record takes priority when both announcements are enabled. The logo separates
+record names with commas and queues different records and successful scramble copies, with a still alternative
 for reduced motion. The other layouts retain the saved choices.
 
 Typecheck, focused Vitest, 290 data checks and the production build passed.
