@@ -4,6 +4,8 @@ import { CubeMark } from './Icons'
 
 interface Props {
   title: 'Solves' | 'Attempts'
+  summary?: ReactNode
+  columns?: ReactNode
   count: number
   empty: string
   listLabel: string
@@ -16,7 +18,7 @@ interface Props {
   locked?: boolean
 }
 
-export function HistoryPanel({ title, count, empty, listLabel, listTestId, countTestId, windowToggleTestId, history, renderRows, children, locked }: Props) {
+export function HistoryPanel({ title, summary, columns, count, empty, listLabel, listTestId, countTestId, windowToggleTestId, history, renderRows, children, locked }: Props) {
   const titleId = useId()
   const noteId = useId()
   const noun = title.toLowerCase()
@@ -29,6 +31,7 @@ export function HistoryPanel({ title, count, empty, listLabel, listTestId, count
           {title}
           <span className="heading-count" aria-live="polite" data-testid={countTestId}>{count}</span>
         </h2>
+        {summary}
         {canWindow && windowToggleTestId ? (
           <button type="button" className="text-button history-window-toggle" data-testid={windowToggleTestId}
             aria-pressed={showAll} onClick={toggleShowAll} disabled={locked}>
@@ -36,6 +39,7 @@ export function HistoryPanel({ title, count, empty, listLabel, listTestId, count
           </button>
         ) : null}
       </div>
+      {columns}
       {canWindow ? (
         <p id={noteId} className="sr-only">
           For performance, only {noun} near the visible area are rendered.

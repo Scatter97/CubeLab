@@ -961,6 +961,16 @@ describe('timer layout and logo settings', () => {
   })
 })
 
+it('preserves the previous Solves choices after a failed write and defaults malformed fields individually', () => {
+  const storage = new MemoryStorage()
+  const settings = { ...DEFAULT_SETTINGS, csTimerSolves: true, solvesAo5: false }
+  expect(saveSettings(settings, storage)).toBe(true)
+  storage.setItem = () => { throw new Error('quota') }
+  expect(saveSettings(DEFAULT_SETTINGS, storage)).toBe(false)
+  expect(loadSettings(storage)).toEqual(settings)
+  expect(parseSettingsData({ ...settings, csTimerSolveMenu: 'true', solvesAo12: 0 })).toEqual(settings)
+})
+
 describe('Time Trend settings schema v13', () => {
   it('defaults older v12 records to Auto / Standard without losing preferences', () => {
     const storage = new MemoryStorage()

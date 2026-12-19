@@ -1,9 +1,24 @@
 # CubeLab status
 
-**Updated:** 2026-12-19. Production release `0.07.261219:1`. This is the current implementation/verification record
+**Updated:** 2026-12-19. Production release `0.07.261219:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Experimental Solves panel — 2026-12-19
+
+Settings → Statistics → Solves panel offers a compact table with optional
+ao5 and ao12 columns. Each average opens the window ending at that solve.
+The same solve dialog is available separately for classic rows. Settings
+v22 keeps both experiments off by default. The table starts with both
+columns visible. Retry reuses a matching scramble and keeps the live queue.
+
+Typecheck, focused Vitest, 292 data checks, 45 Chromium cases and the normal
+production build passed. Nine affected Chromium cases passed again after
+final edits. Coverage included a 7,000-solve mobile history, saved settings,
+modal keyboard isolation, failed comment writes, deletion and Undo, tab
+coordination, timer response, native and simulated Drive restore. Lint
+reported 21 existing warnings. No full browser matrix or live Drive run.
 
 ## csTimer layout — 2026-12-18
 

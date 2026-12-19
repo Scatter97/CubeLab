@@ -3141,6 +3141,172 @@ kbd {
   white-space: nowrap;
 }
 
+/* Compact solve history. Header and rows share the scroll area's gutters. */
+.solve-table-summary {
+  align-self: center;
+  color: var(--text-muted);
+  font: 600 var(--type-sm) var(--font-mono);
+}
+
+.solve-table-head,
+.solve-table-row {
+  display: grid;
+  text-align: center;
+  align-items: stretch;
+  font: 500 var(--type-body) var(--font-mono);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.solve-table-head {
+  padding: 5px 7px;
+  font-weight: 650;
+  color: var(--text-soft);
+  background: var(--surface-muted);
+  border-block: 1px solid var(--line);
+}
+
+.solve-table-row button,
+.solve-table-row > span,
+.solve-table-single > * {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 1px;
+  overflow-wrap: anywhere;
+}
+
+.solve-table-row button {
+  color: var(--text);
+  font: inherit;
+  background: transparent;
+  border: none;
+}
+
+.solve-table-row > :not(:first-child),
+.solve-table-single strong {
+  border-left: 1px solid var(--line-soft);
+}
+
+.solve-table-row .solve-table-single {
+  grid-column: span 2;
+  grid-template-columns: subgrid;
+  justify-items: stretch;
+  padding: 0;
+}
+
+.solve-table-row > span,
+.solve-table-number {
+  color: var(--text-muted);
+}
+
+.solve-table-row [data-penalty="dnf"] { color: var(--danger); }
+.solve-table-row [data-penalty="+2"] { color: var(--warning); }
+.solve-table-row:hover { background: var(--surface-soft); }
+.solve-table-row button:is(:hover, :focus-visible) {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  outline-offset: -2px;
+}
+
+.solve-details.confirm-dialog {
+  width: min(470px, calc(100vw - 24px));
+}
+
+.solve-details-header,
+.solve-details-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.solve-details-header h2 {
+  font-size: 0.94rem;
+  margin: 0;
+}
+
+.solve-details-result {
+  display: grid;
+  justify-items: center;
+  margin: 6px 0 14px;
+}
+
+.solve-details-result .text-button {
+  font: 650 clamp(1.35rem, 6vw, 2rem) var(--font-mono);
+  color: var(--text);
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.solve-details-controls {
+  margin-bottom: 16px;
+  gap: 4px;
+}
+
+.solve-details-controls button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+  font-size: var(--type-body-lg);
+  font-weight: 650;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--text-soft);
+  background: var(--surface-soft);
+}
+
+.solve-details-controls button:last-child { color: var(--danger); }
+.solve-details-controls button:hover { border-color: var(--accent); }
+.solve-details-controls [aria-pressed="true"] {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.solve-details-field {
+  display: grid;
+  grid-template-columns: 5.3em minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: var(--type-body-lg);
+  color: var(--text-muted);
+}
+
+.solve-details-field span { color: var(--text); }
+.solve-details textarea,
+.solve-details-scramble {
+  width: 100%;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font: inherit;
+  text-align: left;
+  resize: vertical;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.solve-details-scramble,
+.solve-details .solve-report {
+  background: var(--surface-soft);
+  font: var(--type-body)/1.6 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.solve-details-scramble:hover { border-color: var(--accent); }
+.solve-details .solve-report { height: 38svh; margin: 14px 0 6px; }
+.solve-details [role="status"] { margin-top: 8px; }
+.solve-details .dialog-actions { flex-wrap: wrap; }
+
+@media (max-width: 680px) {
+  .solve-table-head { padding-left: 5px; }
+  .solve-table-row button { min-height: 36px; }
+  .solve-details-field { grid-template-columns: 1fr; gap: 4px; }
+}
+
 /* Dialog */
 
 .confirm-dialog {

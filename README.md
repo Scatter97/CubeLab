@@ -467,8 +467,27 @@ Histories above 200 solves are windowed so only the rows
 near the visible area render; spacers preserve scroll height and
 `aria-setsize`/`aria-posinset` expose the full count. Scroll to reach older
 solves. Browser Find and keyboard traversal cover only rendered rows.
-Solve rows open a compact menu anchored
-near the row; the menu stays inside the viewport on narrow screens.
+By default, solve rows open a compact menu anchored near the row. It stays
+inside the viewport on narrow screens.
+
+**Settings → Statistics → Solves panel** has two independent experiments
+that work with any Timer layout or Statistics panel.
+
+- **csTimer Solves panel** shows the completed count, mean and a compact
+  table with independently selectable ao5 and ao12 columns. Each average
+  ends at its row and uses your trimming and precision preferences. A dash
+  means the window is incomplete. Click a completed average to inspect or
+  copy its solves in chronological order. Parentheses mark excluded results.
+- **csTimer menu on classic rows** opens the same dialog from the original
+  rows while keeping their inline penalty buttons. The table always uses
+  the dialog. Switching panels retains both the menu and column choices.
+
+Click a solve number or time to open the dialog. OK in the penalty strip
+clears a penalty. Penalty changes save immediately. Save comment commits the
+note, while closing the dialog discards an unsaved draft. Copy a time,
+scramble or solve text, open the single result, or confirm deletion and use
+Undo. Retry brings back the recorded scramble for a matching scrambled
+event and preserves the queued scramble. It leaves the original solve intact.
 
 ![CubeLab Settings dialog](docs/cubelab-settings.png)
 
@@ -1463,7 +1482,7 @@ readable; unsupported event IDs normalize to MISC on load. Missing field
 metadata falls back to `createdAt` or `updatedAt` only when two local copies of a solve are combined, and is not written back as
 fabricated history.
 
-Settings are stored at schema version 21. Version 1–20 records are upgraded in
+Settings are stored at schema version 22. Version 1–21 records are upgraded in
 place with field-level defaults for newer settings; invalid individual values
 fall back without discarding the rest of the record. Version 7 adds the
 `theme` preference (`light`, `dark`, or `system`), defaulting to `light`.
@@ -1490,7 +1509,9 @@ Timer layout. Version 20 replaces that boolean with `timerLayout`:
 Older records and a missing value use separate panels. Version 21 adds
 five logo message preferences. They default to on and only take effect
 in the csTimer layout. Scramble and Times visibility and the width of
-Times are local to this browser and excluded from backups. Export before
+Times are local to this browser and excluded from backups. Version 22 adds
+`csTimerSolves` and `csTimerSolveMenu` (both off) and the compact table's
+`solvesAo5` and `solvesAo12` columns (both on). Export before
 downgrading. Earlier builds can reject newer settings envelopes or discard
 new preferences when rewriting unversioned IndexedDB settings. Restore newer
 Drive backups with a build that supports those settings.

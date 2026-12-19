@@ -67,6 +67,7 @@ describe('backup format', () => {
         ...DEFAULT_SETTINGS,
         inspectionEnabled: true,
         fullscreenTimer: false, showTimerProgressBars: false, timerInputMode: 'both', useMilliseconds: true, csTimerStats: true,
+        csTimerSolves: true, csTimerSolveMenu: true, solvesAo5: false, solvesAo12: false,
         statMetricVisibility: {
           ...DEFAULT_SETTINGS.statMetricVisibility,
           target: true,

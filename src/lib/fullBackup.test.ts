@@ -50,7 +50,7 @@ async function sealedFixture() {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
     [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'sessions-v7.json'), 'utf8'),
-    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v18.json'), 'utf8'),
+    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v22.json'), 'utf8'),
     [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
   })
   const opened = await openLocalRepository(idb)
@@ -112,6 +112,9 @@ describe('complete backup format', () => {
     expect(sealed.opened.settings.timerInputMode).toBe('both')
     expect(sealed.opened.settings.useMilliseconds).toBe(true)
     expect(sealed.opened.settings.csTimerStats).toBe(true)
+    expect(sealed.opened.settings).toMatchObject({
+      csTimerSolves: true, csTimerSolveMenu: true, solvesAo5: false, solvesAo12: false,
+    })
     expect(sealed.opened.counts.solves).toBeGreaterThan(0)
     expect(sealed.opened.training.attempts).toEqual([])
     expect(sealed.opened.counts.trainingAttempts).toBe(0)
@@ -132,6 +135,14 @@ describe('complete backup format', () => {
     expect((await reseal()).ok).toBe(false)
     delete file.data.settings.csTimerStats
     expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { csTimerStats: false } } })
+    for (const [key, fallback] of Object.entries({
+      csTimerSolves: false, csTimerSolveMenu: false, solvesAo5: true, solvesAo12: true,
+    })) {
+      file.data.settings[key] = 'true'
+      expect((await reseal()).ok).toBe(false)
+      delete file.data.settings[key]
+      expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { [key]: fallback } } })
+    }
     for (const key of ['logoSessionSingle', 'logoSessionAverage', 'logoSinglePB', 'logoAveragePB', 'logoScrambleCopied']) {
       file.data.settings[key] = 'false'
       expect((await reseal()).ok).toBe(false)

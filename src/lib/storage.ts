@@ -67,7 +67,7 @@ export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
 export const SESSIONS_VERSION = 7
-export const SETTINGS_STORAGE_VERSION = 21
+export const SETTINGS_STORAGE_VERSION = 22
 
 function readTimerLayout(value: Record<string, unknown>): TimerLayout {
   if (
@@ -131,6 +131,10 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   customAverages: [],
   csTimerStats: false,
+  csTimerSolves: false,
+  csTimerSolveMenu: false,
+  solvesAo5: true,
+  solvesAo12: true,
   statMetricVisibility: {
     current: true,
     best: true,
@@ -846,6 +850,10 @@ export function parseSettingsData(value: unknown): Settings | null {
     statVisibility: parseStatVisibility(value.statVisibility),
     customAverages: parseCustomAverages(value.customAverages),
     csTimerStats: value.csTimerStats === true,
+    csTimerSolves: value.csTimerSolves === true,
+    csTimerSolveMenu: value.csTimerSolveMenu === true,
+    solvesAo5: value.solvesAo5 !== false,
+    solvesAo12: value.solvesAo12 !== false,
     statMetricVisibility: parseStatMetricVisibility(value.statMetricVisibility),
     statTargetsMs: parseStatTargets(value.statTargetsMs),
     statPrecision: isValidStatPrecision(value.statPrecision)

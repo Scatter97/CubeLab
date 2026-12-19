@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useState } from 'react'
-import type { CompetitionFormat, Penalty, Solve } from '../types'
+import type { AverageTrimming, CompetitionFormat, Penalty, Solve, StatPrecision } from '../types'
 import {
   competitionFormatLabel,
   competitionRoundResultLabel,
@@ -8,6 +8,8 @@ import {
 import {
   formatEffectiveSolveTime,
   formatRelativeTime,
+  formatStatValue,
+  formatTimeWithPrecision,
   formatSolveTime,
   formatTime,
 } from '../lib/format'
@@ -17,7 +19,8 @@ import { useHistoryList } from '../hooks/useHistoryList'
 import { useHistoryMenu } from '../hooks/useHistoryMenu'
 import { HistoryActionMenu, HistoryMenuAction } from './HistoryActionMenu'
 import { HistoryPanel, HistoryRow } from './HistoryPanel'
-import { MAX_SOLVE_COMMENT_LENGTH } from '../lib/sessions'
+import { calculateAverage, roundAggregateMs } from '../lib/stats'
+import { MAX_SOLVE_COMMENT_LENGTH, type SessionSummary } from '../lib/sessions'
 import {
   CopyIcon,
   PencilIcon,
@@ -25,6 +28,13 @@ import {
 } from './Icons'
 
 interface SolveHistoryProps {
+  compact?: boolean
+  showAo5?: boolean
+  showAo12?: boolean
+  precision?: StatPrecision
+  trimming?: AverageTrimming
+  summary?: SessionSummary
+  onOpenDetails?: (id: string, size: 1 | 5 | 12) => void
   solves: readonly Solve[]
   competition?: {
     format: CompetitionFormat
@@ -59,6 +69,7 @@ interface SolveRowProps {
   solve: Solve
   number: number
   setSize: number
+  dialog: boolean
   menuOpen: boolean
   onOpenMenu: (solve: Solve, trigger: HTMLElement) => void
   onHoverMenu: (solve: Solve, trigger: HTMLElement) => void
@@ -82,6 +93,7 @@ const SolveRow = memo(function SolveRow({
   solve,
   number,
   setSize,
+  dialog,
   menuOpen,
   onOpenMenu,
   onHoverMenu,
@@ -106,8 +118,8 @@ const SolveRow = memo(function SolveRow({
       timeClassName={solve.penalty === 'dnf' ? 'is-dnf' : solve.penalty === '+2' ? 'is-penalty' : ''}
       timeTestId="history-time"
       main={{
-        'aria-haspopup': 'menu',
-        'aria-expanded': menuOpen,
+        'aria-haspopup': dialog ? 'dialog' : 'menu',
+        'aria-expanded': dialog ? undefined : menuOpen,
         'aria-label': `Solve ${number}, ${time.display}${time.suffix ?? ''}. Open solve actions.`,
         'data-testid': 'history-main',
         onClick: event => onOpenMenu(solve, event.currentTarget),
@@ -185,6 +197,13 @@ const SolveRow = memo(function SolveRow({
 })
 
 export const SolveHistory = memo(function SolveHistory({
+  compact = false,
+  showAo5 = true,
+  showAo12 = true,
+  precision,
+  trimming,
+  summary,
+  onOpenDetails,
   solves,
   competition,
   onSetPenalty,
@@ -283,6 +302,14 @@ export const SolveHistory = memo(function SolveHistory({
   }, [])
   const { openMenu, menuRef, toggleMenu, hoverMenu, closeMenu } =
     useHistoryMenu(solves, scrollRef, captureAnchor, false, resetEditor)
+
+  const openDetails = useCallback((solve: Solve, trigger: HTMLElement) => {
+    captureAnchor()
+    trigger.focus({ preventScroll: true })
+    onOpenDetails?.(solve.id, 1)
+  }, [captureAnchor, onOpenDetails])
+  const sizes = ([5, 12] as const).filter(size => size === 5 ? showAo5 : showAo12)
+  const grid = { gridTemplateColumns: 'minmax(3.6em, 18%) repeat(' + (sizes.length + 1) + ', minmax(0, 1fr))' }
 
   const handleRowPenalty = useCallback(
     (id: string, penalty: Penalty) => {
@@ -411,6 +438,17 @@ export const SolveHistory = memo(function SolveHistory({
   return (
     <HistoryPanel
       title={competition ? 'Attempts' : 'Solves'}
+      summary={compact && summary && (
+        <span className="solve-table-summary">
+          {summary.completed}/{summary.total} · Mean {summary.completed
+            ? formatTimeWithPrecision(roundAggregateMs(summary.totalTimeMs / summary.completed), precision) : '—'}
+        </span>
+      )}
+      columns={compact && (
+        <div className="solve-table-head" style={grid}>
+          <span>#</span><span>Time</span>{sizes.map(size => <span key={size}>ao{size}</span>)}
+        </div>
+      )}
       count={solves.length}
       empty={competition ? 'No attempts yet.' : 'No solves yet.'}
       listLabel={competition ? 'Attempt history' : 'Solve history'}
@@ -461,6 +499,40 @@ export const SolveHistory = memo(function SolveHistory({
             </li>
           )
         }
+        if (compact && onOpenDetails) {
+          const { solve, number } = item
+          // History is newest-first. Round headings and collapsed rows never shift a window.
+          const index = solves.length - number
+          const time = formatEffectiveSolveTime(solve) + (solve.penalty === '+2' ? '+' : '')
+          return (
+            <li key={solve.id} className="solve-table-row" style={grid}
+              data-history-id={solve.id} data-solve-id={solve.id} data-testid="history-row"
+              aria-posinset={number} aria-setsize={solves.length}>
+              <button type="button" className="solve-table-single" data-testid="history-main"
+                aria-label={`Solve ${number}, ${time}. Open solve actions.`} aria-haspopup="dialog"
+                onClick={event => openDetails(solve, event.currentTarget)}>
+                <span className="solve-table-number" title={solve.comment || undefined}>
+                  {number}{solve.comment && '*'}
+                </span>
+                <strong data-testid="history-time" data-penalty={solve.penalty}>{time}</strong>
+              </button>
+              {sizes.map(size => {
+                if (number < size) return <span key={size}>—</span>
+                const result = calculateAverage(solves.slice(index, index + size), size, trimming)
+                const value = formatStatValue(result, precision)
+                return (
+                  <button key={size} type="button" aria-haspopup="dialog"
+                    aria-label={`Solve ${number}, ao${size} ${value}`}
+                    onClick={event => {
+                      captureAnchor()
+                      event.currentTarget.focus({ preventScroll: true })
+                      onOpenDetails(solve.id, size)
+                    }}>{value}</button>
+                )
+              })}
+            </li>
+          )
+        }
         return (
           <SolveRow
             key={item.solve.id}
@@ -468,7 +540,8 @@ export const SolveHistory = memo(function SolveHistory({
             number={item.number}
             setSize={solves.length}
             menuOpen={openMenu?.id === item.solve.id}
-            onOpenMenu={toggleMenu}
+            dialog={!!onOpenDetails}
+            onOpenMenu={onOpenDetails ? openDetails : toggleMenu}
             onHoverMenu={hoverMenu}
             onSetPenalty={handleRowPenalty}
           />

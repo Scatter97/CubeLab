@@ -223,3 +223,15 @@ it('walks back and forward without losing the queue and resets on event change',
   await waitFor(() => expect(result.current.scramble).toBe('E'))
   expect(result.current.hasPrevious).toBe(false)
 })
+
+it('retries an earlier solve without consuming the live scramble or its prefetch', async () => {
+  vi.mocked(generateScramble).mockResolvedValueOnce('R').mockResolvedValueOnce('U')
+  const { result } = renderHook(() => useScramble('333'))
+  await waitFor(() => expect(result.current.nextScramble).toBe('U'))
+  act(() => result.current.replay('F'))
+  expect(result.current.scramble).toBe('F')
+  expect(result.current.nextScramble).toBe('R')
+  act(() => result.current.advance())
+  expect(result.current.scramble).toBe('R')
+  expect(result.current.nextScramble).toBe('U')
+})

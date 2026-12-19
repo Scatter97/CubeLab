@@ -34,6 +34,7 @@ import { SessionPanel } from './components/SessionPanel'
 import { AppVersion } from './components/AppVersion'
 import { SessionSettingsDialog } from './components/SessionSettingsDialog'
 import { SettingsDialog } from './components/SettingsDialog'
+import { SolveDetailsDialog } from './components/SolveDetailsDialog'
 import { SolveHistory } from './components/SolveHistory'
 import { StatsPanel } from './components/StatsPanel'
 import { DEFAULT_STATS_SPLIT, SidebarSplit } from './components/SidebarSplit'
@@ -383,6 +384,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     previous: previousScramble,
     advance: advanceScramble,
     retry: retryScramble,
+    replay: replayScramble,
   } = useScramble(activeEvent, view === 'timer')
   const { toast, showToast: showToastPopup, dismissToast } = useToast()
   const showToast = useCallback((input: { message: string; actionLabel?: string; onAction?: () => void }) => {
@@ -426,6 +428,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     new Map<string, { id: string; complete: boolean }>(),
   )
   const [pendingImport, setPendingImport] = useState<Backup | null>(null)
+  const [solveDetails, setSolveDetails] = useState<{
+    sessionId: string
+    id: string
+    size: 1 | 5 | 12
+  } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [reorderingColumns, setReorderingColumns] = useState(false)
   const [siteResetOpen, setSiteResetOpen] = useState(false)
@@ -945,7 +952,17 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const splitSessionSource = splitSessionId
     ? sessions.find((session) => session.id === splitSessionId) ?? null
     : null
+  const detailIndex = solveDetails && solveDetails.sessionId === activeSession.id && view === 'timer'
+    ? solves.findIndex(solve => solve.id === solveDetails.id) : -1
+  // A replacement, deletion or session switch must never retarget an open editor.
+  if (solveDetails && (detailIndex < 0 || detailIndex + solveDetails.size > solves.length)) {
+    setSolveDetails(null)
+  }
+  const openSolveDetails = useCallback((id: string, size: 1 | 5 | 12) => {
+    if (!timerActive) setSolveDetails({ sessionId: activeSession.id, id, size })
+  }, [activeSession.id, timerActive])
   const modalOpen =
+    solveDetails !== null ||
     trainingArchive !== null ||
     trainingLifecycleLocked ||
     trainingModalOpen ||
@@ -2817,7 +2834,14 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             )}
           >
             <SolveHistory
-              key={activeSession.id}
+              key={activeSession.id + (settings.csTimerSolves ? ':table' : ':classic')}
+              compact={settings.csTimerSolves}
+              showAo5={settings.solvesAo5}
+              showAo12={settings.solvesAo12}
+              summary={sessionSummary}
+              precision={settings.statPrecision}
+              trimming={averageTrimming}
+              onOpenDetails={settings.csTimerSolves || settings.csTimerSolveMenu ? openSolveDetails : undefined}
               solves={insightSolves}
               competition={competition ?? undefined}
               onSetPenalty={handleSetPenalty}
@@ -2878,6 +2902,19 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         {announcement}
       </div>
 
+      <SolveDetailsDialog
+        solves={solves}
+        index={detailIndex}
+        size={solveDetails?.size ?? 1}
+        event={activeEvent}
+        trimming={averageTrimming}
+        precision={settings.statPrecision}
+        onSetPenalty={setPenalty}
+        onSetComment={handleSetComment}
+        onDelete={handleDelete}
+        onReplay={replayScramble}
+        onClose={() => setSolveDetails(null)}
+      />
       <SettingsDialog
         open={settingsOpen}
         onReorderColumns={!timerActive && !(view === 'training' && trainingWorkspace) ? () => {

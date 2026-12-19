@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v7.json` | Session collection schemas 1–7 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. |
-| `settings-v1.json` … `settings-v21.json` | Settings schemas 1–21 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. |
+| `settings-v1.json` … `settings-v22.json` | Settings schemas 1–22 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
 | `native-backup-v1.json` | Native backup format v1 without a Training section. |
 | `sync-v1.json` | Solve synchronization provenance v1 (`cubelab:sync:v1`). |
@@ -150,3 +150,18 @@ compatibility, migration, recovery and checked-adoption suites.
   to this browser. Older clients can reject v21 envelopes or new complete
   backups and drop new fields on rewrite. Export before downgrading and
   recover with a v21-aware build.
+
+## Settings v22 safety review — Solves
+
+- Add four global booleans. Frozen v1–21 fixtures retain classic rows and
+  actions. ao5 and ao12 start enabled within the opt-in table. Freeze v22
+  with all four defaults reversed. Include each field in cross-tab adoption.
+- Parse invalid fields independently. Test malformed types, failed writes,
+  older snapshots, strict complete-backup validation and future-version
+  rejection. Keep recovery and upgrade archives byte-preserving.
+- Native v1 and complete Drive v1 backups carry these preferences. Compare
+  old complete backups with missing keys filled only after integrity checks.
+  No changes to sessions, Training, deletion metadata or backup scheduling.
+- Export before downgrade. Earlier builds can reject v22 envelopes and newer
+  Drive snapshots or drop unfamiliar IndexedDB fields on save. Use a
+  v22-aware build for recovery.

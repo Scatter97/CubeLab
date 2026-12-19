@@ -19,6 +19,7 @@ export interface ScrambleController {
   error: string | null
   hasPrevious: boolean
   previous: () => void
+  replay: (text: string) => void
   /** Promotes the queued scramble and starts generating another. */
   advance: () => void
   retry: () => void
@@ -164,6 +165,16 @@ export function useScramble(event: import('../types').PuzzleEvent = '333', enabl
   return {
     scramble: offset ? history.at(-offset) ?? null : slots[0],
     nextScramble: offset > 1 ? history.at(1 - offset) ?? null : offset ? slots[0] : slots[1],
+    replay: (text) => {
+      if (placeholder || !text.trim()) return
+      // Insert immediately before the displayed scramble. Next resumes the existing queue.
+      setHistory(past => {
+        const index = past.length - offset
+        const next = [...past.slice(0, index), text, ...past.slice(index)]
+        return offset === HISTORY_LIMIT ? next.slice(0, HISTORY_LIMIT) : next.slice(-HISTORY_LIMIT)
+      })
+      setOffset(Math.min(HISTORY_LIMIT, offset + 1))
+    },
     hasPrevious: offset < history.length,
     previous: () => setOffset((value) => Math.min(value + 1, history.length)),
     isLoading: isGenerating || (slots[0] === null && error === null),

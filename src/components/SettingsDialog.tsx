@@ -1161,6 +1161,49 @@ function SettingsContent({
             </div>
           </section>
 
+          <section className="settings-section" aria-labelledby="settings-solves-title">
+            <h4 className="settings-subheading" id="settings-solves-title">Solves panel</h4>
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
+                <label className="settings-row-label" htmlFor="cstimer-solves" data-keywords="history compact table ao5 ao12">
+                  csTimer Solves panel (experimental)
+                </label>
+                <span className="settings-row-description" id="cstimer-solves-help">
+                  Click a time to edit the solve or an average to see its solves.
+                </span>
+              </div>
+              <input id="cstimer-solves" type="checkbox" aria-describedby="cstimer-solves-help"
+                checked={settings.csTimerSolves} onChange={event => onChange({ csTimerSolves: event.target.checked })} />
+            </div>
+            {settings.csTimerSolves && (
+              <fieldset className="settings-fieldset">
+                <legend className="settings-field-label">Solves columns</legend>
+                <div className="settings-checkbox-grid">
+                  {(['solvesAo5', 'solvesAo12'] as const).map(key => (
+                    <label key={key} className="settings-checkbox">
+                      <input type="checkbox" checked={settings[key]} data-testid={key}
+                        onChange={event => onChange({ [key]: event.target.checked })} />
+                      <span>{key === 'solvesAo5' ? 'ao5' : 'ao12'} column</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
+                <label className="settings-row-label" htmlFor="cstimer-solve-menu" data-keywords="history click dialog penalty comment">
+                  csTimer menu on classic rows (experimental)
+                </label>
+                <span className="settings-row-description" id="cstimer-solve-menu-help">
+                  Keep the original Solves panel and open the csTimer menu when you click a row.
+                  The compact table always uses this menu.
+                </span>
+              </div>
+              <input id="cstimer-solve-menu" type="checkbox" aria-describedby="cstimer-solve-menu-help"
+                checked={settings.csTimerSolveMenu} onChange={event => onChange({ csTimerSolveMenu: event.target.checked })} />
+            </div>
+          </section>
+
           <section className="settings-section" aria-labelledby="settings-trend-title">
             <h4 className="settings-subheading" id="settings-trend-title">Time Trend preferences</h4>
             <fieldset className="settings-fieldset" data-testid="time-trend-settings">

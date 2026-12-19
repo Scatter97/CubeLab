@@ -1,0 +1,175 @@
+import { useRef, useState } from 'react'
+import { useModalDialog } from '../hooks/useModalDialog'
+import { getAverageTrimCounts } from '../lib/averageTrimming'
+import { copyText } from '../lib/clipboard'
+import { isDateTimestamp } from '../lib/dates'
+import { isUnscrambledEvent } from '../lib/events'
+import { formatEffectiveSolveTime, formatStatValue, formatTime } from '../lib/format'
+import { MAX_SOLVE_COMMENT_LENGTH } from '../lib/sessions'
+import { calculateAverage, effectiveTimeMs } from '../lib/stats'
+import type { AverageTrimming, Penalty, PuzzleEvent, Solve, StatPrecision } from '../types'
+import { CloseIcon, CopyIcon, TrashIcon } from './Icons'
+
+interface Props {
+  solves: readonly Solve[]
+  index: number
+  size: 1 | 5 | 12
+  event: PuzzleEvent
+  trimming: AverageTrimming
+  precision: StatPrecision
+  onSetPenalty: (id: string, penalty: Penalty) => boolean | Promise<boolean>
+  onSetComment: (id: string, comment: string) => boolean | Promise<boolean>
+  onDelete: (id: string) => void
+  onReplay: (text: string) => void
+  onClose: () => void
+}
+
+function resultText(solve: Solve) {
+  if (solve.penalty === 'dnf') return `DNF (${formatTime(solve.rawMs)})`
+  return formatEffectiveSolveTime(solve) + (solve.penalty === '+2' ? '+' : '')
+}
+
+function reportText({ solves, index, size, trimming, precision }: Props) {
+  const entries = solves.slice(index, index + size).reverse()
+  const excluded = new Set<Solve>()
+  let heading = 'Single'
+  if (size > 1) {
+    const { better, worse } = getAverageTrimCounts(size, trimming)
+    const sorted = [...entries].sort((a, b) => (effectiveTimeMs(a) ?? Infinity) - (effectiveTimeMs(b) ?? Infinity))
+    for (const entry of [...sorted.slice(0, better), ...sorted.slice(size - worse)]) excluded.add(entry)
+    heading = `ao${size}  ${formatStatValue(calculateAverage(entries, size, trimming), precision)}`
+  }
+  const rows = entries.map((item, i) => {
+    const time = resultText(item)
+    const label = excluded.has(item) ? '(' + time + ')' : time
+    return `#${solves.length - index - size + 1 + i}  ${label}  ${item.scramble}${item.comment ? '  [' + item.comment + ']' : ''}`
+  })
+  return [heading, '', ...rows].join('\n')
+}
+
+export function SolveDetailsDialog(props: Props) {
+  const [busy, setBusy] = useState(false)
+  const solve = props.solves[props.index]
+  const { dialogRef, handleKeyDown } = useModalDialog(!!solve)
+  return (
+    <dialog ref={dialogRef} className="confirm-dialog solve-details" aria-labelledby="solve-details-title"
+      onKeyDown={handleKeyDown}
+      onCancel={event => {
+        event.preventDefault()
+        if (!busy) props.onClose()
+      }}
+      onClick={event => {
+        if (event.target === event.currentTarget && !busy) props.onClose()
+      }}>
+      {solve && <SolveDetails key={solve.id} {...props} solve={solve} busy={busy} setBusy={setBusy} />}
+    </dialog>
+  )
+}
+
+function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (value: boolean) => void }) {
+  const { busy, setBusy } = props
+  const content = useRef<HTMLDivElement>(null)
+  const { solves, solve, size, index, onSetPenalty, onSetComment, onDelete, onClose, onReplay } = props
+  const [draft, setDraft] = useState(solve.comment)
+  const [report, setReport] = useState(size > 1)
+  const [deleting, setDeleting] = useState(false)
+  const [message, setMessage] = useState('')
+  const number = solves.length - index
+  const time = resultText(solve)
+  const date = isDateTimestamp(solve.createdAt) ? new Date(solve.createdAt).toLocaleString() : 'Unknown date'
+  const text = report ? reportText(props) : ''
+  const dirty = draft.trim() !== solve.comment
+
+  const save = async (write: () => boolean | Promise<boolean>, done: () => void) => {
+    setBusy(true)
+    setMessage('')
+    let saved = false
+    try {
+      saved = await write()
+    } catch {
+      // Treat a rejected storage operation the same as a failed commit.
+    } finally {
+      setBusy(false)
+    }
+    if (saved) done()
+    else setMessage('Could not save. Your draft is still here. Try again.')
+  }
+  const finish = (done: () => void) => {
+    if (dirty) void save(() => onSetComment(solve.id, draft.trim()), done)
+    else done()
+  }
+  const copy = async (value: string) => {
+    setMessage(await copyText(value, content.current ?? document.body) ? 'Copied to clipboard' : 'Could not copy to the clipboard')
+  }
+
+  return (
+    <div ref={content} className="dialog-content" aria-busy={busy}>
+      <div className="solve-details-header">
+        <h2 id="solve-details-title">{size === 1 ? 'Solve #' + number : `ao${size} · Solves #${number - size + 1}–${number}`}</h2>
+        <button type="button" className="text-button" aria-label="Close" disabled={busy} onClick={onClose}><CloseIcon /></button>
+      </div>
+      {report ? (
+        <>
+          <textarea className="solve-report" aria-label="Solve statistics" readOnly value={text}
+            onFocus={event => event.currentTarget.select()} />
+          {size > 1 && <p>Parentheses mark results excluded from the average.</p>}
+          <div className="dialog-actions">
+            {size === 1 && <button type="button" className="button button-secondary" onClick={() => setReport(false)}>Back</button>}
+            <button type="button" className="button button-secondary" onClick={() => void copy(text)}>Copy</button>
+            <button type="button" className="button button-primary" onClick={onClose}>OK</button>
+          </div>
+        </>
+      ) : deleting ? (
+        <>
+          <p>Delete solve #{number} ({time})?</p>
+          <div className="dialog-actions">
+            <button type="button" className="button button-secondary" onClick={() => setDeleting(false)}>Cancel</button>
+            <button type="button" className="button button-danger" onClick={() => { onClose(); onDelete(solve.id) }}>Delete solve</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="solve-details-result">
+            <button type="button" className="text-button" title="Copy solve time" aria-label="Copy solve time"
+              onClick={() => void copy(time)}>{time} <CopyIcon size={15} /></button>
+          </div>
+          <div className="solve-details-controls">
+            <button type="button" title="Copy solve text" aria-label="Copy solve text"
+              onClick={() => void copy(time + ' — ' + solve.scramble)}><CopyIcon size={16} /></button>
+            {(['none', '+2', 'dnf'] as const).map(penalty => (
+              <button type="button" key={penalty} aria-pressed={solve.penalty === penalty} disabled={busy}
+                aria-label={penalty === 'none' ? 'No penalty' : penalty.toUpperCase()}
+                onClick={() => void save(() => onSetPenalty(solve.id, penalty), () => setMessage('Penalty saved'))}>
+                {penalty === 'none' ? 'OK' : penalty.toUpperCase()}
+              </button>
+            ))}
+            <button type="button" title="Delete solve" aria-label="Delete solve" disabled={busy}
+              onClick={() => setDeleting(true)}><TrashIcon size={16} /></button>
+          </div>
+          <label className="solve-details-field">Comment
+            <textarea rows={2} value={draft} placeholder="Add a comment" disabled={busy}
+              maxLength={MAX_SOLVE_COMMENT_LENGTH} onChange={event => { setMessage(''); setDraft(event.target.value) }} />
+          </label>
+          <div className="solve-details-field">Scramble
+            <button type="button" className="solve-details-scramble" title="Copy scramble" aria-label="Copy scramble"
+              disabled={!solve.scramble} onClick={() => void copy(solve.scramble)}>
+              {solve.scramble || '—'} <CopyIcon size={14} />
+            </button>
+          </div>
+          <div className="solve-details-field">Date <span>{date}</span></div>
+          <div className="dialog-actions">
+            <button type="button" className="button button-secondary" disabled={busy}
+              onClick={() => finish(() => setReport(true))}>1-solve stat.</button>
+            {solve.event === props.event && !isUnscrambledEvent(props.event) && solve.scramble.trim() && (
+              <button type="button" className="button button-secondary" disabled={busy}
+                onClick={() => finish(() => { onReplay(solve.scramble); onClose() })}>Retry</button>
+            )}
+            <button type="button" className="button button-primary" disabled={busy}
+              onClick={() => finish(onClose)}>{dirty ? 'Save comment' : 'OK'}</button>
+          </div>
+        </>
+      )}
+      {message && <p role="status">{message}</p>}
+    </div>
+  )
+}

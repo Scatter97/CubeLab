@@ -289,6 +289,10 @@ export interface Settings {
   customAverages: CustomAverageSetting[]
   /** Independent Current/Best/Target/BPA/WPA visibility for statistics rows. */
   csTimerStats: boolean
+  csTimerSolves: boolean
+  csTimerSolveMenu: boolean
+  solvesAo5: boolean
+  solvesAo12: boolean
   statMetricVisibility: StatMetricVisibility
   /** Legacy per-event goal times retained for backup and sync compatibility. */
   statTargetsMs: StatTargetsMs

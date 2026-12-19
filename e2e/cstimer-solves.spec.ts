@@ -1,0 +1,112 @@
+import { expect, test, type Page } from '@playwright/test'
+
+async function seed(page: Page, count = 13) {
+  await page.addInitScript(count => {
+    if (sessionStorage.getItem('seeded-solves')) return
+    sessionStorage.setItem('seeded-solves', '1')
+    const now = Date.now()
+    localStorage.setItem('cubelab:sessions:v1', JSON.stringify({
+      version: 4, activeSessionId: 'main', sessions: [{
+        id: 'main', name: 'Main', event: '333', createdAt: now, updatedAt: now,
+        solves: Array.from({ length: count }, (_, i) => ({
+          id: 'solve-' + (count - i), rawMs: (count - i) * 1000, event: '333',
+          createdAt: now - i, penalty: 'none', comment: '', scramble: i ? 'F R U' : 'R U',
+        })),
+      }],
+    }))
+    localStorage.setItem('cubelab:settings:v1', JSON.stringify({
+      version: 21, settings: { inspectionEnabled: false, holdDurationMs: 0 },
+    }))
+  }, count)
+  await page.goto('/')
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30000 })
+}
+
+async function settings(page: Page) {
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('settings-category-statistics').click()
+  return page.getByRole('dialog', { name: 'Settings' })
+}
+
+test('Solves table columns persist independently and open the historical average', async ({ page }) => {
+  await seed(page)
+  const dialog = await settings(page)
+  await dialog.locator('#cstimer-solves').check()
+  await dialog.getByTestId('solvesAo5').uncheck()
+  await dialog.getByTestId('settings-done').click()
+  await page.reload()
+  await expect(page.locator('.solve-table-head')).toHaveText('#Timeao12')
+  const cell = page.getByRole('button', { name: 'Solve 12, ao12 6.50' })
+  await cell.click()
+  const report = page.getByRole('dialog', { name: 'ao12 · Solves #1–12' })
+  await expect(report.getByRole('textbox')).toHaveValue(/#1 +\(1\.00\).*#12 +\(12\.00\)/s)
+  await page.keyboard.press('Escape')
+  await expect(cell).toBeFocused()
+  await settings(page)
+  await dialog.getByTestId('solvesAo5').check()
+  await dialog.getByTestId('solvesAo12').uncheck()
+  await dialog.getByTestId('settings-done').click()
+  await expect(page.locator('.solve-table-head')).toHaveText('#Timeao5')
+  await page.getByTestId('history-main').first().click()
+  const editor = page.getByRole('dialog', { name: 'Solve #13' })
+  await editor.getByRole('button', { name: 'DNF', exact: true }).click()
+  await expect(editor.getByRole('button', { name: 'DNF', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await editor.getByRole('button', { name: 'Delete solve' }).click()
+  await editor.getByRole('button', { name: 'Delete solve' }).click()
+  await expect(page.getByTestId('solve-count')).toHaveText('12')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByTestId('history-time').first()).toHaveText('DNF')
+  await expect(page.getByTestId('solve-count')).toHaveText('13')
+})
+
+test('classic rows can use the dialog, durably edit and retry without starting the timer', async ({ page }) => {
+  await seed(page)
+  const dialog = await settings(page)
+  await expect(dialog.locator('#cstimer-solves')).not.toBeChecked()
+  await dialog.locator('#cstimer-solve-menu').check()
+  await dialog.getByTestId('settings-done').click()
+  const first = page.getByTestId('history-main').first()
+  await first.focus()
+  await page.keyboard.press('Enter')
+  const editor = page.getByRole('dialog', { name: 'Solve #13' })
+  await editor.getByRole('button', { name: '+2', exact: true }).click()
+  await expect(editor.getByRole('button', { name: 'Copy solve time' })).toHaveText('15.00+')
+  await page.keyboard.press('Space')
+  await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'idle')
+  await editor.getByRole('textbox', { name: 'Comment' }).fill('Good cross')
+  await editor.getByRole('button', { name: 'Save comment' }).click()
+  await expect(first).toBeFocused()
+  await page.reload()
+  await expect(first).toContainText('Good cross')
+  await expect(first).toContainText('+2')
+  await first.click()
+  await editor.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.locator('.scramble-text')).toHaveText('R U')
+  await expect(page.getByTestId('solve-count')).toHaveText('13')
+  await settings(page)
+  await dialog.locator('#cstimer-solve-menu').uncheck()
+  await dialog.getByTestId('settings-done').click()
+  await first.click()
+  await expect(page.getByRole('menu', { name: 'Solve 13 actions' })).toBeVisible()
+})
+
+test('compact rows stay windowed and editable at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 })
+  await seed(page, 7000)
+  const dialog = await settings(page)
+  await dialog.locator('#cstimer-solves').check()
+  await dialog.getByTestId('settings-done').click()
+  await expect(page.getByTestId('history-list')).toHaveAttribute('data-virtualized', 'true')
+  await expect(page.locator('.solve-table-head')).toHaveText('#Timeao5ao12')
+  const scroller = page.locator('.history-scroll')
+  await expect.poll(() => scroller.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0)
+  await scroller.evaluate(el => { el.scrollTop = el.scrollHeight })
+  const oldest = page.getByTestId('history-main').last()
+  await expect(oldest).toHaveAttribute('aria-label', /^Solve 1,/)
+  await oldest.click()
+  const editor = page.getByRole('dialog', { name: 'Solve #1', exact: true })
+  await expect(editor).toBeVisible()
+  expect(await editor.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await editor.getByRole('button', { name: 'Close' }).click()
+  await expect(oldest).toBeFocused()
+})

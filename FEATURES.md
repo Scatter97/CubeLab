@@ -338,7 +338,12 @@ Owners: [sessions](src/lib/sessions.ts),
   penalty indication, and comment indicators. Records retain stable ID, event,
   raw milliseconds, penalty, scramble, date, comment and available edit/import
   metadata.
-- Click a row or press Enter to open its viewport-positioned action menu.
+- Settings → Statistics → Solves panel offers a compact csTimer table with
+  independent ao5 and ao12 columns. Completed averages open a copyable report.
+  Time and number open a dialog with penalty controls, comment, scramble,
+  date, copy, single result, Retry for matching scrambles and confirmed delete.
+  Classic rows can opt into the same dialog without changing layout.
+- By default, click a row or press Enter to open its anchored action menu.
   Wider screens also show inline +2 and DNF buttons for direct penalty toggles;
   narrow screens keep those actions in the row menu so touch targets and
   metadata stay readable.
@@ -350,12 +355,13 @@ Owners: [sessions](src/lib/sessions.ts),
 - Solve deletion offers Undo. Deletion and restoration provenance is durable
   and synchronized, so the undo is not merely a temporary UI insertion.
 - Histories over 200 solves use row windowing with preserved scroll height and
-  accessible position/count metadata. **Show all solves** enables full DOM rows
-  for find-in-page and keyboard traversal; the control can return to windowing.
+  accessible position/count metadata. Find-in-page and keyboard traversal
+  cover the rendered rows.
 - Desktop history scrolls inside the rail. Long content and menus are bounded
   for narrow viewports. Clipboard success/failure is reported.
 
 Owners: [solve history](src/components/SolveHistory.tsx),
+[solve dialog](src/components/SolveDetailsDialog.tsx),
 [session mutations](src/hooks/useSessions.ts), [formatting](src/lib/format.ts).
 
 ## Statistics and calculation behavior
@@ -814,7 +820,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v7, Settings schema v21, Training schema v1, and native backup
+- Sessions schema v7, Settings schema v22, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.
