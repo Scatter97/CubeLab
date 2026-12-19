@@ -182,8 +182,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   beside 20–29.99 means the latest 77 attempts finished under 30 seconds
   and 7,183 solves beat 30 seconds overall. A DNF breaks the streak and
   contributes to no total. The tool uses recorded times including +2.
-  Resizing changes the bars and row spacing while preserving the cutoffs.
-  Scroll within the table to see more rows.
+  The table uses a minimum font size of 10 px and fits without scrolling.
+  If space runs out, it hides the slowest ranges first. Enlarge the panel to
+  bring them back. Resizing leaves the cutoffs, counts and streaks unchanged.
   **Daily Stats** groups solves by full local
   calendar date and adds the year when the history spans multiple years;
   **Metronome** clicks at a chosen interval (no BPM setting); and **Online

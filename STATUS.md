@@ -1,6 +1,6 @@
 # CubeLab status
 
-**Updated:** 2026-12-18. Production release `0.07.261218:4`. This is the current implementation/verification record
+**Updated:** 2026-12-19. Production release `0.07.261219:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
@@ -56,14 +56,20 @@ panel separation, reload and turning the layout back off. Isolated Chromium
 also inspected the light layout at desktop and phone width with the tools
 panel open, and confirmed Training keeps its own panels. Lint reported 21 existing warnings. No full browser matrix or live Drive run.
 
-## Timer Time Distribution — 2026-12-17
+## Timer Time Distribution — 2026-12-19
 
-The floating tool shows Range (s), Count and Streak/Total for every occupied
-interval. Resizing on either axis preserves the range boundaries. The compact
-phone layout keeps the pair together below the range and count. No stored
-format changed.
+The floating table keeps a 10 px minimum font size without scrolling. Narrow
+panels put Streak/Total below the range and count. When space runs out, the
+slowest rows disappear first and return as space increases. Calculations still
+use the full session. No stored format changed.
 
-Typecheck, 87 focused unit and release tests, 285 data checks, eight distinct
+Typecheck, 26 focused unit and release tests, 290 data checks, four Chromium
+tools cases and the production build passed. Firefox checks covered 16 size
+and session combinations up to 10,000 solves. Lint reported 21 existing
+warnings. WebKit could not launch due to missing host libraries. No full
+browser suite or live Drive run.
+
+**2026-12-17 verification.** Typecheck, 87 focused unit and release tests, 285 data checks, eight distinct
 Chromium tools and timer-response cases across targeted runs, and the normal
 production build passed. Lint reported 21 existing warnings. Isolated Chromium
 checked six synthetic reference rows at 1350 and 320 px, including a 150 × 170

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Solve } from '../types'
 import { effectiveTimeMs } from '../lib/stats'
 import { timeDistribution } from '../lib/timeDistribution'
@@ -71,21 +71,59 @@ function rangeLabel(startMs: number, endMs: number) {
 
 export function DistributionTool({ solves }: { solves: readonly Solve[] }) {
   const { rows, validCount, peak } = useMemo(() => timeDistribution(solves), [solves])
+  const host = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ width: 0, height: 0 })
+  const hasRows = rows.length > 0
+  useLayoutEffect(() => {
+    const element = host.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    setSize(element.getBoundingClientRect())
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setSize(entry.contentRect)
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [hasRows])
+
   if (!solves.length) return <p className="tool-note">No solves in this session yet.</p>
   if (!validCount) return <p className="tool-note">No valid solves to distribute.</p>
 
   const totalWidth = distributionCount.format(validCount).length
+  const labels = rows.map(({ startMs, endMs }) => rangeLabel(startMs, endMs))
+  // Reserve enough monospace characters for each column, including its heading.
+  const rangeWidth = Math.max('Range (s)'.length, ...labels.map(label => label.length))
+  const countDigits = distributionCount.format(peak).length
+  const countWidth = Math.max('Count'.length, countDigits)
+  const pairWidth = Math.max('Streak/Total'.length, 2 * totalWidth + 1)
+  // At 10px, each character needs 6px. Allow for cell padding and the slash gaps.
+  const columns = rangeWidth + countWidth + pairWidth
+  const padding = Math.min(7, Math.max(1, Math.floor(size.width * .04 - 5)))
+  const singleLineWidth = 6 * columns + 6 * padding + 4
+  const stacked = size.width < singleLineWidth
+  const showBars = size.width >= singleLineWidth + 20
+  // Reserve one row for the headings. Slice only the presentation, after
+  // computing the ranges, streaks and totals from the complete session.
+  // At the 10px floor, allow 1.08 line height per line and a 1px border.
+  const minRowHeight = Math.ceil(10 * 1.08 * (stacked ? 2 : 1) + 1)
+  const capacity = Math.max(1, Math.floor(size.height / minRowHeight) - 1)
+  const visible = size.height ? rows.slice(0, capacity) : rows
+  const hint = visible.length < rows.length
+    ? `Showing the fastest ${visible.length} of ${rows.length} ranges. Enlarge the panel to see more.`
+    : undefined
   return (
-    <div className="tool-bars" data-large={totalWidth > 5}>
+    <div className="tool-bars" ref={host} data-stacked={stacked} data-bars={showBars}>
       <div
         className="distribution-table"
         role="table"
         aria-label="Time distribution"
         aria-describedby="distribution-description"
-        tabIndex={0}
+        title={hint}
         style={{
-          '--distribution-rows': rows.length,
+          '--pad': padding + 'px',
+          '--distribution-rows': visible.length + 1,
+          '--distribution-columns': stacked ? Math.max(rangeWidth + countWidth, pairWidth) : columns,
           '--distribution-digits': totalWidth,
+          '--count-digits': countDigits,
         } as React.CSSProperties}
       >
         <div role="row" className="distribution-head">
@@ -95,11 +133,11 @@ export function DistributionTool({ solves }: { solves: readonly Solve[] }) {
             <strong>Streak</strong>/Total
           </span>
         </div>
-        {rows.map(({ startMs, endMs, count, total, streak }) => {
+        {visible.map(({ startMs, endMs, count, total, streak }, index) => {
           const description = `${streak} in a row, ${total} total under ${endMs / 1000} seconds`
           return (
             <div role="row" className="tool-bar-row" key={startMs}>
-              <span role="cell">{rangeLabel(startMs, endMs)}</span>
+              <span role="cell">{labels[index]}</span>
               <span role="cell" className="distribution-count">
                 <span className="tool-bar-track" aria-hidden="true">
                   <span style={{ width: `${count / peak * 100}%` }} />
@@ -115,7 +153,7 @@ export function DistributionTool({ solves }: { solves: readonly Solve[] }) {
       </div>
       <span className="sr-only" id="distribution-description">
         <span>{validCount} valid solves</span>. Streak counts consecutive attempts below the cutoff,
-        starting with the latest attempt. Total includes all faster ranges.
+        starting with the latest attempt. Total includes all faster ranges. {hint}
       </span>
     </div>
   )

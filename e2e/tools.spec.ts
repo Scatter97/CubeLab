@@ -248,7 +248,25 @@ test('online battle validates room credentials and invalid invitation codes with
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
 })
 
-test('distribution reflows on each axis without changing ranges or streaks', async ({ page }) => {
+async function expectDistributionToFit(table: import('@playwright/test').Locator) {
+  await expect.poll(() => table.evaluate(el => {
+    const bounds = el.getBoundingClientRect()
+    return el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth &&
+      [...el.querySelectorAll('[role="row"]')].every(row => {
+        const rect = row.getBoundingClientRect()
+        return rect.top >= bounds.top - 0.5 && rect.bottom <= bounds.bottom + 0.5 &&
+          [...row.children].every(cell => {
+            const box = cell.getBoundingClientRect()
+            return parseFloat(getComputedStyle(cell).fontSize) >= 10 &&
+              box.top >= rect.top - 0.5 && box.bottom <= rect.bottom + 0.5 &&
+              box.left >= bounds.left - 0.5 && box.right <= bounds.right + 0.5 &&
+              cell.scrollWidth <= cell.clientWidth + 1
+          })
+      })
+  })).toBe(true)
+}
+
+test('distribution drops slowest ranges first and restores them when enlarged', async ({ page }) => {
   const solves = [12, 11, 13, 12, 10, 14, 15, 16, 17, 18].map((seconds, i) => ({
     ...SEEDED_SOLVE, id: 'range-' + i, rawMs: seconds * 1000, createdAt: SEEDED_AT - i * 1000,
   }))
@@ -261,6 +279,7 @@ test('distribution reflows on each axis without changing ranges or streaks', asy
   const table = page.getByRole('table', { name: 'Time distribution' })
   const rows = table.locator('.tool-bar-row')
   await expect(rows).toHaveCount(9)
+  await expectDistributionToFit(table)
   const original = await rows.allTextContents()
   await expect(rows.nth(2)).toContainText('2/4')
   const handle = page.getByTestId('tool-panel-resize-handle')
@@ -272,9 +291,11 @@ test('distribution reflows on each axis without changing ranges or streaks', asy
     await page.mouse.down()
     await page.mouse.move(x + dx, y + dy, { steps: 4 })
     await expect(page.getByTestId('tool-panel')).toHaveClass(/is-live-resize/)
-    await expect.poll(() => table.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+    await expectDistributionToFit(table)
     await page.mouse.up()
-    expect(await rows.allTextContents()).toEqual(original)
+    await expectDistributionToFit(table)
+    const visible = await rows.allTextContents()
+    expect(visible).toEqual(original.slice(0, visible.length))
   }
 
   const barWidth = () => rows.first().locator('.tool-bar-track').evaluate(el => el.clientWidth)
@@ -285,17 +306,19 @@ test('distribution reflows on each axis without changing ranges or streaks', asy
   expect(await barWidth()).toBeGreaterThan(initialWidth)
   await resize(0, -130)
   expect(await rowHeight()).toBeGreaterThan(initialHeight)
-  await resize(250, 230)
+  await expect(rows).toHaveCount(original.length)
+  await resize(0, 230)
+  await expect(rows).toHaveCount(7)
+  await expect(rows.last()).toContainText('16–16.99')
+  await resize(250, 0)
+  await expect(rows).toHaveCount(3)
+  await expect(rows.last()).toContainText('2/4')
   await expect(rows.first().locator('.tool-bar-track')).toBeHidden()
-  await expect.poll(() => table.evaluate(el =>
-    [...el.querySelectorAll('[role="row"]')].every(row =>
-      [...row.children].every(cell => cell.clientHeight <= row.clientHeight + 1),
-    ),
-  )).toBe(true)
-  await table.focus()
-  await page.keyboard.press('End')
   await expect(rows.last()).toBeInViewport()
   await expect(table.getByText('Count', { exact: true })).toBeInViewport()
+  await resize(-230, -210)
+  await expect(rows).toHaveCount(original.length)
+  expect(await rows.allTextContents()).toEqual(original)
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
 })
 
@@ -314,13 +337,5 @@ test('phone distribution fits four-digit totals without overlapping rows', async
   await selectTool(page, 'Time Distribution')
   const table = page.getByRole('table', { name: 'Time distribution' })
   await expect(table.locator('.distribution-pair').last()).toHaveText('1,200/1,200')
-  expect(await table.evaluate(el => el.scrollWidth <= el.clientWidth + 1 &&
-    [...el.querySelectorAll('[role="row"]')].every(row => {
-      const rect = row.getBoundingClientRect()
-      return [...row.children].every(cell => {
-        const bounds = cell.getBoundingClientRect()
-        return bounds.top >= rect.top - 1 && bounds.bottom <= rect.bottom + 1
-      })
-    }),
-  )).toBe(true)
+  await expectDistributionToFit(table)
 })
