@@ -1,6 +1,6 @@
 # CubeLab status
 
-**Updated:** 2026-12-18. Production release `0.07.261218:2`. This is the current implementation/verification record
+**Updated:** 2026-12-18. Production release `0.07.261218:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
@@ -9,6 +9,7 @@ and immediate work queue. [README.md](README.md) describes the product;
 
 Settings → Appearance → Timer layout offers an experimental csTimer option.
 The desktop clock sits behind Scramble, Sessions, Statistics, Solves and Tools.
+The dock and Times column share the default workspace’s 10 px left margin.
 Settings, Backup, Tools, Timer, Analytics and Training are one click away.
 Scramble and Times close independently. Their visibility and the resizable
 Times width are local to this browser. The footer follows the timer colour.

@@ -748,6 +748,7 @@ kbd {
 /* Layout */
 
 .workspace {
+  --workspace-gutter: 10px;
   display: grid;
   flex: 1;
   grid-template-areas: 'side main';
@@ -756,7 +757,7 @@ kbd {
   align-items: stretch;
   min-height: 0;
   overflow: hidden;
-  padding: 8px 10px;
+  padding: 8px var(--workspace-gutter);
 }
 
 @media (min-width: 901px) {
@@ -1130,6 +1131,8 @@ kbd {
     padding: 0;
     --dock: clamp(190px, min(17vw, 27vh), 272px);
     --tray: 296px;
+    --tray-right: calc(var(--workspace-gutter) + var(--tray));
+    --scramble-left: calc(var(--workspace-gutter) + var(--dock) + 7px);
     --mid: 52%;
     --digit-width: min(53vw, 85vh);
     --footer-space: 28px;
@@ -1139,7 +1142,7 @@ kbd {
   .workspace.is-cstimer .cstimer-dock {
     position: absolute;
     top: 0;
-    left: 0;
+    left: var(--workspace-gutter);
     z-index: 5;
     width: var(--dock);
     height: var(--dock);
@@ -1176,7 +1179,7 @@ kbd {
     position: absolute;
     top: 0;
     right: 0;
-    left: calc(var(--dock) + 7px);
+    left: var(--scramble-left);
     z-index: 4;
     pointer-events: auto;
     grid-template-areas: "badge tools" "moves moves";
@@ -1204,11 +1207,11 @@ kbd {
   }
 
   .workspace.is-cstimer .session-caption > .session-footer-summary {
-    left: calc(var(--tray) + 20px);
+    left: calc(var(--tray-right) + 20px);
   }
 
   .workspace.is-cstimer[data-times="closed"] .session-footer-summary {
-    left: 10px;
+    left: var(--workspace-gutter);
   }
 
   .workspace.is-cstimer .session-caption > .app-version {
@@ -1251,7 +1254,7 @@ kbd {
     position: absolute;
     top: calc(var(--dock) + 7px);
     bottom: var(--footer-space);
-    left: var(--tray);
+    left: var(--tray-right);
     width: 18px;
     cursor: col-resize;
     touch-action: none;
@@ -1306,7 +1309,7 @@ kbd {
     position: absolute;
     top: calc(var(--dock) + 7px);
     bottom: 0;
-    left: 0;
+    left: var(--workspace-gutter);
     z-index: 4;
     width: var(--tray);
     gap: 7px;
@@ -1385,12 +1388,12 @@ kbd {
 
   .restore-scramble {
     top: 0;
-    left: calc(var(--dock) + 7px);
+    left: var(--scramble-left);
   }
 
   .restore-times {
     top: calc(var(--dock) + 7px);
-    left: 0;
+    left: var(--workspace-gutter);
   }
 
   .workspace.is-cstimer .timer-surface {
