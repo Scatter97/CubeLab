@@ -8,6 +8,7 @@ import type { AppView } from './AppHeader'
 interface CsTimerDockProps {
   logoKey?: string
   toolsOpen: boolean
+  toolsDisabled?: boolean
   settingsLocked: boolean
   storageOk: boolean
   backupLabel: string
@@ -22,6 +23,7 @@ interface CsTimerDockProps {
 export function CsTimerDock({
   logoKey,
   toolsOpen,
+  toolsDisabled = false,
   settingsLocked,
   storageOk,
   backupLabel,
@@ -33,7 +35,7 @@ export function CsTimerDock({
   onNavigate,
 }: CsTimerDockProps) {
   return (
-    <div className="cstimer-dock" data-testid="cstimer-dock" aria-label="Timer controls">
+    <div className="cstimer-dock" data-testid="cstimer-dock" aria-label="Workspace controls">
       <button
         type="button"
         className="cstimer-dock-button"
@@ -77,8 +79,17 @@ export function CsTimerDock({
         className="cstimer-dock-button"
         style={{ gridArea: 'tools' }}
         aria-label="Tools"
-        disabled={settingsLocked}
-        aria-pressed={toolsOpen}
+        disabled={settingsLocked || toolsDisabled}
+        aria-pressed={!toolsDisabled && toolsOpen}
+        title={
+          settingsLocked
+            ? 'Finish or reset the current timer before opening tools'
+            : toolsDisabled
+              ? 'Tools are available on the Timer tab'
+              : toolsOpen
+                ? 'Hide tool panel'
+                : 'Show tool panel'
+        }
         data-testid="cstimer-tools-toggle"
         onClick={onToggleTools}
       >

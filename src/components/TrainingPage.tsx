@@ -19,6 +19,7 @@ import { latestCategoryVisit } from '../lib/training/statisticsView'
 import { latestTrainingCalibration } from '../lib/training/calibration'
 import { activeTrainingSession } from '../lib/training/visits'
 import { TimerStage } from './TimerStage'
+import { TimesWidthHandle } from './TimesWidthHandle'
 import { ToolPanel } from './ToolPanel'
 import { AppVersion } from './AppVersion'
 import { DEFAULT_STATS_SPLIT, SidebarSplit } from './SidebarSplit'
@@ -57,8 +58,9 @@ interface Props {
   onRequestEnd?: () => void
   lifecycleLocked?: boolean
   showUpcomingCase?: boolean
+  cstimerLayout?: boolean
 }
-export default function TrainingPage({ controller, state, timer, settings, onPress, onCancel, onModalChange, onNotify, onDeleteAttempt, toastHostRef, initialHistoryOpen, sessionFlow, onCloseHistory, onRequestEnd, lifecycleLocked, showUpcomingCase: showUpcomingCaseProp }: Props) {
+export default function TrainingPage({ controller, state, timer, settings, onPress, onCancel, onModalChange, onNotify, onDeleteAttempt, toastHostRef, initialHistoryOpen, sessionFlow, onCloseHistory, onRequestEnd, lifecycleLocked, showUpcomingCase: showUpcomingCaseProp, cstimerLayout = false }: Props) {
   const { data, category, setup, calibration, sample } = state
   const [dialog, setDialog] = useState<'cases' | 'reports' | 'statistics' | 'customize' | null>(initialHistoryOpen ? 'reports' : null)
   const [detailId, setDetailId] = useState<string | null>(null)
@@ -171,13 +173,19 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
     error: state.error, retry: controller.retrySave, download: () => downloadTrainingRecovery(controller),
   } : null
   const showTimer = !sessionFlow || Boolean(category && session) || Boolean(calibration)
-  return <TrainingSaveRecoveryProvider recovery={recovery}><main className="workspace training-workspace">
+  const hasSidebar = showTimer && (!sessionFlow || Boolean(session))
+  return <TrainingSaveRecoveryProvider recovery={recovery}><main
+    className={`workspace training-workspace${cstimerLayout ? ' is-cstimer' : ''}`}
+    data-layout={cstimerLayout ? 'cstimer' : undefined}
+    data-sidebar={hasSidebar ? 'open' : 'closed'}
+  >
     <h1 className="sr-only">CubeLab Training</h1>
     <div className="primary-column">
       {modalOpen ? null : <TrainingSaveRecovery />}
       {showTimer ? <><TrainingPreparation state={state} controller={controller} setId={setId} selectedCategory={displayedCategory}
         locked={locked} eligible={canPrepare} showUpcomingCase={showUpcomingCase} />
       <TimerStage
+        segmented={cstimerLayout}
         state={timer.state}
         eventLabel="Training"
         useMilliseconds={settings.useMilliseconds}
@@ -240,7 +248,8 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
         <AppVersion />
       </div></> : null}
     </div>
-    {showTimer && (!sessionFlow || session) ? <aside className="side-column training-sidebar" aria-label="Training controls and insights">
+    {cstimerLayout && hasSidebar ? <TimesWidthHandle locked={locked} /> : null}
+    {hasSidebar ? <aside className="side-column training-sidebar" aria-label="Training controls and insights">
       {session ? <section className="panel session-panel training-controls" aria-label="Current session">
         <div className="panel-heading"><h2>Current session</h2></div>
         <p><strong>{session.name}</strong></p>

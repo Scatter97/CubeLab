@@ -574,6 +574,44 @@ test('the panel resizes from its corner handle and keeps the size', async ({
   expect(Math.abs(restored.height - resized.height)).toBeLessThanOrEqual(2)
 })
 
+test('the 2D/3D switch stays inside the panel at its minimum width', async ({
+  page,
+}) => {
+  await openToolPanel(page)
+  const panel = page.getByTestId('tool-panel')
+  const resize = page.getByTestId('tool-panel-resize-handle')
+  const modeSwitch = panel.locator('.tool-mode-buttons')
+  const prompt = page.getByTestId('draw-scramble-mode-prompt')
+  if (await prompt.count() > 0) {
+    await prompt.getByRole('button', { name: 'Confirm' }).click()
+  }
+  await expect(modeSwitch).toBeVisible()
+
+  // The handle is the top-left corner; dragging it right/down shrinks the
+  // panel until the layout clamps it to the minimum size.
+  const corner = await resize.boundingBox()
+  expect(corner).not.toBeNull()
+  if (!corner) return
+  const cornerCentre = { x: corner.x + corner.width / 2, y: corner.y + corner.height / 2 }
+  await page.mouse.move(cornerCentre.x, cornerCentre.y)
+  await page.mouse.down()
+  await page.mouse.move(cornerCentre.x + 400, cornerCentre.y + 400, { steps: 8 })
+  await page.mouse.up()
+  await expect(panel).not.toHaveAttribute('data-interaction')
+
+  const panelBox = await panel.boundingBox()
+  expect(panelBox).not.toBeNull()
+  if (!panelBox) return
+  expect(panelBox.width).toBeLessThanOrEqual(160)
+  for (const name of ['2D', '3D']) {
+    const box = await modeSwitch.getByRole('button', { name }).boundingBox()
+    expect(box).not.toBeNull()
+    if (!box) return
+    expect(box.x).toBeGreaterThanOrEqual(panelBox.x)
+    expect(box.x + box.width).toBeLessThanOrEqual(panelBox.x + panelBox.width)
+  }
+})
+
 test('the 2D net uses the standard six-face colours in both themes', async ({
   page,
 }) => {

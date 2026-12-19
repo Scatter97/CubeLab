@@ -426,8 +426,13 @@ give the timer a readable minimum height and let the workspace scroll beneath
 it, so panels never paint over the readout.
 
 Choose **Settings → Appearance → Timer layout → csTimer layout (experimental)**
-to float the desktop panels over a fixed clock. Use the upper-left buttons
-to switch views or open Settings, Backup and Tools. The session sets the
+to float the desktop panels over a fixed clock and use the same workspace layout
+across Timer, Analytics, and Training. The upper-left six-button square and logo
+stay in the same position across all three tabs to switch views or open Settings,
+Backup, and Tools (Tools is active on Timer). Analytics places its Analysis rail
+or Algorithms Practice summary below the square, Training Hub places category
+statistics there, and an active Training session places its setup bar, resizable
+sidebar, and segmented clock over the tinted canvas. The session sets the
 scramble type. Close Scramble or Times with its × and use the tab left behind
 to reopen it. Drag the right edge of Times to resize it, or focus the edge and
 use the arrow keys. Double-click or press Enter to restore the 296 px width.

@@ -11,8 +11,9 @@ import { TrainingSaveRecovery, TrainingSaveRecoveryProvider } from './TrainingSa
 import { trainingArchiveVisits } from '../../lib/training/archive'
 import { TrainingArchiveRows } from './TrainingArchiveRows'
 import { downloadTrainingRecovery } from './downloadTrainingRecovery'
+import { AppVersion } from '../AppVersion'
 
-export default function TrainingHub({ data, controller, locked, error, onOpenHistory, onOpenAlgorithms, hidden, pendingSave }: {
+export default function TrainingHub({ data, controller, locked, error, onOpenHistory, onOpenAlgorithms, hidden, pendingSave, cstimerLayout = false }: {
   data: TrainingData
   controller: TrainingController
   locked: boolean
@@ -21,6 +22,7 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
   onOpenAlgorithms: () => void
   hidden: boolean
   pendingSave: boolean
+  cstimerLayout?: boolean
 }) {
   const [name, setName] = useState('')
   const [setId, setSetId] = useState(data.preferences.selectedSetId)
@@ -49,12 +51,15 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
 
   const recovery = pendingSave ? { error, retry: controller.retrySave, download: () => downloadTrainingRecovery(controller) } : null
   return <TrainingSaveRecoveryProvider recovery={recovery}>
-    <main className="training-hub" aria-labelledby="training-hub-title" hidden={hidden}>
+    <main className={`training-hub${cstimerLayout ? ' is-cstimer' : ''}`} aria-labelledby="training-hub-title" hidden={hidden}>
       <div className="training-hub-content">
-        <h1 id="training-hub-title">Training Hub</h1>
+        <header className="training-hub-header">
+          <h1 id="training-hub-title">Training Hub</h1>
+          {cstimerLayout ? <span className="training-hub-mode-tag">{setId.toUpperCase()} · {mode === 'recognition' ? 'Recognition' : 'Execution'}</span> : null}
+        </header>
         {!dialog && !hidden ? <TrainingSaveRecovery /> : null}
         <div className="training-hub-grid">
-          <section className="panel training-hub-panel" aria-labelledby="training-hub-setup-title">
+          <section className="panel training-hub-panel training-hub-setup" aria-labelledby="training-hub-setup-title">
             <h2 id="training-hub-setup-title">Session setup</h2>
             <label className="training-hub-field">
               Session name
@@ -105,7 +110,7 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
               <button type="button" className="button button-primary" disabled={locked || usableCount < (includeSetupMoves ? 2 : 1)}
                 onClick={() => { void controller.beginSession({ name, categoryId, caseIds: enabledCaseIds }) }}>Begin training</button>            </div>
           </section>
-          <section className="panel training-hub-panel" aria-labelledby="training-hub-stats-title">
+          <section className="panel training-hub-panel training-hub-stats-panel" aria-labelledby="training-hub-stats-title">
             <div className="training-hub-cases">
               <h2 id="training-hub-stats-title">{categoryName} statistics</h2>
               <button type="button" className="text-button" onClick={onOpenAlgorithms}>Algorithms</button>
@@ -118,7 +123,7 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
             </dl>
           </section>
         </div>
-        <section className="panel training-hub-panel" aria-labelledby="training-hub-recent-title">
+        <section className="panel training-hub-panel training-hub-recent" aria-labelledby="training-hub-recent-title">
           <div className="training-hub-cases">
             <h2 id="training-hub-recent-title">Recent sessions</h2>
             <button type="button" className="text-button" aria-label="View all practice history" disabled={pendingSave}
@@ -126,6 +131,7 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
           </div>
           {recent.length ? <TrainingArchiveRows data={data} visits={recent} onReview={onOpenHistory} onContinue={locked ? undefined : controller.continueSession} /> : <p className="training-muted">Completed sessions appear here.</p>}
         </section>
+        {cstimerLayout ? <footer className="training-hub-footer"><AppVersion /></footer> : null}
       </div>
       {dialog === 'cases' ? <CaseSelectionDialog data={data} setId={setId} controller={controller} locked={locked} onClose={() => setDialog(null)}
         draft={{ caseIds: enabledCaseIds, includeSetupMoves, onApply: applyCases }} /> : null}    </main>

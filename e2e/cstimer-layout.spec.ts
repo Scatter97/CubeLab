@@ -126,3 +126,95 @@ test('desktop overlays stay independent of timer position, width persists and na
   await expect(page.getByTestId('training-nav')).toBeVisible()
   expect(await page.locator('.workspace').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
 })
+
+test('Analytics and Training share the csTimer workspace style and fixed top-left dock', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openTimer(page, [15000])
+  const timerDock = (await page.getByTestId('cstimer-dock').boundingBox())!
+  expect(timerDock.x).toBe(10)
+  expect(timerDock.y).toBe(0)
+
+  const expectSameDock = async (activeNav: 'timer-nav' | 'analytics-nav' | 'training-nav') => {
+    await expect(page.locator('.app-header')).toHaveCount(0)
+    const dock = (await page.getByTestId('cstimer-dock').boundingBox())!
+    expect(dock.x).toBeCloseTo(timerDock.x, 1)
+    expect(dock.y).toBeCloseTo(timerDock.y, 1)
+    expect(dock.width).toBeCloseTo(timerDock.width, 1)
+    expect(dock.height).toBeCloseTo(timerDock.height, 1)
+    await expect(page.getByTestId('cstimer-logo')).toBeVisible()
+    await expect(page.getByTestId('settings-button')).toBeVisible()
+    await expect(page.getByTestId('home-backups-button')).toBeVisible()
+    await expect(page.getByTestId('cstimer-tools-toggle')).toBeVisible()
+    await expect(page.getByTestId(activeNav)).toHaveAttribute('aria-current', 'page')
+  }
+
+  // Analytics -> Solves
+  await page.getByTestId('analytics-nav').click()
+  await expect(page.getByRole('heading', { name: 'Analytics', exact: true })).toBeVisible()
+  await expectSameDock('analytics-nav')
+  await expect(page.getByTestId('cstimer-tools-toggle')).toBeDisabled()
+  const switcherBox = (await page.locator('.analytics-view-switcher').boundingBox())!
+  const analysisNavBox = (await page.locator('.analytics-analysis-nav').boundingBox())!
+  expect(switcherBox.x).toBeCloseTo(timerDock.x + timerDock.width + 7, 1)
+  expect(switcherBox.y).toBeCloseTo(0, 1)
+  expect(analysisNavBox.x).toBeCloseTo(timerDock.x, 1)
+  expect(analysisNavBox.y).toBeCloseTo(timerDock.y + timerDock.height + 7, 1)
+  expect(analysisNavBox.width).toBeCloseTo(timerDock.width, 1)
+
+  const initialNavY = analysisNavBox.y
+  await page.getByRole('tab', { name: 'Practice activity', exact: true }).click()
+  expect((await page.locator('.analytics-analysis-nav').boundingBox())!.y).toBeCloseTo(initialNavY, 1)
+
+  // Analytics -> Algorithms
+  await page.getByRole('navigation', { name: 'Analytics views' }).getByRole('button', { name: 'Algorithms' }).click()
+  await expect(page.getByRole('heading', { name: 'Algorithms', exact: true })).toBeVisible()
+  await expectSameDock('analytics-nav')
+  const algoSummaryBox = (await page.locator('.training-algorithms-summary').boundingBox())!
+  const algoChartsBox = (await page.locator('.training-algorithms-charts').boundingBox())!
+  const algoCasesBox = (await page.locator('.training-algorithms-cases').boundingBox())!
+  expect(algoSummaryBox.x).toBeCloseTo(timerDock.x, 1)
+  expect(algoSummaryBox.y).toBeCloseTo(timerDock.y + timerDock.height + 7, 1)
+  expect(algoSummaryBox.width).toBeCloseTo(timerDock.width, 1)
+  expect(algoChartsBox.y + algoChartsBox.height).toBeLessThanOrEqual(algoCasesBox.y + 1)
+
+  // Training Hub
+  await page.getByTestId('training-nav').click()
+  await expect(page.getByRole('heading', { name: 'Training Hub', exact: true })).toBeVisible()
+  await expectSameDock('training-nav')
+  await expect(page.getByTestId('cstimer-tools-toggle')).toBeDisabled()
+  const hubHeaderBox = (await page.locator('.training-hub-header').boundingBox())!
+  const hubStatsBox = (await page.locator('.training-hub-stats-panel').boundingBox())!
+  expect(hubHeaderBox.x).toBeCloseTo(timerDock.x + timerDock.width + 7, 1)
+  expect(hubHeaderBox.y).toBeCloseTo(0, 1)
+  expect(hubStatsBox.x).toBeCloseTo(timerDock.x, 1)
+  expect(hubStatsBox.y).toBeCloseTo(timerDock.y + timerDock.height + 7, 1)
+  expect(hubStatsBox.width).toBeCloseTo(timerDock.width, 1)
+
+  // Active Training workspace
+  await page.getByRole('button', { name: 'Begin training' }).click()
+  await expect(page.getByTestId('training-scramble')).toBeVisible()
+  await expectSameDock('training-nav')
+  const trainingSetupBox = (await page.locator('.training-scramble').boundingBox())!
+  const trainingSideBox = (await page.locator('.training-sidebar').boundingBox())!
+  expect(trainingSetupBox.x).toBeCloseTo(timerDock.x + timerDock.width + 7, 1)
+  expect(trainingSetupBox.y).toBeCloseTo(0, 1)
+  expect(trainingSideBox.x).toBeCloseTo(timerDock.x, 1)
+  expect(trainingSideBox.y).toBeCloseTo(timerDock.y + timerDock.height + 7, 1)
+  await expect(page.locator('.training-workspace .segment-clock')).toBeVisible()
+
+  // Narrow mobile checks for Training workspace, Training Hub, and Analytics
+  await page.setViewportSize({ width: 320, height: 720 })
+  await expect(page.getByTestId('cstimer-dock')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+
+  await page.getByRole('button', { name: 'End session' }).click()
+  await expect(page.getByRole('heading', { name: 'Training Hub', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+
+  await page.getByTestId('analytics-nav').click()
+  await expect(page.getByRole('heading', { name: 'Analytics', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await page.getByRole('navigation', { name: 'Analytics views' }).getByRole('button', { name: 'Algorithms' }).click()
+  await expect(page.getByRole('heading', { name: 'Algorithms', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})

@@ -48,7 +48,7 @@ export default function AlgorithmsAnalytics({ data, hidden, onStart, onHistory }
             <option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={0}>All dates</option>
           </select></label>
         </div>
-        <section className="panel training-algorithms-section" aria-label="Practice summary">
+        <section className="panel training-algorithms-section training-algorithms-summary" aria-label="Practice summary">
           <h2>Practice summary</h2>
           {mode === 'recognition' ? <p className="training-muted">Measured times include setup moves.</p> : null}
           <dl className="training-stat-grid">

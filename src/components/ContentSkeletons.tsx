@@ -107,7 +107,7 @@ function AlgorithmsSkeleton() {
         <span className="skeleton-block is-action" /><span className="skeleton-block is-action" />
         <span className="skeleton-block is-action" />
       </div>
-      <section className="panel training-algorithms-section" aria-hidden="true">
+      <section className="panel training-algorithms-section training-algorithms-summary" aria-hidden="true">
         <h2>Practice summary</h2>
         <dl className="training-stat-grid">
           {['Attempts', 'Successes', 'DNF rate', 'Best measured', 'Mean measured'].map(label => (

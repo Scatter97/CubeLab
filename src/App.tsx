@@ -2489,7 +2489,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     timer.state.status === 'running'
   )
   const fullscreenTimer = timingOverlay && (settings.fullscreenTimer || settings.timerLayout === 'cstimer')
-  const cstimerLayout = view === 'timer' && settings.timerLayout === 'cstimer'
+  const cstimerLayout = settings.timerLayout === 'cstimer'
+  const timerCsTimerLayout = view === 'timer' && cstimerLayout
   const appShellClassName = [
     'app-shell',
     fullscreenTimer ? 'is-timer-fullscreen' : '',
@@ -2623,50 +2624,38 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const notification = <Toast toast={toast} onAction={handleToastAction} onDismiss={dismissToast} />
   const notifyInSolveDialog = detailIndex >= 0 && !toast?.onAction
 
-  return (
-    <div
-      className={appShellClassName}
-      data-accent={settings.appearance.accent ? 'custom' : settings.accentColor}
-      data-theme={resolvedTheme}
-      data-ui-zoom={settings.uiZoomPercent}
-      style={appShellStyle}
-    >
-      {cstimerLayout ? null : <AppHeader
-        inspectionEnabled={activeInspectionEnabled}
-        onOpenSettings={handleOpenSettings}
-        onOpenBackups={handleOpenHomeBackups}
-        backupState={{ connected: driveBackup.connected, backingUp: driveBackup.backingUp, reconnecting: driveBackup.reconnecting, error: Boolean(driveBackup.error || driveBackup.cleanupFileId || (driveBackup.remembered && !driveBackup.connected)), lastBackupAt: driveBackup.status.lastBackupAt }}
-        settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
-        storageOk={storageHealthy}
-        view={view}
-        onNavigate={handleNavigate}
-      />}
+  const analyticsView = (
+    <>
+      <nav className="analytics-view-switcher" aria-label="Analytics views">
+        <button type="button" className="button button-secondary button-small" aria-pressed={analyticsMode === 'solves'}
+          onClick={() => showAnalyticsMode('solves')}>Solves</button>
+        <button type="button" className="button button-secondary button-small" aria-pressed={analyticsMode === 'algorithms'}
+          onClick={() => showAnalyticsMode('algorithms')}>Algorithms</button>
+      </nav>
+      <Suspense
+        fallback={analyticsMode === 'algorithms' ? <AnalyticsSkeleton algorithms /> : (
+          <AnalyticsSkeleton
+            sections={settings.analytics.sections}
+            count={sessions.reduce((total, session) =>
+              (session.event ?? session.solves[0]?.event) === activeEvent
+                ? total + session.solves.length : total, 0)}
+          />
+        )}
+      >
+        {analyticsOpened.solves ? <AnalyticsPage
+          sessions={sessions}
+          initialEvent={activeEvent}
+          settings={settings}
+          onChange={updateSettings}
+          hidden={analyticsMode !== 'solves'}
+        /> : null}
+        {analyticsOpened.algorithms ? <AlgorithmsAnalytics data={savedTrainingData} hidden={analyticsMode !== 'algorithms'}
+          onStart={() => routeTo('training')} onHistory={setTrainingArchive} /> : null}
+      </Suspense>
+    </>
+  )
 
-      {view === 'training' && training.state.closedSessionName ? <div className="training-notice" role="status">
-        <span>{training.state.closedSessionName} ended when the site closed.</span>
-        <button type="button" onClick={training.controller.dismissClosureNotice}>Dismiss</button>
-      </div> : null}
-      {training.state.pendingSave && view !== 'training' && !requiredReport ? <div className="training-notice" role="alert" data-timer-space-ignore>
-        <span>Training changes weren’t saved. Keep this page open.</span>
-        <button type="button" disabled={timerActive} onClick={training.controller.retrySave}>Retry save</button>
-        <button type="button" onClick={() => downloadTrainingRecovery(training.controller)}>Download recovery copy</button>
-      </div> : null}
-      {(training.state.needsContinuity || (view === 'training' && !savedTrainingSession && training.state.data?.activeVisitId)) ? <div className="training-notice" role="status" data-timer-space-ignore>
-        <span>{savedTrainingSession ? `Unfinished Training session: ${savedTrainingSession.session?.name}` : 'Finish your previous Training visit before starting a session.'}</span>
-        {savedTrainingSession ? <>
-          <button type="button" disabled={timerActive || training.state.pendingSave} onClick={() => {
-            training.controller.resumeSession(() => routeTo('training'))
-          }}>{view === 'training' ? 'Resume session' : 'Continue session'}</button>
-          <button type="button" disabled={timerActive || training.state.pendingSave} onClick={() => endTrainingSession(view)}>End session</button>
-        </> : <button type="button" disabled={timerActive || training.state.pendingSave} onClick={() => {
-          if (training.state.needsContinuity && training.state.data?.visits.find(v => v.id === training.state.data?.activeVisitId)?.lifecycle) training.controller.recover('closed')
-          else training.controller.finishLegacyVisit()
-        }}>End visit</button>}
-      </div> : null}
-      {trainingEndRequest ? <TrainingEndConfirmation key={trainingEndRequest.destination}
-        anchor={trainingEndRequest.anchor}
-        onClose={() => setTrainingEndRequest(null)} onConfirm={() => endTrainingSession(trainingEndRequest.destination)} /> : null}
-      {view === 'timer' ? (
+  const viewContent = view === 'timer' ? (
       <main
         className={settings.timerLayout === 'merged' ? 'workspace is-merged' : settings.timerLayout === 'cstimer' ? 'workspace is-cstimer' : 'workspace'}
         data-testid="timer-workspace"
@@ -2675,26 +2664,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         data-times={cstimerPanels.times ? 'open' : 'closed'}
       >
         <h1 className="sr-only">CubeLab — offline speedcubing timer</h1>
-        {cstimerLayout ? (
-          <CsTimerDock
-            logoKey={[activeSessionId, settings.logoSessionSingle, settings.logoSessionAverage, settings.logoSinglePB, settings.logoAveragePB, settings.logoScrambleCopied].join('-')}
-            toolsOpen={toolPanelOpen}
-            settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
-            storageOk={storageHealthy}
-            backupLabel={driveBackup.reconnecting ? 'Reconnecting Google Drive' : driveBackup.backingUp ? 'Backup in progress' : driveBackup.error || driveBackup.cleanupFileId || (driveBackup.remembered && !driveBackup.connected) ? 'Backup needs attention' : driveBackup.connected ? 'Google Drive connected' : 'Google Drive not connected'}
-            timerActive={timerActive}
-            view={view}
-            onOpenSettings={handleOpenSettings}
-            onOpenBackups={handleOpenHomeBackups}
-            onToggleTools={() => setToolPanelOpen(!toolPanelOpen)}
-            onNavigate={handleNavigate}
-          />
-        ) : null}
-        {cstimerLayout && !cstimerPanels.times && panelButton('times')}
-        {cstimerLayout && !cstimerPanels.scramble && panelButton('scramble')}
+        {timerCsTimerLayout && !cstimerPanels.times && panelButton('times')}
+        {timerCsTimerLayout && !cstimerPanels.scramble && panelButton('scramble')}
         <div className="primary-column">
           <ScramblePanel
-            closeButton={cstimerLayout && cstimerPanels.scramble ? panelButton('scramble') : null}
+            closeButton={timerCsTimerLayout && cstimerPanels.scramble ? panelButton('scramble') : null}
             event={activeEvent}
             scramble={scramble}
             isLoading={scrambleLoading}
@@ -2721,7 +2695,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           />
 
           <TimerStage
-            segmented={cstimerLayout}
+            segmented={timerCsTimerLayout}
             previous={solves[1]}
             state={timer.state}
             eventLabel={getEventLabel(activeEvent)}
@@ -2805,10 +2779,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           </div>
         </div>
 
-        {cstimerLayout && cstimerPanels.times && <TimesWidthHandle locked={timerActive || reorderingColumns} />}
+        {timerCsTimerLayout && cstimerPanels.times && <TimesWidthHandle locked={timerActive || reorderingColumns} />}
         <aside className="side-column" aria-label="Sessions and solve insights">
           <SessionPanel
-            closeButton={cstimerLayout && cstimerPanels.times ? panelButton('times') : null}
+            closeButton={timerCsTimerLayout && cstimerPanels.times ? panelButton('times') : null}
             sessions={visibleSessions}
             activeSessionId={activeSessionId}
             locked={timerActive}
@@ -2858,51 +2832,90 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           </SidebarSplit>
         </aside>
       </main>
-      ) : view === 'training' ? (
-        <Suspense fallback={<TrainingSkeleton />}>
-          {training.state.data && (!savedTrainingSession || !trainingWorkspace) ? (
-            <TrainingHub key={`training-hub-${training.state.storeEpoch}`}
-              data={training.controller.getSavedData() ?? training.state.data} controller={training.controller}
-              hidden={trainingWorkspace} pendingSave={training.state.pendingSave}
-              locked={Boolean(requiredReport || training.state.data.activeVisitId || training.state.needsContinuity || training.state.pendingSave)}
-              error={training.state.error} onOpenHistory={reviewId => setTrainingArchive({ reviewId })}
-              onOpenAlgorithms={() => routeTo('analytics', 'algorithms')} />
-          ) : null}
-          {trainingWorkspace || !training.state.data ? (
-            <TrainingPage controller={training.controller} state={training.state} timer={timer} sessionFlow
-            settings={settings} onPress={timerPress} onCancel={handleCancel} onModalChange={setTrainingModalOpen} onNotify={handleNotify} onDeleteAttempt={handleDeleteTrainingAttempt} showUpcomingCase={trainingShowUpcomingCase}
-            onRequestEnd={() => endTrainingSession('training')} lifecycleLocked={trainingLifecycleLocked}
-            toastHostRef={setTrainingToastHost} />
-          ) : null}
-        </Suspense>
-      ) : (<>
-        <nav className="analytics-view-switcher" aria-label="Analytics views">
-          <button type="button" className="button button-secondary button-small" aria-pressed={analyticsMode === 'solves'}
-            onClick={() => showAnalyticsMode('solves')}>Solves</button>
-          <button type="button" className="button button-secondary button-small" aria-pressed={analyticsMode === 'algorithms'}
-            onClick={() => showAnalyticsMode('algorithms')}>Algorithms</button>
-        </nav>
-        <Suspense
-          fallback={analyticsMode === 'algorithms' ? <AnalyticsSkeleton algorithms /> : (
-            <AnalyticsSkeleton
-              sections={settings.analytics.sections}
-              count={sessions.reduce((total, session) =>
-                (session.event ?? session.solves[0]?.event) === activeEvent
-                  ? total + session.solves.length : total, 0)}
-            />
-          )}
-        >
-          {analyticsOpened.solves ? <AnalyticsPage
-            sessions={sessions}
-            initialEvent={activeEvent}
-            settings={settings}
-            onChange={updateSettings}
-            hidden={analyticsMode !== 'solves'}
-          /> : null}
-          {analyticsOpened.algorithms ? <AlgorithmsAnalytics data={savedTrainingData} hidden={analyticsMode !== 'algorithms'}
-            onStart={() => routeTo('training')} onHistory={setTrainingArchive} /> : null}
-        </Suspense>
-      </>)}
+  ) : view === 'training' ? (
+    <Suspense fallback={<TrainingSkeleton />}>
+      {training.state.data && (!savedTrainingSession || !trainingWorkspace) ? (
+        <TrainingHub key={`training-hub-${training.state.storeEpoch}`}
+          data={training.controller.getSavedData() ?? training.state.data} controller={training.controller}
+          hidden={trainingWorkspace} pendingSave={training.state.pendingSave}
+          locked={Boolean(requiredReport || training.state.data.activeVisitId || training.state.needsContinuity || training.state.pendingSave)}
+          error={training.state.error} onOpenHistory={reviewId => setTrainingArchive({ reviewId })}
+          onOpenAlgorithms={() => routeTo('analytics', 'algorithms')}
+          cstimerLayout={cstimerLayout} />
+      ) : null}
+      {trainingWorkspace || !training.state.data ? (
+        <TrainingPage controller={training.controller} state={training.state} timer={timer} sessionFlow
+        settings={settings} onPress={timerPress} onCancel={handleCancel} onModalChange={setTrainingModalOpen} onNotify={handleNotify} onDeleteAttempt={handleDeleteTrainingAttempt} showUpcomingCase={trainingShowUpcomingCase}
+        onRequestEnd={() => endTrainingSession('training')} lifecycleLocked={trainingLifecycleLocked}
+        toastHostRef={setTrainingToastHost} cstimerLayout={cstimerLayout} />
+      ) : null}
+    </Suspense>
+  ) : cstimerLayout ? (
+    <div className="analytics-shell is-cstimer">{analyticsView}</div>
+  ) : analyticsView
+
+  return (
+    <div
+      className={appShellClassName}
+      data-accent={settings.appearance.accent ? 'custom' : settings.accentColor}
+      data-theme={resolvedTheme}
+      data-ui-zoom={settings.uiZoomPercent}
+      style={appShellStyle}
+    >
+      {cstimerLayout ? null : <AppHeader
+        inspectionEnabled={activeInspectionEnabled}
+        onOpenSettings={handleOpenSettings}
+        onOpenBackups={handleOpenHomeBackups}
+        backupState={{ connected: driveBackup.connected, backingUp: driveBackup.backingUp, reconnecting: driveBackup.reconnecting, error: Boolean(driveBackup.error || driveBackup.cleanupFileId || (driveBackup.remembered && !driveBackup.connected)), lastBackupAt: driveBackup.status.lastBackupAt }}
+        settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
+        storageOk={storageHealthy}
+        view={view}
+        onNavigate={handleNavigate}
+      />}
+
+      {view === 'training' && training.state.closedSessionName ? <div className="training-notice" role="status">
+        <span>{training.state.closedSessionName} ended when the site closed.</span>
+        <button type="button" onClick={training.controller.dismissClosureNotice}>Dismiss</button>
+      </div> : null}
+      {training.state.pendingSave && view !== 'training' && !requiredReport ? <div className="training-notice" role="alert" data-timer-space-ignore>
+        <span>Training changes weren’t saved. Keep this page open.</span>
+        <button type="button" disabled={timerActive} onClick={training.controller.retrySave}>Retry save</button>
+        <button type="button" onClick={() => downloadTrainingRecovery(training.controller)}>Download recovery copy</button>
+      </div> : null}
+      {(training.state.needsContinuity || (view === 'training' && !savedTrainingSession && training.state.data?.activeVisitId)) ? <div className="training-notice" role="status" data-timer-space-ignore>
+        <span>{savedTrainingSession ? `Unfinished Training session: ${savedTrainingSession.session?.name}` : 'Finish your previous Training visit before starting a session.'}</span>
+        {savedTrainingSession ? <>
+          <button type="button" disabled={timerActive || training.state.pendingSave} onClick={() => {
+            training.controller.resumeSession(() => routeTo('training'))
+          }}>{view === 'training' ? 'Resume session' : 'Continue session'}</button>
+          <button type="button" disabled={timerActive || training.state.pendingSave} onClick={() => endTrainingSession(view)}>End session</button>
+        </> : <button type="button" disabled={timerActive || training.state.pendingSave} onClick={() => {
+          if (training.state.needsContinuity && training.state.data?.visits.find(v => v.id === training.state.data?.activeVisitId)?.lifecycle) training.controller.recover('closed')
+          else training.controller.finishLegacyVisit()
+        }}>End visit</button>}
+      </div> : null}
+      {trainingEndRequest ? <TrainingEndConfirmation key={trainingEndRequest.destination}
+        anchor={trainingEndRequest.anchor}
+        onClose={() => setTrainingEndRequest(null)} onConfirm={() => endTrainingSession(trainingEndRequest.destination)} /> : null}
+      {cstimerLayout ? (
+        <div className="cstimer-shell" data-view={view}>
+          <CsTimerDock
+            logoKey={[activeSessionId, settings.logoSessionSingle, settings.logoSessionAverage, settings.logoSinglePB, settings.logoAveragePB, settings.logoScrambleCopied].join('-')}
+            toolsOpen={view === 'timer' && toolPanelOpen}
+            toolsDisabled={view !== 'timer'}
+            settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
+            storageOk={storageHealthy}
+            backupLabel={driveBackup.reconnecting ? 'Reconnecting Google Drive' : driveBackup.backingUp ? 'Backup in progress' : driveBackup.error || driveBackup.cleanupFileId || (driveBackup.remembered && !driveBackup.connected) ? 'Backup needs attention' : driveBackup.connected ? 'Google Drive connected' : 'Google Drive not connected'}
+            timerActive={timerActive}
+            view={view}
+            onOpenSettings={handleOpenSettings}
+            onOpenBackups={handleOpenHomeBackups}
+            onToggleTools={() => { if (view === 'timer') setToolPanelOpen(!toolPanelOpen) }}
+            onNavigate={handleNavigate}
+          />
+          {viewContent}
+        </div>
+      ) : viewContent}
 
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}

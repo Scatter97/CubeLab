@@ -980,9 +980,25 @@ kbd {
   }
 }
 
-/* Experimental csTimer Timer layout. The clock fills the workspace and the
-   scramble, session column and tools sit above it. The button square replaces
-   the app header on the Timer view. */
+/* Experimental csTimer workspace layout. The button square replaces the app
+   header across Timer, Analytics and Training while keeping the top-left 6
+   buttons and logo fixed in the same spot. On Timer and active Training, the
+   clock fills the workspace behind the setup/scramble and sidebar panels. */
+.cstimer-shell {
+  --workspace-gutter: 10px;
+  --dock: clamp(190px, min(17vw, 27vh), 272px);
+  --dock-gap: 7px;
+  --dock-bottom: calc(var(--dock) + var(--dock-gap));
+  --scramble-left: calc(var(--workspace-gutter) + var(--dock) + var(--dock-gap));
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--timer-bg);
+}
+
 .cstimer-dock {
   display: grid;
   grid-template-areas: "settings backup tools"
@@ -1029,7 +1045,12 @@ kbd {
 
 .cstimer-dock-button:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
+  background: var(--surface);
+}
+
+.cstimer-dock-button:disabled svg,
+.cstimer-dock-button:disabled span {
+  opacity: 0.36;
 }
 
 .cstimer-dock-button:focus-visible {
@@ -1126,6 +1147,18 @@ kbd {
 }
 
 @media (min-width: 901px) {
+  .cstimer-shell > .cstimer-dock {
+    position: absolute;
+    top: 0;
+    left: var(--workspace-gutter);
+    z-index: 6;
+    width: var(--dock);
+    height: var(--dock);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 3px 10px #0f223310;
+  }
+
   .workspace.is-cstimer {
     display: block;
     padding: 0;
@@ -1137,17 +1170,6 @@ kbd {
     --digit-width: min(53vw, 85vh);
     --footer-space: 28px;
     position: relative;
-  }
-
-  .workspace.is-cstimer .cstimer-dock {
-    position: absolute;
-    top: 0;
-    left: var(--workspace-gutter);
-    z-index: 5;
-    width: var(--dock);
-    height: var(--dock);
-    border-radius: 6px;
-    overflow: hidden;
   }
 
   .workspace.is-cstimer .primary-column {
@@ -1320,23 +1342,23 @@ kbd {
     display: none;
   }
 
-  .workspace.is-cstimer .cstimer-dock-button {
+  .cstimer-shell .cstimer-dock-button {
     font-size: clamp(10px, .85vw, 13px);
     gap: 5px;
   }
 
-  .workspace.is-cstimer .cstimer-dock-button svg {
+  .cstimer-shell .cstimer-dock-button svg {
     width: clamp(19px, 1.85vw, 27px);
     height: auto;
   }
 
-  .workspace.is-cstimer .cstimer-logo-brand {
+  .cstimer-shell .cstimer-logo-brand {
     font-size: calc(.142 * var(--dock));
     letter-spacing: -.04em;
     gap: 0;
   }
 
-  .workspace.is-cstimer .brand-beta {
+  .cstimer-shell .brand-beta {
     margin-left: 8px;
   }
 
@@ -1354,7 +1376,7 @@ kbd {
     overflow-y: auto;
   }
 
-  .workspace.is-cstimer :is(.cstimer-dock,.scramble-panel) {
+  .workspace.is-cstimer .scramble-panel {
     box-shadow: 0 3px 10px #0f223310;
   }
 
@@ -1406,9 +1428,10 @@ kbd {
 }
 
 @media (max-width: 900px) {
-  .workspace.is-cstimer .cstimer-dock {
-    width: 100%;
+  .cstimer-shell > .cstimer-dock {
+    width: calc(100% - 14px);
     height: 48px;
+    margin: 7px 7px 0;
     grid-template-areas: "settings backup tools logo timer analytics training";
     grid-template-columns: repeat(3, min(11vw, 46px)) minmax(0, 1fr) repeat(3, min(11vw, 46px));
     grid-template-rows: 1fr;
@@ -1442,7 +1465,7 @@ kbd {
     flex: none;
   }
 
-  .workspace.is-cstimer .cstimer-dock-button {
+  .cstimer-shell .cstimer-dock-button {
     min-width: 0;
     padding: 2px;
   }
@@ -1489,7 +1512,7 @@ kbd {
   visibility: hidden;
 }
 
-.workspace.is-cstimer .cstimer-logo-brand span:first-child {
+.cstimer-shell .cstimer-logo-brand span:first-child {
   color: color-mix(in srgb, var(--accent) 50%, var(--bg));
 }
 
@@ -5587,6 +5610,19 @@ kbd {
   user-select: none;
   cursor: grab;
   touch-action: none;
+}
+
+/* At narrow panel widths the title yields space (with an ellipsis) so the
+   2D/3D switch and minimize control always stay inside the panel. */
+.scramble-draw-header > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scramble-draw-header > :is(button, .tool-mode-buttons) {
+  flex: 0 0 auto;
 }
 
 .tool-panel.is-drag,
@@ -13455,4 +13491,651 @@ select option {
 }
 @media (max-width: 520px) {
   .settings-hold .hold-presets { grid-template-columns: 1fr; }
+}
+
+/* Experimental csTimer layout for Analytics and Training tabs. Keeps the
+   top-left 6-button + logo dock in the exact same position and applies the
+   same tinted canvas, crisp 3px panel grammar, flush top command bar and
+   aligned left rail below the dock. */
+.analytics-shell.is-cstimer {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--timer-bg);
+}
+
+.analytics-shell.is-cstimer .analytics-page[hidden],
+.cstimer-shell .training-hub[hidden] {
+  display: none;
+}
+
+.analytics-shell.is-cstimer .analytics-view-switcher {
+  gap: 2px;
+  align-items: stretch;
+  padding: 0 6px;
+  min-height: 34px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.analytics-shell.is-cstimer .analytics-view-switcher .button {
+  min-height: 33px;
+  padding: 0 12px;
+  font-size: var(--type-body);
+  font-weight: 650;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 0 -2px transparent;
+}
+
+.analytics-shell.is-cstimer .analytics-view-switcher .button:hover {
+  color: var(--text);
+  background: var(--surface-muted);
+}
+
+.analytics-shell.is-cstimer .analytics-view-switcher .button[aria-pressed='true'] {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  box-shadow: inset 0 -2px var(--accent);
+}
+
+.training-hub-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.training-hub-mode-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  font-family: var(--font-mono);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.training-hub-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 2px 2px 0;
+}
+
+.cstimer-shell .training-hub-switch {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cstimer-shell .training-hub-switch legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: var(--type-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+@media (min-width: 901px) {
+  /* Analytics (Solves & Algorithms) in csTimer desktop layout */
+  .analytics-shell.is-cstimer .analytics-view-switcher {
+    position: relative;
+    z-index: 3;
+    margin: 0 var(--workspace-gutter) 0 var(--scramble-left);
+    border-radius: 3px 3px 0 0;
+  }
+
+  .analytics-shell.is-cstimer .analytics-page {
+    position: static;
+    --analytics-radius: 3px;
+    gap: 7px;
+    padding: 0 var(--workspace-gutter) 8px var(--scramble-left);
+    background: transparent;
+  }
+
+  .analytics-shell.is-cstimer .analytics-heading {
+    margin: 0;
+    padding: 8px 12px 7px;
+    background: var(--surface);
+    border-inline: 1px solid var(--line);
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .analytics-shell.is-cstimer .analytics-heading h1 {
+    font-size: 1.18rem;
+  }
+
+  .analytics-shell.is-cstimer .analytics-filters {
+    margin-top: -7px;
+    padding: 7px 12px 9px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-top: 0;
+    border-radius: 0 0 3px 3px;
+    box-shadow: 0 3px 10px #0f223310;
+  }
+
+  .analytics-shell.is-cstimer .analytics-analysis-layout,
+  .analytics-shell.is-cstimer .analytics-page.is-customizing .analytics-analysis-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  .analytics-shell.is-cstimer .analytics-analysis-nav {
+    position: absolute;
+    top: var(--dock-bottom);
+    bottom: 10px;
+    left: var(--workspace-gutter);
+    z-index: 4;
+    width: var(--dock);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 9px 7px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    box-shadow: 0 3px 10px #0f223310;
+    overflow: hidden;
+  }
+
+  .analytics-shell.is-cstimer .analytics-analysis-nav-heading {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 5px 7px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .analytics-shell.is-cstimer .analytics-analysis-nav-heading h2 {
+    margin: 0;
+    font-size: 0.88rem;
+    font-weight: 680;
+    color: var(--text);
+    text-transform: none;
+    letter-spacing: -0.015em;
+  }
+
+  .analytics-shell.is-cstimer .analytics-analysis-tabs,
+  .analytics-shell.is-cstimer .analytics-editor {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
+  }
+
+  .analytics-shell.is-cstimer .analytics-analysis-tab {
+    padding: 6px 8px 6px 10px;
+    font-size: var(--type-body);
+    border-radius: 3px;
+  }
+
+  .analytics-shell.is-cstimer .analytics-analysis-tab.is-selected {
+    color: var(--accent-strong);
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 var(--accent);
+  }
+
+  .analytics-shell.is-cstimer .analytics-editor-row {
+    grid-template-columns: 24px 24px minmax(0, 1fr);
+    min-height: 34px;
+    border-radius: 3px;
+  }
+
+  .analytics-shell.is-cstimer .analytics-section {
+    border-radius: 3px;
+  }
+
+  .analytics-shell.is-cstimer .analytics-footer {
+    padding: 0 2px;
+  }
+
+  /* Analytics -> Algorithms in csTimer desktop layout */
+  .analytics-shell.is-cstimer .training-algorithms .analytics-heading:not(:has(+ .training-algorithms-overview)):not(:has(+ .training-algorithms-filters)) {
+    border-bottom: 1px solid var(--line);
+    border-radius: 0 0 3px 3px;
+    box-shadow: 0 3px 10px #0f223310;
+  }
+
+  .analytics-shell.is-cstimer .training-algorithms .training-algorithms-overview {
+    flex: 0 0 auto;
+    margin-top: -7px;
+    gap: 7px;
+    overflow: visible;
+  }
+
+  .analytics-shell.is-cstimer .training-algorithms .training-algorithms-filters {
+    padding: 7px 12px 9px;
+    border-top: 0;
+    border-radius: 0 0 3px 3px;
+    box-shadow: 0 3px 10px #0f223310;
+  }
+
+  .analytics-shell.is-cstimer .training-algorithms.analytics-skeleton .training-algorithms-filters {
+    margin-top: -7px;
+  }
+
+  .analytics-shell.is-cstimer .training-algorithms .training-algorithms-summary {
+    position: absolute;
+    top: var(--dock-bottom);
+    left: var(--workspace-gutter);
+    z-index: 4;
+    width: var(--dock);
+    max-height: calc(100% - var(--dock-bottom) - 10px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 10px 12px;
+    border-radius: 3px;
+    box-shadow: 0 3px 10px #0f223310;
+  }
+
+  .analytics-shell.is-cstimer .training-algorithms-summary h2 {
+    margin: 0 0 6px;
+    padding-bottom: 6px;
+    font-size: 0.9rem;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .analytics-shell.is-cstimer .training-algorithms-summary .training-stat-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-top: 2px;
+  }
+
+  .analytics-shell.is-cstimer .training-algorithms-summary .training-stat-grid > div {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 7px 0;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .analytics-shell.is-cstimer .training-algorithms-summary .training-stat-grid > div:first-child {
+    border-top: 0;
+    padding-top: 3px;
+  }
+
+  .analytics-shell.is-cstimer .training-algorithms-summary .training-stat-grid dd {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--type-body-lg);
+    font-weight: 600;
+  }
+
+  .analytics-shell.is-cstimer .training-algorithms-charts {
+    gap: 7px;
+  }
+
+  .analytics-shell.is-cstimer .training-algorithms .analytics-chart-plot {
+    height: clamp(130px, 21vh, 240px);
+  }
+
+  .analytics-shell.is-cstimer .training-algorithms-cases {
+    flex: 1 1 0;
+    min-height: 180px;
+  }
+
+  /* Training Hub in csTimer desktop layout */
+  .cstimer-shell .training-hub:not([hidden]) {
+    position: static;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0 var(--workspace-gutter) 10px var(--scramble-left);
+    overflow-y: auto;
+    background: var(--timer-bg);
+  }
+
+  .cstimer-shell .training-hub-content {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-width: none;
+    min-height: 100%;
+    margin: 0;
+  }
+
+  .cstimer-shell .training-hub-header {
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    box-shadow: 0 3px 10px #0f223310;
+  }
+
+  .cstimer-shell .training-hub-header h1 {
+    font-size: 1.18rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  .cstimer-shell .training-hub-grid {
+    display: contents;
+  }
+
+  .cstimer-shell .training-hub-stats-panel {
+    position: absolute;
+    top: var(--dock-bottom);
+    left: var(--workspace-gutter);
+    z-index: 4;
+    width: var(--dock);
+    max-height: calc(100% - var(--dock-bottom) - 10px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 3px;
+    box-shadow: 0 3px 10px #0f223310;
+  }
+
+  .cstimer-shell .training-hub-stats-panel .training-hub-cases {
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .cstimer-shell .training-hub-stats-panel h2 {
+    font-size: 0.9rem;
+  }
+
+  .cstimer-shell .training-hub-stats-panel .training-hub-stats > div:first-child {
+    border-top: 0;
+    padding-top: 2px;
+  }
+
+  .cstimer-shell .training-hub-stats-panel .training-hub-stats dd {
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
+
+  .cstimer-shell .training-hub-setup {
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 3px;
+  }
+
+  .cstimer-shell .training-hub-setup .training-hub-field,
+  .cstimer-shell .training-hub-setup .training-hub-category,
+  .cstimer-shell .training-hub-setup .training-hub-cases {
+    max-width: 560px;
+  }
+
+  .cstimer-shell .training-hub-setup .training-hub-category {
+    gap: 12px;
+  }
+
+  .cstimer-shell .training-hub-recent {
+    flex: 1 1 auto;
+    align-content: start;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 3px;
+  }
+
+  .cstimer-shell .training-hub-footer {
+    margin-top: auto;
+  }
+
+  /* Active Training workspace in csTimer desktop layout */
+  .training-workspace.is-cstimer[data-sidebar='closed'] {
+    --mid: 50%;
+  }
+
+  .training-workspace.is-cstimer .primary-column {
+    container-type: normal;
+    overflow: hidden;
+  }
+
+  .training-workspace.is-cstimer .primary-column > .training-error {
+    position: absolute;
+    top: var(--dock-bottom);
+    right: var(--workspace-gutter);
+    left: var(--scramble-left);
+    z-index: 7;
+    margin: 0;
+    pointer-events: auto;
+  }
+
+  .training-workspace.is-cstimer .training-scramble {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 16px 14px;
+    right: 0;
+    border-radius: 3px;
+  }
+
+  .training-workspace.is-cstimer .training-scramble .scramble-header {
+    min-height: 28px;
+  }
+
+  .training-workspace.is-cstimer .training-scramble .training-setup-body {
+    block-size: auto;
+    min-height: max(54px, 2.5lh);
+    max-height: max(3.5em, 21vh);
+  }
+
+  .training-workspace.is-cstimer .training-scramble .scramble-text {
+    font-size: clamp(19px, min(2.1vw, 3.3vh), 34px);
+    word-spacing: .18em;
+    line-height: 1.35;
+    max-height: none;
+  }
+
+  .training-workspace.is-cstimer .timer-stage {
+    flex: none;
+    flex-wrap: nowrap;
+    height: calc(100% - var(--footer-space));
+    --training-stage-flex: none;
+    --training-stage-wrap: nowrap;
+    --training-surface-flex: 1 1 auto;
+    --training-surface-height: 100%;
+    --training-surface-min: 0px;
+    --training-panel-position: absolute;
+    --training-panel-inset: initial;
+    --training-panel-margin: 0;
+    --training-resize-display: block;
+    --training-header-touch: none;
+    --training-header-cursor: grab;
+    --training-docked-width: var(--tool-width, 272px);
+    --training-docked-height: var(--tool-height, 190px);
+    --training-docked-shadow: var(--shadow-toast);
+    --training-docked-radius: 6px;
+  }
+
+  .training-workspace.is-cstimer .timer-surface {
+    height: 100%;
+  }
+
+  .training-workspace.is-cstimer .training-floating {
+    z-index: 6;
+    top: var(--tool-top, auto);
+    right: var(--tool-right, var(--training-default-right, 12px));
+    bottom: var(--tool-bottom, 12px);
+    left: var(--tool-left, var(--training-default-left, auto));
+  }
+
+  .training-workspace.is-cstimer .training-calibration-review {
+    position: absolute;
+    inset: auto auto 16px var(--mid);
+    z-index: 6;
+    margin: 0;
+    max-width: min(520px, calc(100% - var(--dock) - 48px));
+    transform: translateX(-50%);
+    box-shadow: var(--shadow-toast);
+  }
+
+  .training-workspace.is-cstimer .session-caption {
+    position: absolute;
+    inset: auto 10px 0 calc(var(--tray-right) + 20px);
+    z-index: 2;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    height: var(--footer-space);
+    padding: 0;
+    pointer-events: none;
+  }
+
+  .training-workspace.is-cstimer[data-sidebar='closed'] .session-caption {
+    left: var(--workspace-gutter);
+  }
+
+  .training-workspace.is-cstimer .session-caption > .session-footer-summary,
+  .training-workspace.is-cstimer .session-caption > .app-version {
+    position: static;
+    height: auto;
+  }
+
+  .training-workspace.is-cstimer .session-caption > .app-version {
+    margin-left: auto;
+  }
+
+  .cstimer-shell .training-unavailable {
+    margin: 0 var(--workspace-gutter) 10px var(--scramble-left);
+    padding: 18px 20px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-top: 0;
+    border-radius: 0 0 3px 3px;
+    box-shadow: 0 3px 10px #0f223310;
+  }
+
+  .cstimer-shell .training-skeleton {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0 var(--workspace-gutter) 10px var(--scramble-left);
+    grid-template-columns: minmax(0, 1fr);
+    background: var(--timer-bg);
+  }
+
+  .cstimer-shell .training-skeleton .side-column {
+    position: absolute;
+    top: var(--dock-bottom);
+    bottom: 10px;
+    left: var(--workspace-gutter);
+    width: var(--dock);
+  }
+}
+
+@media (min-width: 901px) and (max-height: 780px) {
+  .analytics-shell.is-cstimer .analytics-page {
+    gap: 6px;
+    padding: 0 var(--workspace-gutter) 6px var(--scramble-left);
+  }
+
+  .analytics-shell.is-cstimer .analytics-heading {
+    padding: 6px 10px 5px;
+  }
+
+  .analytics-shell.is-cstimer .analytics-filters,
+  .analytics-shell.is-cstimer .training-algorithms.analytics-skeleton .training-algorithms-filters {
+    margin-top: -6px;
+    padding: 6px 10px 7px;
+  }
+
+  .analytics-shell.is-cstimer .training-algorithms .training-algorithms-filters {
+    padding: 6px 10px 7px;
+  }
+
+  .analytics-shell.is-cstimer .training-algorithms .training-algorithms-overview {
+    margin-top: -6px;
+    gap: 6px;
+  }
+
+  .analytics-shell.is-cstimer .analytics-analysis-nav {
+    gap: 4px;
+    padding: 7px 6px;
+  }
+}
+
+@media (min-width: 901px) and (max-height: 620px) {
+  .analytics-shell.is-cstimer .analytics-page,
+  .analytics-shell.is-cstimer .analytics-page.training-algorithms {
+    overflow-y: auto;
+  }
+}
+
+.app-shell[data-ui-zoom='125'] .analytics-shell.is-cstimer .analytics-page.training-algorithms,
+.app-shell[data-ui-zoom='150'] .analytics-shell.is-cstimer .analytics-page.training-algorithms {
+  overflow-y: auto;
+}
+
+@media (max-width: 900px) {
+  .analytics-shell.is-cstimer .analytics-view-switcher {
+    margin: 7px 7px 0;
+    border-radius: 3px;
+  }
+
+  .analytics-shell.is-cstimer .analytics-page {
+    --analytics-radius: 3px;
+    padding: 7px 7px 14px;
+    background: transparent;
+  }
+
+  .analytics-shell.is-cstimer .analytics-heading {
+    padding: 8px 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+  }
+
+  .analytics-shell.is-cstimer .analytics-filters {
+    padding: 8px 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+  }
+
+  .analytics-shell.is-cstimer .analytics-analysis-nav {
+    padding: 8px 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+  }
+
+  .cstimer-shell .training-hub:not([hidden]) {
+    padding: 7px 7px 14px;
+    background: var(--timer-bg);
+  }
+
+  .cstimer-shell .training-hub-content {
+    gap: 7px;
+  }
+
+  .cstimer-shell .training-hub-header {
+    padding: 8px 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+  }
+
+  .cstimer-shell .training-hub-header h1 {
+    font-size: 1.2rem;
+  }
+
+  .cstimer-shell .training-unavailable {
+    margin: 7px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+  }
 }

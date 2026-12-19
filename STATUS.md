@@ -1,9 +1,30 @@
 # CubeLab status
 
-**Updated:** 2026-12-19. Production release `0.07.261219:9`. This is the current implementation/verification record
+**Updated:** 2026-12-19. Production release `0.07.261219:10`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## csTimer layout for Analytics and Training — 2026-12-19
+
+When **Settings → Appearance → Timer layout** is set to **csTimer layout
+(experimental)**, Analytics (Solves and Algorithms) and Training (Training Hub
+and the active Training workspace) now use the same csTimer workspace shell,
+tinted backdrop, flush top command bar, and aligned left rail below the dock.
+The upper-left six-button dock and CubeLab logo remain in the exact same
+position and layout across Timer, Analytics, and Training (Tools stays in place
+and disables off Timer). Active Training sessions reuse the segmented clock and
+resizable sidebar width handle. The Draw Scramble tool panel header also
+truncates its title at narrow widths so the 2D/3D switch stays inside the panel.
+No storage or backup format changed.
+
+Typecheck, 70 focused unit tests across seven files, 36 focused Chromium cases
+(`cstimer-layout`, `cstimer-solves`, `training-hub`, `draw-scramble`,
+`settings-redesign`), and the normal production build passed. Visual screenshot
+review covered Timer, Analytics (Solves, Customize, Algorithms), Training Hub,
+and active Training in light and dark themes across 1440×900, 1280×720, and
+390×844 viewports (plus 320 px overflow checks). Lint reported 21 pre-existing
+warnings and 0 errors. No full browser matrix or live Drive run.
 
 ## Experimental Solves panel — 2026-12-19
 
