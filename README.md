@@ -483,10 +483,12 @@ that work with any Timer layout or Statistics panel.
   centered dialog. Switching panels retains both the menu and column choices.
 
 In the csTimer dialog, OK in the penalty strip clears a penalty. Penalty
-changes save immediately. Save comment commits the note, while closing the dialog discards an unsaved draft. Copy a time,
-scramble or solve text, open the single result, or confirm deletion and use
-Undo. Retry brings back the recorded scramble for a matching scrambled
-event and preserves the queued scramble. It leaves the original solve intact.
+changes save immediately. Save comment commits the note, while closing
+the dialog discards an unsaved draft. Click the displayed time or scramble
+to copy it. Use **1-solve stat. → Copy** to share the full result.
+Deleting a solve requires confirmation and offers Undo. For a matching
+event, Retry brings back the recorded scramble and preserves the queued
+scramble. It leaves the original solve intact.
 
 ![CubeLab Settings dialog](docs/cubelab-settings.png)
 

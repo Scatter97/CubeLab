@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import * as clipboard from '../lib/clipboard'
 import { DEFAULT_AVERAGE_TRIMMING } from '../lib/averageTrimming'
 import { SolveDetailsDialog } from './SolveDetailsDialog'
 
@@ -8,11 +9,31 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('retains an unsaved draft on failure and only retries the scramble after a durable save', async () => {
+beforeEach(() => {
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
     configurable: true,
     value: function (this: HTMLDialogElement) { this.open = true },
   })
+})
+
+it('copies the displayed result directly from the digits without a copy icon', async () => {
+  const copy = vi.spyOn(clipboard, 'copyText').mockResolvedValue(true)
+  render(<SolveDetailsDialog
+    solves={[{ id: 'a', event: '333', rawMs: 16340, scramble: 'R U', penalty: 'none', comment: '', createdAt: 100 }]}
+    index={0} size={1} event="333" trimming={DEFAULT_AVERAGE_TRIMMING} precision="centiseconds"
+    onSetPenalty={vi.fn()} onSetComment={vi.fn()} onDelete={vi.fn()} onReplay={vi.fn()} onClose={vi.fn()}
+  />)
+  const time = screen.getByRole('button', { name: 'Copy solve time' })
+  expect(time).toHaveTextContent('16.34')
+  expect(time.querySelector('svg')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Copy solve text' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Copy scramble' })).toBeVisible()
+  fireEvent.click(time)
+  expect(copy).toHaveBeenCalledWith('16.34', expect.any(HTMLElement))
+  expect(await screen.findByRole('status')).toHaveTextContent('Copied to clipboard')
+})
+
+it('retains an unsaved draft on failure and only retries the scramble after a durable save', async () => {
   const save = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
   const replay = vi.fn()
   const close = vi.fn()

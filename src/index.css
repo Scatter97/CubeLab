@@ -3234,9 +3234,13 @@ kbd {
 .solve-details-result .text-button {
   font: 650 clamp(1.35rem, 6vw, 2rem) var(--font-mono);
   color: var(--text);
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
+  margin-right: 0;
+}
+
+.solve-details-result .text-button:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
 }
 
 .solve-details-controls {

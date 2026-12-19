@@ -1,11 +1,18 @@
 # CubeLab status
 
-**Updated:** 2026-12-19. Production release `0.07.261219:3`. This is the current implementation/verification record
+**Updated:** 2026-12-19. Production release `0.07.261219:4`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
 ## Experimental Solves panel — 2026-12-19
+
+The centered solve dialog now copies the time directly from the digits.
+Only the scramble retains its copy icon. The single report still copies
+the full result. Typecheck, two dialog tests and the production build passed.
+Local Chromium checks at 1280 and 320 px verified mouse and keyboard copying, feedback
+and report contents with a simulated clipboard. Lint reported 21 existing
+warnings.
 
 Settings → Statistics → Solves panel offers a compact table with optional
 ao5 and ao12 columns. Each average opens the window ending at that solve.

@@ -131,11 +131,9 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
         <>
           <div className="solve-details-result">
             <button type="button" className="text-button" title="Copy solve time" aria-label="Copy solve time"
-              onClick={() => void copy(time)}>{time} <CopyIcon size={15} /></button>
+              onClick={() => void copy(time)}>{time}</button>
           </div>
           <div className="solve-details-controls">
-            <button type="button" title="Copy solve text" aria-label="Copy solve text"
-              onClick={() => void copy(time + ' — ' + solve.scramble)}><CopyIcon size={16} /></button>
             {(['none', '+2', 'dnf'] as const).map(penalty => (
               <button type="button" key={penalty} aria-pressed={solve.penalty === penalty} disabled={busy}
                 aria-label={penalty === 'none' ? 'No penalty' : penalty.toUpperCase()}
