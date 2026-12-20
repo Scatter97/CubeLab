@@ -1,9 +1,35 @@
 # CubeLab status
 
-**Updated:** 2026-12-19. Production release `0.07.261219:12`. This is the current implementation/verification record
+**Updated:** 2026-12-19. Production release `0.07.261219:13`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## csTimer Tools panel layering and bottom-footer reach — 2026-12-19
+
+In **csTimer layout (experimental)** on desktop, the floating Tools panel now
+layers above every workspace panel — the top-left six-button dock, Scramble
+panel and height handle, Times sidebar and width handle, closed-panel restore
+buttons, and the bottom footer — with an opaque surface so underlying text
+never bleeds through. Removing the stacking context on `.primary-column` and
+extending `.timer-stage` to full workspace height also lets the Tools panel
+move and persist all the way down on top of the bottom footer (both the
+`x/x` solve summary and the release version) while keeping its untouched
+default anchor above the version, preserving the clock/meter/reset positions,
+keeping the 3D Draw Scramble floating host and resize ghost layered above the
+panel and hidden during fullscreen timing, and giving active Training's
+floating Last Result panel the same layering. No storage schema or backup
+format changed.
+
+Typecheck, lint (21 pre-existing warnings, 0 errors), 55 focused unit and
+version tests across five files (`ToolPanel`, `toolPanelLayout`, `TrainingPage`,
+`version`, `release-lib`), 12 focused Chromium cases (`cstimer-layout`,
+`training-hub`) plus 29 passing cases across `tools`, `draw-scramble`, and
+`timer-stability` (the four pre-existing `inspection while holding` cases in
+`timer-stability` still fail under default fullscreen hiding), light/dark
+visual screenshot checks (default, version footer, solves footer, dock/sidebar
+and scramble overlaps in 2D and 3D), the normal production build, and
+`git diff --check` passed. No full browser matrix or live Drive run.
 
 ## csTimer resizable Scramble and Setup panels — 2026-12-19
 

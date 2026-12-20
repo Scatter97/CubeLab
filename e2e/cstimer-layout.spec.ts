@@ -437,3 +437,173 @@ test('csTimer Scramble panel resizes vertically with hover-only handle, scales t
   await expect(page.getByTestId('training-scramble')).toBeVisible()
   await expect(page.getByTestId('scramble-height-handle')).toHaveCount(0)
 })
+
+test('csTimer tools panel stays above every workspace panel and can cover the bottom footer', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.addInitScript(() => {
+    localStorage.setItem('cubelab:drawScrambleModeChosen:v1', '1')
+  })
+  await openTimer(page, [15000])
+
+  await page.getByTestId('cstimer-tools-toggle').click()
+  const panel = page.getByTestId('tool-panel')
+  const dragHandle = page.getByTestId('tool-panel-drag-handle')
+  await expect(panel).toBeVisible()
+
+  const version = page.locator('.session-caption > .app-version')
+  const footerSummary = page.getByTestId('session-footer-summary')
+  await expect(version).toBeVisible()
+  await expect(footerSummary).toBeVisible()
+
+  // Default anchor starts clear of the bottom footer version text
+  const initialPanelBox = (await panel.boundingBox())!
+  const versionBox = (await version.boundingBox())!
+  expect(initialPanelBox.y + initialPanelBox.height).toBeLessThanOrEqual(versionBox.y + 1)
+
+  const hitInsidePanel = (x: number, y: number) =>
+    page.evaluate(([px, py]) => {
+      const hit = document.elementFromPoint(px, py)
+      return Boolean(hit?.closest('[data-testid="tool-panel"]'))
+    }, [x, y] as const)
+
+  const dragPanelTo = async (targetX: number, targetY: number) => {
+    const pBox = (await panel.boundingBox())!
+    const hBox = (await dragHandle.boundingBox())!
+    const startX = hBox.x + hBox.width / 2
+    const startY = hBox.y + hBox.height / 2
+    const dx = targetX - pBox.x
+    const dy = targetY - pBox.y
+    await page.mouse.move(startX, startY)
+    await page.mouse.down()
+    await page.mouse.move(startX + dx, startY + dy, { steps: 6 })
+    await page.mouse.up()
+    await expect(panel).not.toHaveAttribute('data-interaction')
+    return (await panel.boundingBox())!
+  }
+
+  // 1. Can move all the way down on top of the bottom-right version footer
+  const overVersion = await dragPanelTo(versionBox.x - 40, 900)
+  expect(overVersion.y + overVersion.height).toBeGreaterThanOrEqual(899)
+  expect(
+    await hitInsidePanel(versionBox.x + versionBox.width / 2, versionBox.y + versionBox.height / 2),
+  ).toBe(true)
+
+  // 2. Can move on top of the bottom-left x/x solves footer summary and persist across reload
+  const summaryBox = (await footerSummary.boundingBox())!
+  const overSummary = await dragPanelTo(summaryBox.x - 10, 900)
+  expect(overSummary.y + overSummary.height).toBeGreaterThanOrEqual(899)
+  expect(overSummary.x).toBeLessThanOrEqual(summaryBox.x + 1)
+  expect(overSummary.x + overSummary.width).toBeGreaterThanOrEqual(summaryBox.x + Math.min(40, summaryBox.width))
+  expect(
+    await hitInsidePanel(summaryBox.x + Math.min(24, summaryBox.width / 2), summaryBox.y + summaryBox.height / 2),
+  ).toBe(true)
+
+  // Pointer press on the panel over the bottom footer must not arm the timer
+  await page.mouse.move(summaryBox.x + 20, summaryBox.y + summaryBox.height / 2)
+  await page.mouse.down()
+  await page.waitForTimeout(350)
+  await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'idle')
+  await page.mouse.up()
+
+  await page.reload()
+  await expect(panel).toBeVisible({ timeout: 30_000 })
+  const restoredOverSummary = (await panel.boundingBox())!
+  expect(restoredOverSummary.y + restoredOverSummary.height).toBeGreaterThanOrEqual(899)
+  expect(
+    await hitInsidePanel(summaryBox.x + Math.min(24, summaryBox.width / 2), summaryBox.y + summaryBox.height / 2),
+  ).toBe(true)
+
+  // 3. Stays above the Times sidebar and its width resize handle
+  const sideBox = (await page.locator('.side-column').boundingBox())!
+  const widthHandleBox = (await page.locator('.times-width-handle').boundingBox())!
+  const overSide = await dragPanelTo(sideBox.x + sideBox.width - 120, sideBox.y + 80)
+  expect(overSide.x).toBeLessThan(widthHandleBox.x)
+  expect(overSide.x + overSide.width).toBeGreaterThan(widthHandleBox.x + widthHandleBox.width)
+  expect(
+    await hitInsidePanel(sideBox.x + sideBox.width - 60, sideBox.y + 140),
+  ).toBe(true)
+  expect(
+    await hitInsidePanel(widthHandleBox.x + widthHandleBox.width / 2, sideBox.y + 140),
+  ).toBe(true)
+
+  // 4. Stays above the top-left csTimer dock (and blocks logo hover underneath)
+  const dockBox = (await page.getByTestId('cstimer-dock').boundingBox())!
+  const logo = page.getByTestId('cstimer-logo')
+  const logoBox = (await logo.boundingBox())!
+  await dragPanelTo(dockBox.x, dockBox.y)
+  expect(
+    await hitInsidePanel(logoBox.x + logoBox.width / 2, logoBox.y + logoBox.height / 2),
+  ).toBe(true)
+  await page.mouse.move(logoBox.x + logoBox.width / 2, logoBox.y + logoBox.height / 2)
+  await expect(logo).toHaveText(/CubeLab/)
+
+  // 5. Stays above the Scramble panel and its bottom height handle
+  const scrambleBox = (await page.locator('.scramble-panel').boundingBox())!
+  const heightHandleBox = (await page.getByTestId('scramble-height-handle').boundingBox())!
+  await dragPanelTo(scrambleBox.x + 80, scrambleBox.y)
+  expect(
+    await hitInsidePanel(scrambleBox.x + 140, scrambleBox.y + 40),
+  ).toBe(true)
+  expect(
+    await hitInsidePanel(scrambleBox.x + 140, heightHandleBox.y + heightHandleBox.height / 2),
+  ).toBe(true)
+
+  // 6. Stays above closed-panel restore buttons (.cl-restore)
+  await dragPanelTo(1180, 500)
+  await page.getByRole('button', { name: 'Close Scramble' }).click()
+  const restoreBox = (await page.locator('.restore-scramble').boundingBox())!
+  await dragPanelTo(restoreBox.x, restoreBox.y)
+  expect(
+    await hitInsidePanel(restoreBox.x + restoreBox.width / 2, restoreBox.y + restoreBox.height / 2),
+  ).toBe(true)
+
+  // 7. 3D Draw Scramble floating host layers above the panel and all workspace panels,
+  // hides when the Function menu opens, and hides during fullscreen timer
+  await dragPanelTo(dockBox.x, dockBox.y)
+  await panel.getByRole('button', { name: '3D', exact: true }).click()
+  const player = page.getByTestId('draw-scramble-player')
+  await expect(player).toHaveCount(1, { timeout: 30_000 })
+  await expect.poll(() =>
+    page.evaluate(() => {
+      const host = document.querySelector<HTMLElement>('.scramble-draw-3d-floating-host')
+      const panelEl = document.querySelector<HTMLElement>('[data-testid="tool-panel"]')
+      const dockEl = document.querySelector<HTMLElement>('[data-testid="cstimer-dock"]')
+      if (!host || !panelEl || !dockEl) return null
+      return {
+        display: getComputedStyle(host).display,
+        hostZ: Number(getComputedStyle(host).zIndex),
+        panelZ: Number(getComputedStyle(panelEl).zIndex),
+        dockZ: Number(getComputedStyle(dockEl).zIndex),
+      }
+    }),
+  ).toEqual({ display: 'block', hostZ: 13, panelZ: 12, dockZ: 6 })
+
+  await page.getByTestId('tool-select-button').click()
+  const toolMenu = page.getByTestId('tool-select-menu')
+  await expect(toolMenu).toBeVisible()
+  const menuBox = (await toolMenu.boundingBox())!
+  expect(
+    await page.evaluate(([mx, my]) => {
+      const hit = document.elementFromPoint(mx, my)
+      return Boolean(hit?.closest('[data-testid="tool-select-menu"]'))
+    }, [menuBox.x + menuBox.width / 2, menuBox.y + menuBox.height / 2] as const),
+  ).toBe(true)
+  expect(
+    await page.evaluate(() => getComputedStyle(document.querySelector('.scramble-draw-3d-floating-host')!).display),
+  ).toBe('none')
+  await page.keyboard.press('Escape')
+  await expect(toolMenu).toHaveCount(0)
+
+  // Fullscreen timer hides both the tools panel and its 3D floating host
+  await page.keyboard.down('Space')
+  await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'ready')
+  expect(
+    await page.evaluate(() => getComputedStyle(document.querySelector('.scramble-draw-3d-floating-host')!).visibility),
+  ).toBe('hidden')
+  await page.keyboard.press('Escape')
+  await page.keyboard.up('Space')
+  await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'idle')
+  expect(
+    await page.evaluate(() => getComputedStyle(document.querySelector('.scramble-draw-3d-floating-host')!).visibility),
+  ).toBe('visible')
+})
