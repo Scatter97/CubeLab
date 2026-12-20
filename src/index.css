@@ -4919,36 +4919,56 @@ kbd {
   opacity: 0.5;
 }
 
-.confirm-typed-field {
+.hold-confirm-button {
+  position: relative;
+  display: inline-grid;
+  gap: 1px;
+  justify-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.hold-confirm-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in srgb, currentColor 26%, transparent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 160ms ease-out;
+}
+
+.hold-confirm-button[data-hold-phase='holding'] .hold-confirm-fill {
+  transform: scaleX(1);
+  transition: transform var(--hold-ms, 1500ms) linear;
+}
+
+.hold-confirm-button[data-hold-phase='complete'] .hold-confirm-fill {
+  transform: scaleX(1);
+  transition: none;
+}
+
+.hold-confirm-hint {
   display: grid;
-  gap: 6px;
-  margin-top: 14px;
-  font-size: 0.66rem;
-  color: var(--text-muted);
+  font-size: 0.56rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.8;
 }
 
-.confirm-typed-field strong {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.02em;
-  color: var(--text);
+.hold-confirm-hint > span {
+  grid-area: 1 / 1;
+  visibility: hidden;
 }
 
-.confirm-typed-field input {
-  width: 100%;
-  padding: 8px 10px;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  color: var(--text);
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-}
-
-.confirm-typed-field input:focus-visible {
-  border-color: var(--danger);
-  outline: 2px solid var(--danger);
-  outline-offset: 1px;
+.hold-confirm-hint > span[data-active] {
+  visibility: visible;
 }
 
 /* Floating solve menu */
@@ -13492,8 +13512,7 @@ select option {
   border-top: 1px solid var(--line);
 }
 
-.recovery-check,
-.recovery-confirm-field {
+.recovery-check {
   display: flex;
   gap: 8px;
   align-items: flex-start;
@@ -13504,24 +13523,6 @@ select option {
 
 .recovery-check input {
   margin-top: 3px;
-}
-
-.recovery-confirm-field {
-  flex-direction: column;
-  gap: 6px;
-}
-
-.recovery-confirm-field input {
-  width: min(280px, 100%);
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
-}
-
-.recovery-confirm-field code {
-  font-family: var(--font-mono);
 }
 
 /* Settings → Data storage health */

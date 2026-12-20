@@ -114,7 +114,7 @@ default content are superseded.
 - **Reports and archive:** reports show measured time, signed comparisons,
   estimated Recognition components with coverage, and an inspectable attempt
   chart. The Hub shows five recent sessions. Practice history supports filters,
-  read-only review and typed deletion of acknowledged named sessions. Archived
+  read-only review and held (hold-to-confirm) deletion of acknowledged named sessions. Archived
   session deletion records the visit and its attempt tombstones in one ledger
   write before local removal, and preset deletion offers Undo.
 - **Algorithms:** Analytics separates ordinary solves from Training. Execution

@@ -13,6 +13,7 @@ import {
   type RecoveryStoreStatus,
 } from '../lib/recoveryStatus'
 import type { UpgradeArchiveRecord } from '../lib/upgradeArchive'
+import { HoldToConfirmButton } from './HoldToConfirmButton'
 
 export interface RecoveryFailureInfo {
   kind: string
@@ -84,7 +85,6 @@ export function RecoveryCenter({
     useState<RecoveryPackage | null>(null)
   const [exportMessage, setExportMessage] = useState<string | null>(null)
   const [savedAcknowledged, setSavedAcknowledged] = useState(false)
-  const [resetConfirmation, setResetConfirmation] = useState('')
   const [confirmRestoreId, setConfirmRestoreId] = useState<string | null>(null)
   const [restoreMessage, setRestoreMessage] = useState<string | null>(null)
   const [restoring, setRestoring] = useState(false)
@@ -203,11 +203,10 @@ export function RecoveryCenter({
     if (
       !exportPrepared ||
       !acknowledgedPackage ||
-      !savedAcknowledged ||
-      resetConfirmation !== 'RESET CUBELAB'
+      !savedAcknowledged
     ) {
       setResetMessage(
-        'Prepare a recovery copy, confirm you can access it, and type RESET CUBELAB exactly.',
+        'Prepare a recovery copy, confirm you can access it, then press and hold the reset button.',
       )
       return
     }
@@ -227,7 +226,7 @@ export function RecoveryCenter({
         setAcknowledgedPackage(null)
         setSavedAcknowledged(false)
         setResetMessage(
-          'Reset blocked because the local data no longer matches the recovery copy you acknowledged. Nothing was removed. Download a fresh recovery copy, confirm you can access it, then type the confirmation again.',
+          'Reset blocked because the local data no longer matches the recovery copy you acknowledged. Nothing was removed. Download a fresh recovery copy, confirm you can access it, then hold the reset button again.',
         )
       } else {
         setResetMessage(
@@ -416,30 +415,14 @@ export function RecoveryCenter({
             />
             I saved the recovery copy and can access it independently.
           </label>
-          <label className="recovery-confirm-field">
-            Type <code>RESET CUBELAB</code> to confirm
-            <input
-              type="text"
-              value={resetConfirmation}
-              onChange={(event) => setResetConfirmation(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              aria-label="Type RESET CUBELAB to confirm export and reset"
-            />
-          </label>
-          <button
-            type="button"
+          <HoldToConfirmButton
             className="danger-button"
             data-testid="recovery-reset"
-            onClick={resetAndStartFresh}
-            disabled={
-              !exportPrepared ||
-              !savedAcknowledged ||
-              resetConfirmation !== 'RESET CUBELAB'
-            }
+            onConfirm={resetAndStartFresh}
+            disabled={!exportPrepared || !savedAcknowledged}
           >
             Start fresh with the saved recovery copy
-          </button>
+          </HoldToConfirmButton>
           <p className="recovery-error" role="status" aria-live="assertive">
             {resetMessage}
           </p>

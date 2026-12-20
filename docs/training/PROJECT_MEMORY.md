@@ -4052,8 +4052,9 @@ session statistics stay session-scoped.
 The Hub shows the latest five nonempty named sessions. Practice history starts
 with all dates and filters by set, practice type and date. Review and attempt
 details are read-only and return to the originating row and filters. Legacy
-visits remain readable. Deletion requires typed DELETE and an acknowledged,
-ended named session. The checked store accepts only the exact projection of
+visits remain readable. Deletion requires a held **Delete session**
+confirmation (hold-to-confirm since 2026-12-20; previously typed DELETE) and an
+acknowledged, ended named session. The checked store accepts only the exact projection of
 the selected session and owned attempts. Preserve all other records,
 calibrations and renewal high-water counts. Recompute reports against retained
 history. A failed write keeps the previous saved archive visible until retry.
@@ -5189,3 +5190,11 @@ undo that implementation.
 ### Settings presentation update — 2026-12-10
 
 The owner approved a six-category global Settings redesign. Training remains in global Settings with a dedicated category, grouped baseline inputs and an advanced recalibration table preserving both sets’ independent day/attempt thresholds. No Training schema or calibration behavior changes. The complete CubeLab backup replaces the former Training-specific cloud merge protocol.
+
+### Hold-to-confirm deletion — 2026-12-20
+
+The owner replaced every typed destructive confirmation with the shared
+hold-to-confirm button. Archived Training session deletion now runs after
+**Delete session** is held for 1.5 seconds (pointer, touch, Space or Enter); a
+plain click or early release changes nothing. The deletion contract, ledger
+write and Training schema v1 are unchanged.

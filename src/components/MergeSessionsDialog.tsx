@@ -7,6 +7,7 @@ import {
 } from '../lib/sessions'
 import { getEventLabel } from '../lib/events'
 import { formatSolveCount } from '../lib/format'
+import { HoldToConfirmButton } from './HoldToConfirmButton'
 import { CloseIcon } from './Icons'
 import { Select } from './Select'
 
@@ -55,8 +56,9 @@ function compatibleSource(source: Session, target: Session): boolean {
 
 /**
  * The dialog shell owns the native modal lifecycle. Its body is mounted only
- * while open, so a previously typed confirmation can never survive a close and
- * silently authorise a later destructive merge.
+ * while open, so no confirmation state can survive a close and silently
+ * authorise a later destructive merge. The merge runs only from a completed
+ * hold on its confirm button.
  */
 export function MergeSessionsDialog({
   open,
@@ -144,7 +146,6 @@ function MergeSessionsContent({
       .filter((session) => session.id !== (firstPair.sessions[0]?.id ?? ''))
       .map((session) => session.id)
   })
-  const [phrase, setPhrase] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   const target =
@@ -172,11 +173,7 @@ function MergeSessionsContent({
     (total, session) => total + session.solves.length,
     0,
   )
-  const approved = phrase === 'MERGE SESSIONS'
-  const canSubmit = canPreview && approved
-
-  const clearConfirmation = () => {
-    setPhrase('')
+  const clearError = () => {
     setError(null)
   }
 
@@ -196,7 +193,7 @@ function MergeSessionsContent({
         )
       }),
     )
-    clearConfirmation()
+    clearError()
   }
 
   const toggleSource = (id: string, checked: boolean) => {
@@ -205,7 +202,7 @@ function MergeSessionsContent({
         ? [...new Set([...current, id])]
         : current.filter((sourceId) => sourceId !== id),
     )
-    clearConfirmation()
+    clearError()
   }
 
   const labelFor = (session: Session) =>
@@ -285,7 +282,7 @@ function MergeSessionsContent({
                     setSelectedSourceIds(
                       compatibleSessions.map((session) => session.id),
                     )
-                    clearConfirmation()
+                    clearError()
                   }}
                 >
                   Select all compatible
@@ -297,7 +294,7 @@ function MergeSessionsContent({
                   disabled={selectedSourceIds.length === 0}
                   onClick={() => {
                     setSelectedSourceIds([])
-                    clearConfirmation()
+                    clearError()
                   }}
                 >
                   Select none
@@ -407,26 +404,10 @@ function MergeSessionsContent({
               </p>
             ) : null}
 
-            <div className="settings-field">
-              <label htmlFor="merge-phrase">Typed confirmation</label>
-              <p className="settings-row-description">
-                Type <strong>MERGE SESSIONS</strong> to confirm. This cannot be
-                undone without a previous backup.
-              </p>
-              <input
-                id="merge-phrase"
-                type="text"
-                placeholder="MERGE SESSIONS"
-                value={phrase}
-                autoComplete="off"
-                spellCheck={false}
-                onChange={(event) => {
-                  setPhrase(event.target.value)
-                  setError(null)
-                }}
-                disabled={!canPreview}
-              />
-            </div>
+            <p className="settings-note">
+              Press and hold <strong>Merge sessions</strong> to confirm. This
+              cannot be undone without a previous backup.
+            </p>
           </>
         ) : (
           <p className="settings-note">No sessions are available to merge.</p>
@@ -451,13 +432,12 @@ function MergeSessionsContent({
         >
           Cancel
         </button>
-        <button
-          type="button"
+        <HoldToConfirmButton
           className="button button-primary"
           aria-label="Confirm merge"
-          disabled={!canSubmit}
-          onClick={() => {
-            if (!canSubmit) return
+          disabled={!canPreview}
+          onConfirm={() => {
+            if (!canPreview) return
             setError(null)
             void Promise.resolve(
               onMerge(
@@ -476,7 +456,7 @@ function MergeSessionsContent({
           }}
         >
           Merge sessions
-        </button>
+        </HoldToConfirmButton>
       </footer>
     </div>
   )

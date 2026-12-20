@@ -246,8 +246,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   The Hub shows recent sessions and opens the filterable Practice history.
   Reports show measured times, comparisons, estimated Recognition components
   with coverage and a keyboard-inspectable attempt chart. Historical review
-  is read-only. A typed **DELETE** removes an acknowledged archived session
-  and its attempts after the local deletion record is saved. Deleting a saved
+  is read-only. Holding **Delete session** removes an acknowledged archived
+  session and its attempts after the local deletion record is saved. Deleting a saved
   preset offers Undo. Timing is manual with success or DNF. Training history
   is included in native backup files, which use checked gzip above the compact
   10 MB form, and in every complete Google Drive snapshot. Older
@@ -355,7 +355,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   available Training history. Imports are validated and replace local data only
   after explicit confirmation; large native backups use checked gzip.
 - The **Danger Zone** at the bottom of **Data & backups**
-  provides three typed-confirmation actions: **Reset All Solve Data** removes
+  provides three hold-to-confirm actions: **Reset All Solve Data** removes
   every solve while keeping session names, event assignments, preferences,
   and application settings; **Delete All Sessions** removes every session and
   solve, then creates one empty active **Session 1** while preserving settings. These two record
@@ -747,7 +747,7 @@ in a round removes that derived round; deleting one attempt leaves it
 incomplete, and Undo restores the attempts with their round membership.
 
 **Session settings** offers **Convert to practice** for competition sessions
-after a typed confirmation. Conversion is one-way: the format is removed and
+after a held confirmation. Conversion is one-way: the format is removed and
 every solve's round fields are flattened. Practice to competition is never
 offered.
 
@@ -762,8 +762,18 @@ session contains solves; CubeLab asks for explicit confirmation that names the
 session, old event, new event, and affected solve count, then moves the session
 and every solve together. Solve IDs, raw times, penalties, original scrambles,
 comments, dates, and csTimer import provenance are preserved. Event changes are
-never inferred from names, durations, or scramble text. Clearing requires typing
-**CLEAR THIS SESSION**; deleting requires typing **DELETE THIS SESSION**.
+never inferred from names, durations, or scramble text. Clearing and deleting
+each require holding the confirm button until it fills.
+
+**Hold to confirm.** Every destructive confirmation (clear, delete, delete all,
+reset, convert, merge, split, Training archive deletion and the recovery
+center's start-fresh reset) runs only after its button is held for 1.5 seconds
+with a mouse, a finger, or Space/Enter on a keyboard. A fill shows the progress.
+Releasing, sliding off, losing focus or the action becoming unavailable before
+it fills cancels with nothing changed, and a plain click never confirms. Cancel
+receives focus when a confirmation opens. The release after a completed hold is
+kept from the control that receives focus next, so a held key or press cannot
+reopen a dialog or start the timer.
 
 **Merge sessions** accepts one or more source sessions and one destination. The
 dialog names both sides, shows each solve count and the resulting unique total,
@@ -782,7 +792,7 @@ when every solve moves. The split dialog can create practice (the default) or,
 when the source is a competition session, a competition session with its own
 format; moved solves then re-enter through the destination's grouping rule.
 Merging into a competition destination assigns incoming solves to its rounds,
-while merging into practice drops round membership. Both actions require a typed
+while merging into practice drops round membership. Both actions require a held
 confirmation and state that they cannot be undone without a previous backup.
 
 Deleting always leaves at least one session. The
@@ -847,8 +857,8 @@ any session or solve that cannot be validated, or an unsupported future version
 shows **Recovery required** and retains every original byte. The recovery center
 can retry, inspect the affected stores, download a versioned raw recovery
 package, restore a verified local pre-upgrade archive after preview and
-confirmation, or download a recovery package and deliberately start fresh after
-typing `RESET CUBELAB`. A failed read is marked as unreadable rather than absent: the
+confirmation, or download a recovery package and deliberately start fresh by
+holding the reset button. A failed read is marked as unreadable rather than absent: the
 partial download remains available and is labelled incomplete, but it cannot
 authorize reset. Reset also refuses to remove anything if a data-bearing key
 cannot be read or if the current bytes no longer match the acknowledged recovery
@@ -1281,11 +1291,11 @@ Do not run it without explicit authorization, and never commit a token.
 
 The Playwright suite builds and serves the production output, then verifies
 keyboard timing, solve-menu penalties, comments, clipboard copying, delete/undo,
-typed clear confirmation, Settings open/close and focus restoration, inspection
+held clear confirmation (pointer and keyboard), Settings open/close and focus restoration, inspection
 persistence and direction, count-down and count-up warnings, per-session
 inspection overrides, mobile pointer timing, 320 px Settings/session/solve-menu
 targets, long-history scrolling, legacy single-session migration, named-session
-create/switch/rename/delete with typed confirmation, session event correction
+create/switch/rename/delete with held confirmation, session event correction
 and field preservation, delete-all-sessions
 confirmation/tombstones/storage failure and mock-Drive non-resurrection,
 accessible keyboard and pointer drag session reordering with long-list

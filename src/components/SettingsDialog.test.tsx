@@ -134,7 +134,7 @@ describe('Developer settings', () => {
     )
   })
 
-  it('keeps the existing reset action and typed-confirmation handoff intact', () => {
+  it('keeps the existing reset action and hold-to-confirm handoff intact', () => {
     const onReset = vi.fn()
     renderSettings({ onRequestResetAllSolveData: onReset })
     openDeveloper()

@@ -68,7 +68,7 @@ export default function TrainingArchive({ data, controller, request, error, pend
       locked onDelete={() => false} onClose={() => setAttemptId(null)} /> : null}
     {deleteTarget ? <ConfirmDialog open eyebrow="Practice history" title={`Delete ${deleteTarget.session?.name}?`}
       description={`This permanently deletes the session and its ${deleteTarget.attemptIds.length} saved ${deleteTarget.attemptIds.length === 1 ? 'attempt' : 'attempts'}.`}
-      requireText="DELETE" cancelLabel="Cancel" confirmLabel="Delete session" onCancel={() => setDeleteTarget(null)}
+      holdToConfirm cancelLabel="Cancel" confirmLabel="Delete session" onCancel={() => setDeleteTarget(null)}
       onConfirm={() => { controller.deleteArchivedSession(deleteTarget.id); setDeleteTarget(null) }} /> : null}
   </TrainingSaveRecoveryProvider>
 }

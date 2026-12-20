@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmDialog } from './ConfirmDialog'
+import { HOLD_TO_CONFIRM_MS } from './HoldToConfirmButton'
+import { holdToConfirm } from '../test/holdToConfirm'
 
 beforeEach(() => {
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
@@ -22,8 +24,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('ConfirmDialog typed confirmation', () => {
-  it('requires the exact reset phrase and supports cancellation', () => {
+describe('ConfirmDialog hold-to-confirm', () => {
+  it('confirms only after a completed hold', () => {
     const onConfirm = vi.fn()
     const onCancel = vi.fn()
     render(
@@ -34,29 +36,28 @@ describe('ConfirmDialog typed confirmation', () => {
         description="This cannot be undone without a backup."
         cancelLabel="Cancel reset"
         confirmLabel="Reset all solve data"
-        requireText="DELETE ALL SOLVES"
+        holdToConfirm
         onCancel={onCancel}
         onConfirm={onConfirm}
       />,
     )
 
+    const cancel = screen.getByRole('button', { name: 'Cancel reset' })
     const confirm = screen.getByRole('button', { name: 'Reset all solve data' })
-    const input = screen.getByLabelText('Type DELETE ALL SOLVES to confirm')
-    expect(confirm).toBeDisabled()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(confirm).toHaveAccessibleDescription(/Press and hold to confirm/)
 
-    fireEvent.change(input, { target: { value: 'delete all solves' } })
-    expect(confirm).toBeDisabled()
-
-    fireEvent.change(input, { target: { value: 'DELETE ALL SOLVES' } })
-    expect(confirm).toBeEnabled()
     fireEvent.click(confirm)
+    expect(onConfirm).not.toHaveBeenCalled()
+
+    holdToConfirm(confirm)
     expect(onConfirm).toHaveBeenCalledOnce()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel reset' }))
+    fireEvent.click(cancel)
     expect(onCancel).toHaveBeenCalledOnce()
   })
 
-  it('renders reset details and enables only the exact RESET phrase', () => {
+  it('renders reset details and keeps an early release from confirming', () => {
     const onConfirm = vi.fn()
     render(
       <ConfirmDialog
@@ -72,7 +73,7 @@ describe('ConfirmDialog typed confirmation', () => {
         }
         cancelLabel="Cancel"
         confirmLabel="Reset All Data"
-        requireText="RESET"
+        holdToConfirm
         onCancel={vi.fn()}
         onConfirm={onConfirm}
       />,
@@ -83,14 +84,28 @@ describe('ConfirmDialog typed confirmation', () => {
     expect(screen.getByText('All settings and preferences')).toBeVisible()
 
     const confirm = screen.getByRole('button', { name: 'Reset All Data' })
-    const input = screen.getByLabelText('Type RESET to confirm')
-    fireEvent.change(input, { target: { value: 'RESET ' } })
-    expect(confirm).toBeDisabled()
-    fireEvent.change(input, { target: { value: 'reset' } })
-    expect(confirm).toBeDisabled()
-    fireEvent.change(input, { target: { value: 'RESET' } })
-    expect(confirm).toBeEnabled()
-    fireEvent.click(confirm)
+    holdToConfirm(confirm, HOLD_TO_CONFIRM_MS - 1)
+    expect(onConfirm).not.toHaveBeenCalled()
+    holdToConfirm(confirm)
+    expect(onConfirm).toHaveBeenCalledOnce()
+  })
+
+  it('keeps a plain confirm button for non-destructive prompts', () => {
+    const onConfirm = vi.fn()
+    render(
+      <ConfirmDialog
+        open
+        eyebrow="Import backup"
+        title="Add imported sessions?"
+        description="Existing sessions remain untouched."
+        cancelLabel="Cancel import"
+        confirmLabel="Import sessions"
+        onCancel={vi.fn()}
+        onConfirm={onConfirm}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Import sessions' }))
     expect(onConfirm).toHaveBeenCalledOnce()
   })
 })

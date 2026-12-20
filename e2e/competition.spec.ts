@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseTestOption } from './interactions'
+import { chooseTestOption, holdToConfirm } from './interactions'
 import { readLiveSessions } from './liveRepository'
 
 const TIMER = '[data-testid="timer-surface"]'
@@ -350,8 +350,7 @@ test('merges practice and competition sources, splits with a format and converts
   await settings.getByTestId('session-merge').click()
   let merge = page.getByRole('dialog', { name: 'Merge sessions' })
   await merge.getByTestId('merge-source-practice-source').check()
-  await merge.locator('#merge-phrase').fill('MERGE SESSIONS')
-  await merge.getByRole('button', { name: 'Confirm merge' }).click()
+  await holdToConfirm(merge.getByRole('button', { name: 'Confirm merge' }))
   await expect(merge).toBeHidden()
 
   let afterPracticeMerge = await stored(page)
@@ -378,8 +377,7 @@ test('merges practice and competition sources, splits with a format and converts
   await settings.getByTestId('session-merge').click()
   merge = page.getByRole('dialog', { name: 'Merge sessions' })
   await merge.getByTestId('merge-source-competition-source').check()
-  await merge.locator('#merge-phrase').fill('MERGE SESSIONS')
-  await merge.getByRole('button', { name: 'Confirm merge' }).click()
+  await holdToConfirm(merge.getByRole('button', { name: 'Confirm merge' }))
   await expect(merge).toBeHidden()
   const completedRound = page.getByTestId('competition-round-summary')
   await expect(completedRound).toBeVisible()
@@ -423,8 +421,7 @@ test('merges practice and competition sources, splits with a format and converts
   await split.getByTestId('split-solve-1').check()
   await split.getByTestId('split-session-kind-competition').click()
   await chooseTestOption(page, 'split-session-format', 'bo3')
-  await split.locator('#split-phrase').fill('SPLIT SESSION')
-  await split.getByRole('button', { name: 'Confirm split' }).click()
+  await holdToConfirm(split.getByRole('button', { name: 'Confirm split' }))
   await expect(split).toBeHidden()
 
   const afterSplit = await stored(page)
@@ -443,8 +440,7 @@ test('merges practice and competition sources, splits with a format and converts
   const confirm = page.getByRole('dialog', {
     name: /Convert .* to practice\?/,
   })
-  await confirm.getByTestId('confirm-text').fill('CONVERT TO PRACTICE')
-  await confirm.getByRole('button', { name: 'Convert to practice' }).click()
+  await holdToConfirm(confirm.getByRole('button', { name: 'Convert to practice' }))
 
   const afterConversion = await stored(page)
   const converted = afterConversion.sessions.find(

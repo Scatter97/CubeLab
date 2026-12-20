@@ -218,7 +218,7 @@ interface SettingsDialogProps {
   onRequestDeleteAllSessions: () => void
   /** Why deleting every session is unavailable, if it is. */
   deleteAllSessionsDisabledReason?: string | null
-  /** Opens the typed-confirmation full local site reset. */
+  /** Opens the hold-to-confirm full local site reset. */
   onRequestResetAllSiteData: () => void
   /** Training settings are merged into the main Settings dialog. */
   trainingData?: TrainingData | null

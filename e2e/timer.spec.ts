@@ -4,6 +4,7 @@ import { CUBELAB_EVENTS, type CubeLabEvent } from '../src/lib/events'
 import { isPlausibleScramble } from '../src/lib/scramble'
 import {
   chooseTestOption,
+  releaseHoldEarly,
   selectSessionByName,
   sessionNames,
 } from './interactions'
@@ -541,7 +542,7 @@ test('releasing a keyboard hold after focus moves still releases the timer', asy
   await expect(page.getByTestId('solve-count')).toHaveText('1')
 })
 
-test('solve menu handles penalties, comments, copying, undo, and typed clear', async ({
+test('solve menu handles penalties, comments, copying, undo, and held clear', async ({
   page,
   context,
   browserName,
@@ -618,21 +619,30 @@ test('solve menu handles penalties, comments, copying, undo, and typed clear', a
   await expect(page.getByTestId('solve-count')).toHaveText('1')
   await expect(page.locator('.history-comment')).toHaveText('Locked up on F2L')
 
-  // Clear lives in per-session settings and requires the exact typed phrase.
+  // Clear lives in per-session settings and runs only after a completed hold.
   const sessionDialog = await openSessionSettings(page)
   await sessionDialog.getByTestId('session-clear').click()
   const confirm = page.getByRole('dialog', { name: 'Delete every solve?' })
   await expect(confirm).toBeVisible()
-  const typed = confirm.getByTestId('confirm-text')
-  await expect(typed).toBeFocused()
+  await expect(confirm.getByRole('button', { name: 'Keep solves' })).toBeFocused()
   const clearButton = confirm.getByRole('button', { name: 'Clear session' })
-  await expect(clearButton).toBeDisabled()
 
-  await typed.fill('clear this session')
-  await expect(clearButton).toBeDisabled()
-  await typed.fill('CLEAR THIS SESSION')
-  await expect(clearButton).toBeEnabled()
   await clearButton.click()
+  await releaseHoldEarly(clearButton)
+  await expect(confirm).toBeVisible()
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+
+  // A held Space confirms. Its repeat and release must not reach the timer
+  // once the dialog has closed underneath it.
+  await clearButton.focus()
+  await page.keyboard.down('Space')
+  await expect(confirm).toBeHidden()
+  await page.keyboard.down('Space')
+  await page.keyboard.up('Space')
+  await expect(page.getByTestId('timer-surface')).toHaveAttribute(
+    'data-phase',
+    'idle',
+  )
 
   await expect(page.getByRole('status')).toContainText('Session cleared')
   await expect(page.getByTestId('solve-count')).toHaveText('0')
@@ -1804,10 +1814,13 @@ test('named sessions create, switch, rename, delete, and persist', async ({
   const deleteButton = deleteConfirm.getByRole('button', {
     name: 'Delete session',
   })
-  await expect(deleteButton).toBeDisabled()
-  await deleteConfirm.getByTestId('confirm-text').fill('DELETE THIS SESSION')
-  await expect(deleteButton).toBeEnabled()
-  await deleteButton.click()
+  // A held Enter confirms. Its key repeat after the dialog closes must not
+  // activate the control that receives focus next.
+  await deleteButton.focus()
+  await page.keyboard.down('Enter')
+  await expect(deleteConfirm).toBeHidden()
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
 
   await expect(page.getByRole('status')).toContainText('Session deleted')
   await expect(sessionDialog).toBeHidden()

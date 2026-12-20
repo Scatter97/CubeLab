@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { holdToConfirm, releaseHoldEarly } from './interactions'
 import { simulateLegacyConcurrentTabs } from './legacy-tabs'
 
 // The reset must be exercised from a genuinely empty browser profile, then
@@ -151,11 +152,7 @@ async function requestSiteReset(page: Page) {
 
 async function confirmSiteReset(page: Page) {
   const dialog = await requestSiteReset(page)
-  await dialog.getByTestId('confirm-text').fill('RESET')
-  await expect(
-    dialog.getByRole('button', { name: 'Reset All Data' }),
-  ).toBeEnabled()
-  await dialog.getByRole('button', { name: 'Reset All Data' }).click()
+  await holdToConfirm(dialog.getByRole('button', { name: 'Reset All Data' }))
   await expect(dialog).toBeHidden()
 }
 
@@ -186,7 +183,7 @@ async function readLocalState(page: Page) {
   })
 }
 
-test('the typed reset confirmation gates the exact phrase and Cancel keeps data', async ({
+test('the reset confirmation needs a completed hold and Cancel keeps data', async ({
   page,
 }) => {
   await seedReturningUser(page)
@@ -210,6 +207,9 @@ test('the typed reset confirmation gates the exact phrase and Cancel keeps data'
     'All locally stored Google authentication and synchronization state',
   )
 
+  // Cancel, not the destructive action, receives focus when it opens.
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+
   // The reset confirmation is a modal boundary: a held Space must not arm the
   // timer behind it, even when focus is outside the text field.
   await page.evaluate(() => {
@@ -224,14 +224,17 @@ test('the typed reset confirmation gates the exact phrase and Cancel keeps data'
   await page.keyboard.up('Space')
 
   const confirm = dialog.getByRole('button', { name: 'Reset All Data' })
-  const input = dialog.getByTestId('confirm-text')
-  await expect(confirm).toBeDisabled()
-  await input.fill('reset')
-  await expect(confirm).toBeDisabled()
-  await input.fill('RESET ')
-  await expect(confirm).toBeDisabled()
-  await input.fill('RESET')
-  await expect(confirm).toBeEnabled()
+  await expect(confirm).toContainText('Hold to confirm')
+  await confirm.click()
+  await expect(dialog).toBeVisible()
+  await releaseHoldEarly(confirm)
+  await expect(dialog).toBeVisible()
+  await confirm.focus()
+  await page.keyboard.down('Enter')
+  await page.waitForTimeout(400)
+  await page.keyboard.up('Enter')
+  await expect(dialog).toBeVisible()
+  await expect(confirm).toHaveAttribute('data-hold-phase', 'idle')
 
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()

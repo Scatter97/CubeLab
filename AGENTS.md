@@ -152,8 +152,10 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   show the honest 2D-unavailable state and their correct 3D puzzle. Preserve PG3D,
   panel interception and end-of-gesture layout persistence.
 - **Preserve established UI behavior.** Global preferences live in Settings;
-  per-session override/clear/delete live in the session gear. Keep typed destructive
-  confirmations and explicit import preview/confirmation. Keep focus containment
+  per-session override/clear/delete live in the session gear. Destructive
+  confirmations use the shared hold-to-confirm button
+  (`src/components/HoldToConfirmButton.tsx`); do not reintroduce typed
+  phrases. Keep explicit import preview/confirmation. Keep focus containment
   and restoration, tokenized themes and the pre-paint theme bootstrap.
 - **Protect production workers/offline use.** Retain cubing worker chunk isolation
   and `modulePreload: false` in `vite.config.ts`. Build/PWA changes require

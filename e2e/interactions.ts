@@ -175,3 +175,46 @@ export async function metricLayout(
     }
   })
 }
+
+/**
+ * Press and hold a hold-to-confirm button with the mouse until it confirms
+ * (the button reports completion or its dialog closes), then release.
+ */
+export async function holdToConfirm(button: Locator): Promise<void> {
+  const page = button.page()
+  await expect(button).toBeEnabled()
+  await button.scrollIntoViewIfNeeded()
+  const box = await button.boundingBox()
+  if (!box) throw new Error('The hold-to-confirm button is not visible')
+  const handle = await button.elementHandle()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  try {
+    await expect(button).toHaveAttribute('data-hold-phase', 'holding')
+    await page.waitForFunction(
+      (element) =>
+        !element?.isConnected ||
+        (element as HTMLElement).dataset.holdPhase === 'complete',
+      handle,
+      { timeout: 10_000 },
+    )
+  } finally {
+    await page.mouse.up()
+    await handle?.dispose()
+  }
+}
+
+/** Press a hold-to-confirm button, then release it before the hold completes. */
+export async function releaseHoldEarly(button: Locator, holdMs = 400): Promise<void> {
+  const page = button.page()
+  await expect(button).toBeEnabled()
+  await button.hover()
+  await page.mouse.down()
+  try {
+    await expect(button).toHaveAttribute('data-hold-phase', 'holding')
+    await page.waitForTimeout(holdMs)
+  } finally {
+    await page.mouse.up()
+  }
+  await expect(button).toHaveAttribute('data-hold-phase', 'idle')
+}

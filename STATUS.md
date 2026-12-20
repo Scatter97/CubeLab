@@ -1,9 +1,40 @@
 # CubeLab status
 
-**Updated:** 2026-12-20. Production release `0.07.261220:3`. This is the current implementation/verification record
+**Updated:** 2026-12-20. Production release `0.07.261220:4`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Hold to confirm replaces typed confirmations — 2026-12-20 (0.07.261220:4)
+
+At the owner's request every typed destructive confirmation now uses the shared
+`HoldToConfirmButton`: Clear session, Delete session, Delete All Sessions,
+Reset All Solve Data, Reset All Site Data, Convert to practice, Merge and Split
+sessions, Training archive deletion and the recovery center's start-fresh
+reset. The action runs after a 1.5 s hold (mouse, touch, Space or Enter) with a
+left-to-right fill and a "Hold to confirm / Keep holding / Hold until full"
+hint. A plain click, an early release, sliding off, blur or the action becoming
+unavailable changes nothing. Cancel gets focus when a ConfirmDialog opens.
+After a completed hold, the held key's repeats and release (and a mouse
+release plus its click) are swallowed at the window until the release, a fresh
+press or window blur. That way a held Enter cannot reopen the dialog from the
+restored focus and a held Space cannot reach the timer. Recovery reset still
+requires the prepared download and the saved-copy acknowledgement. No
+persisted format changed. AGENTS.md now says not to reintroduce typed phrases.
+
+Typecheck passed; lint has the 21 existing warnings. Vitest:
+`HoldToConfirmButton` (11 new), `ConfirmDialog`, `MergeSessionsDialog`,
+`SplitSessionDialog`, `RecoveryCenter`, `SettingsDialog` (60) and the release
+tests passed. Chromium (`--workers=4`) ran `site-reset`, `timer`,
+`session-management`, `competition`, `training`, `training-integrated` and
+`cross-tab-timing`: 151 of 155 passed. The site-reset failure was a misplaced
+focus assertion in the new test; it passed after the fix. `starts an eligible
+pointer hold on release even when animation frames are withheld` failed once
+under load and passed alone. Two Training cases (`storage conflicts preserve
+external bytes…` and the `chart-heavy legacy and active history…` 320 px chart
+height of 133 px) also fail on unmodified `d05b60f`. Headless screenshots at
+1280 and 375 px showed the hold fill, hint and stacked mobile actions. No
+Firefox/WebKit, physical touch, screen reader or live Drive run.
 
 ## Previous-solve difference in every layout — 2026-12-20 (0.07.261220:3)
 

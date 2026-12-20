@@ -139,7 +139,7 @@ interface ConfirmContent {
   details?: ReactNode
   cancelLabel: string
   confirmLabel: string
-  requireText?: string
+  holdToConfirm?: boolean
   onConfirm: () => void
 }
 
@@ -2137,7 +2137,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         ),
         cancelLabel: 'Cancel',
         confirmLabel: 'Reset All Data',
-        requireText: 'RESET',
+        holdToConfirm: true,
         onConfirm: confirmSiteReset,
       }
     }
@@ -2163,7 +2163,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         ),
         cancelLabel: 'Cancel deletion',
         confirmLabel: 'Delete all sessions',
-        requireText: 'DELETE ALL SESSIONS',
+        holdToConfirm: true,
         onConfirm: confirmDeleteAllSessions,
       }
     }
@@ -2190,7 +2190,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         ),
         cancelLabel: 'Cancel reset',
         confirmLabel: 'Reset all solve data',
-        requireText: 'DELETE ALL SOLVES',
+        holdToConfirm: true,
         onConfirm: confirmResetAll,
       }
     }
@@ -2293,7 +2293,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         ),
         cancelLabel: 'Cancel import',
         confirmLabel: 'Import backup',
-        requireText: undefined,
         onConfirm: () => {
           void confirmImport()
         },
@@ -2316,7 +2315,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         ),
         cancelLabel: 'Keep competition',
         confirmLabel: 'Convert to practice',
-        requireText: 'CONVERT TO PRACTICE',
+        holdToConfirm: true,
         onConfirm: confirmConvertToPractice,
       }
     }
@@ -2334,7 +2333,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         ),
         cancelLabel: 'Keep session',
         confirmLabel: 'Delete session',
-        requireText: 'DELETE THIS SESSION',
+        holdToConfirm: true,
         onConfirm: confirmDeleteSession,
       }
     }
@@ -2353,7 +2352,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         ),
         cancelLabel: 'Keep solves',
         confirmLabel: 'Clear session',
-        requireText: 'CLEAR THIS SESSION',
+        holdToConfirm: true,
         onConfirm: confirmClear,
       }
     }
@@ -3038,7 +3037,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         details={confirmContent?.details}
         cancelLabel={confirmContent?.cancelLabel ?? 'Cancel'}
         confirmLabel={confirmContent?.confirmLabel ?? 'Confirm'}
-        requireText={confirmContent?.requireText}
+        holdToConfirm={confirmContent?.holdToConfirm}
         onCancel={cancelConfirm}
         onConfirm={handleConfirm}
       />

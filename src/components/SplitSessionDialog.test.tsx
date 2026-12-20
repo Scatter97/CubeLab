@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SplitSessionDialog } from './SplitSessionDialog'
+import { holdToConfirm } from '../test/holdToConfirm'
 import type { Session, Solve } from '../types'
 
 beforeEach(() => {
@@ -87,6 +88,9 @@ describe('SplitSessionDialog', () => {
     expect(within(dialog).getByTestId('split-preview')).toHaveTextContent(
       'Moving0',
     )
+    expect(
+      within(dialog).getByRole('button', { name: 'Confirm split' }),
+    ).toBeDisabled()
 
     fireEvent.click(within(dialog).getByTestId('split-select-all'))
     expect(within(dialog).getByTestId('split-selection-count')).toHaveTextContent(
@@ -95,16 +99,11 @@ describe('SplitSessionDialog', () => {
     expect(within(dialog).getByTestId('split-preview')).toHaveTextContent(
       'Staying in source0',
     )
-    expect(
-      within(dialog).getByRole('button', { name: 'Confirm split' }),
-    ).toBeDisabled()
+    // A click alone never splits: only a completed hold does.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm split' }))
+    expect(onSplit).not.toHaveBeenCalled()
 
-    fireEvent.change(within(dialog).getByLabelText('Typed confirmation'), {
-      target: { value: 'SPLIT SESSION' },
-    })
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Confirm split' }),
-    )
+    holdToConfirm(within(dialog).getByRole('button', { name: 'Confirm split' }))
     expect(onSplit).toHaveBeenCalledWith('Morning (split)', [
       's5',
       's4',
@@ -132,12 +131,7 @@ describe('SplitSessionDialog', () => {
       '3 of 5 selected · 2 remaining',
     )
 
-    fireEvent.change(within(dialog).getByLabelText('Typed confirmation'), {
-      target: { value: 'SPLIT SESSION' },
-    })
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Confirm split' }),
-    )
+    holdToConfirm(within(dialog).getByRole('button', { name: 'Confirm split' }))
     expect(onSplit).toHaveBeenCalledWith('Morning (split)', [
       's4',
       's3',
@@ -163,12 +157,7 @@ describe('SplitSessionDialog', () => {
       target: { value: 'Before' },
     })
     fireEvent.click(within(dialog).getByTestId('split-select-all'))
-    fireEvent.change(within(dialog).getByLabelText('Typed confirmation'), {
-      target: { value: 'SPLIT SESSION' },
-    })
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Confirm split' }),
-    )
+    holdToConfirm(within(dialog).getByRole('button', { name: 'Confirm split' }))
 
     expect(onSplit).not.toHaveBeenCalled()
     expect(within(dialog).getByRole('alert')).toHaveTextContent(
@@ -183,12 +172,7 @@ describe('SplitSessionDialog', () => {
       onClose,
     })
     fireEvent.click(within(dialog).getByTestId('split-select-all'))
-    fireEvent.change(within(dialog).getByLabelText('Typed confirmation'), {
-      target: { value: 'SPLIT SESSION' },
-    })
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Confirm split' }),
-    )
+    holdToConfirm(within(dialog).getByRole('button', { name: 'Confirm split' }))
 
     expect(onClose).not.toHaveBeenCalled()
     await waitFor(() =>
@@ -211,12 +195,7 @@ describe('SplitSessionDialog', () => {
     expect(within(dialog).getByTestId('split-selection-count')).toHaveTextContent(
       '260 of 260 selected · 0 remaining',
     )
-    fireEvent.change(within(dialog).getByLabelText('Typed confirmation'), {
-      target: { value: 'SPLIT SESSION' },
-    })
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Confirm split' }),
-    )
+    holdToConfirm(within(dialog).getByRole('button', { name: 'Confirm split' }))
     expect(onSplit).toHaveBeenCalledTimes(1)
     const [, ids] = (onSplit as ReturnType<typeof vi.fn>).mock.calls[0]!
     expect(ids).toHaveLength(260)
@@ -248,12 +227,7 @@ describe('SplitSessionDialog', () => {
     fireEvent.click(
       within(dialog).getByTestId('split-session-format-option-bo3'),
     )
-    fireEvent.change(within(dialog).getByLabelText('Typed confirmation'), {
-      target: { value: 'SPLIT SESSION' },
-    })
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Confirm split' }),
-    )
+    holdToConfirm(within(dialog).getByRole('button', { name: 'Confirm split' }))
     expect(onSplit).toHaveBeenCalledWith(
       'Morning (split)',
       ['s5'],

@@ -1,5 +1,6 @@
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
+import { HoldToConfirmButton } from './HoldToConfirmButton'
 import { AlertIcon } from './Icons'
 
 interface ConfirmDialogProps {
@@ -11,7 +12,8 @@ interface ConfirmDialogProps {
   details?: ReactNode
   cancelLabel: string
   confirmLabel: string
-  requireText?: string
+  /** Destructive actions run only after the confirm button is held. */
+  holdToConfirm?: boolean
   onCancel: () => void
   onConfirm: () => void
 }
@@ -24,7 +26,7 @@ export function ConfirmDialog({
   details,
   cancelLabel,
   confirmLabel,
-  requireText,
+  holdToConfirm = false,
   onCancel,
   onConfirm,
 }: ConfirmDialogProps) {
@@ -35,14 +37,6 @@ export function ConfirmDialog({
   const titleId = useId()
   const descriptionId = useId()
   const detailsId = useId()
-  const [confirmationText, setConfirmationText] = useState('')
-  const confirmationMatches = !requireText || confirmationText === requireText
-
-  useEffect(() => {
-    // Reset typed confirmation whenever the dialog opens or changes target.
-    // oxlint-disable-next-line react/set-state-in-effect
-    if (open) setConfirmationText('')
-  }, [open, requireText])
 
   return (
     <dialog
@@ -71,46 +65,28 @@ export function ConfirmDialog({
             {details}
           </div>
         ) : null}
-        {requireText ? (
-          <label className="confirm-typed-field">
-            <span>
-              Type <strong>{requireText}</strong> to confirm
-            </span>
-            <input
-              type="text"
-              value={confirmationText}
-              autoFocus
-              autoComplete="off"
-              spellCheck={false}
-              data-testid="confirm-text"
-              aria-label={`Type ${requireText} to confirm`}
-              onChange={(event) => setConfirmationText(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && confirmationMatches) {
-                  event.preventDefault()
-                  onConfirm()
-                }
-              }}
-            />
-          </label>
-        ) : null}
         <div className="dialog-actions">
           <button
             type="button"
             className="button button-secondary"
             onClick={onCancel}
-            autoFocus={!requireText}
+            autoFocus
           >
             {cancelLabel}
           </button>
-          <button
-            type="button"
-            className="button button-danger"
-            disabled={!confirmationMatches}
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </button>
+          {holdToConfirm ? (
+            <HoldToConfirmButton onConfirm={onConfirm}>
+              {confirmLabel}
+            </HoldToConfirmButton>
+          ) : (
+            <button
+              type="button"
+              className="button button-danger"
+              onClick={onConfirm}
+            >
+              {confirmLabel}
+            </button>
+          )}
         </div>
       </div> : null}
     </dialog>

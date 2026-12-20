@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MergeSessionsDialog } from './MergeSessionsDialog'
+import { holdToConfirm } from '../test/holdToConfirm'
 import type { Session, SessionsData, Solve } from '../types'
 
 beforeEach(() => {
@@ -98,10 +99,13 @@ function renderDialog(
 
 describe('MergeSessionsDialog', () => {
   it('disables incompatible events and previews names, counts and the merged total', () => {
-    const { dialog } = renderDialog()
+    const { dialog, onMerge } = renderDialog()
     const incompatible = within(dialog).getByTestId('merge-source-source-b')
     expect(incompatible).toBeDisabled()
     expect(dialog).toHaveTextContent('Uses a different event')
+    expect(
+      within(dialog).getByRole('button', { name: 'Confirm merge' }),
+    ).toBeDisabled()
 
     fireEvent.click(within(dialog).getByTestId('merge-source-source-a'))
     expect(within(dialog).getByTestId('merge-preview')).toHaveTextContent(
@@ -113,16 +117,13 @@ describe('MergeSessionsDialog', () => {
     expect(within(dialog).getByTestId('merge-preview')).toHaveTextContent(
       'Sources removed1',
     )
-    expect(
-      within(dialog).getByRole('button', { name: 'Confirm merge' }),
-    ).toBeDisabled()
+    const confirm = within(dialog).getByRole('button', { name: 'Confirm merge' })
+    expect(confirm).toBeEnabled()
+    expect(dialog).toHaveTextContent('Press and hold Merge sessions to confirm')
 
-    fireEvent.change(within(dialog).getByLabelText('Typed confirmation'), {
-      target: { value: 'MERGE SESSIONS' },
-    })
-    expect(
-      within(dialog).getByRole('button', { name: 'Confirm merge' }),
-    ).toBeEnabled()
+    // A click alone never merges: only a completed hold does.
+    fireEvent.click(confirm)
+    expect(onMerge).not.toHaveBeenCalled()
   })
 
   it('supports selecting multiple compatible sources and empty sessions', () => {
@@ -141,12 +142,7 @@ describe('MergeSessionsDialog', () => {
       'Empty source sessions contain no solves',
     )
 
-    fireEvent.change(within(dialog).getByLabelText('Typed confirmation'), {
-      target: { value: 'MERGE SESSIONS' },
-    })
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Confirm merge' }),
-    )
+    holdToConfirm(within(dialog).getByRole('button', { name: 'Confirm merge' }))
     expect(onMerge).toHaveBeenCalledWith(
       ['source-a', 'empty'],
       'destination',
@@ -174,12 +170,7 @@ describe('MergeSessionsDialog', () => {
       }),
     })
     fireEvent.click(within(dialog).getByTestId('merge-source-source-a'))
-    fireEvent.change(within(dialog).getByLabelText('Typed confirmation'), {
-      target: { value: 'MERGE SESSIONS' },
-    })
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Confirm merge' }),
-    )
+    holdToConfirm(within(dialog).getByRole('button', { name: 'Confirm merge' }))
 
     resolveMerge(true)
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
@@ -193,12 +184,7 @@ describe('MergeSessionsDialog', () => {
       onClose,
     })
     fireEvent.click(within(dialog).getByTestId('merge-source-source-a'))
-    fireEvent.change(within(dialog).getByLabelText('Typed confirmation'), {
-      target: { value: 'MERGE SESSIONS' },
-    })
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Confirm merge' }),
-    )
+    holdToConfirm(within(dialog).getByRole('button', { name: 'Confirm merge' }))
 
     expect(onClose).not.toHaveBeenCalled()
     await waitFor(() =>

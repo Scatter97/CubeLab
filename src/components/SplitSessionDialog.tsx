@@ -23,6 +23,7 @@ import {
   getCompetitionFormatById,
   isCompetitionSession,
 } from '../lib/competition'
+import { HoldToConfirmButton } from './HoldToConfirmButton'
 import { CloseIcon } from './Icons'
 import { Select } from './Select'
 
@@ -126,7 +127,6 @@ function SplitSessionContent({
     return competitionFormatId(format) ?? 'ao5'
   })
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
-  const [phrase, setPhrase] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [rangeStart, setRangeStart] = useState('1')
   const [rangeEnd, setRangeEnd] = useState(String(Math.max(1, solves.length)))
@@ -170,7 +170,7 @@ function SplitSessionContent({
   const remainingCount = solves.length - selectedCount
   const allSelected = solves.length > 0 && selectedCount === solves.length
   const noneSelected = selectedCount === 0
-  const canSubmit = selectedCount > 0 && phrase === 'SPLIT SESSION'
+  const canSubmit = selectedCount > 0
 
   const updateSelection = (next: Set<string>) => {
     setSelectedIds(next)
@@ -598,24 +598,9 @@ function SplitSessionContent({
           </p>
         </section>
 
-        <div className="settings-field">
-          <label htmlFor="split-phrase">Typed confirmation</label>
-          <p className="settings-row-description">
-            Type <strong>SPLIT SESSION</strong> to confirm the move.
-          </p>
-          <input
-            id="split-phrase"
-            type="text"
-            placeholder="SPLIT SESSION"
-            value={phrase}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(event) => {
-              setPhrase(event.target.value)
-              setError(null)
-            }}
-          />
-        </div>
+        <p className="settings-note">
+          Press and hold <strong>Split session</strong> to confirm the move.
+        </p>
 
         {error ? (
           <p className="settings-error" role="alert" data-testid="split-error">
@@ -636,15 +621,14 @@ function SplitSessionContent({
         >
           Cancel
         </button>
-        <button
-          type="button"
+        <HoldToConfirmButton
           className="button button-primary"
           aria-label="Confirm split"
           disabled={!canSubmit}
-          onClick={handleSubmit}
+          onConfirm={handleSubmit}
         >
           Split session
-        </button>
+        </HoldToConfirmButton>
       </footer>
     </div>
   )

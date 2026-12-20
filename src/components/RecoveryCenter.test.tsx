@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { RecoveryCenter } from './RecoveryCenter'
+import { holdToConfirm } from '../test/holdToConfirm'
 import {
   DEFAULT_SETTINGS,
   SESSIONS_STORAGE_KEY,
@@ -100,14 +101,11 @@ describe('RecoveryCenter', () => {
     const reset = screen.getByTestId('recovery-reset')
     expect(reset).toBeDisabled()
     fireEvent.click(screen.getByLabelText(/I saved the recovery copy/))
-    fireEvent.change(screen.getByLabelText(/Type RESET CUBELAB/), {
-      target: { value: 'RESET' },
-    })
-    expect(reset).toBeDisabled()
-    fireEvent.change(screen.getByLabelText(/Type RESET CUBELAB/), {
-      target: { value: 'RESET CUBELAB' },
-    })
     expect(reset).toBeEnabled()
+    expect(reset).toHaveAccessibleDescription(/Press and hold to confirm/)
+    // A click alone never resets: only a completed hold does.
+    fireEvent.click(reset)
+    expect(localStorage.getItem(SESSIONS_STORAGE_KEY)).toBe(corruptSessions)
   })
 
   it('downloads a partial copy but keeps reset blocked when a record cannot be read', async () => {
@@ -156,9 +154,6 @@ describe('RecoveryCenter', () => {
     )
 
     fireEvent.click(screen.getByLabelText(/I saved the recovery copy/))
-    fireEvent.change(screen.getByLabelText(/Type RESET CUBELAB/), {
-      target: { value: 'RESET CUBELAB' },
-    })
     expect(screen.getByTestId('recovery-reset')).toBeDisabled()
     expect(localStorage.getItem(SESSIONS_STORAGE_KEY)).toBe(
       '{"version":7,"sessions":[]}',
@@ -179,13 +174,10 @@ describe('RecoveryCenter', () => {
       expect(screen.getByTestId('recovery-reset')).toBeDisabled(),
     )
     fireEvent.click(screen.getByLabelText(/I saved the recovery copy/))
-    fireEvent.change(screen.getByLabelText(/Type RESET CUBELAB/), {
-      target: { value: 'RESET CUBELAB' },
-    })
     const changed = `${original} `
     localStorage.setItem(SESSIONS_STORAGE_KEY, changed)
 
-    fireEvent.click(screen.getByTestId('recovery-reset'))
+    holdToConfirm(screen.getByTestId('recovery-reset'))
     await waitFor(() =>
       expect(screen.getByText(/no longer matches the recovery copy/i)).toBeInTheDocument(),
     )

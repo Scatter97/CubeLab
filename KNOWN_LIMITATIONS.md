@@ -16,8 +16,8 @@ These are current boundaries; dated repair details are in the
 - **Migration recovery is local.** The pre-upgrade archive is not uploaded
   automatically. A user who clears all browser storage loses the local archive
   unless they downloaded an emergency recovery package or native/Drive backup.
-- **Recovery export cannot prove a file reached disk.** `RESET CUBELAB` requires
-  a prepared download and an explicit acknowledgement, but browsers do not expose
+- **Recovery export cannot prove a file reached disk.** The held start-fresh
+  reset requires a prepared download and an explicit acknowledgement, but browsers do not expose
   a durable-save confirmation. A failed read produces a labelled partial package;
   reset is blocked until every data-bearing key can be read and the current bytes
   still match the acknowledged export. The reset keeps caches, the service worker
@@ -301,7 +301,7 @@ These are current boundaries; dated repair details are in the
   attempt deletion through the same six-second notification used by Timer.
   A reload, dismissal, or replacement notification can end that opportunity.
   Preset deletion offers Undo inside the case dialog; closing that dialog ends
-  the opportunity. Typed deletion of an archived session writes the visit and
+  the opportunity. Held deletion of an archived session writes the visit and
   attempt tombstones in one ledger write and is permanent.
 - **Recognition timing splits are estimates.** An estimate needs the attempt's
   captured calibration, a saved algorithm identity and enough matching
@@ -690,6 +690,12 @@ These are current boundaries; dated repair details are in the
   final audit also passed the manually unskipped offline case in WebKit. Non-cube
   player checks establish puzzle IDs/initialization, not every rendered pixel.
   README describes existing engine-specific skips.
+- **Hold-to-confirm needs a real press.** Destructive confirmations run only from
+  a held pointer, touch or Space/Enter. A screen reader's browse-mode or
+  virtual-cursor activation sends a plain click, which never confirms; switch to
+  focus/forms mode (or the reader's pass-through gesture, such as VoiceOver's
+  double-tap and hold) and hold Space or Enter. Not tested with a physical
+  screen reader or touch device; Chromium automation covers mouse and keyboard.
 - **Arch browser coverage is focused, not a full official matrix.** Playwright
   reports Arch as unsupported and uses Ubuntu 24.04 fallback builds. The
   2026-11-21 final audit ran the full WebKit suite in an isolated Ubuntu 24.04

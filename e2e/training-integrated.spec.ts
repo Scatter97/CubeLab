@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { chooseTestOption } from './interactions'
+import { chooseTestOption, holdToConfirm } from './interactions'
 import { algorithmSnapshotFor } from '../src/lib/training/algorithmSelection'
 import { builtInAlgorithmForCase } from '../src/lib/training/catalog/defaultAlgorithms'
 import { STANDARD_CASE_BY_ID } from '../src/lib/training/catalog/standardCases'
@@ -361,8 +361,7 @@ test('integrated legacy and named history survives capture, end, reload, review,
   const beforeDelete = await read(page)
   await archive.getByRole('button', { name: 'Delete Integrated drill' }).click()
   const confirm = page.getByRole('dialog', { name: 'Delete Integrated drill?' })
-  await confirm.getByRole('textbox').fill('DELETE')
-  await confirm.getByRole('button', { name: 'Delete session' }).click()
+  await holdToConfirm(confirm.getByRole('button', { name: 'Delete session' }))
   await expect(archive.getByRole('button', { name: 'Review Integrated drill' })).toHaveCount(0)
   const afterDelete = await read(page)
   expect(afterDelete.visits).toEqual(beforeDelete.visits.filter(visit => visit.id !== live.id))

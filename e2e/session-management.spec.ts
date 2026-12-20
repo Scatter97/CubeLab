@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { chooseTestOption, selectSession, sessionNames } from './interactions'
+import {
+  chooseTestOption,
+  holdToConfirm,
+  releaseHoldEarly,
+  selectSession,
+  sessionNames,
+} from './interactions'
 import {
   failIndexedDbWrites,
   readLiveRepository,
@@ -728,7 +734,7 @@ test.describe('session management', () => {
     await expect(trigger).toBeFocused()
   })
 
-  test('deletes all sessions only after typed confirmation and records durable tombstones', async ({
+  test('deletes all sessions only after a completed hold and records durable tombstones', async ({
     page,
   }) => {
     await seed(page)
@@ -742,17 +748,16 @@ test.describe('session management', () => {
     await settings.getByTestId('settings-done').click()
 
     let dialog = await requestDeleteAll(page)
-    await dialog.getByTestId('confirm-text').fill('DELETE')
-    await expect(
+    await releaseHoldEarly(
       dialog.getByRole('button', { name: 'Delete all sessions' }),
-    ).toBeDisabled()
+    )
+    await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: 'Cancel deletion' }).click()
     await expect(dialog).toBeHidden()
     expect((await stored(page))?.sessions).toHaveLength(3)
 
     dialog = await requestDeleteAll(page)
-    await dialog.getByTestId('confirm-text').fill('DELETE ALL SESSIONS')
-    await dialog.getByRole('button', { name: 'Delete all sessions' }).click()
+    await holdToConfirm(dialog.getByRole('button', { name: 'Delete all sessions' }))
     await expect(dialog).toBeHidden()
     await expect(page.locator('.toast')).toContainText('All sessions deleted')
 
@@ -813,8 +818,7 @@ test.describe('session management', () => {
     })
 
     const dialog = await requestDeleteAll(page)
-    await dialog.getByTestId('confirm-text').fill('DELETE ALL SESSIONS')
-    await dialog.getByRole('button', { name: 'Delete all sessions' }).click()
+    await holdToConfirm(dialog.getByRole('button', { name: 'Delete all sessions' }))
     await expect(dialog).toBeHidden()
     await expect(page.locator('.toast')).toContainText('could not be saved')
     expect((await stored(page))?.sessions).toHaveLength(3)
@@ -912,13 +916,12 @@ test.describe('session management', () => {
       })
       await sessionDialog.getByTestId('session-clear').click()
       const confirm = page.getByRole('dialog', { name: 'Delete every solve?' })
-      await confirm.getByTestId('confirm-text').fill('CLEAR THIS SESSION')
       return { sessionDialog, confirm }
     }
 
     const { confirm } = await requestClear()
     await failStorageKeys(page, ['cubelab:sync:v1'])
-    await confirm.getByRole('button', { name: 'Clear session' }).click()
+    await holdToConfirm(confirm.getByRole('button', { name: 'Clear session' }))
     await expect(page.locator('.toast')).toContainText(
       'Session clear blocked: deletion records could not be saved',
     )
@@ -948,13 +951,12 @@ test.describe('session management', () => {
       })
       await sessionDialog.getByTestId('session-clear').click()
       const confirm = page.getByRole('dialog', { name: 'Delete every solve?' })
-      await confirm.getByTestId('confirm-text').fill('CLEAR THIS SESSION')
       return confirm
     }
 
     let confirm = await requestClear()
     await failStorageKeys(page, ['cubelab:sessions:v1'])
-    await confirm.getByRole('button', { name: 'Clear session' }).click()
+    await holdToConfirm(confirm.getByRole('button', { name: 'Clear session' }))
     await expect(page.locator('.toast')).toContainText(
       'Session clear could not be saved',
     )
@@ -985,7 +987,7 @@ test.describe('session management', () => {
     await expect(page.getByTestId('solve-count')).toHaveText('3')
 
     confirm = await requestClear()
-    await confirm.getByRole('button', { name: 'Clear session' }).click()
+    await holdToConfirm(confirm.getByRole('button', { name: 'Clear session' }))
     await expect(page.locator('.toast')).toContainText('Session cleared')
     await expect(page.getByTestId('solve-count')).toHaveText('0')
     const cleared = await stored(page)
@@ -2328,8 +2330,7 @@ test.describe('session management', () => {
     await expect(merge.getByTestId('merge-preview')).toContainText(
       'Sources removed2',
     )
-    await merge.getByLabel('Typed confirmation').fill('MERGE SESSIONS')
-    await merge.getByRole('button', { name: 'Confirm merge' }).click()
+    await holdToConfirm(merge.getByRole('button', { name: 'Confirm merge' }))
     await expect(merge).toBeHidden()
     await expect(page.getByTestId('session-select')).toBeFocused()
 
@@ -2460,8 +2461,7 @@ test.describe('session management', () => {
       '2 of 4 selected · 2 remaining',
     )
     await expect(split.getByTestId('split-preview')).toContainText('Moving2')
-    await split.getByLabel('Typed confirmation').fill('SPLIT SESSION')
-    await split.getByRole('button', { name: 'Confirm split' }).click()
+    await holdToConfirm(split.getByRole('button', { name: 'Confirm split' }))
     await expect(split).toBeHidden()
     await expect(page.getByTestId('session-select')).toBeFocused()
 
@@ -2584,8 +2584,7 @@ test.describe('session management', () => {
     await dialog.getByTestId('session-merge').click()
     const merge = page.getByRole('dialog', { name: 'Merge sessions' })
     await merge.getByTestId('merge-source-b').check()
-    await merge.getByLabel('Typed confirmation').fill('MERGE SESSIONS')
-    await merge.getByRole('button', { name: 'Confirm merge' }).click()
+    await holdToConfirm(merge.getByRole('button', { name: 'Confirm merge' }))
     await expect(merge.getByTestId('merge-error')).toContainText(
       'Could not merge these sessions',
     )
@@ -2602,8 +2601,7 @@ test.describe('session management', () => {
       name: 'Move solves to a new session',
     })
     await split.getByTestId('split-select-all').click()
-    await split.getByLabel('Typed confirmation').fill('SPLIT SESSION')
-    await split.getByRole('button', { name: 'Confirm split' }).click()
+    await holdToConfirm(split.getByRole('button', { name: 'Confirm split' }))
     await expect(split.getByTestId('split-error')).toContainText(
       'Could not split this session',
     )
@@ -2704,8 +2702,7 @@ test('connecting Drive does not undo a local split or a confirmed delete-all', a
   await split.getByTestId('split-range-start').fill('1')
   await split.getByTestId('split-range-end').fill('2')
   await split.getByTestId('split-select-range').click()
-  await split.getByLabel('Typed confirmation').fill('SPLIT SESSION')
-  await split.getByRole('button', { name: 'Confirm split' }).click()
+  await holdToConfirm(split.getByRole('button', { name: 'Confirm split' }))
   await expect(split).toBeHidden()
 
   const afterSplit = await stored(page)
@@ -2724,8 +2721,7 @@ test('connecting Drive does not undo a local split or a confirmed delete-all', a
   expect(afterConnect?.sessions.find((entry) => entry.name === 'Morning (split)')?.solves.map((entry) => entry.id)).toEqual(['s1', 's2'])
 
   const dialog = await requestDeleteAll(page)
-  await dialog.getByTestId('confirm-text').fill('DELETE ALL SESSIONS')
-  await dialog.getByRole('button', { name: 'Delete all sessions' }).click()
+  await holdToConfirm(dialog.getByRole('button', { name: 'Delete all sessions' }))
   await expect(dialog).toBeHidden()
   expect(await sessionNames(page)).toHaveLength(1)
   await page.reload()

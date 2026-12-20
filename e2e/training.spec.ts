@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { chooseTestOption } from './interactions'
+import { chooseTestOption, holdToConfirm } from './interactions'
 import { createEmptyTrainingData } from '../src/lib/training/storage'
 import { createTrainingAttempt, createTrainingVisit, finishTrainingVisit } from '../src/lib/training/records'
 import { calibration as calibrationFixture, NOW, setup } from '../src/lib/training/persistenceFixtures.test-support'
@@ -1063,7 +1063,7 @@ test('session report supports keyboard chart inspection at narrow widths', async
   await expect(page.getByRole('heading', { name: 'Training Hub' })).toBeVisible()
 })
 
-test('archive filters survive read-only review and typed deletion retries the exact session', async ({ page }) => {
+test('archive filters survive read-only review and held deletion retries the exact session', async ({ page }) => {
   await seed(page)
   await page.getByLabel('Session name').fill('First OLL drill')
   await begin(page); await attempt(page); await endSession(page)
@@ -1096,10 +1096,11 @@ test('archive filters survive read-only review and typed deletion retries the ex
   await archive.getByRole('button', { name: 'Delete First OLL drill' }).click()
   const confirm = page.getByRole('dialog', { name: 'Delete First OLL drill?' })
   const submit = confirm.getByRole('button', { name: 'Delete session' })
-  await expect(submit).toBeDisabled()
-  await confirm.getByRole('textbox').fill('DELETE')
-  await rejectTrainingWrites(page)
+  // A click alone never deletes: only a completed hold does.
   await submit.click()
+  await expect(confirm).toBeVisible()
+  await rejectTrainingWrites(page)
+  await holdToConfirm(submit)
   await expect(archive.getByRole('button', { name: 'Retry save' })).toBeVisible()
   expect(await read(page)).toEqual(before)
   await restoreTrainingWrites(page)
@@ -1167,8 +1168,7 @@ test('Algorithms analytics keeps four categories separate and reflects archive d
   await expect(archive.getByLabel('Date range')).toHaveValue('0')
   await archive.getByRole('button', { name: 'Delete Seeded OLL' }).click()
   const confirm = page.getByRole('dialog', { name: 'Delete Seeded OLL?' })
-  await confirm.getByRole('textbox').fill('DELETE')
-  await confirm.getByRole('button', { name: 'Delete session' }).click()
+  await holdToConfirm(confirm.getByRole('button', { name: 'Delete session' }))
   await expect(archive.getByRole('button', { name: 'Review Seeded OLL' })).toHaveCount(0)
   await archive.getByRole('button', { name: 'Close', exact: true }).click()
   await expect(count).toHaveText('0')

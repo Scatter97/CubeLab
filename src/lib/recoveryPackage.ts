@@ -481,7 +481,7 @@ function removableRecoveryKeys(storage: RecoveryStorage): string[] {
  * Deliberately destructive "export and start fresh" local cleanup. Verified
  * upgrade archives, the service worker, caches and Google Drive files are kept.
  * Callers must have already prepared a recovery package and obtained explicit
- * typed confirmation.
+ * hold-to-confirm approval.
  *
  * When the acknowledged package is supplied, the current bytes must still
  * match it exactly. A read failure blocks the entire reset before anything is

@@ -97,7 +97,7 @@ It reuses the timer machine, input handling, readout and floating Tools frame.
 - Reports include an inspectable attempt-order chart, signed historical
   comparison and estimated Recognition components with coverage. The Hub
   lists recent sessions. Practice history provides filters, read-only review
-  and typed deletion of acknowledged named sessions; deletion writes the visit
+  and held deletion of acknowledged named sessions; deletion writes the visit
   and every attempt tombstone in one Training-sync ledger write before the local
   removal. Deleting a saved preset offers Undo.
 - Native backup/restore includes the complete checked Training store with
@@ -287,7 +287,7 @@ Owners: [events](src/lib/events.ts), [scramble queue](src/hooks/useScramble.ts),
   attempts, solve comments, result and session-best comparison. Deleting every
   attempt removes a derived round; deleting one leaves an incomplete round with
   no average; Undo restores round membership.
-- Competition to practice conversion is one-way and requires typed confirmation;
+- Competition to practice conversion is one-way and requires a held confirmation;
   it removes the format and flattens every solve's round fields. Practice to
   competition is never offered.
 - Selector has separate selection and drag handles, arrow-key reordering and
@@ -308,7 +308,7 @@ Owners: [events](src/lib/events.ts), [scramble queue](src/hooks/useScramble.ts),
   session copies event/per-session settings, is inserted after the source and
   becomes active; the source remains even when emptied. A competition source can
   choose practice (default) or a new competition format for the destination;
-  a practice source can only split into practice. Both operations require typed
+  a practice source can only split into practice. Both operations require a held
   confirmation and have no Undo. Merge preserves round membership for the
   destination: incoming solves are assigned to competition rounds or flattened
   into practice.
@@ -318,8 +318,8 @@ Owners: [events](src/lib/events.ts), [scramble queue](src/hooks/useScramble.ts),
   comments and import provenance.
 - Event correction also updates an untouched/default-looking session name to the
   new event label when possible; an intentionally customized name is retained.
-- Clear requires **CLEAR THIS SESSION** and retains the session. Delete requires
-  **DELETE THIS SESSION** and leaves at least one session in the application.
+- Clear (held confirmation) retains the session. Delete (held confirmation)
+  leaves at least one session in the application.
 - Optional timer-footer summaries independently show completed/total attempts
   and completed time in hours. DNF is in total attempts but excluded from
   completed count/time; +2 counts as completed and adds two seconds.
@@ -639,7 +639,7 @@ group such as Visible rows scrolls to it and temporarily highlights the group.
 
 Data & backups shows storage status, CubeLab export and restore, Google Drive,
 csTimer import, recovery tools, setup and data resets in a single scrolling
-section. Solve reset, session deletion and full site reset each require typed
+section. Solve reset, session deletion and full site reset each require a held
 confirmation. About identifies the application.
 
 ### Session-specific settings
@@ -760,16 +760,20 @@ seconds and up to three decimal places; strict `< target` defines success.
 
 ### Destructive actions and guards
 
+A held confirmation runs only after its button is held for 1.5 seconds
+(mouse, touch, or Space/Enter). An early release, sliding off or losing focus
+cancels; a plain click never confirms.
+
 | Action | Confirmation | Result |
 | --- | --- | --- |
 | Delete one solve | Action menu; Undo offered | Removes that solve with durable deletion metadata; Undo revokes deletion. |
-| Clear session | Type `CLEAR THIS SESSION` | Removes its solves, retains session. |
-| Delete session | Type `DELETE THIS SESSION` | Persists the collection before publishing the removal and records durable deletion metadata; a failed write keeps the session and revokes its deletion record. |
-| Delete archived Training session | Type `DELETE` | Writes the visit and all attempt tombstones in one Training-sync ledger write, then removes the ended session/attempts. |
+| Clear session | Hold **Clear session** | Removes its solves, retains session. |
+| Delete session | Hold **Delete session** | Persists the collection before publishing the removal and records durable deletion metadata; a failed write keeps the session and revokes its deletion record. |
+| Delete archived Training session | Hold **Delete session** | Writes the visit and all attempt tombstones in one Training-sync ledger write, then removes the ended session/attempts. |
 | Delete Training preset | Preset action; Undo offered | Removes the preset with durable deletion intent; Undo restores the preset and revokes the tombstone. |
-| Reset All Solve Data | Type `DELETE ALL SOLVES` | Clears solves across sessions; preserves session names/events/preferences, custom definitions and application settings. |
-| Delete All Sessions | Type `DELETE ALL SESSIONS` | Removes all sessions/solves and creates empty active Session 1; retains settings/custom definitions. |
-| Reset All Site Data | Type `RESET` | Disables sync, blocks Drive access, clears CubeLab-owned local/session storage, IndexedDB, caches, the scoped service worker and local Google authorization, then reloads into first-visit onboarding. Google Drive files are not deleted or replaced; reconnect explicitly. |
+| Reset All Solve Data | Hold **Reset all solve data** | Clears solves across sessions; preserves session names/events/preferences, custom definitions and application settings. |
+| Delete All Sessions | Hold **Delete all sessions** | Removes all sessions/solves and creates empty active Session 1; retains settings/custom definitions. |
+| Reset All Site Data | Hold **Reset All Data** | Disables sync, blocks Drive access, clears CubeLab-owned local/session storage, IndexedDB, caches, the scoped service worker and local Google authorization, then reloads into first-visit onboarding. Google Drive files are not deleted or replaced; reconnect explicitly. |
 | Native import | Explicit replacement confirmation | Replaces collection/settings with validated backup. |
 | csTimer import | Preview and import confirmation | Appends imported sessions/definitions. |
 | Event correction/reassignment | Explicit affected-session/solve confirmation | Changes event identity only, preserving solve data. |

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { selectSessionByName, sessionNames } from './interactions'
+import { holdToConfirm, selectSessionByName, sessionNames } from './interactions'
 import { readLiveSessions } from './liveRepository'
 
 import { simulateLegacyConcurrentTabs } from './legacy-tabs'
@@ -578,8 +578,7 @@ test('an idle tab adopts split ownership metadata from another tab', async ({
     name: 'Move solves to a new session',
   })
   await split.getByTestId('split-select-all').click()
-  await split.getByLabel('Typed confirmation').fill('SPLIT SESSION')
-  await split.getByRole('button', { name: 'Confirm split' }).click()
+  await holdToConfirm(split.getByRole('button', { name: 'Confirm split' }))
   await expect(split).toBeHidden()
 
   await pageB.reload()
