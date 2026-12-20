@@ -1,9 +1,50 @@
 # CubeLab status
 
-**Updated:** 2026-12-20. Production release `0.07.261220:1`. This is the current implementation/verification record
+**Updated:** 2026-12-20. Production release `0.07.261220:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## csTimer Times width drag in Firefox — 2026-12-20 (0.07.261220:2)
+
+The owner drags in Zen (Firefox) with 2,000+ solves, the csTimer Solves table
+and the Tools panel open. Gecko profiles (`MOZ_PROFILER_STARTUP` with
+Playwright Firefox) showed two Firefox-only costs per step. First, the
+inherited `--tray` restyled all 508 elements despite the `initial` resets.
+Second, each resizing query container (`.stats-table-scroll`, the compact
+`.history-panel`) restyled its subtree and laid it out a second time. That
+happens whether or not `cqi` is used. `--tray`/`--tray-right` are now
+registered non-inherited `<length>` properties, and only the Times column,
+handle, primary column, session caption and footer summary inherit them. On
+pointer-down, `TimesWidthHandle` reads each container's computed text sizes
+into `--pin-*` properties and sets `data-text-pinned` on `.side-column`. While
+pinned, those panels are `container-type: normal` with `contain: inline-size
+style`. Release, cancel, lost capture and unmount restore container units.
+The owner approved this: the column width still resizes live, but text in the
+256–342 px font band resizes once on release. At rest nothing changes, and the
+pinned and rest views are identical box for box.
+
+Measurements: synthetic 2,500 windowed solves (Tools panel open) and 150
+unwindowed solves, 1600×900, current release vs fix, alternated. Headed
+Firefox on an offscreen `kwin_wayland --virtual` display (hardware WebGL):
+2,500 solves median frame 33/17 → 17/17 ms, frames >20 ms 214/418 and 71/551 →
+14/436 and 8/428. 150 solves 50/67 → 17/17 ms, ~283/320 → 26/392 and 15/332.
+Headless Gecko profile per step: refresh tick 46.2 → 20.3 ms, elements
+restyled 508 → 15, reflow 22.5 → 12.0 ms. Chromium traced drag per step at
+2,500 solves: layout 17.4/16.2 → 8.4/9.6 ms, frames >33 ms 66/71 → 3/8, style
+unchanged (~25 elements). At 150 solves, layout 38.6/44.3 → 20.6/19.7 ms, which is still
+choppy in headless Chromium. The remaining main-thread work is reflow, paint
+and the React renders from the history width observer and Statistics minimum
+loop, which the owner earlier kept.
+
+Typecheck and lint passed. TimesWidthHandle Vitest passed (11, five new pinning
+cases). Chromium passed `cstimer-layout`, `cstimer-solves` (new drag text and
+rest-view case) and `sidebar-resizable`. `independent bars and font persist`
+failed once under four workers on a Space press after closing search; it passed
+in the first full run and 3/3 alone. Firefox passed 21 of 25. The four failures
+(Training Hub bottom alignment, Tools panel interaction state, Statistics split
+maximum, wrapped metric groups) fail identically on unmodified `4a9d7d9`. No
+WebKit, full matrix, physical Zen or live Drive run.
 
 ## csTimer Times width drag — 2026-12-20 (0.07.261220:1)
 

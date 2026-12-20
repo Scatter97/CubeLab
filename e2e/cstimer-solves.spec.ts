@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
-async function seed(page: Page, count = 13) {
-  await page.addInitScript(count => {
+async function seed(page: Page, count = 13, extra: Record<string, unknown> = {}) {
+  await page.addInitScript(({ count, extra }) => {
     if (sessionStorage.getItem('seeded-solves')) return
     sessionStorage.setItem('seeded-solves', '1')
     const now = Date.now()
@@ -15,9 +15,9 @@ async function seed(page: Page, count = 13) {
       }],
     }))
     localStorage.setItem('cubelab:settings:v1', JSON.stringify({
-      version: 21, settings: { inspectionEnabled: false, holdDurationMs: 0 },
+      version: 21, settings: { inspectionEnabled: false, holdDurationMs: 0, ...extra },
     }))
-  }, count)
+  }, { count, extra })
   await page.goto('/')
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30000 })
 }
@@ -131,6 +131,46 @@ test('unwindowed compact rows skip off-screen rendering at the rendered row heig
   const oldest = page.getByTestId('history-main').last()
   await expect(oldest).toHaveAttribute('aria-label', /^Solve 1,/)
   await expect(oldest).toBeInViewport({ ratio: 1 })
+})
+
+test('a Times width drag keeps the text size until release and leaves the rest view unchanged', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await seed(page, 30, { timerLayout: 'cstimer', csTimerSolves: true, csTimerStats: true })
+  const side = page.locator('.side-column')
+  const panel = page.locator('.history-panel[data-compact=true]')
+  const row = page.locator('.solve-table-row').first()
+  const summary = page.locator('.solve-table-summary')
+  const stats = page.locator('.stats-scroll .stats-table')
+  await expect(stats).toBeVisible()
+  await expect(side).toHaveCSS('width', '296px')
+  const font = (locator: typeof row) => locator.evaluate(el => getComputedStyle(el).fontSize)
+  // Every container-scaled box in the side column, with its text size.
+  const view = () => side.evaluate(el => [...el.querySelectorAll('.solve-table-head, .solve-table-row, .solve-table-summary, .stats-table, .stats-table :is(th, td)')]
+    .map(node => { const r = node.getBoundingClientRect(); return [getComputedStyle(node).fontSize, r.x, r.y, r.width, r.height].join(' ') }))
+  const rest = await view()
+  const start = { row: await font(row), summary: await font(summary), stats: await font(stats) }
+
+  const box = (await page.locator('.times-width-handle').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + 50)
+  await page.mouse.down()
+  // The panels stop being query containers without moving or resizing anything.
+  await expect(panel).toHaveCSS('container-type', 'normal')
+  await expect(page.locator('.stats-scroll .stats-table-scroll')).toHaveCSS('container-type', 'normal')
+  expect(await view()).toEqual(rest)
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + 50)
+  await expect(side).toHaveCSS('width', '356px')
+  expect({ row: await font(row), summary: await font(summary), stats: await font(stats) }).toEqual(start)
+  await page.mouse.up()
+  // Release resizes the text once for the new width.
+  await expect(panel).toHaveCSS('container-type', 'inline-size')
+  await expect(row).toHaveCSS('font-size', '16px')
+  await expect(summary).toHaveCSS('font-size', '19px')
+  expect(await font(stats)).not.toBe(start.stats)
+
+  await page.locator('.times-width-handle').dblclick()
+  await expect(side).toHaveCSS('width', '296px')
+  await expect(panel).toHaveCSS('container-type', 'inline-size')
+  expect(await view()).toEqual(rest)
 })
 
 test('copy notifications appear above the open solve dialog without shifting its contents', async ({ page }) => {

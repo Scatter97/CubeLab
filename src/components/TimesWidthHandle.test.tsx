@@ -108,3 +108,75 @@ describe('TimesWidthHandle', () => {
     expect(workspace.style.getPropertyValue('--tray')).toBe('')
   })
 })
+
+describe('TimesWidthHandle text pinning', () => {
+  // The side column's container-scaled text, sized as the browser would at rest.
+  // StatisticsPanel's hidden measuring copy is narrower than the visible table.
+  function renderWithPanels() {
+    const view = render(
+      <div className="workspace is-cstimer" data-testid="ws">
+        <TimesWidthHandle locked={false} />
+        <aside className="side-column" data-testid="side">
+          <div className="stats-panel-measure"><div className="stats-table-scroll" data-testid="measure"><table className="stats-table" style={{ fontSize: '11.97px' }} /></div></div>
+          <div className="stats-scroll"><div className="stats-table-scroll" data-testid="stats"><table className="stats-table" style={{ fontSize: '12.06px' }} /></div></div>
+          <section className="history-panel" data-compact="true" data-testid="history">
+            <span className="solve-table-summary" style={{ fontSize: '18.228px' }} />
+            <div className="solve-table-head" style={{ fontSize: '15.141px' }} />
+          </section>
+        </aside>
+      </div>,
+    )
+    const handle = screen.getByRole('separator', { name: 'Resize Sessions, Statistics and Solves' })
+    const captured = new Set<number>()
+    handle.setPointerCapture = (id: number) => { captured.add(id) }
+    handle.hasPointerCapture = (id: number) => captured.has(id)
+    handle.releasePointerCapture = (id: number) => { captured.delete(id) }
+    return { ...view, side: screen.getByTestId('side'), handle }
+  }
+  const pins = (side: HTMLElement) => ({
+    pinned: side.hasAttribute('data-text-pinned'),
+    measure: screen.getByTestId('measure').style.getPropertyValue('--pin-stats-font'),
+    stats: screen.getByTestId('stats').style.getPropertyValue('--pin-stats-font'),
+    solve: screen.getByTestId('history').style.getPropertyValue('--pin-solve-font'),
+    summary: screen.getByTestId('history').style.getPropertyValue('--pin-solve-summary-font'),
+  })
+  const released = { pinned: false, measure: '', stats: '', solve: '', summary: '' }
+  const held = { pinned: true, measure: '11.97px', stats: '12.06px', solve: '15.141px', summary: '18.228px' }
+
+  it('keeps each container at its drag-start text size and releases it on drop', () => {
+    const { side, handle } = renderWithPanels()
+    expect(pins(side)).toEqual(released)
+    fireEvent.pointerDown(handle, { pointerId: 1, button: 0, clientX: 300 })
+    expect(pins(side)).toEqual(held)
+    moveWithoutRender(handle, 360)
+    expect(pins(side)).toEqual(held)
+    fireEvent.pointerUp(handle, { pointerId: 1, clientX: 360 })
+    expect(pins(side)).toEqual(released)
+  })
+
+  it.each(['pointerCancel', 'lostPointerCapture'] as const)('releases the text sizes after %s', (type) => {
+    const { side, handle } = renderWithPanels()
+    fireEvent.pointerDown(handle, { pointerId: 1, button: 0, clientX: 300 })
+    expect(pins(side)).toEqual(held)
+    fireEvent[type](handle, { pointerId: 1 })
+    expect(pins(side)).toEqual(released)
+  })
+
+  it('releases the text sizes when the handle unmounts mid-drag', () => {
+    const { side, handle, unmount } = renderWithPanels()
+    fireEvent.pointerDown(handle, { pointerId: 1, button: 0, clientX: 300 })
+    const history = screen.getByTestId('history')
+    unmount()
+    expect(side.hasAttribute('data-text-pinned')).toBe(false)
+    expect(history.style.getPropertyValue('--pin-solve-font')).toBe('')
+  })
+
+  it('pins only the text a panel shows, and not for keyboard resizing', () => {
+    const { side, handle } = renderWithPanels()
+    screen.getByTestId('history').querySelector('.solve-table-summary')!.remove()
+    fireEvent.keyDown(handle, { key: 'ArrowRight' })
+    expect(pins(side)).toEqual(released)
+    fireEvent.pointerDown(handle, { pointerId: 1, button: 0, clientX: 300 })
+    expect(pins(side)).toEqual({ ...held, summary: '' })
+  })
+})

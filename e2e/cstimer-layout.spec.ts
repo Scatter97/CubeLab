@@ -113,12 +113,14 @@ test('desktop overlays stay independent of timer position, width persists and na
   await page.mouse.up()
   await expect(side).toHaveCSS('width', '354px')
   await expect(resize).toHaveAttribute('aria-valuenow', '354')
-  // The footer summary follows the width, but the panels do not inherit it.
+  // The footer summary follows the width. The width is a non-inherited
+  // registered property, so the panels keep its initial value and are not
+  // restyled by a drag.
   expect((await page.getByTestId('session-footer-summary').boundingBox())!.x).toBeCloseTo(dock.x + 354 + 20, 0)
   const inherited = (selector: string) => page.locator(selector).first().evaluate(el => getComputedStyle(el).getPropertyValue('--tray'))
   expect(await inherited('.session-caption')).toBe('354px')
   for (const selector of ['.stats-panel', '[data-testid="history-row"]', '.scramble-panel', '.timer-stage']) {
-    expect(await inherited(selector), selector).toBe('')
+    expect(await inherited(selector), selector).toBe('296px')
   }
   for (const label of ['Times', 'Scramble']) await page.getByRole('button', { name: 'Close ' + label }).click()
   expect(await clock.boundingBox()).toEqual(position)

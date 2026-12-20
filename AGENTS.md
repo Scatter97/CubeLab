@@ -199,6 +199,18 @@ Playwright browser binaries are not installed by `npm ci`. Install Chromium
 with `npx playwright install chromium` and use the Arch package list in the
 development guide; do not assume Debian/Ubuntu `install-deps` behavior.
 
+**Test on a virtual display unless the owner says otherwise.** Never open a
+headed browser window on the owner's desktop for testing, profiling or
+recording. Headless runs need no display. For headed checks, start an offscreen
+KDE compositor in its own D-Bus session and point the browser at its socket
+with `DISPLAY` unset (Firefox: `WAYLAND_DISPLAY=<socket> MOZ_ENABLE_WAYLAND=1`):
+
+```bash
+dbus-run-session -- env -u DISPLAY kwin_wayland --virtual --width 1920 --height 1080 --socket wayland-cubelab-test --no-lockscreen --no-global-shortcuts --no-kactivities
+```
+
+Stop the compositor when the checks finish. See the development guide for details.
+
 Use a tiered workflow so routine work does not saturate the CPU:
 
 | Change | Required verification |

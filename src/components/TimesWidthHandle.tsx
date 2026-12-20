@@ -23,9 +23,52 @@ function applyWidth(handle: HTMLElement | null, value: number) {
   handle.setAttribute('aria-valuetext', value + ' pixels')
 }
 
+// The Times column's query containers and their container-scaled text, by the
+// pin each size is held in. Keep in step with the
+// `.side-column[data-text-pinned]` rules in index.css.
+const PINNED_TEXT = [
+  ['.stats-table-scroll', [['--pin-stats-font', '.stats-table']]],
+  ['.history-panel[data-compact=true]', [
+    ['--pin-solve-font', '.solve-table-head, .solve-table-search, .solve-table-row'],
+    ['--pin-solve-summary-font', '.solve-table-summary'],
+  ]],
+] as const
+
+interface Pin { column: HTMLElement; containers: HTMLElement[] }
+
+// A drag holds the text at its drag-start size, so the resized panels need no
+// container queries until release (see index.css). Each container keeps its
+// own sizes: StatisticsPanel's hidden measuring copy is narrower than the
+// visible table. Read before pinning: these are the browser's values at rest.
+function pinText(handle: HTMLElement): Pin | null {
+  const column = handle.parentElement?.querySelector<HTMLElement>(':scope > .side-column')
+  if (!column) return null
+  const containers: HTMLElement[] = []
+  for (const [selector, texts] of PINNED_TEXT) {
+    for (const container of column.querySelectorAll<HTMLElement>(selector)) {
+      for (const [name, sampleSelector] of texts) {
+        const sample = container.querySelector(sampleSelector)
+        if (sample) container.style.setProperty(name, getComputedStyle(sample).fontSize)
+      }
+      containers.push(container)
+    }
+  }
+  column.setAttribute('data-text-pinned', '')
+  return { column, containers }
+}
+
+function releaseText(pin: Pin | null) {
+  if (!pin) return
+  pin.column.removeAttribute('data-text-pinned')
+  for (const container of pin.containers) {
+    for (const [, texts] of PINNED_TEXT) for (const [name] of texts) container.style.removeProperty(name)
+  }
+}
+
 export function TimesWidthHandle({ locked }: {locked: boolean}) {
   const grip = useRef<HTMLDivElement>(null)
   const drag = useRef<{id: number; x: number; width: number; scale: number; current: number} | null>(null)
+  const pinned = useRef<Pin | null>(null)
   const [saved, setSaved] = useState(readWidth)
   const [dragging, setDragging] = useState(false)
   const [max, setMax] = useState(MAX)
@@ -33,6 +76,10 @@ export function TimesWidthHandle({ locked }: {locked: boolean}) {
   const width = clamp(saved)
 
   const apply = (value: number) => applyWidth(grip.current, value)
+  const release = () => {
+    releaseText(pinned.current)
+    pinned.current = null
+  }
 
   useLayoutEffect(() => {
     const parent = grip.current!.parentElement!
@@ -51,12 +98,17 @@ export function TimesWidthHandle({ locked }: {locked: boolean}) {
 
   useLayoutEffect(() => {
     const parent = grip.current!.parentElement!
-    return () => { parent.style.removeProperty('--tray') }
+    return () => {
+      parent.style.removeProperty('--tray')
+      releaseText(pinned.current)
+      pinned.current = null
+    }
   }, [])
 
   function cancel() {
     drag.current = null
     setDragging(false)
+    release()
     apply(width)
   }
   useLayoutEffect(() => {
@@ -83,6 +135,7 @@ export function TimesWidthHandle({ locked }: {locked: boolean}) {
       const pane = event.currentTarget.parentElement!
       event.currentTarget.setPointerCapture(event.pointerId)
       drag.current = { id: event.pointerId, x: event.clientX, width, current: width, scale: pane.getBoundingClientRect().width / pane.offsetWidth || 1 }
+      pinned.current = pinText(event.currentTarget)
       setDragging(true)
     }}
     onPointerMove={event => {
@@ -98,6 +151,7 @@ export function TimesWidthHandle({ locked }: {locked: boolean}) {
       if (start?.id !== event.pointerId) return
       drag.current = null
       setDragging(false)
+      release()
       if (start.x !== event.clientX) save(start.width + (event.clientX - start.x) / start.scale)
       else apply(width)
     }}

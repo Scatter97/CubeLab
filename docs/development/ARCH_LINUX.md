@@ -237,6 +237,16 @@ Podman is installed on the verified machine.
   `--ozone-platform=wayland`. This validates the headed Wayland path without
   taking over the user's desktop. Clipboard, portals, audio and physical input
   still require deliberate manual checks.
+- **Headed checks always use a virtual display unless the owner asks
+  otherwise.** Never open test windows on the owner's desktop. Start KWin's
+  offscreen backend in a separate D-Bus session so it cannot claim the desktop
+  session's KWin services:
+  `dbus-run-session -- env -u DISPLAY kwin_wayland --virtual --width 1920 --height 1080 --socket wayland-cubelab-test --no-lockscreen --no-global-shortcuts --no-kactivities`.
+  Launch the browser with `WAYLAND_DISPLAY=wayland-cubelab-test` and without
+  `DISPLAY`. Playwright Firefox 157 also needs `MOZ_ENABLE_WAYLAND=1`. Verified 2026-12-20:
+  hardware WebGL (Intel), about 60 Hz `requestAnimationFrame`, no window on the
+  desktop. Navigating Firefox to `about:support` under Playwright stalled there.
+  Use page content instead. Stop the compositor afterwards.
 - **Do not force the Ozone Wayland backend for routine checks.** Adding
   `--ozone-platform=wayland` changes compositor behavior and can change window
   geometry. Use it only for a deliberate Wayland-specific investigation, and do

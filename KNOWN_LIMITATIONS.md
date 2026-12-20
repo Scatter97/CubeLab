@@ -100,6 +100,12 @@ These are current boundaries; dated repair details are in the
   Zen Browser, but was not reproduced on Playwright Chromium 152 or Firefox 157; the new
   regression compares rendered sticker colors across five round trips in both
   engines.
+- **Times width drag holds text until release.** In the csTimer layout the
+  Times column resizes live, but Solves/Statistics text that scales with the
+  column (256–342 px) keeps its drag-start size until release. Firefox reached
+  display rate in headed tests on a virtual display, not on the owner's physical
+  Zen setup. Headless Chromium with ~150 unwindowed compact solves still spends
+  ~20 ms of layout per step.
 - **Stop performance evidence is limited.** Production Chromium preview
   observations on 2026-11-21 measured keydown-to-idle phase at 4.5–9.5 ms with no
   solves, 12.4–13.5 ms at 1,000 and 70–196 ms at 10,000 across runs. The 10k

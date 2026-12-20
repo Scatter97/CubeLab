@@ -1184,6 +1184,22 @@ kbd {
   opacity: 0.52;
 }
 
+/* The csTimer Times width changes on every drag step. Registered as
+   non-inherited, it restyles only the elements that inherit it explicitly
+   below. An inherited custom property makes Firefox restyle the whole
+   workspace each step, even under a reset. */
+@property --tray {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 296px;
+}
+
+@property --tray-right {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 @media (min-width: 901px) {
   .cstimer-shell > .cstimer-dock {
     position: absolute;
@@ -1210,13 +1226,36 @@ kbd {
     position: relative;
   }
 
-  /* The Times width handle changes --tray on every drag step. Custom properties
-     inherit, so stop them at the large panel subtrees, which never use them;
-     otherwise every statistic and solve row is restyled each step. The session
-     caption positions the footer summary from --tray-right and keeps it. */
-  .workspace.is-cstimer :is(.side-column > *, .primary-column > :not(.session-caption)) {
-    --tray: initial;
-    --tray-right: initial;
+  /* Only these consumers of the Times width inherit it from the workspace
+     (see @property --tray): the Times column, its handle, and the session
+     caption whose footer summary (or Training caption) follows the width. */
+  .workspace.is-cstimer > :is(.side-column, .times-width-handle, .primary-column),
+  .workspace.is-cstimer > .primary-column > .session-caption,
+  .workspace.is-cstimer > .primary-column > .session-caption > .session-footer-summary {
+    --tray: inherit;
+    --tray-right: inherit;
+  }
+
+  /* During a Times width drag the handle pins the container-scaled text sizes
+     it read at drag start, and these panels stop being query containers.
+     Firefox restyles a query container's whole subtree and lays it out again
+     on every size change. Inline-size containment is kept, so nothing moves
+     when the pin starts. Release restores container units. */
+  .side-column[data-text-pinned] :is(.stats-table-scroll, .history-panel[data-compact=true]) {
+    container-type: normal;
+    contain: inline-size style;
+  }
+
+  .side-column[data-text-pinned] :is(.solve-table-head, .solve-table-row, .solve-table-search) {
+    font-size: var(--pin-solve-font);
+  }
+
+  .side-column[data-text-pinned] .solve-table-summary {
+    font-size: var(--pin-solve-summary-font);
+  }
+
+  .side-column[data-text-pinned] .stats-table {
+    font-size: var(--pin-stats-font);
   }
 
   /* Omit z-index here so primary-column does not create a stacking context
