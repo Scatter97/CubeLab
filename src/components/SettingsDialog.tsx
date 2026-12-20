@@ -2,7 +2,7 @@ import { HoldPresets } from './HoldPresets'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { formatSolveCount } from '../lib/format'
-import { CUBELAB_VERSION } from '../lib/version'
+import { AboutInfo } from './AboutDialog'
 import { AVERAGE_TRIM_OPTIONS } from '../lib/averageTrimming'
 import { createId } from '../lib/id'
 import {
@@ -23,7 +23,6 @@ import {
   StopwatchIcon,
 } from './Icons'
 import { AppearanceControls } from './AppearanceControls'
-import { LegalLinks } from './LegalLinks'
 import { Select } from './Select'
 import { StorageHealthPanel } from './StorageHealthPanel'
 import type { CustomAverageSetting, Settings } from '../types'
@@ -1405,17 +1404,7 @@ function SettingsContent({
         </SettingsGroup>
 
         <SettingsGroup id="about">
-          <section className="settings-section" aria-labelledby="settings-about-title">
-            <h4 className="settings-subheading" id="settings-about-title">Version and legal</h4>
-            <dl className="settings-about">
-              <div>
-                <dt>Version</dt>
-                <dd>{CUBELAB_VERSION}</dd>
-              </div>
-
-            </dl>
-            <LegalLinks className="settings-legal-links" />
-          </section>
+          <AboutInfo headingId="settings-about-title" />
         </SettingsGroup>
       </div>
   )

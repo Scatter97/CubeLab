@@ -12,6 +12,7 @@ afterEach(() => {
 function renderDock(overrides: Partial<React.ComponentProps<typeof CsTimerDock>> = {}) {
   const onNavigate = vi.fn()
   const onToggleTools = vi.fn()
+  const onOpenAbout = vi.fn()
   render(
     <CsTimerDock
       toolsOpen={false}
@@ -22,12 +23,13 @@ function renderDock(overrides: Partial<React.ComponentProps<typeof CsTimerDock>>
       view="timer"
       onOpenSettings={vi.fn()}
       onOpenBackups={vi.fn()}
+      onOpenAbout={onOpenAbout}
       onToggleTools={onToggleTools}
       onNavigate={onNavigate}
       {...overrides}
     />,
   )
-  return { onNavigate, onToggleTools }
+  return { onNavigate, onToggleTools, onOpenAbout }
 }
 
 describe('csTimer dock', () => {
@@ -72,5 +74,61 @@ describe('csTimer dock', () => {
     expect(onToggleTools).not.toHaveBeenCalled()
     fireEvent.click(screen.getByTestId('timer-nav'))
     expect(onNavigate).toHaveBeenCalledWith('timer', expect.any(HTMLButtonElement))
+  })
+
+  it('swaps the logo to ABOUT on hover, cancels active hints, and opens About on click', () => {
+    const { onOpenAbout } = renderDock()
+    const logo = screen.getByTestId('cstimer-logo')
+    expect(logo.tagName).toBe('BUTTON')
+    expect(logo).toHaveAccessibleName('About CubeLab')
+    expect(logo).toHaveTextContent('CubeLab')
+
+    fireEvent.mouseEnter(logo)
+    expect(logo).toHaveTextContent('ABOUT')
+    expect(logo.querySelector('.cstimer-logo-about')).not.toBeNull()
+
+    fireEvent.mouseLeave(logo)
+    expect(logo).toHaveTextContent('CubeLab')
+    expect(logo.querySelector('.cstimer-logo-about')).toBeNull()
+
+    // Hovering cancels an active hint like csTimer and holds subsequent queued hints until unhover
+    act(() => {
+      publishLogoHint('Scramble copied')
+      publishLogoHint('Personal best single!')
+    })
+    expect(document.querySelector('.cstimer-logo-message')).toHaveTextContent('Scramble copied')
+    fireEvent.mouseEnter(logo)
+    expect(logo).toHaveTextContent('ABOUT')
+    expect(document.querySelector('.cstimer-logo-message')).toBeNull()
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+
+    fireEvent.mouseLeave(logo)
+    expect(document.querySelector('.cstimer-logo-message')).toHaveTextContent('Personal best single!')
+
+    // Clicking opens About and immediately restores CubeLab behind the dialog
+    fireEvent.mouseEnter(logo)
+    expect(logo).toHaveTextContent('ABOUT')
+    fireEvent.click(logo)
+    expect(onOpenAbout).toHaveBeenCalledOnce()
+    expect(logo).toHaveTextContent('CubeLab')
+  })
+
+  it('locks the About logo button while timing and avoids sticky hover on touch', () => {
+    const { onOpenAbout } = renderDock({ settingsLocked: true })
+    const logo = screen.getByTestId('cstimer-logo')
+    expect(logo).toBeDisabled()
+    fireEvent.mouseEnter(logo)
+    expect(logo).toHaveTextContent('CubeLab')
+    fireEvent.click(logo)
+    expect(onOpenAbout).not.toHaveBeenCalled()
+
+    cleanup()
+    const unlocked = renderDock()
+    const touchLogo = screen.getByTestId('cstimer-logo')
+    fireEvent.touchStart(touchLogo)
+    fireEvent.mouseEnter(touchLogo)
+    expect(touchLogo).toHaveTextContent('CubeLab')
+    fireEvent.click(touchLogo)
+    expect(unlocked.onOpenAbout).toHaveBeenCalledOnce()
   })
 })

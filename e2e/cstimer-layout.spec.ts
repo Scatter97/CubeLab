@@ -218,3 +218,75 @@ test('Analytics and Training share the csTimer workspace style and fixed top-lef
   await expect(page.getByRole('heading', { name: 'Algorithms', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
+
+test('logo is not highlightable, switches to ABOUT on hover, and opens About dialog with Settings About info', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openTimer(page, [15000])
+
+  const logo = page.getByTestId('cstimer-logo')
+  await expect(logo).toBeVisible()
+  await expect(logo).toHaveText(/CubeLab/)
+  await expect(logo).toHaveCSS('user-select', 'none')
+  await expect(logo).toHaveCSS('cursor', 'pointer')
+
+  // Dragging across the logo must not highlight/select any text
+  const box = (await logo.boundingBox())!
+  await page.mouse.move(box.x + 12, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width - 12, box.y + box.height / 2, { steps: 6 })
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('')
+  await page.mouse.move(box.x + box.width + 60, box.y + box.height / 2)
+  await page.mouse.up()
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('')
+  await expect(page.getByTestId('about-dialog')).toBeHidden()
+
+  // Hover shows ABOUT like csTimer; moving off restores CubeLab
+  await expect(logo).toHaveText(/CubeLab/)
+  await logo.hover()
+  await expect(logo).toHaveText('ABOUT')
+  await page.mouse.move(box.x + box.width + 60, box.y + box.height / 2)
+  await expect(logo).toHaveText(/CubeLab/)
+
+  // Read expected version from Settings -> About so both dialogs are guaranteed identical
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('settings-category-about').click()
+  const settingsAbout = page.locator('section[aria-labelledby="settings-about-title"]')
+  const settingsVersion = (await settingsAbout.locator('dd').textContent())?.trim()
+  expect(settingsVersion).toMatch(/^\d+\.\d{2}\.\d{6}:\d+$/)
+  await page.getByTestId('settings-done').click()
+
+  // Clicking the logo opens the About dialog and restores CubeLab on the dock
+  await logo.hover()
+  await expect(logo).toHaveText('ABOUT')
+  await logo.click()
+
+  const aboutDialog = page.getByTestId('about-dialog')
+  await expect(aboutDialog).toBeVisible()
+  await expect(logo).toHaveText(/CubeLab/)
+  await expect(aboutDialog.getByRole('heading', { name: 'About', exact: true })).toBeVisible()
+  await expect(aboutDialog.getByRole('heading', { name: 'Version and legal', exact: true })).toBeVisible()
+  await expect(aboutDialog.locator('dd')).toHaveText(settingsVersion!)
+  await expect(aboutDialog.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
+  await expect(aboutDialog.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', '/terms')
+
+  // Space must not start or arm the timer while About is open
+  await page.keyboard.down('Space')
+  await page.waitForTimeout(350)
+  await page.keyboard.up('Space')
+  await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'idle')
+
+  // Escape closes About and returns focus to the logo button
+  await page.keyboard.press('Escape')
+  await expect(aboutDialog).toBeHidden()
+  await expect(logo).toBeFocused()
+
+  // Also opens from Analytics and closes via Done
+  await page.getByTestId('analytics-nav').click()
+  await expect(page.getByRole('heading', { name: 'Analytics', exact: true })).toBeVisible()
+  await logo.hover()
+  await expect(logo).toHaveText('ABOUT')
+  await logo.click()
+  await expect(aboutDialog).toBeVisible()
+  await page.getByTestId('about-done').click()
+  await expect(aboutDialog).toBeHidden()
+})

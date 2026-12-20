@@ -1,9 +1,26 @@
 # CubeLab status
 
-**Updated:** 2026-12-19. Production release `0.07.261219:10`. This is the current implementation/verification record
+**Updated:** 2026-12-19. Production release `0.07.261219:11`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## csTimer logo About button and dialog — 2026-12-19
+
+In **csTimer layout**, the CubeLab logo in the dock is now a non-selectable
+button matching csTimer's logo interaction: hovering switches the banner to
+**ABOUT** (cancelling any active scrolling hint and holding queued hints until
+unhover), and clicking opens a centered **About** dialog sharing the same
+version and legal section as **Settings → About**. The logo locks while the
+timer is active, restores `CubeLab` behind the open dialog, blocks timer Space
+input while About is open, and returns focus on close across Timer, Analytics,
+and Training. No storage or backup format changed.
+
+Typecheck, 41 focused unit and version tests across five files, 19 focused
+Chromium cases (`cstimer-layout`, `legal`, `accessibility`), visual screenshot
+and axe checks across dark/light themes and 320 px mobile, and the normal
+production build passed. Lint reported 21 pre-existing warnings and 0 errors.
+No full browser matrix or live Drive run.
 
 ## csTimer layout for Analytics and Training — 2026-12-19
 

@@ -429,7 +429,10 @@ Choose **Settings → Appearance → Timer layout → csTimer layout (experiment
 to float the desktop panels over a fixed clock and use the same workspace layout
 across Timer, Analytics, and Training. The upper-left six-button square and logo
 stay in the same position across all three tabs to switch views or open Settings,
-Backup, and Tools (Tools is active on Timer). Analytics places its Analysis rail
+Backup, and Tools (Tools is active on Timer). The non-selectable CubeLab logo
+switches to **ABOUT** on hover like csTimer (cancelling any active logo hint)
+and opens an About dialog with the same version and legal information as
+**Settings → About**. Analytics places its Analysis rail
 or Algorithms Practice summary below the square, Training Hub places category
 statistics there, and an active Training session places its setup bar, resizable
 sidebar, and segmented clock over the tinted canvas. The session sets the

@@ -1071,10 +1071,29 @@ kbd {
 .cstimer-logo {
   display: flex;
   align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
   overflow: hidden;
+  font: inherit;
   color: var(--bg);
+  text-align: left;
   background: var(--text);
+  border: 0;
+  appearance: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   container-type: inline-size;
+}
+
+.cstimer-logo:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.cstimer-logo:disabled .cstimer-logo-brand {
+  opacity: 0.52;
 }
 
 /* The trailing brand sits just outside the track. Moving one track width
@@ -1111,6 +1130,17 @@ kbd {
 
 .cstimer-logo-brand span {
   color: var(--accent);
+}
+
+.cstimer-logo-about {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 .cstimer-logo-message {
@@ -1358,6 +1388,11 @@ kbd {
     gap: 0;
   }
 
+  .cstimer-shell .cstimer-logo-about {
+    font-size: calc(.142 * var(--dock));
+    letter-spacing: 0.04em;
+  }
+
   .cstimer-shell .brand-beta {
     margin-left: 8px;
   }
@@ -1444,6 +1479,7 @@ kbd {
   }
 
   .cstimer-logo-brand,
+  .cstimer-logo-about,
   .cstimer-logo-message {
     font-size: 0.82rem;
   }
@@ -4155,6 +4191,41 @@ kbd {
   font-size: var(--type-body);
   color: var(--text-muted);
   border-top: 1px solid var(--line-soft);
+}
+
+.about-dialog.confirm-dialog {
+  width: min(440px, calc(100vw - 24px));
+}
+
+.about-dialog-header {
+  align-items: center;
+  padding: 14px 20px;
+}
+
+.about-dialog-header .about-dialog-title {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.about-dialog-title svg {
+  color: var(--accent-strong);
+}
+
+.about-dialog-body {
+  padding: 16px 20px 20px;
+}
+
+.about-dialog .settings-section {
+  padding: 0;
+  border: 0;
+}
+
+.about-dialog .settings-subheading {
+  padding: 0 0 10px;
 }
 
 .settings-footer {

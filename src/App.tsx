@@ -22,6 +22,7 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { AboutDialog } from './components/AboutDialog'
 import { AppHeader, type AppView } from './components/AppHeader'
 import { TimesWidthHandle } from './components/TimesWidthHandle'
 import { CsTimerDock } from './components/CsTimerDock'
@@ -434,6 +435,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     size: 1 | 5 | 12
   } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
   const [reorderingColumns, setReorderingColumns] = useState(false)
   const [siteResetOpen, setSiteResetOpen] = useState(false)
   const [siteResetPhase, setSiteResetPhase] = useState<
@@ -968,6 +970,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     trainingModalOpen ||
     onboarding !== null ||
     settingsOpen ||
+    aboutOpen ||
     reorderingColumns ||
     sessionSettingsOpen ||
     clearOpen ||
@@ -1117,6 +1120,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const handleOpenSettings = useCallback(() => {
     if (timer.state.status !== 'idle') return
     setSettingsOpen(true)
+  }, [timer.state.status])
+
+  const handleOpenAbout = useCallback(() => {
+    if (timer.state.status !== 'idle') return
+    setAboutOpen(true)
   }, [timer.state.status])
 
   const routeTo = useCallback((next: AppView, analyticsTarget: 'solves' | 'algorithms' = 'solves') => {
@@ -2910,6 +2918,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             view={view}
             onOpenSettings={handleOpenSettings}
             onOpenBackups={handleOpenHomeBackups}
+            onOpenAbout={handleOpenAbout}
             onToggleTools={() => { if (view === 'timer') setToolPanelOpen(!toolPanelOpen) }}
             onNavigate={handleNavigate}
           />
@@ -2969,6 +2978,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onUpdateTrainingSettings={handleUpdateTrainingSettings}
         onClose={() => setSettingsOpen(false)}
       />
+
+      <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
 
       <SessionSettingsDialog
         open={sessionSettingsOpen}

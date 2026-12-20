@@ -16,6 +16,7 @@ interface CsTimerDockProps {
   view: AppView
   onOpenSettings: () => void
   onOpenBackups: () => void
+  onOpenAbout: () => void
   onToggleTools: () => void
   onNavigate: (view: AppView, anchor: HTMLButtonElement) => void
 }
@@ -31,6 +32,7 @@ export function CsTimerDock({
   view,
   onOpenSettings,
   onOpenBackups,
+  onOpenAbout,
   onToggleTools,
   onNavigate,
 }: CsTimerDockProps) {
@@ -66,7 +68,12 @@ export function CsTimerDock({
         <BackupGlyph />
         <span>Backup</span>
       </button>
-      <LogoMessages key={logoKey} paused={timerActive} />
+      <LogoMessages
+        key={logoKey}
+        paused={timerActive}
+        disabled={settingsLocked}
+        onOpenAbout={onOpenAbout}
+      />
       {([['timer','Timer',StopwatchIcon], ['analytics','Analytics',BarChartIcon], ['training','Training',CubeIcon]] as const).map(([page,label,Icon]) => (
         <button type="button" key={page} style={{ gridArea: page }} className="cstimer-dock-button"
           aria-label={label} data-testid={page + '-nav'} aria-current={page === view ? 'page' : undefined}
@@ -125,10 +132,21 @@ function Brand() {
   )
 }
 
-function LogoMessages({ paused }: { paused: boolean }) {
+function LogoMessages({
+  paused,
+  disabled,
+  onOpenAbout,
+}: {
+  paused: boolean
+  disabled: boolean
+  onOpenAbout: () => void
+}) {
   const [queue, setQueue] = useState<{ id: number; message: string }[]>([])
+  const [hovered, setHovered] = useState(false)
   const sequence = useRef(0)
-  const active = paused ? undefined : queue[0]
+  const touchRef = useRef(false)
+  const showAbout = hovered && !disabled
+  const active = paused || showAbout ? undefined : queue[0]
   const [reduced, setReduced] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
 
   useEffect(() => {
@@ -150,26 +168,67 @@ function LogoMessages({ paused }: { paused: boolean }) {
     return () => window.clearTimeout(timeout)
   }, [active, duration, reduced])
 
+  const handleMouseEnter = () => {
+    if (touchRef.current) {
+      touchRef.current = false
+      return
+    }
+    if (disabled) return
+    if (!paused && queue.length > 0) {
+      setQueue(items => items.slice(1))
+    }
+    setHovered(true)
+  }
+
+  const handleMouseLeave = () => {
+    setHovered(false)
+  }
+
+  const handleClick = () => {
+    if (disabled) return
+    setHovered(false)
+    onOpenAbout()
+  }
+
   return (
-    <div className="cstimer-logo" style={{ gridArea: 'logo' }} data-testid="cstimer-logo">
-      {!active ? <Brand /> : reduced ? (
-        <span className="cstimer-logo-static">{active.message}</span>
-      ) : (
-        <div
-          key={active.id}
-          className="cstimer-logo-track"
-          aria-hidden="true"
-          style={{ animationDuration: duration + 'ms' }}
-          onAnimationEnd={event => {
-            if (event.target === event.currentTarget) setQueue(items => items[0] === active ? items.slice(1) : items)
-          }}
-        >
+    <>
+      <button
+        type="button"
+        className="cstimer-logo"
+        style={{ gridArea: 'logo' }}
+        aria-label="About CubeLab"
+        aria-haspopup="dialog"
+        disabled={disabled}
+        title={disabled ? 'Finish or reset the current timer before opening About' : undefined}
+        data-testid="cstimer-logo"
+        onTouchStart={() => { touchRef.current = true }}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        onClick={handleClick}
+      >
+        {showAbout ? (
+          <span className="cstimer-logo-about">ABOUT</span>
+        ) : !active ? (
           <Brand />
-          <span className="cstimer-logo-message">{active.message}</span>
-          <Brand />
-        </div>
-      )}
+        ) : reduced ? (
+          <span className="cstimer-logo-static">{active.message}</span>
+        ) : (
+          <span
+            key={active.id}
+            className="cstimer-logo-track"
+            aria-hidden="true"
+            style={{ animationDuration: duration + 'ms' }}
+            onAnimationEnd={event => {
+              if (event.target === event.currentTarget) setQueue(items => items[0] === active ? items.slice(1) : items)
+            }}
+          >
+            <Brand />
+            <span className="cstimer-logo-message">{active.message}</span>
+            <Brand />
+          </span>
+        )}
+      </button>
       <span className="sr-only" role="status" aria-live="polite">{active?.message}</span>
-    </div>
+    </>
   )
 }
