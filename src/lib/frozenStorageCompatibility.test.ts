@@ -122,7 +122,7 @@ describe('frozen sessions fixtures v1–v7', () => {
   }
 })
 
-describe('frozen settings fixtures v1–v22', () => {
+describe('frozen settings fixtures v1–v23', () => {
   for (let version = 1; version <= SETTINGS_STORAGE_VERSION; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {
       const raw = readText(`settings-v${version}.json`)
@@ -135,14 +135,18 @@ describe('frozen settings fixtures v1–v22', () => {
       expect(first.raw).toBe(raw)
       const fixture = JSON.parse(raw) as { settings: Record<string, unknown> }
       for (const [key, value] of Object.entries(fixture.settings)) {
-        if (key === 'mergedWorkspace') continue
+        if (key === 'mergedWorkspace' || key === 'showTimerProgressBars') continue
         expect(first.settings).toHaveProperty(key)
         if (typeof value !== 'object' || value === null) {
           expect((first.settings as unknown as Record<string, unknown>)[key]).toEqual(value)
         }
       }
       expect(first.settings.fullscreenTimer).toBe(version < 14)
-      expect(first.settings.showTimerProgressBars).toBe(version < 15)
+      expect(first.settings.showInspectionProgressBar).toBe(version < 15 || version === 23)
+      expect(first.settings.csTimerInspectionColors).toBe(version >= 23)
+      expect(first.settings.csTimerInspectionCues).toBe(version >= 23)
+      expect(first.settings.timerFont).toBe(version >= 23 ? 'segmented' : 'cubelab')
+      expect(first.settings.showHoldProgressBar).toBe(version < 15)
       expect(first.settings.timerInputMode).toBe(version >= 16 ? 'both' : 'keyboard')
       expect(first.settings.useMilliseconds).toBe(version >= 17)
       expect(first.settings.csTimerStats).toBe(version >= 18)

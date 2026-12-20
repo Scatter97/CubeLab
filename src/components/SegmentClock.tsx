@@ -14,7 +14,7 @@ const bars: Record<string, string> = {
 const digits = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg']
   .map(parts => [...parts].map(key => bars[key]).join(' '))
 
-export function SegmentClock({ value, smallDecimals }: { value: string; smallDecimals: boolean }) {
+export function SegmentClock({ value, smallDecimals, centerInk }: { value: string; smallDecimals: boolean; centerInk?: boolean }) {
   const dot = value.indexOf('.')
   const scale = smallDecimals ? 0.8 : 1
   const offsets = [0]
@@ -22,9 +22,13 @@ export function SegmentClock({ value, smallDecimals }: { value: string; smallDec
     const step = char === '.' ? 31 : char === ':' ? 36 : dot >= 0 && index > dot ? 100 * scale + 20 : 110
     offsets.push(offsets[index]! + step)
   }
-  const width = offsets[value.length]! - 10
+  // Match the paths above. A 1 starts at x=84, and the top bars of 3 and
+  // 7 start at x=6. Trim only inspection whitespace, keeping the same scale.
+  const inset = value.startsWith('1') ? 84 : /^[37]/.test(value) ? 6 : 0
+  const left = centerInk ? inset : 0
+  const width = offsets[value.length]! - 10 - left
   return (
-    <svg className="segment-clock" fill="currentColor" viewBox={'0 0 ' + width + ' 191'}
+    <svg className="segment-clock" fill="currentColor" viewBox={left + ' 0 ' + width + ' 191'}
       style={{ width: 'calc(var(--digit-width) * ' + Math.min(1, width / 531) + ')' }}>
       {[...value].map((char, index) => {
         const factor = dot >= 0 && index > dot ? scale : 1

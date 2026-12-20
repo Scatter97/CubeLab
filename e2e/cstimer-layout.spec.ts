@@ -207,7 +207,7 @@ test('Analytics and Training share the csTimer workspace style and fixed top-lef
   expect(trainingSetupBox.y).toBeCloseTo(0, 1)
   expect(trainingSideBox.x).toBeCloseTo(timerDock.x, 1)
   expect(trainingSideBox.y).toBeCloseTo(timerDock.y + timerDock.height + 7, 1)
-  await expect(page.locator('.training-workspace .segment-clock')).toBeVisible()
+  await expect(page.locator('.training-workspace .timer-display')).toHaveAttribute('data-font', 'cubelab')
 
   // Narrow mobile checks for Training workspace, Training Hub, and Analytics
   await page.setViewportSize({ width: 320, height: 720 })

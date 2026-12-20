@@ -34,13 +34,16 @@ function maskEvenSeconds(value: string): string {
 }
 
 interface TimerStageProps {
-  segmented?: boolean
+  timerFont?: Settings['timerFont']
   previous?: Solve
   state: TimerState
   eventLabel: string
   useMilliseconds?: boolean
   timerInputMode?: Settings['timerInputMode']
-  showTimerProgressBars?: boolean
+  csTimerInspectionColors?: boolean
+  csTimerInspectionCues?: boolean
+  showHoldProgressBar?: boolean
+  showInspectionProgressBar?: boolean
   timerUpdateMode?: TimerUpdateMode
   inspectionElapsedMs: number | null
   holdProgress: number
@@ -99,13 +102,16 @@ function getInspectionDisplay(
 }
 
 export function TimerStage({
-  segmented = false,
+  timerFont = 'cubelab',
   previous,
   state,
   eventLabel,
   useMilliseconds = false,
   timerInputMode = 'keyboard',
-  showTimerProgressBars = true,
+  csTimerInspectionColors = false,
+  csTimerInspectionCues = false,
+  showHoldProgressBar = true,
+  showInspectionProgressBar = true,
   timerUpdateMode = 'live',
   inspectionElapsedMs,
   holdProgress,
@@ -139,6 +145,9 @@ export function TimerStage({
     inspectionStartedAt !== null
       ? getInspectionDisplay(inspectionElapsedMs, inspectionCountDirection)
       : null
+  const inspectionCue = inspection && csTimerInspectionCues && inspectionElapsedMs !== null
+    ? inspectionElapsedMs >= 12_000 ? 'Go!' : inspectionElapsedMs >= 8_000 ? '8s!' : null
+    : null
   const isRunning = state.status === 'running'
   const showReset =
     state.status === 'inspection' ||
@@ -256,6 +265,8 @@ export function TimerStage({
     'timer-stage',
     `phase-${state.status}`,
     toneClass,
+    inspection ? 'is-inspecting' : '',
+    inspection && csTimerInspectionColors ? 'is-inspection-colored' : '',
     disabled ? 'is-disabled' : '',
     showReset ? 'has-reset' : '',
   ]
@@ -293,23 +304,27 @@ export function TimerStage({
         <span className="readout-zone" aria-hidden="true">
           <span
             className="timer-display"
+            data-font={timerFont}
+            style={{ '--digits': Math.max(5, mainValue.length) } as React.CSSProperties}
             data-testid="timer-display"
             aria-hidden="true"
           >
-            {segmented && /^\d+(?::\d\d)?(?:\.\d+)?$/.test(mainValue) ? (
+            {timerFont === 'segmented' && /^\d+(?::\d\d)?(?:\.\d+)?$/.test(mainValue) ? (
               <>
-                <span className="standard-readout">{readout}</span>
-                <SegmentClock value={mainValue} smallDecimals={!!showTimerDecimalSmall} />
+                <span className="sr-only">{readout}</span>
+                <SegmentClock value={mainValue} centerInk={!!inspection} smallDecimals={!!showTimerDecimalSmall} />
               </>
             ) : readout}
-            {segmented && previous && latestSolve && state.status === 'idle' && !suffix && (
+            {previous && latestSolve && state.status === 'idle' && !suffix && (
               <SolveDelta latest={latestSolve} previous={previous} milliseconds={useMilliseconds} />
             )}
             {suffix ? <span className="timer-suffix">{suffix}</span> : null}
           </span>
         </span>
 
-        {showTimerProgressBars && (
+        {inspectionCue && <span className="inspection-cue" aria-hidden="true">{inspectionCue}</span>}
+
+        {(inspection ? showInspectionProgressBar : showHoldProgressBar) && (
           <span className="meter-zone" aria-hidden="true">
             {inspection ? (
               <span className={`inspection-meter ${inspectionTone}`}>

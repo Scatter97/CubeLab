@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from 'react'
+import { memo, useCallback, useMemo, useRef, useState } from 'react'
 import type { AverageTrimming, CompetitionFormat, Penalty, Solve, StatPrecision } from '../types'
 import {
   competitionFormatLabel,
@@ -8,7 +8,6 @@ import {
 import {
   formatEffectiveSolveTime,
   formatRelativeTime,
-  formatStatValue,
   formatTimeWithPrecision,
   formatSolveTime,
   formatTime,
@@ -19,9 +18,11 @@ import { useHistoryList } from '../hooks/useHistoryList'
 import { useHistoryMenu } from '../hooks/useHistoryMenu'
 import { HistoryActionMenu, HistoryMenuAction } from './HistoryActionMenu'
 import { HistoryPanel, HistoryRow } from './HistoryPanel'
-import { calculateAverage, roundAggregateMs } from '../lib/stats'
+import { solveTableData, type SolveColumn, type SolveSort } from '../lib/solveTable'
+import { roundAggregateMs } from '../lib/stats'
 import { MAX_SOLVE_COMMENT_LENGTH, type SessionSummary } from '../lib/sessions'
 import {
+  CloseIcon,
   CopyIcon,
   PencilIcon,
   TrashIcon,
@@ -223,7 +224,7 @@ export const SolveHistory = memo(function SolveHistory({
   const [collapsedRounds, setCollapsedRounds] = useState<ReadonlySet<string>>(
     () => new Set(),
   )
-  const historyItems = useMemo<HistoryItem[]>(() => {
+  const originalItems = useMemo<HistoryItem[]>(() => {
     if (!competition) {
       return solves.map((solve, index) => ({
         id: solve.id,
@@ -292,6 +293,37 @@ export const SolveHistory = memo(function SolveHistory({
     return items
   }, [collapsedRounds, competition, numberById, solves])
 
+  const [sort, setSort] = useState<SolveSort | null>(null)
+  const [search, setSearch] = useState<string | null>(null)
+  const findButton = useRef<HTMLButtonElement>(null)
+  const sizes = useMemo(() => ([5, 12] as const).filter(size => size === 5 ? showAo5 : showAo12), [showAo5, showAo12])
+  const table = useMemo(() => compact ? solveTableData(solves, sizes, trimming) : null, [compact, solves, sizes, trimming])
+  const activeSort = sort && (sort.column === 1 || sizes.includes(sort.column)) ? sort : null
+  const query = search?.trim().toLowerCase()
+  const historyItems = useMemo(() => {
+    if (!table || (!query && !activeSort)) return originalItems
+    // Keep round headers attached to their attempts. Only change presentation.
+    const result: HistoryItem[] = []
+    let header: HistoryItem | undefined
+    let rows: Extract<HistoryItem, { type: 'solve' }>[] = []
+    const flush = () => {
+      if (header && (!query || rows.length)) result.push(header)
+      if (activeSort) rows.sort((a, b) => table.compare(a.number, b.number, activeSort))
+      for (const row of rows) result.push(row)
+      rows = []
+    }
+    for (const item of originalItems) {
+      if (item.type === 'round') {
+        flush()
+        header = item
+      } else if (!query || table.matches(item.number, query, precision)) {
+        rows.push(item)
+      }
+    }
+    flush()
+    return result
+  }, [originalItems, activeSort, query, table, precision])
+
   const history = useHistoryList(historyItems, solves[0]?.id)
   const { scrollRef, captureAnchor } = history
   const [commentEditing, setCommentEditing] = useState(false)
@@ -312,8 +344,25 @@ export const SolveHistory = memo(function SolveHistory({
     onOpenDetails?.(solve.id, 1)
   }, [captureAnchor, onOpenDetails])
   const openActions = useDialog ? openDetails : toggleMenu
-  const sizes = ([5, 12] as const).filter(size => size === 5 ? showAo5 : showAo12)
-  const grid = { gridTemplateColumns: 'minmax(3.6em, 18%) repeat(' + (sizes.length + 1) + ', minmax(0, 1fr))' }
+  const grid = { gridTemplateColumns: 'minmax(2.5em, 16%) repeat(' + (sizes.length + 1) + ', minmax(0, 1fr))' }
+
+  const closeSearch = () => {
+    setSearch(null)
+    requestAnimationFrame(() => findButton.current?.focus({ preventScroll: true }))
+  }
+  const columnHeader = (column: SolveColumn) => {
+    const label = column === 1 ? 'time' : 'ao' + column
+    const direction = activeSort?.column === column ? (activeSort.descending ? 'descending' : 'ascending') : undefined
+    return (
+      <button key={column} type="button" aria-label={'Sort by ' + label}
+        aria-pressed={!!direction} data-direction={direction}
+        title={direction ? label + ' ' + direction : 'Sort by ' + label}
+        onClick={() => {
+          setSort(direction === 'descending' ? null : { column, descending: direction === 'ascending' })
+          scrollRef.current?.scrollTo?.({ top: 0 })
+        }}>{label}</button>
+    )
+  }
 
   const handleRowPenalty = useCallback(
     (id: string, penalty: Penalty) => {
@@ -444,15 +493,38 @@ export const SolveHistory = memo(function SolveHistory({
       title={competition ? 'Attempts' : 'Solves'}
       summary={compact && summary && (
         <span className="solve-table-summary">
-          {summary.completed}/{summary.total} · Mean {summary.completed
-            ? formatTimeWithPrecision(roundAggregateMs(summary.totalTimeMs / summary.completed), precision) : '—'}
+          <span>{competition ? 'attempt' : 'solve'}: {summary.completed}/{summary.total}</span>
+          <span>mean: {summary.completed
+            ? formatTimeWithPrecision(roundAggregateMs(summary.totalTimeMs / summary.completed), precision) : '—'}</span>
         </span>
       )}
-      columns={compact && (
+      columns={compact && (search === null ? (
         <div className="solve-table-head" style={grid}>
-          <span>#</span><span>Time</span>{sizes.map(size => <span key={size}>ao{size}</span>)}
+          <button ref={findButton} type="button" aria-label="Find a solve" title="Find a solve" onClick={() => setSearch('')}>
+            <svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2" aria-hidden="true">
+              <circle cx="14" cy="10" r="6.5" /><path d="m9 15-6 6" />
+            </svg>
+          </button>
+          {columnHeader(1)}{sizes.map(columnHeader)}
         </div>
-      )}
+      ) : (
+        <div className="solve-table-search">
+          <input type="search" aria-label="Find a solve" placeholder="Find a time, # or comment" autoFocus
+            value={search} onChange={event => {
+              setSearch(event.target.value)
+              scrollRef.current?.scrollTo?.({ top: 0 })
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Escape') {
+                event.preventDefault()
+                event.stopPropagation()
+                closeSearch()
+              }
+            }} />
+          <button type="button" aria-label="Close solve search" onClick={closeSearch}><CloseIcon size={15} /></button>
+        </div>
+      ))}
+      noMatches={!!query && !historyItems.length}
       count={solves.length}
       empty={competition ? 'No attempts yet.' : 'No solves yet.'}
       listLabel={competition ? 'Attempt history' : 'Solve history'}
@@ -503,11 +575,12 @@ export const SolveHistory = memo(function SolveHistory({
             </li>
           )
         }
-        if (compact && onOpenDetails) {
+        if (table && onOpenDetails) {
           const { solve, number } = item
           // History is newest-first. Round headings and collapsed rows never shift a window.
           const index = solves.length - number
-          const time = formatEffectiveSolveTime(solve) + (solve.penalty === '+2' ? '+' : '')
+          const time = table.display(index, 1)
+          const record = table.records.get(1)?.has(index)
           return (
             <li key={solve.id} className="solve-table-row" style={grid}
               data-history-id={solve.id} data-solve-id={solve.id} data-testid="history-row"
@@ -521,14 +594,16 @@ export const SolveHistory = memo(function SolveHistory({
                 <span className="solve-table-number" title={solve.comment || undefined}>
                   {number}{solve.comment && '*'}
                 </span>
-                <strong data-testid="history-time" data-penalty={solve.penalty}>{time}</strong>
+                <strong data-testid="history-time" data-penalty={solve.penalty} data-record={record}
+                  title={record ? 'Session best at this solve' : undefined}>{time}</strong>
               </button>
               {sizes.map(size => {
-                if (number < size) return <span key={size}>—</span>
-                const result = calculateAverage(solves.slice(index, index + size), size, trimming)
-                const value = formatStatValue(result, precision)
+                if (number < size) return <span key={size}>-</span>
+                const value = table.display(index, size, precision)
+                const best = table.records.get(size)?.has(index)
                 return (
-                  <button key={size} type="button" aria-haspopup="dialog"
+                  <button key={size} type="button" aria-haspopup="dialog" data-record={best}
+                    title={best ? 'Session best at this solve' : undefined}
                     aria-label={`Solve ${number}, ao${size} ${value}`}
                     onClick={event => {
                       captureAnchor()

@@ -1,5 +1,9 @@
 # CubeLab Training — Persistent Project Memory
 
+**2026-12-19 shared clock.** Use the global Timer font and Hold progress bar
+preferences in active Training, including csTimer layout. Training has no
+inspection phase and keeps its existing timing and storage contracts.
+
 **2026-12-13 multi-tab preview.** Saved Training history refreshes from IndexedDB
 on peer commits. Concurrent attempts in the same visit are rebased by ID and
 validated with their visit references. Training v1 retains one active visit.

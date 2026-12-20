@@ -1,5 +1,9 @@
 # CubeLab Training — Current Status
 
+**2026-12-19 shared timer (0.07.261219:16)** — Training follows the global
+timer font and Hold progress bar setting. Its default font is CubeLab in
+all layouts. Inspection remains disabled in Training. No Training data changes.
+
 **2026-12-19 Training Hub Practice activity (0.07.261219:15)** — Training Hub
 now displays a **Practice activity** card below category statistics (aligned
 flush with Recent sessions along the bottom edge of the csTimer desktop left

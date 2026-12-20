@@ -252,7 +252,11 @@ export interface Settings {
   inspectionEnabled: boolean
   inspectionCountDirection: InspectionCountDirection
   fullscreenTimer: boolean
-  showTimerProgressBars: boolean
+  csTimerInspectionColors: boolean
+  csTimerInspectionCues: boolean
+  showHoldProgressBar: boolean
+  showInspectionProgressBar: boolean
+  timerFont: 'cubelab' | 'segmented' | 'sans' | 'serif'
   useMilliseconds: boolean
   timerInputMode: 'keyboard' | 'mouse' | 'both'
   timerUpdateMode: TimerUpdateMode

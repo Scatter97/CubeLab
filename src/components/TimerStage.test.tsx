@@ -51,6 +51,36 @@ describe('timer display and input isolation', () => {
     }
   })
 
+  it('separates font and hold visibility from layout and inspection', () => {
+    const { rerender } = render(<TimerStage {...props} state={{ status: 'idle' }} showHoldProgressBar={false} />)
+    expect(screen.getByTestId('timer-display')).toHaveAttribute('data-font', 'cubelab')
+    expect(document.querySelector('.arm-track')).toBeNull()
+    rerender(<TimerStage {...props} state={{ status: 'inspection', inspectionStartedAt: 0 }}
+      inspectionEnabled inspectionElapsedMs={2000} timerFont="segmented" showHoldProgressBar={false} />)
+    expect(document.querySelector('.segment-clock')).toBeInTheDocument()
+    expect(document.querySelector('.inspection-meter')).toBeInTheDocument()
+  })
+
+  it.each(['up', 'down'] as const)('uses elapsed cue thresholds independently while counting %s', direction => {
+    const inspection = { status: 'inspection', inspectionStartedAt: 0 } as const
+    const base = { ...props, inspectionEnabled: true, inspectionCountDirection: direction, state: inspection }
+    const { rerender } = render(<TimerStage {...base} inspectionElapsedMs={8000} />)
+    const cue = () => document.querySelector('.inspection-cue')
+    expect(cue()).toBeNull()
+    rerender(<TimerStage {...base} inspectionElapsedMs={7999} csTimerInspectionCues />)
+    expect(cue()).toBeNull()
+    rerender(<TimerStage {...base} inspectionElapsedMs={8000} csTimerInspectionCues />)
+    expect(cue()).toHaveTextContent('8s!')
+    expect(screen.getByTestId('timer-display')).toHaveTextContent(direction === 'up' ? '8' : '7')
+    rerender(<TimerStage {...base} inspectionElapsedMs={12000} csTimerInspectionCues csTimerInspectionColors />)
+    expect(cue()).toHaveTextContent('Go!')
+    expect(screen.getByTestId('timer-display')).toHaveTextContent(direction === 'up' ? '12' : '3')
+    rerender(<TimerStage {...base} inspectionElapsedMs={12000} csTimerInspectionColors />)
+    expect(cue()).toBeNull()
+    rerender(<TimerStage {...props} state={{ status: 'idle' }} csTimerInspectionCues />)
+    expect(cue()).toBeNull()
+  })
+
   it('animates the readout without re-rendering the timer owner and records the input timestamp once', () => {
     const onSolve = vi.fn()
     let ownerRenders = 0
@@ -218,11 +248,11 @@ describe('timer display and input isolation', () => {
     const inspection = { status: 'inspection', inspectionStartedAt: 0 } as const
     const { rerender } = render(<TimerStage {...props} state={idle} />)
     expect(document.querySelector('.arm-track')).toBeInTheDocument()
-    rerender(<TimerStage {...props} state={idle} showTimerProgressBars={false} />)
+    rerender(<TimerStage {...props} state={idle} showHoldProgressBar={false} showInspectionProgressBar={false} />)
     expect(document.querySelector('.arm-track')).toBeNull()
     rerender(<TimerStage {...props} state={inspection} inspectionElapsedMs={2000} />)
     expect(document.querySelector('.inspection-track')).toBeInTheDocument()
-    rerender(<TimerStage {...props} state={inspection} inspectionElapsedMs={2000} showTimerProgressBars={false} />)
+    rerender(<TimerStage {...props} state={inspection} inspectionElapsedMs={2000} showHoldProgressBar={false} showInspectionProgressBar={false} />)
     expect(document.querySelector('.inspection-track')).toBeNull()
     expect(screen.getByTestId('timer-display')).toHaveTextContent('13')
   })

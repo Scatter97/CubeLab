@@ -1,9 +1,26 @@
 # CubeLab status
 
-**Updated:** 2026-12-19. Production release `0.07.261219:15`. This is the current implementation/verification record
+**Updated:** 2026-12-19. Production release `0.07.261219:16`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Solves and timer display — 2026-12-19
+
+The optional csTimer Solves table shows a centered count and mean, sortable
+columns, search and historical session bests. Filtering preserves the stored
+order, round boundaries and original average windows. The default timer font
+is CubeLab in all layouts. The shared Timer and Training clock also offer
+seven-segment, system sans and serif. Settings v23 inherits each progress
+bar from the old switch and adds optional inspection colors and right-side
+8s! and Go! cues. Fullscreen inspection centers the visible digits.
+
+Typecheck, data safety (294 tests), focused Vitest, Chromium and production
+build checks passed after fixes. Browser coverage included 7,000 solves at
+320px, timer stability, inspection in both directions, competition, Settings,
+native import and mock Drive restore. An isolated reduced-motion check measured
+centered digits at widths 390, 1024 and 1440 after disabling residual CSS
+transitions. Lint reported 21 warnings. No live Drive or full browser matrix.
 
 ## Training Hub Practice activity card — 2026-12-19
 

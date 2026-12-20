@@ -7,6 +7,7 @@ interface Props {
   summary?: ReactNode
   columns?: ReactNode
   count: number
+  noMatches?: boolean
   empty: string
   listLabel: string
   listTestId: string
@@ -18,16 +19,16 @@ interface Props {
   locked?: boolean
 }
 
-export function HistoryPanel({ title, summary, columns, count, empty, listLabel, listTestId, countTestId, windowToggleTestId, history, renderRows, children, locked }: Props) {
+export function HistoryPanel({ title, summary, columns, count, noMatches, empty, listLabel, listTestId, countTestId, windowToggleTestId, history, renderRows, children, locked }: Props) {
   const titleId = useId()
   const noteId = useId()
   const noun = title.toLowerCase()
   const { canWindow, virtualized, windowRange, showAll, toggleShowAll, scrollRef, handleScroll } = history
 
   return (
-    <section className="panel history-panel" aria-labelledby={titleId} tabIndex={-1}>
+    <section className="panel history-panel" data-compact={!!columns} aria-labelledby={titleId} tabIndex={-1}>
       <div className="panel-heading history-heading">
-        <h2 id={titleId}>
+        <h2 id={titleId} className={summary ? 'sr-only' : undefined}>
           {title}
           <span className="heading-count" aria-live="polite" data-testid={countTestId}>{count}</span>
         </h2>
@@ -47,7 +48,9 @@ export function HistoryPanel({ title, summary, columns, count, empty, listLabel,
         </p>
       ) : null}
       <div className={`history-scroll${title === "Solves" ? " solves-scroll" : ""}${virtualized ? ' is-virtualized' : ''}`} ref={scrollRef} onScroll={handleScroll}>
-        {count === 0 ? (
+        {noMatches ? (
+          <p className="solve-table-empty" role="status">No matching solves.</p>
+        ) : count === 0 ? (
           <div className="history-empty">
             <span className="empty-mark"><CubeMark size={44} /></span>
             <p>{empty}</p>

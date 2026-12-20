@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v7.json` | Session collection schemas 1–7 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. |
-| `settings-v1.json` … `settings-v22.json` | Settings schemas 1–22 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. |
+| `settings-v1.json` … `settings-v23.json` | Settings schemas 1–23 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
 | `native-backup-v1.json` | Native backup format v1 without a Training section. |
 | `sync-v1.json` | Solve synchronization provenance v1 (`cubelab:sync:v1`). |
@@ -165,3 +165,21 @@ compatibility, migration, recovery and checked-adoption suites.
 - Export before downgrade. Earlier builds can reject v22 envelopes and newer
   Drive snapshots or drop unfamiliar IndexedDB fields on save. Use a
   v22-aware build for recovery.
+
+## Settings v23 safety review — timer appearance
+
+- Default timerFont to CubeLab. Migrate the legacy showTimerProgressBars
+  value into independent showHoldProgressBar and showInspectionProgressBar
+  switches, both on when absent. Freeze a non-default
+  v23 and verify unchanged v1–22 fixtures reload and serialize with defaults.
+- Add independent csTimerInspectionColors and csTimerInspectionCues, off
+  for older records. Exercise both non-default values in the same unreleased v23.
+- Test malformed and missing fields, future envelope rejection, failed writes,
+  startup archive/recovery and checked backup comparison before release.
+  No session, Training v1, IndexedDB or recovery archive format changes.
+- Native v1 settings use the same parser. Complete Drive snapshots accept
+  missing fields with migration defaults and reject conflicting malformed
+  values. No change to Training or synchronization protocols.
+- Export before downgrading. Older builds can reject v23 envelopes, drop these
+  fields on an IndexedDB rewrite or reject newer complete snapshots. Recover
+  using a v23-aware build and retain original archives.

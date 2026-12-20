@@ -1,0 +1,65 @@
+import type { AverageTrimming, Solve, StatPrecision } from '../types'
+import { formatEffectiveSolveTime, formatStatValue } from './format'
+import { calculateRollingAverages, effectiveTimeMs, type StatValue } from './stats'
+
+export type SolveColumn = 1 | 5 | 12
+export interface SolveSort {
+  column: SolveColumn
+  descending: boolean
+}
+
+// Arrays always use the original newest-first indices, including in a filtered,
+// sorted or partially collapsed table. Missing windows differ from DNFs.
+export function solveTableData(solves: readonly Solve[], sizes: readonly (5 | 12)[], trimming?: AverageTrimming) {
+  const values = new Map<SolveColumn, StatValue[]>()
+  values.set(1, solves.map(solve => {
+    const ms = effectiveTimeMs(solve)
+    return ms === null ? { status: 'dnf' } : { status: 'value', ms }
+  }))
+  for (const size of sizes) values.set(size, calculateRollingAverages(solves, size, trimming))
+
+  const records = new Map<SolveColumn, Set<number>>()
+  for (const [column, series] of values) {
+    let best = Infinity
+    const indices = new Set<number>()
+    for (let i = series.length - 1; i >= 0; i--) {
+      const result = series[i]!
+      if (result.status === 'value' && result.ms < best) {
+        indices.add(i)
+        best = result.ms
+      }
+    }
+    records.set(column, indices)
+  }
+
+  function display(index: number, column: SolveColumn, precision?: StatPrecision) {
+    if (column === 1) {
+      const solve = solves[index]!
+      return formatEffectiveSolveTime(solve) + (solve.penalty === '+2' ? '+' : '')
+    }
+    const result = values.get(column)?.[index]
+    return result ? formatStatValue(result, precision) : '-'
+  }
+
+  function matches(number: number, query: string, precision?: StatPrecision) {
+    if (query.startsWith('#')) return query === '#' + number
+    const index = solves.length - number
+    if (String(number) === query || solves[index]!.comment.toLowerCase().includes(query)) return true
+    for (const column of values.keys()) {
+      if (display(index, column, precision).toLowerCase().includes(query)) return true
+    }
+    return false
+  }
+
+  function compare(a: number, b: number, sort: SolveSort) {
+    const series = values.get(sort.column)!
+    const x = series[solves.length - a]
+    const y = series[solves.length - b]
+    // In either direction, keep timed results first, then DNFs, then blanks.
+    if (!x || !y) return Number(!x) - Number(!y)
+    if (x.status === 'dnf' || y.status === 'dnf') return Number(x.status === 'dnf') - Number(y.status === 'dnf')
+    return sort.descending ? y.ms - x.ms : x.ms - y.ms
+  }
+
+  return { records, display, matches, compare }
+}

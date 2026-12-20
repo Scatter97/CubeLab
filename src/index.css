@@ -12,6 +12,7 @@
   --trend-ao1000: #5550ac;
   --trend-custom: #53606c;
   --trend-pb: #916000;
+  --solve-record: #c33e0d;
   --surface: #ffffff;
   --surface-soft: #f7f9fb;
   --surface-muted: #f1f4f7;
@@ -96,6 +97,7 @@
   --trend-ao1000: #b0a9ff;
   --trend-custom: #c3ceda;
   --trend-pb: #f3ba63;
+  --solve-record: #ff9569;
   --surface: #151b23;
   --surface-soft: #1a222c;
   --surface-muted: #202a35;
@@ -1513,6 +1515,11 @@ kbd {
 
   .is-timer-fullscreen .workspace.is-cstimer {
     --footer-space: 0px;
+    --mid: 50%;
+  }
+
+  .is-timer-fullscreen .workspace.is-cstimer .timer-display {
+    top: 50%;
   }
 
   .workspace.is-cstimer .quick-stats > span {
@@ -1530,7 +1537,8 @@ kbd {
     left: var(--mid);
     top: 44%;
     transform: translate(-50%, -50%);
-    font-size: min(15vw, 25vh);
+    font-size: min(25vh, calc(var(--digit-width) * 1.65 / var(--digits)));
+    white-space: nowrap;
     width: max-content;
   }
 
@@ -1553,9 +1561,6 @@ kbd {
     position: relative;
   }
 
-  .workspace.is-cstimer .standard-readout {
-    display: none;
-  }
 }
 
 @media (max-width: 900px) {
@@ -1590,7 +1595,7 @@ kbd {
     display: none;
   }
 
-  .segment-clock, .cl-diff {
+  .cl-diff {
     display: none;
   }
 
@@ -1652,7 +1657,7 @@ kbd {
 .cl-diff {
   position: absolute;
   right: auto;
-  left: 100%;
+  left: calc(100% + .3em);
   bottom: .15em;
   font: 500 min(2.6vw, 4.2vh) var(--font-ui);
   letter-spacing: -.04em;
@@ -2019,6 +2024,32 @@ kbd {
   color: var(--danger);
 }
 
+/* Never interpolate digit positions or phase colors, including when the
+   reduced-motion rule gives all elements a nonzero transition duration. */
+.timer-display, .timer-display *, .inspection-cue {
+  transition-property: none;
+}
+
+.timer-stage.is-inspecting .timer-display { letter-spacing: normal; }
+
+/* csTimer signals the current input state independently of elapsed time. */
+.is-inspection-colored { --inspection-color: #ff0000; }
+.is-inspection-colored.phase-holding { --inspection-color: #dddd00; }
+.is-inspection-colored.phase-ready { --inspection-color: #00dd00; }
+.timer-stage.is-inspection-colored :is(.timer-display, .inspection-cue) {
+  color: var(--inspection-color);
+}
+
+.inspection-cue {
+  position: absolute;
+  top: 50%;
+  right: .75rem;
+  transform: translateY(-50%);
+  color: var(--timer-display);
+  font: 400 min(5vw, 8vh) Arial, sans-serif;
+  pointer-events: none;
+}
+
 .timer-surface {
   display: flex;
   flex: 1;
@@ -2116,6 +2147,31 @@ kbd {
   line-height: 0.9;
   letter-spacing: -0.09em;
   color: var(--timer-display);
+}
+
+.timer-display[data-font="sans"] {
+  font-family: var(--font-ui);
+  letter-spacing: -.045em;
+}
+
+.timer-display[data-font="serif"] {
+  font-family: Georgia, 'Times New Roman', serif;
+  letter-spacing: -.025em;
+}
+
+.timer-display .segment-clock {
+  max-width: 100%;
+  height: auto;
+}
+
+.timer-display {
+  --digit-width: 3em;
+}
+
+@media (min-width: 901px) {
+  .workspace.is-cstimer .timer-display {
+    --digit-width: inherit;
+  }
 }
 
 .timer-suffix {
@@ -3297,52 +3353,88 @@ kbd {
   white-space: nowrap;
 }
 
-/* Compact solve history. Header and rows share the scroll area's gutters. */
+/* Compact solve history. Keep the summary and column controls above the scroll area. */
+.history-panel[data-compact=true] {
+  container-type: inline-size;
+  padding-top: 0;
+}
+
+.history-panel[data-compact=true] :is(.history-heading, .history-scroll) {
+  padding: 0;
+}
+
 .solve-table-summary {
-  align-self: center;
-  color: var(--text-muted);
-  font: 600 var(--type-sm) var(--font-mono);
+  display: grid;
+  width: 100%;
+  text-align: center;
+  padding: 6px 2px;
+  font: 700 clamp(.94rem, 6.2cqi, 1.1875rem)/1.18 Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .solve-table-head,
-.solve-table-row {
+.solve-table-row,
+.solve-table-search {
   display: grid;
   text-align: center;
   align-items: stretch;
-  font: 500 var(--type-body) var(--font-mono);
-  border-bottom: 1px solid var(--line-soft);
+  font: clamp(.75rem, 5.15cqi, 1rem) Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--line);
 }
 
-.solve-table-head {
-  padding: 5px 7px;
-  font-weight: 650;
-  color: var(--text-soft);
-  background: var(--surface-muted);
-  border-block: 1px solid var(--line);
+.solve-table-head, .solve-table-search {
+  flex: none;
+  font-weight: 700;
+  color: var(--trend-ao12);
+  border-top: 1px solid var(--line);
 }
 
-.solve-table-row button,
+.solve-table-search { grid-template-columns: 1fr 34px; }
+.solve-table-search input {
+  min-width: 0;
+  border: 0;
+  padding: 0 8px;
+  font: 400 .875rem var(--font-ui);
+  color: var(--text);
+  background: var(--surface);
+}
+
+.solve-table-empty { text-align: center; color: var(--text-muted); }
+
+:is(.solve-table-head, .solve-table-search, .solve-table-row) button,
 .solve-table-row > span,
 .solve-table-single > * {
   display: grid;
   place-items: center;
   min-width: 0;
-  min-height: 28px;
+  min-height: 27px;
   padding: 0 1px;
   overflow-wrap: anywhere;
 }
 
-.solve-table-row button {
-  color: var(--text);
+:is(.solve-table-head, .solve-table-search, .solve-table-row) button {
+  color: inherit;
   font: inherit;
   background: transparent;
   border: none;
+  outline-offset: -2px;
 }
 
-.solve-table-row > :not(:first-child),
+:is(.solve-table-head, .solve-table-row) > :not(:first-child),
 .solve-table-single strong {
-  border-left: 1px solid var(--line-soft);
+  border-left: 1px solid var(--line);
 }
+
+.solve-table-head button[data-direction] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.solve-table-head [data-direction]::after { font-size: .75em; content: '↑'; }
+.solve-table-head [data-direction=descending]::after { content: '↓'; }
 
 .solve-table-row .solve-table-single {
   grid-column: span 2;
@@ -3351,18 +3443,15 @@ kbd {
   padding: 0;
 }
 
-.solve-table-row > span,
-.solve-table-number {
-  color: var(--text-muted);
-}
-
+.solve-table-single strong { font-weight: inherit; }
 .solve-table-row [data-penalty="dnf"] { color: var(--danger); }
 .solve-table-row [data-penalty="+2"] { color: var(--warning); }
+.solve-table-row [data-record=true] { color: var(--solve-record); font-weight: 700; }
 .solve-table-row:hover { background: var(--surface-soft); }
-.solve-table-row button:is(:hover, :focus-visible) {
-  color: var(--accent-strong);
+:is(.solve-table-head, .solve-table-search, .solve-table-row) button:is(:hover, :focus-visible) {
   background: var(--accent-soft);
-  outline-offset: -2px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .solve-details.confirm-dialog {
@@ -3474,8 +3563,7 @@ kbd {
 .solve-details .dialog-actions { flex-wrap: wrap; }
 
 @media (max-width: 680px) {
-  .solve-table-head { padding-left: 5px; }
-  .solve-table-row button { min-height: 36px; }
+  :is(.solve-table-head, .solve-table-search, .solve-table-row) button { min-height: 36px; }
   .solve-details-field { grid-template-columns: 1fr; gap: 4px; }
 }
 

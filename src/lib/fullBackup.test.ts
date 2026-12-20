@@ -50,7 +50,7 @@ async function sealedFixture() {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
     [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'sessions-v7.json'), 'utf8'),
-    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v22.json'), 'utf8'),
+    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v23.json'), 'utf8'),
     [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
   })
   const opened = await openLocalRepository(idb)
@@ -108,11 +108,13 @@ describe('complete backup format', () => {
     expect(isDriveTrainingFileName(name)).toBe(false)
     expect(isDriveBackupFileName('cubelab-backup-device.json')).toBe(true)
     expect(sealed.opened.settings.fullscreenTimer).toBe(false)
-    expect(sealed.opened.settings.showTimerProgressBars).toBe(false)
+    expect(sealed.opened.settings.showInspectionProgressBar).toBe(true)
     expect(sealed.opened.settings.timerInputMode).toBe('both')
     expect(sealed.opened.settings.useMilliseconds).toBe(true)
     expect(sealed.opened.settings.csTimerStats).toBe(true)
     expect(sealed.opened.settings).toMatchObject({
+      csTimerInspectionColors: true, csTimerInspectionCues: true,
+      timerFont: 'segmented', showHoldProgressBar: false,
       csTimerSolves: true, csTimerSolveMenu: true, solvesAo5: false, solvesAo12: false,
     })
     expect(sealed.opened.counts.solves).toBeGreaterThan(0)
@@ -136,6 +138,8 @@ describe('complete backup format', () => {
     delete file.data.settings.csTimerStats
     expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { csTimerStats: false } } })
     for (const [key, fallback] of Object.entries({
+      csTimerInspectionColors: false, csTimerInspectionCues: false,
+      timerFont: 'cubelab', showHoldProgressBar: true, showInspectionProgressBar: true,
       csTimerSolves: false, csTimerSolveMenu: false, solvesAo5: true, solvesAo12: true,
     })) {
       file.data.settings[key] = 'true'
@@ -169,8 +173,12 @@ describe('complete backup format', () => {
     expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { timerInputMode: 'keyboard' } } })
     file.data.settings.showTimerProgressBars = "false"
     expect((await reseal()).ok).toBe(false)
+    file.data.settings.showTimerProgressBars = false
+    expect(await reseal()).toMatchObject({ ok: true, backup: { settings: {
+      showHoldProgressBar: false, showInspectionProgressBar: false,
+    } } })
     delete file.data.settings.showTimerProgressBars
-    expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { showTimerProgressBars: true } } })
+    expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { showHoldProgressBar: true, showInspectionProgressBar: true } } })
     file.data.settings.fullscreenTimer = 'false'
     expect((await reseal()).ok).toBe(false)
     delete file.data.settings.fullscreenTimer

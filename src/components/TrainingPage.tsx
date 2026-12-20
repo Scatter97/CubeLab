@@ -198,12 +198,13 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
           />
         ) : null} />
       <TimerStage
-        segmented={cstimerLayout}
+        timerFont={settings.timerFont}
         state={timer.state}
         eventLabel="Training"
         useMilliseconds={settings.useMilliseconds}
         timerInputMode={settings.timerInputMode}
-        showTimerProgressBars={settings.showTimerProgressBars}
+        showHoldProgressBar={settings.showHoldProgressBar}
+        showInspectionProgressBar={settings.showInspectionProgressBar}
         timerUpdateMode={settings.timerUpdateMode}
         inspectionElapsedMs={null}
         holdProgress={timer.holdProgress}

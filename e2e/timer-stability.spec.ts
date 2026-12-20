@@ -45,7 +45,8 @@ async function seedInspection(page: Page) {
 }
 
 async function solveCount(page: Page) {
-  return page.getByTestId('solve-count').innerText()
+  // Fullscreen inspection hides the sidebar, but its mounted count must not change.
+  return page.getByTestId('solve-count').textContent()
 }
 
 async function storedPenalties(page: Page) {
@@ -188,7 +189,9 @@ test.describe('inspection while holding', () => {
   }) => {
     await seedInspection(page)
     const centres: Array<{ x: number; y: number }> = []
-    centres.push(await timerCentre(page))
+    // The idle workspace has a sidebar. Compare fullscreen phases to each
+    // other and verify that stopping restores the original workspace center.
+    const idleCentre = await timerCentre(page)
 
     await page.keyboard.press('Space')
     await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'inspection')
@@ -222,7 +225,8 @@ test.describe('inspection while holding', () => {
     await page.keyboard.press('Space')
     await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
     await expect(page.getByTestId('solve-count')).toHaveText('1')
-    expect(await storedPenalties(page)).toEqual(['none'])
+    centersEqual([idleCentre], await timerCentre(page))
+    await expect.poll(() => storedPenalties(page)).toEqual(['none'])
   })
 
   test('releasing before arming returns to inspection and records nothing', async ({
@@ -267,7 +271,7 @@ test.describe('inspection while holding', () => {
     await page.clock.fastForward(1_000)
     await page.keyboard.press('Space')
     await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
-    expect(await storedPenalties(page)).toEqual(['+2'])
+    await expect.poll(() => storedPenalties(page)).toEqual(['+2'])
 
     await page.keyboard.press('Space')
     await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'inspection')
@@ -282,7 +286,7 @@ test.describe('inspection while holding', () => {
     await page.clock.fastForward(1_000)
     await page.keyboard.press('Space')
     await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
-    expect(await storedPenalties(page)).toEqual(['dnf', '+2'])
+    await expect.poll(() => storedPenalties(page)).toEqual(['dnf', '+2'])
   })
 
   test('ignores keyboard auto-repeat while arming', async ({ page }) => {
@@ -318,4 +322,53 @@ function centersEqual(
     expect(Math.abs(current.x - centre.x)).toBeLessThanOrEqual(0.5)
     expect(Math.abs(current.y - centre.y)).toBeLessThanOrEqual(0.5)
   }
+}
+
+for (const direction of ['up', 'down']) {
+  test('csTimer inspection centers visible digits and cues while counting ' + direction, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 880 })
+    await page.addInitScript(direction => {
+      localStorage.setItem('cubelab:settings:v1', JSON.stringify({
+        version: 23, settings: {
+          inspectionEnabled: true, timerLayout: 'cstimer', timerFont: 'segmented',
+          csTimerInspectionColors: true, csTimerInspectionCues: true,
+          holdDurationMs: 300, inspectionCountDirection: direction,
+        },
+      }))
+    }, direction)
+    await page.goto('/')
+    await waitForApp(page)
+    await page.clock.install()
+    await page.keyboard.press('Space')
+    const clock = page.locator('.segment-clock')
+    const cue = page.locator('.inspection-cue')
+    const centered = async () => {
+      const delta = await clock.evaluate(svg => {
+        const rects = Array.from(svg.querySelectorAll('path'), p => p.getBoundingClientRect())
+        const left = Math.min(...rects.map(rect => rect.left))
+        const right = Math.max(...rects.map(rect => rect.right))
+        return Math.abs((left + right - innerWidth) / 2)
+      })
+      expect(delta).toBeLessThan(1)
+    }
+    await page.clock.fastForward(2050)
+    await expect(clock).toHaveCSS('color', 'rgb(255, 0, 0)')
+    await centered()
+    await expect(cue).toHaveCount(0)
+    await page.clock.fastForward(6000)
+    await expect(cue).toHaveText('8s!')
+    const box = (await cue.boundingBox())!
+    expect(box.x).toBeGreaterThan(1200)
+    expect(Math.abs(box.y + box.height / 2 - 440)).toBeLessThan(2)
+    await page.clock.fastForward(4000)
+    await expect(cue).toHaveText('Go!')
+    await centered()
+    await page.keyboard.down('Space')
+    await expect(clock).toHaveCSS('color', 'rgb(221, 221, 0)')
+    await page.clock.fastForward(500)
+    await expect(clock).toHaveCSS('color', 'rgb(0, 221, 0)')
+    await expect(cue).toHaveCSS('color', 'rgb(0, 221, 0)')
+    await page.keyboard.up('Space')
+    await expect(cue).toHaveCount(0)
+  })
 }

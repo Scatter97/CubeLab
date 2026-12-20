@@ -2709,13 +2709,16 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           />
 
           <TimerStage
-            segmented={timerCsTimerLayout}
-            previous={solves[1]}
+            timerFont={settings.timerFont}
+            previous={timerCsTimerLayout ? solves[1] : undefined}
             state={timer.state}
             eventLabel={getEventLabel(activeEvent)}
             useMilliseconds={settings.useMilliseconds}
             timerInputMode={settings.timerInputMode}
-            showTimerProgressBars={settings.showTimerProgressBars}
+            csTimerInspectionColors={settings.csTimerInspectionColors}
+            csTimerInspectionCues={settings.csTimerInspectionCues}
+            showHoldProgressBar={settings.showHoldProgressBar}
+            showInspectionProgressBar={settings.showInspectionProgressBar}
             timerUpdateMode={effectiveSettings.timerUpdateMode}
             inspectionElapsedMs={timer.inspectionElapsedMs}
             holdProgress={timer.holdProgress}

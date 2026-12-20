@@ -92,6 +92,48 @@ describe('csTimer Solves', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
+  it('keeps record identity and chronological windows through sorting and search', () => {
+    const details = vi.fn()
+    const times = [12330,11850,14170,12710,13230,10960,12560,13480,11920,11580,12630,12940]
+    const sample = times.map((rawMs, i) => ({ ...solve, rawMs, id: String(i + 1), comment: i === 9 ? 'PLL skip' : '' })).reverse()
+    render(<SolveHistory {...props} solves={sample} compact onOpenDetails={details} />)
+    expect(screen.getByRole('button', { name: 'Solve 10, ao5 12.02' })).toHaveAttribute('data-record', 'true')
+    expect(screen.getByRole('button', { name: 'Solve 12, ao5 12.50' })).not.toHaveAttribute('data-record', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by time' }))
+    expect(screen.getAllByTestId('history-time')[0]).toHaveTextContent('10.96')
+    fireEvent.click(screen.getByRole('button', { name: 'Find a solve' }))
+    const input = screen.getByRole('searchbox')
+    fireEvent.change(input, { target: { value: 'skip' } })
+    expect(screen.getAllByTestId('history-time')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Solve 10, ao5 12.02' }))
+    expect(details).toHaveBeenCalledWith('10', 5)
+    fireEvent.change(input, { target: { value: '#1' } })
+    expect(screen.getAllByTestId('history-time')).toHaveLength(1)
+    fireEvent.change(input, { target: { value: 'no results' } })
+    expect(screen.getByText('No matching solves.')).toBeVisible()
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(screen.getAllByTestId('history-time')).toHaveLength(12)
+  })
+
+  it('sorts effective times both ways and highlights only strict improvements', () => {
+    const sample = [
+      { ...solve, id: '4', rawMs: 9000, penalty: 'dnf' as const },
+      { ...solve, id: '3', rawMs: 11000 },
+      { ...solve, id: '2', rawMs: 9000, penalty: '+2' as const },
+      { ...solve, id: '1', rawMs: 12000 },
+    ]
+    render(<SolveHistory {...props} compact solves={sample} />)
+    const times = () => screen.getAllByTestId('history-time')
+    expect(times().map(row => row.dataset.record)).toEqual(['false', 'false', 'true', 'true'])
+    const sort = screen.getByRole('button', { name: 'Sort by time' })
+    fireEvent.click(sort)
+    expect(times().map(row => row.textContent)).toEqual(['11.00', '11.00+', '12.00', 'DNF'])
+    fireEvent.click(sort)
+    expect(times().map(row => row.textContent)).toEqual(['12.00', '11.00', '11.00+', 'DNF'])
+    fireEvent.click(sort)
+    expect(times().map(row => row.textContent)).toEqual(['DNF', '11.00', '11.00+', '12.00'])
+  })
+
   it('ends each window at its own solve and leaves incomplete averages inactive', () => {
     const { rerender } = render(<SolveHistory {...props} compact />)
     fireEvent.click(screen.getByRole('button', { name: 'Solve 12, ao5 10.00' }))

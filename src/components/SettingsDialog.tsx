@@ -608,21 +608,63 @@ function SettingsContent({
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="timer-progress-bars">
-                  Timer progress bars
-                </label>
-                <span className="settings-row-description" id="timer-progress-bars-description">
-                  Show bars while holding to start and during inspection.
+                <label className="settings-row-label" htmlFor="inspection-colors">csTimer inspection colors</label>
+                <span className="settings-row-description" id="inspection-colors-help">
+                  Red while inspecting, yellow while holding and green when ready. Works in both count directions.
                 </span>
               </div>
-              <input
-                id="timer-progress-bars"
-                type="checkbox"
-                aria-describedby="timer-progress-bars-description"
-                checked={settings.showTimerProgressBars}
-                onChange={(event) => onChange({ showTimerProgressBars: event.target.checked })}
-              />
+              <input id="inspection-colors" type="checkbox" aria-describedby="inspection-colors-help"
+                checked={settings.csTimerInspectionColors}
+                onChange={event => onChange({ csTimerInspectionColors: event.target.checked })} />
             </div>
+
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
+                <label className="settings-row-label" htmlFor="inspection-cues">csTimer inspection cues</label>
+                <span className="settings-row-description" id="inspection-cues-help">
+                  Show 8s! on the right after 8 seconds and Go! after 12 seconds.
+                </span>
+              </div>
+              <input id="inspection-cues" type="checkbox" aria-describedby="inspection-cues-help"
+                checked={settings.csTimerInspectionCues}
+                onChange={event => onChange({ csTimerInspectionCues: event.target.checked })} />
+            </div>
+
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
+                <label className="settings-row-label" htmlFor="hold-progress-bar">Hold progress bar</label>
+                <span className="settings-row-description" id="hold-progress-help">
+                  Show how long to hold before releasing to start.
+                </span>
+              </div>
+              <input id="hold-progress-bar" type="checkbox" aria-describedby="hold-progress-help"
+                checked={settings.showHoldProgressBar}
+                onChange={event => onChange({ showHoldProgressBar: event.target.checked })} />
+            </div>
+
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
+                <label className="settings-row-label" htmlFor="inspection-progress-bar">Inspection progress bar</label>
+                <span className="settings-row-description" id="inspection-progress-help">
+                  Show the bar and the 15s and 17s markers during inspection.
+                </span>
+              </div>
+              <input id="inspection-progress-bar" type="checkbox" aria-describedby="inspection-progress-help"
+                checked={settings.showInspectionProgressBar}
+                onChange={event => onChange({ showInspectionProgressBar: event.target.checked })} />
+            </div>
+
+            <label className="settings-field">
+              <span className="settings-field-label" data-keywords="time font digits JetBrains Mono csTimer seven segment digital sans serif">Timer font</span>
+              <Select testId="timer-font" ariaLabel="Timer font" value={settings.timerFont}
+                options={[
+                  { value: 'cubelab', label: 'CubeLab (JetBrains Mono)' },
+                  { value: 'segmented', label: 'csTimer (seven-segment)' },
+                  { value: 'sans', label: 'System sans' },
+                  { value: 'serif', label: 'Serif' },
+                ]}
+                onChange={value => onChange({ timerFont: value as Settings['timerFont'] })} />
+            </label>
 
             <label className="settings-field">
               <span className="settings-field-label" data-keywords={TIMER_UPDATE_OPTIONS.map(option => option.label).join(' ')}>Running timer display</span>
@@ -1168,7 +1210,7 @@ function SettingsContent({
                   csTimer Solves panel (experimental)
                 </label>
                 <span className="settings-row-description" id="cstimer-solves-help">
-                  Show a compact table with optional ao5 and ao12 columns. Click an average to see its solves.
+                  Search and sort solves. Orange marks new session bests. Select an average to see its solves.
                 </span>
               </div>
               <input id="cstimer-solves" type="checkbox" aria-describedby="cstimer-solves-help"

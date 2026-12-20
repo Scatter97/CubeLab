@@ -438,7 +438,7 @@ and opens an About dialog with the same version and legal information as
 **Settings → About**. Analytics places its Analysis rail
 or Algorithms Practice summary below the square, Training Hub places category
 statistics and **Practice activity** there, and an active Training session places its setup bar, resizable
-sidebar, and segmented clock over the tinted canvas. The session sets the
+sidebar, and selected timer font over the tinted canvas. The session sets the
 scramble type. Close Scramble or Times with its × and use the tab left behind
 to reopen it. Drag the right edge of Times to resize it, or focus the edge and
 use the arrow keys; double-click or press Enter to restore the 296 px width.
@@ -493,7 +493,12 @@ inside the viewport on narrow screens.
 that work with any Timer layout or Statistics panel.
 
 - **csTimer Solves panel** shows the completed count, mean and a compact
-  table with independently selectable ao5 and ao12 columns. Each average
+  table with independently selectable ao5 and ao12 columns. Orange marks
+  each new session best at the point it was set. Ties and DNFs do not set
+  records. Use the magnifier to find a time, comment or solve number such
+  as `#12`. Select a column heading to cycle through ascending, descending
+  and newest-first order. Competition attempts stay in their rounds.
+  Search and sorting leave the session and its summary intact. Each average
   ends at its row and uses your trimming and precision preferences. A dash
   means the window is incomplete. Click a completed average to inspect or
   copy its solves in chronological order. Parentheses mark excluded results.
@@ -1014,9 +1019,19 @@ During inspection, **Escape** or **Reset** advances one scramble without
 recording a solve, including while arming. Cancelling a hold without
 inspection keeps the current scramble.
 
-Turn off **Timer progress bars** to hide the hold and inspection bars and
-their labels. The inspection countdown, warnings and penalties still apply.
-These preferences also apply to the shared Training timer.
+**Hold progress bar** and **Inspection progress bar** can be switched
+independently. Changing them leaves the hold duration, inspection countdown,
+warnings and penalties unchanged. The hold setting also applies to Training.
+
+**Timer font** applies to every layout and the Training clock. Choose CubeLab
+(JetBrains Mono, the default), csTimer (seven-segment), system sans or serif.
+
+Two optional csTimer settings work with either inspection count direction.
+**csTimer inspection colors** makes the digits red while inspecting, yellow
+while holding and green once armed. **csTimer inspection cues** shows **8s!**
+at the right edge after eight elapsed seconds and **Go!** after twelve.
+The cues stay visible through arming and clear when inspection ends.
+These switches are independent of the sound and flash warnings.
 
 ### Fullscreen timer
 
@@ -1504,7 +1519,7 @@ readable; unsupported event IDs normalize to MISC on load. Missing field
 metadata falls back to `createdAt` or `updatedAt` only when two local copies of a solve are combined, and is not written back as
 fabricated history.
 
-Settings are stored at schema version 22. Version 1–21 records are upgraded in
+Settings are stored at schema version 23. Version 1–22 records are upgraded in
 place with field-level defaults for newer settings; invalid individual values
 fall back without discarding the rest of the record. Version 7 adds the
 `theme` preference (`light`, `dark`, or `system`), defaulting to `light`.
@@ -1534,7 +1549,9 @@ in the csTimer layout. Scramble and Times visibility, the width of Times, and th
 and Training Setup panel heights are local to this browser and excluded from
 backups. Version 22 adds
 `csTimerSolves` and `csTimerSolveMenu` (both off) and the compact table's
-`solvesAo5` and `solvesAo12` columns (both on). Export before
+`solvesAo5` and `solvesAo12` columns (both on). Version 23 defaults to the CubeLab font and
+disables both csTimer inspection options until selected. Each new progress
+switch inherits the former combined switch, defaulting to on. Export before
 downgrading. Earlier builds can reject newer settings envelopes or discard
 new preferences when rewriting unversioned IndexedDB settings. Restore newer
 Drive backups with a build that supports those settings.

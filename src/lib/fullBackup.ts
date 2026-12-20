@@ -153,7 +153,11 @@ function countsFor(data: FullBackupPortable): FullBackupCounts {
 function settingsComparable(original: Record<string, unknown>): Record<string, unknown> {
   const filled: Record<string, unknown> = {
     fullscreenTimer: true,
-    showTimerProgressBars: true,
+    csTimerInspectionColors: false,
+    csTimerInspectionCues: false,
+    showHoldProgressBar: original.showTimerProgressBars !== false,
+    showInspectionProgressBar: original.showTimerProgressBars !== false,
+    timerFont: 'cubelab',
     timerInputMode: 'keyboard',
     useMilliseconds: false,
     csTimerStats: false,
@@ -169,6 +173,7 @@ function settingsComparable(original: Record<string, unknown>): Record<string, u
     logoScrambleCopied: true,
     ...original,
   }
+  if (typeof original.showTimerProgressBars === 'boolean') delete filled.showTimerProgressBars
   if ('mergedWorkspace' in original && typeof original.mergedWorkspace === 'boolean') {
     if (!('timerLayout' in original)) {
       filled.timerLayout = original.mergedWorkspace ? 'merged' : 'separate'

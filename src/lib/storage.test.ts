@@ -916,14 +916,14 @@ describe('fullscreen timer settings', () => {
     const storage = new MemoryStorage()
     expect(DEFAULT_SETTINGS.fullscreenTimer).toBe(true)
     expect(parseSettingsData({ inspectionEnabled: false, fullscreenTimer: 'false', showTimerProgressBars: 0, timerInputMode: "true" }))
-      .toMatchObject({ inspectionEnabled: false, fullscreenTimer: true, showTimerProgressBars: true, timerInputMode: 'keyboard' })
-    expect(saveSettings({ ...DEFAULT_SETTINGS, fullscreenTimer: false, showTimerProgressBars: false, timerInputMode: 'both', useMilliseconds: true, csTimerStats: true }, storage)).toBe(true)
+      .toMatchObject({ inspectionEnabled: false, fullscreenTimer: true, showHoldProgressBar: true, showInspectionProgressBar: true, timerInputMode: 'keyboard' })
+    expect(saveSettings({ ...DEFAULT_SETTINGS, fullscreenTimer: false, showInspectionProgressBar: false, timerInputMode: 'both', useMilliseconds: true, csTimerStats: true }, storage)).toBe(true)
     const before = storage.getItem(SETTINGS_STORAGE_KEY)
     storage.setItem = () => { throw new Error('out of space') }
     expect(saveSettings(DEFAULT_SETTINGS, storage)).toBe(false)
     expect(storage.getItem(SETTINGS_STORAGE_KEY)).toBe(before)
     expect(loadSettings(storage).fullscreenTimer).toBe(false)
-    expect(loadSettings(storage).showTimerProgressBars).toBe(false)
+    expect(loadSettings(storage).showInspectionProgressBar).toBe(false)
     expect(loadSettings(storage).timerInputMode).toBe('both')
     expect(loadSettings(storage).useMilliseconds).toBe(true)
     expect(loadSettings(storage).csTimerStats).toBe(true)
@@ -1592,4 +1592,13 @@ describe('checked settings reader', () => {
       reason: 'unavailable',
     })
   })
+})
+
+it('defaults invalid timer presentation settings and preserves valid choices', () => {
+  expect(parseSettingsData({ ...DEFAULT_SETTINGS, timerFont: 'unknown', showHoldProgressBar: 0 }))
+    .toEqual(DEFAULT_SETTINGS)
+  for (const timerFont of ['cubelab', 'segmented', 'sans', 'serif']) {
+    const settings = { ...DEFAULT_SETTINGS, timerFont, showHoldProgressBar: false }
+    expect(parseSettingsData(settings)).toEqual(settings)
+  }
 })

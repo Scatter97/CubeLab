@@ -67,7 +67,7 @@ export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
 export const SESSIONS_VERSION = 7
-export const SETTINGS_STORAGE_VERSION = 22
+export const SETTINGS_STORAGE_VERSION = 23
 
 function readTimerLayout(value: Record<string, unknown>): TimerLayout {
   if (
@@ -84,7 +84,11 @@ export const DEFAULT_SETTINGS: Settings = {
   inspectionEnabled: true,
   inspectionCountDirection: 'down',
   fullscreenTimer: true,
-  showTimerProgressBars: true,
+  csTimerInspectionColors: false,
+  csTimerInspectionCues: false,
+  showHoldProgressBar: true,
+  showInspectionProgressBar: true,
+  timerFont: 'cubelab',
   useMilliseconds: false,
   timerInputMode: 'keyboard',
   timerUpdateMode: 'live',
@@ -740,10 +744,15 @@ export function parseSettingsData(value: unknown): Settings | null {
       typeof value.fullscreenTimer === 'boolean'
         ? value.fullscreenTimer
         : DEFAULT_SETTINGS.fullscreenTimer,
-    showTimerProgressBars:
-      typeof value.showTimerProgressBars === 'boolean'
-        ? value.showTimerProgressBars
-        : DEFAULT_SETTINGS.showTimerProgressBars,
+    csTimerInspectionColors: value.csTimerInspectionColors === true,
+    csTimerInspectionCues: value.csTimerInspectionCues === true,
+    // v15–22 had a single switch. Preserve its value independently for both bars.
+    showHoldProgressBar: typeof value.showHoldProgressBar === 'boolean'
+      ? value.showHoldProgressBar : value.showTimerProgressBars !== false,
+    showInspectionProgressBar: typeof value.showInspectionProgressBar === 'boolean'
+      ? value.showInspectionProgressBar : value.showTimerProgressBars !== false,
+    timerFont: value.timerFont === 'segmented' || value.timerFont === 'sans' || value.timerFont === 'serif'
+      ? value.timerFont : DEFAULT_SETTINGS.timerFont,
     useMilliseconds: typeof value.useMilliseconds === 'boolean'
       ? value.useMilliseconds
       : DEFAULT_SETTINGS.useMilliseconds,

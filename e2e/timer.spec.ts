@@ -322,7 +322,8 @@ test('tenths and hidden timer bars persist without reducing result precision', a
   await page.goto('/')
   await waitForApp(page)
   const settings = await openSettings(page)
-  await settings.getByRole('checkbox', { name: 'Timer progress bars' }).uncheck()
+  await settings.getByRole('checkbox', { name: 'Hold progress bar' }).uncheck()
+  await settings.getByRole('checkbox', { name: 'Inspection progress bar' }).uncheck()
   await chooseTestOption(page, 'timer-update-mode', 'tenths')
   await settings.getByTestId('inspection-setting').click()
   await settings.getByTestId('settings-done').click()
@@ -2821,6 +2822,8 @@ test('csTimer preview keeps ranked names, empty sessions, and omitted default ty
   await confirmation.getByRole('button', { name: 'Import sessions' }).click()
   await expect(dialog).toBeHidden()
 
+  // The dialog closes before the IndexedDB generation switch can finish.
+  await expect.poll(async () => (await storedSessions(page))?.sessions.length).toBe(4)
   const imported = await storedSessions(page)
   expect(imported?.sessions.slice(0, 1)).toEqual(existing?.sessions.slice(0, 1))
   expect(imported?.activeSessionId).toBe(existing?.activeSessionId)
