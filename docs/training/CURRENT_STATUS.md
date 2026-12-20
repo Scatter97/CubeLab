@@ -1,5 +1,11 @@
 # CubeLab Training — Current Status
 
+**2026-12-19 csTimer resizable Setup panel (0.07.261219:12)** — In the
+experimental csTimer desktop layout, active Training's Setup panel now includes
+a hover-revealed bottom drag handle that resizes panel height and scales setup
+scramble text proportionally, with its own browser-local persistence and
+double-click/Enter reset. No Training data format changed.
+
 **2026-12-19 csTimer workspace layout (0.07.261219:10)** — Training Hub,
 active Training sessions, and Algorithms analytics follow the experimental
 csTimer layout when selected, keeping the shared upper-left six-button dock and

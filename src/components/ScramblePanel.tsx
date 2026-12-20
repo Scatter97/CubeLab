@@ -6,6 +6,7 @@ import { getEventLabel } from '../lib/events'
 
 interface ScramblePanelProps {
   closeButton?: React.ReactNode
+  resizeHandle?: React.ReactNode
   event: PuzzleEvent
   scramble: string | null
   isLoading: boolean
@@ -31,6 +32,7 @@ interface ScramblePanelProps {
 
 export function ScramblePanel({
   closeButton,
+  resizeHandle,
   event,
   scramble,
   isLoading,
@@ -183,6 +185,7 @@ export function ScramblePanel({
           ) : null}
         </div>
       ) : null}
+      {resizeHandle}
     </section>
   )
 }

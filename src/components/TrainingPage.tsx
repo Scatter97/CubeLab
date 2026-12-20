@@ -18,8 +18,13 @@ import {
 import { latestCategoryVisit } from '../lib/training/statisticsView'
 import { latestTrainingCalibration } from '../lib/training/calibration'
 import { activeTrainingSession } from '../lib/training/visits'
+import {
+  CSTIMER_TRAINING_SCRAMBLE_HEIGHT_STORAGE_KEY,
+  TRAINING_SCRAMBLE_HEIGHT_MIN,
+} from '../lib/cstimerLayout'
 import { TimerStage } from './TimerStage'
 import { TimesWidthHandle } from './TimesWidthHandle'
+import { ScrambleHeightHandle } from './ScrambleHeightHandle'
 import { ToolPanel } from './ToolPanel'
 import { AppVersion } from './AppVersion'
 import { DEFAULT_STATS_SPLIT, SidebarSplit } from './SidebarSplit'
@@ -183,7 +188,15 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
     <div className="primary-column">
       {modalOpen ? null : <TrainingSaveRecovery />}
       {showTimer ? <><TrainingPreparation state={state} controller={controller} setId={setId} selectedCategory={displayedCategory}
-        locked={locked} eligible={canPrepare} showUpcomingCase={showUpcomingCase} />
+        locked={locked} eligible={canPrepare} showUpcomingCase={showUpcomingCase}
+        resizeHandle={cstimerLayout ? (
+          <ScrambleHeightHandle
+            locked={locked}
+            storageKey={CSTIMER_TRAINING_SCRAMBLE_HEIGHT_STORAGE_KEY}
+            minHeight={TRAINING_SCRAMBLE_HEIGHT_MIN}
+            label="Resize Setup panel"
+          />
+        ) : null} />
       <TimerStage
         segmented={cstimerLayout}
         state={timer.state}

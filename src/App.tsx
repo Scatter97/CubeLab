@@ -25,6 +25,7 @@ import { createPortal } from 'react-dom'
 import { AboutDialog } from './components/AboutDialog'
 import { AppHeader, type AppView } from './components/AppHeader'
 import { TimesWidthHandle } from './components/TimesWidthHandle'
+import { ScrambleHeightHandle } from './components/ScrambleHeightHandle'
 import { CsTimerDock } from './components/CsTimerDock'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { ScramblePanel } from './components/ScramblePanel'
@@ -2677,6 +2678,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         <div className="primary-column">
           <ScramblePanel
             closeButton={timerCsTimerLayout && cstimerPanels.scramble ? panelButton('scramble') : null}
+            resizeHandle={
+              timerCsTimerLayout && cstimerPanels.scramble ? (
+                <ScrambleHeightHandle locked={timerActive || reorderingColumns} />
+              ) : null
+            }
             event={activeEvent}
             scramble={scramble}
             isLoading={scrambleLoading}

@@ -438,7 +438,11 @@ statistics there, and an active Training session places its setup bar, resizable
 sidebar, and segmented clock over the tinted canvas. The session sets the
 scramble type. Close Scramble or Times with its × and use the tab left behind
 to reopen it. Drag the right edge of Times to resize it, or focus the edge and
-use the arrow keys. Double-click or press Enter to restore the 296 px width.
+use the arrow keys; double-click or press Enter to restore the 296 px width.
+Drag the bottom edge of the Scramble panel (or active Training's Setup panel)
+— revealed on hover or focus — to resize its height and scale the scramble text
+proportionally; use the arrow keys when focused, and double-click or press Enter
+to return to automatic height.
 
 **CubeLab logo messages** has separate switches for session and personal
 bests, each split into singles and averages, plus scramble copies. The
@@ -1521,8 +1525,9 @@ Timer layout. Version 20 replaces that boolean with `timerLayout`:
 `separate`, `merged`, or `cstimer`. A saved merged workspace stays merged.
 Older records and a missing value use separate panels. Version 21 adds
 five logo message preferences. They default to on and only take effect
-in the csTimer layout. Scramble and Times visibility and the width of
-Times are local to this browser and excluded from backups. Version 22 adds
+in the csTimer layout. Scramble and Times visibility, the width of Times, and the csTimer Scramble
+and Training Setup panel heights are local to this browser and excluded from
+backups. Version 22 adds
 `csTimerSolves` and `csTimerSolveMenu` (both off) and the compact table's
 `solvesAo5` and `solvesAo12` columns (both on). Export before
 downgrading. Earlier builds can reject newer settings envelopes or discard

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { TrainingController, TrainingControllerState } from '../../lib/training/controller'
 import { CALIBRATION_PROTOCOLS } from '../../lib/training/calibration'
 import { STANDARD_CASE_BY_ID } from '../../lib/training/catalog/standardCases'
@@ -13,9 +14,10 @@ interface Props {
   locked: boolean
   eligible: boolean
   showUpcomingCase: boolean
+  resizeHandle?: ReactNode
 }
 
-export function TrainingPreparation({ state, controller, selectedCategory, setId, locked, eligible, showUpcomingCase }: Props) {
+export function TrainingPreparation({ state, controller, selectedCategory, setId, locked, eligible, showUpcomingCase, resizeHandle }: Props) {
   const { category, setup, calibration, preparing, pendingSave, error } = state
   const generated = setup?.generated
   const matchesCategory = generated && category === `${generated.setId}:${generated.mode}`
@@ -85,6 +87,7 @@ export function TrainingPreparation({ state, controller, selectedCategory, setId
             : state.needsContinuity ? 'Choose whether to continue your previous visit.'
             : 'Edit cases to prepare a setup.'}</p> : null}
       </div>
+      {resizeHandle}
     </section>
   )
 }

@@ -1,9 +1,31 @@
 # CubeLab status
 
-**Updated:** 2026-12-19. Production release `0.07.261219:11`. This is the current implementation/verification record
+**Updated:** 2026-12-19. Production release `0.07.261219:12`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## csTimer resizable Scramble and Setup panels — 2026-12-19
+
+In **csTimer layout (experimental)** on desktop, both the Timer Scramble panel
+and active Training's Setup panel now include a hover-revealed vertical drag
+handle along the bottom edge matching the Times sidebar width handle. Dragging
+resizes the panel height and scales the scramble text proportionally while
+keeping the clock fixed; double-clicking or pressing Enter returns to automatic
+height. Arrow, Shift+Arrow, Home, and End keys work when focused without
+triggering timer Space input, and the handle locks while timing and stays hidden
+on narrow screens and in Separate/Merged layouts. Heights are saved separately
+per browser for Timer and Training and excluded from backups. Also fixed a
+Chromium hover-leave miss on the csTimer logo button when swapping its inner
+label span. No storage schema or backup format changed.
+
+Typecheck, lint (21 pre-existing warnings, 0 errors), 41 focused unit and
+version tests across seven files (`cstimerLayout`, `ScrambleHeightHandle`,
+`ScramblePanel`, `CsTimerDock`, `TrainingPage`, `version`, `release-lib`),
+14 focused Chromium cases (`cstimer-layout`, `accessibility`, `training-hub`), visual screenshot
+checks across light and dark themes (hover, expanded, compact, and active
+Training), and the normal production build passed. No full browser matrix or
+live Drive run.
 
 ## csTimer logo About button and dialog — 2026-12-19
 

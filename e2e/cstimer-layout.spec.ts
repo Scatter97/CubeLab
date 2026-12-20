@@ -290,3 +290,150 @@ test('logo is not highlightable, switches to ABOUT on hover, and opens About dia
   await page.getByTestId('about-done').click()
   await expect(aboutDialog).toBeHidden()
 })
+
+test('csTimer Scramble panel resizes vertically with hover-only handle, scales text proportionally, persists, and stays exclusive to csTimer layout', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openTimer(page, [15000])
+
+  const panel = page.locator('.scramble-panel')
+  const scrambleText = page.locator('.scramble-text')
+  const handle = page.getByTestId('scramble-height-handle')
+  const clock = page.getByTestId('timer-display')
+
+  const gripOpacity = () =>
+    handle.evaluate(el => Number(getComputedStyle(el, '::before').opacity))
+  const fontSizePx = (locator: ReturnType<Page['locator']>) =>
+    locator.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
+
+  await expect(handle).toBeVisible()
+  // Hidden until cursor moves near the bottom edge
+  await page.mouse.move(720, 450)
+  expect(await gripOpacity()).toBe(0)
+
+  const handleBox = (await handle.boundingBox())!
+  await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2)
+  await expect.poll(gripOpacity).toBeCloseTo(0.85, 2)
+
+  const initialPanelBox = (await panel.boundingBox())!
+  const initialFont = await fontSizePx(scrambleText)
+  const initialClockBox = await clock.boundingBox()
+
+  // Drag downward by 90 px -> taller panel and proportionally larger scramble text
+  const startX = handleBox.x + handleBox.width / 2
+  const startY = handleBox.y + handleBox.height / 2
+  await page.mouse.move(startX, startY)
+  await page.mouse.down()
+  await expect.poll(gripOpacity).toBe(1)
+  await page.mouse.move(startX, startY + 90, { steps: 6 })
+  await page.mouse.up()
+
+  const grownBox = (await panel.boundingBox())!
+  const grownFont = await fontSizePx(scrambleText)
+  expect(Math.round(grownBox.height)).toBe(Math.round(initialPanelBox.height) + 90)
+  expect(grownFont).toBeGreaterThan(initialFont * 1.25)
+  expect(await clock.boundingBox()).toEqual(initialClockBox)
+
+  // Moving away hides the handle again
+  await page.mouse.move(720, 600)
+  await expect.poll(gripOpacity).toBe(0)
+
+  // Persists across closing/reopening Scramble and page reload
+  await page.getByRole('button', { name: 'Close Scramble' }).click()
+  await expect(panel).toBeHidden()
+  await page.getByRole('button', { name: 'Show Scramble' }).click()
+  await expect(panel).toBeVisible()
+  expect(Math.round((await panel.boundingBox())!.height)).toBe(Math.round(grownBox.height))
+
+  await page.reload()
+  await expect(scrambleText).toBeVisible({ timeout: 30000 })
+  expect(Math.round((await panel.boundingBox())!.height)).toBe(Math.round(grownBox.height))
+  expect(await fontSizePx(scrambleText)).toBeCloseTo(grownFont, 0)
+
+  // Keyboard resize works and Space on focused handle does not start the timer
+  await handle.focus()
+  await expect.poll(gripOpacity).toBe(1)
+  await page.keyboard.press('ArrowDown')
+  expect(Math.round((await panel.boundingBox())!.height)).toBe(Math.round(grownBox.height) + 8)
+  await page.keyboard.down('Space')
+  await page.waitForTimeout(300)
+  await page.keyboard.up('Space')
+  await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'idle')
+
+  // Double-click resets back to natural auto height and original font size
+  await handle.dblclick()
+  await expect.poll(() => panel.getAttribute('data-scramble-resized')).toBeNull()
+  expect(Math.round((await panel.boundingBox())!.height)).toBeCloseTo(Math.round(initialPanelBox.height), -1)
+  expect(await fontSizePx(scrambleText)).toBeCloseTo(initialFont, 0)
+
+  // Active Training setup panel also supports hover-only vertical resize and proportional text scaling
+  await page.getByTestId('training-nav').click()
+  await expect(page.getByRole('heading', { name: 'Training Hub', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Begin training' }).click()
+  const trainingScramble = page.getByTestId('training-scramble')
+  await expect(trainingScramble).toBeVisible()
+  const trainingPanel = page.locator('.training-scramble')
+  const trainingHandle = page.getByTestId('scramble-height-handle')
+  await expect(trainingHandle).toBeVisible()
+
+  await page.mouse.move(720, 500)
+  expect(await trainingHandle.evaluate(el => Number(getComputedStyle(el, '::before').opacity))).toBe(0)
+
+  const initialTrainingBox = (await trainingPanel.boundingBox())!
+  const initialTrainingFont = await fontSizePx(trainingScramble)
+  const tHandleBox = (await trainingHandle.boundingBox())!
+  await page.mouse.move(tHandleBox.x + tHandleBox.width / 2, tHandleBox.y + tHandleBox.height / 2)
+  await expect.poll(() => trainingHandle.evaluate(el => Number(getComputedStyle(el, '::before').opacity))).toBeCloseTo(0.85, 2)
+  await page.mouse.down()
+  await page.mouse.move(tHandleBox.x + tHandleBox.width / 2, tHandleBox.y + tHandleBox.height / 2 + 80, { steps: 6 })
+  await page.mouse.up()
+
+  const grownTrainingBox = (await trainingPanel.boundingBox())!
+  const grownTrainingFont = await fontSizePx(trainingScramble)
+  expect(Math.round(grownTrainingBox.height)).toBe(Math.round(initialTrainingBox.height) + 80)
+  expect(grownTrainingFont).toBeGreaterThan(initialTrainingFont * 1.2)
+
+  // Persists in Training across reload without affecting Timer's auto state
+  await page.reload()
+  await page.getByRole('button', { name: 'Resume session' }).click()
+  await expect(page.getByTestId('training-scramble')).toBeVisible({ timeout: 30000 })
+  expect(Math.round((await trainingPanel.boundingBox())!.height)).toBe(Math.round(grownTrainingBox.height))
+  expect(await fontSizePx(page.getByTestId('training-scramble'))).toBeCloseTo(grownTrainingFont, 0)
+
+  // Reset Training handle on double-click
+  await trainingHandle.dblclick()
+  await expect.poll(() => trainingPanel.getAttribute('data-scramble-resized')).toBeNull()
+
+  // Handle hides on narrow mobile even when a desktop height was saved
+  await page.getByTestId('timer-nav').click()
+  await expect(panel).toBeVisible()
+  await handle.focus()
+  await page.keyboard.press('ArrowDown')
+  await page.setViewportSize({ width: 320, height: 720 })
+  await expect(handle).toBeHidden()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(handle).toBeVisible()
+
+  // Exclusive to csTimer layout: Separate and Merged layouts must not render the handle
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('settings-category-appearance').click()
+  await page.getByTestId('timer-layout').click()
+  await page.getByTestId('timer-layout-option-separate').click()
+  await page.getByTestId('settings-done').click()
+  await expect(page.getByTestId('scramble-height-handle')).toHaveCount(0)
+  await expect(panel).not.toHaveAttribute('data-scramble-resized', 'true')
+
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('settings-category-appearance').click()
+  await page.getByTestId('timer-layout').click()
+  await page.getByTestId('timer-layout-option-merged').click()
+  await page.getByTestId('settings-done').click()
+  await expect(page.getByTestId('scramble-height-handle')).toHaveCount(0)
+  await expect(panel).not.toHaveAttribute('data-scramble-resized', 'true')
+
+  // Also absent in Training when not using csTimer layout
+  await page.getByTestId('training-nav').click()
+  await expect(page.getByTestId('training-scramble')).toBeVisible()
+  await expect(page.getByTestId('scramble-height-handle')).toHaveCount(0)
+})

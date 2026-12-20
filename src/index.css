@@ -1116,6 +1116,12 @@ kbd {
   margin-right: -100cqw;
 }
 
+.cstimer-logo-brand,
+.cstimer-logo-about,
+.cstimer-logo-track {
+  pointer-events: none;
+}
+
 .cstimer-logo-brand {
   font-size: 1.55rem;
   font-weight: 800;
@@ -1238,6 +1244,7 @@ kbd {
     grid-template-columns: 1fr 1fr;
     gap: 4px;
     padding: 10px 18px 16px;
+    transition-property: none;
   }
 
   .workspace.is-cstimer .session-caption {
@@ -1357,6 +1364,86 @@ kbd {
     visibility: hidden;
   }
 
+  .workspace.is-cstimer .scramble-height-handle {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: 18px;
+    cursor: row-resize;
+    touch-action: none;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+  }
+
+  .scramble-height-handle::before {
+    content: '';
+    width: 44px;
+    height: 3px;
+    border-radius: 4px;
+    background: var(--line-strong);
+    opacity: 0;
+    transition: opacity 140ms ease, background 120ms ease;
+  }
+
+  @media (hover: none) {
+    .scramble-height-handle::before {
+      opacity: .42;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scramble-height-handle::before {
+      transition: none;
+    }
+  }
+
+  .scramble-height-handle:hover::before {
+    opacity: .85;
+  }
+
+  .scramble-height-handle:is(:focus-visible, .resizing)::before {
+    opacity: 1;
+    background: var(--accent);
+  }
+
+  .scramble-height-handle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .scramble-height-handle[aria-disabled='true'] {
+    visibility: hidden;
+  }
+
+  .workspace.is-cstimer .timer-scramble[data-scramble-resized='true'] {
+    height: var(--scramble-height);
+    grid-template-rows: auto minmax(0, 1fr);
+    transition-property: none;
+  }
+
+  .workspace.is-cstimer .timer-scramble[data-scramble-resized='true'] .scramble-body {
+    align-self: stretch;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: safe center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .workspace.is-cstimer .timer-scramble[data-scramble-resized='true'] .scramble-text {
+    flex: 0 0 auto;
+    font-size: clamp(12px, calc(clamp(21px, min(2.4vw, 3.9vh), 44px) * var(--scramble-scale, 1)), 96px);
+    max-height: none;
+    overflow-y: visible;
+    transition-property: none;
+  }
+
   .workspace.is-cstimer .side-column {
     position: absolute;
     top: calc(var(--dock) + 7px);
@@ -1409,6 +1496,7 @@ kbd {
     text-wrap: balance;
     max-height: max(3em, 23vh);
     overflow-y: auto;
+    transition-property: none;
   }
 
   .workspace.is-cstimer .scramble-panel {
@@ -1489,7 +1577,8 @@ kbd {
     display: none;
   }
 
-  .times-width-handle {
+  .times-width-handle,
+  .scramble-height-handle {
     display: none;
   }
 
@@ -13991,6 +14080,7 @@ select option {
     padding: 10px 16px 14px;
     right: 0;
     border-radius: 3px;
+    transition-property: none;
   }
 
   .training-workspace.is-cstimer .training-scramble .scramble-header {
@@ -14008,6 +14098,26 @@ select option {
     word-spacing: .18em;
     line-height: 1.35;
     max-height: none;
+    transition-property: none;
+  }
+
+  .training-workspace.is-cstimer .training-scramble[data-scramble-resized='true'] {
+    height: var(--scramble-height);
+    transition-property: none;
+  }
+
+  .training-workspace.is-cstimer .training-scramble[data-scramble-resized='true'] .training-setup-body {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+    block-size: auto;
+    align-content: safe center;
+  }
+
+  .training-workspace.is-cstimer .training-scramble[data-scramble-resized='true'] .scramble-text {
+    font-size: clamp(12px, calc(clamp(19px, min(2.1vw, 3.3vh), 34px) * var(--scramble-scale, 1)), 76px);
+    max-height: none;
+    transition-property: none;
   }
 
   .training-workspace.is-cstimer .timer-stage {
