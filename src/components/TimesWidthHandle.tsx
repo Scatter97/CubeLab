@@ -13,14 +13,26 @@ function readWidth() {
   return DEFAULT
 }
 
+// The handle is the only writer of the width and its current value. A drag
+// applies each width inside the pointer event, without a React render, so the
+// panel follows the pointer in the same frame. Release saves it once.
+function applyWidth(handle: HTMLElement | null, value: number) {
+  if (!handle) return
+  handle.parentElement!.style.setProperty('--tray', value + 'px')
+  handle.setAttribute('aria-valuenow', String(value))
+  handle.setAttribute('aria-valuetext', value + ' pixels')
+}
+
 export function TimesWidthHandle({ locked }: {locked: boolean}) {
   const grip = useRef<HTMLDivElement>(null)
-  const drag = useRef<{id: number; x: number; width: number; scale: number} | null>(null)
+  const drag = useRef<{id: number; x: number; width: number; scale: number; current: number} | null>(null)
   const [saved, setSaved] = useState(readWidth)
-  const [draft, setDraft] = useState<number | null>(null)
+  const [dragging, setDragging] = useState(false)
   const [max, setMax] = useState(MAX)
   const clamp = (value: number) => Math.round(Math.max(MIN, Math.min(max, value)))
-  const width = clamp(draft ?? saved)
+  const width = clamp(saved)
+
+  const apply = (value: number) => applyWidth(grip.current, value)
 
   useLayoutEffect(() => {
     const parent = grip.current!.parentElement!
@@ -31,15 +43,21 @@ export function TimesWidthHandle({ locked }: {locked: boolean}) {
     return () => observer.disconnect()
   }, [])
 
+  // A changed maximum also re-clamps a drag in progress.
+  useLayoutEffect(() => {
+    const active = drag.current
+    applyWidth(grip.current, active ? Math.round(Math.max(MIN, Math.min(max, active.current))) : width)
+  }, [width, max])
+
   useLayoutEffect(() => {
     const parent = grip.current!.parentElement!
-    parent.style.setProperty('--tray', width + 'px')
     return () => { parent.style.removeProperty('--tray') }
-  }, [width])
+  }, [])
 
   function cancel() {
     drag.current = null
-    setDraft(null)
+    setDragging(false)
+    apply(width)
   }
   useLayoutEffect(() => {
     const id = drag.current?.id
@@ -49,32 +67,39 @@ export function TimesWidthHandle({ locked }: {locked: boolean}) {
   function save(value: number) {
     const next = clamp(value)
     setSaved(next)
+    apply(next)
     try { localStorage.setItem(KEY, String(next)) } catch { /* Retain the in-memory width. */ }
   }
 
   return <div ref={grip} role="separator" aria-orientation="vertical"
     aria-label="Resize Sessions, Statistics and Solves" aria-valuemin={MIN}
-    aria-valuemax={max} aria-valuenow={width} aria-valuetext={width + ' pixels'}
+    aria-valuemax={max}
     title="Drag to resize · Double-click to reset" tabIndex={locked ? -1 : 0}
     aria-disabled={locked} data-sidebar-divider data-timer-space-ignore
-    className={'times-width-handle' + (draft === null ? '' : ' resizing')}
+    className={'times-width-handle' + (dragging ? ' resizing' : '')}
     onPointerDown={event => {
       if (locked || event.button !== 0 || drag.current) return
       event.preventDefault()
       const pane = event.currentTarget.parentElement!
       event.currentTarget.setPointerCapture(event.pointerId)
-      drag.current = { id: event.pointerId, x: event.clientX, width, scale: pane.getBoundingClientRect().width / pane.offsetWidth || 1 }
-      setDraft(width)
+      drag.current = { id: event.pointerId, x: event.clientX, width, current: width, scale: pane.getBoundingClientRect().width / pane.offsetWidth || 1 }
+      setDragging(true)
     }}
     onPointerMove={event => {
       const start = drag.current
-      if (start?.id === event.pointerId) setDraft(clamp(start.width + (event.clientX - start.x) / start.scale))
+      if (start?.id !== event.pointerId) return
+      const next = clamp(start.width + (event.clientX - start.x) / start.scale)
+      if (next === start.current) return
+      start.current = next
+      apply(next)
     }}
     onPointerUp={event => {
       const start = drag.current
       if (start?.id !== event.pointerId) return
+      drag.current = null
+      setDragging(false)
       if (start.x !== event.clientX) save(start.width + (event.clientX - start.x) / start.scale)
-      cancel()
+      else apply(width)
     }}
     onLostPointerCapture={event => { if (drag.current?.id === event.pointerId) cancel() }}
     onPointerCancel={event => { if (drag.current?.id === event.pointerId) cancel() }}

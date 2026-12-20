@@ -1,9 +1,35 @@
 # CubeLab status
 
-**Updated:** 2026-12-19. Production release `0.07.261219:16`. This is the current implementation/verification record
+**Updated:** 2026-12-20. Production release `0.07.261220:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## csTimer Times width drag — 2026-12-20 (0.07.261220:1)
+
+Dragging the csTimer Times width handle was choppy. A Chromium trace with
+synthetic sessions showed that each pointer move restyled the whole workspace,
+about 1,060 elements: `--tray` sits on `.workspace` and custom properties
+inherit. Up to 200 solves, every compact Solves row was also laid out, and
+React applied each width in a later task than the pointer event. The panels
+now reset `--tray`/`--tray-right` below `.side-column` and `.primary-column`
+(the session caption keeps them for the footer). Unwindowed
+`.solve-table-row`s use `content-visibility: auto` like `.history-row`. The
+handle writes the width and its ARIA value inside the pointer event, then saves
+on release. Width limits, keyboard, double-click reset, locking and the stored
+key are unchanged. The `cqi` font scaling, the history width observer and the
+Statistics minimum-height loop are unchanged and remain the main per-step costs.
+
+Median of three alternating headless production runs, 150-solve compact table,
+per drag step: style recalc 52.5 → 2.6 ms (1,062 → 26 elements), layout 74 → 38
+ms (2,402 → 1,204 objects), step 188 → 75 ms. Absolute times reflect a loaded
+software-rendered machine. Typecheck and lint passed (existing warnings only).
+Six new TimesWidthHandle Vitest cases and the release tests passed. Chromium
+passed `cstimer-layout`, `cstimer-solves` (new row-height and windowed checks)
+and `sidebar-resizable` (24 tests), plus the Training footer check. Screenshots
+confirmed the footer follows a drag and deep scrolling renders rows. Large-history
+`timer.spec.ts` was skipped because classic rows are unchanged, and the 7,000-solve
+compact case passed. No full browser matrix or live Drive.
 
 ## Solves and timer display — 2026-12-19
 

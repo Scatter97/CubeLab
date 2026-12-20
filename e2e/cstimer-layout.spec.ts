@@ -112,6 +112,14 @@ test('desktop overlays stay independent of timer position, width persists and na
   await page.mouse.move(box.x + 58, box.y + 50)
   await page.mouse.up()
   await expect(side).toHaveCSS('width', '354px')
+  await expect(resize).toHaveAttribute('aria-valuenow', '354')
+  // The footer summary follows the width, but the panels do not inherit it.
+  expect((await page.getByTestId('session-footer-summary').boundingBox())!.x).toBeCloseTo(dock.x + 354 + 20, 0)
+  const inherited = (selector: string) => page.locator(selector).first().evaluate(el => getComputedStyle(el).getPropertyValue('--tray'))
+  expect(await inherited('.session-caption')).toBe('354px')
+  for (const selector of ['.stats-panel', '[data-testid="history-row"]', '.scramble-panel', '.timer-stage']) {
+    expect(await inherited(selector), selector).toBe('')
+  }
   for (const label of ['Times', 'Scramble']) await page.getByRole('button', { name: 'Close ' + label }).click()
   expect(await clock.boundingBox()).toEqual(position)
   expect((await page.locator('.restore-times').boundingBox())!.x).toBe(dock.x)
@@ -207,6 +215,9 @@ test('Analytics and Training share the csTimer workspace style and fixed top-lef
   expect(trainingSetupBox.y).toBeCloseTo(0, 1)
   expect(trainingSideBox.x).toBeCloseTo(timerDock.x, 1)
   expect(trainingSideBox.y).toBeCloseTo(timerDock.y + timerDock.height + 7, 1)
+  // The footer caption keeps the Times width that the panels do not inherit.
+  const trainingCaption = (await page.locator('.training-workspace .session-caption').boundingBox())!
+  expect(trainingCaption.x).toBeCloseTo(trainingSideBox.x + trainingSideBox.width + 20, 0)
   await expect(page.locator('.training-workspace .timer-display')).toHaveAttribute('data-font', 'cubelab')
 
   // Narrow mobile checks for Training workspace, Training Hub, and Analytics

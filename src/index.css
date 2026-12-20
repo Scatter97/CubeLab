@@ -1210,6 +1210,15 @@ kbd {
     position: relative;
   }
 
+  /* The Times width handle changes --tray on every drag step. Custom properties
+     inherit, so stop them at the large panel subtrees, which never use them;
+     otherwise every statistic and solve row is restyled each step. The session
+     caption positions the footer summary from --tray-right and keeps it. */
+  .workspace.is-cstimer :is(.side-column > *, .primary-column > :not(.session-caption)) {
+    --tray: initial;
+    --tray-right: initial;
+  }
+
   /* Omit z-index here so primary-column does not create a stacking context
      that traps the floating tools panel (or fullscreen timer stage) beneath
      sibling workspace panels like the Times sidebar, dock, or restore tabs. */
@@ -3382,6 +3391,19 @@ kbd {
   font: clamp(.75rem, 5.15cqi, 1rem) Arial, sans-serif;
   font-variant-numeric: tabular-nums;
   border-bottom: 1px solid var(--line);
+}
+
+/* Skip rows outside the Solves viewport, as .history-row does. The 27px
+   minimum cell height plus the 1px border matches the 28px row. Windowed rows
+   stay measured. */
+.solve-table-row {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 27px;
+}
+
+.history-list--virtualized .solve-table-row {
+  content-visibility: visible;
+  contain-intrinsic-block-size: none;
 }
 
 .solve-table-head, .solve-table-search {

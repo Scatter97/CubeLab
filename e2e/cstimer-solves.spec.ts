@@ -98,6 +98,7 @@ test('compact rows stay windowed and editable at 320px', async ({ page }) => {
   await dialog.locator('#cstimer-solves').check()
   await dialog.getByTestId('settings-done').click()
   await expect(page.getByTestId('history-list')).toHaveAttribute('data-virtualized', 'true')
+  await expect(page.locator('.solve-table-row').first()).toHaveCSS('content-visibility', 'visible')
   await expect(page.locator('.solve-table-head')).toHaveText('timeao5ao12')
   const scroller = page.locator('.history-scroll')
   await expect.poll(() => scroller.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0)
@@ -111,6 +112,25 @@ test('compact rows stay windowed and editable at 320px', async ({ page }) => {
   await menu.getByRole('menuitem', { name: 'Add +2 penalty' }).click()
   await expect(oldest).toContainText('3.00+')
   await expect(oldest).toBeFocused()
+})
+
+test('unwindowed compact rows skip off-screen rendering at the rendered row height', async ({ page }) => {
+  await seed(page, 150)
+  const dialog = await settings(page)
+  await dialog.locator('#cstimer-solves').check()
+  await dialog.getByTestId('settings-done').click()
+  const list = page.getByTestId('history-list')
+  await expect(list).toHaveAttribute('data-virtualized', 'false')
+  const rows = page.locator('.solve-table-row')
+  await expect(rows).toHaveCount(150)
+  await expect(rows.first()).toHaveCSS('content-visibility', 'auto')
+  // Skipped rows reserve the rendered height, so the scroll range is unchanged.
+  const heights = await list.evaluate(el => [...el.children].map(row => Math.round(row.getBoundingClientRect().height * 100)))
+  expect(new Set(heights).size).toBe(1)
+  await page.locator('.history-scroll').evaluate(el => { el.scrollTop = el.scrollHeight })
+  const oldest = page.getByTestId('history-main').last()
+  await expect(oldest).toHaveAttribute('aria-label', /^Solve 1,/)
+  await expect(oldest).toBeInViewport({ ratio: 1 })
 })
 
 test('copy notifications appear above the open solve dialog without shifting its contents', async ({ page }) => {
