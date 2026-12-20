@@ -1616,3 +1616,26 @@ it('migrates the previous-solve difference on by default and keeps an explicit c
   })
   expect(loadSettings(storage).showSolveDelta).toBe(false)
 })
+
+it('migrates the averages below the timer from the Statistics rows and keeps explicit choices', () => {
+  expect(DEFAULT_SETTINGS).toMatchObject({ showTimerAo5: true, showTimerAo12: true })
+  const { showTimerAo5: _ao5, showTimerAo12: _ao12, ...older } = DEFAULT_SETTINGS
+  expect(parseSettingsData(older)).toMatchObject({ showTimerAo5: true, showTimerAo12: true })
+  // v1–24 hid the readout with the ao5/ao12 rows, so an absent switch inherits them.
+  const hiddenRows = { ...older, statVisibility: { ...DEFAULT_SETTINGS.statVisibility, ao5: false, ao12: false } }
+  expect(parseSettingsData(hiddenRows)).toMatchObject({ showTimerAo5: false, showTimerAo12: false })
+  expect(parseSettingsData({ ...hiddenRows, statVisibility: 'bad' })).toMatchObject({ showTimerAo5: true, showTimerAo12: true })
+  expect(parseSettingsData({ ...DEFAULT_SETTINGS, showTimerAo5: 'false', showTimerAo12: 0 }))
+    .toMatchObject({ showTimerAo5: true, showTimerAo12: true })
+  // Explicit switches are independent of the Statistics rows in both directions.
+  expect(parseSettingsData({ ...hiddenRows, showTimerAo5: true, showTimerAo12: true }))
+    .toMatchObject({ showTimerAo5: true, showTimerAo12: true, statVisibility: { ao5: false, ao12: false } })
+  const chosen = { ...DEFAULT_SETTINGS, showTimerAo5: false, showTimerAo12: true }
+  expect(parseSettingsData(chosen)).toEqual(chosen)
+  const storage = new MemoryStorage()
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(JSON.parse(storage.getItem(SETTINGS_STORAGE_KEY) ?? '{}')).toMatchObject({
+    version: SETTINGS_STORAGE_VERSION, settings: { showTimerAo5: false, showTimerAo12: true },
+  })
+  expect(loadSettings(storage)).toMatchObject({ showTimerAo5: false, showTimerAo12: true })
+})

@@ -85,7 +85,7 @@ import { getEventLabel, isUnscrambledEvent } from './lib/events'
 import { formatSessionHours, formatSolveCount, formatStatValue, formatTime } from './lib/format'
 import { countSolves, getSessionMergeError, getSessionSummary, appendSessionsInOrder, isUntouchedDefaultSession } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
-import { getSessionStats } from './lib/stats'
+import { calculateAverage, getSessionStats } from './lib/stats'
 import {
   getCompetitionRounds,
   isCompetitionSession,
@@ -119,7 +119,7 @@ import {
   pendingReplacementMessage,
   recoverPendingReplacement,
 } from './lib/replacement'
-import { BUILT_IN_STAT_DEFINITIONS, canShowStat } from './lib/statDefinitions'
+import { BUILT_IN_STAT_DEFINITIONS } from './lib/statDefinitions'
 import type {
   AlertChannel,
   CompetitionFormat,
@@ -1045,10 +1045,17 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     const hints = recordMessages(previous.stats, stats, activeSession, sessions, settings)
     for (const hint of hints) publishLogoHint(hint)
   }, [activeSession, activeSessionId, insightSolves, sessions, solves, stats, settings, view])
-  const showAo5 = settings.statVisibility.ao5 && canShowStat(stats.count, 5)
-  const showAo12 = settings.statVisibility.ao12 && canShowStat(stats.count, 12)
-  const latestAo5 = stats.averages.get(5)?.latest ?? null
-  const latestAo12 = stats.averages.get(12)?.latest ?? null
+  // The readout below the timer has its own switches and keeps a dash until a
+  // full window exists. Hidden Statistics rows are not in stats.averages.
+  const showAo5 = settings.showTimerAo5
+  const showAo12 = settings.showTimerAo12
+  const timerAverageCount = (showAo5 ? 1 : 0) + (showAo12 ? 1 : 0)
+  const latestAo5 = useMemo(() => !showAo5 ? null : stats.averages.has(5)
+    ? stats.averages.get(5)!.latest : calculateAverage(insightSolves, 5, averageTrimming),
+  [averageTrimming, insightSolves, showAo5, stats])
+  const latestAo12 = useMemo(() => !showAo12 ? null : stats.averages.has(12)
+    ? stats.averages.get(12)!.latest : calculateAverage(insightSolves, 12, averageTrimming),
+  [averageTrimming, insightSolves, showAo12, stats])
   const sessionSummary = useMemo(
     () => getSessionSummary(activeSession.solves),
     [activeSession.solves],
@@ -2670,6 +2677,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         data-layout={settings.timerLayout}
         data-scramble={cstimerPanels.scramble ? 'open' : 'closed'}
         data-times={cstimerPanels.times ? 'open' : 'closed'}
+        data-averages={timerAverageCount}
       >
         <h1 className="sr-only">CubeLab — offline speedcubing timer</h1>
         {timerCsTimerLayout && !cstimerPanels.times && panelButton('times')}

@@ -67,7 +67,7 @@ export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
 export const SESSIONS_VERSION = 7
-export const SETTINGS_STORAGE_VERSION = 24
+export const SETTINGS_STORAGE_VERSION = 25
 
 function readTimerLayout(value: Record<string, unknown>): TimerLayout {
   if (
@@ -90,6 +90,8 @@ export const DEFAULT_SETTINGS: Settings = {
   showInspectionProgressBar: true,
   timerFont: 'cubelab',
   showSolveDelta: true,
+  showTimerAo5: true,
+  showTimerAo12: true,
   useMilliseconds: false,
   timerInputMode: 'keyboard',
   timerUpdateMode: 'live',
@@ -728,6 +730,7 @@ export function parseSettingsData(value: unknown): Settings | null {
   if (typeof value.inspectionEnabled !== 'boolean') return null
 
   const inspectionEnabled = value.inspectionEnabled
+  const statVisibility = parseStatVisibility(value.statVisibility)
   const appearanceValue = isRecord(value.appearance) ? value.appearance : {}
   const parseColor = (color: unknown): string | null =>
     typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color)
@@ -757,6 +760,12 @@ export function parseSettingsData(value: unknown): Settings | null {
     // v1–23 showed it only in the csTimer layout. Absent means on in every layout.
     showSolveDelta: typeof value.showSolveDelta === 'boolean'
       ? value.showSolveDelta : DEFAULT_SETTINGS.showSolveDelta,
+    // v1–24 hid the readout below the timer with the Statistics ao5/ao12 rows.
+    // Absent switches inherit those rows so nobody's Timer view changes.
+    showTimerAo5: typeof value.showTimerAo5 === 'boolean'
+      ? value.showTimerAo5 : statVisibility.ao5,
+    showTimerAo12: typeof value.showTimerAo12 === 'boolean'
+      ? value.showTimerAo12 : statVisibility.ao12,
     useMilliseconds: typeof value.useMilliseconds === 'boolean'
       ? value.useMilliseconds
       : DEFAULT_SETTINGS.useMilliseconds,
@@ -860,7 +869,7 @@ export function parseSettingsData(value: unknown): Settings | null {
       typeof value.showSessionTotalTime === 'boolean'
         ? value.showSessionTotalTime
         : DEFAULT_SETTINGS.showSessionTotalTime,
-    statVisibility: parseStatVisibility(value.statVisibility),
+    statVisibility,
     customAverages: parseCustomAverages(value.customAverages),
     csTimerStats: value.csTimerStats === true,
     csTimerSolves: value.csTimerSolves === true,

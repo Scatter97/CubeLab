@@ -259,6 +259,10 @@ export interface Settings {
   timerFont: 'cubelab' | 'segmented' | 'sans' | 'serif'
   /** Show the signed difference from the previous solve beside an idle Timer result. */
   showSolveDelta: boolean
+  /** Show the latest ao5 below the timer, with a dash until there are five solves. */
+  showTimerAo5: boolean
+  /** Show the latest ao12 below the timer, with a dash until there are twelve solves. */
+  showTimerAo12: boolean
   useMilliseconds: boolean
   timerInputMode: 'keyboard' | 'mouse' | 'both'
   timerUpdateMode: TimerUpdateMode

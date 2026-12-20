@@ -11,6 +11,8 @@ export const SETTINGS_FIELD_KEYS = [
   'showInspectionProgressBar',
   'timerFont',
   'showSolveDelta',
+  'showTimerAo5',
+  'showTimerAo12',
   'useMilliseconds',
   'timerInputMode',
   'timerUpdateMode',

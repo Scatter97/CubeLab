@@ -1043,6 +1043,16 @@ has a +2 or either solve is a DNF, and when the session has only one solve. It a
 by default; turn off **Difference from previous solve** in Settings → Timer to
 hide it. Training does not show it.
 
+The current ao5 and ao12 appear below the timer (in the footer for the
+separate and merged layouts and on phones) from the first solve. Each shows a
+dash until its window is complete. **ao5 below the timer** and **ao12 below
+the timer** in Settings → Timer hide them independently of the Statistics
+rows. In the csTimer layout the time moves down and the progress bar moves up
+by half of each hidden row, so the gaps between them stay the same; with both
+hidden the time sits near the middle and the bar takes the rows' place. On a
+phone, hiding both drops their footer row. Settings saved before v25 keep
+whatever the ao5/ao12 Statistics rows showed.
+
 Two optional csTimer settings work with either inspection count direction.
 **csTimer inspection colors** makes the digits red while inspecting, yellow
 while holding and green once armed. **csTimer inspection cues** shows **8s!**
@@ -1114,7 +1124,7 @@ does not rewrite raw times.
 - **Statistics rows:** Single appears after the first solve. Enabled rolling
   rows appear one attempt before their first complete result, including mo3
   after two solves, ao5 after four and ao12 after eleven. This applies to
-  custom averages, the csTimer table and the timer footer. Deleting solves
+  custom averages and the csTimer table. Deleting solves
   can hide rows without changing preferences. Current and Best are blank
   (`—`) until a result is available. **Settings
   → Statistics → Customize statistics panel → Row metrics** independently controls Current, Best, Target, BPA,

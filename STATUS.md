@@ -1,9 +1,36 @@
 # CubeLab status
 
-**Updated:** 2026-12-20. Production release `0.07.261220:4`. This is the current implementation/verification record
+**Updated:** 2026-12-20. Production release `0.07.261220:5`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## ao5/ao12 below the timer — 2026-12-20 (0.07.261220:5)
+
+The current ao5 and ao12 below the timer used to appear only from the fourth
+and eleventh solve, and they were hidden along with the Statistics rows. They
+now show from the first solve with a dash until each window is complete.
+New **ao5 below the timer** and **ao12 below the timer** switches in
+Settings → Timer hide them independently of the Statistics rows. Settings v25
+adds `showTimerAo5`/`showTimerAo12`; older records inherit the ao5/ao12 row
+visibility so nobody's view changes (see the v25 safety review in
+`tests/fixtures/storage/README.md`). In the csTimer layout (901 px and wider)
+the workspace carries `data-averages`. Each hidden row moves the time and its
+remaining row down and the bar up by half its height. With both hidden, the time
+sits near the middle and the bar takes the rows' place at the same gap. On
+phones and in the footer layouts, hiding both drops their footer row.
+
+Typecheck passed; lint has the 21 existing warnings. Vitest: storage, frozen
+compatibility, backup, full backup and SettingsDialog (198), version and
+release-lib, and `npm run check:data` (298) passed. Chromium (`--workers=4`): the new
+`timer-averages` spec (6) passed, and `timer`, `session-management`,
+`cstimer-layout`, `cstimer-solves`, `responsive-timer`, `settings-redesign`,
+`solve-delta`, `statistics` and `accessibility` passed 149 of 150. The miss was
+the known `starts an eligible pointer hold on release even when animation frames
+are withheld` load flake, which passed alone. `timer` now expects the readout
+to stay when the Statistics rows are hidden. Headless screenshots at 1440×900,
+1280×720, 1920×1080, 1000×800 and 375 px checked all four on/off combinations
+and an empty session. No Firefox/WebKit or live Drive run.
 
 ## Hold to confirm replaces typed confirmations — 2026-12-20 (0.07.261220:4)
 

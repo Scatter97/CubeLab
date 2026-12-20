@@ -159,6 +159,8 @@ function settingsComparable(original: Record<string, unknown>): Record<string, u
     showInspectionProgressBar: original.showTimerProgressBars !== false,
     timerFont: 'cubelab',
     showSolveDelta: true,
+    showTimerAo5: !(isRecord(original.statVisibility) && original.statVisibility.ao5 === false),
+    showTimerAo12: !(isRecord(original.statVisibility) && original.statVisibility.ao12 === false),
     timerInputMode: 'keyboard',
     useMilliseconds: false,
     csTimerStats: false,

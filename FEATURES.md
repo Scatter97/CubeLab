@@ -173,6 +173,10 @@ It reuses the timer machine, input handling, readout and floating Tools frame.
 - After a solve, the idle Timer readout shows the signed difference from the
   previous solve in the session (green faster, red slower) in every layout.
   **Difference from previous solve** in Settings → Timer turns it off.
+- The current ao5 and ao12 show below the timer from the first solve, with a
+  dash until each window is complete. **ao5 below the timer** and **ao12 below
+  the timer** in Settings → Timer hide each one; in the csTimer layout the time
+  and progress bar move to close the space.
 - Keyboard Space or primary pointer input on the timer operates the timer.
   Holding arms it; the ready state signals that release will start timing.
   Releasing before ready cancels the hold, or returns to the same inspection.
@@ -831,7 +835,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v7, Settings schema v24, Training schema v1, and native backup
+- Sessions schema v7, Settings schema v25, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.

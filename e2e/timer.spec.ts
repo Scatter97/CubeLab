@@ -1357,7 +1357,9 @@ test('custom statistics are display-only and persist', async ({
   await expect(settings).toBeHidden()
 
   await expect(page.locator('.stats-empty')).toBeVisible()
-  await expect(page.locator('.quick-stats')).toHaveCount(0)
+  // The readout below the timer has its own Timer switches, independent of these rows.
+  await expect(page.locator('.quick-stats')).toContainText('ao5')
+  await expect(page.locator('.quick-stats')).toContainText('ao12')
 })
 
 test('mobile layout supports hold-to-time pointer controls', async ({

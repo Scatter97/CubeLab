@@ -122,7 +122,7 @@ describe('frozen sessions fixtures v1–v7', () => {
   }
 })
 
-describe('frozen settings fixtures v1–v24', () => {
+describe('frozen settings fixtures v1–v25', () => {
   for (let version = 1; version <= SETTINGS_STORAGE_VERSION; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {
       const raw = readText(`settings-v${version}.json`)
@@ -147,6 +147,8 @@ describe('frozen settings fixtures v1–v24', () => {
       expect(first.settings.csTimerInspectionCues).toBe(version >= 23)
       expect(first.settings.timerFont).toBe(version >= 23 ? 'segmented' : 'cubelab')
       expect(first.settings.showSolveDelta).toBe(version < 24)
+      expect(first.settings.showTimerAo5).toBe(version < 25)
+      expect(first.settings.showTimerAo12).toBe(true)
       expect(first.settings.showHoldProgressBar).toBe(version < 15)
       expect(first.settings.timerInputMode).toBe(version >= 16 ? 'both' : 'keyboard')
       expect(first.settings.useMilliseconds).toBe(version >= 17)

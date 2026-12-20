@@ -1329,20 +1329,44 @@ kbd {
     right: 10px;
   }
 
+  /* The time, ao5/ao12 rows and progress bar are laid out for both rows.
+     Each row turned off frees --avg-row: the time and rows drop by half of it
+     and the bar rises by half, so the remaining gaps stay the same. */
+  .workspace.is-cstimer {
+    --avg-font: clamp(24px, min(3vw, 5vh), 55px);
+    --avg-row: calc(var(--avg-font) * 1.32 + 3px);
+    --avg-shift: 0px;
+  }
+
+  .workspace.is-cstimer[data-averages='1'] {
+    --avg-shift: calc(var(--avg-row) / 2);
+  }
+
+  .workspace.is-cstimer[data-averages='0'] {
+    --avg-shift: var(--avg-row);
+  }
+
+  /* With no rows the bar takes their place, the same gap below the time. */
+  .workspace.is-cstimer[data-averages='0'] .meter-zone {
+    top: calc(64% + var(--avg-shift));
+    bottom: auto;
+  }
+
   .workspace.is-cstimer .quick-stats {
     position: absolute;
-    top: 64%;
+    top: calc(64% + var(--avg-shift));
     left: var(--mid);
     transform: translateX(-50%);
     flex-direction: column;
     gap: 3px;
-    font-size: clamp(24px, min(3vw, 5vh), 55px);
+    font-size: var(--avg-font);
+    line-height: 1.32;
     letter-spacing: -.045em;
   }
 
   .workspace.is-cstimer .meter-zone {
     position: absolute;
-    bottom: calc(var(--footer-space) + max(4%, 20px));
+    bottom: calc(var(--footer-space) + max(4%, 20px) + var(--avg-shift));
     left: var(--mid);
     transform: translateX(-50%);
     width: min(340px, 25%);
@@ -1583,7 +1607,7 @@ kbd {
   .workspace.is-cstimer .timer-display {
     position: absolute;
     left: var(--mid);
-    top: 44%;
+    top: calc(44% + var(--avg-shift));
     transform: translate(-50%, -50%);
     font-size: min(25vh, calc(var(--digit-width) * 1.65 / var(--digits)));
     white-space: nowrap;
@@ -1714,10 +1738,7 @@ kbd {
   .workspace.is-cstimer {
     --mid: 54%;
     --digit-width: min(46vw, 80vh);
-  }
-
-  .workspace.is-cstimer .quick-stats {
-    font-size: 2.5vw;
+    --avg-font: 2.5vw;
   }
 
   .workspace.is-cstimer .meter-zone {
@@ -5345,6 +5366,11 @@ kbd {
     grid-template-areas: "averages averages" "summary version";
     gap: 3px 10px;
     font-size: 0.58rem;
+  }
+
+  /* With both averages off, drop their row so the timer gains the space. */
+  .session-caption:not(:has(> .quick-stats)) {
+    grid-template-areas: "summary version";
   }
 
   .quick-stats {

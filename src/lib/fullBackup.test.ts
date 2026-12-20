@@ -50,7 +50,7 @@ async function sealedFixture() {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
     [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'sessions-v7.json'), 'utf8'),
-    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v24.json'), 'utf8'),
+    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v25.json'), 'utf8'),
     [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
   })
   const opened = await openLocalRepository(idb)
@@ -115,6 +115,7 @@ describe('complete backup format', () => {
     expect(sealed.opened.settings).toMatchObject({
       csTimerInspectionColors: true, csTimerInspectionCues: true,
       timerFont: 'segmented', showHoldProgressBar: false, showSolveDelta: false,
+      showTimerAo5: false, showTimerAo12: true,
       csTimerSolves: true, csTimerSolveMenu: true, solvesAo5: false, solvesAo12: false,
     })
     expect(sealed.opened.counts.solves).toBeGreaterThan(0)
@@ -140,6 +141,7 @@ describe('complete backup format', () => {
     for (const [key, fallback] of Object.entries({
       csTimerInspectionColors: false, csTimerInspectionCues: false,
       timerFont: 'cubelab', showHoldProgressBar: true, showInspectionProgressBar: true, showSolveDelta: true,
+      showTimerAo5: true, showTimerAo12: true,
       csTimerSolves: false, csTimerSolveMenu: false, solvesAo5: true, solvesAo12: true,
     })) {
       file.data.settings[key] = 'true'
@@ -147,6 +149,10 @@ describe('complete backup format', () => {
       delete file.data.settings[key]
       expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { [key]: fallback } } })
     }
+    // A missing switch below the timer inherits the snapshot's Statistics row.
+    file.data.settings.statVisibility.ao12 = false
+    expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { showTimerAo5: true, showTimerAo12: false } } })
+    file.data.settings.statVisibility.ao12 = true
     for (const key of ['logoSessionSingle', 'logoSessionAverage', 'logoSinglePB', 'logoAveragePB', 'logoScrambleCopied']) {
       file.data.settings[key] = 'false'
       expect((await reseal()).ok).toBe(false)

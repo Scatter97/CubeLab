@@ -667,6 +667,32 @@ function SettingsContent({
                 onChange={event => onChange({ showSolveDelta: event.target.checked })} />
             </div>
 
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
+                <label className="settings-row-label" htmlFor="timer-ao5"
+                  data-keywords="ao5 average of 5 under below time readout current">ao5 below the timer</label>
+                <span className="settings-row-description" id="timer-ao5-help">
+                  Show the current average of 5 below the time. A dash holds its place until you have 5 solves.
+                </span>
+              </div>
+              <input id="timer-ao5" type="checkbox" aria-describedby="timer-ao5-help"
+                checked={settings.showTimerAo5}
+                onChange={event => onChange({ showTimerAo5: event.target.checked })} />
+            </div>
+
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
+                <label className="settings-row-label" htmlFor="timer-ao12"
+                  data-keywords="ao12 average of 12 under below time readout current">ao12 below the timer</label>
+                <span className="settings-row-description" id="timer-ao12-help">
+                  Show the current average of 12 below the time. A dash holds its place until you have 12 solves.
+                </span>
+              </div>
+              <input id="timer-ao12" type="checkbox" aria-describedby="timer-ao12-help"
+                checked={settings.showTimerAo12}
+                onChange={event => onChange({ showTimerAo12: event.target.checked })} />
+            </div>
+
             <label className="settings-field">
               <span className="settings-field-label" data-keywords="time font digits JetBrains Mono csTimer seven segment digital sans serif">Timer font</span>
               <Select testId="timer-font" ariaLabel="Timer font" value={settings.timerFont}
