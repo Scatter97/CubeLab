@@ -11412,6 +11412,12 @@ select option {
   border-top: 1px solid var(--line);
 }
 
+.training-hub-rail {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
 .training-hub-stats {
   margin: 0;
   font-size: var(--type-body);
@@ -11427,6 +11433,184 @@ select option {
 
 .training-hub-stats dt { color: var(--text-muted); }
 .training-hub-stats dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.training-hub-activity-panel {
+  position: relative;
+}
+
+.training-activity-empty {
+  font-size: var(--type-body);
+  line-height: 1.45;
+}
+
+.training-activity-headline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.training-activity-cadence {
+  font-size: var(--type-body);
+  color: var(--text-muted);
+}
+
+.training-activity-cadence strong {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.training-activity-streak {
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+
+.training-activity-calendar {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.training-activity-grid {
+  display: grid;
+  grid-template-columns: 14px repeat(12, minmax(0, 1fr));
+  grid-template-rows: 14px repeat(7, auto);
+  gap: 2px;
+  align-items: center;
+  width: 100%;
+  max-width: 340px;
+  margin-inline: auto;
+}
+
+.training-activity-axis {
+  font-size: var(--type-xs);
+  line-height: 1;
+  color: var(--text-faint);
+  user-select: none;
+}
+
+.training-activity-month {
+  overflow: visible;
+  white-space: nowrap;
+}
+
+.training-activity-month.is-end {
+  justify-self: end;
+}
+
+.training-activity-weekday {
+  text-align: left;
+}
+
+.training-activity-cell {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border-radius: 3px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line-soft);
+  cursor: pointer;
+  appearance: none;
+  transition: box-shadow 80ms ease;
+}
+
+.training-activity-cell:hover,
+.training-activity-cell:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--text);
+}
+
+.training-activity-cell.is-today {
+  box-shadow: 0 0 0 1.5px var(--accent-strong);
+}
+
+.training-activity-cell.is-today:hover,
+.training-activity-cell.is-today:focus-visible {
+  box-shadow: 0 0 0 1.5px var(--text);
+}
+
+.training-activity-cell.is-future {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--line-soft);
+  cursor: default;
+}
+
+.training-activity-cell.level-1,
+.training-activity-legend-swatch.level-1 {
+  background: color-mix(in srgb, var(--accent) 24%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.training-activity-cell.level-2,
+.training-activity-legend-swatch.level-2 {
+  background: color-mix(in srgb, var(--accent) 46%, var(--surface));
+  border-color: transparent;
+}
+
+.training-activity-cell.level-3,
+.training-activity-legend-swatch.level-3 {
+  background: color-mix(in srgb, var(--accent) 72%, var(--surface));
+  border-color: transparent;
+}
+
+.training-activity-cell.level-4,
+.training-activity-legend-swatch.level-4 {
+  background: var(--accent);
+  border-color: transparent;
+}
+
+.training-activity-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  width: 100%;
+  max-width: 340px;
+  margin-inline: auto;
+  font-size: var(--type-xs);
+  color: var(--text-faint);
+}
+
+.training-activity-legend-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line-soft);
+}
+
+.training-activity-tip {
+  position: absolute;
+  z-index: 6;
+  max-width: calc(100% - 12px);
+  padding: 5px 8px;
+  font-size: var(--type-sm);
+  line-height: 1.3;
+  color: var(--text);
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  box-shadow: var(--shadow-toast);
+  pointer-events: none;
+}
+
+:root[data-theme='dark'] .training-activity-tip {
+  background: var(--bg);
+}
 
 @media (max-width: 680px) {
   .training-hub-grid { grid-template-columns: minmax(0, 1fr); }
@@ -14003,27 +14187,38 @@ select option {
     display: contents;
   }
 
-  .cstimer-shell .training-hub-stats-panel {
+  .cstimer-shell .training-hub-rail {
     position: absolute;
     top: var(--dock-bottom);
     left: var(--workspace-gutter);
     z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
     width: var(--dock);
     max-height: calc(100% - var(--dock-bottom) - 10px);
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .cstimer-shell .training-hub-stats-panel,
+  .cstimer-shell .training-hub-activity-panel {
+    flex: 0 0 auto;
     gap: 10px;
     padding: 10px 12px;
     border-radius: 3px;
     box-shadow: 0 3px 10px #0f223310;
   }
 
-  .cstimer-shell .training-hub-stats-panel .training-hub-cases {
+  .cstimer-shell .training-hub-stats-panel .training-hub-cases,
+  .cstimer-shell .training-hub-activity-panel .training-hub-cases {
     padding-bottom: 6px;
     border-bottom: 1px solid var(--line-soft);
   }
 
-  .cstimer-shell .training-hub-stats-panel h2 {
+  .cstimer-shell .training-hub-stats-panel h2,
+  .cstimer-shell .training-hub-activity-panel h2 {
     font-size: 0.9rem;
   }
 
@@ -14032,7 +14227,12 @@ select option {
     padding-top: 2px;
   }
 
-  .cstimer-shell .training-hub-stats-panel .training-hub-stats dd {
+  .cstimer-shell .training-hub-activity-panel .training-hub-stats > div {
+    padding-block: 6px;
+  }
+
+  .cstimer-shell .training-hub-stats-panel .training-hub-stats dd,
+  .cstimer-shell .training-hub-activity-panel .training-hub-stats dd {
     font-family: var(--font-mono);
     font-weight: 600;
   }
@@ -14310,6 +14510,10 @@ select option {
   }
 
   .cstimer-shell .training-hub-content {
+    gap: 7px;
+  }
+
+  .cstimer-shell .training-hub-rail {
     gap: 7px;
   }
 

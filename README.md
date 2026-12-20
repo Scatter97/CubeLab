@@ -199,7 +199,10 @@ including interaction rules, settings defaults, session overrides and persistenc
 
 - **OLL / PLL Training** opens the **Training Hub**. It restores the saved set,
   practice type, and cases. Edit the session name and case selection as a
-  draft and see statistics for the selected category. Opening the Hub or
+  draft, see statistics for the selected category, and inspect **Practice
+  activity** across all Training categories (7-day cadence, streak badge,
+  12-week Monday-first heatmap with hover/keyboard day tooltips, current and
+  longest streaks, 7-day attempts, and last practiced date). Opening the Hub or
   applying a case edit leaves practice history and saved preferences intact.
   **Begin training** saves a named session with the chosen category and a
   verified built-in algorithm for each selected case. All 57 OLL and 21 PLL
@@ -434,7 +437,7 @@ switches to **ABOUT** on hover like csTimer (cancelling any active logo hint)
 and opens an About dialog with the same version and legal information as
 **Settings → About**. Analytics places its Analysis rail
 or Algorithms Practice summary below the square, Training Hub places category
-statistics there, and an active Training session places its setup bar, resizable
+statistics and **Practice activity** there, and an active Training session places its setup bar, resizable
 sidebar, and segmented clock over the tinted canvas. The session sets the
 scramble type. Close Scramble or Times with its × and use the tab left behind
 to reopen it. Drag the right edge of Times to resize it, or focus the edge and

@@ -1,9 +1,33 @@
 # CubeLab status
 
-**Updated:** 2026-12-19. Production release `0.07.261219:13`. This is the current implementation/verification record
+**Updated:** 2026-12-19. Production release `0.07.261219:14`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Training Hub Practice activity card — 2026-12-19
+
+**Training Hub** now includes a **Practice activity** panel directly beneath
+category statistics — filling the lower-left rail below the dock in
+**csTimer layout (experimental)** on desktop, and stacking beneath category
+statistics in Separate/Merged and mobile layouts. It aggregates all recorded
+Training attempts across OLL and PLL categories (including DNFs) into a
+`N of the last 7 days` headline with streak badge (at 2+ days), a 12-week
+Monday-first calendar heatmap using the active theme and accent tokens with
+bounded hover/focus/keyboard tooltips (roving `tabIndex`, arrow keys, Escape),
+and summary rows for Current streak, Longest streak (across full Training
+history), Attempts (7 days), and Last practiced, with automatic local midnight
+refresh via `useLocalDayRefresh`. Opening the Hub remains read-only; no storage
+schema or backup format changed.
+
+Typecheck, lint (21 pre-existing warnings, 0 errors), focused Vitest unit,
+component, and version tests (`practiceActivity`, `TrainingPracticeActivity`,
+`TrainingPage`, `analytics`, `version`, `release-lib`), 13 focused Chromium
+cases (`training-hub`, `cstimer-layout`) including axe-core accessibility and
+overflow checks across 1440×900, 1280×720, and 320×720 viewports, visual
+screenshot checks across dark/light themes and csTimer/standard/mobile layouts,
+the normal production build, and `git diff --check` passed. No full browser
+matrix or live Drive run.
 
 ## csTimer Tools panel layering and bottom-footer reach — 2026-12-19
 

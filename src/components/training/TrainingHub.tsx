@@ -10,6 +10,7 @@ import { selectedTrainingCasesLabel, trainingSelectionMessage } from './training
 import { TrainingSaveRecovery, TrainingSaveRecoveryProvider } from './TrainingSaveRecovery'
 import { trainingArchiveVisits } from '../../lib/training/archive'
 import { TrainingArchiveRows } from './TrainingArchiveRows'
+import { TrainingPracticeActivity } from './TrainingPracticeActivity'
 import { downloadTrainingRecovery } from './downloadTrainingRecovery'
 import { AppVersion } from '../AppVersion'
 
@@ -110,18 +111,21 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
               <button type="button" className="button button-primary" disabled={locked || usableCount < (includeSetupMoves ? 2 : 1)}
                 onClick={() => { void controller.beginSession({ name, categoryId, caseIds: enabledCaseIds }) }}>Begin training</button>            </div>
           </section>
-          <section className="panel training-hub-panel training-hub-stats-panel" aria-labelledby="training-hub-stats-title">
-            <div className="training-hub-cases">
-              <h2 id="training-hub-stats-title">{categoryName} statistics</h2>
-              <button type="button" className="text-button" onClick={onOpenAlgorithms}>Algorithms</button>
-            </div>
-            <dl className="training-hub-stats">
-              <div><dt>Attempts</dt><dd>{stats.recordedAttempts}</dd></div>
-              <div><dt>Best raw time</dt><dd>{trainingTime(stats.raw.bestMs)}</dd></div>
-              <div><dt>Mean raw time</dt><dd>{trainingTime(stats.raw.meanMs)}</dd></div>
-              <div><dt>DNF rate</dt><dd>{stats.dnfPercentage === null ? '—' : `${stats.dnfPercentage.toFixed(1)}%`}</dd></div>
-            </dl>
-          </section>
+          <div className="training-hub-rail">
+            <section className="panel training-hub-panel training-hub-stats-panel" aria-labelledby="training-hub-stats-title">
+              <div className="training-hub-cases">
+                <h2 id="training-hub-stats-title">{categoryName} statistics</h2>
+                <button type="button" className="text-button" onClick={onOpenAlgorithms}>Algorithms</button>
+              </div>
+              <dl className="training-hub-stats">
+                <div><dt>Attempts</dt><dd>{stats.recordedAttempts}</dd></div>
+                <div><dt>Best raw time</dt><dd>{trainingTime(stats.raw.bestMs)}</dd></div>
+                <div><dt>Mean raw time</dt><dd>{trainingTime(stats.raw.meanMs)}</dd></div>
+                <div><dt>DNF rate</dt><dd>{stats.dnfPercentage === null ? '—' : `${stats.dnfPercentage.toFixed(1)}%`}</dd></div>
+              </dl>
+            </section>
+            <TrainingPracticeActivity attempts={data.attempts} />
+          </div>
         </div>
         <section className="panel training-hub-panel training-hub-recent" aria-labelledby="training-hub-recent-title">
           <div className="training-hub-cases">
