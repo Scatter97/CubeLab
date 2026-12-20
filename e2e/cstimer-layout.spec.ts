@@ -185,6 +185,7 @@ test('Analytics and Training share the csTimer workspace style and fixed top-lef
   const hubHeaderBox = (await page.locator('.training-hub-header').boundingBox())!
   const hubStatsBox = (await page.locator('.training-hub-stats-panel').boundingBox())!
   const hubActivityBox = (await page.locator('.training-hub-activity-panel').boundingBox())!
+  const hubRecentBox = (await page.locator('.training-hub-recent').boundingBox())!
   expect(hubHeaderBox.x).toBeCloseTo(timerDock.x + timerDock.width + 7, 1)
   expect(hubHeaderBox.y).toBeCloseTo(0, 1)
   expect(hubStatsBox.x).toBeCloseTo(timerDock.x, 1)
@@ -193,6 +194,7 @@ test('Analytics and Training share the csTimer workspace style and fixed top-lef
   expect(hubActivityBox.x).toBeCloseTo(timerDock.x, 1)
   expect(hubActivityBox.y).toBeCloseTo(hubStatsBox.y + hubStatsBox.height + 7, 1)
   expect(hubActivityBox.width).toBeCloseTo(timerDock.width, 1)
+  expect(hubActivityBox.y + hubActivityBox.height).toBeCloseTo(hubRecentBox.y + hubRecentBox.height, 1)
   expect(await page.locator('.training-hub-activity-panel').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
 
   // Active Training workspace

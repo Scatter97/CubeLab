@@ -14152,6 +14152,8 @@ select option {
 
   /* Training Hub in csTimer desktop layout */
   .cstimer-shell .training-hub:not([hidden]) {
+    --hub-footer-height: 1.125rem;
+    --hub-bottom-edge: calc(10px + var(--hub-footer-height) + 7px);
     position: static;
     flex: 1 1 auto;
     min-height: 0;
@@ -14190,13 +14192,13 @@ select option {
   .cstimer-shell .training-hub-rail {
     position: absolute;
     top: var(--dock-bottom);
+    bottom: var(--hub-bottom-edge);
     left: var(--workspace-gutter);
     z-index: 4;
     display: flex;
     flex-direction: column;
     gap: 7px;
     width: var(--dock);
-    max-height: calc(100% - var(--dock-bottom) - 10px);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -14209,6 +14211,11 @@ select option {
     padding: 10px 12px;
     border-radius: 3px;
     box-shadow: 0 3px 10px #0f223310;
+  }
+
+  .cstimer-shell .training-hub-activity-panel {
+    flex: 1 0 auto;
+    align-content: start;
   }
 
   .cstimer-shell .training-hub-stats-panel .training-hub-cases,
@@ -14262,6 +14269,10 @@ select option {
   }
 
   .cstimer-shell .training-hub-footer {
+    flex: 0 0 auto;
+    align-items: center;
+    height: var(--hub-footer-height);
+    padding: 0 2px;
     margin-top: auto;
   }
 

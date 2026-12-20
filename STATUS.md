@@ -1,6 +1,6 @@
 # CubeLab status
 
-**Updated:** 2026-12-19. Production release `0.07.261219:14`. This is the current implementation/verification record
+**Updated:** 2026-12-19. Production release `0.07.261219:15`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
@@ -9,8 +9,10 @@ and immediate work queue. [README.md](README.md) describes the product;
 
 **Training Hub** now includes a **Practice activity** panel directly beneath
 category statistics — filling the lower-left rail below the dock in
-**csTimer layout (experimental)** on desktop, and stacking beneath category
-statistics in Separate/Merged and mobile layouts. It aggregates all recorded
+**csTimer layout (experimental)** on desktop so its bottom edge aligns flush
+with **Recent sessions** above the version footer (scrolling cleanly on short
+screens), and stacking beneath category statistics in Separate/Merged and
+mobile layouts. It aggregates all recorded
 Training attempts across OLL and PLL categories (including DNFs) into a
 `N of the last 7 days` headline with streak badge (at 2+ days), a 12-week
 Monday-first calendar heatmap using the active theme and accent tokens with
@@ -23,11 +25,11 @@ schema or backup format changed.
 Typecheck, lint (21 pre-existing warnings, 0 errors), focused Vitest unit,
 component, and version tests (`practiceActivity`, `TrainingPracticeActivity`,
 `TrainingPage`, `analytics`, `version`, `release-lib`), 13 focused Chromium
-cases (`training-hub`, `cstimer-layout`) including axe-core accessibility and
-overflow checks across 1440×900, 1280×720, and 320×720 viewports, visual
-screenshot checks across dark/light themes and csTimer/standard/mobile layouts,
-the normal production build, and `git diff --check` passed. No full browser
-matrix or live Drive run.
+cases (`training-hub`, `cstimer-layout`) including bottom-edge alignment,
+axe-core accessibility, and overflow checks across 1440×900, 1280×720, and
+320×720 viewports, visual screenshot checks across 1600×1000, 1440×900, and
+1280×720 in dark/light themes, the normal production build, and
+`git diff --check` passed. No full browser matrix or live Drive run.
 
 ## csTimer Tools panel layering and bottom-footer reach — 2026-12-19
 

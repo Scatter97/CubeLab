@@ -1,9 +1,10 @@
 # CubeLab Training — Current Status
 
-**2026-12-19 Training Hub Practice activity (0.07.261219:14)** — Training Hub
-now displays a **Practice activity** card below category statistics (in the
-shared left rail in csTimer desktop layout, and paired with statistics in
-standard and narrow layouts). It summarizes all Training attempts across OLL
+**2026-12-19 Training Hub Practice activity (0.07.261219:15)** — Training Hub
+now displays a **Practice activity** card below category statistics (aligned
+flush with Recent sessions along the bottom edge of the csTimer desktop left
+rail above the version footer, and paired with statistics in standard and
+narrow layouts). It summarizes all Training attempts across OLL
 and PLL categories with a 7-day cadence headline, streak badge, 12-week
 Monday-first calendar heatmap with hover and roving-keyboard day tooltips,
 current/longest streaks, 7-day attempt count, last practiced date, and local
