@@ -1602,3 +1602,17 @@ it('defaults invalid timer presentation settings and preserves valid choices', (
     expect(parseSettingsData(settings)).toEqual(settings)
   }
 })
+
+it('migrates the previous-solve difference on by default and keeps an explicit choice', () => {
+  expect(DEFAULT_SETTINGS.showSolveDelta).toBe(true)
+  const { showSolveDelta: _omitted, ...older } = DEFAULT_SETTINGS
+  expect(parseSettingsData(older)?.showSolveDelta).toBe(true)
+  expect(parseSettingsData({ ...DEFAULT_SETTINGS, showSolveDelta: 'false' })?.showSolveDelta).toBe(true)
+  expect(parseSettingsData({ ...DEFAULT_SETTINGS, showSolveDelta: false })).toEqual({ ...DEFAULT_SETTINGS, showSolveDelta: false })
+  const storage = new MemoryStorage()
+  expect(saveSettings({ ...DEFAULT_SETTINGS, showSolveDelta: false }, storage)).toBe(true)
+  expect(JSON.parse(storage.getItem(SETTINGS_STORAGE_KEY) ?? '{}')).toMatchObject({
+    version: SETTINGS_STORAGE_VERSION, settings: { showSolveDelta: false },
+  })
+  expect(loadSettings(storage).showSolveDelta).toBe(false)
+})

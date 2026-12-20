@@ -1643,10 +1643,6 @@ kbd {
     display: none;
   }
 
-  .cl-diff {
-    display: none;
-  }
-
   .workspace.is-cstimer .cl-restore {
     flex: none;
   }
@@ -1707,7 +1703,8 @@ kbd {
   right: auto;
   left: calc(100% + .3em);
   bottom: .15em;
-  font: 500 min(2.6vw, 4.2vh) var(--font-ui);
+  /* The floor keeps it readable beside the smaller phone timer. */
+  font: 500 max(.8rem, min(2.6vw, 4.2vh)) var(--font-ui);
   letter-spacing: -.04em;
   color: #148158;
   white-space: nowrap;
@@ -2184,6 +2181,7 @@ kbd {
 }
 
 .timer-display {
+  position: relative;
   display: flex;
   align-items: baseline;
   justify-content: center;

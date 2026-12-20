@@ -654,6 +654,19 @@ function SettingsContent({
                 onChange={event => onChange({ showInspectionProgressBar: event.target.checked })} />
             </div>
 
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
+                <label className="settings-row-label" htmlFor="solve-delta"
+                  data-keywords="delta compare faster slower change last previous solve">Difference from previous solve</label>
+                <span className="settings-row-description" id="solve-delta-help">
+                  After a solve, show how much faster (green) or slower (red) it was than the one before, beside the time. Applies to every layout.
+                </span>
+              </div>
+              <input id="solve-delta" type="checkbox" aria-describedby="solve-delta-help"
+                checked={settings.showSolveDelta}
+                onChange={event => onChange({ showSolveDelta: event.target.checked })} />
+            </div>
+
             <label className="settings-field">
               <span className="settings-field-label" data-keywords="time font digits JetBrains Mono csTimer seven segment digital sans serif">Timer font</span>
               <Select testId="timer-font" ariaLabel="Timer font" value={settings.timerFont}

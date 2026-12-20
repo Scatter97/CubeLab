@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v7.json` | Session collection schemas 1–7 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. |
-| `settings-v1.json` … `settings-v23.json` | Settings schemas 1–23 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. |
+| `settings-v1.json` … `settings-v24.json` | Settings schemas 1–24 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
 | `native-backup-v1.json` | Native backup format v1 without a Training section. |
 | `sync-v1.json` | Solve synchronization provenance v1 (`cubelab:sync:v1`). |
@@ -183,3 +183,19 @@ compatibility, migration, recovery and checked-adoption suites.
 - Export before downgrading. Older builds can reject v23 envelopes, drop these
   fields on an IndexedDB rewrite or reject newer complete snapshots. Recover
   using a v23-aware build and retain original archives.
+
+## Settings v24 safety review — previous-solve difference
+
+- Add boolean showSolveDelta, default on. v1–23 records lack it and migrate
+  to on, so the difference that only the csTimer layout showed now appears in
+  every Timer layout. Freeze a non-default (off) v24 and verify unchanged
+  v1–23 fixtures reload and serialize with the default.
+- A malformed value falls back to on in the settings parser and fails the
+  checked comparison of a complete Drive snapshot. Test failed writes, future
+  envelope rejection and the checked backup comparison before release.
+- Presentation only. No session, Training v1, IndexedDB, recovery archive,
+  deletion record or backup schedule changes. Native v1 settings use the same
+  parser; complete Drive snapshots accept the missing field as on.
+- Export before downgrading. Older builds reject v24 envelopes, drop the field
+  on an IndexedDB rewrite or reject newer complete snapshots. Recover with a
+  v24-aware build and keep the original archives.

@@ -257,6 +257,8 @@ export interface Settings {
   showHoldProgressBar: boolean
   showInspectionProgressBar: boolean
   timerFont: 'cubelab' | 'segmented' | 'sans' | 'serif'
+  /** Show the signed difference from the previous solve beside an idle Timer result. */
+  showSolveDelta: boolean
   useMilliseconds: boolean
   timerInputMode: 'keyboard' | 'mouse' | 'both'
   timerUpdateMode: TimerUpdateMode

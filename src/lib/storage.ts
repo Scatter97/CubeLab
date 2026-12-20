@@ -67,7 +67,7 @@ export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
 export const SESSIONS_VERSION = 7
-export const SETTINGS_STORAGE_VERSION = 23
+export const SETTINGS_STORAGE_VERSION = 24
 
 function readTimerLayout(value: Record<string, unknown>): TimerLayout {
   if (
@@ -89,6 +89,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showHoldProgressBar: true,
   showInspectionProgressBar: true,
   timerFont: 'cubelab',
+  showSolveDelta: true,
   useMilliseconds: false,
   timerInputMode: 'keyboard',
   timerUpdateMode: 'live',
@@ -753,6 +754,9 @@ export function parseSettingsData(value: unknown): Settings | null {
       ? value.showInspectionProgressBar : value.showTimerProgressBars !== false,
     timerFont: value.timerFont === 'segmented' || value.timerFont === 'sans' || value.timerFont === 'serif'
       ? value.timerFont : DEFAULT_SETTINGS.timerFont,
+    // v1–23 showed it only in the csTimer layout. Absent means on in every layout.
+    showSolveDelta: typeof value.showSolveDelta === 'boolean'
+      ? value.showSolveDelta : DEFAULT_SETTINGS.showSolveDelta,
     useMilliseconds: typeof value.useMilliseconds === 'boolean'
       ? value.useMilliseconds
       : DEFAULT_SETTINGS.useMilliseconds,

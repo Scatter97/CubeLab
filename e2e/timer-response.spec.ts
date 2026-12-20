@@ -2,12 +2,19 @@ import { expect, test, type Page } from '@playwright/test'
 import { selectSession } from './interactions'
 import { readLiveSessions } from './liveRepository'
 import { formatTime } from '../src/lib/format'
+import { effectiveTimeMs } from '../src/lib/stats'
+import type { Solve } from '../src/types'
 
 const TIMER = '[data-testid="timer-surface"]'
 async function stored(page: Page) {
   const sessions = await readLiveSessions(page)
   if (!sessions) throw new Error('Live sessions were not available')
   return sessions
+}
+// The idle readout also carries the default difference from the previous solve.
+function withDelta(latest: Solve, previous: Solve) {
+  const delta = effectiveTimeMs(latest)! - effectiveTimeMs(previous)!
+  return formatTime(latest.rawMs) + (delta < 0 ? '−' : '+') + (Math.abs(delta) / 1000).toFixed(2)
 }
 async function start(page: Page) {
   await page.keyboard.down('Space')
@@ -51,7 +58,7 @@ test('large-session stops persist once, display the exact result, and refresh in
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
   await expect.poll(async () => (await stored(page)).sessions[0].solves.length, { timeout: 15000 }).toBe(7001)
   const first = (await stored(page)).sessions[0].solves[0]
-  await expect(page.getByTestId('timer-display')).toHaveText(formatTime(first.rawMs))
+  await expect(page.getByTestId('timer-display')).toHaveText(withDelta(first, original[0]))
   // Repeated keydown and release must not create another solve or start a run.
   await page.keyboard.down('Space')
   await page.keyboard.up('Space')
@@ -69,7 +76,7 @@ test('large-session stops persist once, display the exact result, and refresh in
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
   await expect.poll(async () => (await stored(page)).sessions[0].solves.length, { timeout: 15000 }).toBe(7002)
   const second = (await stored(page)).sessions[0].solves[0]
-  await expect(page.getByTestId('timer-display')).toHaveText(formatTime(second.rawMs))
+  await expect(page.getByTestId('timer-display')).toHaveText(withDelta(second, first))
   await page.mouse.up()
   await selectSession(page, 'other')
   await expect(page.getByTestId('timer-display')).toHaveText(formatTime(98765))
@@ -81,7 +88,7 @@ test('large-session stops persist once, display the exact result, and refresh in
   expect(completed.slice(2)).toEqual(original)
   expect(new Set(completed.map((solve: { id: string }) => solve.id)).size).toBe(7002)
   await page.reload()
-  await expect(page.getByTestId('timer-display')).toHaveText(formatTime(second.rawMs))
+  await expect(page.getByTestId('timer-display')).toHaveText(withDelta(second, first))
   await expect(page.getByTestId('solve-count')).toHaveText('7002')
   expect((await stored(page)).sessions[0].solves).toEqual(completed)
   expect(errors).toEqual([])

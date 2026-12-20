@@ -1,9 +1,30 @@
 # CubeLab status
 
-**Updated:** 2026-12-20. Production release `0.07.261220:2`. This is the current implementation/verification record
+**Updated:** 2026-12-20. Production release `0.07.261220:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Previous-solve difference in every layout — 2026-12-20 (0.07.261220:3)
+
+The signed difference from the previous solve (green faster, red slower) was
+passed to the Timer only in the csTimer layout and hidden at 900 px and below.
+It now follows **Settings → Timer → Difference from previous solve**, on by
+default in the separate, merged and csTimer layouts at every width. The
+timer readout anchors it, and the font has a 0.8 rem floor so it stays readable
+on phones. Settings v24 adds `showSolveDelta`, and older records migrate to
+on. See the v24 safety review in `tests/fixtures/storage/README.md`. Training
+does not show it.
+
+Typecheck passed. Lint reported 21 existing warnings. Focused Vitest (249
+tests) and data safety (296 tests) passed. Chromium (`--workers=4`): the new
+`solve-delta` spec (all three layouts, 375 px fit, off persists), plus
+`cstimer-layout`, `responsive-timer`, `settings-redesign`, `timer`,
+`timer-stability`, `timer-response`, `draw-scramble` and `accessibility`.
+`timer-response` now expects the difference after the exact saved time.
+Headless screenshots confirmed the difference stays inside the timer surface at
+320, 375, 1000 and 1440 px with both precisions and the seven-segment font.
+No full browser matrix or live Drive.
 
 ## csTimer Times width drag in Firefox — 2026-12-20 (0.07.261220:2)
 

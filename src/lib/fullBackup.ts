@@ -158,6 +158,7 @@ function settingsComparable(original: Record<string, unknown>): Record<string, u
     showHoldProgressBar: original.showTimerProgressBars !== false,
     showInspectionProgressBar: original.showTimerProgressBars !== false,
     timerFont: 'cubelab',
+    showSolveDelta: true,
     timerInputMode: 'keyboard',
     useMilliseconds: false,
     csTimerStats: false,

@@ -2710,7 +2710,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
           <TimerStage
             timerFont={settings.timerFont}
-            previous={timerCsTimerLayout ? solves[1] : undefined}
+            previous={settings.showSolveDelta ? solves[1] : undefined}
             state={timer.state}
             eventLabel={getEventLabel(activeEvent)}
             useMilliseconds={settings.useMilliseconds}

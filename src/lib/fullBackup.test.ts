@@ -50,7 +50,7 @@ async function sealedFixture() {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
     [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'sessions-v7.json'), 'utf8'),
-    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v23.json'), 'utf8'),
+    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v24.json'), 'utf8'),
     [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
   })
   const opened = await openLocalRepository(idb)
@@ -114,7 +114,7 @@ describe('complete backup format', () => {
     expect(sealed.opened.settings.csTimerStats).toBe(true)
     expect(sealed.opened.settings).toMatchObject({
       csTimerInspectionColors: true, csTimerInspectionCues: true,
-      timerFont: 'segmented', showHoldProgressBar: false,
+      timerFont: 'segmented', showHoldProgressBar: false, showSolveDelta: false,
       csTimerSolves: true, csTimerSolveMenu: true, solvesAo5: false, solvesAo12: false,
     })
     expect(sealed.opened.counts.solves).toBeGreaterThan(0)
@@ -139,7 +139,7 @@ describe('complete backup format', () => {
     expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { csTimerStats: false } } })
     for (const [key, fallback] of Object.entries({
       csTimerInspectionColors: false, csTimerInspectionCues: false,
-      timerFont: 'cubelab', showHoldProgressBar: true, showInspectionProgressBar: true,
+      timerFont: 'cubelab', showHoldProgressBar: true, showInspectionProgressBar: true, showSolveDelta: true,
       csTimerSolves: false, csTimerSolveMenu: false, solvesAo5: true, solvesAo12: true,
     })) {
       file.data.settings[key] = 'true'

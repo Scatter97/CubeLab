@@ -1026,6 +1026,13 @@ warnings and penalties unchanged. The hold setting also applies to Training.
 **Timer font** applies to every layout and the Training clock. Choose CubeLab
 (JetBrains Mono, the default), csTimer (seven-segment), system sans or serif.
 
+After a solve, the idle Timer shows the difference from the previous solve in
+the same session beside the time, in green when faster and red when slower. It
+uses the final-time precision and hides while timing, when the latest solve
+has a +2 or either solve is a DNF, and when the session has only one solve. It appears in every Timer layout
+by default; turn off **Difference from previous solve** in Settings → Timer to
+hide it. Training does not show it.
+
 Two optional csTimer settings work with either inspection count direction.
 **csTimer inspection colors** makes the digits red while inspecting, yellow
 while holding and green once armed. **csTimer inspection cues** shows **8s!**
