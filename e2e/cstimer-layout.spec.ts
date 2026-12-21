@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 
-async function openTimer(page: Page, priorBest: readonly number[]) {
-  await page.addInitScript(best => {
+async function openTimer(page: Page, priorBest: readonly number[], settings: Record<string, unknown> = {}) {
+  await page.addInitScript(([best, settings]) => {
     if (sessionStorage.getItem('seeded-layout')) return
     sessionStorage.setItem('seeded-layout', '1')
     const now = Date.now()
@@ -18,9 +18,9 @@ async function openTimer(page: Page, priorBest: readonly number[]) {
       ],
     }))
     localStorage.setItem('cubelab:settings:v1', JSON.stringify({
-      version: 20, settings: { inspectionEnabled: false, timerLayout: 'cstimer' },
+      version: 20, settings: { inspectionEnabled: false, timerLayout: 'cstimer', ...settings },
     }))
-  }, priorBest)
+  }, [priorBest, settings] as const)
   await page.goto('/')
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30000 })
 }
@@ -135,6 +135,14 @@ test('desktop overlays stay independent of timer position, width persists and na
   await expect(page.getByTestId('analytics-nav')).toBeVisible()
   await expect(page.getByTestId('training-nav')).toBeVisible()
   expect(await page.locator('.workspace').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+})
+
+test('interface zoom scales the Times width once and keeps its resize edge attached', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openTimer(page, [15000], { uiZoomPercent: 125 })
+  const side = (await page.locator('.side-column').boundingBox())!
+  expect(side.width).toBeCloseTo(296 * 1.25, 0)
+  expect((await page.locator('.times-width-handle').boundingBox())!.x).toBeCloseTo(side.x + side.width, 0)
 })
 
 test('Analytics and Training share the csTimer workspace style and fixed top-left dock', async ({ page }) => {

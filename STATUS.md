@@ -5,6 +5,38 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Typed entry centered beside Times — 2026-12-21 (unreleased)
+
+Owner report: in the csTimer layout the text box for typed times was not
+centered.
+
+- **Cause:** the box took the clock's fixed position, 52% of the window. Digits
+  have no edges, but a box shows the offset: at 1654 px it had 184 px on the
+  left and 424 px on the right, and below about 1000 px it ran under Times.
+- **Fix:** in Typing mode the box and the ao5/ao12 rows sit midway between Times
+  and the right edge, follow the Times width, and use the whole window when
+  Times is closed. The box also stays inside that space at high interface zoom.
+  The timer's digits keep their fixed position. The separate, merged and phone
+  layouts were already centered.
+- **Firefox zoom:** `--tray` and `--tray-right` were registered as `<length>`,
+  which Firefox stores already multiplied by the interface zoom, so each use
+  scaled them again. At 125% the Times column was 370 px instead of 296 px, with
+  its resize edge detached. Both now use the universal syntax, still
+  non-inherited. This also corrects the Training sidebar and footer.
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck` passed;
+`npm run lint` reported no errors (the 21 existing warnings); Vitest `theme`,
+`TimeEntry`, `TimesWidthHandle`, `TimerStage` and `StartupShell` passed 53/53.
+With four workers, `e2e/typed-entry.spec.ts`, `e2e/cstimer-layout.spec.ts` and
+`e2e/timer-averages.spec.ts` passed 22/22 on Chromium. On Firefox the first two
+passed 14/16; the Training Hub bottom alignment and Tools panel drag cases fail
+the same way on `dc2e549`. The new zoom case fails there on Firefox and passes
+now. Headless measurements at 910–2560 px, 75–150% zoom, with default, wide and
+closed Times gave equal space on both sides within 1 px. A Times drag step with
+2,500 solves costs 2.1–2.5 ms of style and layout in headless Firefox (1.7–1.9 ms
+before). WebKit could not launch on this machine; the full browser suite did
+not run.
+
 ## Six standing test failures cleared — 2026-12-21 (0.08.261221:8)
 
 Six cases failed on `b337be9` and before release `0.08.261221:7`. One was a

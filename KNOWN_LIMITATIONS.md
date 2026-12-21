@@ -637,8 +637,11 @@ These are current boundaries; dated repair details are in the
   limited to under 24 hours. Times waiting for a scramble exist only on the
   page: a reload, a second Escape or a session or event change drops them
   before they are recorded. The mode applies to the Timer view only and is one
-  global setting, not a per-session one. Verified in Chromium; Firefox, WebKit
-  and on-screen phone keyboards were not exercised.
+  global setting, not a per-session one. The Tools panel is not kept off the
+  text box as it is off the timer's digits. In the csTimer layout its default
+  corner covers the end of the hint near 1024×600, and part of the averages at
+  910 px with the widest Times; drag it to clear them. Verified in Chromium and
+  Firefox; WebKit and on-screen phone keyboards were not exercised.
 - **Confirm Time targets only the latest solve.** Older solves are edited through
   the solve history action menu. CubeLab does not store phase splits or
   reconstructions, so those csTimer fields are not available. Changes use the
