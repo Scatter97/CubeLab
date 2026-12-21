@@ -1,9 +1,35 @@
 # CubeLab status
 
-**Updated:** 2026-12-21. Production release `0.08.261221:1`. This is the current implementation/verification record
+**Updated:** 2026-12-21. Production release `0.08.261221:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Analytics rail holds still on short desktops — 2026-12-21 (0.08.261221:2)
+
+`analytics-layout` "heading and tabs keep their coordinates at 1440×640" failed
+by 8 px. Cause: the desktop `.analytics-analysis-layout` kept a 215 px
+`min-height`, but between the 620 px page-scroll fallback and about 672 px of
+viewport height (about 706 px at 901 px wide, where the filters wrap) only
+183 px or less remains under the overview. `.analytics-page` is
+`overflow: hidden` there, so its content was 32 px taller than its box: the
+footer and the panel's last rows were clipped, and revealing or focusing a
+lower rail tab (Practice activity, Advanced analytics) scrolled that hidden
+overflow by 8 px, moving the whole workspace. Taller viewports fit the floor
+and ≤620 px scrolls the page, so only this band was affected. The
+`max-height: 780px` block now sets the layout's `min-height` to 0 so it
+shrinks to the space left; the rail and chart stack already scroll
+internally. CSS only; no persisted format changed.
+
+Chromium `analytics-layout`: 8 passed (the 1440×640 case failed before the
+change); `analytics`: 15 passed. Headless Chromium measurements with the
+spec's synthetic 60-solve session: page `scrollHeight` equals `clientHeight`
+at 1440×640, 1440×621 and 901×640, the footer is visible, and the heading
+stays at the same Y across all nine sections; 1440×700, 1440×900 and the
+1440×620 page-scroll fallback are unchanged. Screenshots at 1440×640 and
+1440×900 were inspected. At 621–671 px the analysis panel is 130–183 px tall
+and its chart scrolls inside the panel. Typecheck, lint and Vitest were not
+run (no TypeScript changed); no other engines ran.
 
 ## Readable Time Trend and progression charts — 2026-12-21 (0.08.261221:1)
 
@@ -39,9 +65,7 @@ Typecheck passed; lint has the existing warnings only. Vitest `timeTrend`
 `storage`, `useSettings`, `backup`, `ToolPanel`, `AnalyticsPage`: 249 passed;
 `npm run check:data`: 298 passed. Chromium `time-trend`, `analytics`,
 `average-trimming`, `tools`: 32 passed. Headless screenshots of both charts
-with a synthetic 7,701-solve session were inspected in dark and light themes.
-`analytics-layout` 1440×640 heading-coordinate case fails by 8 px with and
-without this change (the other 7 pass); not addressed here. No other engines
+with a synthetic 7,701-solve session were inspected in dark and light themes. No other engines
 ran.
 
 ## Session picker follows the accent — 2026-12-20 (0.08.261220:5)

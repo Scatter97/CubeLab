@@ -10054,6 +10054,16 @@ select option {
     font-size: 0.8rem;
   }
 
+  /* Between the page-scroll fallback (620px) and roughly 672px the fixed
+     header, filters and overview leave less than the 215px floor. Holding the
+     floor pushed the panel's last rows and the footer past the clipped page,
+     and focusing or revealing a lower rail tab then scrolled that hidden
+     overflow, moving the whole workspace. Let the panel shrink to the space
+     that is left; its rail and chart stack already scroll internally. */
+  .analytics-analysis-layout {
+    min-height: 0;
+  }
+
   .analytics-analysis-nav {
     gap: 4px;
   }
