@@ -400,6 +400,48 @@ test('timer input defaults to keyboard and mouse-only mode suspends any-key stop
   await expect(page.getByTestId('solve-count')).toHaveText('3')
 })
 
+test('a typed scramble replaces the displayed one, is saved with the solve and keeps Space for the timer', async ({ page }) => {
+  await page.goto('/')
+  await waitForApp(page)
+  const scramble = page.locator('.scramble-text')
+  const generated = await scramble.innerText()
+  const entered = "R U R' U' F2 D L2 B' R2 U2"
+  const timer = page.locator(TIMER)
+  const enter = page.getByRole('button', { name: 'Enter scramble' })
+
+  await enter.click()
+  const box = page.getByRole('textbox', { name: 'Scramble to use' })
+  await expect(box).toBeFocused()
+  // Space types into the box; it must not arm the timer.
+  await page.keyboard.type("R U  R' U' F2 D L2 B' R2 U2 ")
+  await expect(timer).toHaveAttribute('data-phase', 'idle')
+  await page.keyboard.press('Escape')
+  await expect(box).toBeHidden()
+  await expect(scramble).toHaveText(generated)
+
+  await enter.click()
+  await expect(box).toHaveValue('')
+  await page.keyboard.type("R U  R' U' F2 D L2 B' R2 U2 ")
+  await page.keyboard.press('Enter')
+  await expect(box).toBeHidden()
+  await expect(scramble).toHaveText(entered)
+  await expect(enter).toBeFocused()
+
+  // Focus is back on a button, so Space times the solve.
+  await page.keyboard.down('Space')
+  await expect(timer).toHaveAttribute('data-phase', 'ready')
+  await page.keyboard.up('Space')
+  await expect(timer).toHaveAttribute('data-phase', 'running')
+  await page.keyboard.press('Space')
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+  await expect.poll(async () => (await storedSolves(page))[0]?.scramble).toBe(entered)
+
+  // The generated scramble that was displayed is next; Last returns to the entered one.
+  await expect(scramble).toHaveText(generated)
+  await page.getByRole('button', { name: 'Last scramble' }).click()
+  await expect(scramble).toHaveText(entered)
+})
+
 test('fullscreen timer keeps inspection, arming and solving together and restores the workspace', async ({ page }) => {
   await page.goto('/')
   await waitForApp(page)

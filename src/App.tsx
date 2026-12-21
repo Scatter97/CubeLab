@@ -2783,6 +2783,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             onNotify={(message) => showToast({ message })}
             hasPrevious={hasPrevious}
             onPrevious={previousScramble}
+            canEnter={!timerActive && !isUnscrambledEvent(activeEvent)}
+            onEnter={replayScramble}
             alignment={effectiveSettings.scrambleAlignment}
             placeholder={isUnscrambledEvent(activeEvent)}
             activeTool={currentTool}

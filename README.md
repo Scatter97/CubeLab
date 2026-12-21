@@ -658,6 +658,7 @@ and wider).
 | Cancel a hold or inspection | <kbd>Esc</kbd> |
 | Copy the scramble | Click or tap the scramble text, or focus it and press Enter |
 | Browse scrambles | Use **← Last scramble** and **Next scramble →**. Next generates a new scramble at the end. The tab keeps up to 100 previous scrambles until reload or an event change. |
+| Enter your own scramble | Click the pencil button beside **Next scramble**, type or paste the scramble, and press <kbd>Enter</kbd>. <kbd>Esc</kbd> or the pencil again cancels. The text is used as typed (extra spaces and line breaks collapse); it is not checked against the event's notation. **Next scramble** returns to the generated queue. |
 | Show or hide the tool panel | Click the **Current tool** button above the scramble |
 | Move the tool panel | Drag the panel's header handle |
 | Resize the tool panel | Drag the resize handle at the panel's top-left corner; the bottom-right stays fixed |

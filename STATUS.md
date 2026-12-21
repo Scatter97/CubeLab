@@ -1,9 +1,35 @@
 # CubeLab status
 
-**Updated:** 2026-12-21. Production release `0.08.261221:5`. This is the current implementation/verification record
+**Updated:** 2026-12-21. Production release `0.08.261221:6`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Manual scramble entry — 2026-12-21 (0.08.261221:6)
+
+Owner request: a button beside Last/Next scramble that lets the user type a
+scramble into a text box and apply it with Enter.
+
+- A pencil button follows **Next scramble** in the scramble bar. It swaps the
+  scramble text for a text box (`ScramblePanel`); Enter applies, Esc or the
+  pencil cancels, and focus returns to the button so Space still times.
+- The entry goes through the existing `replay` path of `useScramble`: it is
+  shown immediately, saved with the next solve, and **Next scramble** resumes
+  the generated queue with its prefetch intact. **Last scramble** returns to it.
+- `normalizeEnteredScramble` in `src/lib/scramble.ts` collapses whitespace and
+  caps the text at 2,000 characters. Notation is deliberately not validated,
+  as in csTimer; Draw Scramble already reports text it cannot draw.
+- The button is available whenever the timer is idle on a scrambled event,
+  including while generation is loading or has failed. The box closes when a
+  solve starts or the event changes. MISC has no scramble, so it is disabled.
+- No persisted format changed.
+
+Verified: `npm run typecheck`; `npm run lint` (21 existing warnings); Vitest
+`ScramblePanel`, `useScramble`, `scramble`, `StartupShell` (33 tests);
+Chromium `e2e/timer.spec.ts -g "scramble|Scramble|fullscreen"` with 4 workers
+(11 passed, including the new typed-scramble case); headless screenshots of
+the separate, csTimer and 375 px phone layouts. Not run: Firefox/WebKit and
+the full suite.
 
 ## Metronome rebuilt to cover csTimer's — 2026-12-21 (0.08.261221:5)
 

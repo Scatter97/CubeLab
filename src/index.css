@@ -1921,6 +1921,39 @@ kbd {
   outline-offset: -2px;
 }
 
+.scramble-body.is-entering {
+  align-self: center;
+}
+
+.scramble-entry {
+  display: block;
+  width: 100%;
+  max-height: 6.6em;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  /* 16px keeps iOS from zooming the page when the box takes focus. */
+  font-size: max(16px, clamp(1rem, 1.2vw, 1.15rem));
+  line-height: 1.5;
+  color: var(--text);
+  field-sizing: content;
+  resize: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.scramble-entry:focus-visible {
+  border-color: var(--accent-line);
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.scramble-tools .icon-button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
 .scramble-text {
   max-width: 100%;
   margin: 0;

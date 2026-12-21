@@ -8,10 +8,32 @@ import {
 import {
   DEFAULT_CUSTOM_EVENT_PLACEHOLDER,
 } from './events'
-import { generateScramble, isPlausibleScramble } from './scramble'
+import {
+  ENTERED_SCRAMBLE_MAX_LENGTH,
+  generateScramble,
+  isPlausibleScramble,
+  normalizeEnteredScramble,
+} from './scramble'
 
 afterEach(() => {
   resetCustomEventDefinitionsForTests()
+})
+
+describe('entered scrambles', () => {
+  it('collapses whitespace and line breaks without judging the notation', () => {
+    expect(normalizeEnteredScramble("  R U  R'\n\tU' ")).toBe("R U R' U'")
+    expect(normalizeEnteredScramble('(3,0) / (-3,3) /')).toBe('(3,0) / (-3,3) /')
+    expect(normalizeEnteredScramble('scramble from a friend')).toBe('scramble from a friend')
+  })
+
+  it('rejects empty and oversized text', () => {
+    expect(normalizeEnteredScramble('')).toBeNull()
+    expect(normalizeEnteredScramble(' \n ')).toBeNull()
+    expect(normalizeEnteredScramble('R '.repeat(ENTERED_SCRAMBLE_MAX_LENGTH))).toBeNull()
+    expect(normalizeEnteredScramble('R'.repeat(ENTERED_SCRAMBLE_MAX_LENGTH))).toHaveLength(
+      ENTERED_SCRAMBLE_MAX_LENGTH,
+    )
+  })
 })
 
 describe('scramble generation', () => {

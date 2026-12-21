@@ -235,3 +235,20 @@ it('retries an earlier solve without consuming the live scramble or its prefetch
   expect(result.current.scramble).toBe('R')
   expect(result.current.nextScramble).toBe('U')
 })
+
+it('shows an entered scramble while the first one is still generating', async () => {
+  let finish: (scramble: string) => void = () => {}
+  vi.mocked(generateScramble)
+    .mockImplementationOnce(() => new Promise<string>((resolve) => { finish = resolve }))
+    .mockResolvedValueOnce('U')
+  const { result } = renderHook(() => useScramble('333'))
+  expect(result.current.scramble).toBeNull()
+  act(() => result.current.replay("R U R' U'"))
+  expect(result.current.scramble).toBe("R U R' U'")
+  await act(async () => finish('R'))
+  await waitFor(() => expect(result.current.nextScramble).toBe('R'))
+  // The entered scramble stays until the user moves on to the generated queue.
+  expect(result.current.scramble).toBe("R U R' U'")
+  act(() => result.current.advance())
+  expect(result.current.scramble).toBe('R')
+})

@@ -1,6 +1,8 @@
+import { useRef, useState } from 'react'
 import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
+import { ENTERED_SCRAMBLE_MAX_LENGTH, normalizeEnteredScramble } from '../lib/scramble'
 import { toolLabel, type CurrentTool } from '../lib/tools'
-import { WrenchIcon, ArrowLeftIcon, ArrowRightIcon } from './Icons'
+import { WrenchIcon, ArrowLeftIcon, ArrowRightIcon, PencilIcon } from './Icons'
 import type { ScrambleAlignment, PuzzleEvent } from '../types'
 import { getEventLabel } from '../lib/events'
 
@@ -21,6 +23,10 @@ interface ScramblePanelProps {
   onNotify: (message: string) => void
   hasPrevious: boolean
   onPrevious: () => void
+  /** True when a hand-entered scramble may replace the displayed one. */
+  canEnter: boolean
+  /** Receives a cleaned, non-empty scramble the user typed or pasted. */
+  onEnter: (scramble: string) => void
   alignment?: ScrambleAlignment
   limitHeight?: boolean
   /** True when the text is a custom-event placeholder, not a real scramble. */
@@ -46,6 +52,8 @@ export function ScramblePanel({
   onNotify,
   hasPrevious,
   onPrevious,
+  canEnter,
+  onEnter,
   alignment,
   limitHeight = false,
   placeholder = false,
@@ -61,67 +69,117 @@ export function ScramblePanel({
 
   const canActivate = Boolean(scramble) && !placeholder
 
+  // The entry box belongs to one event. A timer start or an event change
+  // closes it, so it cannot reappear later holding a stale draft.
+  const [enteringFor, setEnteringFor] = useState<PuzzleEvent | null>(null)
+  const [draft, setDraft] = useState('')
+  const enterButtonRef = useRef<HTMLButtonElement>(null)
+  if (enteringFor !== null && (!canEnter || enteringFor !== event)) setEnteringFor(null)
+  const entering = canEnter && enteringFor === event
+
+  const closeEntry = () => {
+    setEnteringFor(null)
+    // Focus returns to the button, where Space stays reserved for the timer.
+    enterButtonRef.current?.focus()
+  }
+
+  const submitEntry = () => {
+    const entered = normalizeEnteredScramble(draft)
+    if (entered) onEnter(entered)
+    closeEntry()
+  }
+
   return (
     <section className="panel scramble-panel timer-scramble" aria-labelledby="scramble-title">
       <h2 id="scramble-title" className="sr-only">Scramble</h2>
       <span className="scramble-badge">{getEventLabel(event)}</span>
 
-      <div
-        className="scramble-body"
-        aria-busy={isLoading && !scramble}
-        role={canActivate ? 'button' : undefined}
-        tabIndex={canActivate ? 0 : undefined}
-        aria-label={canActivate ? `Copy scramble: ${scramble}` : undefined}
-        title={canActivate ? 'Copy scramble' : undefined}
-        onClick={canActivate ? handleCopy : undefined}
-        onKeyDown={(event) => {
-          // Space remains reserved for the timer; Enter activates the
-          // scramble action for keyboard users.
-          if (!canActivate || event.repeat || event.key !== 'Enter') return
-          event.preventDefault()
-          void handleCopy()
-        }}
-      >
-        {scramble ? (
-          <p
-            className={`scramble-text${
-              placeholder ? ' is-placeholder' : ''
-            }${
-              alignment ? ` is-aligned-${alignment}` : ''
-            }${limitHeight ? ' is-height-limited' : ''}`}
-            aria-live="polite"
-          >
-            {scramble}
-          </p>
-        ) : error ? (
-          <div className="scramble-error" role="alert">
-            <span>{error}</span>
-            <button type="button" className="text-button" onClick={onRetry}>
-              Retry
-            </button>
-            {showReload ? (
-              <button
-                type="button"
-                className="text-button"
-                onClick={onReload}
-                disabled={!canReload}
-                title={
-                  canReload
-                    ? undefined
-                    : 'Reload is available when the timer is idle and local data is saved.'
-                }
-              >
-                Reload to recover
+      {entering ? (
+        <div className="scramble-body is-entering">
+          <textarea
+            className="scramble-entry"
+            rows={1}
+            value={draft}
+            maxLength={ENTERED_SCRAMBLE_MAX_LENGTH}
+            aria-label="Scramble to use"
+            placeholder="Type or paste a scramble, then press Enter"
+            autoFocus
+            autoCapitalize="off"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="done"
+            data-testid="scramble-entry"
+            onChange={(change) => setDraft(change.target.value)}
+            onKeyDown={(press) => {
+              if (press.key === 'Escape') {
+                press.preventDefault()
+                closeEntry()
+              } else if (press.key === 'Enter' && !press.nativeEvent.isComposing) {
+                press.preventDefault()
+                if (!press.repeat) submitEntry()
+              }
+            }}
+          />
+        </div>
+      ) : (
+        <div
+          className="scramble-body"
+          aria-busy={isLoading && !scramble}
+          role={canActivate ? 'button' : undefined}
+          tabIndex={canActivate ? 0 : undefined}
+          aria-label={canActivate ? `Copy scramble: ${scramble}` : undefined}
+          title={canActivate ? 'Copy scramble' : undefined}
+          onClick={canActivate ? handleCopy : undefined}
+          onKeyDown={(event) => {
+            // Space remains reserved for the timer; Enter activates the
+            // scramble action for keyboard users.
+            if (!canActivate || event.repeat || event.key !== 'Enter') return
+            event.preventDefault()
+            void handleCopy()
+          }}
+        >
+          {scramble ? (
+            <p
+              className={`scramble-text${
+                placeholder ? ' is-placeholder' : ''
+              }${
+                alignment ? ` is-aligned-${alignment}` : ''
+              }${limitHeight ? ' is-height-limited' : ''}`}
+              aria-live="polite"
+            >
+              {scramble}
+            </p>
+          ) : error ? (
+            <div className="scramble-error" role="alert">
+              <span>{error}</span>
+              <button type="button" className="text-button" onClick={onRetry}>
+                Retry
               </button>
-            ) : null}
-          </div>
-        ) : (
-          <div className="scramble-skeleton" aria-label="Generating scramble">
-            <span />
-            <span />
-          </div>
-        )}
-      </div>
+              {showReload ? (
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={onReload}
+                  disabled={!canReload}
+                  title={
+                    canReload
+                      ? undefined
+                      : 'Reload is available when the timer is idle and local data is saved.'
+                  }
+                >
+                  Reload to recover
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <div className="scramble-skeleton" aria-label="Generating scramble">
+              <span />
+              <span />
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="scramble-tools">
         <button
@@ -143,6 +201,25 @@ export function ScramblePanel({
           title="Next scramble"
         >
           <ArrowRightIcon size={17} />
+        </button>
+        <button
+          ref={enterButtonRef}
+          type="button"
+          className="icon-button"
+          onClick={() => {
+            if (entering) {
+              closeEntry()
+              return
+            }
+            setDraft('')
+            setEnteringFor(event)
+          }}
+          disabled={!canEnter}
+          aria-label="Enter scramble"
+          aria-pressed={entering}
+          title={entering ? 'Cancel scramble entry' : 'Enter a scramble'}
+        >
+          <PencilIcon size={17} />
         </button>
         {closeButton ?? (
           <button

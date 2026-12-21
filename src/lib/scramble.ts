@@ -494,6 +494,21 @@ export function generateScramble(
   })
 }
 
+/** Longest hand-entered scramble the Timer accepts. */
+export const ENTERED_SCRAMBLE_MAX_LENGTH = 2000
+
+/**
+ * Cleans a scramble typed or pasted by the user. Notation is not checked, as
+ * people enter scrambles from other timers and for other puzzles; the drawing
+ * tools already report text they cannot parse. Returns null when nothing
+ * usable was entered.
+ */
+export function normalizeEnteredScramble(text: string): string | null {
+  const normalized = text.replace(/\s+/g, ' ').trim()
+  if (!normalized || normalized.length > ENTERED_SCRAMBLE_MAX_LENGTH) return null
+  return normalized
+}
+
 /**
  * Basic sanity check used by tests and defensive UI code. Each WCA notation
  * family is validated with its own token grammar.

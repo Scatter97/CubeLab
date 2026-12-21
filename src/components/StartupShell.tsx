@@ -167,6 +167,8 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
           onNotify={noop}
           hasPrevious={false}
           onPrevious={noop}
+          canEnter={false}
+          onEnter={noop}
           alignment={hint.scrambleAlignment}
           placeholder={isUnscrambledEvent(event)}
           activeTool={currentTool}

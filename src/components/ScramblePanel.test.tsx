@@ -11,6 +11,8 @@ const baseProps = {
   canNavigate: true,
   hasPrevious: false,
   onPrevious: vi.fn(),
+  canEnter: true,
+  onEnter: vi.fn(),
   onNext: vi.fn(),
   onRetry: vi.fn(),
   onNotify: vi.fn(),
@@ -135,5 +137,75 @@ describe('ScramblePanel current tool', () => {
     expect(
       screen.getByRole('button', { name: 'Reload to recover' }),
     ).toBeDisabled()
+  })
+})
+
+describe('ScramblePanel scramble entry', () => {
+  afterEach(cleanup)
+
+  const open = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Enter scramble' }))
+    return screen.getByRole('textbox', { name: 'Scramble to use' })
+  }
+
+  it('sits beside the last and next buttons and opens a focused text box', () => {
+    render(<ScramblePanel {...baseProps} />)
+    const names = screen
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label'))
+    expect(names.indexOf('Enter scramble')).toBe(names.indexOf('Next scramble') + 1)
+
+    const box = open()
+    expect(box).toHaveFocus()
+    expect(box).toHaveValue('')
+    expect(screen.getByRole('button', { name: 'Enter scramble' })).toHaveAttribute('aria-pressed', 'true')
+    // The copy target is replaced, so typing cannot trigger a copy.
+    expect(screen.queryByRole('button', { name: /Copy scramble/ })).not.toBeInTheDocument()
+  })
+
+  it('applies the cleaned text on Enter and returns focus to the button', () => {
+    const onEnter = vi.fn()
+    render(<ScramblePanel {...baseProps} onEnter={onEnter} />)
+    const box = open()
+    fireEvent.change(box, { target: { value: "  R U  R'\nU'  " } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(onEnter).toHaveBeenCalledExactlyOnceWith("R U R' U'")
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enter scramble' })).toHaveFocus()
+  })
+
+  it('ignores a held Enter, an empty box and Escape', () => {
+    const onEnter = vi.fn()
+    render(<ScramblePanel {...baseProps} onEnter={onEnter} />)
+    let box = open()
+    fireEvent.change(box, { target: { value: 'R U' } })
+    fireEvent.keyDown(box, { key: 'Enter', repeat: true })
+    expect(screen.getByRole('textbox')).toBeInTheDocument()
+    fireEvent.keyDown(box, { key: 'Escape' })
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+
+    box = open()
+    // A cancelled draft is not kept for the next entry.
+    expect(box).toHaveValue('')
+    fireEvent.change(box, { target: { value: '   ' } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(onEnter).not.toHaveBeenCalled()
+  })
+
+  it('closes when the timer starts or the event changes and stays closed', () => {
+    const { rerender } = render(<ScramblePanel {...baseProps} />)
+    fireEvent.change(open(), { target: { value: 'R U' } })
+    rerender(<ScramblePanel {...baseProps} canEnter={false} />)
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enter scramble' })).toBeDisabled()
+    rerender(<ScramblePanel {...baseProps} />)
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+
+    open()
+    rerender(<ScramblePanel {...baseProps} event="222" />)
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    rerender(<ScramblePanel {...baseProps} />)
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 })
