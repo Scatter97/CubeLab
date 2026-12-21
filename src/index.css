@@ -2181,6 +2181,83 @@ kbd {
   cursor: wait;
 }
 
+/* Typed solve entry (Settings → Timer → Add solves by → Typing). The box sits
+   where the readout does and scales with it in every layout. */
+.timer-surface.is-entry {
+  touch-action: auto;
+  user-select: auto;
+  -webkit-user-select: auto;
+}
+
+.timer-display.time-entry {
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  line-height: 1;
+}
+
+/* csTimer sizes its readout for five digits across the free width. */
+.workspace.is-cstimer .timer-display.time-entry {
+  width: max-content;
+  max-width: calc(var(--digit-width) * 1.1);
+}
+
+.workspace.is-cstimer .time-entry-input {
+  width: 8em;
+  max-width: 100%;
+  font-size: max(16px, 0.38em);
+}
+
+.time-entry-input {
+  width: min(100%, 9.5em);
+  min-width: 0;
+  padding: 0.12em 0.25em;
+  font-family: inherit;
+  /* Never below 16px, which keeps iOS from zooming the page on focus. */
+  font-size: max(16px, 0.5em);
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  color: var(--timer-display);
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.time-entry-input:focus-visible {
+  border-color: var(--accent-line);
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.time-entry-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.time-entry-input:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.time-entry-hint {
+  max-width: 100%;
+  min-height: 1.45em;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 400;
+  line-height: 1.45;
+  /* The readout's tight tracking is a length, so it would be inherited as is. */
+  letter-spacing: normal;
+  color: var(--text-muted);
+  white-space: normal;
+}
+
+.time-entry-hint.is-error {
+  color: var(--danger);
+}
+
 .timer-alert {
   position: absolute;
   inset: 0;

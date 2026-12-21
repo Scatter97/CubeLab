@@ -1639,3 +1639,23 @@ it('migrates the averages below the timer from the Statistics rows and keeps exp
   })
   expect(loadSettings(storage)).toMatchObject({ showTimerAo5: false, showTimerAo12: true })
 })
+
+it('migrates solve entry to the timer and keeps an explicit typing choice', () => {
+  expect(DEFAULT_SETTINGS.solveEntryMode).toBe('timer')
+  const { solveEntryMode: _mode, ...older } = DEFAULT_SETTINGS
+  expect(parseSettingsData(older)).toMatchObject({ solveEntryMode: 'timer' })
+  for (const invalid of ['Typing', 'input', true, 1, null]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, solveEntryMode: invalid })).toMatchObject({ solveEntryMode: 'timer' })
+  }
+  const chosen = { ...DEFAULT_SETTINGS, solveEntryMode: 'typing' as const }
+  expect(parseSettingsData(chosen)).toEqual(chosen)
+  const storage = new MemoryStorage()
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(JSON.parse(storage.getItem(SETTINGS_STORAGE_KEY) ?? '{}')).toMatchObject({
+    version: SETTINGS_STORAGE_VERSION, settings: { solveEntryMode: 'typing' },
+  })
+  expect(loadSettings(storage).solveEntryMode).toBe('typing')
+  // A v25 envelope without the field still loads and reports its source version.
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 25, settings: older }))
+  expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 25, settings: { solveEntryMode: 'timer' } })
+})

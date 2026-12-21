@@ -630,6 +630,15 @@ These are current boundaries; dated repair details are in the
 
 ## Tools and appearance
 
+- **Typed solve entry records what is typed.** With **Add solves by** set to
+  **Typing**, a time is not measured, has no inspection, and is saved with the
+  scramble on screen whether or not that scramble was solved. Seconds and
+  minutes are added up without a 59 limit, as in csTimer, and results are
+  limited to under 24 hours. Times waiting for a scramble exist only on the
+  page: a reload, a second Escape or a session or event change drops them
+  before they are recorded. The mode applies to the Timer view only and is one
+  global setting, not a per-session one. Verified in Chromium; Firefox, WebKit
+  and on-screen phone keyboards were not exercised.
 - **Confirm Time targets only the latest solve.** Older solves are edited through
   the solve history action menu. CubeLab does not store phase splits or
   reconstructions, so those csTimer fields are not available. Changes use the

@@ -162,6 +162,7 @@ function settingsComparable(original: Record<string, unknown>): Record<string, u
     showTimerAo5: !(isRecord(original.statVisibility) && original.statVisibility.ao5 === false),
     showTimerAo12: !(isRecord(original.statVisibility) && original.statVisibility.ao12 === false),
     timerInputMode: 'keyboard',
+    solveEntryMode: 'timer',
     useMilliseconds: false,
     csTimerStats: false,
     csTimerSolves: false,

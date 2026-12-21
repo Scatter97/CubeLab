@@ -296,6 +296,17 @@ including interaction rules, settings defaults, session overrides and persistenc
   on the timer surface. **Both** allows either. Touch works in every mode.
   **Stop with any key** is disabled in Mouse mode and remembers your choice
   when you switch back. Escape still cancels a hold or inspection.
+- **Settings → Timer → Add solves by** chooses how the Timer view records
+  solves. **Timer** (default) times them. **Typing** puts a text box where the
+  timer is, as in csTimer: type a time and press Enter. `12.34`, `1:23.45` and
+  `1:02:03.45` are read as written; digits alone are `[h]mmsscc`, so `1234`
+  is 12.34 and `12345` is 1:23.45. A trailing `+` records a +2 whose typed
+  value already includes the penalty (`12.34+` is 10.34 +2), and `DNF(12.34)`
+  records a DNF that keeps its time. Each solve takes the displayed scramble
+  and moves to the next one; Enter on an empty box skips to the next scramble.
+  There is no inspection, Space types normally, and a digit typed outside any
+  field goes to the box. Times entered before a scramble is ready wait in
+  order and are recorded one per scramble. Training always uses the timer.
 - **Optional WCA inspection**, enabled by default for new installs, with
   automatic `+2` and DNF penalties, a count-down or count-up display, and
   independent optional warnings when the **8 or 12 seconds have elapsed** (7 or
@@ -661,6 +672,7 @@ and wider).
 | Cancel a hold or inspection | <kbd>Esc</kbd> |
 | Copy the scramble | Click or tap the scramble text, or focus it and press Enter |
 | Browse scrambles | Use **← Last scramble** and **Next scramble →**. Next generates a new scramble at the end. The tab keeps up to 100 previous scrambles until reload or an event change. |
+| Add a solve by typing its time | Set **Settings → Timer → Add solves by** to **Typing**, type the time in the box that replaces the timer (`1234` or `12.34`, `12.34+` for a +2, `DNF(12.34)` for a DNF) and press <kbd>Enter</kbd> |
 | Enter your own scramble | Click the pencil button beside **Next scramble**, type or paste the scramble, and press <kbd>Enter</kbd>. <kbd>Esc</kbd> or the pencil again cancels. The text is used as typed (extra spaces and line breaks collapse); it is not checked against the event's notation. **Next scramble** returns to the generated queue. |
 | Show or hide the tool panel | Click the **Current tool** button above the scramble |
 | Move the tool panel | Drag the panel's header handle |
@@ -1428,6 +1440,8 @@ src/
   lib/driveTransport.ts  Google Drive/mock transport and paginated file listing
   lib/driveCoordination.ts  Same-origin write lock; legacy snapshot revalidation
   lib/scramble.ts        cubing.js official-event scramble integration
+  lib/timeEntry.ts       Parser for typed times (csTimer formats, +2 and DNF)
+  components/TimeEntry.tsx  Text box that replaces the timer when adding solves by typing
   lib/cubeNet.ts         Pure N×N scramble parser and facelet simulation
   lib/cubeColors.ts      Standard cube face colours and PG3D palette application
   lib/toolPanelLayout.ts Tool panel geometry, clamping, and persisted layout parsing
@@ -1624,7 +1638,8 @@ backups. Version 22 adds
 `csTimerSolves` and `csTimerSolveMenu` (both off) and the compact table's
 `solvesAo5` and `solvesAo12` columns (both on). Version 23 defaults to the CubeLab font and
 disables both csTimer inspection options until selected. Each new progress
-switch inherits the former combined switch, defaulting to on. Export before
+switch inherits the former combined switch, defaulting to on. Version 26 adds
+`solveEntryMode` (`timer`/`typing`), defaulting to `timer`. Export before
 downgrading. Earlier builds can reject newer settings envelopes or discard
 new preferences when rewriting unversioned IndexedDB settings. Restore newer
 Drive backups with a build that supports those settings.

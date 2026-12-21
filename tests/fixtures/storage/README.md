@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v7.json` | Session collection schemas 1–7 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. |
-| `settings-v1.json` … `settings-v25.json` | Settings schemas 1–25 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. |
+| `settings-v1.json` … `settings-v26.json` | Settings schemas 1–26 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
 | `native-backup-v1.json` | Native backup format v1 without a Training section. |
 | `sync-v1.json` | Solve synchronization provenance v1 (`cubelab:sync:v1`). |
@@ -218,3 +218,23 @@ compatibility, migration, recovery and checked-adoption suites.
 - Export before downgrading. Older builds reject v25 envelopes, drop the fields
   on an IndexedDB rewrite or reject newer complete snapshots. Recover with a
   v25-aware build and keep the original archives.
+
+## Settings v26 safety review — add solves by typing
+
+- Add `solveEntryMode` (`timer` or `typing`), default `timer`. v1–25 always
+  used the timer, so older records and backups load as `timer`. Freeze a v26
+  that selects `typing`, and verify unchanged v1–25 fixtures reload and
+  serialize with `timer`.
+- Any other value falls back to `timer` in the settings parser and fails the
+  checked comparison of a complete Drive snapshot; a missing field is filled
+  with `timer` there. Test failed writes, future envelope rejection and the
+  checked backup comparison before release.
+- The setting changes how a solve is entered, not how it is stored. A typed
+  solve is an ordinary session-v7 solve (raw milliseconds, separate penalty,
+  the displayed scramble) written through the same `addSolve` path as a timed
+  one. No session, Training v1, IndexedDB, recovery archive, deletion record or
+  backup schedule changes. Native v1 settings use the same parser.
+- Export before downgrading. Older builds reject v26 envelopes, drop the field
+  on an IndexedDB rewrite or reject newer complete snapshots. Recover with a
+  v26-aware build and keep the original archives. Solves typed under v26 stay
+  readable by older builds.

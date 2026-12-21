@@ -154,6 +154,18 @@ test('keyboard and touch use the shared timer, save exactly once, lock navigatio
   expect(await page.evaluate(() => localStorage.getItem('cubelab:sessions:v1'))).toBe(normal)
 })
 
+test('Training keeps the timer when the Timer view adds solves by typing', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('cubelab:settings:v1', JSON.stringify({ version: 26, settings: { inspectionEnabled: false, solveEntryMode: 'typing' } }))
+  })
+  await seed(page)
+  await begin(page)
+  await expect(page.getByTestId('time-entry')).toHaveCount(0)
+  await expect(page.locator(TIMER)).toBeEnabled()
+  await attempt(page)
+  await expect.poll(async () => (await read(page)).attempts.length).toBe(1)
+})
+
 test('Escape during a running Training attempt does not discard the attempt', async ({ page }) => {
   await seed(page)
   await begin(page)

@@ -5,6 +5,55 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Add solves by typing — 2026-12-21 (not yet released)
+
+Owner request: a setting like csTimer's "entering in times with", offering
+Timer and typed input; typed input turns the timer into a text box that
+records a time on Enter.
+
+- **Settings → Timer → Add solves by** has **Timer** (default) and **Typing**.
+  Settings schema **v26** adds `solveEntryMode` (`timer`/`typing`); older
+  records and backups load as `timer`. Safety review and the frozen
+  `settings-v26.json` fixture are in `tests/fixtures/storage/`.
+- In Typing mode `TimerStage` renders `TimeEntry` in place of the timer
+  surface, so no press, hold or pointer gesture can reach the timer. The global
+  keyboard controller returns early: Space keeps its native meaning and a digit
+  typed outside a field or control moves focus to the box. Training keeps the
+  timer, and the startup shell draws a locked box.
+- `parseTypedTime` in `src/lib/timeEntry.ts` follows csTimer: `12.34`,
+  `1:23.45` and `1:02:03.45` as written; digits alone as `[h]mmsscc` (`1234`
+  is 12.34); a trailing `+` is a +2 whose typed value includes the penalty; and
+  `DNF(12.34)` keeps its time. Zero, anything from 24 hours and unreadable
+  text are refused with a message and nothing is recorded.
+- A typed solve goes through the same `handleSolve`/`addSolve` path as a timed
+  one: raw milliseconds, a separate penalty, the displayed scramble, then the
+  next scramble. Enter on an empty box skips to the next scramble, as in
+  csTimer. There is no inspection.
+- Times confirmed before a scramble is ready queue in order and are recorded
+  one per scramble, each exactly once. The scramble is passed from the render
+  that enabled the box, because a child effect runs before the parent's
+  scramble ref is refreshed. A session or event change, a second Escape or a
+  reload drops waiting times.
+- The box scales with the readout in the separate, merged and csTimer layouts
+  and on phones, and never drops below 16 px.
+
+Verified: `npm run typecheck`; `npm run lint` (21 existing warnings);
+`npm run check:data` (15 files, 300 tests); Vitest `timeEntry`, `TimeEntry`,
+`TimerStage`, `StartupShell`, `startupShell`, `SettingsDialog`, `backup`,
+`fullBackup`, `MetronomeTool`, `ToolPanel` (179 tests); Chromium with 4 workers
+`e2e/typed-entry.spec.ts` (3 passed), `e2e/timer.spec.ts`, `e2e/tools.spec.ts`
+and the new Training case in `e2e/training.spec.ts`; headless screenshots of
+the separate, merged, csTimer and 375 px phone layouts in both themes.
+Not run: Firefox/WebKit, the full browser suite, and a phone's on-screen
+keyboard.
+
+Failing before this change and left as they were: four dark-theme
+`--trend-ao5` contrast cases in `src/lib/theme.test.ts` (4.42:1 against a 4.5
+minimum), and two cases in `e2e/settings-redesign.spec.ts` (the search case
+expects an enabled Auto Y cutoff, which the `full` Time Trend default disables;
+the merged case expects `data-layout="merged"` on a phone, where the app
+reports `separate`).
+
 ## Metronome layout reworked, Time cues — 2026-12-21 (not yet released)
 
 Owner request: the Metronome tool must never scroll and should be easier to

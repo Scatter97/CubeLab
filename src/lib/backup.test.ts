@@ -66,7 +66,7 @@ describe('backup format', () => {
       {
         ...DEFAULT_SETTINGS,
         inspectionEnabled: true,
-        fullscreenTimer: false, showInspectionProgressBar: true, timerInputMode: 'both', useMilliseconds: true, csTimerStats: true,
+        fullscreenTimer: false, showInspectionProgressBar: true, timerInputMode: 'both', solveEntryMode: 'typing', useMilliseconds: true, csTimerStats: true,
         csTimerInspectionColors: true, csTimerInspectionCues: true,
         timerFont: 'serif', showHoldProgressBar: false, showSolveDelta: false,
         showTimerAo5: false, showTimerAo12: false,

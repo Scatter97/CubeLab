@@ -618,6 +618,7 @@ storage keys to the user; keys here make the inventory auditable.
 | --- | --- | --- |
 | Inspection / `inspectionEnabled` | On | Enable first-press inspection before timing. |
 | Inspection timer / `inspectionCountDirection` | Down | Down/up; changes readout and warning wording, not elapsed limits. |
+| Add solves by / `solveEntryMode` | Timer | `timer` times solves. `typing` replaces the Timer view's timer with a text box that records one typed time per Enter (csTimer formats, `+` for +2, `DNF(…)`), without inspection. Training always uses the timer. |
 | Timer updates / `timerUpdateMode` | Live | Live animation, every 0.1 s, whole seconds; saved timing remains precise. |
 | Hold duration / `holdDurationMs` | 300 ms | 0–10,000 ms, UI step 50 ms; affects readiness of a new hold. |
 | Stop with any key / `stopWithAnyKey` | Off | Running-only non-modifier stop with input boundaries described above. |
@@ -858,7 +859,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v7, Settings schema v25, Training schema v1, and native backup
+- Sessions schema v7, Settings schema v26, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.

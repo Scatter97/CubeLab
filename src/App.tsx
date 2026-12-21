@@ -45,6 +45,7 @@ import { SolveDetailsDialog } from './components/SolveDetailsDialog'
 import { SolveHistory } from './components/SolveHistory'
 import { StatsPanel } from './components/StatsPanel'
 import { DEFAULT_STATS_SPLIT, SidebarSplit } from './components/SidebarSplit'
+import { TimeEntry } from './components/TimeEntry'
 import { TimerStage } from './components/TimerStage'
 import { Toast } from './components/Toast'
 import { useScramble } from './hooks/useScramble'
@@ -542,8 +543,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   // session changes also refresh the statistics but never set this marker.
   const pendingRecord = useRef<string | null>(null)
   const handleSolve = useCallback(
-    (completion: { rawMs: number; penalty: Penalty }) => {
-      const activeScramble = scrambleRef.current
+    (completion: { rawMs: number; penalty: Penalty }, typedScramble?: string) => {
+      // A typed entry passes the scramble of the render it was confirmed in.
+      // It can be recorded from a child effect, before the ref is refreshed.
+      const activeScramble = typedScramble ?? scrambleRef.current
       if (!activeScramble) return
 
       const recorded = addSolve(
@@ -981,6 +984,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   ])
 
   const timerActive = timer.state.status !== 'idle'
+  // Typed entry replaces the Timer view's timer. Training always uses the
+  // timer, and a solve that is somehow in flight keeps its timer to the end.
+  const typedEntry = view === 'timer' && settings.solveEntryMode === 'typing' && !timerActive
+  const timeEntryRef = useRef<HTMLInputElement | null>(null)
   const splitSessionSource = splitSessionId
     ? sessions.find((session) => session.id === splitSessionId) ?? null
     : null
@@ -2474,6 +2481,20 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         return
       }
 
+      if (typedEntry) {
+        // Nothing starts the timer here, so Space keeps its native meaning.
+        // A digit typed outside a field or control goes to the entry box.
+        if (
+          /^[0-9]$/.test(event.key) &&
+          !isTextEntryTarget(event.target) &&
+          !isSpaceControlTarget(event.target) &&
+          !(event.target instanceof Element && event.target.closest('select, .tool-panel, [data-sidebar-divider]'))
+        ) {
+          timeEntryRef.current?.focus({ preventScroll: true })
+        }
+        return
+      }
+
       if (settings.timerInputMode === 'mouse') return
       if (
         (view === 'training' ? settings.stopWithAnyKey : effectiveSettings.stopWithAnyKey) &&
@@ -2509,6 +2530,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     }
 
     const handleKeyUp = (event: KeyboardEvent) => {
+      if (typedEntry) return
       if (settings.timerInputMode === 'mouse' || event.code !== 'Space') return
       // A keyboard hold must be releasable even if focus moved into a text
       // field, a tool, or a modal while Space was down. Otherwise the timer
@@ -2541,6 +2563,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     timerRelease,
     timer.state.status,
     trainingWorkspace,
+    typedEntry,
     view,
   ])
 
@@ -2818,6 +2841,22 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             inspectionCountDirection={effectiveSettings.inspectionCountDirection}
             alert={timerAlert}
             inspectionWarningVisualScope={effectiveSettings.inspectionWarningVisualScope}
+            entry={typedEntry ? (
+              <TimeEntry
+                timerFont={settings.timerFont}
+                disabled={!canStart}
+                disabledHint={
+                  scrambleError
+                    ? 'Scramble unavailable. Retry above.'
+                    : 'Generating scramble…'
+                }
+                autoFocus={!phone && !modalOpen}
+                resetKey={`${activeSession.id}:${activeEvent}`}
+                inputRef={timeEntryRef}
+                onSubmit={(solve) => handleSolve(solve, scramble ?? undefined)}
+                onEmptySubmit={isUnscrambledEvent(activeEvent) ? undefined : handleRegenerate}
+              />
+            ) : undefined}
             onPress={timerPress}
             onRelease={timer.release}
             onCancel={handleCancel}

@@ -67,7 +67,7 @@ export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
 export const SESSIONS_VERSION = 7
-export const SETTINGS_STORAGE_VERSION = 25
+export const SETTINGS_STORAGE_VERSION = 26
 
 function readTimerLayout(value: Record<string, unknown>): TimerLayout {
   if (
@@ -94,6 +94,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showTimerAo12: true,
   useMilliseconds: false,
   timerInputMode: 'keyboard',
+  solveEntryMode: 'timer',
   timerUpdateMode: 'live',
   holdDurationMs: 300,
   stopWithAnyKey: false,
@@ -772,6 +773,8 @@ export function parseSettingsData(value: unknown): Settings | null {
     timerInputMode: value.timerInputMode === 'mouse' || value.timerInputMode === 'both'
       ? value.timerInputMode
       : DEFAULT_SETTINGS.timerInputMode,
+    // v1–25 always added solves with the timer.
+    solveEntryMode: value.solveEntryMode === 'typing' ? 'typing' : DEFAULT_SETTINGS.solveEntryMode,
     timerUpdateMode: isValidTimerUpdateMode(value.timerUpdateMode)
       ? value.timerUpdateMode
       : DEFAULT_SETTINGS.timerUpdateMode,

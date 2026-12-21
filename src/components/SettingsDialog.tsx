@@ -47,6 +47,11 @@ const INSPECTION_DIRECTION_OPTIONS = [
   { value: 'up', label: 'Count up' },
 ] as const
 
+const SOLVE_ENTRY_OPTIONS = [
+  { value: 'timer', label: 'Timer' },
+  { value: 'typing', label: 'Typing' },
+] as const
+
 const TIMER_INPUT_OPTIONS = [
   { value: 'keyboard', label: 'Keyboard' },
   { value: 'mouse', label: 'Mouse' },
@@ -748,6 +753,22 @@ function SettingsContent({
 
           <section className="settings-section" aria-labelledby="settings-controls-title">
             <h4 className="settings-subheading" id="settings-controls-title">Timer controls</h4>
+            <label className="settings-field">
+              <span className="settings-row-copy">
+                <span className="settings-field-label" data-keywords="timer typing typed type input inputted inputed manual enter entering times text box keyboard csTimer">Add solves by</span>
+                <span className="settings-row-description">
+                  Typing swaps the timer for a text box: type a time and press Enter. Training always uses the timer.
+                </span>
+              </span>
+              <Select
+                ariaLabel="Add solves by"
+                testId="solve-entry-mode"
+                value={settings.solveEntryMode}
+                options={SOLVE_ENTRY_OPTIONS}
+                onChange={(value) => onChange({ solveEntryMode: value as Settings['solveEntryMode'] })}
+              />
+            </label>
+
             <label className="settings-field">
               <span className="settings-row-copy">
                 <span className="settings-field-label" data-keywords={TIMER_INPUT_OPTIONS.map(option => option.label).join(' ')}>Timer input</span>

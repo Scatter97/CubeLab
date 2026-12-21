@@ -248,6 +248,8 @@ export interface AnalyticsSettings {
 /** Timer workspace arrangement. Separate panels is the original layout. */
 export type TimerLayout = 'separate' | 'merged' | 'cstimer'
 
+export type SolveEntryMode = 'timer' | 'typing'
+
 export interface Settings {
   inspectionEnabled: boolean
   inspectionCountDirection: InspectionCountDirection
@@ -265,6 +267,11 @@ export interface Settings {
   showTimerAo12: boolean
   useMilliseconds: boolean
   timerInputMode: 'keyboard' | 'mouse' | 'both'
+  /**
+   * How the Timer view adds solves: the timer, or a text box that records a
+   * typed time on Enter. Training always uses the timer.
+   */
+  solveEntryMode: SolveEntryMode
   timerUpdateMode: TimerUpdateMode
   holdDurationMs: number
   stopWithAnyKey: boolean

@@ -50,7 +50,7 @@ async function sealedFixture() {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
     [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'sessions-v7.json'), 'utf8'),
-    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v25.json'), 'utf8'),
+    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v26.json'), 'utf8'),
     [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
   })
   const opened = await openLocalRepository(idb)
@@ -110,6 +110,7 @@ describe('complete backup format', () => {
     expect(sealed.opened.settings.fullscreenTimer).toBe(false)
     expect(sealed.opened.settings.showInspectionProgressBar).toBe(true)
     expect(sealed.opened.settings.timerInputMode).toBe('both')
+    expect(sealed.opened.settings.solveEntryMode).toBe('typing')
     expect(sealed.opened.settings.useMilliseconds).toBe(true)
     expect(sealed.opened.settings.csTimerStats).toBe(true)
     expect(sealed.opened.settings).toMatchObject({
@@ -189,6 +190,10 @@ describe('complete backup format', () => {
     expect((await reseal()).ok).toBe(false)
     delete file.data.settings.timerInputMode
     expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { timerInputMode: 'keyboard' } } })
+    file.data.settings.solveEntryMode = 'true'
+    expect((await reseal()).ok).toBe(false)
+    delete file.data.settings.solveEntryMode
+    expect(await reseal()).toMatchObject({ ok: true, backup: { settings: { solveEntryMode: 'timer' } } })
     file.data.settings.showTimerProgressBars = "false"
     expect((await reseal()).ok).toBe(false)
     file.data.settings.showTimerProgressBars = false

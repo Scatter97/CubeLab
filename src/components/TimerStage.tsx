@@ -60,6 +60,11 @@ interface TimerStageProps {
   inspectionWarningVisualScope?: InspectionWarningVisualScope
   /** Presentation-only overlay anchored inside the timer stage. */
   overlay?: ReactNode
+  /**
+   * Typed solve entry. When given it takes the timer surface's place, so no
+   * press, hold or pointer gesture can reach the timer.
+   */
+  entry?: ReactNode
   onPress: (input: TimerInput) => void
   onRelease: (input: TimerInput) => void
   onCancel: () => void
@@ -126,6 +131,7 @@ export function TimerStage({
   alert = null,
   inspectionWarningVisualScope = 'timer',
   overlay = null,
+  entry = null,
   onPress,
   onRelease,
   onCancel,
@@ -269,6 +275,7 @@ export function TimerStage({
     inspection && csTimerInspectionColors ? 'is-inspection-colored' : '',
     disabled ? 'is-disabled' : '',
     showReset ? 'has-reset' : '',
+    entry ? 'is-entry' : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -288,7 +295,7 @@ export function TimerStage({
           ) : null}
         </span>
       ) : null}
-      <button
+      {entry ?? <button
         type="button"
         className="timer-surface"
         data-testid="timer-surface"
@@ -348,9 +355,9 @@ export function TimerStage({
         <span className="stage-bottom" aria-hidden="true">
           <span className="timer-hint">{hint}</span>
         </span>
-      </button>
+      </button>}
 
-      {showReset ? (
+      {showReset && !entry ? (
         <button
           type="button"
           className="stage-reset"

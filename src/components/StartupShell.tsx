@@ -16,6 +16,7 @@ import { SessionPanel } from './SessionPanel'
 import { ScrambleHeightHandle } from './ScrambleHeightHandle'
 import { ScramblePanel } from './ScramblePanel'
 import { DEFAULT_STATS_SPLIT, SidebarSplit } from './SidebarSplit'
+import { TimeEntry } from './TimeEntry'
 import { TimerStage } from './TimerStage'
 import { TimesWidthHandle } from './TimesWidthHandle'
 
@@ -190,6 +191,9 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
           showTimerDecimalSmall={hint.showTimerDecimalSmall}
           inspectionEnabled={hint.inspectionEnabled}
           inspectionCountDirection={settings.inspectionCountDirection}
+          entry={settings.solveEntryMode === 'typing'
+            ? <TimeEntry timerFont={settings.timerFont} locked disabledHint={LOADING} />
+            : undefined}
           onPress={noop}
           onRelease={noop}
           onCancel={noop}
