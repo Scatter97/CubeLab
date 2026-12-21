@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-21. Production release `0.08.261221:6`. This is the current implementation/verification record
+**Updated:** 2026-12-21. Production release `0.08.261221:7`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Add solves by typing — 2026-12-21 (not yet released)
+## Add solves by typing — 2026-12-21 (0.08.261221:7)
 
 Owner request: a setting like csTimer's "entering in times with", offering
 Timer and typed input; typed input turns the timer into a text box that
@@ -54,7 +54,7 @@ expects an enabled Auto Y cutoff, which the `full` Time Trend default disables;
 the merged case expects `data-layout="merged"` on a phone, where the app
 reports `separate`).
 
-## Metronome layout reworked, Time cues — 2026-12-21 (not yet released)
+## Metronome layout reworked, Time cues — 2026-12-21 (0.08.261221:7)
 
 Owner request: the Metronome tool must never scroll and should be easier to
 operate; "Solve beeps" is renamed **Time cues**. A mockup was reviewed first.
