@@ -396,10 +396,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   } = useScramble(activeEvent, view === 'timer')
   const { toast, showToast: showToastPopup, dismissToast } = useToast()
   const showToast = useCallback((input: { message: string; actionLabel?: string; onAction?: () => void }) => {
-    if (!input.onAction && input.message === SCRAMBLE_COPIED && settings.timerLayout === 'cstimer'
+    if (!input.onAction && input.message === SCRAMBLE_COPIED && settings.timerLayout === 'cstimer' && !phone
         && settings.logoScrambleCopied && publishLogoHint('Scramble copied')) return
     showToastPopup(input)
-  }, [showToastPopup, settings.logoScrambleCopied, settings.timerLayout])
+  }, [showToastPopup, settings.logoScrambleCopied, settings.timerLayout, phone])
   const [cstimerPanels, setCsTimerPanels] = useState(loadCsTimerPanels)
   const togglePane = (key: 'scramble' | 'times') => {
     const next = { ...cstimerPanels, [key]: !cstimerPanels[key] }
@@ -551,7 +551,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         activeEvent,
       )
 
-      pendingRecord.current = settings.timerLayout === 'cstimer' ? recorded.id : null
+      pendingRecord.current = settings.timerLayout === 'cstimer' && !phone ? recorded.id : null
       if (completion.penalty === 'dnf') {
         setAnnouncement('Solve recorded. DNF.')
       } else if (completion.penalty === '+2') {
@@ -578,6 +578,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       activeEvent,
       settings.useMilliseconds,
       settings.timerLayout,
+      phone,
       settings.alertChannel,
       settings.alertVolume,
       triggerAlert,
@@ -2718,7 +2719,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         className={phone ? 'workspace is-phone' : settings.timerLayout === 'merged' ? 'workspace is-merged' : settings.timerLayout === 'cstimer' ? 'workspace is-cstimer' : 'workspace'}
         data-testid="timer-workspace"
         data-phone-pane={phone ? phonePane : undefined}
-        data-layout={settings.timerLayout}
+        data-layout={phone ? 'separate' : settings.timerLayout}
         data-scramble={cstimerPanels.scramble ? 'open' : 'closed'}
         data-times={cstimerPanels.times ? 'open' : 'closed'}
         data-averages={timerAverageCount}
@@ -2872,7 +2873,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 visibleStats={settings.statVisibility}
                 onFinishReorder={reorderingColumns ? () => setReorderingColumns(false) : undefined}
                 customAverages={settings.customAverages}
-                csTimerStats={settings.csTimerStats}
+                csTimerStats={settings.csTimerStats && !phone}
                 metricVisibility={settings.statMetricVisibility}
                 precision={settings.statPrecision}
                 solves={insightSolves}
@@ -2883,14 +2884,14 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             )}
           >
             <SolveHistory
-              key={activeSession.id + (settings.csTimerSolves ? ':table' : ':classic')}
-              compact={settings.csTimerSolves}
+              key={activeSession.id + (settings.csTimerSolves && !phone ? ':table' : ':classic')}
+              compact={settings.csTimerSolves && !phone}
               showAo5={settings.solvesAo5}
               showAo12={settings.solvesAo12}
               summary={sessionSummary}
               precision={settings.statPrecision}
               trimming={averageTrimming}
-              csTimerSolveMenu={settings.csTimerSolveMenu}
+              csTimerSolveMenu={settings.csTimerSolveMenu && !phone}
               onOpenDetails={openSolveDetails}
               solves={insightSolves}
               competition={competition ?? undefined}

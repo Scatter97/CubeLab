@@ -212,6 +212,18 @@ test('landscape uses a side rail with the session column beside the clock', asyn
   expect(bar.y + bar.height).toBeLessThanOrEqual(PORTRAIT.height + 1)
 })
 
+test('csTimer panel settings never change the phone layout', async ({ page }) => {
+  await page.setViewportSize(LANDSCAPE)
+  await seed(page, 12, { timerLayout: 'cstimer', csTimerStats: true, csTimerSolves: true, csTimerSolveMenu: true })
+  await expect(page.getByTestId('phone-nav')).toBeVisible()
+  await expect(page.locator('.side-column table')).toHaveCount(0)
+  await expect(page.getByTestId('timer-workspace')).toHaveAttribute('data-layout', 'separate')
+
+  // Widening to desktop applies the saved csTimer settings again.
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(page.getByTestId('timer-workspace')).toHaveAttribute('data-layout', 'cstimer')
+})
+
 test('the desktop layout keeps its header tabs and no phone controls', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await seed(page, 6)

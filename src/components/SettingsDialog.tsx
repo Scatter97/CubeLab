@@ -951,7 +951,7 @@ function SettingsContent({
               />
             </label>
             <div className="settings-row-description" id="timer-layout-description">
-              Separate panels is the original Timer. Merged workspace draws the scramble, timer, session, statistics, and solve list as one panel. csTimer layout puts the clock behind those panels and uses a button square instead of the header.
+              Separate panels is the original Timer. Merged workspace draws the scramble, timer, session, statistics, and solve list as one panel. csTimer layout puts the clock behind those panels and uses a button square instead of the header. Desktop only; phones always use the phone layout.
             </div>
 
             <div className="logo-message-options" role="group" aria-labelledby="logo-options-title">
@@ -1120,7 +1120,7 @@ function SettingsContent({
                   csTimer statistics table (experimental)
                 </label>
                 <span className="settings-row-description" id="cstimer-stats-description">
-                  Show one row per statistic. Both layouts use the same metrics and averages.
+                  Show one row per statistic. Both layouts use the same metrics and averages. Desktop only; phones use the standard cards.
                 </span>
               </div>
               <input
@@ -1249,7 +1249,7 @@ function SettingsContent({
                   csTimer Solves panel (experimental)
                 </label>
                 <span className="settings-row-description" id="cstimer-solves-help">
-                  Search and sort solves. Orange marks new session bests. Select an average to see its solves.
+                  Search and sort solves. Orange marks new session bests. Select an average to see its solves. Desktop only; phones use the standard list.
                 </span>
               </div>
               <input id="cstimer-solves" type="checkbox" aria-describedby="cstimer-solves-help"
@@ -1275,7 +1275,7 @@ function SettingsContent({
                   csTimer solve menu (experimental)
                 </label>
                 <span className="settings-row-description" id="cstimer-solve-menu-help">
-                  Open the csTimer dialog when you click a solve in either layout. Turn this off to use CubeLab’s usual menu.
+                  Open the csTimer dialog when you click a solve in either layout. Turn this off to use CubeLab’s usual menu. Desktop only.
                 </span>
               </div>
               <input id="cstimer-solve-menu" type="checkbox" aria-describedby="cstimer-solve-menu-help"

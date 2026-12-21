@@ -1,9 +1,20 @@
 # CubeLab status
 
-**Updated:** 2026-12-20. Production release `0.08.261220:0`. This is the current implementation/verification record
+**Updated:** 2026-12-20. Production release `0.08.261220:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## csTimer panel settings desktop-only — 2026-12-20 (0.08.261220:1)
+
+At phone width the csTimer statistics table, Solves panel and solve menu (and
+the solve dialog trigger and logo messages) are ignored, so the phone layout no
+longer mixes in csTimer panels when those switches are on. Saved settings are
+unchanged and apply again at 901 px and wider; Settings descriptions say
+"Desktop only". csTimer inspection colors/cues stay active on phones. No
+persisted format changed. Typecheck passed; lint has the 21 existing warnings;
+Chromium `phone-layout` (9, including the new csTimer-settings case) passed.
+No Vitest, other specs or other engines ran.
 
 ## Phone layout with bottom tabs — 2026-12-20 (0.08.261220:0)
 
