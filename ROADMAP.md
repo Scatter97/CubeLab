@@ -24,7 +24,7 @@ proposals for this branch.
 ## Delivered baseline
 
 The timer, inspection, named sessions, native backup, optional Drive sync,
-thirteen built-in events plus MISC, first-run onboarding, themes,
+eighteen built-in events plus MISC, first-run onboarding, themes,
 scramble tools, Time Trend/PB details, the Analytics dashboard, configurable
 trimming, csTimer import, competition sessions with derived rounds and the
 OLL/PLL Training workspace are implemented.

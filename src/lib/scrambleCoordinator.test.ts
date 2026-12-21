@@ -599,6 +599,42 @@ describe('scramble request ownership', () => {
     expect(FakeWorker.instances[0]?.terminated).toBe(true)
   })
 
+  it('keeps every cube of a multi-cube scramble inside one request', async () => {
+    let calls = 0
+    mocks.randomScrambleForEvent.mockImplementation((event: string) => {
+      createSearchWorker()
+      calls += 1
+      return Promise.resolve(algorithm(event === '333mbf' ? `${FIRST_SCRAMBLE}  Rw` : SECOND_SCRAMBLE))
+    })
+
+    const multi = generateScramble('333mbf', { freshWorker: true })
+    const next = generateScramble('222')
+    const lines = (await multi).split('\n')
+    expect(lines).toEqual([1, 2, 3, 4, 5].map((cube) => `${cube}) ${FIRST_SCRAMBLE} Rw`))
+    await expect(next).resolves.toBe(SECOND_SCRAMBLE)
+    expect(calls).toBe(6)
+    expect(FakeWorker.instances).toHaveLength(6)
+    expect(FakeWorker.instances.every((worker) => worker.terminated)).toBe(true)
+  })
+
+  it('stops a cancelled multi-cube scramble between cubes', async () => {
+    const pending = deferred<{ toString: () => string }>()
+    mocks.randomScrambleForEvent
+      .mockResolvedValueOnce(algorithm(FIRST_SCRAMBLE))
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValue(algorithm(SECOND_SCRAMBLE))
+    const controller = new AbortController()
+    const outcome = generateScramble('333mbf', { signal: controller.signal }).catch((error: unknown) => error)
+    // The first dynamic imports can take more than one turn.
+    await vi.waitFor(() => expect(mocks.randomScrambleForEvent).toHaveBeenCalledTimes(2))
+    controller.abort(new Error('switch puzzles'))
+    expect(await outcome).toEqual(new Error('switch puzzles'))
+    pending.resolve(algorithm(FIRST_SCRAMBLE))
+    await flushPromises()
+    expect(mocks.randomScrambleForEvent).toHaveBeenCalledTimes(2)
+    await expect(generateScramble('222')).resolves.toBe(SECOND_SCRAMBLE)
+  })
+
   it('scopes the cubing.js fallback controls to guarded recovery requests', async () => {
     mocks.randomScrambleForEvent.mockImplementation(() => {
       createSearchWorker()

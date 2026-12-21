@@ -157,6 +157,11 @@ describe('backup format', () => {
       'clock',
       'minx',
       'fto',
+      '333bf',
+      '333fm',
+      '444bf',
+      '555bf',
+      '333mbf',
     ] as const
     const mixedSessions: SessionsData = {
       activeSessionId: `session-${events[events.length - 1]}`,
@@ -496,14 +501,14 @@ describe('custom event backups', () => {
       sessions: [
         {
           id: 'unknown-session',
-          name: 'Blindfold',
-          event: '333bf',
+          name: 'With feet',
+          event: '333ft',
           createdAt: 1_700_000_000_000,
           updatedAt: 1_700_000_001_000,
           solves: [
             solve({
               id: 'empty-scramble',
-              event: '333bf',
+              event: '333ft',
               scramble: '',
             }),
           ],

@@ -13,6 +13,11 @@ export type BuiltInPuzzleEvent =
   | 'clock'
   | 'minx'
   | 'fto'
+  | '333bf'
+  | '333fm'
+  | '444bf'
+  | '555bf'
+  | '333mbf'
   /** Catch-all for unsupported puzzle types. It has no scramble generator. */
   | 'misc'
 

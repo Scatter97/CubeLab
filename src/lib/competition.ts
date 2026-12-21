@@ -125,11 +125,21 @@ export function isCompetitionFormat(
   }) !== null
 }
 
-/** 6x6 and 7x7 default to mo3; every other event defaults to ao5. */
+/** Blindfolded events default to bo3, 6x6, 7x7 and FM to mo3, others to ao5. */
 export function defaultCompetitionFormat(event: PuzzleEvent): CompetitionFormat {
-  return event === '666' || event === '777'
-    ? { type: 'mo', size: 3 }
-    : { type: 'ao', size: 5 }
+  switch (event) {
+    case '666':
+    case '777':
+    case '333fm':
+      return { type: 'mo', size: 3 }
+    case '333bf':
+    case '444bf':
+    case '555bf':
+    case '333mbf':
+      return { type: 'bo', size: 3 }
+    default:
+      return { type: 'ao', size: 5 }
+  }
 }
 
 export function isCompetitionSession(

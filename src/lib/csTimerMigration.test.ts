@@ -32,12 +32,15 @@ it('moves whole sessions to their mapped events once, preserving every other fie
   expect(reclassifyCsTimerSessions(manual)).toBe(manual)
 })
 
-it('moves sessions that older versions imported as MISC FTO', () => {
-  for (const scrType of ['ftoso', 'fto']) {
+it('moves sessions that older versions imported as MISC', () => {
+  for (const [scrType, event] of [
+    ['ftoso', 'fto'], ['fto', 'fto'], ['333fm', '333fm'],
+    ['444bld', '444bf'], ['555bld', '555bf'], ['r3ni', '333mbf'],
+  ] as const) {
     const data = parseSessionsData(fixture)!
     for (const solve of data.sessions[0]!.solves) solve.importSource!.scrType = scrType
     expect(reclassifyCsTimerSessions(data, 1800000000000)).toEqual(
-      reassignSessionsEvent(data, [data.activeSessionId], 'fto', 1800000000000, 'cstimer-migration'),
+      reassignSessionsEvent(data, [data.activeSessionId], event, 1800000000000, 'cstimer-migration'),
     )
   }
   const subset = parseSessionsData(fixture)!
@@ -74,7 +77,7 @@ it('skips ambiguous, manual, empty, unsupported and non-MISC sessions', () => {
   }
 })
 
-it.each([['222so', '222'], ['ftoso', 'fto']])('keeps failed %s writes out of memory and disk, then retries once across database reopens', async (scrType, event) => {
+it.each([['222so', '222'], ['ftoso', 'fto'], ['r3ni', '333mbf']])('keeps failed %s writes out of memory and disk, then retries once across database reopens', async (scrType, event) => {
   const factory = createMemoryIdb()
   const opened = await openLocalRepository(factory)
   if (opened.status !== 'needs-migration') throw new Error('expected fresh database')

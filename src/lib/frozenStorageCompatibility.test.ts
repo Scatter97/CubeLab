@@ -122,16 +122,21 @@ describe('frozen sessions fixtures v1–v7', () => {
   }
 })
 
-describe('frozen FTO session fixture', () => {
-  it('keeps the FTO event, scrambles and import source through storage and native backup', () => {
-    const raw = readText('sessions-v7-fto.json')
+describe('frozen fixtures for events added within v7', () => {
+  it.each([
+    ['sessions-v7-fto.json', ['fto']],
+    ['sessions-v7-bld-fm.json', ['333bf', '333fm', '444bf', '555bf', '333mbf']],
+  ])('keeps events, scrambles and import sources of %s through storage and native backup', (file, events) => {
+    const raw = readText(file)
     const fixture = JSON.parse(raw) as { sessions: Array<{ solves: unknown[] }> }
     const storage = new MemoryStorage()
     storage.seed(SESSIONS_STORAGE_KEY, raw)
     const loaded = loadSessionsChecked(storage)
-    if (!loaded.ok) throw new Error('FTO sessions were rejected')
-    expect(loaded.data.sessions[0]?.event).toBe('fto')
-    expect(loaded.data.sessions[0]?.solves).toEqual(fixture.sessions[0]!.solves)
+    if (!loaded.ok) throw new Error(`${file} was rejected`)
+    expect(loaded.data.sessions.map((session) => session.event)).toEqual(events)
+    expect(loaded.data.sessions.map((session) => session.solves)).toEqual(
+      fixture.sessions.map((session) => session.solves),
+    )
 
     storage.seed(SESSIONS_STORAGE_KEY, serializeSessionsData(loaded.data))
     const reloaded = loadSessionsChecked(storage)

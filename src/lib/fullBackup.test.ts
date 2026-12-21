@@ -209,7 +209,7 @@ describe('complete backup format', () => {
     expect((await reseal()).ok).toBe(false)
   })
 
-  it('restores a backup made before FTO had a Sub-X target', async () => {
+  it('restores a backup made before FTO and the blindfolded events had Sub-X targets', async () => {
     const sealed = await sealedFixture()
     if (!sealed.ok) throw new Error(sealed.error)
     const file = JSON.parse(new TextDecoder().decode(await gunzipBytes(sealed.bytes)))
@@ -219,11 +219,12 @@ describe('complete backup format', () => {
       return parseFullBackup(JSON.stringify(file))
     }
     targets['333'] = 12_345
-    delete targets.fto
+    const added = { fto: 60_000, '333bf': 120_000, '333fm': 3_600_000, '444bf': 600_000, '555bf': 1_200_000, '333mbf': 3_600_000 }
+    for (const event of Object.keys(added)) delete targets[event]
     const restored = await reseal()
     expect(restored.ok ? null : restored.error).toBeNull()
     if (!restored.ok) return
-    expect(restored.backup.settings.analytics.subXTargetsMs).toEqual({ ...targets, fto: 60_000 })
+    expect(restored.backup.settings.analytics.subXTargetsMs).toEqual({ ...targets, ...added })
     // Values the file does supply are still compared, never replaced.
     for (const invalid of ['60000', null, -1]) {
       targets.fto = invalid

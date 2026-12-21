@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest'
+import { cubeNetForScramble } from './cubeNet'
+import { MULTI_BLIND_CUBES } from './multiScramble'
 import {
   CUBELAB_EVENTS,
   resetCustomEventDefinitionsForTests,
@@ -121,6 +123,15 @@ describe('scramble generation', () => {
     expect(isPlausibleScramble(scramble, '333')).toBe(false)
   })
 
+  it('validates blindfolded and multi-cube notation', () => {
+    const cube = "L D2 B U' D B' R F' B' R2 U F2 Rw' Dw'"
+    expect(isPlausibleScramble(cube, '333bf')).toBe(true)
+    expect(isPlausibleScramble("U2 R D2 L Rw2 Fw2 L B Uw' z y2", '444bf')).toBe(true)
+    expect(isPlausibleScramble(`1) ${cube}\n2) ${cube}`, '333mbf')).toBe(true)
+    expect(isPlausibleScramble(cube, '333mbf')).toBe(false)
+    expect(isPlausibleScramble(`1) ${cube}\n2) R U`, '333mbf')).toBe(false)
+  })
+
   it(
     'generates an official random-state 3x3 scramble with cubing.js',
     async () => {
@@ -141,7 +152,17 @@ describe('scramble generation', () => {
           isPlausibleScramble(scramble, event.id),
           `${event.id}: ${scramble}`,
         ).toBe(true)
-        expect(scramble, event.id).not.toContain('\n')
+        expect(scramble.split('\n'), event.id).toHaveLength(
+          event.id === '333mbf' ? MULTI_BLIND_CUBES : 1,
+        )
+        if (event.cubeSize !== null) {
+          for (const cube of scramble.split('\n')) {
+            expect(
+              cubeNetForScramble(cube.replace(/^\d+\) /, ''), event.cubeSize),
+              `${event.id}: ${cube}`,
+            ).not.toBeNull()
+          }
+        }
       }
     },
     120_000,

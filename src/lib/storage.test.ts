@@ -301,6 +301,11 @@ describe('session persistence', () => {
       'clock',
       'minx',
       'fto',
+      '333bf',
+      '333fm',
+      '444bf',
+      '555bf',
+      '333mbf',
     ] as const
     const original = sessionsData({
       activeSessionId: 'session-333oh',
@@ -329,7 +334,7 @@ describe('session persistence', () => {
           session({
             solves: [
               solve({ id: 'valid-pyram', event: 'pyram' }),
-              { ...solve({ id: 'unknown-event' }), event: '333bf' as unknown as Solve['event'] },
+              { ...solve({ id: 'unknown-event' }), event: '333ft' as unknown as Solve['event'] },
             ],
           }),
         ],
@@ -1094,8 +1099,8 @@ describe('retired custom event migration', () => {
     const original = sessionsData({
       sessions: [
         session({
-          event: '333bf',
-          solves: [solve({ event: '333bf', scramble: '' })],
+          event: '333ft',
+          solves: [solve({ event: '333ft', scramble: '' })],
         }),
       ],
     })

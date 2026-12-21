@@ -112,7 +112,7 @@ export default defineConfig({
         name: 'CubeLab — Speedcubing Timer',
         short_name: 'CubeLab',
         description:
-          'A focused, offline-first speedcubing timer with official WCA scrambles for 13 events, inspection, and local solve history.',
+          'A focused, offline-first speedcubing timer with official WCA scrambles for 18 events, inspection, and local solve history.',
         theme_color: '#ffffff',
         background_color: '#e9edf1',
         display: 'standalone',

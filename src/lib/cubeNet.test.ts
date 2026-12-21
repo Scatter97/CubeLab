@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { Alg } from 'cubing/alg'
+import { puzzles } from 'cubing/puzzles'
 import { cubeNetForScramble, parseScrambleMoves } from './cubeNet'
 
 function expectSolved(net: NonNullable<ReturnType<typeof cubeNetForScramble>>) {
@@ -49,6 +51,32 @@ describe('cubeNet', () => {
     expect(net!.faces.F[0]![2]).toBe('D')
     expect(net!.faces.U[0]![2]).toBe('F')
     expect(net!.faces.D[0]![2]).toBe('B')
+  })
+
+  it('applies whole-cube rotations like cubing.js', async () => {
+    const centers = (scramble: string) => {
+      const { faces } = cubeNetForScramble(scramble, 3)!
+      return Object.values(faces).map((rows) => rows[1]![1])
+    }
+    // x follows R, y follows U and z follows F.
+    expect(cubeNetForScramble('x', 4)!.faces.U.flat()).toEqual(Array(16).fill('F'))
+    expect(cubeNetForScramble('y', 4)!.faces.F.flat()).toEqual(Array(16).fill('R'))
+    expect(cubeNetForScramble('z', 4)!.faces.R.flat()).toEqual(Array(16).fill('U'))
+    // A rotation equals turning every layer with face moves, for any scramble.
+    expect(cubeNetForScramble("R U F' x y' z2", 4)).toEqual(
+      cubeNetForScramble("R U F' Rw Lw' Uw' Dw Fw2 Bw2", 4),
+    )
+    // Compare centre positions with cubing.js, which owns the notation.
+    const kpuzzle = await puzzles['3x3x3']!.kpuzzle()
+    const order = ['U', 'L', 'F', 'R', 'B', 'D']
+    const netOrder = Object.keys(cubeNetForScramble('U', 3)!.faces)
+    for (const scramble of ['x', "x'", 'x2', 'y', "y'", 'y2', 'z', "z'", 'z2', "x y'", "z' y2"]) {
+      const { pieces } = kpuzzle.defaultPattern().applyAlg(new Alg(scramble)).patternData.CENTERS!
+      const expected = netOrder.map((face) => order[pieces[order.indexOf(face)]!])
+      expect(centers(scramble), scramble).toEqual(expected)
+    }
+    expect(parseScrambleMoves('2x', 4)).toBeNull()
+    expect(parseScrambleMoves('xw', 4)).toBeNull()
   })
 
   it('returns the solved cube for an inverse pair', () => {

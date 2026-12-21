@@ -10,6 +10,8 @@ import type {
  */
 export type ScrambleFormat =
   | 'cube'
+  /** Several numbered cube scrambles, one per line; see `multiScramble.ts`. */
+  | 'multi-cube'
   | 'pyraminx'
   | 'skewb'
   | 'square1'
@@ -54,6 +56,11 @@ export const CUBELAB_EVENTS: CubeLabEvent[] = [
   { id: 'clock', label: 'Clock', scrambleEventId: 'clock', puzzleId: 'clock', cubeSize: null, scrambleFormat: 'clock' },
   { id: 'minx', label: 'Megaminx', scrambleEventId: 'minx', puzzleId: 'megaminx', cubeSize: null, scrambleFormat: 'megaminx' },
   { id: 'fto', label: 'FTO', scrambleEventId: 'fto', puzzleId: 'fto', cubeSize: null, scrambleFormat: 'fto' },
+  { id: '333bf', label: '3×3 BLD', scrambleEventId: '333bf', puzzleId: '3x3x3', cubeSize: 3, scrambleFormat: 'cube' },
+  { id: '333fm', label: '3×3 FM', scrambleEventId: '333fm', puzzleId: '3x3x3', cubeSize: 3, scrambleFormat: 'cube' },
+  { id: '444bf', label: '4×4 BLD', scrambleEventId: '444bf', puzzleId: '4x4x4', cubeSize: 4, scrambleFormat: 'cube' },
+  { id: '555bf', label: '5×5 BLD', scrambleEventId: '555bf', puzzleId: '5x5x5', cubeSize: 5, scrambleFormat: 'cube' },
+  { id: '333mbf', label: '3×3 MBLD', scrambleEventId: '333mbf', puzzleId: '3x3x3', cubeSize: 3, scrambleFormat: 'multi-cube' },
 ]
 
 /**

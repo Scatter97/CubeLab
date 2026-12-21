@@ -12,6 +12,7 @@ tests. Do not present them as verified historical samples.
 | `sessions-v1.json` … `sessions-v7.json` | Session collection schemas 1–7 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. |
 | `settings-v1.json` … `settings-v26.json` | Settings schemas 1–26 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. |
 | `sessions-v7-fto.json` | Sessions v7 with the `fto` event: one local solve and one imported from csTimer. |
+| `sessions-v7-bld-fm.json` | Sessions v7 with the `333bf`, `333fm`, `444bf`, `555bf` and `333mbf` events, each with one local and one csTimer solve. MBLD scrambles contain line breaks. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
 | `native-backup-v1.json` | Native backup format v1 without a Training section. |
 | `sync-v1.json` | Solve synchronization provenance v1 (`cubelab:sync:v1`). |
@@ -261,3 +262,23 @@ compatibility, migration, recovery and checked-adoption suites.
 - Export before downgrading. Older builds fold `fto` to MISC on load and may
   save it that way, and reject complete snapshots containing FTO solves without
   changing local data. Times, scrambles and csTimer source types survive.
+
+## Blindfolded and FM events safety review — sessions v7, settings v26 unchanged
+
+- Add the event IDs `333bf`, `333fm`, `444bf`, `555bf` and `333mbf`, each with a
+  default in `analytics.subXTargetsMs`. As with FTO, no field is added and no
+  record changes shape, so versions stay as they are.
+- A `333mbf` scramble holds one numbered line per cube. Scrambles were already
+  free text with line breaks allowed; `sessions-v7-bld-fm.json` freezes that
+  through storage and native backup.
+- csTimer types `333fm`, `444bld`, `555bld` and `r3ni` now map to these events.
+  The existing startup check moves whole MISC sessions under its unchanged
+  rules; the MBLD case runs in the same failure test. `333ni`, csTimer's 3×3
+  blindfolded type, was mapped to 3×3 by mistake. New imports use `333bf`;
+  sessions already stored as 3×3 are not rewritten.
+- Complete Drive snapshots made earlier lack the new targets, and the existing
+  fill of missing per-event targets covers them.
+- Training v1, IndexedDB, recovery archives, deletion records and the backup
+  schedule do not change.
+- Export before downgrading. Older builds fold these IDs to MISC and reject
+  complete snapshots that contain them without changing local data.

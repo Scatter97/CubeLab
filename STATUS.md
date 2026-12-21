@@ -5,6 +5,35 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Blindfolded and fewest-moves events — 2026-12-21 (0.08.261221:12)
+
+Owner request: every csTimer WCA event that CubeLab lacked. 3×3 BLD, 3×3 FM,
+4×4 BLD, 5×5 BLD and 3×3 MBLD bring the built-in events to eighteen.
+
+- **Scrambles:** the official `cubing.js` generators. MBLD makes five numbered
+  cubes in one request, like csTimer's default. Its text is smaller, so each cube
+  fits on one line on desktop.
+- **Drawing:** the 2D net now applies the rotations that end 4×4 BLD scrambles,
+  checked against `cubing.js`. MBLD draws one cube at a time in 2D and 3D.
+- **Competition defaults:** bo3 for the blindfolded events, mo3 for FM.
+- **csTimer:** `333fm`, `444bld`, `555bld` and `r3ni` import as the new events,
+  and whole MISC sessions of those types move at the next start. `333ni` is
+  csTimer's 3×3 blindfolded type and used to import as 3×3; new imports use
+  3×3 BLD, while sessions already stored as 3×3 stay there.
+- Session v7 and settings v26 are unchanged; see the safety review in
+  `tests/fixtures/storage/README.md`. FM and MBLD record times only.
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck` passed;
+`npm run lint` reported no errors; all Vitest tests passed (1756 in 148 files).
+On Chromium with four workers, the `draw-scramble`, `onboarding`, `full-backup`,
+`timer` and `tools` specs passed (128). After the MBLD text was made smaller,
+`draw-scramble`, `cstimer-layout` and the scramble and MBLD `timer` cases passed
+again. Two failures also occur on the unchanged `e7a10b7`: `scramble Retry starts
+a fresh worker` is flaky (3 of 8 runs here, 7 of 8 there), and `cstimer-solves`
+`compact rows stay windowed and editable at 320px` fails every time.
+Screenshots of MBLD and 4×4/5×5 BLD were checked in light and dark, on desktop
+layouts and at phone width. Firefox, WebKit and the full browser suite did not run.
+
 ## FTO event with 2D and 3D drawings — 2026-12-21 (0.08.261221:11)
 
 Owner request: FTO scrambles, including Draw Scramble. FTO becomes an official

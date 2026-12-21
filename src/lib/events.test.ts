@@ -31,6 +31,11 @@ describe('event registry', () => {
       'clock',
       'minx',
       'fto',
+      '333bf',
+      '333fm',
+      '444bf',
+      '555bf',
+      '333mbf',
     ])
     expect(CUBELAB_EVENTS.map((event) => event.label)).toEqual([
       '3×3',
@@ -46,6 +51,11 @@ describe('event registry', () => {
       'Clock',
       'Megaminx',
       'FTO',
+      '3×3 BLD',
+      '3×3 FM',
+      '4×4 BLD',
+      '5×5 BLD',
+      '3×3 MBLD',
     ])
   })
 
@@ -64,6 +74,11 @@ describe('event registry', () => {
       clock: 'clock',
       minx: 'minx',
       fto: 'fto',
+      '333bf': '333bf',
+      '333fm': '333fm',
+      '444bf': '444bf',
+      '555bf': '555bf',
+      '333mbf': '333mbf',
     }
 
     for (const event of CUBELAB_EVENTS) {
@@ -85,9 +100,14 @@ describe('event registry', () => {
       '555',
       '666',
       '777',
+      '333bf',
+      '333fm',
+      '444bf',
+      '555bf',
+      '333mbf',
     ])
     for (const event of cubeEvents) {
-      expect(event.scrambleFormat).toBe('cube')
+      expect(event.scrambleFormat).toBe(event.id === '333mbf' ? 'multi-cube' : 'cube')
       expect(event.cubeSize).toBeGreaterThanOrEqual(2)
     }
     for (const event of CUBELAB_EVENTS.filter((event) => event.cubeSize === null)) {
@@ -107,9 +127,7 @@ describe('event registry', () => {
       expect(isPuzzleEventValue(event.id)).toBe(true)
       expect(getEventDefinition(event.id)).toBe(event)
     }
-    expect(isPuzzleEventValue('333bf')).toBe(false)
-    expect(isPuzzleEventValue('333mbf')).toBe(false)
-    expect(isPuzzleEventValue('333fm')).toBe(false)
+    expect(isPuzzleEventValue('333ft')).toBe(false)
     expect(isPuzzleEventValue(333)).toBe(false)
     expect(getEventDefinition('unknown')).toBeUndefined()
   })
@@ -117,7 +135,7 @@ describe('event registry', () => {
   it('exposes MISC and folds retired custom events into it', () => {
     expect(getEventLabel('misc')).toBe('MISC')
     expect(normalizeStoredEvent('custom:fto')).toBe('misc')
-    expect(normalizeStoredEvent('333bf')).toBe('misc')
+    expect(normalizeStoredEvent('333ft')).toBe('misc')
     expect(normalizeStoredEvent('333')).toBe('333')
     expect(normalizeStoredEvent('')).toBeNull()
     expect(normalizeStoredEvent(undefined)).toBeNull()

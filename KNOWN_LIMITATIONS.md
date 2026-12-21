@@ -517,9 +517,14 @@ These are current boundaries; dated repair details are in the
   `misc` at every ingress, and stored custom definitions are dropped. An older
   client can still publish `custom:` IDs; a current client folds them into MISC.
   Keep every syncing browser on a current build for consistent labels.
-- **Builds before FTO support do not know the event.** They show FTO sessions as
-  MISC and may save them that way, and they reject a complete Drive backup that
-  contains FTO solves. Times and scrambles are kept. Reload every open tab after
+- **FM and MBLD record times only.** CubeLab has no move count for FM and no
+  solved/attempted points for MBLD, so their statistics rank by time. A generated
+  MBLD attempt always has five cubes; enter a scramble by hand for other counts.
+- **Inspection is not turned off for blindfolded events.** Turn it off in the
+  session's settings when it is on globally.
+- **Older builds do not know newer events** (FTO, the blindfolded events and FM).
+  They show those sessions as MISC and may save them that way, and they reject a
+  complete Drive backup that contains such solves. Times and scrambles are kept. Reload every open tab after
   updating, and restore such backups only with a current build.
 - **Session order is last-writer-wins, not review-gated.** Concurrent reorders
   converge deterministically and never remove sessions, but the losing order is

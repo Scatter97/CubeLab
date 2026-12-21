@@ -144,6 +144,8 @@ export function ScramblePanel({
               className={`scramble-text${
                 placeholder ? ' is-placeholder' : ''
               }${
+                scramble.includes('\n') ? ' is-multi-cube' : ''
+              }${
                 alignment ? ` is-aligned-${alignment}` : ''
               }${limitHeight ? ' is-height-limited' : ''}`}
               aria-live="polite"

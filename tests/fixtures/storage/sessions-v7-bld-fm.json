@@ -1,0 +1,237 @@
+{
+  "version": 7,
+  "activeSessionId": "session-333bf",
+  "sessions": [
+    {
+      "id": "session-333bf",
+      "name": "Fixture 333bf session v7",
+      "event": "333bf",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000000000,
+      "solves": [
+        {
+          "id": "333bf-solve-0",
+          "event": "333bf",
+          "rawMs": 83210,
+          "penalty": "none",
+          "scramble": "L D2 B U' D B' R F' B' R2 U F2 R2 U2 D' F2 D R2 F2 U' L' Rw' Dw'",
+          "comment": "fixture comment",
+          "createdAt": 1700000000001
+        },
+        {
+          "id": "333bf-solve-1",
+          "event": "333bf",
+          "rawMs": 84210,
+          "penalty": "+2",
+          "scramble": "L D2 B U' D B' R F' B' R2 U F2 R2 U2 D' F2 D R2 F2 U' L' Rw' Dw'",
+          "comment": "fixture comment",
+          "createdAt": 1700000000000,
+          "importSource": {
+            "provider": "cstimer",
+            "scrType": "333ni",
+            "scrTypeSource": "explicit",
+            "sessionNumber": 1,
+            "solveIndex": 0
+          }
+        }
+      ],
+      "inspectionEnabled": false,
+      "preferences": {
+        "timerUpdateMode": "tenths"
+      },
+      "fieldUpdates": {
+        "name": {
+          "updatedAt": 1700000000000,
+          "editorId": "fixture-device"
+        }
+      }
+    },
+    {
+      "id": "session-333fm",
+      "name": "Fixture 333fm session v7",
+      "event": "333fm",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000000000,
+      "solves": [
+        {
+          "id": "333fm-solve-0",
+          "event": "333fm",
+          "rawMs": 3412000,
+          "penalty": "none",
+          "scramble": "R' U' F U B2 D F2 D R2 F2 D2 L2 U B2 L2 U' B2 U2 R' U' R B' D' U B' U2 L' F U R' U' F",
+          "comment": "fixture comment",
+          "createdAt": 1700000000001
+        },
+        {
+          "id": "333fm-solve-1",
+          "event": "333fm",
+          "rawMs": 3413000,
+          "penalty": "+2",
+          "scramble": "R' U' F U B2 D F2 D R2 F2 D2 L2 U B2 L2 U' B2 U2 R' U' R B' D' U B' U2 L' F U R' U' F",
+          "comment": "fixture comment",
+          "createdAt": 1700000000000,
+          "importSource": {
+            "provider": "cstimer",
+            "scrType": "333fm",
+            "scrTypeSource": "explicit",
+            "sessionNumber": 2,
+            "solveIndex": 0
+          }
+        }
+      ],
+      "inspectionEnabled": false,
+      "preferences": {
+        "timerUpdateMode": "tenths"
+      },
+      "fieldUpdates": {
+        "name": {
+          "updatedAt": 1700000000000,
+          "editorId": "fixture-device"
+        }
+      }
+    },
+    {
+      "id": "session-444bf",
+      "name": "Fixture 444bf session v7",
+      "event": "444bf",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000000000,
+      "solves": [
+        {
+          "id": "444bf-solve-0",
+          "event": "444bf",
+          "rawMs": 512340,
+          "penalty": "none",
+          "scramble": "U2 R D2 L D2 F2 U2 L2 F2 R' B2 L' F' L' R' F' L2 D B L F Rw2 Fw2 L B Rw2 R2 B' D2 F L' Fw2 F' Uw' B2 D B Uw2 U B' R Rw F2 Uw' L Uw' z y",
+          "comment": "fixture comment",
+          "createdAt": 1700000000001
+        },
+        {
+          "id": "444bf-solve-1",
+          "event": "444bf",
+          "rawMs": 513340,
+          "penalty": "+2",
+          "scramble": "U2 R D2 L D2 F2 U2 L2 F2 R' B2 L' F' L' R' F' L2 D B L F Rw2 Fw2 L B Rw2 R2 B' D2 F L' Fw2 F' Uw' B2 D B Uw2 U B' R Rw F2 Uw' L Uw' z y",
+          "comment": "fixture comment",
+          "createdAt": 1700000000000,
+          "importSource": {
+            "provider": "cstimer",
+            "scrType": "444bld",
+            "scrTypeSource": "explicit",
+            "sessionNumber": 3,
+            "solveIndex": 0
+          }
+        }
+      ],
+      "inspectionEnabled": false,
+      "preferences": {
+        "timerUpdateMode": "tenths"
+      },
+      "fieldUpdates": {
+        "name": {
+          "updatedAt": 1700000000000,
+          "editorId": "fixture-device"
+        }
+      }
+    },
+    {
+      "id": "session-555bf",
+      "name": "Fixture 555bf session v7",
+      "event": "555bf",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000000000,
+      "solves": [
+        {
+          "id": "555bf-solve-0",
+          "event": "555bf",
+          "rawMs": 1103450,
+          "penalty": "none",
+          "scramble": "Dw Rw B2 Lw2 F' Uw B Dw' Fw2 L' U2 Fw' Bw2 U2 Dw' Fw B2 Rw2 Bw' Rw' Fw Uw Fw Bw R' D2 Rw' B2 Uw L2 R2 Dw Rw D2 L' Rw2 D R2 U2 Fw2 R' Rw' B L2 F' Bw' U2 Rw2 B D F2 Lw' Bw' L2 Uw2 Dw' F2 R' F' D' 3Fw' 3Uw",
+          "comment": "fixture comment",
+          "createdAt": 1700000000001
+        },
+        {
+          "id": "555bf-solve-1",
+          "event": "555bf",
+          "rawMs": 1104450,
+          "penalty": "+2",
+          "scramble": "Dw Rw B2 Lw2 F' Uw B Dw' Fw2 L' U2 Fw' Bw2 U2 Dw' Fw B2 Rw2 Bw' Rw' Fw Uw Fw Bw R' D2 Rw' B2 Uw L2 R2 Dw Rw D2 L' Rw2 D R2 U2 Fw2 R' Rw' B L2 F' Bw' U2 Rw2 B D F2 Lw' Bw' L2 Uw2 Dw' F2 R' F' D' 3Fw' 3Uw",
+          "comment": "fixture comment",
+          "createdAt": 1700000000000,
+          "importSource": {
+            "provider": "cstimer",
+            "scrType": "555bld",
+            "scrTypeSource": "explicit",
+            "sessionNumber": 4,
+            "solveIndex": 0
+          }
+        }
+      ],
+      "inspectionEnabled": false,
+      "preferences": {
+        "timerUpdateMode": "tenths"
+      },
+      "fieldUpdates": {
+        "name": {
+          "updatedAt": 1700000000000,
+          "editorId": "fixture-device"
+        }
+      }
+    },
+    {
+      "id": "session-333mbf",
+      "name": "Fixture 333mbf session v7",
+      "event": "333mbf",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000000000,
+      "solves": [
+        {
+          "id": "333mbf-solve-0",
+          "event": "333mbf",
+          "rawMs": 2710000,
+          "penalty": "none",
+          "scramble": "1) L2 U R F2 U' F' L' B U L F2 B2 D2 F2 D2 R' D2 R2 L Dw'\n2) L U2 D L B2 D2 F' R2 U' L2 D2 R2 U2 F' L2 B L2 B L2 F' Rw Dw2",
+          "comment": "fixture comment",
+          "createdAt": 1700000000001
+        },
+        {
+          "id": "333mbf-solve-1",
+          "event": "333mbf",
+          "rawMs": 2711000,
+          "penalty": "+2",
+          "scramble": "1) L2 U R F2 U' F' L' B U L F2 B2 D2 F2 D2 R' D2 R2 L Dw'\n2) L U2 D L B2 D2 F' R2 U' L2 D2 R2 U2 F' L2 B L2 B L2 F' Rw Dw2",
+          "comment": "fixture comment",
+          "createdAt": 1700000000000,
+          "importSource": {
+            "provider": "cstimer",
+            "scrType": "r3ni",
+            "scrTypeSource": "explicit",
+            "sessionNumber": 5,
+            "solveIndex": 0
+          }
+        }
+      ],
+      "inspectionEnabled": false,
+      "preferences": {
+        "timerUpdateMode": "tenths"
+      },
+      "fieldUpdates": {
+        "name": {
+          "updatedAt": 1700000000000,
+          "editorId": "fixture-device"
+        }
+      }
+    }
+  ],
+  "sessionOrder": {
+    "ids": [
+      "session-333bf",
+      "session-333fm",
+      "session-444bf",
+      "session-555bf",
+      "session-333mbf"
+    ],
+    "updatedAt": 1700000000000,
+    "editorId": "fixture-device"
+  }
+}

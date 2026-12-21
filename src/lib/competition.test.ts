@@ -75,6 +75,10 @@ describe('competition formats', () => {
   it('uses mo3 by default for 6x6 and 7x7 and ao5 for every other event', () => {
     expect(defaultCompetitionFormat('666')).toEqual({ type: 'mo', size: 3 })
     expect(defaultCompetitionFormat('777')).toEqual({ type: 'mo', size: 3 })
+    expect(defaultCompetitionFormat('333fm')).toEqual({ type: 'mo', size: 3 })
+    for (const event of ['333bf', '444bf', '555bf', '333mbf']) {
+      expect(defaultCompetitionFormat(event)).toEqual({ type: 'bo', size: 3 })
+    }
     for (const event of ['333', '222', '444', '555', 'pyram', 'custom:fto']) {
       expect(defaultCompetitionFormat(event)).toEqual({ type: 'ao', size: 5 })
     }

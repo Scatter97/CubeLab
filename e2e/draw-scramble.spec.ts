@@ -832,6 +832,32 @@ test('2D Draw Scramble draws the FTO in two halves without overflowing', async (
   expect(box.y + box.height).toBeLessThanOrEqual(stage.y + stage.height + 1)
 })
 
+test('MBLD shows five numbered lines and draws one cube at a time in 2D and 3D', async ({
+  page,
+}) => {
+  await openToolPanel(page)
+  await useEvent(page, CUBELAB_EVENTS.find((item) => item.id === '333mbf')!)
+  const text = page.locator('.scramble-text')
+  await expect(text).toContainText('5) ', { timeout: 30_000 })
+  const lines = (await text.innerText()).split('\n')
+  expect(lines.map((line) => line.slice(0, 3))).toEqual(['1) ', '2) ', '3) ', '4) ', '5) '])
+
+  const picker = page.getByRole('group', { name: 'Cube to draw' })
+  const net = page.getByTestId('scramble-net')
+  await expect(picker).toContainText('Cube 1 of 5')
+  await expect(net.locator('[data-sticker]')).toHaveCount(54)
+  const first = await net.innerHTML()
+  await picker.getByRole('button', { name: 'Next cube' }).click()
+  await expect(picker).toContainText('Cube 2 of 5')
+  expect(await net.innerHTML()).not.toBe(first)
+
+  await useMode(page, '3d')
+  const player = page.getByTestId('draw-scramble-player')
+  await expect(player).toHaveAttribute('alg', lines[1]!.slice(3), { timeout: 30_000 })
+  await picker.getByRole('button', { name: 'Next cube' }).click()
+  await expect(player).toHaveAttribute('alg', lines[2]!.slice(3))
+})
+
 test('3D Draw Scramble renders every supported non-cube puzzle', async ({
   page,
 }) => {

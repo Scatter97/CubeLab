@@ -112,7 +112,7 @@ describe('parseCsTimerBackup', () => {
     expect(parseCsTimerBackup(raw, settings).ok).toBe(true)
   })
 
-  it('maps the non-cube puzzle scramble types', () => {
+  it('maps the blindfolded, fewest-moves and non-cube scramble types', () => {
     const cases = [
       ['pyrso', 'pyram'],
       ['skbso', 'skewb'],
@@ -121,6 +121,14 @@ describe('parseCsTimerBackup', () => {
       ['mgmp', 'minx'],
       ['ftoso', 'fto'],
       ['fto', 'fto'],
+      // csTimer calls its 3×3 blindfolded scramble `333ni`.
+      ['333ni', '333bf'],
+      ['333fm', '333fm'],
+      ['444bld', '444bf'],
+      ['555bld', '555bf'],
+      ['r3ni', '333mbf'],
+      // The sighted 3×3 relay is not an event.
+      ['r3', 'misc'],
       // FTO subsets and Diamond are different scrambles, so they stay MISC.
       ['ftol3t', 'misc'],
       ['dmdso', 'misc'],

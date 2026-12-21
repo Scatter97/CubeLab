@@ -43,7 +43,7 @@ the 2026-11-18 audit). No nvm path or fixed Node patch release is required. See
 Playwright, KDE and Wayland guidance. The browser application remains portable;
 preserve other platforms' setup instructions.
 
-The implemented product includes 13 built-in events plus a MISC catch-all (custom
+The implemented product includes 18 built-in events plus a MISC catch-all (custom
 events are retired and migrate to MISC),
 first-run onboarding, inspection, named sessions, solve comments/actions,
 configurable trimmed statistics, the compact Time Trend/PB cards, the lazy
@@ -151,7 +151,8 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
 - **Use the event registry.** `src/lib/events.ts` owns event IDs and scramble/3D
   mappings; use official `cubing.js` scrambles. N×N puzzles use scramble-derived
   2D nets and the standard palette in `src/lib/cubeColors.ts`; the FTO uses its
-  own net (`src/lib/ftoNet.ts`). Other non-cube puzzles show the honest
+  own net (`src/lib/ftoNet.ts`). MBLD scrambles hold numbered lines
+  (`src/lib/multiScramble.ts`) and are drawn one cube at a time. Other non-cube puzzles show the honest
   2D-unavailable state and their correct 3D puzzle. Preserve PG3D, panel
   interception and end-of-gesture layout persistence.
 - **Preserve established UI behavior.** Global preferences live in Settings;

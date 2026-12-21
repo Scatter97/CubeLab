@@ -53,6 +53,11 @@ export const DEFAULT_SUB_X_TARGETS_MS: Partial<Record<PuzzleEvent, number>> = {
   clock: 15_000,
   minx: 90_000,
   fto: 60_000,
+  '333bf': 120_000,
+  '333fm': 3_600_000,
+  '444bf': 600_000,
+  '555bf': 1_200_000,
+  '333mbf': 3_600_000,
 }
 
 /**
@@ -73,6 +78,11 @@ const SUB_X_PRESETS_MS: Partial<Record<PuzzleEvent, readonly number[]>> = {
   clock: [8_000, 10_000, 15_000, 20_000],
   minx: [60_000, 90_000, 120_000, 180_000],
   fto: [20_000, 30_000, 45_000, 60_000],
+  '333bf': [30_000, 60_000, 120_000, 180_000],
+  '333fm': [1_200_000, 1_800_000, 2_700_000, 3_600_000],
+  '444bf': [180_000, 300_000, 600_000, 900_000],
+  '555bf': [480_000, 720_000, 1_200_000, 1_800_000],
+  '333mbf': [1_200_000, 1_800_000, 2_700_000, 3_600_000],
 }
 
 export function getSubXPresetsMs(event: PuzzleEvent): readonly number[] {

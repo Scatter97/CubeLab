@@ -6,9 +6,10 @@ import {
   isUnscrambledEvent,
   type ScrambleFormat,
 } from './events'
+import { joinMultiScramble, MULTI_BLIND_CUBES, splitMultiScramble } from './multiScramble'
 import type { PuzzleEvent } from '../types'
 
-const CUBE_TOKEN_PATTERN = /^(?:[2-3])?[URFDLB]w?(?:2|')?$/
+const CUBE_TOKEN_PATTERN = /^(?:(?:[2-3])?[URFDLB]w?|[xyz])(?:2|')?$/
 const PYRAMINX_TOKEN_PATTERN = /^(?:[ULRB][2']?|[ulrb][2']?)$/
 const SKEWB_TOKEN_PATTERN = /^[ULRB][2']?$/
 const SQUARE1_TUPLE_PATTERN = /\(\s*-?\d+\s*,\s*-?\d+\s*\)/g
@@ -330,16 +331,28 @@ async function generateScrambleForRequest(
   // Claim construction only around the synchronous entry into cubing.js. A
   // worker that appears later belongs to an abandoned operation and is
   // terminated by the proxy instead of attaching to the next request.
-  const algPromise = (() => {
-    constructingRequest = request
-    try {
-      return randomScrambleForEvent(scrambleEventId(request.event))
-    } finally {
-      constructingRequest = null
-    }
-  })()
-  const alg = await algPromise
-  return alg.toString().trim().replace(/\s+/g, ' ')
+  const generateOne = async () => {
+    const algPromise = (() => {
+      constructingRequest = request
+      try {
+        return randomScrambleForEvent(scrambleEventId(request.event))
+      } finally {
+        constructingRequest = null
+      }
+    })()
+    const alg = await algPromise
+    return alg.toString().trim().replace(/\s+/g, ' ')
+  }
+  if (scrambleFormat(request.event) !== 'multi-cube') return generateOne()
+
+  // cubing.js returns one cube at a time. Every cube belongs to this request,
+  // so its deadline and cancellation cover the whole attempt.
+  const cubes: string[] = []
+  while (cubes.length < MULTI_BLIND_CUBES) {
+    ensureRunning()
+    cubes.push(await generateOne())
+  }
+  return joinMultiScramble(cubes)
 }
 
 async function runRequest(request: ScrambleRequest): Promise<void> {
@@ -439,7 +452,8 @@ function normalizeTimeoutMs(value: unknown): number {
  * Generates an official WCA scramble with cubing.js. We deliberately do not
  * hand-roll a scramble algorithm. Megaminx output is normally line-wrapped;
  * CubeLab stores and displays one whitespace-normalized line so the displayed
- * scramble always matches the persisted value.
+ * scramble always matches the persisted value. 3×3 MBLD is the exception: it
+ * holds one numbered line per cube.
  */
 export function generateScramble(
   event: PuzzleEvent = '333',
@@ -525,6 +539,13 @@ export function isPlausibleScramble(
   switch (scrambleFormat(event)) {
     case 'cube':
       return tokens.length >= 9 && tokens.every((token) => CUBE_TOKEN_PATTERN.test(token))
+    case 'multi-cube': {
+      const cubes = splitMultiScramble(trimmed)
+      return (
+        cubes.length >= 2 &&
+        cubes.every((cube) => isPlausibleScramble(cube, '333'))
+      )
+    }
     case 'pyraminx':
       return (
         tokens.length >= 8 &&

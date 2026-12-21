@@ -55,6 +55,15 @@ interface ParsedMove {
 }
 
 const MOVE_PATTERN = /^(?:(\d+))?([URFDLB])(w?)(2'|'2|2|')?$/
+const ROTATION_PATTERN = /^([xyz])(2'|'2|2|')?$/
+
+/** Whole-cube rotations turn every layer in the direction of these faces. */
+const ROTATION_FACE: Readonly<Record<string, CubeFace>> = { x: 'R', y: 'U', z: 'F' }
+
+function quarterTurnsFor(modifier = ''): ParsedMove['quarterTurns'] {
+  if (modifier.includes('2')) return 2
+  return modifier === "'" ? -1 : 1
+}
 
 /** Parses WCA / cubing.js N×N scramble notation. */
 export function parseScrambleMoves(scramble: string, size: number): ParsedMove[] | null {
@@ -63,10 +72,21 @@ export function parseScrambleMoves(scramble: string, size: number): ParsedMove[]
 
   const moves: ParsedMove[] = []
   for (const token of tokens) {
+    // 4×4 blindfolded scrambles end with rotations that set the orientation.
+    const rotation = ROTATION_PATTERN.exec(token)
+    if (rotation) {
+      moves.push({
+        face: ROTATION_FACE[rotation[1]!]!,
+        depth: size,
+        quarterTurns: quarterTurnsFor(rotation[2]),
+      })
+      continue
+    }
+
     const match = MOVE_PATTERN.exec(token)
     if (!match) return null
 
-    const [, prefixText, faceText, wideText, modifier = ''] = match
+    const [, prefixText, faceText, wideText, modifier] = match
     const face = faceText as CubeFace
     const prefix = prefixText === undefined ? null : Number(prefixText)
     const wide = wideText === 'w'
@@ -83,16 +103,7 @@ export function parseScrambleMoves(scramble: string, size: number): ParsedMove[]
 
     if (!Number.isInteger(depth) || depth < 1 || depth > size) return null
 
-    moves.push({
-      face,
-      depth,
-      quarterTurns:
-        modifier === '2' || modifier === "2'" || modifier === "'2"
-          ? 2
-          : modifier === "'"
-            ? -1
-            : 1,
-    })
+    moves.push({ face, depth, quarterTurns: quarterTurnsFor(modifier) })
   }
 
   return moves

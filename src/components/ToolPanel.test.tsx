@@ -209,6 +209,26 @@ describe('ToolPanel', () => {
     expect(screen.getByText('Preparing scramble…')).toBeInTheDocument()
   })
 
+  it('draws an MBLD scramble one cube at a time and restarts with each scramble', () => {
+    const { rerender } = render(<ToolPanel {...baseProps} event="333mbf" scramble={'1) x\n2) y\n3) R'} />)
+    const front = () => screen.getByTestId('scramble-net').querySelector('[data-face="F"] [data-sticker]')?.getAttribute('data-sticker')
+    const picker = screen.getByRole('group', { name: 'Cube to draw' })
+    expect(picker).toHaveTextContent('Cube 1 of 3')
+    expect(screen.getByRole('button', { name: 'Previous cube' })).toBeDisabled()
+    expect(front()).toBe('D')
+    fireEvent.click(screen.getByRole('button', { name: 'Next cube' }))
+    expect(picker).toHaveTextContent('Cube 2 of 3')
+    expect(front()).toBe('R')
+    fireEvent.click(screen.getByRole('button', { name: 'Next cube' }))
+    expect(screen.getByRole('button', { name: 'Next cube' })).toBeDisabled()
+
+    rerender(<ToolPanel {...baseProps} event="333mbf" scramble={'1) y2\n2) R'} />)
+    expect(screen.getByRole('group', { name: 'Cube to draw' })).toHaveTextContent('Cube 1 of 2')
+    expect(front()).toBe('B')
+    rerender(<ToolPanel {...baseProps} event="333bf" scramble="R Uw" />)
+    expect(screen.queryByRole('group', { name: 'Cube to draw' })).toBeNull()
+  })
+
   it('shows that a non-cube 2D net is unavailable while its scramble is loading', () => {
     render(<ToolPanel {...baseProps} event="clock" scramble={null} />)
     expect(screen.getByTestId('draw-scramble-unavailable')).toHaveTextContent('Clock')

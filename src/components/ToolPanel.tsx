@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom'
 import { applyCubeFaceColors, applyFtoFaceColors, type PuzzleGeometryColors } from '../lib/cubeColors'
 import { cubeNetForScramble } from '../lib/cubeNet'
 import { ftoNetForScramble } from '../lib/ftoNet'
+import { splitMultiScramble } from '../lib/multiScramble'
 import { getEventDefinition, getEventLabel, hasScrambleNet, isUnscrambledEvent } from '../lib/events'
 import {
   TOOL_PANEL_MIN_HEIGHT,
@@ -34,6 +35,7 @@ import { TOOL_OPTIONS, toolLabel, type CurrentTool } from '../lib/tools'
 import type { Penalty, Solve, TimeTrendCutoff, TimeTrendScale } from '../types'
 import type { PuzzleEvent } from '../types'
 import { FtoScrambleNet } from './FtoScrambleNet'
+import { ArrowLeftIcon, ArrowRightIcon } from './Icons'
 import { ScrambleNet } from './ScrambleNet'
 import { DEFAULT_AVERAGE_TRIMMING } from '../lib/averageTrimming'
 import type { AverageTrimming } from '../types'
@@ -514,12 +516,24 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
   const hasNet = hasScrambleNet(definition)
   const label = getEventLabel(event)
   const customEvent = isUnscrambledEvent(event)
+  // A multi-cube scramble is drawn one cube at a time, starting at the first
+  // cube of every new scramble.
+  const cubes = useMemo(
+    () =>
+      scramble && definition?.scrambleFormat === 'multi-cube'
+        ? splitMultiScramble(scramble)
+        : null,
+    [definition, scramble],
+  )
+  const [pickedCube, setPickedCube] = useState<{ scramble: string | null; index: number }>({ scramble: null, index: 0 })
+  const cubeIndex = pickedCube.scramble === scramble ? pickedCube.index : 0
+  const drawnScramble = cubes ? cubes[cubeIndex] ?? '' : scramble
   const net = useMemo(
     () =>
-      activeTool === 'drawScramble' && mode === 'net' && scramble && size
-        ? cubeNetForScramble(scramble, size)
+      activeTool === 'drawScramble' && mode === 'net' && drawnScramble && size
+        ? cubeNetForScramble(drawnScramble, size)
         : null,
-    [activeTool, mode, scramble, size],
+    [activeTool, mode, drawnScramble, size],
   )
   const ftoNet = useMemo(
     () =>
@@ -580,7 +594,13 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
           {(['net', '3d'] as const).map(option => <button key={option} type="button" disabled={timerActive} aria-pressed={mode === option} onClick={() => chooseDrawMode(option)}>{option === 'net' ? '2D' : '3D'}</button>)}
         </div> : null}
       </div>
-      {!minimized ? <><div className="scramble-draw-stage" style={{ position: 'relative' }}>
+      {!minimized ? <>{!children && activeTool === 'drawScramble' && !modePromptOpen && cubes && cubes.length > 1 ? (
+        <div className="tool-cube-picker" role="group" aria-label="Cube to draw">
+          <button type="button" disabled={timerActive || cubeIndex === 0} aria-label="Previous cube" title="Previous cube" onClick={() => setPickedCube({ scramble, index: cubeIndex - 1 })}><ArrowLeftIcon size={13} /></button>
+          <span aria-live="polite">Cube {cubeIndex + 1} of {cubes.length}</span>
+          <button type="button" disabled={timerActive || cubeIndex === cubes.length - 1} aria-label="Next cube" title="Next cube" onClick={() => setPickedCube({ scramble, index: cubeIndex + 1 })}><ArrowRightIcon size={13} /></button>
+        </div>
+      ) : null}<div className="scramble-draw-stage" style={{ position: 'relative' }}>
         {children ?? (activeTool === 'drawScramble' ? (
           modePromptOpen ? (
             <div className="draw-scramble-mode-prompt" data-testid="draw-scramble-mode-prompt">
@@ -637,7 +657,7 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
             )
           ) : (
             <TwistyCube
-              scramble={scramble}
+              scramble={drawnScramble ?? ''}
               puzzle={puzzle}
               applyColors={isFto ? applyFtoFaceColors : size !== null ? applyCubeFaceColors : null}
             />
