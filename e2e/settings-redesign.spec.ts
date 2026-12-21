@@ -133,6 +133,10 @@ test('scrolling tracks the category and search goes directly to inline controls'
   await dialog.getByRole('option', { name: 'Right' }).click()
   await expect(dialog.getByTestId('scramble-alignment')).toContainText('Right')
   await expect(search).toHaveValue('scramble alignment')
+  // The cutoff only applies to the Auto scale; Full range, the default, disables it.
+  await search.fill('time trend')
+  await dialog.getByTestId('time-trend-scale').click()
+  await dialog.getByRole('option', { name: 'Auto', exact: true }).click()
   await search.fill('time trend cutoff')
   await search.press('Enter')
   await expect(dialog.getByTestId('time-trend-cutoff')).toBeFocused()
@@ -209,8 +213,9 @@ test('experimental merged workspace joins the timer panels and leaves tools sepa
   await expect(tools).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
 
   await page.setViewportSize({ width: 320, height: 700 })
-  // Phones share one layout, so the merged frame is desktop-only.
-  await expect(workspace).toHaveAttribute('data-layout', 'merged')
+  // Phones share one layout, so the merged frame is desktop-only and the
+  // workspace reports the separate layout there.
+  await expect(workspace).toHaveAttribute('data-layout', 'separate')
   await expect(workspace).toHaveClass(/is-phone/)
   await expect(workspace).not.toHaveClass(/is-merged/)
   await expect(page.locator('.scramble-panel')).toHaveCSS('border-top-width', '1px')
@@ -218,9 +223,12 @@ test('experimental merged workspace joins the timer panels and leaves tools sepa
 
   await page.reload()
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByTestId('timer-workspace')).toHaveAttribute('data-layout', 'merged')
+  await expect(page.getByTestId('timer-workspace')).toHaveAttribute('data-layout', 'separate')
 
+  // Widening to desktop applies the saved merged layout again.
   await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(page.getByTestId('timer-workspace')).toHaveAttribute('data-layout', 'merged')
+  await expect(page.getByTestId('timer-workspace')).toHaveClass(/is-merged/)
   await page.getByTestId('settings-button').click()
   await dialog.getByTestId('timer-layout').click()
   await dialog.getByTestId('timer-layout-option-separate').click()

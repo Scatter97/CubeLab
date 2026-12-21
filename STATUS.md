@@ -5,6 +5,32 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Six standing test failures cleared — 2026-12-21 (unreleased)
+
+Six cases failed on `b337be9` and before release `0.08.261221:7`. One was a
+product defect; two were stale tests.
+
+- **Product:** dark `--trend-ao5` was `#e5484d`, 4.42:1 on `--surface`, under
+  the 4.5:1 the palette test requires of every trend colour. It is now
+  `#e74c51` (4.58:1). Dark ao5/ao12 contrast moves from about 1.9:1 to 1.8:1.
+  Light values are unchanged.
+- **Test:** the Settings search case expected Enter to focus **Auto Y cutoff**,
+  which Full range (the default since `0.08.261221:1`) disables. It now picks
+  the Auto scale first. Search still leaves focus in the box when the matched
+  control is disabled.
+- **Test:** the merged-workspace case expected `data-layout="merged"` at
+  320 px. Since `0.08.261220:1` phones report `separate` (README, Mobile
+  layout; `e2e/phone-layout.spec.ts` asserts the same for csTimer). The case
+  now expects `separate` on the phone, also after a reload, and `merged` again
+  at 1280 px.
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck`
+passed; `npm run lint` reported no errors (the 21 existing warnings); `npm test`
+passed 1734/1734 in 146 files; `e2e/settings-redesign.spec.ts` on Chromium with
+four workers passed 6/6. A headless Chromium screenshot of the dark Time Trend
+tool with the old and new red showed no visible difference. Firefox, WebKit and
+other specs did not run.
+
 ## Add solves by typing — 2026-12-21 (0.08.261221:7)
 
 Owner request: a setting like csTimer's "entering in times with", offering
@@ -52,7 +78,7 @@ Failing before this change and left as they were: four dark-theme
 minimum), and two cases in `e2e/settings-redesign.spec.ts` (the search case
 expects an enabled Auto Y cutoff, which the `full` Time Trend default disables;
 the merged case expects `data-layout="merged"` on a phone, where the app
-reports `separate`).
+reports `separate`). All six are cleared in the section above.
 
 ## Metronome layout reworked, Time cues — 2026-12-21 (0.08.261221:7)
 
