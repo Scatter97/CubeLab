@@ -100,10 +100,11 @@ describe('ToolPanel', () => {
     expect(menu).toHaveAttribute('aria-label', 'Function')
 
     const options = screen.getAllByRole('menuitemradio')
-    expect(options).toHaveLength(8)
+    expect(options).toHaveLength(7)
     expect(options.map((o) => o.textContent?.trim())).toContain('Draw Scramble✓')
     expect(options.map((o) => o.textContent?.trim())).toContain('Time Trend')
-    expect(options.map((o) => o.textContent?.trim())).toContain('Online Battle')
+    expect(options.map((o) => o.textContent?.trim())).toContain('Metronome')
+    expect(screen.queryByRole('menuitemradio', { name: 'Online Battle' })).toBeNull()
     expect(
       screen.getByRole('menuitemradio', { name: 'Draw Scramble' }),
     ).toHaveAttribute('aria-checked', 'true')

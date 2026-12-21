@@ -1,9 +1,37 @@
 # CubeLab status
 
-**Updated:** 2026-12-21. Production release `0.08.261221:3`. This is the current implementation/verification record
+**Updated:** 2026-12-21. Production release `0.08.261221:4`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Online Battle removed — 2026-12-21 (0.08.261221:4)
+
+Owner request after comparing it with csTimer's server-backed battle rooms:
+remove the feature. This supersedes every Online Battle description in the
+older entries below.
+
+- `BattleTool.tsx`, its unit test, `e2e/battle.spec.ts`, the `.battle-*`
+  styles and the **Online Battle** Function entry are gone. The Function menu
+  has seven tools. CubeLab no longer opens a WebRTC connection or contacts a
+  STUN server.
+- **Stored selections stay readable.** `battle` is a retired tool ID in
+  `src/lib/tools.ts`. A device that still stores it opens Draw Scramble and
+  keeps backing up (the backup records `drawScramble`). A complete backup
+  written while Online Battle was selected still validates unchanged and
+  restores the default tool. Unknown IDs are rejected as before. The complete
+  backup format stays v1; no session, settings or Training schema changed and
+  no migration or new frozen fixture was needed.
+- The Privacy Policy and Terms drop their Online Battle sections and STUN
+  mentions, renumber the later sections and show **December 21, 2026** as the
+  last-updated date.
+
+Typecheck and lint (21 existing warnings) passed. Vitest: `presentationBackup`,
+`fullBackup`, `fullBackupDrive`, `useCurrentTool`, `ToolPanel` and
+`scrambleCoordinator` 57 passed; `npm run check:data` 298 passed. Chromium:
+`e2e/tools.spec.ts` and `e2e/legal.spec.ts` 16 passed, `e2e/draw-scramble.spec.ts`
+17 passed. Firefox, WebKit, a mock-Drive restore in the browser and the other
+suites were not run.
 
 ## Time Trend PB hover shows only the time — 2026-12-21 (0.08.261221:3)
 
@@ -1519,10 +1547,10 @@ at `/privacy` and `/terms`.
   `noopener noreferrer`.
 - **Legal content:** documents the local solve/session/settings/Training data,
   local backups, optional `drive.appdata` Google Drive integration, memory-only
-  OAuth tokens, remote snapshot retention/deletion, Online Battle WebRTC/STUN,
+  OAuth tokens, remote snapshot retention/deletion,
   Vercel hosting logs, cookies/browser storage, security limits, privacy rights,
   and the Google API Services User Data Policy / Limited Use disclosure. Terms
-  cover acceptance, eligibility (13+), permitted use, local data, Drive, Battle,
+  cover acceptance, eligibility (13+), permitted use, local data, Drive,
   backups, third parties, IP/no public source licence, availability, disclaimers,
   liability, termination, Ontario governing law and contact.
 - **Owner details:** Joshua Wang, Toronto, Ontario, Canada;

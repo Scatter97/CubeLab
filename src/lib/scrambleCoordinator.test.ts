@@ -190,20 +190,20 @@ describe('scramble request ownership', () => {
     expect(isPlausibleScramble(SECOND_SCRAMBLE, '222')).toBe(true)
   })
 
-  it('applies the default deadline to a battle-style request and starts the queued timer request', async () => {
+  it('applies the default deadline to a signal-only request and starts the queued timer request', async () => {
     vi.useFakeTimers()
-    const battle = deferred<{ toString: () => string }>()
+    const stalled = deferred<{ toString: () => string }>()
     let calls = 0
     mocks.randomScrambleForEvent.mockImplementation(() => {
       createSearchWorker()
       calls += 1
       return calls === 1
-        ? battle.promise
+        ? stalled.promise
         : Promise.resolve(algorithm(SECOND_SCRAMBLE))
     })
 
     const controller = new AbortController()
-    const battleOutcome = generateScramble('333', {
+    const stalledOutcome = generateScramble('333', {
       signal: controller.signal,
     }).then(
       () => null,
@@ -213,7 +213,7 @@ describe('scramble request ownership', () => {
     await flushPromises()
     expect(calls).toBe(1)
 
-    // A Battle request passes a signal but no timeout override. The timer
+    // The first request passes a signal but no timeout override. The timer
     // request is queued and must not start its own deadline yet.
     await vi.advanceTimersByTimeAsync(DEFAULT_SCRAMBLE_TIMEOUT_MS - 1)
     expect(calls).toBe(1)
@@ -221,7 +221,7 @@ describe('scramble request ownership', () => {
     await vi.advanceTimersByTimeAsync(1)
     await flushPromises()
 
-    const timeout = await battleOutcome
+    const timeout = await stalledOutcome
     expect(timeout).toBeInstanceOf(Error)
     expect((timeout as Error).message).toBe(SCRAMBLE_TIMEOUT_MESSAGE)
     expect(calls).toBe(2)
@@ -230,9 +230,8 @@ describe('scramble request ownership', () => {
     expect(FakeWorker.instances[0]?.terminated).toBe(true)
     expect(FakeWorker.instances[1]?.terminated).toBe(true)
 
-    // The abandoned Battle result cannot replace the timer result or start a
-    // race after its timeout.
-    battle.resolve(algorithm('STALE BATTLE SCRAMBLE'))
+    // The abandoned result cannot replace the timer result after its timeout.
+    stalled.resolve(algorithm('STALE SCRAMBLE'))
     await flushPromises()
     await expect(timerResult).resolves.toBe(SECOND_SCRAMBLE)
   })

@@ -3,7 +3,7 @@
  * Credentials, the theme cache, onboarding drafts, backup schedule and
  * device identity stay out.
  */
-import { isCurrentTool, type CurrentTool } from './tools'
+import { isStoredTool, resolveStoredTool, type StoredTool } from './tools'
 import {
   isToolPanelLayout,
   type ToolPanelLayout,
@@ -42,7 +42,8 @@ const PRESENTATION_KEYS = [
 ] as const
 
 export interface FullBackupPresentation {
-  currentTool: CurrentTool
+  /** May be a retired ID in an older backup; applying it selects the default. */
+  currentTool: StoredTool
   toolPanelOpen: boolean
   toolPanelLayout: ToolPanelLayout | null
   trainingLastResultLayout: ToolPanelLayout | null
@@ -179,7 +180,7 @@ export function capturePresentation(
   ) {
     return { ok: false, error: 'Display preferences could not be read. No backup was uploaded.' }
   }
-  if (currentToolRaw.raw !== null && !isCurrentTool(currentToolRaw.raw)) {
+  if (currentToolRaw.raw !== null && !isStoredTool(currentToolRaw.raw)) {
     return { ok: false, error: 'The selected tool could not be backed up. No backup was uploaded.' }
   }
   if (openRaw.raw !== null && openRaw.raw !== 'true' && openRaw.raw !== 'false') {
@@ -227,8 +228,9 @@ export function capturePresentation(
   return {
     ok: true,
     presentation: {
-      currentTool: currentToolRaw.raw !== null && isCurrentTool(currentToolRaw.raw)
-        ? currentToolRaw.raw
+      // A retired selection left on this device is recorded as the default.
+      currentTool: currentToolRaw.raw !== null && isStoredTool(currentToolRaw.raw)
+        ? resolveStoredTool(currentToolRaw.raw)
         : 'drawScramble',
       toolPanelOpen: openRaw.raw === 'true',
       toolPanelLayout: layout.layout,
@@ -261,7 +263,7 @@ export function isFullBackupPresentation(value: unknown): value is FullBackupPre
   if (keys.length !== PRESENTATION_KEYS.length || PRESENTATION_KEYS.some((key) => !keys.includes(key))) {
     return false
   }
-  if (!isCurrentTool(value.currentTool)) return false
+  if (!isStoredTool(value.currentTool)) return false
   if (typeof value.toolPanelOpen !== 'boolean') return false
   if (value.toolPanelLayout !== null && !strictLayout(value.toolPanelLayout)) return false
   if (value.trainingLastResultLayout !== null && !strictLayout(value.trainingLastResultLayout)) return false
@@ -290,7 +292,7 @@ export function applyPresentation(
   if (!target || isSiteResetInProgress() || !isFullBackupPresentation(presentation)) return false
   const layout = (value: ToolPanelLayout | null) => (value ? JSON.stringify(value) : null)
   const writes = [
-    writeRaw(target, CURRENT_TOOL_STORAGE_KEY, presentation.currentTool),
+    writeRaw(target, CURRENT_TOOL_STORAGE_KEY, resolveStoredTool(presentation.currentTool)),
     writeRaw(target, TOOL_PANEL_OPEN_STORAGE_KEY, presentation.toolPanelOpen ? 'true' : 'false'),
     writeRaw(target, TOOL_PANEL_LAYOUT_STORAGE_KEY, layout(presentation.toolPanelLayout)),
     writeRaw(target, TRAINING_RESULT_LAYOUT_KEY, layout(presentation.trainingLastResultLayout)),

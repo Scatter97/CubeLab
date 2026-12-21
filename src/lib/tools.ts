@@ -6,7 +6,6 @@ export type CurrentTool =
   | 'distribution'
   | 'dailyStats'
   | 'metronome'
-  | 'battle'
 
 export interface ToolOption {
   id: CurrentTool
@@ -57,17 +56,36 @@ export const TOOL_OPTIONS: readonly ToolOption[] = [
     label: 'Metronome',
     description: 'Steady click at a chosen interval',
   },
-  {
-    id: 'battle',
-    label: 'Online Battle',
-    description: 'Race another CubeLab user over a direct peer connection',
-  },
 ]
 
 const TOOL_IDS: ReadonlySet<string> = new Set(TOOL_OPTIONS.map((option) => option.id))
 
 export function isCurrentTool(value: unknown): value is CurrentTool {
   return typeof value === 'string' && TOOL_IDS.has(value)
+}
+
+/**
+ * Tool IDs that earlier releases could store and that no longer exist.
+ * `battle` (Online Battle) was removed on 2026-12-21. A device or a complete
+ * backup may still hold one, so they stay readable and resolve to the default.
+ */
+const RETIRED_TOOL_IDS = ['battle'] as const
+
+export type RetiredTool = (typeof RETIRED_TOOL_IDS)[number]
+
+/** A tool ID as it may appear in device storage or a complete backup. */
+export type StoredTool = CurrentTool | RetiredTool
+
+export function isStoredTool(value: unknown): value is StoredTool {
+  return (
+    isCurrentTool(value) ||
+    (RETIRED_TOOL_IDS as readonly unknown[]).includes(value)
+  )
+}
+
+/** Maps a stored ID to a tool that exists: a retired ID becomes the default. */
+export function resolveStoredTool(value: StoredTool): CurrentTool {
+  return isCurrentTool(value) ? value : DEFAULT_TOOL
 }
 
 export function toolLabel(tool: CurrentTool): string {

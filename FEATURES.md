@@ -416,7 +416,7 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
 
 - Current tool button opens/closes the panel. Function selector offers **Draw
   Scramble**, **Time Trend**, **Confirm Time**, **Statistics**, **Time
-  Distribution**, **Daily Stats**, **Metronome** and **Online Battle**;
+  Distribution**, **Daily Stats** and **Metronome**;
   Draw Scramble is the default when no valid selection is stored. The first Draw
   Scramble open shows an animated 2D net / 3D cube pill switch with a Confirm
   action, then remembers the choice.
@@ -491,7 +491,6 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
 Owners: [tool panel](src/components/ToolPanel.tsx),
 [confirm time](src/components/ConfirmTimeTool.tsx),
 [Time Trend](src/components/TimeTrend.tsx), [session tools](src/components/SessionTools.tsx),
-[online battle](src/components/BattleTool.tsx),
 [trend calculations](src/lib/timeTrend.ts).
 
 ## Analytics

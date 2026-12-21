@@ -58,9 +58,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   a queued request starts its full deadline only when it becomes active. A
   stalled timer request exposes one Retry action instead of leaving timing
   disabled indefinitely, and late results from abandoned or event-switched
-  requests are ignored. Generation is serialized across the timer and Online
-  Battle so completing, timing out, or cancelling one request cannot terminate
-  another request's worker. Each request owns the workers constructed while it
+  requests are ignored. Generation is serialized so completing, timing out, or
+  cancelling one request cannot terminate another request's worker. Each request owns the workers constructed while it
   enters `cubing.js`; late construction from a cancelled request is disposed
   instead of joining its successor. Retry requests a fresh `cubing.js` worker
   rather than reusing the stalled cached one; a replacement worker's explicit
@@ -192,14 +191,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   If height runs out, the table hides the slowest ranges first. Enlarge the panel to
   bring them back. Resizing leaves the cutoffs, counts and streaks unchanged.
   **Daily Stats** groups solves by full local
-  calendar date and adds the year when the history spans multiple years;
-  **Metronome** clicks at a chosen interval (no BPM setting); and **Online
-  Battle** pairs two peers with manual WebRTC invitation/answer codes, a room ID
-  and password, and a shared-scramble race timer. Battle Start is only available
-  after the data channel opens; a scramble timeout keeps the connection open and
-  lets the host retry, while a disconnect stops the race with a recoverable
-  setup state. No CubeLab backend is involved; codes must be shared manually and
-  strict NATs may block a direct connection.
+  calendar date and adds the year when the history spans multiple years; and
+  **Metronome** clicks at a chosen interval (no BPM setting).
 
 - **OLL / PLL Training** opens the **Training Hub**. It restores the saved set,
   practice type, and cases. Edit the session name and case selection as a
@@ -682,7 +675,6 @@ and wider).
 | Confirm the latest solve | Select **Function → Confirm Time**, then set **OK**, **+2** or **DNF**, edit the comment, or copy/delete the solve |
 | Review session statistics or distribution | Select **Function → Statistics**, **Time Distribution**, or **Daily Stats** |
 | Start a metronome | Select **Function → Metronome**, set the interval in milliseconds, then **Start** |
-| Race another CubeLab user | Select **Function → Online Battle**; create a room or paste an invitation, exchange the answer code, then start the shared scramble |
 | Choose the Draw Scramble 2D net or 3D puzzle | Use the **2D / 3D** buttons in the Draw Scramble tool header |
 | Open Settings | Use the gear button in the header; it is unavailable while timing |
 | Keep the scramble, tools and sidebar visible while timing | Turn off **Settings → Timer → Fullscreen timer** |
@@ -1440,7 +1432,6 @@ src/
   lib/events.ts          Built-in/MISC event registry, labels, and validation
   lib/customEvents.ts    Legacy csTimer mapping/resolution retained for migration
   components/SessionTools.tsx  Confirm time, stats, distribution, daily stats, metronome
-  components/BattleTool.tsx    Serverless manual-WebRTC battle room
   lib/statDefinitions.ts Built-in statistics and custom-average validation
   lib/stats.ts           Recorded singles/mo3 and shared trimmed rolling statistics
   lib/statInsights.ts    BPA/WPA and PB-based next-solve target calculations

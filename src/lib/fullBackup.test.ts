@@ -123,6 +123,18 @@ describe('complete backup format', () => {
     expect(sealed.opened.counts.trainingAttempts).toBe(0)
   })
 
+  it('reads an intact older snapshot that selected the removed Online Battle tool', async () => {
+    const sealed = await sealedFixture()
+    if (!sealed.ok) throw new Error(sealed.error)
+    const file = JSON.parse(new TextDecoder().decode(await gunzipBytes(sealed.bytes)))
+    file.data.presentation.currentTool = 'battle'
+    file.integrity.digest = await sha256Hex(new TextEncoder().encode(canonicalJson(file.data)))
+    expect(await parseFullBackup(JSON.stringify(file))).toMatchObject({ ok: true })
+    file.data.presentation.currentTool = 'not-a-tool'
+    file.integrity.digest = await sha256Hex(new TextEncoder().encode(canonicalJson(file.data)))
+    expect((await parseFullBackup(JSON.stringify(file))).ok).toBe(false)
+  })
+
   it('accepts only missing settings defaults in an intact older snapshot', async () => {
     const sealed = await sealedFixture()
     if (!sealed.ok) throw new Error(sealed.error)

@@ -36,7 +36,6 @@ import { ScrambleNet } from './ScrambleNet'
 import { DEFAULT_AVERAGE_TRIMMING } from '../lib/averageTrimming'
 import type { AverageTrimming } from '../types'
 import { TimeTrend } from './TimeTrend'
-import { BattleTool } from './BattleTool'
 import { ConfirmTimeTool } from './ConfirmTimeTool'
 import {
   DailyStatsTool,
@@ -658,8 +657,6 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
           <DailyStatsTool solves={solves} />
         ) : activeTool === 'metronome' ? (
           <MetronomeTool />
-        ) : activeTool === 'battle' ? (
-          <BattleTool event={event} />
         ) : null)}
       </div>
       {!children ? <footer className="scramble-draw-footer">

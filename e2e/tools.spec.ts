@@ -46,7 +46,7 @@ async function selectTool(page: import('@playwright/test').Page, name: string) {
 test('tool panel offers the csTimer-style extras without arming the timer', async ({ page }) => {
   await waitForApp(page)
   await page.getByTestId('tool-select-button').click()
-  await expect(page.getByRole('menuitemradio')).toHaveCount(8)
+  await expect(page.getByRole('menuitemradio')).toHaveCount(7)
   await page.keyboard.press('Escape')
 
   await selectTool(page, 'Confirm Time')
@@ -138,7 +138,6 @@ test('every tool reflows during a resize gesture before release', async ({ page 
     ['Time Distribution', '.tool-bars'],
     ['Daily Stats', '.tool-table'],
     ['Metronome', '.tool-field'],
-    ['Online Battle', '.battle-room'],
   ] as const
 
   for (const [name, selector] of tools) {
@@ -233,19 +232,6 @@ test('statistics keeps an all-DNF session visible and shows only valid distribut
   await selectTool(page, 'Time Distribution')
   await expect(panel.getByText('No valid solves to distribute.')).toBeVisible()
   await expect(panel.getByTestId('statistics-all-dnf')).toHaveCount(0)
-})
-
-test('online battle validates room credentials and invalid invitation codes without a backend', async ({ page }) => {
-  await waitForApp(page)
-  await selectTool(page, 'Online Battle')
-  await expect(page.getByLabel('Room ID')).toBeVisible()
-  await expect(page.getByLabel('Password')).toBeVisible()
-  await page.getByLabel('Invitation code').fill('not-a-real-code')
-  await page.getByRole('button', { name: 'Join with code', exact: true }).click()
-  await expect(page.getByRole('alert')).toContainText(
-    'not a valid battle invitation code',
-  )
-  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
 })
 
 async function expectDistributionToFit(table: import('@playwright/test').Locator) {

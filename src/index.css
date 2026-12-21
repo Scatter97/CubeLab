@@ -13428,13 +13428,6 @@ select option {
 }
 .confirm-time-actions { gap: 0 8px; }
 
-.battle-room { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
-.battle-scramble { padding: 7px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 4px; }
-.battle-scramble p { margin: 4px 0 0; font-family: var(--font-mono); font-size: 0.62rem; line-height: 1.5; overflow-wrap: anywhere; }
-.battle-clock { padding: 8px 0; font-family: var(--font-mono); font-size: 1.6rem; font-weight: 600; text-align: center; }
-.battle-results { margin-top: 2px; }
-.battle-winner { margin: 0; font-size: 0.72rem; font-weight: 700; color: var(--accent-strong); text-align: center; }
-
 /* Startup recovery center */
 .recovery-center {
   width: min(760px, 100%);

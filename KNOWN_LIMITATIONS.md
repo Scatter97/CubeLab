@@ -640,8 +640,8 @@ These are current boundaries; dated repair details are in the
   solve is never reported as saving a comment.
 - **Scramble workers are serialized, timed, and released per request.**
   `cubing.js` has no public terminate or replacement call for its cached search
-  worker. CubeLab therefore serializes scramble generation across the timer and
-  Online Battle, gives every active request a finite 20-second deadline (queued
+  worker. CubeLab therefore serializes scramble generation, gives every active
+  request a finite 20-second deadline (queued
   requests start their deadline only when active), and cancels queued or running
   requests through their own signal. Each request is a disposable generation
   for worker ownership: construction during the request's entry into
@@ -661,16 +661,7 @@ These are current boundaries; dated repair details are in the
   request's worker. Repeated failures expose **Reload to recover**. The original
   stalled worker is released at timeout, its late result is ignored, and a usable
   scramble stays on screen. The reload action is disabled during an active solve
-  or while local data has not been saved. Online Battle keeps an otherwise
-  healthy data channel open after a scramble timeout so the host can retry.
-- **Online Battle is serverless and manual.** Peers exchange one invitation code
-  and one answer code, then connect over WebRTC with a public STUN server used
-  only for NAT discovery. Room ID/password are shared secrets checked by both
-  peers, not authenticated encryption. Strict NATs, firewalls or blocked STUN may
-  prevent a connection; there is no TURN relay, matchmaking, ranked result,
-  backend persistence or reconnect protocol. Start waits for an open data
-  channel, and a disconnect stops an active race and returns to the recoverable
-  create/join state. Codes should be shared only with the opponent.
+  or while local data has not been saved.
 - **Custom colors are user-supplied.** The color pickers accept six-digit hex
   values; CubeLab does not audit contrast for arbitrary custom combinations.
   Hold-to-preview shows the timer states, but low-contrast color choices remain

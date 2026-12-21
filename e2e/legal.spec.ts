@@ -125,7 +125,7 @@ test.describe('public legal pages', () => {
     await expect(privacy).toContainText('drive.appdata')
     await expect(privacy).toContainText('Google API Services User Data Policy')
     await expect(privacy).toContainText('Limited Use')
-    await expect(privacy).toContainText('Online Battle')
+    await expect(privacy).not.toContainText('Online Battle')
     await expect(privacy).toContainText('Reset All Site Data')
     await expect(privacy).toContainText('cubelab.support.dev@gmail.com')
     await expect(
@@ -137,7 +137,7 @@ test.describe('public legal pages', () => {
 
     await page.goto('/terms')
     const terms = page.locator('main')
-    await expect(terms).toContainText('Online Battle')
+    await expect(terms).not.toContainText('Online Battle')
     await expect(terms).toContainText('Google Drive')
     await expect(terms).toContainText('Disclaimer of warranties')
     await expect(terms).toContainText('Ontario')
