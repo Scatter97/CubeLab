@@ -17,7 +17,7 @@ const CS_TIMER_FILE = JSON.stringify({
     sessionData: JSON.stringify({
       1: { name: 'Main 3x3', opt: { scrType: '333' }, rank: 1, date: [1_700_000_000] },
       2: { name: 'Two', opt: { scrType: '222' }, rank: 2, date: [1_700_000_020] },
-      3: { name: 'FTO', opt: { scrType: 'fto' }, rank: 3, date: [1_700_000_030] },
+      3: { name: 'Diamond', opt: { scrType: 'dmdso' }, rank: 3, date: [1_700_000_030] },
     }),
   },
 })
@@ -323,7 +323,7 @@ test('csTimer import keeps imported sessions, solves and settings without event 
   ).toEqual([
     ['Main 3x3', '333', 2],
     ['Two', '222', 1],
-    ['FTO', 'misc', 1],
+    ['Diamond', 'misc', 1],
   ])
   expect(sessions.customEvents).toBeUndefined()
   expect(sessions.activeSessionId).toBe(

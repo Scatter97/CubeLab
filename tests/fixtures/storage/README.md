@@ -11,6 +11,7 @@ tests. Do not present them as verified historical samples.
 | --- | --- |
 | `sessions-v1.json` … `sessions-v7.json` | Session collection schemas 1–7 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. |
 | `settings-v1.json` … `settings-v26.json` | Settings schemas 1–26 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. |
+| `sessions-v7-fto.json` | Sessions v7 with the `fto` event: one local solve and one imported from csTimer. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
 | `native-backup-v1.json` | Native backup format v1 without a Training section. |
 | `sync-v1.json` | Solve synchronization provenance v1 (`cubelab:sync:v1`). |
@@ -238,3 +239,25 @@ compatibility, migration, recovery and checked-adoption suites.
   on an IndexedDB rewrite or reject newer complete snapshots. Recover with a
   v26-aware build and keep the original archives. Solves typed under v26 stay
   readable by older builds.
+
+## FTO event safety review — sessions v7, settings v26 unchanged
+
+- Add the event ID `fto` to sessions and solves, and an `fto` default to
+  `analytics.subXTargetsMs`. No field is added and no record changes shape, so
+  versions stay as they are, as when the five non-cube events were added. The
+  event ID is already a validated string; unknown IDs fold to MISC.
+- `sessions-v7-fto.json` freezes the new ID. All earlier fixtures load and
+  serialize unchanged, apart from the new default target in settings.
+- csTimer types `ftoso` and `fto` now map to FTO. The existing startup check
+  moves a whole MISC session only when every solve has that explicit type and
+  nothing was edited. A failed write keeps memory and disk unchanged and is
+  retried at the next start; the FTO case runs in the same failure test.
+- Complete Drive snapshots made earlier have no `fto` target. After digest
+  verification only missing per-event targets are filled with defaults before
+  the lossless comparison; supplied values, including invalid ones, are still
+  compared. Without this every older snapshot would be rejected.
+- Native v1 backups use the same parsers. Training v1, IndexedDB, recovery
+  archives, deletion records and the backup schedule do not change.
+- Export before downgrading. Older builds fold `fto` to MISC on load and may
+  save it that way, and reject complete snapshots containing FTO solves without
+  changing local data. Times, scrambles and csTimer source types survive.

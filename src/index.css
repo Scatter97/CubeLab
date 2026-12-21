@@ -60,6 +60,9 @@
   --cube-face-b: #0000ff;
   --cube-face-r: #ff0000;
   --cube-face-l: #ff8000;
+  --fto-face-l: #8800dd;
+  --fto-face-br: #aaaaaa;
+  --fto-face-bl: #ff8000;
   --cube-net-line: rgba(20, 29, 38, 0.38);
   --font-ui: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial,
     sans-serif;
@@ -145,6 +148,9 @@
   --cube-face-b: #0000ff;
   --cube-face-r: #ff0000;
   --cube-face-l: #ff8000;
+  --fto-face-l: #8800dd;
+  --fto-face-br: #aaaaaa;
+  --fto-face-bl: #ff8000;
   --cube-net-line: rgba(4, 8, 12, 0.62);
   --type-xs: 0.625rem;
   --type-sm: 0.6875rem;

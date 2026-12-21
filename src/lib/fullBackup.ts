@@ -23,6 +23,7 @@
  * unchanged. Limits match the checked gzip path: 16 MiB encoded, 64 MiB JSON.
  */
 import type { SessionsData, Settings } from '../types'
+import { DEFAULT_SUB_X_TARGETS_MS } from './analyticsSettings'
 import { createBackup, parseBackup, BACKUP_APP, BACKUP_FORMAT, BACKUP_VERSION } from './backup'
 import { canonicalJson } from './repository/blocks'
 import {
@@ -183,6 +184,14 @@ function settingsComparable(original: Record<string, unknown>): Record<string, u
       filled.timerLayout = original.mergedWorkspace ? 'merged' : 'separate'
     }
     delete filled.mergedWorkspace
+  }
+  // An event added after the backup has no Sub-X target in it; the parser
+  // supplies the default. Every target the file does contain stays compared.
+  if (isRecord(original.analytics) && isRecord(original.analytics.subXTargetsMs)) {
+    filled.analytics = {
+      ...original.analytics,
+      subXTargetsMs: { ...DEFAULT_SUB_X_TARGETS_MS, ...original.analytics.subXTargetsMs },
+    }
   }
   return filled
 }

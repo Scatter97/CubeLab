@@ -156,6 +156,7 @@ describe('backup format', () => {
       'sq1',
       'clock',
       'minx',
+      'fto',
     ] as const
     const mixedSessions: SessionsData = {
       activeSessionId: `session-${events[events.length - 1]}`,

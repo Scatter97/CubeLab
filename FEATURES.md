@@ -245,7 +245,7 @@ Owners: [timer machine](src/timer/machine.ts), [timer hook](src/hooks/useTimer.t
 ## Puzzles and scrambles
 
 - Built-in events: **3×3, 2×2, 4×4, 3×3 OH, 5×5, 6×6, 7×7, Pyraminx,
-  Skewb, Square-1, Clock and Megaminx**.
+  Skewb, Square-1, Clock, Megaminx and FTO**.
 - Built-in scrambles use the event registry and official `cubing.js` generators.
   One current and one prefetched next scramble reduce waiting after a solve.
 - Event changes reset the scramble queue; stale generation results are ignored.
@@ -257,7 +257,9 @@ Owners: [timer machine](src/timer/machine.ts), [timer hook](src/hooks/useTimer.t
 - The floating Draw Scramble tool follows the current event and scramble.
   Settings chooses 2D net or 3D puzzle.
 - 2D nets are scramble-derived for N×N cubes; colors are U white, D yellow,
-  F green, B blue, R red, L orange. Non-cube events explain that 2D is unavailable.
+  F green, B blue, R red, L orange. The FTO has a two-square net (front half,
+  back half) with L purple, BR gray and BL orange. Other non-cube events explain
+  that 2D is unavailable.
 - 3D uses the event's `cubing.js` PG3D puzzle, rather than substituting a cube.
 - MISC shows a neutral placeholder when no scramble is stored and has no
   generated scramble or 2D/3D visualization. Imported solves keep their original
@@ -724,6 +726,7 @@ seconds and up to three decimal places; strict `< target` defines success.
 | Square-1 | 30 | 15, 20, 30, 45 |
 | Clock | 15 | 8, 10, 15, 20 |
 | Megaminx | 90 | 60, 90, 120, 180 |
+| FTO | 60 | 20, 30, 45, 60 |
 
 ## Backup, import and destructive actions
 

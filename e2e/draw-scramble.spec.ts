@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { CUBELAB_EVENTS } from '../src/lib/events'
+import { CUBELAB_EVENTS, hasScrambleNet } from '../src/lib/events'
 import { chooseTestOption } from './interactions'
 
 test.beforeEach(async ({ page }) => {
@@ -796,13 +796,13 @@ test('3D sticker colours survive repeated Timer/Analytics navigation', async ({
   }
 })
 
-test('2D Draw Scramble shows an honest unavailable state for non-cube puzzles', async ({
+test('2D Draw Scramble shows an honest unavailable state for puzzles without a net', async ({
   page,
 }) => {
   await openToolPanel(page)
   const panel = page.getByTestId('tool-panel')
 
-  for (const event of CUBELAB_EVENTS.filter((item) => item.cubeSize === null)) {
+  for (const event of CUBELAB_EVENTS.filter((item) => !hasScrambleNet(item))) {
     await useEvent(page, event)
     await expect(panel).toHaveAttribute('data-mode', 'net')
     await expect(
@@ -811,6 +811,25 @@ test('2D Draw Scramble shows an honest unavailable state for non-cube puzzles', 
     await expect(page.getByTestId('scramble-net')).toHaveCount(0)
     await expect(panel).toBeVisible()
   }
+})
+
+test('2D Draw Scramble draws the FTO in two halves without overflowing', async ({
+  page,
+}) => {
+  await openToolPanel(page)
+  await useEvent(page, CUBELAB_EVENTS.find((item) => item.id === 'fto')!)
+  const net = page.getByTestId('scramble-net')
+  await expect(net).toHaveAttribute('data-puzzle', 'fto', { timeout: 30_000 })
+  await expect(net.locator('[data-sticker]')).toHaveCount(72)
+  for (const face of ['U', 'F', 'R', 'L', 'B', 'BR', 'BL', 'D']) {
+    await expect(net.locator(`[data-sticker="${face}"]`)).toHaveCount(9)
+  }
+  const stage = (await page.locator('.scramble-draw-stage').boundingBox())!
+  const box = (await net.boundingBox())!
+  expect(box.width).toBeGreaterThan(100)
+  expect(box.x).toBeGreaterThanOrEqual(stage.x - 1)
+  expect(box.x + box.width).toBeLessThanOrEqual(stage.x + stage.width + 1)
+  expect(box.y + box.height).toBeLessThanOrEqual(stage.y + stage.height + 1)
 })
 
 test('3D Draw Scramble renders every supported non-cube puzzle', async ({

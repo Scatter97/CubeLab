@@ -1,4 +1,5 @@
 import { CUBE_FACES, type CubeFace } from './cubeNet'
+import { FTO_FACES, type FtoFace } from './ftoNet'
 
 /**
  * Standard six-face colour scheme.
@@ -15,6 +16,21 @@ export const CUBE_FACE_COLORS: Readonly<Record<CubeFace, string>> = {
   B: '#0000FF',
   R: '#FF0000',
   L: '#FF8000',
+}
+
+/**
+ * FTO scheme: U/F/R/B/D match the cube, BL is orange, and L and BR add purple
+ * and gray. The 2D net reads the cube tokens and `--fto-face-*`.
+ */
+export const FTO_FACE_COLORS: Readonly<Record<FtoFace, string>> = {
+  U: CUBE_FACE_COLORS.U,
+  F: CUBE_FACE_COLORS.F,
+  R: CUBE_FACE_COLORS.R,
+  L: '#8800DD',
+  B: CUBE_FACE_COLORS.B,
+  BR: '#AAAAAA',
+  BL: '#FF8000',
+  D: CUBE_FACE_COLORS.D,
 }
 
 /**
@@ -36,5 +52,13 @@ export function applyCubeFaceColors(geometry: PuzzleGeometryColors): void {
   if (!geometry.colors) return
   for (const face of CUBE_FACES) {
     geometry.colors[face] = CUBE_FACE_COLORS[face]
+  }
+}
+
+/** The same for the FTO, whose back face cubing.js names `BB`. */
+export function applyFtoFaceColors(geometry: PuzzleGeometryColors): void {
+  if (!geometry.colors) return
+  for (const face of FTO_FACES) {
+    geometry.colors[face === 'B' ? 'BB' : face] = FTO_FACE_COLORS[face]
   }
 }

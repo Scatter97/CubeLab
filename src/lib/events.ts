@@ -6,7 +6,7 @@ import type {
 
 /**
  * Scramble notation families. CubeLab validates each family separately because
- * WCA side events do not use N×N face-turn notation.
+ * non-cube puzzles do not use N×N face-turn notation.
  */
 export type ScrambleFormat =
   | 'cube'
@@ -15,6 +15,7 @@ export type ScrambleFormat =
   | 'square1'
   | 'clock'
   | 'megaminx'
+  | 'fto'
 
 export interface CubeLabEvent {
   id: BuiltInPuzzleEvent
@@ -24,9 +25,9 @@ export interface CubeLabEvent {
   /** The `cubing.js` twisty-player puzzle ID used by the 3D view. */
   puzzleId: string
   /**
-   * The N×N size for the scramble-derived 2D net, or `null` when CubeLab has no
-   * correct 2D net for the puzzle. The panel shows an honest unavailable state
-   * instead of drawing an unrelated cube.
+   * The N×N size for the scramble-derived cube net, or `null` for other
+   * puzzles. Use `hasScrambleNet` to ask whether any 2D net exists; without one
+   * the panel shows an honest unavailable state instead of an unrelated cube.
    */
   cubeSize: number | null
   scrambleFormat: ScrambleFormat
@@ -52,6 +53,7 @@ export const CUBELAB_EVENTS: CubeLabEvent[] = [
   { id: 'sq1', label: 'Square-1', scrambleEventId: 'sq1', puzzleId: 'square1', cubeSize: null, scrambleFormat: 'square1' },
   { id: 'clock', label: 'Clock', scrambleEventId: 'clock', puzzleId: 'clock', cubeSize: null, scrambleFormat: 'clock' },
   { id: 'minx', label: 'Megaminx', scrambleEventId: 'minx', puzzleId: 'megaminx', cubeSize: null, scrambleFormat: 'megaminx' },
+  { id: 'fto', label: 'FTO', scrambleEventId: 'fto', puzzleId: 'fto', cubeSize: null, scrambleFormat: 'fto' },
 ]
 
 /**
@@ -125,6 +127,11 @@ export function getCustomEventDefinition(
 
 export function getEventDefinition(id: string): CubeLabEvent | undefined {
   return CUBELAB_EVENT_REGISTRY.find((event) => event.id === id)
+}
+
+/** Whether Draw Scramble has a correct 2D net: every cube, plus the FTO. */
+export function hasScrambleNet(event: CubeLabEvent | undefined): boolean {
+  return event !== undefined && (event.cubeSize !== null || event.puzzleId === 'fto')
 }
 
 export function isPuzzleEventValue(value: unknown): value is BuiltInPuzzleEvent {

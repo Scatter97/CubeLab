@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import css from '../index.css?raw'
-import { CUBE_FACE_COLORS } from './cubeColors'
+import { CUBE_FACE_COLORS, FTO_FACE_COLORS } from './cubeColors'
+import { FTO_FACES } from './ftoNet'
 import { CUBE_FACES } from './cubeNet'
 import { resolveTheme } from './theme'
 
@@ -223,6 +224,17 @@ describe('theme palette contrast', () => {
 })
 
 describe('cube face tokens', () => {
+  it('matches the FTO scheme shared with the 3D view', () => {
+    for (const theme of [lightRoot, darkRoot]) {
+      for (const face of FTO_FACES) {
+        const name = ['L', 'BR', 'BL'].includes(face) ? 'fto' : 'cube'
+        expect(theme[`--${name}-face-${face.toLowerCase()}`]?.toLowerCase()).toBe(
+          FTO_FACE_COLORS[face].toLowerCase(),
+        )
+      }
+    }
+  })
+
   it('matches the standard scheme shared with the 3D view', () => {
     for (const theme of [lightRoot, darkRoot]) {
       for (const face of CUBE_FACES) {

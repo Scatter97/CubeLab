@@ -122,6 +122,28 @@ describe('frozen sessions fixtures v1–v7', () => {
   }
 })
 
+describe('frozen FTO session fixture', () => {
+  it('keeps the FTO event, scrambles and import source through storage and native backup', () => {
+    const raw = readText('sessions-v7-fto.json')
+    const fixture = JSON.parse(raw) as { sessions: Array<{ solves: unknown[] }> }
+    const storage = new MemoryStorage()
+    storage.seed(SESSIONS_STORAGE_KEY, raw)
+    const loaded = loadSessionsChecked(storage)
+    if (!loaded.ok) throw new Error('FTO sessions were rejected')
+    expect(loaded.data.sessions[0]?.event).toBe('fto')
+    expect(loaded.data.sessions[0]?.solves).toEqual(fixture.sessions[0]!.solves)
+
+    storage.seed(SESSIONS_STORAGE_KEY, serializeSessionsData(loaded.data))
+    const reloaded = loadSessionsChecked(storage)
+    expect(reloaded.ok && reloaded.data).toEqual(loaded.data)
+
+    const settings = loadSettingsChecked(new MemoryStorage())
+    if (!settings.ok) throw new Error('default settings were rejected')
+    const backup = parseBackup(JSON.stringify(createBackup(loaded.data, settings.settings)))
+    expect(backup.ok && backup.backup.sessions).toEqual(loaded.data)
+  })
+})
+
 describe('frozen settings fixtures v1–v26', () => {
   for (let version = 1; version <= SETTINGS_STORAGE_VERSION; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {

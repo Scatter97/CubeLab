@@ -5,6 +5,7 @@ import {
   getEventDefinition,
   getEventLabel,
   getEventOptions,
+  hasScrambleNet,
   normalizeStoredEvent,
   isPuzzleEventValue,
   resetCustomEventDefinitionsForTests,
@@ -15,7 +16,7 @@ afterEach(() => {
 })
 
 describe('event registry', () => {
-  it('keeps the seven original cube events and adds the five remaining WCA puzzles', () => {
+  it('keeps the seven original cube events and adds the non-cube puzzles', () => {
     expect(CUBELAB_EVENTS.map((event) => event.id)).toEqual([
       '333',
       '222',
@@ -29,6 +30,7 @@ describe('event registry', () => {
       'sq1',
       'clock',
       'minx',
+      'fto',
     ])
     expect(CUBELAB_EVENTS.map((event) => event.label)).toEqual([
       '3×3',
@@ -43,10 +45,11 @@ describe('event registry', () => {
       'Square-1',
       'Clock',
       'Megaminx',
+      'FTO',
     ])
   })
 
-  it('uses the official cubing.js WCA scramble IDs', () => {
+  it('uses the official cubing.js scramble IDs', () => {
     const expected: Record<string, string> = {
       '333': '333',
       '222': '222',
@@ -60,6 +63,7 @@ describe('event registry', () => {
       sq1: 'sq1',
       clock: 'clock',
       minx: 'minx',
+      fto: 'fto',
     }
 
     for (const event of CUBELAB_EVENTS) {
@@ -89,6 +93,13 @@ describe('event registry', () => {
     for (const event of CUBELAB_EVENTS.filter((event) => event.cubeSize === null)) {
       expect(event.scrambleFormat, event.id).not.toBe('cube')
     }
+  })
+
+  it('reports a 2D net for every cube and the FTO only', () => {
+    expect(CUBELAB_EVENTS.filter((event) => !hasScrambleNet(event)).map((event) => event.id))
+      .toEqual(['pyram', 'skewb', 'sq1', 'clock', 'minx'])
+    expect(hasScrambleNet(getEventDefinition('misc'))).toBe(false)
+    expect(hasScrambleNet(undefined)).toBe(false)
   })
 
   it('validates only registered event values', () => {

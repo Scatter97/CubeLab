@@ -517,6 +517,10 @@ These are current boundaries; dated repair details are in the
   `misc` at every ingress, and stored custom definitions are dropped. An older
   client can still publish `custom:` IDs; a current client folds them into MISC.
   Keep every syncing browser on a current build for consistent labels.
+- **Builds before FTO support do not know the event.** They show FTO sessions as
+  MISC and may save them that way, and they reject a complete Drive backup that
+  contains FTO solves. Times and scrambles are kept. Reload every open tab after
+  updating, and restore such backups only with a current build.
 - **Session order is last-writer-wins, not review-gated.** Concurrent reorders
   converge deterministically and never remove sessions, but the losing order is
   not surfaced as a manual conflict. Equal-timestamp ties use editor-ID and

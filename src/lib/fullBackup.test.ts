@@ -209,6 +209,32 @@ describe('complete backup format', () => {
     expect((await reseal()).ok).toBe(false)
   })
 
+  it('restores a backup made before FTO had a Sub-X target', async () => {
+    const sealed = await sealedFixture()
+    if (!sealed.ok) throw new Error(sealed.error)
+    const file = JSON.parse(new TextDecoder().decode(await gunzipBytes(sealed.bytes)))
+    const targets = file.data.settings.analytics.subXTargetsMs
+    const reseal = async () => {
+      file.integrity.digest = await sha256Hex(new TextEncoder().encode(canonicalJson(file.data)))
+      return parseFullBackup(JSON.stringify(file))
+    }
+    targets['333'] = 12_345
+    delete targets.fto
+    const restored = await reseal()
+    expect(restored.ok ? null : restored.error).toBeNull()
+    if (!restored.ok) return
+    expect(restored.backup.settings.analytics.subXTargetsMs).toEqual({ ...targets, fto: 60_000 })
+    // Values the file does supply are still compared, never replaced.
+    for (const invalid of ['60000', null, -1]) {
+      targets.fto = invalid
+      expect((await reseal()).ok).toBe(false)
+    }
+    targets.fto = 45_000
+    expect(await reseal()).toMatchObject({
+      ok: true, backup: { settings: { analytics: { subXTargetsMs: { fto: 45_000 } } } },
+    })
+  })
+
   it('rejects a truncated compressed backup', async () => {
     const sealed = await sealedFixture()
     if (!sealed.ok) throw new Error(sealed.error)

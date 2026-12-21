@@ -47,25 +47,25 @@ function data(overrides: Partial<SessionsData> = {}): SessionsData {
 describe('custom event definitions', () => {
   it('creates, renames and updates a placeholder without touching solves', () => {
     const created = createCustomEvent(data(), {
-      name: '  FTO  ',
+      name: '  Redi  ',
       placeholder: '',
-      id: 'custom:fto',
+      id: 'custom:redi',
       now: 100,
     })
     expect(created).not.toBeNull()
     if (!created) return
     expect(created.data.customEvents).toEqual([
-      expect.objectContaining({ id: 'custom:fto', name: 'FTO', placeholder: '' }),
+      expect.objectContaining({ id: 'custom:redi', name: 'Redi', placeholder: '' }),
     ])
     expect(created.data.sessions).toEqual(data().sessions)
 
-    const renamed = renameCustomEvent(created.data, 'custom:fto', 'Face turning octahedron', 200, 'laptop')
+    const renamed = renameCustomEvent(created.data, 'custom:redi', 'Redi Cube', 200, 'laptop')
     expect(renamed?.customEvents?.[0]).toMatchObject({
-      name: 'Face turning octahedron',
+      name: 'Redi Cube',
       updatedAt: 200,
       fieldUpdates: { name: { updatedAt: 200, editorId: 'laptop' } },
     })
-    const withPlaceholder = setCustomEventPlaceholder(renamed!, 'custom:fto', 'No scramble yet', 300, 'laptop')
+    const withPlaceholder = setCustomEventPlaceholder(renamed!, 'custom:redi', 'No scramble yet', 300, 'laptop')
     expect(withPlaceholder?.customEvents?.[0]).toMatchObject({
       placeholder: 'No scramble yet',
       updatedAt: 300,
@@ -78,48 +78,49 @@ describe('custom event definitions', () => {
   })
 
   it('rejects duplicate names and malformed input', () => {
-    const withEvent = createCustomEvent(data(), { name: 'FTO', id: 'custom:fto' })!.data
-    expect(getCustomEventNameError('fto', withEvent.customEvents!)).toMatch(/already exists/i)
+    const withEvent = createCustomEvent(data(), { name: 'Redi', id: 'custom:redi' })!.data
+    expect(getCustomEventNameError('redi', withEvent.customEvents!)).toMatch(/already exists/i)
     expect(getCustomEventNameError('3×3', withEvent.customEvents!)).toMatch(/built-in/i)
-    expect(createCustomEvent(withEvent, { name: 'FTO' })).toBeNull()
+    expect(getCustomEventNameError('FTO', withEvent.customEvents!)).toMatch(/built-in/i)
+    expect(createCustomEvent(withEvent, { name: 'Redi' })).toBeNull()
     expect(parseCustomEvents([{ id: 'not-custom', name: 'x', createdAt: 1, updatedAt: 1 }])).toEqual([])
     expect(parseCustomEvents([{ id: 'custom:ok', name: '', createdAt: 1, updatedAt: 1 }])).toEqual([])
   })
 
   it('blocks deletion while sessions or solves still reference the event', () => {
-    const withEvent = createCustomEvent(data(), { name: 'FTO', id: 'custom:fto' })!.data
+    const withEvent = createCustomEvent(data(), { name: 'Redi', id: 'custom:redi' })!.data
     const referenced: SessionsData = {
       ...withEvent,
       sessions: [
         {
           ...withEvent.sessions[0]!,
-          event: 'custom:fto',
-          solves: [solve({ event: 'custom:fto' })],
+          event: 'custom:redi',
+          solves: [solve({ event: 'custom:redi' })],
         },
       ],
     }
-    expect(deleteCustomEvent(referenced, 'custom:fto')).toEqual({
+    expect(deleteCustomEvent(referenced, 'custom:redi')).toEqual({
       error: expect.stringMatching(/reassign/i),
     })
     const unused = {
       ...withEvent,
       sessions: [{ ...withEvent.sessions[0]!, solves: [] }],
     }
-    expect(deleteCustomEvent(unused, 'custom:fto')).toEqual({
+    expect(deleteCustomEvent(unused, 'custom:redi')).toEqual({
       data: { ...unused, customEvents: [] },
     })
   })
 
   it('reassigns whole sessions while preserving solve data', () => {
-    const withEvent = createCustomEvent(data(), { name: 'FTO', id: 'custom:fto' })!.data
-    const reassigned = reassignSessionsEvent(withEvent, ['session-1'], 'custom:fto', 500, 'laptop')
+    const withEvent = createCustomEvent(data(), { name: 'Redi', id: 'custom:redi' })!.data
+    const reassigned = reassignSessionsEvent(withEvent, ['session-1'], 'custom:redi', 500, 'laptop')
     expect(reassigned?.sessions[0]).toMatchObject({
-      event: 'custom:fto',
+      event: 'custom:redi',
       updatedAt: 500,
       fieldUpdates: { event: { updatedAt: 500, editorId: 'laptop' } },
     })
     expect(reassigned?.sessions[0]!.solves[0]).toMatchObject({
-      event: 'custom:fto',
+      event: 'custom:redi',
       rawMs: 12_000,
       penalty: 'none',
       scramble: 'R U',
@@ -151,7 +152,7 @@ describe('csTimer custom event mapping', () => {
   })
 
   it('reuses existing definitions and keeps distinct types separate', () => {
-    const first = resolveCsTimerEvent({ scrType: 'fto', definitions: [], now: 1 })
+    const first = resolveCsTimerEvent({ scrType: 'redi', definitions: [], now: 1 })
     const second = resolveCsTimerEvent({
       scrType: 'other',
       definitions: first.definitions,
@@ -162,7 +163,7 @@ describe('csTimer custom event mapping', () => {
     expect(new Set(second.definitions.map((item) => item.id)).size).toBe(2)
 
     const repeated = resolveCsTimerEvent({
-      scrType: 'fto',
+      scrType: 'redi',
       definitions: second.definitions,
       now: 3,
     })
@@ -173,7 +174,7 @@ describe('csTimer custom event mapping', () => {
 
 describe('automatic imported solve correction', () => {
   it('uses original csTimer metadata, never solve duration', () => {
-    const withEvent = createCustomEvent(data(), { name: 'FTO', id: csTimerCustomEventId('fto') })!.data
+    const withEvent = createCustomEvent(data(), { name: 'Redi', id: csTimerCustomEventId('redi') })!.data
     const imported: SessionsData = {
       ...withEvent,
       customEvents: [],
@@ -185,7 +186,7 @@ describe('automatic imported solve correction', () => {
               event: '333',
               importSource: {
                 provider: 'cstimer',
-                scrType: 'fto',
+                scrType: 'redi',
                 sessionNumber: 1,
                 solveIndex: 0,
               },
@@ -198,18 +199,18 @@ describe('automatic imported solve correction', () => {
       {
         solveId: 'solve-1',
         sessionId: 'session-1',
-        scrType: 'fto',
-        targetEvent: csTimerCustomEventId('fto'),
+        scrType: 'redi',
+        targetEvent: csTimerCustomEventId('redi'),
       },
     ])
 
     const corrected = correctImportedSolveEvents(imported, 500, 'laptop')
     expect(corrected.movedCount).toBe(1)
-    expect(corrected.data.customEvents?.[0]?.id).toBe(csTimerCustomEventId('fto'))
+    expect(corrected.data.customEvents?.[0]?.id).toBe(csTimerCustomEventId('redi'))
     const moved = corrected.data.sessions.flatMap((session) => session.solves)[0]!
     expect(moved).toMatchObject({
       id: 'solve-1',
-      event: csTimerCustomEventId('fto'),
+      event: csTimerCustomEventId('redi'),
       rawMs: 12_000,
       scramble: 'R U',
       comment: 'keep me',

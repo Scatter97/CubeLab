@@ -171,7 +171,7 @@ describe('ToolPanel', () => {
     expect(rebuild).toHaveBeenLastCalledWith('R U', 3)
   })
 
-  it('shows an honest 2D unavailable state for non-cube puzzles', () => {
+  it('shows an honest 2D unavailable state for puzzles without a net', () => {
     const cases = [
       ['pyram', 'Pyraminx'],
       ['skewb', 'Skewb'],
@@ -194,6 +194,19 @@ describe('ToolPanel', () => {
       )
       unmount()
     }
+  })
+
+  it('draws the FTO net and reports scrambles it cannot parse', () => {
+    const { rerender } = render(<ToolPanel {...baseProps} event="fto" scramble="U BL' BR R" />)
+    const net = screen.getByTestId('scramble-net')
+    expect(net).toHaveAttribute('data-puzzle', 'fto')
+    expect(net.querySelectorAll('[data-sticker]')).toHaveLength(72)
+    expect(screen.queryByTestId('draw-scramble-unavailable')).toBeNull()
+
+    rerender(<ToolPanel {...baseProps} event="fto" scramble="U Rw" />)
+    expect(screen.getByRole('alert')).toHaveTextContent('This scramble cannot be drawn.')
+    rerender(<ToolPanel {...baseProps} event="fto" scramble={null} />)
+    expect(screen.getByText('Preparing scramble…')).toBeInTheDocument()
   })
 
   it('shows that a non-cube 2D net is unavailable while its scramble is loading', () => {

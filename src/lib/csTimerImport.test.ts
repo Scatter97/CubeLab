@@ -112,13 +112,18 @@ describe('parseCsTimerBackup', () => {
     expect(parseCsTimerBackup(raw, settings).ok).toBe(true)
   })
 
-  it('maps the remaining WCA puzzle scramble types', () => {
+  it('maps the non-cube puzzle scramble types', () => {
     const cases = [
       ['pyrso', 'pyram'],
       ['skbso', 'skewb'],
       ['sqrs', 'sq1'],
       ['clkwca', 'clock'],
       ['mgmp', 'minx'],
+      ['ftoso', 'fto'],
+      ['fto', 'fto'],
+      // FTO subsets and Diamond are different scrambles, so they stay MISC.
+      ['ftol3t', 'misc'],
+      ['dmdso', 'misc'],
     ] as const
 
     for (const [scrType, event] of cases) {
@@ -203,8 +208,8 @@ describe('parseCsTimerBackup', () => {
       },
       sessionData: {
         '1': {
-          name: 'fto',
-          opt: { scrType: 'fto' },
+          name: 'diamond',
+          opt: { scrType: 'dmdso' },
           date: [1700000000],
         },
         '2': {
@@ -703,7 +708,7 @@ describe('csTimer numeric validation before preview and import', () => {
         sessionData: {
           '1': {
             name: 'Custom empty',
-            opt: { scrType: 'fto' },
+            opt: { scrType: 'dmdso' },
             date: [1700000000],
           },
         },

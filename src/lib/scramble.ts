@@ -16,6 +16,7 @@ const SQUARE1_SCRAMBLE_PATTERN =
   /^\(\s*-?\d+\s*,\s*-?\d+\s*\)(?:\s*\/\s*\(\s*-?\d+\s*,\s*-?\d+\s*\))*\s*\/?$/
 const CLOCK_TOKEN_PATTERN =
   /^(?:(?:U|R|D|L|ALL|UR|DR|DL|UL)\d+[+-]|y2)$/
+const FTO_TOKEN_PATTERN = /^(?:B[RL]|[URFLBD])'?$/
 const MEGAMINX_TOKEN_PATTERN = /^(?:[RD][+-]{2}|U'?)$/
 
 export interface GenerateScrambleOptions {
@@ -510,7 +511,7 @@ export function normalizeEnteredScramble(text: string): string | null {
 }
 
 /**
- * Basic sanity check used by tests and defensive UI code. Each WCA notation
+ * Basic sanity check used by tests and defensive UI code. Each notation
  * family is validated with its own token grammar.
  */
 export function isPlausibleScramble(
@@ -550,5 +551,7 @@ export function isPlausibleScramble(
         tokens.every((token) => MEGAMINX_TOKEN_PATTERN.test(token)) &&
         tokens.some((token) => token.startsWith('U'))
       )
+    case 'fto':
+      return tokens.length >= 12 && tokens.every((token) => FTO_TOKEN_PATTERN.test(token))
   }
 }

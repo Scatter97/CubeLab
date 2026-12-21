@@ -53,6 +53,8 @@ export const CSTIMER_SCR_TYPE_MAP: Readonly<Record<string, PuzzleEvent>> = {
   mgmp: 'minx',
   minx: 'minx',
   megaminx: 'minx',
+  ftoso: 'fto',
+  fto: 'fto',
 }
 
 export function normalizeCustomEventName(value: string): string {

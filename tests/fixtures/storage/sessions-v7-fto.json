@@ -1,0 +1,57 @@
+{
+  "version": 7,
+  "activeSessionId": "session-fixture",
+  "sessions": [
+    {
+      "id": "session-fixture",
+      "name": "Fixture FTO session v7",
+      "event": "fto",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000000000,
+      "solves": [
+        {
+          "id": "fto-solve-0",
+          "event": "fto",
+          "rawMs": 61230,
+          "penalty": "none",
+          "scramble": "R L B' L B D' R D' BL' L' D BL' L D R B BL' D' BL L BL U B' BR' D U F'",
+          "comment": "fixture comment",
+          "createdAt": 1700000000001
+        },
+        {
+          "id": "fto-solve-1",
+          "event": "fto",
+          "rawMs": 57110,
+          "penalty": "+2",
+          "scramble": "L R B D' L R' B R BL' B' BL' D' R' B BL D' BL D' U BL D B F U' BL'",
+          "comment": "fixture comment",
+          "createdAt": 1700000000000,
+          "importSource": {
+            "provider": "cstimer",
+            "scrType": "ftoso",
+            "scrTypeSource": "explicit",
+            "sessionNumber": 3,
+            "solveIndex": 0
+          }
+        }
+      ],
+      "inspectionEnabled": false,
+      "preferences": {
+        "timerUpdateMode": "tenths"
+      },
+      "fieldUpdates": {
+        "name": {
+          "updatedAt": 1700000000000,
+          "editorId": "fixture-device"
+        }
+      }
+    }
+  ],
+  "sessionOrder": {
+    "ids": [
+      "session-fixture"
+    ],
+    "updatedAt": 1700000000000,
+    "editorId": "fixture-device"
+  }
+}

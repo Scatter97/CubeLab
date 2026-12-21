@@ -12,6 +12,7 @@ export type BuiltInPuzzleEvent =
   | 'sq1'
   | 'clock'
   | 'minx'
+  | 'fto'
   /** Catch-all for unsupported puzzle types. It has no scramble generator. */
   | 'misc'
 

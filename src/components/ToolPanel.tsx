@@ -10,9 +10,10 @@ import {
   type CSSProperties,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { applyCubeFaceColors, type PuzzleGeometryColors } from '../lib/cubeColors'
+import { applyCubeFaceColors, applyFtoFaceColors, type PuzzleGeometryColors } from '../lib/cubeColors'
 import { cubeNetForScramble } from '../lib/cubeNet'
-import { getEventDefinition, getEventLabel, isUnscrambledEvent } from '../lib/events'
+import { ftoNetForScramble } from '../lib/ftoNet'
+import { getEventDefinition, getEventLabel, hasScrambleNet, isUnscrambledEvent } from '../lib/events'
 import {
   TOOL_PANEL_MIN_HEIGHT,
   TOOL_PANEL_MIN_WIDTH,
@@ -32,6 +33,7 @@ import { useToolPanelLayout } from '../hooks/useToolPanelLayout'
 import { TOOL_OPTIONS, toolLabel, type CurrentTool } from '../lib/tools'
 import type { Penalty, Solve, TimeTrendCutoff, TimeTrendScale } from '../types'
 import type { PuzzleEvent } from '../types'
+import { FtoScrambleNet } from './FtoScrambleNet'
 import { ScrambleNet } from './ScrambleNet'
 import { DEFAULT_AVERAGE_TRIMMING } from '../lib/averageTrimming'
 import type { AverageTrimming } from '../types'
@@ -70,11 +72,12 @@ function ensureFloatingTwistyHost(): HTMLDivElement {
 function TwistyCube({
   scramble,
   puzzle,
-  useStandardCubeColors,
+  applyColors,
 }: {
   scramble: string
   puzzle: string
-  useStandardCubeColors: boolean
+  /** Recolours the shared geometry to match the 2D net; `null` keeps cubing.js' palette. */
+  applyColors: ((geometry: PuzzleGeometryColors) => void) | null
 }) {
   const targetRef = useRef<HTMLDivElement | null>(null)
   const scrambleRef = useRef(scramble)
@@ -135,8 +138,8 @@ function TwistyCube({
         const { puzzles } = await import('cubing/puzzles')
         const loader = puzzles[puzzle]
         const geometry = await loader?.pg?.()
-        if (geometry && useStandardCubeColors) {
-          applyCubeFaceColors(geometry as unknown as PuzzleGeometryColors)
+        if (geometry && applyColors) {
+          applyColors(geometry as unknown as PuzzleGeometryColors)
           const typed = geometry as unknown as PuzzleGeometryColors & {
             get3d?: (...args: unknown[]) => unknown
             __cubeColorsWrapped?: boolean
@@ -144,7 +147,7 @@ function TwistyCube({
           if (typeof typed.get3d === 'function' && !typed.__cubeColorsWrapped) {
             const originalGet3d = typed.get3d.bind(typed)
             typed.get3d = (...args: unknown[]) => {
-              applyCubeFaceColors(typed)
+              applyColors(typed)
               return originalGet3d(...args)
             }
             typed.__cubeColorsWrapped = true
@@ -155,7 +158,7 @@ function TwistyCube({
               const originalPg = loaderTyped.pg.bind(loader)
               loaderTyped.pg = async () => {
                 const g = await originalPg()
-                applyCubeFaceColors(g as unknown as PuzzleGeometryColors)
+                applyColors(g as unknown as PuzzleGeometryColors)
                 return g
               }
               loaderTyped.__cubeColorsWrapped = true
@@ -192,7 +195,7 @@ function TwistyCube({
       cancelled = true
       host.style.display = 'none'
     }
-  }, [puzzle, useStandardCubeColors])
+  }, [puzzle, applyColors])
 
   useEffect(() => {
     const player = floatingTwistyPlayer
@@ -507,6 +510,8 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
   const definition = getEventDefinition(event)
   const size = definition?.cubeSize ?? null
   const puzzle = definition?.puzzleId ?? '3x3x3'
+  const isFto = puzzle === 'fto'
+  const hasNet = hasScrambleNet(definition)
   const label = getEventLabel(event)
   const customEvent = isUnscrambledEvent(event)
   const net = useMemo(
@@ -515,6 +520,13 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
         ? cubeNetForScramble(scramble, size)
         : null,
     [activeTool, mode, scramble, size],
+  )
+  const ftoNet = useMemo(
+    () =>
+      activeTool === 'drawScramble' && mode === 'net' && scramble && isFto
+        ? ftoNetForScramble(scramble)
+        : null,
+    [activeTool, mode, scramble, isFto],
   )
 
   const chooseDrawMode = (nextMode: DrawScrambleMode) => {
@@ -611,14 +623,14 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
             >
               Scramble visualization is not available for {label}.
             </p>
-          ) : mode === 'net' && size === null ? (
+          ) : mode === 'net' && !hasNet ? (
             <p className="scramble-draw-status" role="status" data-testid="draw-scramble-unavailable">
               2D net is not available for {label}. Switch Draw Scramble to 3D in the tool header to see this puzzle.
             </p>
           ) : !scramble ? (
             <p className="scramble-draw-status">Preparing scramble…</p>
           ) : mode === 'net' ? (
-            net ? <ScrambleNet net={net} /> : (
+            net ? <ScrambleNet net={net} /> : ftoNet ? <FtoScrambleNet net={ftoNet} /> : (
               <p className="scramble-draw-status" role="alert">
                 This scramble cannot be drawn.
               </p>
@@ -627,7 +639,7 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
             <TwistyCube
               scramble={scramble}
               puzzle={puzzle}
-              useStandardCubeColors={size !== null}
+              applyColors={isFto ? applyFtoFaceColors : size !== null ? applyCubeFaceColors : null}
             />
           )
         ) : activeTool === 'timeTrend' ? (

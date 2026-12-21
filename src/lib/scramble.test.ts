@@ -113,6 +113,14 @@ describe('scramble generation', () => {
     expect(isPlausibleScramble("R U R' U' F2 D L2 B' R2 U2", 'minx')).toBe(false)
   })
 
+  it('validates FTO notation', () => {
+    const scramble = "R L B' L B D' R D' BL' L' D BL' L D R B BL' D' BL L BL U B' BR' D U F'"
+    expect(isPlausibleScramble(scramble, 'fto')).toBe(true)
+    expect(isPlausibleScramble('R U BL', 'fto')).toBe(false)
+    expect(isPlausibleScramble(scramble.replace("BR'", 'BD'), 'fto')).toBe(false)
+    expect(isPlausibleScramble(scramble, '333')).toBe(false)
+  })
+
   it(
     'generates an official random-state 3x3 scramble with cubing.js',
     async () => {

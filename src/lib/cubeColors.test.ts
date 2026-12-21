@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { CUBE_FACE_COLORS, applyCubeFaceColors, type PuzzleGeometryColors } from './cubeColors'
+import { CUBE_FACE_COLORS, FTO_FACE_COLORS, applyCubeFaceColors, applyFtoFaceColors, type PuzzleGeometryColors } from './cubeColors'
 import { CUBE_FACES } from './cubeNet'
+import { FTO_FACES } from './ftoNet'
 
 describe('cube face colours', () => {
   it('uses the standard U/D/F/B/R/L scheme', () => {
@@ -54,5 +55,19 @@ describe('cube face colours', () => {
       // PG3D copies these values into its vertex colours.
       expect(colors?.[face]).toBe(CUBE_FACE_COLORS[face])
     }
+  })
+
+  it('rewrites every FTO colour, including the back face cubing.js calls BB', async () => {
+    const { puzzles } = await import('cubing/puzzles')
+    const geometry = (await puzzles.fto!.pg!()) as unknown as PuzzleGeometryColors
+    const keys = Object.keys(geometry.colors!).sort()
+
+    applyFtoFaceColors(geometry)
+
+    expect(Object.keys(geometry.colors!).sort()).toEqual(keys)
+    for (const face of FTO_FACES) {
+      expect(geometry.colors![face === 'B' ? 'BB' : face]).toBe(FTO_FACE_COLORS[face])
+    }
+    expect(new Set(Object.values(FTO_FACE_COLORS)).size).toBe(8)
   })
 })

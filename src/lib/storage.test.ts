@@ -300,6 +300,7 @@ describe('session persistence', () => {
       'sq1',
       'clock',
       'minx',
+      'fto',
     ] as const
     const original = sessionsData({
       activeSessionId: 'session-333oh',

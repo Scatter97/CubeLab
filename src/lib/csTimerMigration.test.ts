@@ -32,6 +32,19 @@ it('moves whole sessions to their mapped events once, preserving every other fie
   expect(reclassifyCsTimerSessions(manual)).toBe(manual)
 })
 
+it('moves sessions that older versions imported as MISC FTO', () => {
+  for (const scrType of ['ftoso', 'fto']) {
+    const data = parseSessionsData(fixture)!
+    for (const solve of data.sessions[0]!.solves) solve.importSource!.scrType = scrType
+    expect(reclassifyCsTimerSessions(data, 1800000000000)).toEqual(
+      reassignSessionsEvent(data, [data.activeSessionId], 'fto', 1800000000000, 'cstimer-migration'),
+    )
+  }
+  const subset = parseSessionsData(fixture)!
+  for (const solve of subset.sessions[0]!.solves) solve.importSource!.scrType = 'ftol3t'
+  expect(reclassifyCsTimerSessions(subset)).toBe(subset)
+})
+
 it('skips ambiguous, manual, empty, unsupported and non-MISC sessions', () => {
   const data = parseSessionsData(fixture)!
   const s = data.sessions[0]!
@@ -61,12 +74,12 @@ it('skips ambiguous, manual, empty, unsupported and non-MISC sessions', () => {
   }
 })
 
-it('keeps failed writes out of memory and disk, then retries once across database reopens', async () => {
+it.each([['222so', '222'], ['ftoso', 'fto']])('keeps failed %s writes out of memory and disk, then retries once across database reopens', async (scrType, event) => {
   const factory = createMemoryIdb()
   const opened = await openLocalRepository(factory)
   if (opened.status !== 'needs-migration') throw new Error('expected fresh database')
   const storage = localStorage
-  storage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(fixture))
+  storage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(fixture).replaceAll('222so', scrType))
   expect((await migrateLocalStorageInto(opened.database, storage)).ok).toBe(true)
   const repo = getApplicationRepository()!
   const before = repo.getSessionsData()
@@ -78,7 +91,7 @@ it('keeps failed writes out of memory and disk, then retries once across databas
   const retry = getApplicationRepository()!
   expect(retry.getSessionsData()).toEqual(before)
   expect(await migrateCsTimerSessions(retry)).toBe(true)
-  expect(retry.getSessionsData().sessions[0]?.event).toBe('222')
+  expect(retry.getSessionsData().sessions[0]?.event).toBe(event)
   closeApplicationRepository()
   expect((await openLocalRepository(factory)).status).toBe('active')
   const reopened = getApplicationRepository()!

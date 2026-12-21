@@ -5,6 +5,35 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## FTO event with 2D and 3D drawings — 2026-12-21 (0.08.261221:11)
+
+Owner request: FTO scrambles, including Draw Scramble. FTO becomes an official
+WCA event on 2027-01-02 with the ID `fto`.
+
+- **Scrambles:** FTO is the thirteenth built-in event, with random-state
+  scrambles from `cubing.js`. The existing ao5 default already fits it.
+- **2D net:** front half on the left (U, L, R, F), back half on the right (B,
+  BR, BL, D), white on top and green in front. A test compares the simulation
+  with `cubing.js` sticker by sticker for every turn and 100 scrambles.
+- **3D:** the `cubing.js` FTO, recoloured to match the net.
+- **csTimer:** `ftoso` and `fto` import as FTO. Whole MISC sessions of either
+  type move to FTO at the next start under the existing rules. The FTO training
+  subsets and Diamond stay MISC.
+- **Drive backups:** FTO adds a Sub-X default (60 s), which would have made
+  every older complete backup fail its lossless check. Missing per-event targets
+  are now filled before that check. Session v7 and settings v26 are unchanged;
+  see the FTO safety review in `tests/fixtures/storage/README.md`.
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck` passed;
+`npm run lint` reported no errors; all Vitest tests passed (1746 in 147 files).
+On Chromium with four workers, `draw-scramble`, `onboarding`, `full-backup`,
+`timer` and `tools` specs passed except `scramble Retry starts a fresh worker`,
+which is flaky without this change too (4 of 28 runs on `a548cb7`): it can count
+workers while the next scramble is still being generated. Screenshots of the
+net and 3D view were checked in light and dark, both desktop layouts and a phone
+width, plus the onboarding event grid. Firefox, WebKit and the full browser
+suite did not run.
+
 ## Typed entry on the timer's spot — 2026-12-21 (0.08.261221:10)
 
 Owner correction: the text box belongs exactly where the timer's time is, not
