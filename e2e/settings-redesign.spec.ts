@@ -46,6 +46,16 @@ test('Settings category shortcuts jump to inline preferences and remember the la
   await expect(page.getByRole('dialog', { name: 'Your local data' })).toHaveCount(0)
 })
 
+test('Settings search is centered in the dialog', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+  await page.getByTestId('settings-button').click()
+  const dialog = page.getByRole('dialog', { name: 'Settings' })
+  const outer = (await dialog.boundingBox())!
+  const search = (await dialog.getByRole('searchbox', { name: 'Search settings' }).boundingBox())!
+  expect(Math.abs(search.x + search.width / 2 - (outer.x + outer.width / 2))).toBeLessThanOrEqual(1)
+})
+
 test('Settings remains reachable at 320px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 })
   await page.goto('/')

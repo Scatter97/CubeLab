@@ -14670,9 +14670,17 @@ select option {
   opacity: 0.55;
 }
 
+/* Equal side columns keep the search centered in the dialog. On phones it fills
+   the space between the title and the close button. */
+.settings-header:has(> .settings-search) {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 240px) minmax(max-content, 1fr);
+  align-items: center;
+}
+.settings-header:has(> .settings-search) h2 { margin: 0; }
+.settings-header > .settings-close { justify-self: end; }
 .settings-search {
-  margin-left: auto;
-  width: min(240px, 100%);
+  width: 100%;
   min-width: 0;
   padding: 7px 10px;
   border: 1px solid var(--line);

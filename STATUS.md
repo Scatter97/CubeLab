@@ -5,6 +5,17 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Centered Settings search — 2026-12-21 (0.08.261221:18)
+
+Owner request: the search box in Settings is centered in the dialog. On phones it
+fills the space between the title and the close button.
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck` and
+`npm run build` passed; `npm run lint` reported no errors; the
+`settings-redesign` spec passed on Chromium (7), including a new centering case.
+Viewed at 1280 × 800 and 390 × 844. Vitest, Firefox, WebKit and the full browser
+suite did not run.
+
 ## Automatic comment saving — 2026-12-21 (0.08.261221:17)
 
 Owner request: comments save themselves, like csTimer, without a Save button.
