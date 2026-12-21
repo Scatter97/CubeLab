@@ -26,6 +26,7 @@ import { AboutDialog } from './components/AboutDialog'
 import { AppHeader, type AppView } from './components/AppHeader'
 import { PhoneNav, type PhoneDestination, type PhonePane } from './components/PhoneNav'
 import { PhoneSolveStrip } from './components/PhoneSolveStrip'
+import { PhoneLandscapePanel } from './components/PhoneLandscapePanel'
 import { TimeTrend } from './components/TimeTrend'
 import { usePhoneLayout } from './hooks/usePhoneLayout'
 import { TimesWidthHandle } from './components/TimesWidthHandle'
@@ -2863,6 +2864,16 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         <aside className="side-column" aria-label="Sessions and solve insights">
           {phoneSessionInHeader ? null : sessionPanel}
 
+          {phoneLandscape && phonePane === 'timer' ? (
+            <PhoneLandscapePanel
+              solves={insightSolves}
+              trimming={averageTrimming}
+              precision={settings.statPrecision}
+              useMilliseconds={settings.useMilliseconds}
+              disabled={timerActive}
+              onOpenDetails={openSolveDetails}
+            />
+          ) : (
           <SidebarSplit
             historyLabel="Solves"
             percent={settings.statsPanelHeightPercent ?? DEFAULT_STATS_SPLIT}
@@ -2901,6 +2912,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               onNotify={handleNotify}
             />
           </SidebarSplit>
+          )}
           {phone && phonePane === 'solves' && insightSolves.length > 1 ? (
             <section className="panel phone-trend" aria-label="Time Trend" data-testid="phone-time-trend">
               <TimeTrend

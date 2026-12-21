@@ -15112,3 +15112,126 @@ select option {
 .is-phone-landscape .workspace.is-phone[data-phone-pane='timer'] .session-panel .session-controls {
   margin-top: 0;
 }
+
+/* Phone landscape Timer pane: four fixed result cards and the recent solves. */
+.phone-landscape-panel {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.phone-landscape-cards {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.phone-landscape-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 9px;
+  background: var(--surface-soft);
+  border-radius: 9px;
+}
+
+.phone-landscape-card-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.phone-landscape-card strong {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.phone-landscape-card-best {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.phone-landscape-recent {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.phone-landscape-recent-title {
+  padding-bottom: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.phone-landscape-recent ol {
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.phone-landscape-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 4px;
+  font-family: var(--font-mono);
+  color: var(--text);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.phone-landscape-row:disabled {
+  opacity: 0.6;
+}
+
+.phone-landscape-row:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: -2px;
+}
+
+.phone-landscape-row-number {
+  width: 30px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.phone-landscape-row-time {
+  flex: 1;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.phone-landscape-row-ao5 {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.phone-landscape-row.is-best .phone-landscape-row-time {
+  color: var(--solve-record);
+}
+
+.phone-landscape-row.is-plus2 .phone-landscape-row-time {
+  color: var(--warning);
+}
+
+.phone-landscape-row.is-dnf .phone-landscape-row-time {
+  color: var(--danger);
+}

@@ -194,6 +194,10 @@ test('landscape uses a side rail with the session column beside the clock', asyn
   await expect(page.getByTestId('session-select')).toBeVisible()
   await expect(page.getByTestId('phone-solve-strip').getByRole('button', { name: 'Delete' })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Recent solves' })).toBeHidden()
+  const panel = page.getByTestId('phone-landscape-panel')
+  await expect(panel).toBeVisible()
+  await expect(panel.locator('[data-testid^="phone-card-"]')).toHaveCount(4)
+  await expect(panel.getByRole('list', { name: 'Recent results' }).getByRole('listitem').first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
 
   await nav.getByRole('button', { name: 'Settings' }).click()
@@ -217,6 +221,7 @@ test('csTimer panel settings never change the phone layout', async ({ page }) =>
   await seed(page, 12, { timerLayout: 'cstimer', csTimerStats: true, csTimerSolves: true, csTimerSolveMenu: true })
   await expect(page.getByTestId('phone-nav')).toBeVisible()
   await expect(page.locator('.side-column table')).toHaveCount(0)
+  await expect(page.getByTestId('phone-landscape-panel')).toBeVisible()
   await expect(page.getByTestId('timer-workspace')).toHaveAttribute('data-layout', 'separate')
 
   // Widening to desktop applies the saved csTimer settings again.

@@ -1,9 +1,21 @@
 # CubeLab status
 
-**Updated:** 2026-12-20. Production release `0.08.261220:1`. This is the current implementation/verification record
+**Updated:** 2026-12-20. Production release `0.08.261220:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Phone landscape result panel — 2026-12-20 (0.08.261220:2)
+
+In phone landscape the Timer tab's right column used the desktop Statistics and
+Solves panels, so custom rows and metrics (Target, BPA, WPA, ao25+) leaked in.
+It now renders `PhoneLandscapePanel`: four fixed cards (Single, mo3, ao5, ao12:
+current and best) and a Recent list (30 newest, with per-solve ao5; rows open
+solve details). It ignores stat visibility and metric settings. The Solves tab
+and portrait are unchanged. A saved desktop "tool panel open" state still shows
+over the clock on phones (wrench closes it). No persisted format changed.
+Typecheck passed; lint has the 21 existing warnings; Chromium `phone-layout` and
+`responsive-timer` (14) passed. No Vitest, other specs or other engines ran.
 
 ## csTimer panel settings desktop-only — 2026-12-20 (0.08.261220:1)
 
