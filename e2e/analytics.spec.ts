@@ -95,7 +95,54 @@ async function openAnalytics(page: Page) {
   ).toBeVisible()
 }
 
+async function expectNoMenuScrolling(page: Page) {
+  const menu = page.locator('.cube-select-menu')
+  await expect(menu).toBeVisible()
+  expect(await menu.evaluate((element) => ({
+    scrolls: element.scrollHeight > element.clientHeight || element.scrollWidth > element.clientWidth,
+    hidden: Array.from(element.querySelectorAll('[role="option"]')).filter((option) => {
+      const box = option.getBoundingClientRect()
+      return box.top < 0 || box.left < 0 || box.bottom > innerHeight || box.right > innerWidth
+    }).length,
+  }))).toEqual({ scrolls: false, hidden: 0 })
+}
+
 test.describe('analytics dashboard', () => {
+  for (const [width, height, zoom] of [
+    [320, 568, 100], [390, 664, 100], [844, 390, 100], [1280, 720, 100],
+    [320, 568, 150], [844, 390, 150], [1280, 720, 150],
+  ]) {
+    test(`the event menus never scroll at ${width}x${height} and ${zoom}% zoom`, async ({ page }) => {
+      await page.setViewportSize({ width: width!, height: height! })
+      await seed(page)
+      await page.addInitScript((uiZoomPercent) => {
+        localStorage.setItem('cubelab:settings:v1', JSON.stringify({
+          version: 26, settings: { inspectionEnabled: false, uiZoomPercent },
+        }))
+      }, zoom)
+      await page.goto('/')
+      const main = page.getByRole('navigation', { name: 'Main views' })
+      await main.getByRole('button', { name: 'Analytics' }).click()
+      const filters = page.getByTestId('analytics-filters-toggle')
+      await expect(page.getByTestId('analytics-overview')).toBeVisible()
+      if (await filters.isVisible()) await filters.click()
+      await page.getByTestId('analytics-event').click()
+      await expectNoMenuScrolling(page)
+      await page.keyboard.press('Escape')
+
+      const solves = main.getByRole('button', { name: 'Solves' })
+      await (await solves.isVisible() ? solves : main.getByRole('button', { name: 'Timer' })).click()
+      await page.getByTestId('session-settings').click()
+      const event = page.getByTestId('session-event-select')
+      await event.click()
+      await expectNoMenuScrolling(page)
+      const left = await Promise.all([event, page.locator('.cube-select-menu')].map((item) =>
+        item.evaluate((element) => element.getBoundingClientRect().left)))
+      // Zoomed dialogs used to push the menu away from its trigger.
+      expect(Math.abs(left[0]! - left[1]!)).toBeLessThan(60)
+    })
+  }
+
   test('leaves out unofficial sessions, whether marked later or created that way', async ({ page }) => {
     await seed(page)
     await openAnalytics(page)
@@ -449,29 +496,23 @@ test.describe('analytics responsive layout', () => {
 
     const eventTrigger = page.getByTestId('analytics-event')
     await eventTrigger.click()
-    // The menu clips and scrolls the longer listbox inside it.
+    // Every event shows at once, beside the trigger and without scrolling.
     const menu = page.locator('.cube-select-menu')
     const menuBox = await menu.boundingBox()
-    expect(menuBox).not.toBeNull()
+    const triggerBox = await eventTrigger.boundingBox()
     expect(menuBox!.x).toBeGreaterThanOrEqual(0)
-    expect(menuBox!.y).toBeGreaterThanOrEqual(0)
-    expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(391)
-    expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(845)
-    const lastOption = menu.getByRole('option').last()
-    const firstOption = menu.getByRole('option').first()
-    await expect(lastOption).not.toBeInViewport()
-    await page.keyboard.press('End')
-    await expect(lastOption).toBeInViewport({ ratio: 1 })
-    await expect(firstOption).not.toBeInViewport()
-    await page.keyboard.press('Enter')
-    await eventTrigger.click()
-    await expect(lastOption).toHaveAttribute('aria-selected', 'true')
-    await expect(lastOption).toBeInViewport({ ratio: 1 })
-    // The list scrolls under a resting pointer without moving the active option.
-    await lastOption.hover()
+    expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(390)
+    expect(menuBox!.y).toBeGreaterThanOrEqual(triggerBox!.y + triggerBox!.height)
+    expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(844)
+    await expectNoMenuScrolling(page)
+    // Left and Right move between columns.
+    const active = menu.locator('.is-active')
     await page.keyboard.press('Home')
-    await expect(firstOption).toBeInViewport({ ratio: 1 })
-    await expect(firstOption).toHaveClass(/is-active/)
+    await expect(active).toHaveText(/All events/)
+    await page.keyboard.press('ArrowRight')
+    await expect(active).toHaveText(/Square-1/)
+    await page.keyboard.press('ArrowLeft')
+    await expect(active).toHaveText(/All events/)
     await page.keyboard.press('Escape')
     await expect(eventTrigger).toHaveAttribute('aria-expanded', 'false')
     await expect(eventTrigger).toBeFocused()

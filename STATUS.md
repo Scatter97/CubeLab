@@ -5,6 +5,30 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Dropdowns without scrolling — 2026-12-21 (0.08.261221:15)
+
+Owner request: the event menu must never need scrolling.
+
+- Every CubeLab dropdown shows all its options at once. A list that does not fit
+  in one column beside its trigger gets more columns, and covers the trigger only
+  when that is not enough. Left and Right move between columns.
+- Dropdowns inside dialogs now open at their trigger when the interface zoom is
+  not 100%; they used to be displaced.
+- Only a list too long for the whole window still scrolls, which can happen only
+  to the merge destination with very many sessions.
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck` passed;
+`npm run lint` reported no errors; all Vitest tests passed (1770 in 148 files).
+On Chromium with four workers, the `analytics`, `settings-redesign`,
+`session-management`, `phone-layout` and `competition` specs passed (79) except
+`blocks editable startup until a failed prepared rollback can be completed`,
+which is flaky: 1 of 12 repeats here and 1 of 40 on the unchanged `b78a67b`. A
+solve is missing after a reload right after it was recorded; not investigated.
+The event menus and the merge destination with 12 sessions were measured at up to
+12 combinations from 320 × 568 to 1920 × 1080 and 70–150% zoom. The merge menu at
+320 × 568 and 150% could not be opened by the script. Firefox, WebKit and the full
+browser suite did not run.
+
 ## Dropdown scrolling — 2026-12-21 (0.08.261221:14)
 
 - Long dropdowns, such as the event menu, now scroll to the selected option when

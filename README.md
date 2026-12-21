@@ -296,7 +296,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   Drive dialogs, and tool controls. They match both themes, support arrow keys,
   Home/End, Enter, Escape, type-ahead, touch and screen readers, close on outside
   presses, return focus to the trigger, and stay inside the viewport and modal
-  focus containment. Space operates a focused dropdown's own menu rather than
+  focus containment. Menus show every option without scrolling: a long list gets
+  extra columns, and Left/Right move between them. Space operates a focused dropdown's own menu rather than
   starting or stopping the timer.
 - **Settings → Timer → Timer input** controls both Timer and Training.
   **Keyboard** (default) uses Space. **Mouse** uses the primary mouse button

@@ -217,6 +217,9 @@ These are current boundaries; dated repair details are in the
   selected analysis internally; at high interface zoom or short viewports users
   may need to scroll those regions rather than seeing every card or table row at
   once.
+- **A dropdown scrolls only when its options cannot fit the window.** Event and
+  settings menus always fit in columns. The merge destination lists every
+  session, so a very large number of sessions can still scroll.
 - **Custom dropdowns replace native menus.** The shared combobox/listbox supports
   keyboard selection, type-ahead, Escape/outside dismissal, viewport-aware
   positioning and focus restoration, and menus opened inside dialogs remain in

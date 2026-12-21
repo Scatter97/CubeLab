@@ -33,19 +33,77 @@ interface SelectProps {
   testId?: string
 }
 
-interface MenuPosition {
-  left: number
-  top: number
-  width: number
-  maxHeight: number
-}
-
 const VIEWPORT_GAP = 8
-const MENU_MAX_HEIGHT = 320
+const TRIGGER_GAP = 4
 
 function optionText(option: CubeSelectOption): string {
   if (option.text) return option.text
   return typeof option.label === 'string' ? option.label : option.value
+}
+
+/**
+ * Sizes and places the open menu so every option shows without scrolling.
+ * One column at the trigger's width is preferred. A longer list gets as many
+ * columns as it needs beside the trigger, then may cover the trigger. Only a
+ * list too long for the whole window still scrolls. Returns options per column.
+ */
+function layoutMenu(trigger: HTMLElement, menu: HTMLElement, count: number): number {
+  const list = menu.firstElementChild as HTMLElement
+  const scrollTop = menu.scrollTop
+  /** Applies a column length (or one column at a fixed width) and measures it. */
+  const apply = (rows: number) => {
+    const columns = rows < count
+    list.style.gridAutoFlow = columns ? 'column' : ''
+    list.style.gridTemplateRows = columns ? `repeat(${rows}, auto)` : ''
+    menu.style.width = columns ? 'max-content' : `${singleWidth}px`
+    return { rows, width: menu.offsetWidth, height: menu.offsetHeight }
+  }
+
+  // Menus inside dialogs inherit the interface zoom, and so do their styles.
+  menu.style.minWidth = '0'
+  menu.style.width = '200px'
+  const zoom = menu.getBoundingClientRect().width / 200 || 1
+  const rect = trigger.getBoundingClientRect()
+  const triggerTop = rect.top / zoom
+  const triggerBottom = rect.bottom / zoom
+  const viewportWidth = (window.innerWidth || 1024) / zoom
+  const viewportHeight = (window.innerHeight || 768) / zoom
+  const maxWidth = viewportWidth - VIEWPORT_GAP * 2
+  const maxHeight = viewportHeight - VIEWPORT_GAP * 2
+  const below = viewportHeight - triggerBottom - TRIGGER_GAP - VIEWPORT_GAP
+  const above = triggerTop - TRIGGER_GAP - VIEWPORT_GAP
+
+  const singleWidth = Math.max(140, Math.min(Math.max(rect.width / zoom, 160), maxWidth))
+  menu.style.maxHeight = 'none'
+  menu.style.minWidth = `${singleWidth}px`
+  const layouts = [apply(count)]
+  for (let columns = 2; columns <= count; columns += 1) {
+    const next = apply(Math.ceil(count / columns))
+    if (next.width > maxWidth) break
+    layouts.push(next)
+  }
+  const layout =
+    layouts.find(({ height }) => height <= Math.max(below, above)) ??
+    layouts.find(({ height }) => height <= maxHeight) ??
+    layouts[layouts.length - 1]!
+  const height = Math.min(layout.height, maxHeight)
+  const top =
+    height <= below
+      ? triggerBottom + TRIGGER_GAP
+      : height <= above
+        ? triggerTop - TRIGGER_GAP - height
+        : viewportHeight - VIEWPORT_GAP - height
+  const left = Math.min(
+    Math.max(VIEWPORT_GAP, rect.left / zoom),
+    viewportWidth - layout.width - VIEWPORT_GAP,
+  )
+
+  apply(layout.rows)
+  menu.style.maxHeight = `${maxHeight}px`
+  menu.style.left = `${left}px`
+  menu.style.top = `${top}px`
+  menu.scrollTop = scrollTop
+  return layout.rows
 }
 
 /**
@@ -79,12 +137,7 @@ export function Select({
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
-  const [position, setPosition] = useState<MenuPosition>({
-    left: VIEWPORT_GAP,
-    top: VIEWPORT_GAP,
-    width: 180,
-    maxHeight: MENU_MAX_HEIGHT,
-  })
+  const rowsRef = useRef(options.length)
 
   const selectedIndex = options.findIndex((option) => option.value === value)
   const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined
@@ -192,6 +245,14 @@ export function Select({
       }
       return
     }
+    if (open && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      event.preventDefault()
+      event.stopPropagation()
+      const index =
+        activeIndex + (event.key === 'ArrowRight' ? rowsRef.current : -rowsRef.current)
+      if (options[index] && !options[index].disabled) setActiveIndex(index)
+      return
+    }
     if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault()
       event.stopPropagation()
@@ -238,31 +299,13 @@ export function Select({
 
   useLayoutEffect(() => {
     if (!open) return
-    const update = () => {
+    const update = (event?: Event) => {
       const trigger = triggerRef.current
-      if (!trigger) return
-      const rect = trigger.getBoundingClientRect()
-      const viewportWidth = window.innerWidth || 1024
-      const viewportHeight = window.innerHeight || 768
-      const width = Math.max(
-        140,
-        Math.min(Math.max(rect.width, 160), viewportWidth - VIEWPORT_GAP * 2),
-      )
-      const spaceBelow = viewportHeight - rect.bottom - VIEWPORT_GAP
-      const spaceAbove = rect.top - VIEWPORT_GAP
-      const openUp = spaceBelow < 170 && spaceAbove > spaceBelow
-      const maxHeight = Math.max(
-        96,
-        Math.min(MENU_MAX_HEIGHT, openUp ? spaceAbove : spaceBelow),
-      )
-      const left = Math.min(
-        Math.max(VIEWPORT_GAP, rect.left),
-        viewportWidth - width - VIEWPORT_GAP,
-      )
-      const top = openUp
-        ? Math.max(VIEWPORT_GAP, rect.top - maxHeight - 4)
-        : rect.bottom + 4
-      setPosition({ left, top, width, maxHeight })
+      const menu = menuRef.current
+      if (!trigger || !menu) return
+      // Scrolling an overlong menu itself moves nothing else.
+      if (event?.target instanceof Node && menu.contains(event.target)) return
+      rowsRef.current = layoutMenu(trigger, menu, options.length)
     }
     update()
     window.addEventListener('resize', update)
@@ -271,10 +314,10 @@ export function Select({
       window.removeEventListener('resize', update)
       window.removeEventListener('scroll', update, true)
     }
-  }, [open])
+  }, [open, options.length])
 
-  // Keep the selected option in view on open and the active one while using
-  // the keyboard. Only the menu scrolls, never the page behind it.
+  // An overlong menu keeps the selected option in view on open and the active
+  // one while using the keyboard. Only the menu scrolls, never the page behind it.
   useLayoutEffect(() => {
     if (hoveredRef.current) {
       hoveredRef.current = false
@@ -289,7 +332,7 @@ export function Select({
     else if (bottom > menu.scrollTop + menu.clientHeight) {
       menu.scrollTop = bottom - menu.clientHeight
     }
-  }, [open, activeIndex, position.maxHeight])
+  }, [open, activeIndex])
 
   const menu =
     open && portalTarget
@@ -297,12 +340,6 @@ export function Select({
           <div
             ref={menuRef}
             className={`cube-select-menu${menuClassName ? ` ${menuClassName}` : ''}`}
-            style={{
-              left: position.left,
-              top: position.top,
-              width: position.width,
-              maxHeight: position.maxHeight,
-            }}
           >
             <div
               id={listboxId}
