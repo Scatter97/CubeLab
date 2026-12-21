@@ -43,6 +43,8 @@ const SERIES: readonly SeriesDefinition[] = [
   { key: 'average', label: 'ao12', average: 'ao12' },
 ]
 const PB_HIT_RADIUS = 16
+/** Horizontal pixels per plotted ao12 point in a dense history. */
+const AVERAGE_BUCKET_PX = 2
 
 type Selection = { kind: 'solve' | 'pb'; index: number }
 
@@ -211,7 +213,7 @@ export const TimeTrend = memo(function TimeTrend({
   solves,
   disabled = false,
   trimming = DEFAULT_AVERAGE_TRIMMING,
-  scale = 'auto',
+  scale = 'full',
   cutoff = 'balanced',
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
@@ -298,13 +300,15 @@ export const TimeTrend = memo(function TimeTrend({
     () => scale === 'auto' ? autoYAxis : fullYAxis,
     [scale, autoYAxis, fullYAxis],
   )
-  const yAxis = useMemo(
-    () => trendViewAxis(effectiveYAxis, yView, 3),
-    [effectiveYAxis, yView],
-  )
-
   const width = Math.max(100, size.width)
   const height = Math.max(80, size.height)
+  // Roughly one grid line per 18 to 36 px, so a tall panel gets enough reference
+  // lines to read a value and the 150 px minimum is not crowded.
+  const tickTarget = Math.max(2, Math.min(8, Math.floor((height - 20) / 18)))
+  const yAxis = useMemo(
+    () => trendViewAxis(effectiveYAxis, yView, tickTarget),
+    [effectiveYAxis, yView, tickTarget],
+  )
   const labelWidth = yAxis.ticks.reduce((max, tick) => Math.max(max, axisTime(tick).length * 6.2 + 8), 0)
   const margin = { top: 10, right: 10, bottom: 10, left: Math.max(width < 220 ? 32 : 44, labelWidth) }
   const plotW = Math.max(1, width - margin.left - margin.right)
@@ -339,7 +343,12 @@ export const TimeTrend = memo(function TimeTrend({
       return [{
         key: series.average ?? series.key,
         color: series.average ?? series.key,
-        d: trendPath(values, Math.max(20, Math.floor(plotW))),
+        // Singles and ao5 keep every spike, so ao5 still shows its spread
+        // around ao12. A dense ao12 becomes one mean point per few pixels and
+        // reads as the trend line instead of a second filled band.
+        d: series.average === 'ao12'
+          ? trendPath(values, Math.max(20, Math.floor(plotW / AVERAGE_BUCKET_PX)), 'mean')
+          : trendPath(values, Math.max(20, Math.floor(plotW))),
       }]
     })
   }, [visiblePoints, xPositions, plotW, yAxis.min, yAxis.max, plotH, margin.top])
@@ -684,9 +693,10 @@ export const TimeTrend = memo(function TimeTrend({
                   d={path.d}
                   fill="none"
                   stroke={color(path.color as 'single' | 'ao5' | 'ao12')}
-                  strokeWidth={path.key === 'single' ? 0.8 : 1.5}
-                  opacity={path.key === 'single' ? 0.5 : 0.95}
+                  strokeWidth={path.key === 'single' ? 0.8 : path.key === 'ao12' ? 1.7 : 1.1}
+                  opacity={path.key === 'single' ? 0.45 : path.key === 'ao5' ? 0.8 : 1}
                   strokeLinejoin="round"
+                  strokeLinecap="round"
                 />
               ))}
               {visiblePoints.length === 1 && visiblePoints[0]!.singleMs !== null ? (

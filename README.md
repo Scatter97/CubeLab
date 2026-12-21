@@ -166,7 +166,10 @@ including interaction rules, settings defaults, session overrides and persistenc
   pan by 25% of the visible span, and zoom by about √2 around the center; no
   wheel, pinch, drag or pointer-capture gesture changes the compact viewport.
   **Settings → Statistics → Time Trend preferences** owns **Y scale** (Auto/Full range) and
-  **Auto Y cutoff** (Gentle/Standard/Strong). Auto compresses extreme slow
+  **Auto Y cutoff** (Gentle/Standard/Strong). Full range is the default. Singles
+  are drawn thin and dimmed with every spike kept, ao5 keeps its spread, and a
+  dense ao12 is drawn as a mean line on top; grid lines fall on clock intervals
+  (1/2/5/10/15/30 seconds, then minutes). Auto compresses extreme slow
   singles without drawing off-scale markers or counts, never clips enabled
   rolling averages, and stays full-range with fewer than 10 valid singles.
   Full range ignores the cutoff and shows every result. The Y baseline sits just
@@ -1592,7 +1595,8 @@ Version 10 adds independent `showSessionSolveProgress` and
 older records and backups. Version 12 adds `hideEvenTimerSeconds` and the
 optional custom `appearance` colors. Version 13 adds `timeTrendScale`
 (`auto`/`full`) and `timeTrendCutoff` (`gentle`/`balanced`/`strong`), defaulting
-to `auto`/`balanced` for older records and backups. Legacy `statTargetsMs`
+to `full`/`balanced` for older records and backups (`auto` before release
+`0.08.261221:1`; a stored `auto` is kept). Legacy `statTargetsMs`
 values remain accepted as inert data. Version 14 adds `fullscreenTimer`, defaulting
 to on for existing installations and older backups. Version 15 adds
 `showTimerProgressBars` with the same default. Version 16 adds

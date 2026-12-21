@@ -411,10 +411,10 @@ it('preserves trimming choices in backups and upgrades older backups to 5% / Aut
   }
 })
 
-it('round-trips Time Trend settings and defaults older backups to Auto / Standard', () => {
+it('round-trips Time Trend settings and defaults older backups to Full range / Standard', () => {
   const backup = createBackup(sessions(), {
     ...DEFAULT_SETTINGS,
-    timeTrendScale: 'full',
+    timeTrendScale: 'auto',
     timeTrendCutoff: 'strong',
   })
   expect(parseBackup(serializeBackup(backup))).toEqual({ ok: true, backup })
@@ -425,7 +425,7 @@ it('round-trips Time Trend settings and defaults older backups to Auto / Standar
   expect(migrated.ok).toBe(true)
   if (migrated.ok) {
     expect(migrated.backup.settings).toMatchObject({
-      timeTrendScale: 'auto',
+      timeTrendScale: 'full',
       timeTrendCutoff: 'balanced',
     })
     expect(migrated.backup.sessions).toEqual(backup.sessions)

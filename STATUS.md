@@ -1,9 +1,48 @@
 # CubeLab status
 
-**Updated:** 2026-12-20. Production release `0.08.261220:5`. This is the current implementation/verification record
+**Updated:** 2026-12-21. Production release `0.08.261221:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Readable Time Trend and progression charts — 2026-12-21 (0.08.261221:1)
+
+Compared with csTimer's trend tool, the compact Time Trend and the Analytics
+progression chart were harder to read: the three dark-theme series had about
+1.0:1 contrast with each other, Analytics drew singles as heavily as averages,
+`trendAxis` produced 25-second grid lines and rounded the top up a full step,
+the compact chart had two grid lines and clipped slow singles by default, and
+dense ao5/ao12 filled in as bands.
+
+- `--trend-ao5` is now a stronger red and light `--trend-ao12` a darker blue
+  (ao5/ao12 contrast about 1.9:1 dark, 1.8:1 light). Singles are thin and
+  dimmed, ao5 is slimmer, ao12 is drawn last and heaviest. Analytics series
+  carry a `line` hint (`raw`/`fine`/`smooth`); other Analytics charts are
+  unchanged.
+- `trendStep` picks clock-unit intervals (1/2/5/10/15/30 s, then minutes;
+  plain 1/2/5 decades below a second, so count and percentage charts are
+  unaffected). `trendAxis` keeps the top just above the data. Both charts ask
+  for grid lines by plot height.
+- `trendPath` gains a `mean` mode used for ao12 (compact) and averages longer
+  than ao5 (Analytics). Singles and ao5 keep ordered extrema. Hover, PB cards
+  and statistics still read exact values.
+- The Time Trend Y scale default is now Full range. **Schema decision:** no
+  settings version change; the stored format is identical and only the
+  fallback for a missing or invalid `timeTrendScale` changed from `auto` to
+  `full`. A stored `auto` is kept, so existing installations are unaffected
+  until they change it; older settings records and backups without the field
+  now load as Full range. No migration, fixture, Drive or Training impact;
+  rolling back restores the `auto` fallback with no stored data to repair.
+
+Typecheck passed; lint has the existing warnings only. Vitest `timeTrend`
+(new step, tight-axis and mean-path cases), `TimeTrend`, `SettingsDialog`,
+`storage`, `useSettings`, `backup`, `ToolPanel`, `AnalyticsPage`: 249 passed;
+`npm run check:data`: 298 passed. Chromium `time-trend`, `analytics`,
+`average-trimming`, `tools`: 32 passed. Headless screenshots of both charts
+with a synthetic 7,701-solve session were inspected in dark and light themes.
+`analytics-layout` 1440×640 heading-coordinate case fails by 8 px with and
+without this change (the other 7 pass); not addressed here. No other engines
+ran.
 
 ## Session picker follows the accent — 2026-12-20 (0.08.261220:5)
 

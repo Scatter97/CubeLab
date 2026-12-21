@@ -5,8 +5,8 @@ import { readLiveSettings } from './liveRepository'
 
 const TIMER = '[data-testid="timer-surface"]'
 
-async function seedTrend(page: Page, total = 7061, theme: 'light' | 'dark' = 'dark') {
-  await page.addInitScript(({ count, seededTheme }) => {
+async function seedTrend(page: Page, total = 7061, theme: 'light' | 'dark' = 'dark', scale: 'auto' | 'full' | null = null) {
+  await page.addInitScript(({ count, seededTheme, seededScale }) => {
     if (localStorage.getItem('cubelab:sessions:v1')) return
     const now = Date.UTC(2026, 9, 31)
     localStorage.setItem('cubelab:sessions:v1', JSON.stringify({
@@ -19,12 +19,15 @@ async function seedTrend(page: Page, total = 7061, theme: 'light' | 'dark' = 'da
         })),
       }],
     }))
-    localStorage.setItem('cubelab:settings:v1', JSON.stringify({ version: 12, settings: { inspectionEnabled: false, theme: seededTheme } }))
-  }, { count: total, seededTheme: theme })
+    // Without a scale this is a version 12 record, which takes the Full range default.
+    localStorage.setItem('cubelab:settings:v1', JSON.stringify(seededScale
+      ? { version: 13, settings: { inspectionEnabled: false, theme: seededTheme, timeTrendScale: seededScale, timeTrendCutoff: 'balanced' } }
+      : { version: 12, settings: { inspectionEnabled: false, theme: seededTheme } }))
+  }, { count: total, seededTheme: theme, seededScale: scale })
 }
 
-async function openTrend(page: Page, total = 7061, theme: 'light' | 'dark' = 'dark') {
-  await seedTrend(page, total, theme)
+async function openTrend(page: Page, total = 7061, theme: 'light' | 'dark' = 'dark', scale: 'auto' | 'full' | null = null) {
+  await seedTrend(page, total, theme, scale)
   await page.goto('/')
   await page.getByTestId('current-tool-button').click()
   await page.getByTestId('tool-select-button').click()
@@ -83,7 +86,7 @@ async function seedPB(page: Page) {
 test('compact Time Trend fits a dense session, inspects by keyboard and keeps Space for the timer', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await openTrend(page)
+  await openTrend(page, 7061, 'dark', 'auto')
   await assertChartFits(page)
   await expect(page.getByTestId('time-trend-expand')).toHaveCount(0)
   await expect(page.getByTestId('time-trend-modal')).toHaveCount(0)
@@ -264,14 +267,24 @@ test('current PB is the latest lifetime PB and keeps a static ring', async ({ pa
 test('Time Trend settings persist across reload and apply to the compact chart', async ({ page }) => {
   await openTrend(page, 200)
   const svg = page.getByTestId('time-trend-svg')
-  const autoMax = Number(await svg.getAttribute('data-y-max'))
-  expect(autoMax).toBeLessThan(70000)
+  // An older settings record without a scale shows every result.
+  await expect(page.getByTestId('time-trend')).toHaveAttribute('data-y-scale', 'full')
+  expect(Number(await svg.getAttribute('data-y-max'))).toBeGreaterThan(80000)
 
   let settings = page.getByRole('dialog', { name: 'Settings' })
   await page.getByTestId('settings-button').click()
   await expect(settings).toBeVisible()
-  await expect(settings.getByTestId('time-trend-scale')).toContainText('Auto')
+  await expect(settings.getByTestId('time-trend-scale')).toContainText('Full range')
+  await expect(settings.getByTestId('time-trend-cutoff')).toBeDisabled()
+  await chooseTestOption(page, 'time-trend-scale', 'auto')
   await expect(settings.getByTestId('time-trend-cutoff')).toContainText('Standard')
+  await settings.getByTestId('settings-done').click()
+  await expect(page.getByTestId('time-trend')).toHaveAttribute('data-y-scale', 'auto')
+  expect(Number(await svg.getAttribute('data-y-max'))).toBeLessThan(70000)
+  await expect.poll(async () => (await readLiveSettings(page))?.settings.timeTrendScale).toBe('auto')
+
+  await page.getByTestId('settings-button').click()
+  settings = page.getByRole('dialog', { name: 'Settings' })
   await chooseTestOption(page, 'time-trend-scale', 'full')
   await expect(settings.getByTestId('time-trend-cutoff')).toBeDisabled()
   await settings.getByTestId('settings-done').click()

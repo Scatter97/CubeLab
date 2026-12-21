@@ -27,6 +27,15 @@ export interface AnalyticsSeries {
   label: string
   color: string
   values: readonly (number | null)[]
+  /**
+   * `raw` marks noisy per-solve results: drawn thin and dimmed beneath the
+   * other series, keeping every spike. `fine` marks a short rolling window,
+   * also kept spike for spike but slimmer, so its spread shows around the
+   * longer ones. `smooth` marks a longer rolling series, drawn as bucket means
+   * once several points share a pixel. Hover and selection always read the
+   * exact values.
+   */
+  line?: 'raw' | 'fine' | 'smooth'
 }
 
 interface LineChartProps {
@@ -114,14 +123,15 @@ export const AnalyticsLineChart = memo(function AnalyticsLineChart({
     () => series.flatMap((entry) => entry.values.flatMap((value) => (value === null ? [] : [value]))),
     [series],
   )
-  const yDomain = useMemo(() => trendAxis(allValues, 4), [allValues])
+  const tickTarget = Math.max(3, Math.min(8, Math.floor((chartHeight - 40) / 26)))
+  const yDomain = useMemo(() => trendAxis(allValues, tickTarget), [allValues, tickTarget])
   const visibleCount = Math.min(
     count,
     Math.max(2, Math.ceil(count / Math.max(1, view.zoom))),
   )
   const start = Math.round((count - visibleCount) * view.position)
   const maxZoom = Math.max(1, count / 2)
-  const yAxis = trendViewAxis(yDomain, { zoom: 1, position: 0.5 }, 4)
+  const yAxis = trendViewAxis(yDomain, { zoom: 1, position: 0.5 }, tickTarget)
   const labelWidth = yAxis.ticks.reduce(
     (max, tick) => Math.max(max, formatTick(tick).length * 6.6 + 10),
     0,
@@ -385,11 +395,13 @@ export const AnalyticsLineChart = memo(function AnalyticsLineChart({
                         ? null
                         : { x: xScale(index), y: yScale(value) }
                     }),
-                    Math.max(20, Math.floor(plotW)),
+                    Math.max(20, Math.floor(entry.line === 'smooth' ? plotW / 2 : plotW)),
+                    entry.line === 'smooth' ? 'mean' : 'extrema',
                   )}
                   fill="none"
                   stroke={entry.color}
-                  strokeWidth={1.9}
+                  strokeWidth={series.length > 1 && entry.line === 'raw' ? 1 : series.length > 1 && entry.line === 'fine' ? 1.3 : 1.9}
+                  opacity={series.length > 1 && entry.line === 'raw' ? 0.45 : series.length > 1 && entry.line === 'fine' ? 0.8 : 1}
                   strokeLinejoin="round"
                   strokeLinecap="round"
                 />

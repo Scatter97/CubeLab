@@ -144,7 +144,13 @@ These are current boundaries; dated repair details are in the
   the polite selection summary, but the visual card layout and chart shape are
   not a substitute for the Analytics tables. Pinned cards can be dismissed with
   Escape or an outside tap; they are not modal and do not trap focus.
-- **Time Trend's Auto Y scaling is a display aid.** It caps extreme slow singles
+- **Dense trend lines are sampled for display.** Once several solves share a
+  pixel, singles and ao5 keep each bucket's lowest and highest point, and ao12
+  and longer averages are drawn as the bucket mean, so a drawn average line can
+  sit slightly off an individual rolling value. Hover, keyboard inspection, PB
+  cards and statistics always use the exact values.
+- **Time Trend's Auto Y scaling is a display aid.** It is opt-in; Full range is
+  the default. It caps extreme slow singles
   at a robust upper fence chosen by the **Settings → Statistics → Time Trend**
   cutoff preset so one choke cannot flatten the rest of the chart. Auto does not
   draw a separate marker or count for clipped singles; **Full range** shows every

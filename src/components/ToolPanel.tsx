@@ -251,7 +251,7 @@ interface InteractionState {
   scale: number
 }
 
-export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onSelectTool, solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING, timeTrendScale = 'auto', timeTrendCutoff = 'balanced', roundLabel = null, onSetPenalty, onSetComment, onDeleteSolve, onNotify, panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized }: Props) {
+export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onSelectTool, solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING, timeTrendScale = 'full', timeTrendCutoff = 'balanced', roundLabel = null, onSetPenalty, onSetComment, onDeleteSolve, onNotify, panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuOpensUp, setMenuOpensUp] = useState(true)
   const [menuMaxHeight, setMenuMaxHeight] = useState<number | null>(null)

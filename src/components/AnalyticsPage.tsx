@@ -554,6 +554,7 @@ function ProgressionSection({
           key: entry.key,
           label: entry.label,
           color: entry.color,
+          line: entry.size === null ? 'raw' : entry.size <= 5 ? 'fine' : 'smooth',
           values:
             entry.size === null
               ? trend.singles
@@ -647,6 +648,7 @@ function AveragesSection({
                 key: `ao${size}`,
                 label: `ao${size}`,
                 color: `var(--trend-ao${size})`,
+                line: size <= 5 ? 'fine' : 'smooth',
                 values,
               },
             ]

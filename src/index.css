@@ -2,8 +2,8 @@
   color-scheme: light;
   --bg: #e9edf1;
   --trend-single: #5f6b78;
-  --trend-ao5: #c62828;
-  --trend-ao12: #235cb3;
+  --trend-ao5: #e03131;
+  --trend-ao12: #1c4a9e;
   --trend-ao25: #7740a0;
   --trend-ao50: #a02d73;
   --trend-ao100: #916000;
@@ -87,7 +87,7 @@
   color-scheme: dark;
   --bg: #0d1218;
   --trend-single: #a9b5c2;
-  --trend-ao5: #ff9a9a;
+  --trend-ao5: #e5484d;
   --trend-ao12: #86b7ff;
   --trend-ao25: #cda2ff;
   --trend-ao50: #f29bcb;

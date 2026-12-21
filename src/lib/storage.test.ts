@@ -983,13 +983,13 @@ describe('Time Trend settings schema v13', () => {
       inspectionEnabled: true,
       theme: 'dark',
       averageTrimBetter: 'p10',
-      timeTrendScale: 'auto',
+      timeTrendScale: 'full',
       timeTrendCutoff: 'balanced',
     })
     expect(saveSettings(settings, storage)).toBe(true)
     expect(JSON.parse(storage.getItem(SETTINGS_STORAGE_KEY)!)).toMatchObject({
       version: SETTINGS_STORAGE_VERSION,
-      settings: { timeTrendScale: 'auto', timeTrendCutoff: 'balanced' },
+      settings: { timeTrendScale: 'full', timeTrendCutoff: 'balanced' },
     })
   })
 
@@ -1007,7 +1007,7 @@ describe('Time Trend settings schema v13', () => {
       inspectionEnabled: true,
       timeTrendScale: 'compressed',
       timeTrendCutoff: 'extreme',
-    })).toMatchObject({ timeTrendScale: 'auto', timeTrendCutoff: 'balanced' })
+    })).toMatchObject({ timeTrendScale: 'full', timeTrendCutoff: 'balanced' })
   })
 })
 

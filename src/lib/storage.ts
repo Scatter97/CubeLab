@@ -151,7 +151,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   statTargetsMs: {},
   statPrecision: 'centiseconds',
-  timeTrendScale: 'auto',
+  timeTrendScale: 'full',
   timeTrendCutoff: 'balanced',
   averageTrimBetter: DEFAULT_AVERAGE_TRIMMING.better,
   averageTrimWorse: DEFAULT_AVERAGE_TRIMMING.worse,

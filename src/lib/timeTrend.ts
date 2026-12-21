@@ -91,6 +91,31 @@ export function trendOutlierLimit(
   return limit < singles[singles.length - 1]! ? limit : null
 }
 
+const TIME_STEPS_MS = [
+  1_000, 2_000, 5_000, 10_000, 15_000, 30_000,
+  60_000, 120_000, 300_000, 600_000, 900_000, 1_800_000,
+]
+
+/**
+ * Smallest readable grid interval at or above `rough`. Values are milliseconds,
+ * so intervals follow clock units (1/2/5/10/15/30 seconds, then the same in
+ * minutes) instead of decimal 2.5 multiples such as 25 seconds. Below one
+ * second and above the table the interval is a plain 1/2/5 decade, which also
+ * suits the count and percentage charts that share these axes.
+ */
+export function trendStep(rough: number): number {
+  if (!Number.isFinite(rough) || rough <= 0) return 1
+  if (rough > 500 && rough <= TIME_STEPS_MS[TIME_STEPS_MS.length - 1]!) {
+    return TIME_STEPS_MS.find((step) => step >= rough)!
+  }
+  // Sub-second values use plain decades; beyond 30 minutes, decades of hours.
+  const unit = rough > 500 ? 3_600_000 : 1
+  const scaled = rough / unit
+  const magnitude = 10 ** Math.floor(Math.log10(scaled))
+  const step = [1, 2, 5, 10].map((n) => n * magnitude).find((n) => n >= scaled) ?? magnitude * 10
+  return Number((step * unit).toPrecision(12))
+}
+
 /**
  * Full-range nonnegative scale. An optional upper limit clips extreme values
  * while keeping the lower bound intact; without it the scale contains every
@@ -113,25 +138,43 @@ export function trendAxis(
   const padding = Math.max((high - low) * 0.08, high * 0.01, 10)
   low = Math.max(0, low - padding)
   high += padding
-  const rough = (high - low) / Math.max(2, tickCount)
-  const magnitude = 10 ** Math.floor(Math.log10(rough))
-  const step = [1, 2, 2.5, 5, 10].map((n) => n * magnitude).find((n) => n >= rough) ?? magnitude * 10
+  const step = trendStep((high - low) / Math.max(2, tickCount))
   // Start just below the lowest result instead of forcing a zero baseline. A
   // large outlier or a long full-range history must not turn a 10-second
   // session into a 0–90 second chart. Labels stay on the rounded step grid.
   const floorUnit = step / 10
   const min = Math.max(0, Number((Math.floor(low / floorUnit) * floorUnit).toPrecision(12)))
-  const max = Math.ceil(high / step) * step
+  // The top stays just above the data. Rounding it up to the next grid line
+  // could leave a quarter of the plot empty above the slowest result.
+  const max = Number(high.toPrecision(12))
   const ticks: number[] = []
   const firstTick = Math.ceil(min / step)
   for (let i = firstTick; i * step <= max; i++) ticks.push(Number((i * step).toPrecision(12)))
+  if (ticks.length < 2) {
+    // A very narrow range can fall between two grid lines; widen to the next.
+    const pair = [firstTick, firstTick + 1].map((i) => Number((i * step).toPrecision(12)))
+    return { min, max: Math.max(max, pair[1]!), ticks: pair }
+  }
   return { min, max, ticks }
 }
 
 type ChartPoint = { x: number; y: number }
 
-/** Reduce dense lines by ordered bucket extrema; retain spikes and DNF gaps. */
-export function trendPath(values: readonly (ChartPoint | null)[], buckets: number): string {
+/**
+ * Reduce dense lines to roughly one bucket per `buckets` slots, keeping DNF
+ * gaps and both endpoints.
+ *
+ * `extrema` keeps each bucket's lowest and highest point in order, so a single
+ * spike survives. `mean` draws one point per bucket at its average instead: a
+ * rolling average sampled by extrema fills in as a solid ribbon once several
+ * solves share a pixel, and the mean keeps it a readable line. Either mode is
+ * presentation only and draws every point when there is one per bucket.
+ */
+export function trendPath(
+  values: readonly (ChartPoint | null)[],
+  buckets: number,
+  mode: 'extrema' | 'mean' = 'extrema',
+): string {
   const bucketSize = Math.max(1, Math.ceil(values.length / Math.max(1, buckets)))
   const commands: string[] = []
   let segment: ChartPoint[] = []
@@ -140,6 +183,12 @@ export function trendPath(values: readonly (ChartPoint | null)[], buckets: numbe
     const sampled: ChartPoint[] = [segment[0]!]
     for (let from = 0; from < segment.length; from += bucketSize) {
       const end = Math.min(segment.length, from + bucketSize)
+      if (mode === 'mean' && bucketSize > 1) {
+        let x = 0, y = 0
+        for (let i = from; i < end; i++) { x += segment[i]!.x; y += segment[i]!.y }
+        sampled.push({ x: x / (end - from), y: y / (end - from) })
+        continue
+      }
       let min = from, max = from
       for (let i = from + 1; i < end; i++) {
         if (segment[i]!.y < segment[min]!.y) min = i
@@ -191,9 +240,7 @@ export function trendViewAxis(domain: { min: number; max: number }, view: TrendA
   const span = (domain.max - domain.min) / view.zoom
   const min = Math.max(0, domain.min + (domain.max - domain.min - span) * view.position)
   const max = min + span
-  const rough = span / Math.max(2, tickCount)
-  const magnitude = 10 ** Math.floor(Math.log10(rough))
-  const step = [1, 2, 2.5, 5, 10].map((n) => n * magnitude).find((n) => n >= rough) ?? magnitude * 10
+  const step = trendStep(span / Math.max(2, tickCount))
   const ticks: number[] = []
   const first = Math.ceil(min / step)
   for (let i = first; i * step <= max; i++) ticks.push(Number((i * step).toPrecision(12)))

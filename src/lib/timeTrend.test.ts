@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTrendData, buildPBStats, latestPersonalBest, trendAxis, trendOutlierLimit, trendPath, zoomTrendAxis, panTrendAxis, trendViewAxis } from './timeTrend'
+import { buildTrendData, buildPBStats, latestPersonalBest, trendAxis, trendOutlierLimit, trendPath, trendStep, zoomTrendAxis, panTrendAxis, trendViewAxis } from './timeTrend'
 import type { Solve } from '../types'
 
 const solve = (rawMs: number, id: number, penalty: Solve['penalty'] = 'none'): Solve => ({
@@ -62,6 +62,33 @@ describe('trend axes', () => {
     expect(capped.ticks.every((tick) => tick >= capped.min && tick <= capped.max)).toBe(true)
     expect(trendAxis(values, 5, null)).toEqual(full)
     expect(trendAxis(values, 5, 200000)).toEqual(full)
+  })
+})
+
+describe('readable grid intervals', () => {
+  it('uses clock units for times and plain decades elsewhere', () => {
+    expect(trendStep(23_000)).toBe(30_000)
+    expect(trendStep(12_000)).toBe(15_000)
+    expect(trendStep(4_700)).toBe(5_000)
+    expect(trendStep(1_000)).toBe(1_000)
+    expect(trendStep(40_000)).toBe(60_000)
+    expect(trendStep(700_000)).toBe(900_000)
+    expect(trendStep(2_000_000)).toBe(3_600_000)
+    expect(trendStep(5_000_000)).toBe(7_200_000)
+    expect(trendStep(230)).toBe(500)
+    expect(trendStep(12)).toBe(20)
+    expect(trendStep(0.3)).toBe(0.5)
+    expect(trendStep(0)).toBe(1)
+    expect(trendStep(Number.NaN)).toBe(1)
+  })
+
+  it('keeps the top just above the slowest result on ten-second lines', () => {
+    const axis = trendAxis([13_000, 20_000, 79_000], 8)
+    expect(axis.ticks).toEqual([10_000, 20_000, 30_000, 40_000, 50_000, 60_000, 70_000, 80_000])
+    expect(axis.max).toBeGreaterThanOrEqual(79_000)
+    expect(axis.max).toBeLessThan(90_000)
+    expect(trendViewAxis({ min: 0, max: 100_000 }, { zoom: 1, position: 0.5 }, 4).ticks)
+      .toEqual([0, 30_000, 60_000, 90_000])
   })
 })
 
@@ -134,6 +161,27 @@ describe('dense trend rendering', () => {
   })
 })
 
+
+describe('dense rolling averages', () => {
+  it('draws one mean point per bucket and keeps endpoints and gaps', () => {
+    const values = Array.from({ length: 1000 }, (_, x) => ({ x, y: x % 2 === 0 ? 10 : 30 }))
+    const commands = trendPath(values, 100, 'mean').split(' ')
+    expect(commands[0]).toBe('M0.00,10.00')
+    expect(commands[1]).toBe('L4.50,20.00')
+    expect(commands[commands.length - 1]).toBe('L999.00,30.00')
+    // 100 bucket means plus both endpoints.
+    expect(commands.length).toBe(102)
+    expect(commands.slice(1, 101).every((command) => command.endsWith(',20.00'))).toBe(true)
+    const gapped = trendPath([...values, null, { x: 1001, y: 5 }, { x: 1002, y: 7 }], 100, 'mean')
+    expect(gapped).toContain('L999.00,30.00 M1001.00,5.00')
+    expect(gapped.endsWith('L1002.00,7.00')).toBe(true)
+  })
+
+  it('draws every point when there is at most one per bucket', () => {
+    const values = [{ x: 0, y: 1 }, { x: 1, y: 9 }, { x: 2, y: 4 }]
+    expect(trendPath(values, 20, 'mean')).toBe(trendPath(values, 20))
+  })
+})
 
 describe('trackpad viewport', () => {
   it('keeps the value under the pointer fixed while zooming', () => {
