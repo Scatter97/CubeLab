@@ -1211,7 +1211,10 @@ function assembleLoaded(
       ? { sessionTransfers: collection.sessionTransfers }
       : {}),
   }
-  if (!parseSessionsData(JSON.parse(serializeSessionsData(sessionsData)))) {
+  // Validate the exact bytes this repository will treat as committed, and keep
+  // them: serializing the whole history twice doubles a startup cost.
+  const sessionsRaw = serializeSessionsData(sessionsData)
+  if (!parseSessionsData(JSON.parse(sessionsRaw))) {
     throw new Error('Saved history could not be validated.')
   }
   const settings = parseSettingsData(records.settings)
@@ -1247,7 +1250,7 @@ function assembleLoaded(
         : serializeTrainingData(training)
   return {
     sessions: sessionsData,
-    sessionsRaw: serializeSessionsData(sessionsData),
+    sessionsRaw,
     settings,
     settingsRaw: serializeSettingsData(settings),
     training,

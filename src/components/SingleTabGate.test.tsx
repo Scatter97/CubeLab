@@ -69,3 +69,19 @@ it('survives StrictMode cleanup and reacquires before mounting children', async 
   expect(request.mock.calls[1]![1].mode).toBe('shared')
   expect(request.mock.calls[0]![1].signal).toBeUndefined()
 })
+
+it('shows the startup shell only while checking, never instead of the older-tab warning', async () => {
+  let resolveCheck: ((value: unknown) => void) | undefined
+  const request = vi.fn((_name, options, callback) => {
+    if (options.ifAvailable) return new Promise((resolve) => { resolveCheck = resolve }).then(() => callback(null))
+    return new Promise(() => {})
+  })
+  install(request)
+  render(<SingleTabGate checking={<div>Locked timer shell</div>}><div>Editable app</div></SingleTabGate>)
+  expect(screen.getByText('Locked timer shell')).toBeInTheDocument()
+  expect(screen.queryByTestId('single-tab-checking')).toBeNull()
+  await act(async () => { resolveCheck!(undefined) })
+  await screen.findByTestId('single-tab-waiting')
+  expect(screen.queryByText('Locked timer shell')).toBeNull()
+  expect(screen.queryByText('Editable app')).toBeNull()
+})

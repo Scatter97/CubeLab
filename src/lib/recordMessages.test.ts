@@ -53,3 +53,12 @@ it('compares mixed imported sessions by solve event and refreshes edited records
   other.solves = other.solves.slice(0, 1)
   expect(hints(active, [other])).toEqual(['Personal best single!'])
 })
+
+it('still compares against real bests when the earlier stats deferred average windows', () => {
+  const current = session('now', [14000, ...prior])
+  const settings = { ...DEFAULT_SETTINGS, timerLayout: 'cstimer' as const }
+  const deferred = getSessionStats(current.solves.slice(1), [5], undefined, { averageBests: false })
+  const fast = session('fast', [10000, 10000, 10000, 10000, 10000])
+  expect(recordMessages(deferred, getSessionStats(current.solves, [5]), current, [current, fast], settings))
+    .toEqual(['Session best single, mo3, ao5!'])
+})

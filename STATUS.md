@@ -5,6 +5,36 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Reload draws the Timer layout — 2026-12-20 (unreleased)
+
+A reload no longer shows the "Opening CubeLab" card while startup checks saved
+data. `App` writes a display copy of the Timer presentation
+(`cubelab:startup-shell:v1`: settings, session name, event and its overrides;
+removed during onboarding, excluded from backups, cleared by site reset), and
+`main.tsx` passes `StartupShell` to `SingleTabGate` (ownership check) and
+`Bootstrap` (startup read) when the restored view is Timer. The shell reuses
+the real header, dock, scramble, timer, session, split and phone components,
+locked and `inert`, with skeleton scramble/statistics/solves; it strips
+descendant test IDs and IDs so tests still wait for the real app. Blocked
+startup still shows Recovery Center. Startup also skips decoding the archived
+localStorage source, keeps the one serialized history it validates, and defers
+best-average windows until after the first paint (`useAfterFirstPaint`;
+`recordMessages` recomputes if a record lands first). No persisted data format
+changed. Headless Chromium, 7,000 solves, medians of alternating 8–10-reload
+batches against an untouched HEAD build: the shell appears at 282–339 ms (the
+card appeared at 235–301 ms), the editable app at 556–679 ms (HEAD 472–632 ms)
+and best averages 35–150 ms after it. Profiling attributes ~20 ms saved in
+statistics and ~8 ms in serialization before the app appears, offset by the
+shell's own style/layout/paint (~40–60 ms). The change improves what appears
+first, not time to an editable app. Typecheck passed; lint has the 21 existing
+warnings; focused Vitest (18 files, 267 tests) passed; Chromium
+`single-tab`, `session-management`, `storage-safety`, `timer`, `onboarding`,
+`cstimer-layout`, `phone-layout`, `site-reset`, `timer-averages`, `statistics`,
+`cross-tab-timing` and `timer-response`: 171/180, then 7 of the 9 failures
+passed on rerun (per-event mobile scrambles and backup export timed out under
+load); `statistics` csTimer table across reloads and mobile reorder from
+Analytics also fail on an untouched HEAD export. No other engines ran.
+
 ## Phone strip without Delete — 2026-12-20 (0.08.261220:3)
 
 The phone Timer tab's last-solve row is now **+2**, **DNF** and **Note** in

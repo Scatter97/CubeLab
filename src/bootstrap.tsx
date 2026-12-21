@@ -1,5 +1,5 @@
 import { startup } from './lib/repository/tabLocks'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import App from './App'
 import { RecoveryCenter, type RecoveryFailureInfo } from './components/RecoveryCenter'
 import {
@@ -80,7 +80,8 @@ function RecoveryGate({
   )
 }
 
-export default function Bootstrap() {
+/** `shell` replaces the checking card while startup reads saved data. */
+export default function Bootstrap({ shell }: { shell?: ReactNode } = {}) {
   const [phase, setPhase] = useState<BootstrapPhase>({ kind: 'checking' })
   const [busy, setBusy] = useState(false)
   const runningRef = useRef(false)
@@ -270,6 +271,7 @@ export default function Bootstrap() {
       />
     )
   }
+  if (shell) return shell
   return (
     <RecoveryGate
       phase={phase}

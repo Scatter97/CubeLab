@@ -64,10 +64,11 @@ import { downloadTrainingRecovery } from './components/training/downloadTraining
 import type { TrainingArchiveRequest } from './components/training/TrainingArchive'
 import { useTimer } from './hooks/useTimer'
 import { useWelcomeRoute } from './hooks/useWelcomeRoute'
-import { usePostPaintValue } from './hooks/usePostPaintValue'
+import { useAfterFirstPaint, usePostPaintValue } from './hooks/usePostPaintValue'
 import { useToast } from './hooks/useToast'
 import { SCRAMBLE_COPIED } from './lib/clipboard'
 import { loadCsTimerPanels, publishLogoHint, saveCsTimerPanels } from './lib/cstimerLayout'
+import { serializeStartupShellHint, writeStartupShellHint } from './lib/startupShell'
 import { SessionSetupDialog } from './components/SessionSetupDialog'
 import { RoundSummaryDialog } from './components/competition/RoundSummaryDialog'
 import { useDurableReplacement } from './hooks/useDurableReplacement'
@@ -615,6 +616,19 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     scrambleAlignment:
       activeSession.preferences?.scrambleAlignment ?? settings.scrambleAlignment,
   }
+  // Presentation copy for the next reload's locked Timer shell. Onboarding
+  // removes it so a reload there keeps the plain startup card.
+  const shellDecimalSmall = effectiveSettings.showTimerDecimalSmall
+  const shellAlignment = effectiveSettings.scrambleAlignment
+  const startupShellHint = useMemo(() => onboarding ? null : serializeStartupShellHint({
+    settings,
+    sessionName: activeSession.name,
+    event: activeEvent,
+    inspectionEnabled: activeInspectionEnabled,
+    showTimerDecimalSmall: shellDecimalSmall,
+    scrambleAlignment: shellAlignment,
+  }), [activeEvent, activeInspectionEnabled, activeSession.name, onboarding, settings, shellAlignment, shellDecimalSmall])
+  useEffect(() => writeStartupShellHint(startupShellHint), [startupShellHint])
 
   const timer = useTimer({
     inspectionEnabled: view === 'training' ? false : activeInspectionEnabled,
@@ -1038,9 +1052,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     return sizes
   }, [settings.customAverages, settings.statVisibility])
   const averageTrimming = useMemo(() => ({ better: settings.averageTrimBetter, worse: settings.averageTrimWorse }), [settings.averageTrimBetter, settings.averageTrimWorse])
+  // Best-average windows scan the whole session. The first frame shows the
+  // exact latest values and fills best averages in after it has painted.
+  const averageBests = useAfterFirstPaint()
   const stats = useMemo(
-    () => getSessionStats(insightSolves, visibleAverageSizes, averageTrimming),
-    [insightSolves, visibleAverageSizes, averageTrimming],
+    () => getSessionStats(insightSolves, visibleAverageSizes, averageTrimming, { averageBests }),
+    [insightSolves, visibleAverageSizes, averageTrimming, averageBests],
   )
   const previousStats = useRef({ sessionId: activeSessionId, stats })
   useEffect(() => {

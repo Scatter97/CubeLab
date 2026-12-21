@@ -38,8 +38,13 @@ export function recordMessages(
   const mixed = (settings.logoSinglePB || settings.logoAveragePB) && active.solves.some(s => s.event !== event)
   const eventSolves = mixed ? active.solves.filter(s => s.event === event) : null
   const trimming = { better: settings.averageTrimBetter, worse: settings.averageTrimWorse }
-  const eventBefore = eventSolves ? getSessionStats(eventSolves.slice(1), [...after.averages.keys()], trimming) : before
-  const eventAfter = eventSolves ? getSessionStats(eventSolves, [...after.averages.keys()], trimming) : after
+  const sizes = [...after.averages.keys()]
+  // Startup presentation may defer best-average windows for one frame. A
+  // record is only judged against completed bests.
+  if (before.averageBestsPending) before = getSessionStats(active.solves.slice(1), sizes, trimming)
+  if (after.averageBestsPending) after = getSessionStats(active.solves, sizes, trimming)
+  const eventBefore = eventSolves ? getSessionStats(eventSolves.slice(1), sizes, trimming) : before
+  const eventAfter = eventSolves ? getSessionStats(eventSolves, sizes, trimming) : after
 
   function check(label: string, pair: (stats: SessionStats) => StatPair | undefined) {
     const single = label === 'single'

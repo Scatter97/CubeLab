@@ -401,7 +401,8 @@ including interaction rules, settings defaults, session overrides and persistenc
 - **Local-first persistence** in IndexedDB. Existing localStorage history is
   checked, copied once, and then left as an archive. Later edits are stored
   in blocks and are not written back to the old keys. The pre-paint theme
-  cache is only a display copy of the theme setting.
+  cache is only a display copy of the theme setting, and the startup shell copy
+  (`cubelab:startup-shell:v1`) is only a display copy of the Timer layout.
 - **Installable PWA** with local timing and scramble generation available offline
   after the production service worker and assets finish caching. Drive operations
   require a network connection; offline coverage is Chromium-only in this harness.
@@ -873,9 +874,17 @@ Native backup imports and downloaded snapshots reject provided session/solve
 dates outside JavaScript's representable range before changing local data.
 History rendering also has an **Unknown date** fallback for invalid in-memory
 values. Startup performs checked session and settings reads before mounting
-editable hooks: an unreadable current or legacy record, a mixed collection with
-any session or solve that cannot be validated, or an unsupported future version
-shows **Recovery required** and retains every original byte. The recovery center
+editable hooks. While they run, a reload that will open the Timer view draws a
+locked, inert copy of the last Timer layout (layout, theme, fonts, session name
+and event) from a localStorage display copy: the clock shows 0.00 and cannot
+start, and the scramble, statistics and solve list are placeholders until the
+checked history opens. Best-average windows fill in one frame after the first
+paint. The copy is never read as data, is excluded from backups, is removed
+during onboarding and by site reset, and a missing or invalid copy falls back
+to the plain startup card. The shell then gives way to the editable app or,
+for an unreadable current or legacy record, a mixed collection with any
+session or solve that cannot be validated, or an unsupported future version,
+to **Recovery required**, which retains every original byte. The recovery center
 can retry, inspect the affected stores, download a versioned raw recovery
 package, restore a verified local pre-upgrade archive after preview and
 confirmation, or download a recovery package and deliberately start fresh by

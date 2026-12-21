@@ -83,6 +83,14 @@ These are current boundaries; dated repair details are in the
 
 ## Layout and performance
 
+- **The startup shell can briefly show an older layout.** A reload draws the
+  Timer layout from a display copy written by the last tab that rendered it.
+  If saved settings or the active session changed without a tab rendering them
+  (for example an interrupted replacement that startup rolls forward), the
+  locked shell shows the previous layout or session name until the checked data
+  opens. It never shows solves or statistics. Reloads into Analytics or
+  Training keep the startup card.
+
 - **The phone layout follows width only.** It applies at 900 px and narrower,
   including a narrow desktop window, and replaces the csTimer dock, floating
   panels and logo messages there. A phone whose landscape viewport is wider

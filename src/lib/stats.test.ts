@@ -330,6 +330,23 @@ describe('large averages', () => {
     expect(stats.averages.get(25)).toBeDefined()
     expect(stats.averages.has(12)).toBe(false)
   })
+
+  it('can defer only the best average windows until after the first paint', () => {
+    const all = solves(...Array.from({ length: 40 }, (_, index) => 10_000 + ((index * 7919) % 3000)), [9_000, 'dnf'])
+    const trimming = { better: 'p20', worse: 'p20' } as const
+    const full = getSessionStats(all, [5, 12, 25], trimming)
+    const first = getSessionStats(all, [5, 12, 25], trimming, { averageBests: false })
+
+    expect(full.averageBestsPending).toBeUndefined()
+    expect(first.averageBestsPending).toBe(true)
+    expect(first.count).toBe(full.count)
+    expect(first.single).toEqual(full.single)
+    expect(first.mo3).toEqual(full.mo3)
+    for (const size of [5, 12, 25]) {
+      expect(first.averages.get(size)).toEqual({ best: null, latest: full.averages.get(size)!.latest })
+      expect(full.averages.get(size)!.best).toBe(calculateBestAverage(all, size, trimming))
+    }
+  })
 })
 
 describe('session summary', () => {

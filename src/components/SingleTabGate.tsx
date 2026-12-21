@@ -4,8 +4,12 @@ export const ACTIVE_TAB_LOCK = 'cubelab-active-tab'
 
 type Ownership = 'checking' | 'active' | 'waiting' | 'unavailable'
 
-/** Share access with current tabs. Legacy builds request this name exclusively. */
-export function SingleTabGate({ children }: { children: ReactNode }) {
+/**
+ * Share access with current tabs. Legacy builds request this name exclusively.
+ * `checking` replaces the brief ownership check card (for example with the
+ * locked startup shell); waiting and unavailable states always explain why.
+ */
+export function SingleTabGate({ children, checking }: { children: ReactNode; checking?: ReactNode }) {
   const [ownership, setOwnership] = useState<Ownership>(() => navigator.locks ? 'checking' : 'unavailable')
   const [attempt, setAttempt] = useState(0)
 
@@ -51,6 +55,7 @@ export function SingleTabGate({ children }: { children: ReactNode }) {
   }, [attempt])
 
   if (ownership === 'active') return children
+  if (ownership === 'checking' && checking) return checking
   const waiting = ownership === 'waiting'
   const unavailable = ownership === 'unavailable'
   const locksAvailable = Boolean(navigator.locks)

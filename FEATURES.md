@@ -848,6 +848,10 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
   uses a shared stable empty list, so unrelated consumers are not invalidated.
 - Light/dark palettes, four accents, system-theme following and pre-paint theme
   bootstrap; interface scales without changing saved solve data.
+- A reload into the Timer draws a locked, inert copy of the last Timer layout
+  (desktop, merged, csTimer and phone) from a localStorage display copy while
+  saved data is checked, instead of the startup card; best averages fill in one
+  frame after the first paint.
 - Custom combobox/listbox controls support arrows, Home/End, Enter, Space within
   their own menu, type-ahead, disabled options, outside press, Escape, focus
   restoration and viewport positioning within modal focus boundaries.

@@ -2013,9 +2013,14 @@ test.describe('session management', () => {
 
     const recoveryPage = await page.context().newPage()
     await recoveryPage.goto('/')
-    const gate = recoveryPage.getByTestId('startup-recovery')
+    // A tab that has opened CubeLab before draws the locked Timer shell
+    // instead of the startup card; neither exposes the editable app.
+    const gate = recoveryPage.locator(
+      '[data-testid="startup-recovery"], [data-testid="startup-shell"]',
+    )
     await expect(gate).toBeVisible({ timeout: 5_000 })
     await expect(gate).not.toContainText('Writer candidate')
+    await expect(recoveryPage.getByTestId('timer-surface')).toHaveCount(0)
     expect(
       await page.evaluate(() => {
         const raw = localStorage.getItem('cubelab:replacement:v1')

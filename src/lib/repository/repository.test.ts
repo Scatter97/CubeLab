@@ -21,10 +21,13 @@ import {
   REPOSITORY_DB_NAME,
   REPOSITORY_DB_VERSION,
   SOLVE_BLOCK_SIZE,
+  SOURCE_ARCHIVE_FORMAT,
+  SOURCE_ARCHIVE_KEY,
 } from './schema'
 import {
   SESSIONS_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
+  serializeSessionsData,
   type StorageLike,
 } from '../storage'
 import { TRAINING_STORAGE_KEY } from '../training/storage'
@@ -69,6 +72,57 @@ function seededStorage(): MemoryStorage {
 afterEach(() => {
   installApplicationRepository(null)
 })
+
+function request<T>(pending: IDBRequest): Promise<T> {
+  return new Promise((resolve, reject) => {
+    pending.onsuccess = () => resolve(pending.result as T)
+    pending.onerror = () => reject(pending.error)
+  })
+}
+
+function openDatabase(idb: IDBFactory): Promise<IDBDatabase> {
+  return request<IDBDatabase>(idb.open(REPOSITORY_DB_NAME, REPOSITORY_DB_VERSION))
+}
+
+async function readValue(idb: IDBFactory, store: string, key: IDBValidKey): Promise<unknown> {
+  const database = await openDatabase(idb)
+  return request(database.transaction(store).objectStore(store).get(key))
+}
+
+/** Records every object store a transaction opens through this factory. */
+function trackStoreAccess(idb: IDBFactory, accessed: Set<string>): IDBFactory {
+  const track = (database: IDBDatabase) => {
+    const transaction = database.transaction.bind(database)
+    database.transaction = ((...args: Parameters<IDBDatabase['transaction']>) => {
+      const tx = transaction(...args)
+      const objectStore = tx.objectStore.bind(tx)
+      tx.objectStore = (name: string) => {
+        accessed.add(name)
+        return objectStore(name)
+      }
+      return tx
+    }) as IDBDatabase['transaction']
+    return database
+  }
+  return {
+    ...idb,
+    open(name: string, version?: number) {
+      const pending = idb.open(name, version)
+      return new Proxy(pending, {
+        set(target, property, value) {
+          if (property === 'onsuccess' && typeof value === 'function') {
+            target.onsuccess = (event) => {
+              track(target.result)
+              value.call(target, event)
+            }
+            return true
+          }
+          return Reflect.set(target, property, value)
+        },
+      })
+    },
+  }
+}
 
 describe('IndexedDB repository migration', () => {
   it('matches the frozen repository schema', () => {
@@ -200,6 +254,41 @@ describe('IndexedDB repository migration', () => {
     expect(migrated.ok).toBe(false)
     expect(getApplicationRepository()).toBeNull()
     expect(storage.getItem(SESSIONS_STORAGE_KEY)).toBe(before)
+  })
+
+  it('opens without decoding the archived localStorage source and keeps that archive', async () => {
+    const accessed = new Set<string>()
+    const idb = trackStoreAccess(createMemoryIdb(), accessed)
+    const opened = await openLocalRepository(idb)
+    if (opened.status !== 'needs-migration') throw new Error('expected migration')
+    expect((await migrateLocalStorageInto(opened.database, seededStorage())).ok).toBe(true)
+    installApplicationRepository(null)
+    accessed.clear()
+
+    expect((await openLocalRepository(idb)).status).toBe('active')
+    expect(accessed.has('solveBlocks')).toBe(true)
+    expect(accessed.has('archive')).toBe(false)
+    const repository = getApplicationRepository()
+    if (!repository) throw new Error('missing repository')
+    expect(repository.getCommittedSessionsRaw()).toBe(serializeSessionsData(repository.getSessionsData()))
+    expect(await readValue(idb, 'archive', SOURCE_ARCHIVE_KEY)).toMatchObject({ format: SOURCE_ARCHIVE_FORMAT })
+  })
+
+  it('still refuses to open a stored collection that fails the round-trip check', async () => {
+    const idb = createMemoryIdb()
+    const opened = await openLocalRepository(idb)
+    if (opened.status !== 'needs-migration') throw new Error('expected migration')
+    expect((await migrateLocalStorageInto(opened.database, seededStorage())).ok).toBe(true)
+    installApplicationRepository(null)
+    const database = await openDatabase(idb)
+    const collection = await request<{ sessions: Array<Record<string, unknown>> }>(
+      database.transaction('collection').objectStore('collection').get('current'),
+    )
+    collection.sessions = collection.sessions.map((session) => ({ ...session, name: 42 }))
+    await request(database.transaction('collection', 'readwrite').objectStore('collection').put(collection, 'current'))
+
+    expect((await openLocalRepository(idb)).status).toBe('blocked')
+    expect(getApplicationRepository()).toBeNull()
   })
 
   it('blocks a newer database instead of opening an empty copy', async () => {

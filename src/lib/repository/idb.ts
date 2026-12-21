@@ -63,6 +63,11 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
   })
 }
 
+/**
+ * Reads every record the application assembles. The archived localStorage
+ * source (`archive` store) is written once at migration and kept for manual
+ * recovery; no reader needs it, so startup does not decode that full copy.
+ */
 export async function readRepositoryRecords(database: IDBDatabase): Promise<{
   migration: unknown
   generation: unknown
@@ -71,9 +76,11 @@ export async function readRepositoryRecords(database: IDBDatabase): Promise<{
   settings: unknown
   trainingMeta: unknown
   trainingBlocks: unknown[]
-  archive: unknown
 }> {
-  const transaction = database.transaction([...REPOSITORY_STORES], 'readonly')
+  const transaction = database.transaction(
+    REPOSITORY_STORES.filter((store) => store !== 'archive'),
+    'readonly',
+  )
   const migrationRequest = transaction.objectStore('meta').get('migration')
   const generationRequest = transaction.objectStore('meta').get('generation')
   const collectionRequest = transaction.objectStore('collection').get('current')
@@ -81,7 +88,6 @@ export async function readRepositoryRecords(database: IDBDatabase): Promise<{
   const settingsRequest = transaction.objectStore('settings').get('current')
   const trainingRequest = transaction.objectStore('trainingMeta').get('current')
   const attemptRequest = transaction.objectStore('trainingBlocks').getAll()
-  const archiveRequest = transaction.objectStore('archive').get('local-storage-source')
   const records = {
     migration: undefined as unknown,
     generation: undefined as unknown,
@@ -90,7 +96,6 @@ export async function readRepositoryRecords(database: IDBDatabase): Promise<{
     settings: undefined as unknown,
     trainingMeta: undefined as unknown,
     trainingBlocks: [] as unknown[],
-    archive: undefined as unknown,
   }
   migrationRequest.onsuccess = () => {
     records.migration = migrationRequest.result
@@ -112,9 +117,6 @@ export async function readRepositoryRecords(database: IDBDatabase): Promise<{
   }
   attemptRequest.onsuccess = () => {
     records.trainingBlocks = attemptRequest.result as unknown[]
-  }
-  archiveRequest.onsuccess = () => {
-    records.archive = archiveRequest.result
   }
   await transactionDone(transaction)
   return records

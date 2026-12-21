@@ -4,13 +4,19 @@ import '@fontsource-variable/jetbrains-mono'
 import './index.css'
 import Bootstrap from './bootstrap'
 import { SingleTabGate } from './components/SingleTabGate'
+import { StartupShell } from './components/StartupShell'
+import { loadStartupShellHint } from './lib/startupShell'
 
 // Ownership precedes recovery and all application hooks. Bootstrap then
-// resolves interrupted replacements before exposing editable data.
+// resolves interrupted replacements before exposing editable data. Until then
+// a reload draws a locked copy of the Timer layout when one was projected.
+const shellHint = loadStartupShellHint()
+const shell = shellHint ? <StartupShell hint={shellHint} /> : undefined
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <SingleTabGate>
-      <Bootstrap />
+    <SingleTabGate checking={shell}>
+      <Bootstrap shell={shell} />
     </SingleTabGate>
   </StrictMode>,
 )

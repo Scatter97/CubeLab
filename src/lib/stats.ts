@@ -21,6 +21,17 @@ export interface SessionStats {
   readonly single: StatPair
   readonly mo3: StatPair
   readonly averages: ReadonlyMap<number, StatPair>
+  /** Every average `best` is null because the best-window scan was deferred. */
+  readonly averageBestsPending?: true
+}
+
+export interface SessionStatsOptions {
+  /**
+   * Scan every window for best averages (default). Startup presentation can
+   * skip this O(solves × sizes) pass for its first frame; latest averages,
+   * singles and mo3 are always exact.
+   */
+  readonly averageBests?: boolean
 }
 
 /**
@@ -248,9 +259,10 @@ function getAveragePair(
   solves: readonly Solve[],
   size: number,
   trimming: AverageTrimming,
+  best: boolean,
 ): StatPair {
   return {
-    best: calculateBestAverage(solves, size, trimming),
+    best: best ? calculateBestAverage(solves, size, trimming) : null,
     latest: calculateAverage(solves, size, trimming),
   }
 }
@@ -259,6 +271,7 @@ export function getSessionStats(
   solves: readonly Solve[],
   averageSizes: readonly number[] = BUILT_IN_AVERAGE_SIZES,
   trimming: AverageTrimming = DEFAULT_AVERAGE_TRIMMING,
+  { averageBests = true }: SessionStatsOptions = {},
 ): SessionStats {
   const sizes = new Set<number>()
   for (const size of averageSizes) {
@@ -267,7 +280,7 @@ export function getSessionStats(
 
   const averages = new Map<number, StatPair>()
   for (const size of sizes) {
-    averages.set(size, getAveragePair(solves, size, trimming))
+    averages.set(size, getAveragePair(solves, size, trimming, averageBests))
   }
 
   return {
@@ -281,6 +294,7 @@ export function getSessionStats(
       latest: calculateMeanOf3(solves),
     },
     averages,
+    ...(averageBests ? {} : { averageBestsPending: true as const }),
   }
 }
 

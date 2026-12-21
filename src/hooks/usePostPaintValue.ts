@@ -19,3 +19,24 @@ export function usePostPaintValue<T>(value: T): T {
   }, [value, presented])
   return presented
 }
+
+/**
+ * False for the first committed frame, then true after that frame has had a
+ * rendering opportunity. Use it to postpone presentation-only work (never a
+ * saved result) out of the first paint.
+ */
+export function useAfterFirstPaint(): boolean {
+  const [painted, setPainted] = useState(false)
+  useEffect(() => {
+    if (painted) return
+    let task: number | undefined
+    const frame = requestAnimationFrame(() => {
+      task = window.setTimeout(() => startTransition(() => setPainted(true)), 0)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(task)
+    }
+  }, [painted])
+  return painted
+}
