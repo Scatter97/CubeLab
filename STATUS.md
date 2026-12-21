@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-20. Production release `0.08.261220:3`. This is the current implementation/verification record
+**Updated:** 2026-12-20. Production release `0.08.261220:4`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Reload draws the Timer layout — 2026-12-20 (unreleased)
+## Reload draws the Timer layout — 2026-12-20 (0.08.261220:4)
 
 A reload no longer shows the "Opening CubeLab" card while startup checks saved
 data. `App` writes a display copy of the Timer presentation
@@ -35,7 +35,7 @@ passed on rerun (per-event mobile scrambles and backup export timed out under
 load); `statistics` csTimer table across reloads and mobile reorder from
 Analytics also fail on an untouched HEAD export. No other engines ran.
 
-## Training loading skeleton mirrors the screen — 2026-12-20 (unreleased)
+## Training loading skeleton mirrors the screen — 2026-12-20 (0.08.261220:4)
 
 While the lazy Training chunks downloaded (seconds on an uncached phone), the
 old `TrainingSkeleton` broke the layout: it was not a `.workspace`, so the
