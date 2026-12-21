@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MetronomeTool } from './MetronomeTool'
 import {
@@ -22,14 +22,14 @@ describe('MetronomeTool', () => {
     vi.restoreAllMocks()
   })
 
-  it('shows the saved interval, volume and csTimer default beep times', () => {
+  it('shows the saved interval, volume and csTimer default cue times', () => {
     render(<MetronomeTool />)
     expect(screen.getByLabelText('Interval (ms)')).toHaveValue(1000)
     expect(screen.getByTestId('metronome-readout')).toHaveTextContent(
       'Every 1.00 s 60 per minute',
     )
     expect(screen.getByLabelText('Volume')).toHaveValue('50')
-    expect(screen.getByRole('checkbox', { name: 'Beep during solves' })).not.toBeChecked()
+    expect(screen.getByRole('switch', { name: 'Time cues' })).not.toBeChecked()
     expect(
       screen.getAllByRole('listitem').map((item) => item.textContent),
     ).toEqual(['5 s×', '10 s×', '15 s×', '20 s×'])
@@ -114,9 +114,9 @@ describe('MetronomeTool', () => {
     expect(screen.getByText('80%')).toBeInTheDocument()
   })
 
-  it('adds, sorts and removes beep times and persists the switch', () => {
+  it('adds, sorts and removes cue times and persists the switch', () => {
     render(<MetronomeTool />)
-    const field = screen.getByLabelText('Beep time in seconds')
+    const field = screen.getByLabelText('Cue time in seconds')
 
     fireEvent.change(field, { target: { value: '25, 7.5' } })
     fireEvent.keyDown(field, { key: 'Enter' })
@@ -126,18 +126,89 @@ describe('MetronomeTool', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove 10 s' }))
     expect(stored().beepTimes).toEqual([5, 7.5, 15, 20, 25])
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Beep during solves' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Time cues' }))
     expect(stored().beepEnabled).toBe(true)
+    expect(screen.getByRole('switch', { name: 'Time cues' })).toBeChecked()
   })
 
-  it('explains a rejected beep time without changing the list', () => {
+  it('explains a rejected cue time without changing the list', () => {
     render(<MetronomeTool />)
-    const field = screen.getByLabelText('Beep time in seconds')
+    const field = screen.getByLabelText('Cue time in seconds')
     fireEvent.change(field, { target: { value: 'soon' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
-    expect(screen.getByTestId('metronome-beep-note')).toHaveTextContent('Enter seconds from 0.001 to 3600.')
+    expect(screen.getByTestId('metronome-cue-note')).toHaveTextContent('Enter seconds from 0.001 to 3600.')
     expect(getMetronomePrefs().beepTimes).toEqual([5, 10, 15, 20])
+  })
+
+  it('steps the interval by 10 ms from the buttons', () => {
+    const setIntervalMs = vi.spyOn(metronome, 'setIntervalMs')
+    render(<MetronomeTool />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lengthen interval by 10 ms' }))
+    expect(getMetronomePrefs().intervalMs).toBe(1010)
+    fireEvent.click(screen.getByRole('button', { name: 'Shorten interval by 10 ms' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Shorten interval by 10 ms' }))
+    expect(getMetronomePrefs().intervalMs).toBe(990)
+    expect(setIntervalMs).toHaveBeenLastCalledWith(990)
+    expect(screen.getByLabelText('Interval (ms)')).toHaveValue(990)
+  })
+
+  it('repeats a step while its button is held and stops on release', () => {
+    vi.useFakeTimers()
+    try {
+      render(<MetronomeTool />)
+      const longer = screen.getByRole('button', { name: 'Lengthen interval by 10 ms' })
+
+      fireEvent.pointerDown(longer, { button: 0 })
+      expect(getMetronomePrefs().intervalMs).toBe(1010)
+      act(() => vi.advanceTimersByTime(350 + 60 * 3))
+      expect(getMetronomePrefs().intervalMs).toBe(1040)
+
+      fireEvent.pointerUp(longer)
+      act(() => vi.advanceTimersByTime(1_000))
+      expect(getMetronomePrefs().intervalMs).toBe(1040)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('edits every cue time from the list popover and returns focus on Escape', () => {
+    render(<MetronomeTool />)
+    const opener = screen.getByTestId('metronome-cue-count')
+    expect(opener).toHaveTextContent('4 times')
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    fireEvent.click(opener)
+    const dialog = screen.getByRole('dialog', { name: 'Time cues' })
+    expect(dialog).toHaveFocus()
+    expect(
+      within(dialog).getAllByRole('listitem').map((item) => item.textContent),
+    ).toEqual(['5 s×', '10 s×', '15 s×', '20 s×'])
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove 15 s' }))
+    const field = within(dialog).getByLabelText('Cue time in seconds')
+    fireEvent.change(field, { target: { value: '2' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
+    expect(stored().beepTimes).toEqual([2, 5, 10, 20])
+    expect(opener).toHaveTextContent('4 times')
+
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(opener).toHaveAttribute('aria-expanded', 'false')
+    // jsdom has no layout, so focus falls back from the opener to the switch.
+    expect(screen.getByRole('switch', { name: 'Time cues' })).toHaveFocus()
+  })
+
+  it('closes the cue list on a press outside it', () => {
+    render(<MetronomeTool />)
+    fireEvent.click(screen.getByTestId('metronome-cue-count'))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    fireEvent.pointerDown(screen.getByRole('dialog'))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('follows the engine beat count', () => {

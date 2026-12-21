@@ -5,6 +5,37 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Metronome layout reworked, Time cues — 2026-12-21 (not yet released)
+
+Owner request: the Metronome tool must never scroll and should be easier to
+operate; "Solve beeps" is renamed **Time cues**. A mockup was reviewed first.
+
+- **No scrolling.** `.metronome-tool` is a size container with fixed-height
+  rows. Container-query tiers in `src/index.css` drop rows as the body gets
+  shorter (interval slider, cue chips, volume, readout, cue switch) and add
+  larger controls when it is taller. The interval, Start/Stop and Tap remain
+  at the 150 × 170 px minimum panel. At the default 220 × 250 px panel only
+  the slider is dropped.
+- **Larger targets.** The interval is a large editable number between **−** and
+  **+** buttons (10 ms per press, repeating while held). Start/Stop is the
+  wide primary button; the pulse and beat count sit on the readout line.
+- **Time cues.** A switch replaces the "Beep during solves" checkbox. Chips
+  stay on one line; those that do not fit sit behind **+N**. The **+N** button,
+  the cue count shown when the chip row is dropped, and the **+** button on
+  panels too narrow for the inline field all open a list of every cue time
+  with an add field. The list is portaled onto the tool panel so it is not
+  clipped by the tool body, and it is widened and shifted to stay inside the
+  timer stage. Escape, **Done** or a press outside closes it and focus returns.
+- Stored names (`beepEnabled`, `beepTimes`, `cubelab:metronome:v1`) and
+  `useSolveBeeps` are unchanged. No persisted format changed.
+
+Verified: `npm run typecheck`; `npm run lint` (no new warnings); Vitest
+`MetronomeTool`, `metronome`, `useSolveBeeps`, `ToolPanel` (60 tests);
+Chromium `e2e/tools.spec.ts` with 4 workers (9 passed, including the new
+no-scroll case at default, enlarged and minimum panel sizes); headless
+screenshots at nine panel sizes, the 375 px phone layout and the dark theme.
+Not run: Firefox/WebKit, the full suite, and listening on a device.
+
 ## Manual scramble entry — 2026-12-21 (0.08.261221:6)
 
 Owner request: a button beside Last/Next scramble that lets the user type a

@@ -666,14 +666,18 @@ These are current boundaries; dated repair details are in the
   values; CubeLab does not audit contrast for arbitrary custom combinations.
   Hold-to-preview shows the timer states, but low-contrast color choices remain
   the user's responsibility.
-- **Metronome timing depends on the browser's audio clock.** Clicks and solve
-  beeps are Web Audio oscillators queued a little ahead of time. Output latency
+- **Metronome timing depends on the browser's audio clock.** Clicks and time
+  cues are Web Audio oscillators queued a little ahead of time. Output latency
   of the device (Bluetooth audio in particular) delays what is heard and is not
   compensated. A background tab throttles the scheduler, so clicks can be
   skipped there; missed clicks are dropped, not played late. A browser that
   never starts its audio context shows a running metronome with no beats.
-  Solve beeps were verified by their scheduled times in Chromium, not by
+  Time cues were verified by their scheduled times in Chromium, not by
   listening on a device; Firefox and WebKit were not exercised.
+- **The Metronome's cue list can exceed a very short timer area.** The tool
+  body never scrolls, but the list of every cue time opens over the panel and
+  grows with the number of times. With the full 20 times in a timer area
+  shorter than the list, its lower edge is clipped by the timer area.
 - **Metronome settings are device-local.** They are not in any backup and do
   not follow a restore to another browser.
 

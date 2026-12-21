@@ -148,11 +148,19 @@ test('metronome applies changes live, keeps its settings and beeps during a solv
   for (const seconds of [5, 10, 15, 20]) {
     await tool.getByRole('button', { name: `Remove ${seconds} s` }).click()
   }
-  const beepField = tool.getByLabel('Beep time in seconds')
-  await beepField.fill('0.6, 0.3')
-  await beepField.press('Enter')
+  // At the default width the "+" opens the cue list with its field focused.
+  await tool.getByRole('button', { name: 'Add', exact: true }).click()
+  const cueList = page.getByRole('dialog', { name: 'Time cues' })
+  const cueField = cueList.getByLabel('Cue time in seconds')
+  await expect(cueField).toBeFocused()
+  await cueField.fill('0.6, 0.3')
+  await cueField.press('Enter')
+  await expect(cueList.getByRole('listitem')).toHaveText(['0.3 s×', '0.6 s×'])
+  await page.keyboard.press('Escape')
+  await expect(cueList).toHaveCount(0)
   await expect(tool.getByRole('listitem')).toHaveText(['0.3 s×', '0.6 s×'])
-  await tool.getByRole('checkbox', { name: 'Beep during solves' }).check()
+  await tool.getByRole('switch', { name: 'Time cues' }).click()
+  await expect(tool.getByRole('switch', { name: 'Time cues' })).toBeChecked()
   await page.getByTestId('current-tool-button').click()
   await expect(page.getByTestId('tool-panel')).toHaveCount(0)
 
@@ -180,8 +188,96 @@ test('metronome applies changes live, keeps its settings and beeps during a solv
   await expect(reopened.getByLabel('Interval (ms)')).toHaveValue('200')
   await expect(reopened.getByRole('listitem')).toHaveText(['0.3 s×', '0.6 s×'])
   await expect(
-    reopened.getByRole('checkbox', { name: 'Beep during solves' }),
+    reopened.getByRole('switch', { name: 'Time cues' }),
   ).toBeChecked()
+})
+
+test('metronome never scrolls and keeps every cue time reachable at any panel size', async ({ page }) => {
+  await waitForApp(page)
+  await selectTool(page, 'Metronome')
+  const panel = page.getByTestId('tool-panel')
+  const tool = page.getByTestId('metronome-tool')
+
+  const resizeBy = async (dx: number, dy: number) => {
+    const handle = await page.getByTestId('tool-panel-resize-handle').boundingBox()
+    expect(handle).not.toBeNull()
+    if (!handle) return
+    const x = handle.x + handle.width / 2
+    const y = handle.y + handle.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + dx, y + dy, { steps: 4 })
+    await page.mouse.up()
+    await expect(panel).not.toHaveAttribute('data-interaction')
+  }
+  // Nothing may overflow the tool body, and it must not be scrollable.
+  const expectFits = async () => {
+    const report = await tool.evaluate((root) => {
+      const bounds = root.getBoundingClientRect()
+      const rows = Array.from(root.querySelectorAll('.metronome-body > *'))
+        .filter((row) => getComputedStyle(row).display !== 'none')
+        .map((row) => row.getBoundingClientRect())
+      return {
+        overflow: getComputedStyle(root).overflow,
+        scrollable:
+          root.scrollHeight > root.clientHeight ||
+          root.scrollWidth > root.clientWidth,
+        outside: rows.filter(
+          (row) =>
+            row.top < bounds.top - 0.5 ||
+            row.bottom > bounds.bottom + 0.5 ||
+            row.left < bounds.left - 0.5 ||
+            row.right > bounds.right + 0.5,
+        ).length,
+      }
+    })
+    expect(report).toEqual({ overflow: 'hidden', scrollable: false, outside: 0 })
+  }
+
+  // Default size: the cue chips show, with the ones that do not fit behind "+N".
+  await expectFits()
+  await expect(tool.getByRole('button', { name: 'Start', exact: true })).toBeVisible()
+  await expect(tool.getByRole('list', { name: 'Cue times' })).toBeVisible()
+
+  // Roomier: every row is present.
+  await resizeBy(-130, -110)
+  await expectFits()
+  await expect(tool.getByLabel('Interval', { exact: true })).toBeVisible()
+  await expect(tool.getByLabel('Volume')).toBeVisible()
+
+  // Smallest: rows drop instead of scrolling; the essentials stay.
+  await resizeBy(600, 600)
+  await expectFits()
+  await expect(tool.getByLabel('Interval (ms)')).toBeVisible()
+  await expect(tool.getByRole('button', { name: 'Start', exact: true })).toBeVisible()
+  await expect(tool.getByRole('button', { name: 'Tap tempo' })).toBeVisible()
+  await expect(tool.getByRole('switch', { name: 'Time cues' })).toBeVisible()
+  await expect(tool.getByLabel('Interval', { exact: true })).toBeHidden()
+  await expect(tool.getByRole('list', { name: 'Cue times' })).toBeHidden()
+
+  // The count button opens the full, editable list outside the clipped body.
+  await tool.getByTestId('metronome-cue-count').click()
+  const list = page.getByRole('dialog', { name: 'Time cues' })
+  await expect(list.getByRole('listitem')).toHaveText(['5 s×', '10 s×', '15 s×', '20 s×'])
+  const field = list.getByLabel('Cue time in seconds')
+  await field.fill('7.5')
+  await field.press('Enter')
+  await list.getByRole('button', { name: 'Remove 20 s' }).click()
+  await expect(list.getByRole('listitem')).toHaveText(['5 s×', '7.5 s×', '10 s×', '15 s×'])
+  const viewport = page.viewportSize()
+  const box = await list.boundingBox()
+  expect(box).not.toBeNull()
+  if (box && viewport) {
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width)
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
+  }
+  await page.keyboard.press('Escape')
+  await expect(list).toHaveCount(0)
+  await expect(tool.getByTestId('metronome-cue-count')).toBeFocused()
+  await expect(tool.getByTestId('metronome-cue-count')).toHaveText('4 times')
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
 })
 
 test('remembers the last selected tool after reload', async ({ page }) => {
@@ -211,7 +307,7 @@ test('every tool reflows during a resize gesture before release', async ({ page 
     ['Statistics', '.tool-stat-grid'],
     ['Time Distribution', '.tool-bars'],
     ['Daily Stats', '.tool-table'],
-    ['Metronome', '.tool-field'],
+    ['Metronome', '.metronome-tempo'],
   ] as const
 
   for (const [name, selector] of tools) {

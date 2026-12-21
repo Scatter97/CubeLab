@@ -431,16 +431,23 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
 - Pointer activity inside the panel is isolated from timer gestures.
 - **Metronome** covers csTimer's metronome (tempo, volume, Start/Stop and
   timed "beep at" times) with an interval in place of BPM. The interval
-  (100–10,000 ms) is set by typing, a logarithmic slider or **Tap tempo**, and
-  the readout shows the seconds and clicks per minute. Clicks are queued on the
+  (100–10,000 ms) is set by typing, **−** / **+** steps of 10 ms (hold to
+  repeat), a logarithmic slider or **Tap tempo**, and the readout shows the
+  seconds and clicks per minute. Clicks are queued on the
   Web Audio clock, start at once, and follow interval or volume changes without
   a restart. A pulse dot and a beat count follow the clicks; volume 0 keeps
   them without sound. The click track stops when the tool or panel closes.
-- **Solve beeps** list up to 20 times (0.001–3,600 s) as removable chips;
-  several can be added at once with commas or spaces. With **Beep during
-  solves** on, each remaining beep is queued at its offset from the recorded
-  solve start and the pending ones are cancelled at the stop. They apply to
-  Timer solves, not Training attempts, and work with the panel closed.
+- **Time cues** (formerly Solve beeps) list up to 20 times (0.001–3,600 s) as
+  removable chips; several can be added at once with commas or spaces. With
+  the **Time cues** switch on, each remaining beep is queued at its offset from
+  the recorded solve start and the pending ones are cancelled at the stop. They
+  apply to Timer solves, not Training attempts, and work with the panel closed.
+- The Metronome tool never scrolls. Its body is a size container: as the panel
+  gets shorter it drops, in order, the interval slider, the cue chips, volume,
+  the readout and the cue switch, and always keeps the interval, Start/Stop and
+  Tap. Chips that do not fit one line sit behind **+N**; that button and the
+  cue count open a list of every cue time with its own add field, placed over
+  the panel and kept inside the timer area.
 
 ### Confirm Time
 
@@ -689,7 +696,7 @@ session-summary display and Analytics preferences remain global.
 | Floating panel visibility | Closed | Local `cubelab:toolPanelOpen:v1`. |
 | Floating panel geometry | Default position/size constrained to stage | Local `cubelab:toolPanelLayout:v1`; end-of-gesture persistence. |
 | Current tool | Draw Scramble | Local `cubelab:currentTool:v1`; missing, invalid or retired IDs fall back to Draw Scramble. |
-| Metronome | 1,000 ms interval, 50% volume, solve beeps off at 5/10/15/20 s | Local `cubelab:metronome:v1`; outside every backup. Damaged fields fall back to their defaults one by one. |
+| Metronome | 1,000 ms interval, 50% volume, time cues off at 5/10/15/20 s | Local `cubelab:metronome:v1`; outside every backup. Damaged fields fall back to their defaults one by one. |
 | Current app view/dialogs/menus | Timer; dialogs closed | Transient, not a saved preference. |
 | Time Trend inspection/viewport | No card; fitted x/y viewport; horizontal pan/zoom axis | Transient chart state. Fixed series are time/ao5/ao12/PB; Y scale and cutoff are global Settings fields. |
 | Analytics filters/active analysis/series/interval/zoom/Sub-X split | Initial-event scope; initial visible analysis; auto histogram interval | Transient page state; saved visibility/order/targets are separate. |

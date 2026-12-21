@@ -194,11 +194,14 @@ including interaction rules, settings defaults, session overrides and persistenc
   calendar date and adds the year when the history spans multiple years; and
   **Metronome** plays a click track at a chosen interval from 100 ms to 10 s
   (no BPM setting; the equivalent seconds and clicks per minute are shown).
-  Type the interval, drag the slider, or use **Tap tempo**; interval and volume
-  changes apply while it runs. **Solve beeps** sound at chosen seconds into each
-  Timer solve (5, 10, 15 and 20 by default, off until enabled) and work with
-  the panel closed. The click track stops when the tool closes. Its settings
-  stay on this browser.
+  Type the interval, step it with **−** / **+** (hold to repeat), drag the
+  slider, or use **Tap tempo**; interval and volume changes apply while it
+  runs. **Time cues** beep at chosen seconds into each Timer solve (5, 10, 15
+  and 20 by default, off until enabled) and work with the panel closed. The
+  tool never scrolls: a smaller panel drops rows (the slider first) and keeps
+  the interval, Start and Tap; the cue times stay editable from the count or
+  **+N** button. The click track stops when the tool closes. Its settings stay
+  on this browser.
 
 - **OLL / PLL Training** opens the **Training Hub**. It restores the saved set,
   practice type, and cases. Edit the session name and case selection as a
@@ -682,7 +685,7 @@ and wider).
 | Confirm the latest solve | Select **Function → Confirm Time**, then set **OK**, **+2** or **DNF**, edit the comment, or copy/delete the solve |
 | Review session statistics or distribution | Select **Function → Statistics**, **Time Distribution**, or **Daily Stats** |
 | Start a metronome | Select **Function → Metronome**, set the interval (type, slide or **Tap tempo**) and volume, then **Start** |
-| Beep at set times during a solve | Select **Function → Metronome**, add the times in seconds under **Solve beeps**, then turn on **Beep during solves** |
+| Beep at set times during a solve | Select **Function → Metronome**, add the times in seconds under **Time cues**, then turn on the **Time cues** switch |
 | Choose the Draw Scramble 2D net or 3D puzzle | Use the **2D / 3D** buttons in the Draw Scramble tool header |
 | Open Settings | Use the gear button in the header; it is unavailable while timing |
 | Keep the scramble, tools and sidebar visible while timing | Turn off **Settings → Timer → Fullscreen timer** |
@@ -1440,10 +1443,10 @@ src/
   lib/events.ts          Built-in/MISC event registry, labels, and validation
   lib/customEvents.ts    Legacy csTimer mapping/resolution retained for migration
   components/SessionTools.tsx  Statistics, time distribution and daily stats tools
-  components/MetronomeTool.tsx Metronome controls and solve-beep times
-  lib/metronome.ts       Click-track scheduler, solve-beep scheduling, tap tempo
+  components/MetronomeTool.tsx Metronome controls and time-cue list
+  lib/metronome.ts       Click-track scheduler, time-cue scheduling, tap tempo
                          and device-local metronome preferences
-  hooks/useSolveBeeps.ts Queues the timed beeps while a Timer solve runs
+  hooks/useSolveBeeps.ts Queues the time cues while a Timer solve runs
   lib/statDefinitions.ts Built-in statistics and custom-average validation
   lib/stats.ts           Recorded singles/mo3 and shared trimmed rolling statistics
   lib/statInsights.ts    BPA/WPA and PB-based next-solve target calculations
@@ -1540,8 +1543,8 @@ the migration source and are not written again as the live collection.
   preference (`net` or `3d`). It is included in a complete Drive backup.
 - `cubelab:toolPanelOpen:v1` — local tool-panel visibility. It is included in a
   complete Drive backup and is not part of the native session file by itself.
-- `cubelab:metronome:v1` — the Metronome tool's interval, volume, solve-beep
-  switch and beep times. Device-local: it is not part of a native backup or a
+- `cubelab:metronome:v1` — the Metronome tool's interval, volume, time-cue
+  switch and cue times. Device-local: it is not part of a native backup or a
   complete Drive backup, and Reset All Site Data removes it.
 - `cubelab:toolPanelLayout:v1` — the local Draw Scramble tool panel's
   stage-relative pixel position and size (`{ x, y, width, height }`). It is
