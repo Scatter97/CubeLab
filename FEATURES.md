@@ -454,12 +454,13 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   shared Function footer. DNFs are gaps, time axes stay nonnegative, dense paths
   are downsampled without replacing source results, and no x-axis labels are
   drawn.
-- Pointer hover is PB-only. Hovering a PB marker shows a compact crosshair card
-  with PB/Current PB, effective time, improvement versus the previous PB in time
-  and percent, previous PB and solve number, date, mo3/ao5/ao12, and a one-line
-  scramble. The first valid PB explains that it is the starting PB. The card is
-  placed beside the marker without covering the dot, stays clamped inside the
-  panel, and remains open while the pointer is over the marker or card.
+- Pointer hover is PB-only. Hovering a PB marker shows a small label with that
+  PB's time and nothing else: no crosshair, title, date or averages.
+- Clicking a PB marker pins the PB card with PB/Current PB, effective time,
+  improvement versus the previous PB in time and percent, previous PB and solve
+  number, date, mo3/ao5/ao12, and a one-line scramble. The first valid PB
+  explains that it is the starting PB. The label and the card are placed beside
+  the marker without covering the dot and stay clamped inside the panel.
 - Touch taps pin a PB card; tapping outside or pressing Escape dismisses it. The
   chart is focusable with Left/Right solve inspection, Home/End first/latest,
   a polite live-region announcement, a visible focus ring, and no Space capture.
@@ -467,9 +468,9 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   inspection rather than hover or click.
 - PB markers use the existing `--trend-pb` color with larger markers and a 16 px
   invisible activation area. The latest chronological lifetime PB, not
-  necessarily the newest solve, is the only **Current PB**: it gets the larger
-  marker and static outer ring. Older lifetime PBs stay larger and hoverable but
-  static. There is no PB pulse; timer activity locks interactions.
+  necessarily the newest solve, is the only **Current PB**. It is named in the
+  card and the accessible label but drawn like every other PB marker, with no
+  ring and no pulse. Timer activity locks interactions.
 - Five buttons in csTimer order: axis toggle (↔/↕), pan earlier, pan later, zoom
   in and zoom out. Pan moves 25% of the current visible span; zoom is about √2
   around the viewport center. No Fit button: repeated zoom-out reaches fit.

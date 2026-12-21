@@ -75,7 +75,7 @@ describe('TimeTrend compact layout', () => {
 })
 
 describe('TimeTrend hover details', () => {
-  it('keeps hover details PB-only and leaves the card open over the marker or card', () => {
+  it('shows only the PB time on hover and keeps the full card for a click', () => {
     render(<TimeTrend solves={steady} />)
     hoverAt()
     expect(screen.queryByTestId('time-trend-hover-card')).toBeNull()
@@ -89,6 +89,13 @@ describe('TimeTrend hover details', () => {
       pointerId: 1,
       pointerType: 'mouse',
     })
+    expect(screen.getByTestId('time-trend-pb-time').textContent).toBe('12.00')
+    expect(screen.queryByTestId('time-trend-hover-card')).toBeNull()
+    expect(screen.getByTestId('time-trend-plot').querySelector('.time-trend-crosshair')).toBeNull()
+    expect(pbGroup.querySelector('title')).toBeNull()
+
+    fireEvent.click(pbGroup)
+    expect(screen.queryByTestId('time-trend-pb-time')).toBeNull()
     expect(screen.getByTestId('time-trend-plot').querySelector('.time-trend-crosshair')).not.toBeNull()
     expect(card()).toHaveAttribute('data-kind', 'pb')
     expect(card()).toHaveTextContent('Current PB · #1 of 40')
@@ -96,28 +103,23 @@ describe('TimeTrend hover details', () => {
     fireEvent.pointerMove(card(), { clientX: 0, clientY: 0 })
     expect(card()).toBeInTheDocument()
     fireEvent.pointerLeave(screen.getByTestId('time-trend-chart'))
+    expect(card()).toBeInTheDocument()
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByTestId('time-trend-hover-card')).toBeNull()
     expect(screen.getByTestId('time-trend-plot').querySelector('.time-trend-crosshair')).toBeNull()
   })
 
-  it('gives PB markers hover priority and shows improvement versus the previous PB', () => {
+  it('hovers another PB as a time while one is pinned and shows improvement in the pinned card', () => {
     render(<TimeTrend solves={pbs} />)
     const hitGroups = screen.getAllByTestId('time-trend-pb-hit')
     const older = hitGroups.find((group) => group.getAttribute('data-pb-id') === 'solve-5')!
-    const olderMarker = within(older).getByTestId('time-trend-pb')
-    fireEvent.pointerMove(svg(), {
-      clientX: Number(olderMarker.getAttribute('cx')),
-      clientY: Number(olderMarker.getAttribute('cy')),
-      pointerId: 1,
-      pointerType: 'mouse',
-    })
+    fireEvent.click(older)
     expect(card()).toHaveAttribute('data-kind', 'pb')
     expect(screen.getByTestId('time-trend-card-title')).toHaveTextContent('PB · #5 of 9')
     expect(screen.getByTestId('time-trend-pb-improvement')).toHaveTextContent(
       '2.00 faster (10.0%)',
     )
     expect(screen.getByTestId('time-trend-pb-previous')).toHaveTextContent('20.00 · #1')
-    fireEvent.pointerLeave(screen.getByTestId('time-trend-chart'))
 
     const currentGroup = hitGroups.find((group) => group.getAttribute('data-current-pb') === 'true')!
     const currentMarker = within(currentGroup).getByTestId('time-trend-pb')
@@ -127,6 +129,10 @@ describe('TimeTrend hover details', () => {
       pointerId: 1,
       pointerType: 'mouse',
     })
+    expect(screen.getByTestId('time-trend-pb-time').textContent).toBe('15.00')
+    expect(screen.queryByTestId('time-trend-hover-card')).toBeNull()
+    fireEvent.click(currentGroup)
+    expect(screen.queryByTestId('time-trend-pb-time')).toBeNull()
     expect(card()).toHaveAttribute('data-kind', 'pb')
     expect(screen.getByTestId('time-trend-card-title')).toHaveTextContent('Current PB · #7 of 9')
     expect(screen.getByTestId('time-trend-pb-improvement')).toHaveTextContent(
@@ -139,19 +145,13 @@ describe('TimeTrend hover details', () => {
   it('shows the first-PB explanation for the first valid solve', () => {
     render(<TimeTrend solves={pbs} />)
     const first = screen.getAllByTestId('time-trend-pb-hit')[0]!
-    const marker = within(first).getByTestId('time-trend-pb')
-    fireEvent.pointerMove(svg(), {
-      clientX: Number(marker.getAttribute('cx')),
-      clientY: Number(marker.getAttribute('cy')),
-      pointerId: 1,
-      pointerType: 'mouse',
-    })
+    fireEvent.click(first)
     expect(screen.getByTestId('time-trend-pb-improvement')).toHaveTextContent('First PB')
   })
 })
 
 describe('TimeTrend PB markers', () => {
-  it('marks only the latest lifetime PB as current and keeps older PBs static', () => {
+  it('labels only the latest lifetime PB as current and draws every PB marker alike', () => {
     render(<TimeTrend solves={pbs} />)
     const groups = screen.getAllByTestId('time-trend-pb-hit')
     expect(groups).toHaveLength(4)
@@ -159,15 +159,13 @@ describe('TimeTrend PB markers', () => {
     expect(current).toHaveLength(1)
     expect(current[0]).toHaveAttribute('aria-label', expect.stringContaining('Current personal best'))
     expect(current[0]).toHaveAttribute('aria-label', expect.stringContaining('Solve #7'))
-    expect(within(current[0]!).getByTestId('time-trend-pb')).toHaveAttribute('r', '4.2')
-    expect(within(current[0]!).getByTestId('time-trend-pb-ring')).toBeInTheDocument()
     for (const group of groups.filter((item) => item !== current[0])) {
       expect(group).not.toHaveAttribute('data-current-pb')
-      expect(within(group).getByTestId('time-trend-pb')).toHaveAttribute('r', '3.4')
-      expect(within(group).queryByTestId('time-trend-pb-ring')).toBeNull()
     }
     for (const group of groups) {
+      expect(group.querySelectorAll('circle')).toHaveLength(2)
       expect(group.querySelector('circle')).toHaveAttribute('r', '16')
+      expect(within(group).getByTestId('time-trend-pb')).toHaveAttribute('r', '3.4')
     }
   })
 
@@ -176,11 +174,17 @@ describe('TimeTrend PB markers', () => {
     const root = screen.getByTestId('time-trend')
     expect(root).toHaveClass('is-timer-active')
     expect(root).toHaveAttribute('data-timer-active', 'true')
-    expect(screen.getByTestId('time-trend-pb-ring')).toBeInTheDocument()
     for (const button of within(screen.getByTestId('time-trend-controls')).getAllByRole('button')) {
       expect(button).toBeDisabled()
     }
-    fireEvent.pointerMove(svg(), { clientX: 310, clientY: 90, pointerId: 1, pointerType: 'mouse' })
+    const lockedMarker = screen.getAllByTestId('time-trend-pb')[0]!
+    fireEvent.pointerMove(svg(), {
+      clientX: Number(lockedMarker.getAttribute('cx')),
+      clientY: Number(lockedMarker.getAttribute('cy')),
+      pointerId: 1,
+      pointerType: 'mouse',
+    })
+    expect(screen.queryByTestId('time-trend-pb-time')).toBeNull()
     expect(screen.queryByTestId('time-trend-hover-card')).toBeNull()
     fireEvent.click(svg(), { clientX: 310, clientY: 90 })
     expect(screen.queryByTestId('time-trend-hover-card')).toBeNull()

@@ -119,8 +119,8 @@ test('compact Time Trend fits a dense session, inspects by keyboard and keeps Sp
 
   const pbMarker = await page.locator('[data-testid="time-trend-pb-hit"]').first().boundingBox()
   await page.mouse.move(pbMarker!.x + pbMarker!.width / 2, pbMarker!.y + pbMarker!.height / 2)
-  await expect(card).toHaveAttribute('data-kind', 'pb')
-  await expect(card).toBeVisible()
+  await expect(page.getByTestId('time-trend-pb-time')).toBeVisible()
+  await expect(card).toHaveCount(0)
 
   const scan = await new AxeBuilder({ page }).include('.time-trend').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
   expect(scan.violations).toEqual([])
@@ -206,19 +206,39 @@ test('viewport buttons zoom, pan, toggle axes, stop at bounds and ignore wheel/d
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
 })
 
-test('current PB is the latest lifetime PB and keeps a static ring', async ({ page }) => {
+test('PB hover shows only the time and a click opens the full card', async ({ page }) => {
   await seedPB(page)
   const current = page.locator('[data-current-pb="true"]')
   await expect(current).toHaveCount(1)
   await expect(current).toHaveAttribute('aria-label', /Current personal best · Solve #7 · 15\.00/)
   await expect(page.locator('[data-pb-id="pb-1"] [data-testid="time-trend-pb"]')).toHaveAttribute('r', '3.4')
-  await expect(current.locator('[data-testid="time-trend-pb"]')).toHaveAttribute('r', '4.2')
-  await expect(page.getByTestId('time-trend-pb-ring')).toHaveCount(1)
+  await expect(current.locator('[data-testid="time-trend-pb"]')).toHaveAttribute('r', '3.4')
+  await expect(page.locator('.time-trend-pb-hit circle')).toHaveCount(8)
+  await expect(page.locator('.time-trend-pb-hit title')).toHaveCount(0)
   await expect(page.locator('[data-testid="time-trend-pb-hit"]')).toHaveCount(4)
 
   const marker = await current.boundingBox()
-  await page.mouse.move(marker!.x + marker!.width / 2, marker!.y + marker!.height / 2)
+  const markerX = marker!.x + marker!.width / 2
+  const markerY = marker!.y + marker!.height / 2
+  await page.mouse.move(markerX, markerY)
   const card = page.getByTestId('time-trend-hover-card')
+  const chip = page.getByTestId('time-trend-pb-time')
+  await expect(chip).toHaveText('15.00')
+  await expect(card).toHaveCount(0)
+  await expect(page.locator('.time-trend-crosshair')).toHaveCount(0)
+  const chipBox = await chip.boundingBox()
+  expect(chipBox!.width).toBeLessThan(48)
+  expect(chipBox!.height).toBeLessThan(20)
+  const chipDot = await current.locator('[data-testid="time-trend-pb"]').boundingBox()
+  expect(
+    chipBox!.y + chipBox!.height <= chipDot!.y ||
+      chipBox!.y >= chipDot!.y + chipDot!.height ||
+      chipBox!.x + chipBox!.width <= chipDot!.x ||
+      chipBox!.x >= chipDot!.x + chipDot!.width,
+  ).toBe(true)
+
+  await page.mouse.click(markerX, markerY)
+  await expect(chip).toHaveCount(0)
   await expect(card).toHaveAttribute('data-kind', 'pb')
   await expect(card.getByTestId('time-trend-card-title')).toHaveText('Current PB · #7 of 9')
   await expect(card.getByTestId('time-trend-card-time')).toHaveText('15.00')
@@ -238,21 +258,23 @@ test('current PB is the latest lifetime PB and keeps a static ring', async ({ pa
   ).toBe(true)
   await page.mouse.move(cardBox!.x + cardBox!.width / 2, cardBox!.y + cardBox!.height / 2)
   await expect(card).toBeVisible()
-  await page.mouse.move(0, 0)
+  await page.keyboard.press('Escape')
   await expect(card).toHaveCount(0)
 
   const older = page.locator('[data-pb-id="pb-5"]')
   const olderBox = await older.boundingBox()
   await page.mouse.move(olderBox!.x + olderBox!.width / 2, olderBox!.y + olderBox!.height / 2)
+  await expect(chip).toHaveText('18.00')
+  await page.mouse.move(0, 0)
+  await expect(chip).toHaveCount(0)
+  await page.mouse.click(olderBox!.x + olderBox!.width / 2, olderBox!.y + olderBox!.height / 2)
   await expect(card.getByTestId('time-trend-card-title')).toHaveText('PB · #5 of 9')
   await expect(card.getByTestId('time-trend-pb-improvement')).toHaveText('2.00 faster (10.0%)')
   await expect(card.getByTestId('time-trend-pb-previous')).toHaveText('20.00 · #1')
   await expect(card).toContainText('R U F2')
-  await page.mouse.move(0, 0)
+  await page.keyboard.press('Escape')
   await expect(card).toHaveCount(0)
 
-  const ringAnimation = await page.getByTestId('time-trend-pb-ring').evaluate((node) => getComputedStyle(node).animationName)
-  expect(ringAnimation).toBe('none')
   const chartCursor = await page.getByTestId('time-trend-svg').evaluate((node) => getComputedStyle(node).cursor)
   expect(chartCursor).toBe('default')
   const pbCursor = await page.getByTestId('time-trend-pb-hit').first().evaluate((node) => getComputedStyle(node).cursor)

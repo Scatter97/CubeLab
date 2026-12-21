@@ -1,9 +1,34 @@
 # CubeLab status
 
-**Updated:** 2026-12-21. Production release `0.08.261221:2`. This is the current implementation/verification record
+**Updated:** 2026-12-21. Production release `0.08.261221:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Time Trend PB hover shows only the time — 2026-12-21 (0.08.261221:3)
+
+Owner request: remove the mark on the latest PB and make the PB hover much
+smaller, showing only the time. This supersedes the hover card, ring and
+4.2 px current-PB radius described in older entries below.
+
+- The latest PB's outer ring and larger dot are gone. Every PB marker is a
+  3.4 px dot with the 16 px hit area. `data-current-pb` and the "Current
+  personal best" accessible label remain; the `is-current-pb` class, the
+  `time-trend-pb-ring` element and the marker's native `<title>` tooltip were
+  removed.
+- Mouse hover on a PB marker shows `time-trend-pb-time`: a small mono label
+  with the effective time only (about 40×16 px against the 190 px card), no
+  crosshair, `pointer-events: none`, positioned by the same measured placement
+  as the card.
+- The full PB card is unchanged but now opens only from a click, tap or
+  keyboard inspection. Hovering the pinned PB keeps its card; hovering a
+  different PB shows that PB's time label until the pointer leaves.
+
+No persisted format changed. Typecheck and lint (21 existing warnings) passed;
+Vitest `TimeTrend.test.tsx` 14 passed; Chromium `e2e/time-trend.spec.ts` 6
+passed. A dark-theme screenshot of the hover label was inspected with a
+synthetic nine-solve session. Firefox, WebKit and the rest of the suites were
+not run.
 
 ## Analytics rail holds still on short desktops — 2026-12-21 (0.08.261221:2)
 

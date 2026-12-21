@@ -6458,8 +6458,19 @@ body.cubelab-tool-menu-open .scramble-draw-3d-floating-host {
 .time-trend-pb-hit { cursor: pointer; }
 .time-trend-pb-marker { pointer-events: none; }
 
-.time-trend-pb-ring {
-  opacity: 0.45;
+.time-trend-pb-time {
+  position: absolute;
+  z-index: 2;
+  padding: 1px 4px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
   pointer-events: none;
 }
 

@@ -152,15 +152,16 @@ including interaction rules, settings defaults, session overrides and persistenc
   averages from oldest to newest, leaves DNF gaps, never uses negative labels,
   and keeps dense histories downsampled. **Analytics** is the large-chart
   destination; Time Trend has no Expand button or expanded dialog.
-  Pointer hover is PB-only: hovering a PB marker shows a compact crosshair card
+  Pointer hover is PB-only: hovering a PB marker shows a small label with that
+  PB's time and nothing else. Clicking or tapping the marker opens the PB card
   with PB or Current PB, effective time, improvement versus the previous PB in
   time and percent, the previous PB and solve number, the solve date,
-  mo3/ao5/ao12, and a one-line scramble. The card is placed beside the marker
+  mo3/ao5/ao12, and a one-line scramble. Both are placed beside the marker
   without covering the dot. Generic solve details remain available through
   keyboard inspection; tapping outside or pressing Escape dismisses the card.
   PB markers use the existing
-  `--trend-pb` color with larger hit targets. Only the latest lifetime PB gets a
-  static outer ring; older PBs stay larger and static. The chart is focusable:
+  `--trend-pb` color with larger hit targets, and every PB marker is drawn the
+  same way. The chart is focusable:
   Left/Right inspect solves, Home/End select the first/latest solve, and Space
   remains reserved for the timer. The five buttons toggle the pan/zoom axis,
   pan by 25% of the visible span, and zoom by about √2 around the center; no

@@ -168,6 +168,22 @@ function PBCard({
   )
 }
 
+/** Mouse hover on a PB marker: the time and nothing else. Click, tap or
+ *  keyboard inspection opens the full PBCard. */
+function PBTimeChip({ point, cardRef, style }: { point: TrendPoint; cardRef: RefObject<HTMLDivElement | null>; style: CSSProperties }) {
+  return (
+    <div
+      ref={cardRef}
+      className="time-trend-pb-time"
+      data-testid="time-trend-pb-time"
+      aria-hidden="true"
+      style={style}
+    >
+      {point.singleMs === null ? 'DNF' : formatTime(point.singleMs)}
+    </div>
+  )
+}
+
 function AxisIcon({ axis }: { axis: 'x' | 'y' }) {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -373,7 +389,10 @@ export const TimeTrend = memo(function TimeTrend({
   const activePoint = activeSelection && activeSelection.index >= 0 && activeSelection.index < points.length
     ? points[activeSelection.index]!
     : null
-  const pbSolveId = activeSelection?.kind === 'pb' && activePoint?.personalBest
+  // Hovering a PB shows only its time. The full card belongs to a pinned
+  // selection, including the PB under the pointer once it has been clicked.
+  const timeOnly = !disabled && hover?.kind === 'pb' && pinned?.index !== hover.index
+  const pbSolveId = !timeOnly && activeSelection?.kind === 'pb' && activePoint?.personalBest
     ? activePoint.solve.id
     : null
   const pbStats = useMemo(
@@ -381,7 +400,7 @@ export const TimeTrend = memo(function TimeTrend({
     [points, pbSolveId, trimming],
   )
   const selectionLocal = activeSelection ? activeSelection.index - start : -1
-  const crosshairX = selectionLocal >= 0 && selectionLocal < visiblePoints.length
+  const crosshairX = !timeOnly && selectionLocal >= 0 && selectionLocal < visiblePoints.length
     ? xPositions[selectionLocal]
     : null
   const hasVisibleValues = visiblePoints.some((point) =>
@@ -589,7 +608,7 @@ export const TimeTrend = memo(function TimeTrend({
     }
     const next = { left: Math.round(left), top: Math.round(top) }
     setCardPosition((previous) => previous?.left === next.left && previous.top === next.top ? previous : next)
-  }, [activePoint, cardAnchorX, cardAnchorY, height, pbStats, width])
+  }, [activePoint, cardAnchorX, cardAnchorY, height, pbStats, timeOnly, width])
 
   useEffect(() => {
     if (!pinned) return
@@ -726,26 +745,13 @@ export const TimeTrend = memo(function TimeTrend({
                   setAnnouncement(describePoint(marker.point, points.length, currentPBId))
                 }}
               >
-                <title>{`${marker.current ? 'Current personal best' : 'Personal best'} · Solve #${marker.point.index} · ${formatTime(marker.point.singleMs!)}`}</title>
                 <circle cx={marker.x} cy={marker.y} r={PB_HIT_RADIUS} fill="transparent" />
-                {marker.current ? (
-                  <circle
-                    className="time-trend-pb-ring"
-                    data-testid="time-trend-pb-ring"
-                    cx={marker.x}
-                    cy={marker.y}
-                    r={7.2}
-                    fill="none"
-                    stroke={color('pb')}
-                    strokeWidth={1.2}
-                  />
-                ) : null}
                 <circle
-                  className={`time-trend-pb-marker${marker.current ? ' is-current-pb' : ''}`}
+                  className="time-trend-pb-marker"
                   data-testid="time-trend-pb"
                   cx={marker.x}
                   cy={marker.y}
-                  r={marker.current ? 4.2 : 3.4}
+                  r={3.4}
                   fill={color('pb')}
                   stroke="var(--surface)"
                   strokeWidth={0.9}
@@ -755,7 +761,9 @@ export const TimeTrend = memo(function TimeTrend({
           </svg>
         )}
         {activePoint ? (
-          pbStats ? (
+          timeOnly ? (
+            <PBTimeChip point={activePoint} cardRef={cardRef} style={cardStyle} />
+          ) : pbStats ? (
             <PBCard
               stats={pbStats}
               current={activePoint.solve.id === currentPBId}
