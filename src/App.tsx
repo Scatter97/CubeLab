@@ -24,6 +24,10 @@ import {
 import { createPortal } from 'react-dom'
 import { AboutDialog } from './components/AboutDialog'
 import { AppHeader, type AppView } from './components/AppHeader'
+import { PhoneNav, type PhoneDestination, type PhonePane } from './components/PhoneNav'
+import { PhoneSolveStrip } from './components/PhoneSolveStrip'
+import { TimeTrend } from './components/TimeTrend'
+import { usePhoneLayout } from './hooks/usePhoneLayout'
 import { TimesWidthHandle } from './components/TimesWidthHandle'
 import { ScrambleHeightHandle } from './components/ScrambleHeightHandle'
 import { CsTimerDock } from './components/CsTimerDock'
@@ -371,6 +375,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     } catch { /* use the default view */ }
     return 'timer'
   })
+  const { phone, landscape: phoneLandscape } = usePhoneLayout()
+  const [phonePane, setPhonePane] = useState<PhonePane>('timer')
   const [analyticsMode, setAnalyticsMode] = useState<'solves' | 'algorithms'>('solves')
   const [analyticsOpened, setAnalyticsOpened] = useState(() => ({ solves: view === 'analytics', algorithms: false }))
   const showAnalyticsMode = useCallback((mode: 'solves' | 'algorithms') => {
@@ -1168,6 +1174,25 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     },
     [timer.state.status, view, training.controller, training.state.pendingSave, trainingWorkspace, savedTrainingSession, requiredReport, trainingIdle, routeTo],
   )
+
+  const handlePhoneNavigate = useCallback(
+    (destination: PhoneDestination, anchor: HTMLButtonElement) => {
+      if (timer.state.status !== 'idle') return
+      if (destination === 'timer' || destination === 'solves') {
+        setPhonePane(destination)
+        if (view !== 'timer') handleNavigate('timer', anchor)
+        return
+      }
+      handleNavigate(destination, anchor)
+    },
+    [handleNavigate, timer.state.status, view],
+  )
+
+  // A solve started from the keyboard while Solves is showing needs the clock.
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (timer.state.status !== 'idle') setPhonePane('timer')
+  }, [timer.state.status])
 
   const handleRegenerate = useCallback(() => {
     if (timer.state.status !== 'idle' || scrambleLoading) return
@@ -2503,11 +2528,14 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     timer.state.status === 'ready' ||
     timer.state.status === 'running'
   )
-  const fullscreenTimer = timingOverlay && (settings.fullscreenTimer || settings.timerLayout === 'cstimer')
-  const cstimerLayout = settings.timerLayout === 'cstimer'
+  // Phones share one layout: bottom tabs, and every panel yields to the clock while timing.
+  const fullscreenTimer = timingOverlay && (settings.fullscreenTimer || settings.timerLayout === 'cstimer' || phone)
+  const cstimerLayout = settings.timerLayout === 'cstimer' && !phone
   const timerCsTimerLayout = view === 'timer' && cstimerLayout
   const appShellClassName = [
     'app-shell',
+    phone ? 'is-phone' : '',
+    phoneLandscape ? 'is-phone-landscape' : '',
     fullscreenTimer ? 'is-timer-fullscreen' : '',
     settings.showTimerDecimalSmall ? 'is-decimal-small' : '',
   ]
@@ -2670,10 +2698,26 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     </>
   )
 
+  // Portrait phones show the session picker in the header, above both panes.
+  const phoneSessionInHeader = phone && !phoneLandscape
+  const sessionPanel = (
+    <SessionPanel
+      closeButton={timerCsTimerLayout && cstimerPanels.times ? panelButton('times') : null}
+      sessions={visibleSessions}
+      activeSessionId={activeSessionId}
+      locked={timerActive}
+      onRequestCreate={() => setCreateSessionOpen(true)}
+      onSelect={handleSelectSession}
+      onOpenSessionSettings={handleOpenSessionSettings}
+      onReorder={handleReorderSession}
+    />
+  )
+
   const viewContent = view === 'timer' ? (
       <main
-        className={settings.timerLayout === 'merged' ? 'workspace is-merged' : settings.timerLayout === 'cstimer' ? 'workspace is-cstimer' : 'workspace'}
+        className={phone ? 'workspace is-phone' : settings.timerLayout === 'merged' ? 'workspace is-merged' : settings.timerLayout === 'cstimer' ? 'workspace is-cstimer' : 'workspace'}
         data-testid="timer-workspace"
+        data-phone-pane={phone ? phonePane : undefined}
         data-layout={settings.timerLayout}
         data-scramble={cstimerPanels.scramble ? 'open' : 'closed'}
         data-times={cstimerPanels.times ? 'open' : 'closed'}
@@ -2801,20 +2845,22 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             ) : null}
             <AppVersion />
           </div>
+          {phone ? (
+            <PhoneSolveStrip
+              solves={insightSolves}
+              bestMs={stats.single.best}
+              disabled={timerActive}
+              useMilliseconds={settings.useMilliseconds}
+              onSetPenalty={handleSetPenalty}
+              onDelete={handleDelete}
+              onOpenDetails={openSolveDetails}
+            />
+          ) : null}
         </div>
 
         {timerCsTimerLayout && cstimerPanels.times && <TimesWidthHandle locked={timerActive || reorderingColumns} />}
         <aside className="side-column" aria-label="Sessions and solve insights">
-          <SessionPanel
-            closeButton={timerCsTimerLayout && cstimerPanels.times ? panelButton('times') : null}
-            sessions={visibleSessions}
-            activeSessionId={activeSessionId}
-            locked={timerActive}
-            onRequestCreate={() => setCreateSessionOpen(true)}
-            onSelect={handleSelectSession}
-            onOpenSessionSettings={handleOpenSessionSettings}
-            onReorder={handleReorderSession}
-          />
+          {phoneSessionInHeader ? null : sessionPanel}
 
           <SidebarSplit
             historyLabel="Solves"
@@ -2854,6 +2900,17 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               onNotify={handleNotify}
             />
           </SidebarSplit>
+          {phone && phonePane === 'solves' && insightSolves.length > 1 ? (
+            <section className="panel phone-trend" aria-label="Time Trend" data-testid="phone-time-trend">
+              <TimeTrend
+                solves={insightSolves}
+                disabled={timerActive || insightSolves !== solves}
+                trimming={averageTrimming}
+                scale={settings.timeTrendScale}
+                cutoff={settings.timeTrendCutoff}
+              />
+            </section>
+          ) : null}
         </aside>
       </main>
   ) : view === 'training' ? (
@@ -2884,9 +2941,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       data-accent={settings.appearance.accent ? 'custom' : settings.accentColor}
       data-theme={resolvedTheme}
       data-ui-zoom={settings.uiZoomPercent}
+      data-phone-pane={phone && view === 'timer' ? phonePane : undefined}
       style={appShellStyle}
     >
-      {cstimerLayout ? null : <AppHeader
+      {cstimerLayout || phoneLandscape ? null : <AppHeader
+        phone={phone}
+        sessionSlot={phoneSessionInHeader && view === 'timer' ? sessionPanel : null}
         inspectionEnabled={activeInspectionEnabled}
         onOpenSettings={handleOpenSettings}
         onOpenBackups={handleOpenHomeBackups}
@@ -2941,6 +3001,16 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           {viewContent}
         </div>
       ) : viewContent}
+      {phone ? (
+        <PhoneNav
+          view={view}
+          pane={phonePane}
+          rail={phoneLandscape}
+          locked={timerActive || Boolean(requiredReport) || trainingIdle}
+          onNavigate={handlePhoneNavigate}
+          onOpenSettings={handleOpenSettings}
+        />
+      ) : null}
 
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
@@ -2971,6 +3041,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             setCsTimerPanels(open)
             saveCsTimerPanels(open)
           }
+          setPhonePane('solves')
           setReorderingColumns(true)
         } : undefined}
         settings={settings}

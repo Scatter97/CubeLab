@@ -209,9 +209,11 @@ test('experimental merged workspace joins the timer panels and leaves tools sepa
   await expect(tools).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
 
   await page.setViewportSize({ width: 320, height: 700 })
+  // Phones share one layout, so the merged frame is desktop-only.
   await expect(workspace).toHaveAttribute('data-layout', 'merged')
-  await expect(page.locator('.primary-column')).toHaveCSS('border-bottom-width', '0px')
-  await expect(page.locator('.side-column')).toHaveCSS('border-top-width', '1px')
+  await expect(workspace).toHaveClass(/is-phone/)
+  await expect(workspace).not.toHaveClass(/is-merged/)
+  await expect(page.locator('.scramble-panel')).toHaveCSS('border-top-width', '1px')
   await expect(tools).toHaveCSS('border-top-width', '1px')
 
   await page.reload()

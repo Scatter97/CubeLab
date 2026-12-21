@@ -52,3 +52,15 @@ it('shows actual Drive connection, backup activity, success, and error without l
   rerender(<AppHeader {...props} backupState={{...saved, error: true}}/>)
   expect(button).toHaveAttribute('data-backup-state', 'error')
 })
+
+it('drops the tabs and swaps the brand for the session picker in the phone layout', () => {
+  const props = { inspectionEnabled: false, onOpenSettings: vi.fn(), settingsLocked: false, storageOk: true, view: 'timer' as const, onNavigate: vi.fn() }
+  const { container, rerender } = render(<AppHeader {...props} phone sessionSlot={<button type="button">Main 3x3</button>} />)
+  expect(screen.queryByRole('navigation', { name: 'Main views' })).toBeNull()
+  expect(container.querySelector('.brand')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Main 3x3' })).toBeVisible()
+  expect(screen.getByTestId('settings-button')).toBeEnabled()
+  rerender(<AppHeader {...props} view="analytics" phone />)
+  expect(container.querySelector('.brand')).not.toBeNull()
+  expect(screen.queryByRole('navigation', { name: 'Main views' })).toBeNull()
+})

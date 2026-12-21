@@ -83,6 +83,14 @@ These are current boundaries; dated repair details are in the
 
 ## Layout and performance
 
+- **The phone layout follows width only.** It applies at 900 px and narrower,
+  including a narrow desktop window, and replaces the csTimer dock, floating
+  panels and logo messages there. A phone whose landscape viewport is wider
+  than 900 px gets the desktop layout. The landscape rail needs a height of
+  520 px or less. It was checked in headless Chromium at 412 × 891, 891 × 412
+  and 360 × 640, not on a physical phone, and Analytics and Training keep
+  their existing narrow layouts.
+
 - **Floating tools avoid the readout when dragged.** Tool panels do not
   participate in the readout's layout, so opening, dragging, resizing, or
   switching tools cannot move the timer. A panel dragged and released over the

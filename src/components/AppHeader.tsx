@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { BetaBadge } from './BetaBadge'
 import { CubeMark, SettingsIcon } from './Icons'
 export type AppView = 'timer' | 'analytics' | 'training'
@@ -12,6 +12,10 @@ interface AppHeaderProps {
   storageOk: boolean
   view: AppView
   onNavigate: (view: AppView, anchor: HTMLButtonElement) => void
+  /** Phone layout: the bottom bar navigates, so the header drops its tabs. */
+  phone?: boolean
+  /** Phone Timer view: the session picker replaces the brand. */
+  sessionSlot?: ReactNode
 }
 
 export function AppHeader({
@@ -23,6 +27,8 @@ export function AppHeader({
   storageOk,
   view,
   onNavigate,
+  phone = false,
+  sessionSlot = null,
 }: AppHeaderProps) {
   const [recentSuccess, setRecentSuccess] = useState(false)
   const lastBackup = backupState?.lastBackupAt
@@ -41,8 +47,8 @@ export function AppHeader({
   const inspectionLabel = inspectionEnabled ? 'on' : 'off'
 
   return (
-    <header className="app-header" data-view={view}>
-      <div className="brand">
+    <header className={`app-header${phone ? ' is-phone' : ''}`} data-view={view}>
+      {sessionSlot ? <div className="header-session">{sessionSlot}</div> : <div className="brand">
         <span className="brand-mark">
           <CubeMark size={40} />
         </span>
@@ -53,9 +59,9 @@ export function AppHeader({
           </span>
 
         </span>
-      </div>
+      </div>}
 
-      <nav className="app-nav" aria-label="Main views">
+      {phone ? null : <nav className="app-nav" aria-label="Main views">
         <button
           type="button"
           className="app-nav-button"
@@ -82,7 +88,7 @@ export function AppHeader({
         </button>
         <button type="button" className="app-nav-button" aria-current={view === 'training' ? 'page' : undefined}
           disabled={settingsLocked} onClick={event => onNavigate('training', event.currentTarget)} data-testid="training-nav">Training</button>
-      </nav>
+      </nav>}
 
       <div className="header-actions">
         {!storageOk ? (

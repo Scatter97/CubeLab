@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { showPhonePane } from './interactions'
 
 async function seed(page: Page, count = 13, extra: Record<string, unknown> = {}) {
   await page.addInitScript(({ count, extra }) => {
@@ -97,6 +98,7 @@ test('compact rows stay windowed and editable at 320px', async ({ page }) => {
   const dialog = await settings(page)
   await dialog.locator('#cstimer-solves').check()
   await dialog.getByTestId('settings-done').click()
+  await showPhonePane(page, 'solves')
   await expect(page.getByTestId('history-list')).toHaveAttribute('data-virtualized', 'true')
   await expect(page.locator('.solve-table-row').first()).toHaveCSS('content-visibility', 'visible')
   await expect(page.locator('.solve-table-head')).toHaveText('timeao5ao12')

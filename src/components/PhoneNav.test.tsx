@@ -1,0 +1,45 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { PhoneNav } from './PhoneNav'
+
+afterEach(cleanup)
+
+const base = { view: 'timer' as const, pane: 'timer' as const, locked: false, rail: false, onNavigate: vi.fn(), onOpenSettings: vi.fn() }
+
+describe('PhoneNav', () => {
+  it('marks the Timer or Solves pane current inside the Timer view', () => {
+    const { rerender } = render(<PhoneNav {...base} />)
+    expect(screen.getByRole('button', { name: 'Timer' })).toHaveAttribute('aria-current', 'page')
+    rerender(<PhoneNav {...base} pane="solves" />)
+    expect(screen.getByRole('button', { name: 'Solves' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: 'Timer' })).not.toHaveAttribute('aria-current')
+    rerender(<PhoneNav {...base} view="analytics" pane="solves" />)
+    expect(screen.getByRole('button', { name: 'Analytics' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: 'Solves' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('reports the chosen destination with its button as the anchor', () => {
+    const onNavigate = vi.fn()
+    render(<PhoneNav {...base} onNavigate={onNavigate} />)
+    const training = screen.getByRole('button', { name: 'Training' })
+    fireEvent.click(training)
+    expect(onNavigate).toHaveBeenCalledWith('training', training)
+  })
+
+  it('locks every destination while the timer is active', () => {
+    const onNavigate = vi.fn()
+    render(<PhoneNav {...base} locked rail onNavigate={onNavigate} />)
+    for (const button of screen.getAllByRole('button')) expect(button).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Solves' }))
+    expect(onNavigate).not.toHaveBeenCalled()
+  })
+
+  it('carries Settings only in the landscape rail', () => {
+    const onOpenSettings = vi.fn()
+    const { rerender } = render(<PhoneNav {...base} onOpenSettings={onOpenSettings} />)
+    expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull()
+    rerender(<PhoneNav {...base} rail onOpenSettings={onOpenSettings} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(onOpenSettings).toHaveBeenCalledTimes(1)
+  })
+})

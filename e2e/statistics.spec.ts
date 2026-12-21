@@ -4,6 +4,7 @@ import {
   metricLayout,
   selectSession,
   type MetricLayout,
+  showPhonePane,
 } from './interactions'
 import { readLiveRepository, readLiveSettings, remigrateFromLocalStorage } from './liveRepository'
 
@@ -461,6 +462,7 @@ test('wraps complete metric groups for long values without separating labels and
     { width: 320, height: 844 },
   ]) {
     await page.setViewportSize(viewport)
+    await showPhonePane(page, 'solves')
     await expect(page.getByTestId('stat-row-ao5')).toBeAttached()
     const layout = await metricLayout(page, 'stat-row-ao5')
     expect(layout.metrics.map((metric) => metric.label)).toEqual([
@@ -499,6 +501,7 @@ test.describe('statistics responsive layout', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await seed(page)
     await enableMetrics(page, allMetrics)
+    await showPhonePane(page, 'solves')
     const width390 = await page.evaluate(() => ({
       viewport: window.innerWidth,
       document: document.documentElement.scrollWidth,
@@ -566,6 +569,7 @@ test('csTimer table shares metric choices with cards across reloads', async ({ p
   await page.reload()
   await expect(table.getByTestId('wpa-ao5')).toHaveText(value)
   await page.setViewportSize({ width: 320, height: 720 })
+  await showPhonePane(page, 'solves')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   expect(await table.evaluate(node => node.scrollWidth <= node.parentElement!.clientWidth)).toBe(true)
   await enableMetrics(page, ['current', 'bpa'])

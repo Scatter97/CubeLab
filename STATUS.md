@@ -1,9 +1,41 @@
 # CubeLab status
 
-**Updated:** 2026-12-20. Production release `0.07.261220:5`. This is the current implementation/verification record
+**Updated:** 2026-12-20. Production release `0.08.261220:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Phone layout with bottom tabs — 2026-12-20 (0.08.261220:0)
+
+At 900 px and narrower the separate, merged and csTimer layouts now share one
+phone layout, designed at the Galaxy S25 Ultra's 412 × 891. `usePhoneLayout`
+reads the same media query as the stylesheet. `PhoneNav` is a bottom bar for
+Timer, Solves, Analytics and Training, and a left rail with Settings in short
+landscape (520 px or less). Timer and Solves are two panes of the Timer view.
+The Timer pane fits without scrolling: session picker in the header, scramble,
+timer, summary, then `PhoneSolveStrip` with +2, DNF, Note and Delete for the
+latest solve and the last five results. Solves holds Statistics, Time Trend
+and the solve list. Timing always hides the bars on phones, and a solve started
+from the keyboard on Solves returns to Timer. **Reorder columns** opens the
+Solves pane. The csTimer dock, floating panels and logo messages are now
+901 px and wider only. No persisted format changed, so `check:data` was not run.
+
+Typecheck passed; lint has the 21 existing warnings. Vitest: all 137 files
+(1606 tests) passed, including the new `PhoneNav`, `PhoneSolveStrip` and
+`AppHeader` cases. Chromium (`--workers=4`): one full run before the spec
+updates found 30 failures. After adapting the phone-width cases with the new
+`showPhonePane` helper, the new `phone-layout` spec (8) and `responsive-timer`,
+`timer-averages`, `statistics`, `cstimer-solves`, `cstimer-layout`,
+`settings-redesign`, `timer`, `session-management`, `accessibility`,
+`solve-delta` and `training` passed, apart from the misses below. Five
+30-second timeouts under four workers (4×4 per-event desktop and mobile, backup
+export/import, two Training cases) passed with two workers. Still failing, and
+also failing on unmodified `1c306da` or recorded earlier: `analytics-layout`
+heading position at 1440 × 640, `training` storage conflicts, and the
+`training-integrated` 320 px chart height. `training-integrated` and the other
+untouched specs were not rerun after the spec updates. Headless screenshots
+at 412 × 891, 891 × 412, 360 × 640 and 320 × 568 covered light and dark. No
+Firefox/WebKit, physical phone, screen reader or live Drive run.
 
 ## ao5/ao12 below the timer — 2026-12-20 (0.07.261220:5)
 

@@ -7,6 +7,7 @@ import {
   releaseHoldEarly,
   selectSessionByName,
   sessionNames,
+  showPhonePane,
 } from './interactions'
 import { readLiveRepository, readLiveSessions, readLiveSettings, remigrateFromLocalStorage } from './liveRepository'
 
@@ -232,10 +233,12 @@ async function runEventScenario(page: Page, event: CubeLabEvent) {
 
   if (event.id !== '333') {
     const previousScramble = await page.locator('.scramble-text').innerText()
+    await showPhonePane(page, 'solves')
     const sessionDialog = await openSessionSettings(page)
     await chooseTestOption(page, 'session-event-select', event.id)
     await sessionDialog.getByTestId('session-settings-done').click()
     await expect(sessionDialog).toBeHidden()
+    await showPhonePane(page, 'timer')
     await waitForFreshEventScramble(page, previousScramble)
   }
 
@@ -259,6 +262,7 @@ async function runEventScenario(page: Page, event: CubeLabEvent) {
   }
 
   expect(new Set(scrambles).size).toBe(3)
+  await showPhonePane(page, 'solves')
   await expect(page.getByTestId('solve-count')).toHaveText('3')
 
   const newestRow = page.locator('[data-testid="history-row"]').first()
@@ -298,6 +302,7 @@ async function runEventScenario(page: Page, event: CubeLabEvent) {
 
   await page.reload()
   await waitForApp(page)
+  await showPhonePane(page, 'solves')
   await expect(page.getByTestId('solve-count')).toHaveText('3')
   await expect(page.locator('.scramble-badge')).toContainText(
     `${event.label}`,
@@ -1475,6 +1480,7 @@ test('narrow mobile layout keeps settings, session, and solve-menu targets usabl
   await settings.getByTestId('settings-done').click()
   await expect(settings).toBeHidden()
 
+  await showPhonePane(page, 'solves')
   const sessionSettingsButton = page.getByTestId('session-settings')
   const sessionSettingsBox = await sessionSettingsButton.boundingBox()
   expect(sessionSettingsBox).not.toBeNull()
@@ -1529,6 +1535,7 @@ test('narrow mobile layout keeps settings, session, and solve-menu targets usabl
   await expect(sessionDialog).toBeHidden()
 
   await recordSolve(page, 80)
+  await showPhonePane(page, 'solves')
   const row = page.locator('[data-testid="history-row"]').first()
   await row.scrollIntoViewIfNeeded()
   await row.locator('[data-testid="history-main"]').click()

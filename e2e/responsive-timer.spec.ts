@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { showPhonePane } from './interactions'
 
 const NOW = Date.now()
 const DAY = 86_400_000
@@ -62,8 +63,9 @@ test.describe('responsive timer layout', () => {
         return {
           stage: rect('.timer-stage'),
           display: rect('.timer-display'),
-          side: rect('.side-column'),
-          settings: rect('.settings-button'),
+          strip: rect('[data-testid="phone-solve-strip"]'),
+          nav: rect('[data-testid="phone-nav"]'),
+          settings: rect('[data-testid="settings-button"]'),
           viewportWidth: window.innerWidth,
           viewportHeight: window.innerHeight,
           documentWidth: document.documentElement.scrollWidth,
@@ -73,7 +75,14 @@ test.describe('responsive timer layout', () => {
       expect(metrics.settings.right).toBeLessThanOrEqual(
         metrics.viewportWidth + 1,
       )
-      expect(metrics.stage.bottom).toBeLessThanOrEqual(metrics.side.top + 1)
+      // The clock never runs under the last-solve actions or the navigation.
+      expect(metrics.stage.bottom).toBeLessThanOrEqual(metrics.strip.top + 1)
+      if (viewport.width > viewport.height) {
+        expect(metrics.nav.right).toBeLessThanOrEqual(metrics.stage.left + 1)
+      } else {
+        expect(metrics.strip.bottom).toBeLessThanOrEqual(metrics.nav.top + 1)
+        expect(metrics.nav.bottom).toBeLessThanOrEqual(metrics.viewportHeight + 1)
+      }
       expect(metrics.display.top).toBeGreaterThanOrEqual(metrics.stage.top)
       expect(metrics.display.bottom).toBeLessThanOrEqual(metrics.stage.bottom)
       expect(metrics.display.top).toBeGreaterThanOrEqual(0)
@@ -91,6 +100,7 @@ test.describe('responsive timer layout', () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await seed(page)
+    await showPhonePane(page, 'solves')
 
     const row = page.locator('[data-testid="history-row"]').first()
     await expect(row.locator('.history-actions')).toBeHidden()

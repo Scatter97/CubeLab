@@ -423,10 +423,8 @@ in green, blue, violet, or amber. The theme follows **Light**, **Dark**, or
 **System** in **Settings → Appearance**; the predefined text/surface and accent pairs in both palettes are
 checked against WCAG AA contrast thresholds, and the stored choice is applied before
 the first paint. There are no decorative gradients, glows, or background
-effects. On narrow screens the timer comes first, with the session controls,
-statistics, and history stacked below it. Short portrait and landscape viewports
-give the timer a readable minimum height and let the workspace scroll beneath
-it, so panels never paint over the readout.
+effects. At 900 px and narrower every Timer layout uses the phone layout
+described under [Mobile layout](#mobile-layout).
 
 Choose **Settings → Appearance → Timer layout → csTimer layout (experimental)**
 to float the desktop panels over a fixed clock and use the same workspace layout
@@ -620,6 +618,29 @@ global Auto/Full range scale and Auto cutoff preset.
 ### Mobile layout
 
 <img src="docs/cubelab-mobile.png" alt="CubeLab mobile interface" width="360">
+
+At 900 px and narrower the separate, merged and csTimer layouts share one phone
+layout. A bottom bar switches **Timer**, **Solves**, **Analytics** and
+**Training**. It is locked while the timer is active.
+
+- **Timer** fits the screen without scrolling. The header holds the session
+  picker, Backup and Settings. Below it are the scramble, the touch-and-hold
+  timer area, the session summary and ao5/ao12, then **+2**, **DNF**, **Note**
+  and **Delete** for the latest solve and its last five results. A second tap
+  on +2 or DNF clears it. Note and any recent result open the solve's details.
+  Delete offers the usual Undo.
+- **Solves** shows Statistics, Time Trend and the full solve list. The header
+  keeps the session picker and Settings and swaps Backup for **New session**
+  and the session gear.
+- While you hold, inspect or time, every bar and panel hides and the whole
+  screen stops the timer, whatever **Fullscreen timer** is set to. A solve
+  started from the keyboard on Solves returns to Timer.
+- In landscape on a short screen (520 px or less) the bar becomes a left rail
+  that also carries Settings. The Timer tab keeps the session picker,
+  Statistics and Solves in a column beside the clock.
+
+The csTimer dock, floating panels and logo messages are desktop-only (901 px
+and wider).
 
 ## Controls
 

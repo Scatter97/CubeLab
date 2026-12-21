@@ -223,8 +223,10 @@ test('Analytics and Training share the csTimer workspace style and fixed top-lef
   await expect(page.locator('.training-workspace .timer-display')).toHaveAttribute('data-font', 'cubelab')
 
   // Narrow mobile checks for Training workspace, Training Hub, and Analytics
+  // Phones replace the dock with the shared bottom bar.
   await page.setViewportSize({ width: 320, height: 720 })
-  await expect(page.getByTestId('cstimer-dock')).toBeVisible()
+  await expect(page.getByTestId('cstimer-dock')).toHaveCount(0)
+  await expect(page.getByTestId('phone-nav')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 
   await page.getByRole('button', { name: 'End session' }).click()

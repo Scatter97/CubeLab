@@ -218,3 +218,14 @@ export async function releaseHoldEarly(button: Locator, holdMs = 400): Promise<v
   }
   await expect(button).toHaveAttribute('data-hold-phase', 'idle')
 }
+
+/**
+ * Phone layout (900 px and narrower): Timer and Solves are separate panes
+ * behind the bottom bar. A no-op on desktop, where both are always visible.
+ */
+export async function showPhonePane(page: Page, pane: 'timer' | 'solves'): Promise<void> {
+  const button = page.getByTestId(`phone-nav-${pane}`)
+  if ((await button.count()) === 0) return
+  await button.click()
+  await expect(button).toHaveAttribute('aria-current', 'page')
+}

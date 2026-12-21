@@ -14721,3 +14721,394 @@ select option {
     border-radius: 3px;
   }
 }
+
+/*
+ * Phone layout (900 px and narrower). App sets .is-phone from the same media
+ * query, so these rules never reach the desktop layouts. Portrait: the header
+ * carries the session picker, the Timer pane fits the screen without
+ * scrolling, and a bottom bar switches Timer, Solves, Analytics and Training.
+ * Landscape (.is-phone-landscape): the bar becomes a left rail and the Timer
+ * pane keeps a narrow session column beside the clock.
+ */
+.phone-nav {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 4px 6px max(6px, env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.phone-nav-button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-soft);
+  background: none;
+  border: 0;
+  border-radius: 10px;
+}
+
+.phone-nav-icon {
+  display: grid;
+  width: 56px;
+  height: 28px;
+  place-items: center;
+  border-radius: 14px;
+}
+
+.phone-nav-button[aria-current='page'] {
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+.phone-nav-button[aria-current='page'] .phone-nav-icon {
+  background: var(--accent-soft);
+}
+
+.phone-nav-button:disabled,
+.phone-nav-settings:disabled {
+  opacity: 0.5;
+}
+
+.phone-nav-button:focus-visible,
+.phone-nav-settings:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.phone-nav-settings {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  margin: auto auto 0;
+  color: var(--text-soft);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  place-items: center;
+}
+
+.is-timer-fullscreen .phone-nav,
+.is-timer-fullscreen .phone-strip {
+  visibility: hidden;
+}
+
+.app-header.is-phone {
+  gap: 6px;
+  min-height: 56px;
+  padding: 6px 8px;
+}
+
+.app-header.is-phone .header-actions {
+  gap: 6px;
+  margin-left: auto;
+}
+
+.app-header.is-phone .settings-button,
+.app-header.is-phone .session-action {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+}
+
+.header-session {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.header-session .session-panel {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.header-session .panel-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.header-session .session-controls {
+  gap: 6px;
+  margin-top: 0;
+}
+
+.header-session .session-select {
+  height: 44px;
+  padding: 0 12px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+/* Timer pane: app shortcuts. Solves pane: session management. */
+.app-shell[data-phone-pane='timer'] .header-session .session-action,
+.app-shell[data-phone-pane='solves'] .app-header.is-phone .backup-shortcut {
+  display: none;
+}
+
+.workspace.is-phone {
+  gap: 6px;
+  padding: 6px;
+  /* The Timer pane fits; scrolling is only the fallback on very short screens. */
+  overflow: hidden auto;
+}
+
+.workspace.is-phone[data-phone-pane='timer'] .side-column,
+.workspace.is-phone[data-phone-pane='solves'] .primary-column {
+  display: none;
+}
+
+.workspace.is-phone .primary-column {
+  flex: 1 1 auto;
+  gap: 6px;
+  min-height: 0;
+}
+
+.workspace.is-phone .timer-stage {
+  flex: 1 1 0;
+  min-height: 150px;
+}
+
+.workspace.is-phone .session-caption {
+  font-size: 0.74rem;
+}
+
+.workspace.is-phone[data-phone-pane='solves'] {
+  overflow-y: auto;
+}
+
+.workspace.is-phone[data-phone-pane='solves'] .side-column {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.workspace.is-phone .phone-trend {
+  flex: 0 0 auto;
+  order: 1;
+  height: 190px;
+  padding: 6px 8px;
+  overflow: hidden;
+}
+
+.workspace.is-phone[data-phone-pane='solves'] .history-panel {
+  flex: 1 1 0;
+  order: 2;
+  min-height: 300px;
+  max-height: none;
+}
+
+.phone-strip {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.phone-strip-empty {
+  margin: 0;
+  padding: 14px 8px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.phone-strip-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.phone-strip-action,
+.phone-strip-time {
+  height: 44px;
+  padding: 0 4px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.phone-strip-action:is(.is-plus2, .is-dnf),
+.phone-strip-time {
+  font-family: var(--font-mono);
+}
+
+.phone-strip-action.is-plus2 {
+  color: var(--warning);
+}
+
+.phone-strip-action.is-dnf {
+  color: var(--danger);
+}
+
+.phone-strip-action.is-plus2[aria-pressed='true'] {
+  background: var(--warning-soft);
+  border-color: var(--warning-line);
+}
+
+.phone-strip-action.is-dnf[aria-pressed='true'] {
+  background: var(--danger-soft);
+  border-color: var(--danger-line);
+}
+
+.phone-strip-action:disabled,
+.phone-strip-time:disabled {
+  opacity: 0.55;
+}
+
+.phone-strip-action:focus-visible,
+.phone-strip-time:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.phone-strip-recent {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.phone-strip-time {
+  width: 100%;
+  overflow: hidden;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  background: var(--surface-soft);
+  border-color: var(--line-soft);
+}
+
+.phone-strip-time.is-latest {
+  font-weight: 600;
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+.phone-strip-time.is-plus2 {
+  color: var(--warning);
+}
+
+.phone-strip-time.is-dnf {
+  color: var(--danger);
+}
+
+.phone-strip-time.is-best {
+  font-weight: 700;
+  color: var(--solve-record);
+}
+
+/* Landscape: left rail, clock in the middle, session column on the right. */
+.app-shell.is-phone-landscape {
+  padding-left: calc(76px + env(safe-area-inset-left));
+}
+
+.phone-nav.is-rail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: calc(76px + env(safe-area-inset-left));
+  padding: 6px 6px 8px calc(6px + env(safe-area-inset-left));
+  overflow-y: auto;
+  border-top: 0;
+  border-right: 1px solid var(--line);
+}
+
+.phone-nav.is-rail .phone-nav-button {
+  flex: 0 0 auto;
+}
+
+.is-phone-landscape .workspace.is-phone[data-phone-pane='timer'] {
+  flex-direction: row;
+}
+
+.is-phone-landscape .workspace.is-phone[data-phone-pane='timer'] .primary-column {
+  flex: 1 1 0;
+}
+
+.is-phone-landscape .workspace.is-phone[data-phone-pane='timer'] .side-column {
+  display: flex;
+  flex: 0 0 clamp(200px, 30%, 260px);
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+}
+
+.is-phone-landscape .workspace.is-phone[data-phone-pane='timer'] .stats-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.is-phone-landscape .workspace.is-phone[data-phone-pane='timer'] .history-panel {
+  flex: 1 1 0;
+  min-height: 150px;
+  max-height: none;
+}
+
+.is-phone-landscape .workspace.is-phone .timer-stage {
+  min-height: 110px;
+}
+
+.is-phone-landscape .phone-strip-recent,
+.is-phone-landscape .phone-strip.is-empty {
+  display: none;
+}
+
+.is-phone-landscape .workspace.is-phone[data-phone-pane='solves'] .side-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-rows: min-content;
+  align-content: start;
+}
+
+.is-phone-landscape .workspace.is-phone[data-phone-pane='solves'] :is(.session-panel, .stats-panel, .phone-trend) {
+  grid-column: 1;
+}
+
+.is-phone-landscape .workspace.is-phone[data-phone-pane='solves'] .history-panel {
+  grid-row: 1 / span 3;
+  grid-column: 2;
+  height: calc(100svh - 12px);
+  min-height: 0;
+}
+
+.is-phone-landscape .workspace.is-phone .stats-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.is-phone-landscape .workspace.is-phone .phone-trend {
+  height: auto;
+  min-height: 190px;
+}
+
+.is-phone-landscape .workspace.is-phone[data-phone-pane='timer'] .session-panel .panel-heading {
+  display: none;
+}
+
+.is-phone-landscape .workspace.is-phone[data-phone-pane='timer'] .session-panel .session-controls {
+  margin-top: 0;
+}
