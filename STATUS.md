@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-20. Production release `0.08.261220:4`. This is the current implementation/verification record
+**Updated:** 2026-12-20. Production release `0.08.261220:5`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Session picker follows the accent — 2026-12-20 (unreleased)
+## Session picker follows the accent — 2026-12-20 (0.08.261220:5)
 
 The session picker, solve action menus, Analytics popovers and the Training end
 confirmation are portalled to `document.body`, outside `.app-shell`, which
