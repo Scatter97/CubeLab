@@ -1,9 +1,20 @@
 # CubeLab status
 
-**Updated:** 2026-12-20. Production release `0.08.261220:2`. This is the current implementation/verification record
+**Updated:** 2026-12-20. Production release `0.08.261220:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Phone strip without Delete — 2026-12-20 (0.08.261220:3)
+
+The phone Timer tab's last-solve row is now **+2**, **DNF** and **Note** in
+portrait and landscape; the full-width Delete button is gone. Deleting still
+works from the solve details (Note or any recent result → trash) with Undo.
+No persisted format changed. Typecheck passed; lint has the 21 existing
+warnings; `PhoneSolveStrip` Vitest (6) and Chromium `phone-layout` plus
+`responsive-timer` (14, delete-with-Undo now through solve details) passed.
+`docs/cubelab-mobile.png` was regenerated from synthetic data. No other specs
+or engines ran.
 
 ## Phone landscape result panel — 2026-12-20 (0.08.261220:2)
 

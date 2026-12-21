@@ -143,7 +143,7 @@ test('timing hides the bars, records one solve and returns from the Solves tab',
   await expect(page.locator('.history-panel')).not.toContainText('#5')
 })
 
-test('last-solve actions correct, annotate and delete with Undo', async ({ page }) => {
+test('last-solve actions correct and annotate; delete goes through solve details with Undo', async ({ page }) => {
   await page.setViewportSize(PORTRAIT)
   await seed(page, 6)
   const strip = page.getByTestId('phone-solve-strip')
@@ -165,7 +165,11 @@ test('last-solve actions correct, annotate and delete with Undo', async ({ page 
   await page.keyboard.press('Escape')
   await expect(details).toBeHidden()
 
-  await strip.getByRole('button', { name: 'Delete' }).click()
+  await expect(strip.getByRole('button', { name: 'Delete' })).toHaveCount(0)
+  await recent.first().click()
+  await details.getByRole('button', { name: 'Delete solve' }).click()
+  await details.getByRole('button', { name: 'Delete solve' }).click()
+  await expect(details).toBeHidden()
   await expect(recent.first()).toHaveText('12.10')
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(recent.first()).toHaveText('12.00')
@@ -192,7 +196,8 @@ test('landscape uses a side rail with the session column beside the clock', asyn
   expect(side.x + side.width).toBeLessThanOrEqual(LANDSCAPE.width + 1)
   expect(stage.height).toBeGreaterThan(180)
   await expect(page.getByTestId('session-select')).toBeVisible()
-  await expect(page.getByTestId('phone-solve-strip').getByRole('button', { name: 'Delete' })).toBeVisible()
+  await expect(page.getByTestId('phone-solve-strip').getByRole('button', { name: 'Note' })).toBeVisible()
+  await expect(page.getByTestId('phone-solve-strip').getByRole('button', { name: 'Delete' })).toHaveCount(0)
   await expect(page.getByRole('list', { name: 'Recent solves' })).toBeHidden()
   const panel = page.getByTestId('phone-landscape-panel')
   await expect(panel).toBeVisible()

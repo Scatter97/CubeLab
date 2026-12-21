@@ -13,7 +13,7 @@ const solve = (index: number, rawMs: number, penalty: Penalty = 'none'): Solve =
 const solves = [solve(0, 12_560), solve(1, 12_870, '+2'), solve(2, 11_020), solve(3, 13_610, 'dnf'), solve(4, 12_000), solve(5, 14_000), solve(6, 15_000)]
 
 function setup(overrides: Partial<Parameters<typeof PhoneSolveStrip>[0]> = {}) {
-  const handlers = { onSetPenalty: vi.fn(), onDelete: vi.fn(), onOpenDetails: vi.fn() }
+  const handlers = { onSetPenalty: vi.fn(), onOpenDetails: vi.fn() }
   render(<PhoneSolveStrip solves={solves} bestMs={11_020} {...handlers} {...overrides} />)
   return handlers
 }
@@ -43,10 +43,10 @@ describe('PhoneSolveStrip', () => {
     expect(handlers.onSetPenalty).toHaveBeenLastCalledWith('s0', 'none')
   })
 
-  it('deletes the latest solve and opens details for notes and older results', () => {
+  it('opens details for notes and older results without offering Delete', () => {
     const handlers = setup()
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
-    expect(handlers.onDelete).toHaveBeenCalledWith('s0')
+    expect(screen.getByRole('group', { name: 'Solve 7 actions' }).querySelectorAll('button')).toHaveLength(3)
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Note' }))
     expect(handlers.onOpenDetails).toHaveBeenLastCalledWith('s0', 1)
     fireEvent.click(screen.getByRole('button', { name: 'Solve 5, 11.02, session best' }))
@@ -56,8 +56,8 @@ describe('PhoneSolveStrip', () => {
   it('locks every control while the timer is active', () => {
     const handlers = setup({ disabled: true })
     for (const button of screen.getAllByRole('button')) expect(button).toBeDisabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
-    expect(handlers.onDelete).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '+2' }))
+    expect(handlers.onSetPenalty).not.toHaveBeenCalled()
   })
 
   it('explains the empty state without any actions', () => {

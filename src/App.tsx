@@ -2854,7 +2854,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               disabled={timerActive}
               useMilliseconds={settings.useMilliseconds}
               onSetPenalty={handleSetPenalty}
-              onDelete={handleDelete}
               onOpenDetails={openSolveDetails}
             />
           ) : null}

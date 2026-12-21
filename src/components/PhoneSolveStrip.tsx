@@ -10,7 +10,6 @@ interface Props {
   disabled?: boolean
   useMilliseconds?: boolean
   onSetPenalty: (id: string, penalty: Penalty) => void
-  onDelete: (id: string) => void
   onOpenDetails: (id: string, size: 1) => void
 }
 
@@ -31,7 +30,6 @@ export function PhoneSolveStrip({
   disabled = false,
   useMilliseconds = false,
   onSetPenalty,
-  onDelete,
   onOpenDetails,
 }: Props) {
   const latest = solves[0]
@@ -56,8 +54,6 @@ export function PhoneSolveStrip({
           onClick={() => onOpenDetails(latest.id, 1)} data-testid="phone-last-note">
           {latest.comment ? 'Note •' : 'Note'}
         </button>
-        <button type="button" className="phone-strip-action" disabled={disabled}
-          onClick={() => onDelete(latest.id)} data-testid="phone-last-delete">Delete</button>
       </div>
       <ol className="phone-strip-recent" aria-label="Recent solves">
         {solves.slice(0, RECENT).map((solve, index) => {

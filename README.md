@@ -625,10 +625,10 @@ layout. A bottom bar switches **Timer**, **Solves**, **Analytics** and
 
 - **Timer** fits the screen without scrolling. The header holds the session
   picker, Backup and Settings. Below it are the scramble, the touch-and-hold
-  timer area, the session summary and ao5/ao12, then **+2**, **DNF**, **Note**
-  and **Delete** for the latest solve and its last five results. A second tap
-  on +2 or DNF clears it. Note and any recent result open the solve's details.
-  Delete offers the usual Undo.
+  timer area, the session summary and ao5/ao12, then **+2**, **DNF** and
+  **Note** for the latest solve and its last five results. A second tap on +2
+  or DNF clears it. Note and any recent result open the solve's details, where
+  the trash button deletes it with the usual Undo.
 - **Solves** shows Statistics, Time Trend and the full solve list. The header
   keeps the session picker and Settings and swaps Backup for **New session**
   and the session gear.
