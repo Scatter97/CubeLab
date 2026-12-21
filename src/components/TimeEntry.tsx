@@ -12,6 +12,8 @@ interface TimeEntryProps {
    */
   disabled?: boolean
   disabledHint?: string
+  /** The timer's hold progress bar setting; its space keeps both aligned. */
+  showHoldProgressBar?: boolean
   /** Startup shell: draw the box without accepting input. */
   locked?: boolean
   /** Take focus when the box appears. Leave off while a dialog is open. */
@@ -33,6 +35,7 @@ export function TimeEntry({
   timerFont = 'cubelab',
   disabled = false,
   disabledHint = 'Generating scramble…',
+  showHoldProgressBar = true,
   locked = false,
   autoFocus = false,
   resetKey = '',
@@ -154,6 +157,10 @@ export function TimeEntry({
           </span>
         </span>
       </span>
+      {/* The timer's rows below its digits, empty: they hold the box where the
+          digits would be in every layout. */}
+      {showHoldProgressBar && <span className="meter-zone" aria-hidden="true" />}
+      <span className="stage-bottom" aria-hidden="true" />
     </div>
   )
 }

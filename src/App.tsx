@@ -2844,6 +2844,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             entry={typedEntry ? (
               <TimeEntry
                 timerFont={settings.timerFont}
+                showHoldProgressBar={settings.showHoldProgressBar}
                 disabled={!canStart}
                 disabledHint={
                   scrambleError

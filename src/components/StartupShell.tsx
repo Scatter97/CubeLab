@@ -192,7 +192,7 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
           inspectionEnabled={hint.inspectionEnabled}
           inspectionCountDirection={settings.inspectionCountDirection}
           entry={settings.solveEntryMode === 'typing'
-            ? <TimeEntry timerFont={settings.timerFont} locked disabledHint={LOADING} />
+            ? <TimeEntry timerFont={settings.timerFont} showHoldProgressBar={settings.showHoldProgressBar} locked disabledHint={LOADING} />
             : undefined}
           onPress={noop}
           onRelease={noop}

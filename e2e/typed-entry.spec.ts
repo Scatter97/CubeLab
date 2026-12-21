@@ -91,7 +91,9 @@ test('typing mode records one solve per Enter with csTimer time formats and pers
   expect(saved[3]?.scramble).toBe(first)
   expect(new Set(saved.map((solve) => solve.scramble)).size).toBe(4)
 
-  // Enter on an empty box moves to the next scramble without recording.
+  // Enter on an empty box moves to the next scramble without recording. Like
+  // Next scramble, it does nothing while the queue is still refilling.
+  await expect(page.getByRole('button', { name: 'Next scramble' })).toBeEnabled({ timeout: 30_000 })
   const before = await scramble.innerText()
   await box.press('Enter')
   await expect(scramble).not.toHaveText(before)
@@ -166,56 +168,36 @@ test('typed entry fits the csTimer layout and a phone', async ({ page }) => {
   }
 })
 
-for (const { width, height, zoom } of [
-  { width: 1654, height: 974, zoom: 100 },
-  { width: 1024, height: 768, zoom: 100 },
-  { width: 1654, height: 974, zoom: 125 },
+for (const { name, width, height, settings } of [
+  { name: 'csTimer', width: 1654, height: 974, settings: { timerLayout: 'cstimer' } },
+  { name: 'csTimer without averages', width: 1440, height: 900, settings: { timerLayout: 'cstimer', showTimerAo5: false, showTimerAo12: false } },
+  { name: 'csTimer at 125% zoom', width: 1654, height: 974, settings: { timerLayout: 'cstimer', uiZoomPercent: 125 } },
+  { name: 'separate', width: 1440, height: 900, settings: { timerLayout: 'separate' } },
+  { name: 'merged without a progress bar', width: 1440, height: 900, settings: { timerLayout: 'merged', showHoldProgressBar: false } },
+  { name: 'phone', width: 375, height: 812, settings: {} },
 ]) {
-  test(`the csTimer layout centers the text box and its averages beside Times at ${width}px, ${zoom}% zoom`, async ({ page }) => {
-    await page.addInitScript((uiZoomPercent) => {
+  test(`the text box sits where the timer's digits do: ${name}`, async ({ page }) => {
+    await page.addInitScript((settings) => {
       localStorage.setItem(
         'cubelab:settings:v1',
-        JSON.stringify({
-          version: 26,
-          settings: { inspectionEnabled: false, solveEntryMode: 'typing', timerLayout: 'cstimer', uiZoomPercent },
-        }),
+        JSON.stringify({ version: 26, settings: { inspectionEnabled: false, ...settings } }),
       )
-    }, zoom)
+    }, settings)
     await page.setViewportSize({ width, height })
     await page.goto('/')
     await waitForApp(page)
+    const center = (selector: string) => page.evaluate((selector) => {
+      const rect = document.querySelector(selector)?.getBoundingClientRect()
+      return rect ? { x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 } : null
+    }, selector)
+    const digits = (await center('[data-testid="timer-display"]'))!
+    const averages = await center('.quick-stats')
 
-    const expectCentered = async (label: string) => {
-      const { left, right, averagesOff } = await page.evaluate(() => {
-        const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
-        const stage = rect('.timer-stage')
-        const times = rect('.side-column')
-        const box = rect('[data-testid="time-entry"]')
-        const averages = rect('.quick-stats')
-        return {
-          left: box.left - (times.width ? times.right : stage.left),
-          right: stage.right - box.right,
-          averagesOff: (averages.left + averages.right - box.left - box.right) / 2,
-        }
-      })
-      expect(left, `${label}: clear of Times`).toBeGreaterThan(8)
-      expect(Math.abs(left - right), `${label}: equal space on both sides`).toBeLessThan(2)
-      expect(Math.abs(averagesOff), `${label}: averages under the box`).toBeLessThan(2)
-    }
-    await expectCentered('default Times')
-
-    // The box follows the Times width and takes the whole window without it.
-    const resize = page.locator('.times-width-handle')
-    await resize.press('End')
-    await expect(resize).toHaveAttribute('aria-valuenow', (await resize.getAttribute('aria-valuemax'))!)
-    await expectCentered('widest Times')
-    await page.getByRole('button', { name: 'Close Times' }).click()
-    await expect(page.locator('.side-column')).toBeHidden()
-    await expectCentered('Times closed')
-    await page.getByRole('button', { name: 'Show Times' }).click()
-    await resize.dblclick()
-    await expect(resize).toHaveAttribute('aria-valuenow', '296')
-    await expectCentered('default Times again')
+    await setEntryMode(page, 'typing')
+    const box = (await center('[data-testid="time-entry"]'))!
+    expect(Math.abs(box.x - digits.x)).toBeLessThan(1)
+    expect(Math.abs(box.y - digits.y)).toBeLessThan(1)
+    expect(await center('.quick-stats')).toEqual(averages)
   })
 }
 

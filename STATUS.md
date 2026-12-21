@@ -5,7 +5,37 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Typed entry centered beside Times — 2026-12-21 (0.08.261221:9)
+## Typed entry on the timer's spot — 2026-12-21 (unreleased)
+
+Owner correction: the text box belongs exactly where the timer's time is, not
+centered in the free space. This replaces the placement of `0.08.261221:9`.
+
+- The box and the ao5/ao12 rows are back at the clock's fixed position in the
+  csTimer layout, whatever the Times width.
+- The box now matches the digits vertically too. Before `0.08.261221:9` its
+  hint pushed it 12 px above them in the csTimer layout, and missing timer rows
+  left it 12 px below them in the separate and merged layouts. The hint now
+  hangs below the box without taking space, and `TimeEntry` keeps the timer's
+  empty progress-bar and footer rows.
+- The Firefox interface-zoom fix from `0.08.261221:9` stays.
+- The box is wider than the digits, so its left edge goes under Times in
+  windows narrower than about 1000 px or when Times is widened.
+
+**Verification (2026-12-21, Arch Linux, Node 26):** box and digit centers match
+within 0.1 px in headless Chromium and Firefox across 12 setups: csTimer at
+910–1654 px, with averages off, at 125% zoom and with a wide Times, plus
+separate, merged and both phone orientations. `npm run typecheck` passed;
+`npm run lint` reported no errors (the 21 existing warnings); Vitest `theme`,
+`TimeEntry`, `TimesWidthHandle`, `TimerStage` and `StartupShell` passed 53/53.
+`e2e/typed-entry.spec.ts`, `e2e/cstimer-layout.spec.ts` and
+`e2e/timer-averages.spec.ts` passed 25/25 on Chromium with four workers. On
+Firefox the first two passed except the two `e2e/cstimer-layout.spec.ts` cases
+that already failed on `dc2e549`. The typed-entry recording case was flaky there
+(2 of 12 runs): it pressed Enter for the next scramble while one was still being
+generated. It now waits for **Next scramble** to be enabled. WebKit cannot
+launch on this machine; the full browser suite did not run.
+
+## Typed entry centered beside Times — 2026-12-21 (0.08.261221:9, placement replaced)
 
 Owner report: in the csTimer layout the text box for typed times was not
 centered.

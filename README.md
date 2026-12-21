@@ -306,9 +306,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   and moves to the next one; Enter on an empty box skips to the next scramble.
   There is no inspection, Space types normally, and a digit typed outside any
   field goes to the box. Times entered before a scramble is ready wait in
-  order and are recorded one per scramble. In the csTimer layout the box and
-  the averages under it sit midway between Times and the right edge, and follow
-  the Times width. Training always uses the timer.
+  order and are recorded one per scramble. The box is centered exactly where
+  the timer's digits are in every layout. Training always uses the timer.
 - **Optional WCA inspection**, enabled by default for new installs, with
   automatic `+2` and DNF penalties, a count-down or count-up display, and
   independent optional warnings when the **8 or 12 seconds have elapsed** (7 or

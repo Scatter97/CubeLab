@@ -1241,27 +1241,6 @@ kbd {
     --tray-right: inherit;
   }
 
-  /* Typed entry draws a box, whose edges show any offset. It sits midway
-     between Times and the right edge instead of at the clock's fixed --mid,
-     and the averages stay under it. Only these two follow the Times width. */
-  .workspace.is-cstimer .timer-stage.is-entry,
-  .workspace.is-cstimer .timer-stage.is-entry ~ .session-caption > .quick-stats {
-    --tray-right: inherit;
-  }
-
-  .workspace.is-cstimer .timer-stage.is-entry {
-    --mid: 50%;
-    padding-left: var(--tray-right);
-  }
-
-  .workspace.is-cstimer .timer-stage.is-entry ~ .session-caption > .quick-stats {
-    left: calc(50% + var(--tray-right) / 2);
-  }
-
-  .workspace.is-cstimer[data-times='closed'] {
-    --tray-right: 0px;
-  }
-
   /* During a Times width drag the handle pins the container-scaled text sizes
      it read at drag start, and these panels stop being query containers.
      Firefox restyles a query container's whole subtree and lays it out again
@@ -2204,8 +2183,9 @@ kbd {
   cursor: wait;
 }
 
-/* Typed solve entry (Settings → Timer → Add solves by → Typing). The box sits
-   where the readout does and scales with it in every layout. */
+/* Typed solve entry (Settings → Timer → Add solves by → Typing). The box is
+   centered exactly where the timer's digits are and scales with them in every
+   layout. Its hint hangs below without shifting it. */
 .timer-surface.is-entry {
   touch-action: auto;
   user-select: auto;
@@ -2213,18 +2193,15 @@ kbd {
 }
 
 .timer-display.time-entry {
-  flex-direction: column;
-  gap: 8px;
   align-items: center;
   width: 100%;
   line-height: 1;
 }
 
-/* csTimer sizes its readout for five digits across the free width. The box
-   also stays inside the space beside Times when interface zoom shrinks it. */
+/* csTimer sizes its readout for five digits across the free width. */
 .workspace.is-cstimer .timer-display.time-entry {
   width: max-content;
-  max-width: min(var(--digit-width) * 1.1, 100% - 24px);
+  max-width: calc(var(--digit-width) * 1.1);
 }
 
 .workspace.is-cstimer .time-entry-input {
@@ -2266,7 +2243,12 @@ kbd {
 }
 
 .time-entry-hint {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  width: max-content;
   max-width: 100%;
+  transform: translateX(-50%);
   min-height: 1.45em;
   font-family: var(--font-ui);
   font-size: 0.72rem;
