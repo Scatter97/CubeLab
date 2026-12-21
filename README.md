@@ -423,7 +423,9 @@ use neutral panels, an accent-tinted timer surface, and a solid accent available
 in green, blue, violet, or amber. The theme follows **Light**, **Dark**, or
 **System** in **Settings → Appearance**; the predefined text/surface and accent pairs in both palettes are
 checked against WCAG AA contrast thresholds, and the stored choice is applied before
-the first paint. There are no decorative gradients, glows, or background
+the first paint. The theme and accent are set on the document root, so menus and
+dialogs opened outside the app frame (the session picker, dropdowns, action
+menus) use the same palette. There are no decorative gradients, glows, or background
 effects. At 900 px and narrower every Timer layout uses the phone layout
 described under [Mobile layout](#mobile-layout).
 

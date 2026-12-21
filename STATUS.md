@@ -5,6 +5,24 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Session picker follows the accent — 2026-12-20 (unreleased)
+
+The session picker, solve action menus, Analytics popovers and the Training end
+confirmation are portalled to `document.body`, outside `.app-shell`, which
+alone carried the preset accent (`data-accent`). They fell back to the default
+green whatever the chosen accent; custom hex accents already worked because
+`useTheme` set them on the root. `useTheme` now also sets `data-accent` on the
+document root (`custom` when a custom accent is set), and the blue/violet/amber
+palette blocks select `:root[data-accent=…]`. `Select` no longer copies accent
+tokens onto its menu. The `.app-shell` attribute stays. No persisted format
+changed. Typecheck passed; lint has the 21 existing warnings; Vitest
+`useTheme` (new, 2), `theme` (new dark/light accent token parity check) and
+`Select` passed (19); Chromium `timer` accent/theme/session cases (accent test
+now checks the open picker's `--accent`) and `session-management`, filtered
+to accent/theme/session/appearance/color: 46 passed.
+A throwaway headless check confirmed the picker's accent and active row match
+the shell for blue, violet and amber in both themes. No other engines ran.
+
 ## Reload draws the Timer layout — 2026-12-20 (0.08.261220:4)
 
 A reload no longer shows the "Opening CubeLab" card while startup checks saved

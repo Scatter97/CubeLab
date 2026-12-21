@@ -1,5 +1,5 @@
 import { useLayoutEffect, useSyncExternalStore } from 'react'
-import type { AppearanceColors, ThemePreference } from '../types'
+import type { AccentColor, AppearanceColors, ThemePreference } from '../types'
 import {
   resolveTheme,
   SYSTEM_THEME_QUERY,
@@ -68,11 +68,14 @@ function applyAppearance(root: HTMLElement, appearance: AppearanceColors | undef
 /**
  * Resolves the stored theme preference, tracks the OS preference when the user
  * chose `system`, and applies the result to the document root before paint.
- * Custom appearance colors layer over the resolved theme's tokens.
+ * The preset accent is set on the root too, so menus and dialogs portalled to
+ * the body share the app's palette. Custom appearance colors layer over the
+ * resolved theme's tokens and mark the accent `custom`.
  */
 export function useTheme(
   preference: ThemePreference,
   appearance?: AppearanceColors,
+  accentColor: AccentColor = 'green',
 ): ResolvedTheme {
   const prefersDark = useSyncExternalStore(
     subscribeToSystemTheme,
@@ -85,6 +88,7 @@ export function useTheme(
     const root = document.documentElement
     root.dataset.theme = resolved
     root.style.colorScheme = resolved
+    root.dataset.accent = appearance?.accent ? 'custom' : accentColor
     applyAppearance(root, appearance)
     document
       .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
@@ -92,7 +96,7 @@ export function useTheme(
         'content',
         appearance?.background ?? (resolved === 'dark' ? '#0d1218' : '#ffffff'),
       )
-  }, [appearance, resolved])
+  }, [accentColor, appearance, resolved])
 
   return resolved
 }

@@ -348,7 +348,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     setTimerActive: setSettingsTimerActive,
   } = useSettings(initialSettings)
   const storageHealthy = storageOk && settingsStorageOk
-  const resolvedTheme = useTheme(settings.theme, settings.appearance)
+  const resolvedTheme = useTheme(settings.theme, settings.appearance, settings.accentColor)
   const training = useTraining()
   const [trainingShowUpcomingCase, setTrainingShowUpcomingCase] = useState(() =>
     readShowUpcomingCase(),

@@ -298,7 +298,7 @@ kbd {
   }
 }
 
-.app-shell[data-accent='blue'] {
+:root[data-accent='blue'] {
   --accent: #1f5f99;
   --accent-strong: #174c7a;
   --accent-soft: #eaf3fb;
@@ -309,7 +309,7 @@ kbd {
   --timer-ready-bg: #e4f1fa;
 }
 
-.app-shell[data-accent='violet'] {
+:root[data-accent='violet'] {
   --accent: #6b3fa0;
   --accent-strong: #55307f;
   --accent-soft: #f3edfb;
@@ -320,7 +320,7 @@ kbd {
   --timer-ready-bg: #ece2fa;
 }
 
-.app-shell[data-accent='amber'] {
+:root[data-accent='amber'] {
   --accent: #8a4b00;
   --accent-strong: #6e3c00;
   --accent-soft: #fff4e5;
@@ -332,8 +332,11 @@ kbd {
 }
 
 /* Dark accent variants are selected by the root theme attribute, not by
-   inverting the light palette, so each pair is explicitly contrast-checked. */
-:root[data-theme='dark'] .app-shell[data-accent='blue'] {
+   inverting the light palette, so each pair is explicitly contrast-checked.
+   Accents live on the document root (useTheme) so menus and dialogs portalled
+   to the body inherit them. Each dark block must redefine every token of its
+   light block: both outrank the plain dark root. */
+:root[data-theme='dark'][data-accent='blue'] {
   --accent: #84c0ea;
   --accent-strong: #aad6f3;
   --accent-soft: #172837;
@@ -344,7 +347,7 @@ kbd {
   --timer-ready-bg: #172734;
 }
 
-:root[data-theme='dark'] .app-shell[data-accent='violet'] {
+:root[data-theme='dark'][data-accent='violet'] {
   --accent: #c8a7f1;
   --accent-strong: #dcbffb;
   --accent-soft: #291f38;
@@ -355,7 +358,7 @@ kbd {
   --timer-ready-bg: #251c35;
 }
 
-:root[data-theme='dark'] .app-shell[data-accent='amber'] {
+:root[data-theme='dark'][data-accent='amber'] {
   --accent: #eab96d;
   --accent-strong: #f2d197;
   --accent-soft: #332711;

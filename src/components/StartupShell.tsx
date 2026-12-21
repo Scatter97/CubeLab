@@ -104,7 +104,7 @@ const phoneLandscapeSkeleton = (
 export function StartupShell({ hint }: { hint: StartupShellHint }) {
   const { settings, event } = hint
   const { phone, landscape: phoneLandscape } = usePhoneLayout()
-  const resolvedTheme = useTheme(settings.theme, settings.appearance)
+  const resolvedTheme = useTheme(settings.theme, settings.appearance, settings.accentColor)
   const [cstimerPanels] = useState(loadCsTimerPanels)
   const [toolPanelOpen] = useState(loadToolPanelOpen)
   const [currentTool] = useState(() => loadCurrentTool())

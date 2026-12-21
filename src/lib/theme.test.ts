@@ -72,7 +72,7 @@ type Accent = (typeof accents)[number]
 function lightPalette(accent: Accent): Palette {
   return accent === 'green'
     ? lightRoot
-    : { ...lightRoot, ...declarations(`.app-shell[data-accent='${accent}']`) }
+    : { ...lightRoot, ...declarations(`:root[data-accent='${accent}']`) }
 }
 
 function darkPalette(accent: Accent): Palette {
@@ -81,7 +81,7 @@ function darkPalette(accent: Accent): Palette {
     : {
         ...darkRoot,
         ...declarations(
-          `:root[data-theme='dark'] .app-shell[data-accent='${accent}']`,
+          `:root[data-theme='dark'][data-accent='${accent}']`,
         ),
       }
 }
@@ -174,6 +174,17 @@ describe('theme palette contrast', () => {
         darkRoot[name],
         `dark theme is missing ${name}`,
       ).toBeDefined()
+    }
+  })
+
+  // Light accent blocks outrank the plain dark root, so a dark accent block
+  // that skipped a token would leak the light value into the dark theme.
+  it('redefines every light accent token in the matching dark block', () => {
+    for (const accent of accents) {
+      if (accent === 'green') continue
+      const light = declarations(`:root[data-accent='${accent}']`)
+      const dark = declarations(`:root[data-theme='dark'][data-accent='${accent}']`)
+      expect(Object.keys(dark).sort(), accent).toEqual(Object.keys(light).sort())
     }
   })
 

@@ -1143,6 +1143,18 @@ test('alerts and accent settings apply and persist', async ({ page }) => {
     ),
   ).toBe('#1f5f99')
 
+  // The session picker is portalled to the body, outside the app shell.
+  await page.getByTestId('session-select').click()
+  const picker = page.locator('.session-picker-panel')
+  await expect(picker).toBeVisible()
+  expect(
+    await picker.evaluate((element) =>
+      getComputedStyle(element).getPropertyValue('--accent').trim(),
+    ),
+  ).toBe('#1f5f99')
+  await page.keyboard.press('Escape')
+  await expect(picker).toBeHidden()
+
   await recordSolve(page)
   await expect(page.locator('.timer-alert')).toHaveClass(/is-success/)
 
