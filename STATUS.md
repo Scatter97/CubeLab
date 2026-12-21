@@ -5,6 +5,26 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Confirm Time redesign — 2026-12-21 (0.08.261221:16)
+
+Owner request: make the Confirm Time tool look modern and match CubeLab.
+
+- The time is centered like the timer and grows with the panel. The effective or
+  raw time shares the line below it with the date, so changing the result no
+  longer moves the buttons.
+- OK, +2 and DNF are one sliding control in the accent, warning and danger
+  colors. Copy and Delete are icon buttons; Save shows only for an unsaved
+  comment.
+- Everything fits at the default 220 × 250 panel. Short, wide panels use two
+  columns; smaller panels still scroll.
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck` passed;
+`npm run lint` reported no errors; all Vitest tests passed
+(1770 in 148 files). On Chromium with four workers, the `tools` and
+`accessibility` specs passed (12). The panel was viewed in dark at sizes from
+150 × 170 to 460 × 380, and in light at the default size. Firefox, WebKit, the
+phone layout and the full browser suite did not run.
+
 ## Dropdowns without scrolling — 2026-12-21 (0.08.261221:15)
 
 Owner request: the event menu must never need scrolling.

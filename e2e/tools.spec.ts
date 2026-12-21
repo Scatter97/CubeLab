@@ -60,11 +60,23 @@ test('tool panel offers the csTimer-style extras without arming the timer', asyn
   )
   await expect(panel.getByTestId('confirm-time-date')).toContainText('2026')
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+  // Everything fits at the default size, and Save appears only for a draft.
+  expect(
+    await panel
+      .getByTestId('confirm-time-tool')
+      .evaluate((tool) => tool.scrollHeight - tool.clientHeight),
+  ).toBeLessThanOrEqual(0)
+  await expect(panel.getByTestId('confirm-time-save-comment')).toBeHidden()
+  const resultButtons = await panel.getByTestId('confirm-time-ok').boundingBox()
 
   await panel.getByTestId('confirm-time-plus-two').click()
   await expect(panel.getByTestId('confirm-time-value')).toHaveText('12.34+2')
   await expect(panel.getByTestId('confirm-time-secondary')).toHaveText(
     'Effective 14.34',
+  )
+  // Changing the result must not move the buttons under the pointer.
+  expect(await panel.getByTestId('confirm-time-ok').boundingBox()).toEqual(
+    resultButtons,
   )
 
   await panel.getByTestId('confirm-time-dnf').click()

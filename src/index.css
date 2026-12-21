@@ -13865,73 +13865,230 @@ select option {
 .tool-table th:first-child { text-align: left; }
 .tool-table thead th { font-size: 0.5rem; color: var(--text-muted); text-transform: uppercase; }
 
-.confirm-time-tool { display: flex; flex-direction: column; gap: 6px; min-height: 100%; }
-.confirm-time-tool > * { flex: 0 0 auto; }
-.confirm-time-tool .tool-field { gap: 2px; }
-.confirm-time-comment-row { display: flex; gap: 4px; align-items: center; min-width: 0; }
-.confirm-time-comment-row input { flex: 1 1 auto; min-width: 0; }
-.confirm-time-comment-row .button { flex: 0 0 auto; }
+/* Confirm Time: a size container, so the time and layout follow the panel.
+   Everything fits at the default panel size; smaller panels scroll. */
+.confirm-time-tool { container: confirm-time / size; }
+.confirm-time-empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 0 8px;
+  text-align: center;
+  text-wrap: balance;
+}
+.confirm-time-body { display: flex; flex-direction: column; gap: 6px; height: 100%; }
+.confirm-time-body p { margin: 0; }
+.confirm-time-result {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.confirm-time-heading,
+.confirm-time-sub {
+  max-width: 100%;
+  overflow: hidden;
+  line-height: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .confirm-time-value {
-  overflow-wrap: anywhere;
+  --value-width: 100cqw;
   font-family: var(--font-mono);
-  font-size: 1.6rem;
+  /* Grow with the panel, but never past the width of this time. */
+  font-size: min(
+    clamp(30px, 18cqh, 68px),
+    calc((var(--value-width) - 8px) / (var(--confirm-time-chars) * 0.58))
+  );
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: 1.1;
   letter-spacing: -0.05em;
-  color: var(--text);
+  color: var(--timer-display);
+  white-space: nowrap;
 }
 .confirm-time-value.is-dnf { color: var(--danger); }
 .confirm-time-suffix {
-  margin-left: 0.12em;
-  font-family: var(--font-ui);
-  font-size: 0.72rem;
+  margin-left: 0.15em;
+  font-size: 0.45em;
   font-weight: 700;
   letter-spacing: 0;
   color: var(--warning);
-  vertical-align: 0.3em;
+  vertical-align: 0.75em;
 }
-.confirm-time-penalties { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.confirm-time-penalties button {
+.confirm-time-secondary { font-weight: 650; color: var(--text); }
+.confirm-time-secondary::after { font-weight: 400; color: var(--text-muted); content: ' · '; }
+.confirm-time-controls { display: flex; flex: 0 0 auto; gap: 4px; align-items: center; }
+.confirm-time-penalties {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   min-width: 0;
-  min-height: 26px;
-  padding: 3px 2px;
-  font-size: 0.6rem;
+  height: 28px;
+  padding: 2px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+/* The selected result slides between the three segments. */
+.confirm-time-penalties::before {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / 3);
+  content: '';
+  background: var(--accent-soft);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  transition: transform 180ms cubic-bezier(0.4, 0, 0.2, 1), background 180ms ease;
+}
+.confirm-time-penalties[data-penalty='+2']::before {
+  background: var(--warning-soft);
+  box-shadow: inset 0 0 0 1px var(--warning-line);
+  transform: translateX(100%);
+}
+.confirm-time-penalties[data-penalty='dnf']::before {
+  background: var(--danger-soft);
+  box-shadow: inset 0 0 0 1px var(--danger-line);
+  transform: translateX(200%);
+}
+.confirm-time-penalties button {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  font-size: 0.64rem;
   font-weight: 650;
   color: var(--text-muted);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 4px;
+  touch-action: manipulation;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  transition: color 120ms ease;
 }
-.confirm-time-penalties button:hover:not(:disabled) { color: var(--text); border-color: var(--line-strong); }
-.confirm-time-penalties button[aria-pressed='true'] {
-  color: var(--accent-strong);
-  background: var(--accent-soft);
-  border-color: var(--accent-line);
-}
-.confirm-time-penalties button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.confirm-time-penalties button:hover:not(:disabled) { color: var(--text); }
+.confirm-time-penalties button[aria-pressed='true'],
+.confirm-time-penalties button[aria-pressed='true']:hover:not(:disabled) { color: var(--accent-strong); }
+.confirm-time-penalties[data-penalty='+2'] button[aria-pressed='true'],
+.confirm-time-penalties[data-penalty='+2'] button[aria-pressed='true']:hover:not(:disabled) { color: var(--warning); }
+.confirm-time-penalties[data-penalty='dnf'] button[aria-pressed='true'],
+.confirm-time-penalties[data-penalty='dnf'] button[aria-pressed='true']:hover:not(:disabled) { color: var(--danger); }
 .confirm-time-penalties button:disabled { cursor: not-allowed; opacity: 0.5; }
-.confirm-time-meta { display: flex; flex-direction: column; gap: 4px; margin: 0; }
-.confirm-time-meta > div { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px; align-items: start; }
-.confirm-time-meta dt {
-  font-size: 0.52rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+.confirm-time-icon {
+  display: grid;
+  flex: 0 0 26px;
+  place-items: center;
+  height: 28px;
+  padding: 0;
   color: var(--text-muted);
-  text-transform: uppercase;
+  touch-action: manipulation;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  transition: color 120ms ease, background 120ms ease;
 }
-.confirm-time-meta dd { min-width: 0; margin: 0; font-size: 0.58rem; color: var(--text-soft); }
+.confirm-time-icon:hover:not(:disabled) { color: var(--accent-strong); background: var(--accent-soft); }
+.confirm-time-icon.is-danger:hover:not(:disabled) { color: var(--danger); background: var(--danger-soft); }
+.confirm-time-icon:disabled { cursor: not-allowed; opacity: 0.4; }
+.confirm-time-tool button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.confirm-time-details { display: flex; flex: 0 1 auto; flex-direction: column; gap: 6px; min-width: 0; min-height: 72px; }
+.confirm-time-comment {
+  display: flex;
+  flex: 0 0 28px;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  padding: 0 2px 0 8px;
+  color: var(--text-muted);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  transition: border-color 120ms ease;
+}
+.confirm-time-comment:hover { border-color: var(--line-strong); }
+.confirm-time-comment:focus-within { border-color: var(--accent); }
+.confirm-time-comment svg { flex: 0 0 auto; }
+.confirm-time-comment input {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font-family: var(--font-ui);
+  font-size: 0.66rem;
+  color: var(--text);
+  text-overflow: ellipsis;
+  background: transparent;
+  border: 0;
+  outline: 0;
+}
+.confirm-time-comment input::placeholder { color: var(--text-faint); opacity: 1; }
+.confirm-time-comment button {
+  flex: 0 0 auto;
+  height: 22px;
+  padding: 0 8px;
+  font-size: 0.6rem;
+  font-weight: 650;
+  color: var(--on-accent);
+  background: var(--accent);
+  border: 0;
+  border-radius: 5px;
+}
+.confirm-time-comment button:hover { background: var(--accent-strong); }
+.confirm-time-comment button:disabled { display: none; }
+.confirm-time-error { flex: 0 0 auto; color: var(--danger); }
+.confirm-time-scramble-card {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 2px;
+  align-items: center;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 2px 0 8px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.confirm-time-scramble-card > p { flex: 1 1 0; min-width: 0; }
 .confirm-time-scramble {
-  max-height: 4.2em;
-  margin: 0;
+  max-height: 100%;
+  padding: 4px 0;
   overflow: auto;
   font-family: var(--font-mono);
-  font-size: 0.55rem;
-  line-height: 1.45;
+  font-size: clamp(9px, 5.1cqh, 12px);
+  line-height: 1.5;
+  color: var(--text-soft);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  scrollbar-width: thin;
 }
-.confirm-time-actions { gap: 0 8px; }
+/* The narrowest panels keep the three result labels readable. */
+@container confirm-time (width < 160px) {
+  .confirm-time-controls { gap: 1px; }
+  .confirm-time-controls .confirm-time-icon { flex-basis: 24px; }
+  .confirm-time-penalties button { font-size: 0.56rem; }
+}
+/* Short, wide panels: the result beside the comment and scramble. */
+@container confirm-time (width >= 330px) and (height < 170px) {
+  .confirm-time-body {
+    display: grid;
+    grid-template-rows: minmax(min-content, 1fr) auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+  }
+  .confirm-time-details { grid-row: 1 / -1; grid-column: 2; justify-content: center; min-height: 0; }
+  .confirm-time-value { --value-width: 50cqw; }
+  .confirm-time-scramble { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confirm-time-penalties::before,
+  .confirm-time-penalties button,
+  .confirm-time-icon,
+  .confirm-time-comment { transition: none; }
+}
 
 /* Startup recovery center */
 .recovery-center {
