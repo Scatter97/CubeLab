@@ -526,6 +526,12 @@ These are current boundaries; dated repair details are in the
   They show those sessions as MISC and may save them that way, and they reject a
   complete Drive backup that contains such solves. Times and scrambles are kept. Reload every open tab after
   updating, and restore such backups only with a current build.
+- **Older builds do not know unofficial sessions.** They drop the mark when they
+  save, which returns the solves to Analytics, and they reject a complete Drive
+  backup that contains one. Solves are not affected. Reload every open tab after
+  updating.
+- **Unofficial applies to Analytics only.** The Timer's statistics and the
+  all-time PB messages in the logo still count unofficial sessions.
 - **Session order is last-writer-wins, not review-gated.** Concurrent reorders
   converge deterministically and never remove sessions, but the losing order is
   not surfaced as a manual conflict. Equal-timestamp ties use editor-ID and

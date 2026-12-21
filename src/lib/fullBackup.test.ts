@@ -49,7 +49,7 @@ class MemoryStorage implements StorageLike {
 async function sealedFixture() {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
-    [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'sessions-v7.json'), 'utf8'),
+    [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'sessions-v8.json'), 'utf8'),
     [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v26.json'), 'utf8'),
     [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
   })
@@ -107,6 +107,7 @@ describe('complete backup format', () => {
     expect(isDriveBackupFileName(name)).toBe(false)
     expect(isDriveTrainingFileName(name)).toBe(false)
     expect(isDriveBackupFileName('cubelab-backup-device.json')).toBe(true)
+    expect(sealed.opened.sessions.sessions.map((session) => session.unofficial)).toEqual([true, undefined])
     expect(sealed.opened.settings.fullscreenTimer).toBe(false)
     expect(sealed.opened.settings.showInspectionProgressBar).toBe(true)
     expect(sealed.opened.settings.timerInputMode).toBe('both')

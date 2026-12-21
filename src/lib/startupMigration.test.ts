@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_SETTINGS,
   SESSIONS_STORAGE_KEY,
+  SESSIONS_VERSION,
   SETTINGS_STORAGE_KEY,
   SETTINGS_STORAGE_VERSION,
   SOLVES_STORAGE_KEY,
@@ -129,7 +130,7 @@ describe('recoverable startup migration', () => {
     expect(await archiveStore.list()).toEqual([])
   })
 
-  it('archives exact pre-upgrade bytes, then commits a validated v7/current-settings candidate', async () => {
+  it('archives exact pre-upgrade bytes, then commits a validated current-schema candidate', async () => {
     const storage = seeded()
     const archiveStore = createMemoryUpgradeArchiveStore()
     const result = await runStartupMigration({
@@ -161,7 +162,7 @@ describe('recoverable startup migration', () => {
     const sessions = loadSessionsChecked(storage)
     expect(sessions.ok).toBe(true)
     if (sessions.ok) {
-      expect(sessions.sourceVersion).toBe(7)
+      expect(sessions.sourceVersion).toBe(SESSIONS_VERSION)
       expect(sessions.data.sessions[0]?.solves[0]).toMatchObject({
         id: 'solve-1',
         rawMs: 12_340,
@@ -181,6 +182,29 @@ describe('recoverable startup migration', () => {
       })
     }
     expect(loadReplacementJournal(storage).status).toBe('none')
+  })
+
+  it('archives v7 sessions before moving them to v8, and keeps them when the write fails', async () => {
+    const v7 = JSON.stringify({ ...JSON.parse(v6Sessions()), version: 7 })
+    const broken = new MemoryStorage()
+    broken.seed(SESSIONS_STORAGE_KEY, v7)
+    broken.failSetKeys.add(SESSIONS_STORAGE_KEY)
+    await expect(runStartupMigration({
+      storage: broken, archiveStore: createMemoryUpgradeArchiveStore(), now,
+    })).resolves.toMatchObject({ status: 'blocked' })
+    expect(broken.getItem(SESSIONS_STORAGE_KEY)).toBe(v7)
+
+    const storage = new MemoryStorage()
+    storage.seed(SESSIONS_STORAGE_KEY, v7)
+    const archiveStore = createMemoryUpgradeArchiveStore()
+    const result = await runStartupMigration({ storage, archiveStore, now })
+    expect(result.status).toBe('completed')
+    if (result.status !== 'completed') return
+    const archive = await archiveStore.get(result.archiveId)
+    expect(archive?.entries[SESSIONS_STORAGE_KEY]?.raw).toBe(v7)
+    const migrated = loadSessionsChecked(storage)
+    expect(migrated.ok && migrated.sourceVersion).toBe(SESSIONS_VERSION)
+    expect(migrated.ok && migrated.data).toEqual(parseSessionsData(JSON.parse(v7)))
   })
 
   it('archives and migrates a legacy solve history without losing the legacy bytes', async () => {

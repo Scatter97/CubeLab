@@ -71,7 +71,7 @@ describe('SessionSetupDialog naming', () => {
     expect(name).toHaveValue('2×2')
 
     createSession()
-    expect(onCreate).toHaveBeenCalledWith('2×2', '333', { inspectionEnabled: false })
+    expect(onCreate).toHaveBeenCalledWith('2×2', '333', { inspectionEnabled: false }, undefined, false)
   })
 
   it('rejects a typed duplicate and submits the latest suggestion for whitespace', () => {
@@ -90,7 +90,16 @@ describe('SessionSetupDialog naming', () => {
     expect(name).toHaveValue('')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     createSession()
-    expect(onCreate).toHaveBeenCalledWith('3×3 (3)', '333', { inspectionEnabled: false })
+    expect(onCreate).toHaveBeenCalledWith('3×3 (3)', '333', { inspectionEnabled: false }, undefined, false)
+  })
+
+  it('creates an unofficial session only when the box is checked', () => {
+    const { onCreate } = renderDialog()
+    const checkbox = screen.getByRole('checkbox', { name: /Unofficial/ })
+    expect(checkbox).not.toBeChecked()
+    fireEvent.click(checkbox)
+    createSession()
+    expect(onCreate).toHaveBeenCalledWith('3×3', '333', { inspectionEnabled: false }, undefined, true)
   })
 
   it('defaults competition formats per event and submits the chosen format', () => {
@@ -118,6 +127,7 @@ describe('SessionSetupDialog naming', () => {
       '666',
       { inspectionEnabled: false },
       { type: 'ao', size: 50 },
+      false,
     )
 
     fireEvent.click(screen.getByTestId('session-setup-kind-practice'))

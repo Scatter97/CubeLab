@@ -35,6 +35,7 @@ import {
   computeSubX,
   createAnalyticsFilters,
   filterAnalyticsSolves,
+  officialSessions,
   formatAnalyticsAxisDate,
   analyticsSpansMultipleYears,
   type ActivityReport,
@@ -1750,13 +1751,15 @@ interface AnalyticsPageProps {
 }
 
 export default function AnalyticsPage({
-  sessions,
+  sessions: allSessions,
   initialEvent,
   settings,
   onChange,
   hidden,
 }: AnalyticsPageProps) {
   const localDay = useLocalDayRefresh()
+  const sessions = useMemo(() => officialSessions(allSessions), [allSessions])
+  const unofficialCount = allSessions.length - sessions.length
   const analyticsSettings = settings.analytics
   const [draft, setDraft] = useState<Settings['analytics']['sections'] | null>(null)
   const customizeOpen = draft !== null
@@ -1981,7 +1984,11 @@ export default function AnalyticsPage({
             Reset filters
           </button>
         ) : (
-          <p>Record or import solves to populate the overview.</p>
+          <p>
+            {unofficialCount > 0
+              ? 'Unofficial sessions are not included in Analytics.'
+              : 'Record or import solves to populate the overview.'}
+          </p>
         )}
       </div>
     ) : (
@@ -2403,6 +2410,12 @@ export default function AnalyticsPage({
                 })}
                 {sessionChoices.length === 0 ? (
                   <p className="analytics-note">No sessions match this event.</p>
+                ) : null}
+                {unofficialCount > 0 ? (
+                  <p className="analytics-note" data-testid="analytics-unofficial-note">
+                    {unofficialCount} unofficial{' '}
+                    {unofficialCount === 1 ? 'session is' : 'sessions are'} not included.
+                  </p>
                 ) : null}
               </div>
             ) : null}

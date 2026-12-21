@@ -410,6 +410,8 @@ export interface Session {
   /** Absent means practice. Competition sessions carry an immutable format. */
   kind?: SessionKind
   competitionFormat?: CompetitionFormat
+  /** True keeps every solve in this session out of Analytics. Absent means official. */
+  unofficial?: boolean
   /** True only for CubeLab's untouched, auto-created local placeholder. */
   isAutoCreatedDefault?: boolean
   /** The WCA puzzle event for every solve in this session. */

@@ -39,6 +39,7 @@ interface SessionSetupDialogProps {
     event: PuzzleEvent,
     preferences: SessionPreferences,
     competitionFormat?: CompetitionFormat,
+    unofficial?: boolean,
   ) => boolean
 }
 
@@ -98,6 +99,7 @@ function SessionSetupContent({
   const [inspectionEnabled, setInspectionEnabled] = useState(
     defaultPreferences?.inspectionEnabled ?? defaultInspectionEnabled,
   )
+  const [unofficial, setUnofficial] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [nameTouched, setNameTouched] = useState(false)
   const [nameEdited, setNameEdited] = useState(false)
@@ -131,9 +133,13 @@ function SessionSetupContent({
       kind === 'competition'
         ? getCompetitionFormatById(formatId) ?? undefined
         : undefined
-    const ok = competitionFormat
-      ? onCreate(resolvedName, event, preferences, competitionFormat)
-      : onCreate(resolvedName, event, preferences)
+    const ok = onCreate(
+      resolvedName,
+      event,
+      preferences,
+      competitionFormat,
+      unofficial,
+    )
     if (!ok) {
       setSaveError('Could not create the session. Try another name.')
       inputRef.current?.focus()
@@ -303,6 +309,21 @@ function SessionSetupContent({
             }}
           />
         </div>
+
+        <label className="settings-row session-unofficial-row">
+          <span className="settings-row-copy">
+            <span className="settings-row-label">Unofficial</span>
+            <span className="settings-row-description">
+              Keep this session’s solves out of Analytics.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            data-testid="session-setup-unofficial"
+            checked={unofficial}
+            onChange={(event) => setUnofficial(event.target.checked)}
+          />
+        </label>
 
         <div className="settings-row">
           <div className="settings-row-copy">

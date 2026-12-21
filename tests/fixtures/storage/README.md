@@ -9,7 +9,7 @@ tests. Do not present them as verified historical samples.
 
 | File | Contract |
 | --- | --- |
-| `sessions-v1.json` … `sessions-v7.json` | Session collection schemas 1–7 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. |
+| `sessions-v1.json` … `sessions-v8.json` | Session collection schemas 1–8 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. |
 | `settings-v1.json` … `settings-v26.json` | Settings schemas 1–26 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. |
 | `sessions-v7-fto.json` | Sessions v7 with the `fto` event: one local solve and one imported from csTimer. |
 | `sessions-v7-bld-fm.json` | Sessions v7 with the `333bf`, `333fm`, `444bf`, `555bf` and `333mbf` events, each with one local and one csTimer solve. MBLD scrambles contain line breaks. |
@@ -282,3 +282,23 @@ compatibility, migration, recovery and checked-adoption suites.
   schedule do not change.
 - Export before downgrading. Older builds fold these IDs to MISC and reject
   complete snapshots that contain them without changing local data.
+
+## Sessions v8 safety review — unofficial sessions
+
+- Add one optional session field, `unofficial: true`. It is written only when
+  set; absent, `false` or malformed values mean official. v1–7 sessions load
+  unchanged as official. `sessions-v8.json` freezes the flag.
+- No solve field changes. Turning the flag on or off rewrites only the session's
+  flag and `updatedAt`. Analytics filters on it when reading.
+- The existing checked migration archives v7 bytes before writing v8. A test
+  covers that archive and a failed write that leaves the v7 bytes in place. The
+  existing future-version test still rejects unknown versions.
+- The IndexedDB layout stays v1; the flag is part of the session record, and
+  concurrent tabs merge it as a single field. Settings v26, Training v1,
+  deletion records, recovery archives and the backup schedule do not change.
+- Native v1 and complete Drive v1 backups carry the flag. Older backups lack it
+  and restore as official. A malformed flag in a complete backup fails the
+  lossless comparison.
+- Export before downgrading. Older builds reject a v8 envelope and complete
+  snapshots with the flag. They drop it from native backups and from IndexedDB
+  records they save, which returns those solves to Analytics.

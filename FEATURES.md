@@ -306,7 +306,10 @@ Owners: [events](src/lib/events.ts), [scramble queue](src/hooks/useScramble.ts),
   accessible Up/Down move controls. Reordering does not select another session.
 - Session ordering persists locally, round-trips in native backups and syncs as
   an ID-based ordering record; additions are appended without dropping sessions.
-- Session settings gear exposes name, event, type, session overrides,
+- **Unofficial** in the creator and the session settings gear leaves all of the
+  session's solves out of Analytics. It can change at any time and never edits a
+  solve. Splits copy it; merges keep the destination's value.
+- Session settings gear exposes name, event, type, unofficial, session overrides,
   merge/split, clear and delete in the same field layout as the creator.
   The session selector is portalled above the page and dragged rows follow the
   pointer; separate move buttons are retired. Controls lock during active timing.
@@ -534,6 +537,8 @@ Owners: [tool panel](src/components/ToolPanel.tsx),
   5, 12, 50, 100, 500, 1000), penalty (all/normal/+2/DNF). Reset returns to
   initial-event scope. Narrow screens collapse the controls behind a Filters
   disclosure with an active-count badge.
+- Unofficial sessions are excluded before every filter, including session
+  comparison and the Sessions menu, which states how many are left out.
 - Last-N applies **after** event/session/date/penalty filtering. Reports share
   the resulting chronological solve set, using stored event IDs and dates,
   **except session comparison**, which deliberately uses each session's complete
@@ -873,7 +878,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v7, Settings schema v26, Training schema v1, and native backup
+- Sessions schema v8, Settings schema v26, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.

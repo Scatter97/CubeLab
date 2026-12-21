@@ -32,6 +32,7 @@ import {
   setActiveSession as setActiveSessionInData,
   setSessionInspection as setSessionInspectionInData,
   setSessionPreferences as setSessionPreferencesInData,
+  setSessionUnofficial as setSessionUnofficialInData,
   setSolveComment as setSolveCommentInData,
   setSolvePenalty,
   type RemovedSolve,
@@ -73,6 +74,7 @@ export interface UseSessionsResult {
   /** Returns whether the edited collection was actually persisted. */
   setComment: (id: string, comment: string) => boolean | Promise<boolean>
   setInspection: (id: string, enabled: boolean | undefined) => void
+  setUnofficial: (id: string, unofficial: boolean) => void
   setPreferences: (id: string, changes: Partial<SessionPreferences>) => void
   deleteSolve: (id: string) => RemovedSolve | null | Promise<RemovedSolve | null>
   restoreSolve: (
@@ -90,6 +92,7 @@ export interface UseSessionsResult {
     event?: PuzzleEvent,
     preferences?: SessionPreferences,
     competitionFormat?: CompetitionFormat,
+    unofficial?: boolean,
   ) => string | null
   convertSessionToPractice: (id: string) => boolean | Promise<boolean>
   renameSession: (id: string, name: string) => boolean
@@ -548,6 +551,13 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     [commit, editorId],
   )
 
+  const setUnofficial = useCallback(
+    (id: string, unofficial: boolean) => {
+      commit((current) => setSessionUnofficialInData(current, id, unofficial))
+    },
+    [commit],
+  )
+
   const setPreferences = useCallback(
     (id: string, changes: Partial<SessionPreferences>) => {
       commit((current) =>
@@ -609,12 +619,14 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
       event?: PuzzleEvent,
       preferences?: SessionPreferences,
       competitionFormat?: CompetitionFormat,
+      unofficial?: boolean,
     ): string | null => {
       const result = createSessionInData(dataRef.current, name, {
         inspectionEnabled,
         event,
         preferences,
         competitionFormat,
+        unofficial,
         editorId: editorId,
       })
       if (!result) return null
@@ -891,6 +903,7 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     setPenalty,
     setComment,
     setInspection,
+    setUnofficial,
     setPreferences,
     deleteSolve,
     restoreSolve,

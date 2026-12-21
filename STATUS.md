@@ -5,6 +5,28 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Unofficial sessions — 2026-12-21 (0.08.261221:13)
+
+Owner request: a check mark that keeps a session's solves out of Analytics.
+
+- **Unofficial** is a checkbox in the create dialog and in Session settings. It
+  can change at any time, also with solves in the session, and edits no solve.
+- Analytics leaves those sessions out of every report and of its Sessions menu,
+  which says how many are left out.
+- Splits copy the mark; a merge keeps the destination's. The Timer's statistics
+  and all-time PB messages still count unofficial sessions.
+- Sessions move to schema v8 for the optional `unofficial` field. Settings v26
+  is unchanged; see the safety review in `tests/fixtures/storage/README.md`.
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck` passed;
+`npm run lint` reported no errors; all Vitest tests passed (1770 in 148 files),
+including the `check:data` files. On Chromium with four workers, the `analytics`,
+`session-management`, `full-backup`, `competition` and `storage-safety` specs
+passed except `stacks sections without horizontal overflow on mobile`: the event
+menu runs past the bottom of a phone screen. It fails the same way on the
+unchanged `74d6c5e`. Both dialogs were checked in screenshots on desktop (light)
+and at phone width (dark). Firefox, WebKit and the full browser suite did not run.
+
 ## Blindfolded and fewest-moves events — 2026-12-21 (0.08.261221:12)
 
 Owner request: every csTimer WCA event that CubeLab lacked. 3×3 BLD, 3×3 FM,

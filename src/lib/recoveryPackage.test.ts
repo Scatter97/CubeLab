@@ -14,6 +14,7 @@ import {
 } from './upgradeArchive'
 import {
   SESSIONS_STORAGE_KEY,
+  SESSIONS_VERSION,
   SETTINGS_STORAGE_KEY,
   DEFAULT_SETTINGS,
   parseSessionsData,
@@ -101,7 +102,7 @@ describe('emergency recovery package', () => {
     expect(sessions).toMatchObject({
       present: true,
       raw: validSessions,
-      sourceVersion: 7,
+      sourceVersion: SESSIONS_VERSION,
     })
     const settings = pkg.records.find((record) => record.key === SETTINGS_STORAGE_KEY)
     expect(settings).toMatchObject({

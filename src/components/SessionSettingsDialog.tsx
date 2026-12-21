@@ -24,6 +24,7 @@ interface SessionSettingsDialogProps {
   onRenameSession: (id: string, name: string) => boolean
   onSetSessionEvent: (id: string, event: PuzzleEvent) => boolean
   onSetInspection: (enabled: boolean | undefined) => void
+  onSetUnofficial: (unofficial: boolean) => void
   onRequestClear: () => void
   onRequestDelete: () => void
   onRequestMerge: () => void
@@ -82,6 +83,7 @@ function SessionSettingsContent({
   onRenameSession,
   onSetSessionEvent,
   onSetInspection,
+  onSetUnofficial,
   onRequestClear,
   onRequestDelete,
   onRequestMerge,
@@ -291,6 +293,21 @@ function SessionSettingsContent({
             </p>
           ) : null}
         </div>
+
+        <label className="settings-row session-unofficial-row">
+          <span className="settings-row-copy">
+            <span className="settings-row-label">Unofficial</span>
+            <span className="settings-row-description">
+              Keep this session’s solves out of Analytics.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            data-testid="session-unofficial-setting"
+            checked={session.unofficial === true}
+            onChange={(event) => onSetUnofficial(event.target.checked)}
+          />
+        </label>
 
         <div className="settings-row">
           <div className="settings-row-copy">

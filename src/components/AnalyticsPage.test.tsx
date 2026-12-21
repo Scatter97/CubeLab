@@ -339,6 +339,31 @@ describe('AnalyticsPage', () => {
     )
   })
 
+  it('leaves unofficial sessions out until they are made official again', () => {
+    const marked = sessions.map((session) =>
+      session.id === 'b' ? { ...session, unofficial: true } : session,
+    )
+    const { rerender } = render(<Harness data={sessions} />)
+    fireEvent.click(screen.getByTestId('analytics-sessions-trigger'))
+    expect(screen.getByTestId('analytics-session-option-b')).toBeInTheDocument()
+    expect(screen.queryByTestId('analytics-unofficial-note')).toBeNull()
+
+    rerender(<Harness data={marked} />)
+    expect(screen.queryByTestId('analytics-session-option-b')).toBeNull()
+    expect(screen.getByTestId('analytics-unofficial-note')).toHaveTextContent(
+      '1 unofficial session is not included.',
+    )
+    expect(screen.queryByText('Evening')).toBeNull()
+
+    rerender(<Harness data={sessions} />)
+    expect(screen.getByTestId('analytics-session-option-b')).toBeInTheDocument()
+  })
+
+  it('explains an empty dashboard when every session is unofficial', () => {
+    render(<Harness data={sessions.map((session) => ({ ...session, unofficial: true }))} />)
+    expect(screen.getByTestId('analytics-overview')).toHaveTextContent('No solves match this scope.')
+  })
+
   it('filters practice and competition sessions and includes the filter in reset state', () => {
     const competition: Session = {
       ...sessions[0]!,

@@ -1424,6 +1424,31 @@ describe('competition sessions schema v7', () => {
   })
 })
 
+describe('unofficial sessions schema v8', () => {
+  it('reads v7 sessions as official and round-trips the flag', () => {
+    const storage = new MemoryStorage()
+    const legacy = sessionsData({ sessions: [session({ solves: [solve()] })] })
+    storage.seed(SESSIONS_STORAGE_KEY, JSON.stringify({ version: 7, ...legacy }))
+    expect(loadSessions(storage)).toEqual(legacy)
+
+    const marked = sessionsData({ sessions: [session({ unofficial: true, solves: [solve()] })] })
+    expect(saveSessions(marked, storage)).toBe(true)
+    expect(JSON.parse(storage.getItem(SESSIONS_STORAGE_KEY)!).version).toBe(8)
+    expect(loadSessions(storage)).toEqual(marked)
+  })
+
+  it.each([false, 'true', 1, null])('reads %j as official and keeps the solves', (unofficial) => {
+    const storage = new MemoryStorage()
+    storage.seed(SESSIONS_STORAGE_KEY, JSON.stringify({
+      version: 8,
+      ...sessionsData({ sessions: [{ ...session({ solves: [solve()] }), unofficial } as unknown as Session] }),
+    }))
+    const loaded = loadSessions(storage)
+    expect(loaded.sessions[0]).not.toHaveProperty('unofficial')
+    expect(loaded.sessions[0]?.solves).toHaveLength(1)
+  })
+})
+
 describe('statistics target persistence', () => {
   it('round-trips independent per-event targets', () => {
     const storage = new MemoryStorage()

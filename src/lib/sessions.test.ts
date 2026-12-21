@@ -31,6 +31,7 @@ import {
   setActiveSession,
   setSessionInspection,
   setSessionPreferences,
+  setSessionUnofficial,
   setSolveComment,
   setSolvePenalty,
   splitSession,
@@ -1499,6 +1500,44 @@ describe('splitting sessions', () => {
       'transfer-1',
       'transfer-2',
     ])
+  })
+})
+
+describe('unofficial sessions', () => {
+  const solved = data({
+    sessions: [
+      session({ solves: [solve({ id: 'b', createdAt: 2 }), solve({ id: 'a', createdAt: 1 })] }),
+      session({ id: 'session-2', name: 'Other', solves: [solve({ id: 'c', createdAt: 3 })] }),
+    ],
+  })
+
+  it('marks and unmarks a session without touching its solves', () => {
+    const marked = setSessionUnofficial(solved, 'session-1', true, 50)
+    expect(marked.sessions[0]).toEqual({ ...solved.sessions[0], unofficial: true, updatedAt: 50 })
+    expect(marked.sessions[1]).toBe(solved.sessions[1])
+    expect(setSessionUnofficial(marked, 'session-1', true)).toBe(marked)
+    expect(setSessionUnofficial(solved, 'missing', true)).toBe(solved)
+
+    const restored = setSessionUnofficial(marked, 'session-1', false, 60)
+    expect(restored.sessions[0]).toEqual({ ...solved.sessions[0], updatedAt: 60 })
+    expect(restored.sessions[0]).not.toHaveProperty('unofficial')
+  })
+
+  it('is stored on creation only when requested', () => {
+    const marked = createSession(data(), 'Slow solves', { id: 'x', unofficial: true })
+    expect(marked?.data.sessions[1]?.unofficial).toBe(true)
+    const normal = createSession(data(), 'Normal', { id: 'x', unofficial: false })
+    expect(normal?.data.sessions[1]).not.toHaveProperty('unofficial')
+  })
+
+  it('stays with split solves and follows the destination of a merge', () => {
+    const marked = setSessionUnofficial(solved, 'session-1', true)
+    const split = splitSession(marked, 'session-1', 'Part', ['a'], { id: 'part' })
+    expect(split?.data.sessions.map((entry) => [entry.id, entry.unofficial])).toEqual([
+      ['session-1', true], ['part', true], ['session-2', undefined],
+    ])
+    expect(mergeSessions(marked, 'session-1', ['session-2'])?.sessions[0]?.unofficial).toBe(true)
+    expect(mergeSessions(marked, 'session-2', ['session-1'])?.sessions[0]?.unofficial).toBeUndefined()
   })
 })
 

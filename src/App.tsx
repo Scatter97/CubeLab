@@ -315,6 +315,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     setPenalty,
     setComment,
     setInspection,
+    setUnofficial,
     deleteSolve,
     restoreSolve,
     clearSolves,
@@ -1272,6 +1273,14 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     [activeSession.id, setInspection, timer.state.status],
   )
 
+  const handleSetSessionUnofficial = useCallback(
+    (unofficial: boolean) => {
+      if (timer.state.status !== 'idle') return
+      setUnofficial(activeSession.id, unofficial)
+    },
+    [activeSession.id, setUnofficial, timer.state.status],
+  )
+
   const handleDelete = useCallback(
     (id: string) => {
       const solve = activeSession.solves.find((entry) => entry.id === id)
@@ -1652,6 +1661,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       event?: PuzzleEvent,
       preferences?: SessionPreferences,
       competitionFormat?: CompetitionFormat,
+      unofficial?: boolean,
     ): boolean => {
       if (timer.state.status !== 'idle') return false
       const id = createSession(
@@ -1660,6 +1670,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         event,
         preferences,
         competitionFormat,
+        unofficial,
       )
       if (id) {
         selectSession(id)
@@ -3161,6 +3172,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onRenameSession={(id, name) => handleRenameSession(id, name)}
         onSetSessionEvent={(id, event) => handleSetSessionEvent(id, event)}
         onSetInspection={handleSetSessionInspection}
+        onSetUnofficial={handleSetSessionUnofficial}
         onRequestClear={requestClear}
         onRequestDelete={requestDeleteSession}
         onRequestMerge={handleOpenMergeSessions}
@@ -3250,13 +3262,14 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         defaultEvent={activeEvent}
         defaultInspectionEnabled={activeInspectionEnabled}
         onClose={() => setCreateSessionOpen(false)}
-        onCreate={(name, event, preferences, competitionFormat) =>
+        onCreate={(name, event, preferences, competitionFormat, unofficial) =>
           Boolean(
             handleCreateSession(
               name,
               event,
               preferences,
               competitionFormat,
+              unofficial,
             ),
           )
         }

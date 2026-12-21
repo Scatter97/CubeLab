@@ -52,6 +52,7 @@ function renderDialog(
     session?: Session
     onSetSessionEvent?: (id: string, event: string) => boolean
     onRenameSession?: (id: string, name: string) => boolean
+    onSetUnofficial?: (unofficial: boolean) => void
   } = {},
 ) {
   const current = overrides.session ?? session()
@@ -67,6 +68,7 @@ function renderDialog(
         overrides.onSetSessionEvent?.(id, event) ?? true
       }
       onSetInspection={vi.fn()}
+      onSetUnofficial={overrides.onSetUnofficial ?? vi.fn()}
       onRequestClear={vi.fn()}
       onRequestDelete={vi.fn()}
       onRequestMerge={vi.fn()}
@@ -94,6 +96,24 @@ describe('SessionSettingsDialog layout', () => {
   })
 })
 
+describe('SessionSettingsDialog unofficial setting', () => {
+  it('can be turned on and off for a session that already has solves', () => {
+    const onSetUnofficial = vi.fn()
+    renderDialog({ onSetUnofficial })
+    const checkbox = screen.getByTestId('session-unofficial-setting')
+    expect(checkbox).not.toBeChecked()
+    fireEvent.click(checkbox)
+    expect(onSetUnofficial).toHaveBeenLastCalledWith(true)
+    cleanup()
+
+    renderDialog({ session: session({ unofficial: true }), onSetUnofficial })
+    const checked = screen.getByTestId('session-unofficial-setting')
+    expect(checked).toBeChecked()
+    fireEvent.click(checked)
+    expect(onSetUnofficial).toHaveBeenLastCalledWith(false)
+  })
+})
+
 describe('SessionSettingsDialog competition conversion', () => {
   it('offers one-way conversion only for competition sessions', () => {
     const onRequestConvertToPractice = vi.fn()
@@ -111,6 +131,7 @@ describe('SessionSettingsDialog competition conversion', () => {
         onRenameSession={() => true}
         onSetSessionEvent={() => true}
           onSetInspection={vi.fn()}
+        onSetUnofficial={vi.fn()}
         onRequestClear={vi.fn()}
         onRequestDelete={vi.fn()}
         onRequestMerge={vi.fn()}

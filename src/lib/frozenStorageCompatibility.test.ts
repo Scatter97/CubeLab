@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   SESSIONS_STORAGE_KEY,
+  SESSIONS_VERSION,
   SETTINGS_STORAGE_KEY,
   SETTINGS_STORAGE_VERSION,
   SOLVES_STORAGE_KEY,
@@ -55,8 +56,8 @@ class MemoryStorage implements StorageLike {
   }
 }
 
-describe('frozen sessions fixtures v1–v7', () => {
-  for (let version = 1; version <= 7; version += 1) {
+describe('frozen sessions fixtures v1–v8', () => {
+  for (let version = 1; version <= SESSIONS_VERSION; version += 1) {
     it(`round-trips v${version} without losing identities or solve fields`, () => {
       const raw = readText(`sessions-v${version}.json`)
       const fixture = JSON.parse(raw) as {
@@ -65,6 +66,7 @@ describe('frozen sessions fixtures v1–v7', () => {
           id: string
           solves: Array<Record<string, unknown>>
           competitionFormat?: unknown
+          unofficial?: boolean
           fieldUpdates?: unknown
           preferences?: unknown
         }>
@@ -85,6 +87,7 @@ describe('frozen sessions fixtures v1–v7', () => {
       for (const [index, fixtureSession] of fixture.sessions.entries()) {
         const session = first.data.sessions[index]!
         expect(session.id).toBe(fixtureSession.id)
+        expect(session.unofficial).toBe(fixtureSession.unofficial)
         expect(session.solves.map((solve) => solve.id)).toEqual(
           fixtureSession.solves.map((solve) => solve.id),
         )

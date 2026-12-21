@@ -116,6 +116,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   original round incomplete. Competition solves count normally in Analytics and
   PBs. Conversion to practice is one-way and flattens rounds; practice sessions
   can never become competition sessions, including through split.
+- **Unofficial sessions** keep their solves out of Analytics. Check
+  **Unofficial** when creating a session, or at any time in **Session settings**.
 - **Merge and split sessions** from **Session settings**. Merge one or more
   same-event sources into a destination with a counted preview; split selected
   solves or ranges into a new session that copies the source event/settings and
@@ -577,7 +579,8 @@ are not moved. Change their event in the session's settings.
 
 The Analytics tab analyzes the current solve history without modifying it. Event,
 session type (All / Practice / Competition), session, date range,
-latest-solve count, and penalty filters apply to every analysis. A compact
+latest-solve count, and penalty filters apply to every analysis. Sessions marked
+**Unofficial** are never included. A compact
 scope toolbar sits below the page title; choosing a **Custom** date range opens
 a themed floating range calendar instead of extra date dropdowns. Lazy loading
 shows a structural skeleton matching the filter toolbar, overview card, analysis
@@ -730,6 +733,7 @@ and wider).
 | Create a competition | Choose **New session**, set **Competition**, then pick the round format |
 | Convert a competition to practice | Open the session settings gear and use **Convert to practice…** |
 | Create a session | Use **New session** beside the session selector |
+| Keep a session out of Analytics | Check **Unofficial** when creating it, or later in the session settings gear |
 | Rename a session | Open the session settings gear and edit **Session name** |
 | Reorder sessions | Open the session selector; drag a row's handle, or focus it and press the arrow keys. This never changes the active session |
 | Close a dropdown | Click or tap outside it, or press <kbd>Esc</kbd>; focus returns to its trigger |
@@ -807,12 +811,18 @@ after a held confirmation. Conversion is one-way: the format is removed and
 every solve's round fields are flattened. Practice to competition is never
 offered.
 
+**Unofficial** in the create dialog and in **Session settings** leaves every
+solve in the session, past and future, out of Analytics. Uncheck it to bring
+them back; no solve is changed. The Timer's own statistics, history and personal
+best messages still count the session. A split copies the setting, and a merge
+uses the destination's.
+
 The active session determines the statistics, history, and solve count shown in
 the interface. Session controls are disabled while the timer is armed, running,
 or in inspection so a solve cannot move between sessions mid-timing.
 
 The gear beside the session selector opens **Session settings**. It controls the
-session's name, event, inspection override, merging, splitting, clearing all
+session's name, event, unofficial mark, inspection override, merging, splitting, clearing all
 solves, and deleting the session. Changing the event is allowed even when the
 session contains solves; CubeLab asks for explicit confirmation that names the
 session, old event, new event, and affected solve count, then moves the session
@@ -1616,8 +1626,8 @@ and malformed metadata are skipped individually, while an invalid competition
 format is read as practice without discarding the session. Corrupt session JSON
 falls back to the legacy record and then to a fresh empty session; a valid
 session collection is never silently discarded. The active session is normalized
-to an existing session on load. Sessions are stored at schema version 7; version
-1–6 records load unchanged, and legacy custom-event IDs, import provenance,
+to an existing session on load. Sessions are stored at schema version 8, which
+adds the optional `unofficial` mark; version 1–7 records load unchanged as official, and legacy custom-event IDs, import provenance,
 ordering, split-transfer, competition-kind, format, and round fields remain
 readable; unsupported event IDs normalize to MISC on load. Missing field
 metadata falls back to `createdAt` or `updatedAt` only when two local copies of a solve are combined, and is not written back as

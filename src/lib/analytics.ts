@@ -118,6 +118,11 @@ export function analyticsDateBounds(
   }
 }
 
+/** Sessions Analytics may use. Unofficial sessions are left out of every report. */
+export function officialSessions(sessions: readonly Session[]): Session[] {
+  return sessions.filter((session) => !session.unofficial)
+}
+
 /**
  * Applies global filters without mutating stored records. The last-N limit is
  * taken after event/session/date/penalty filtering so the dashboard always

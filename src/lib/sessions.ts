@@ -203,6 +203,7 @@ export function isUntouchedDefaultSession(session: Session): boolean {
     (session.event === undefined || session.event === '333') &&
     session.kind === undefined &&
     session.competitionFormat === undefined &&
+    session.unofficial === undefined &&
     session.solves.length === 0 &&
     session.inspectionEnabled === undefined &&
     !(session.preferences && Object.keys(session.preferences).length > 0) &&
@@ -493,6 +494,7 @@ export function createSession(
     preferences?: SessionPreferences
     editorId?: string
     competitionFormat?: CompetitionFormat
+    unofficial?: boolean
   } = {},
 ): CreatedSession | null {
   const normalized = normalizeSessionName(name)
@@ -518,6 +520,7 @@ export function createSession(
           competitionFormat: { ...competitionFormat },
         }
       : {}),
+    ...(options.unofficial ? { unofficial: true } : {}),
     ...(typeof options.inspectionEnabled === 'boolean'
       ? { inspectionEnabled: options.inspectionEnabled }
       : {}),
@@ -892,6 +895,27 @@ export function setSolveComment(
       updatedAt: now,
     }
   })
+}
+
+/** Marks a session unofficial (left out of Analytics) or official again. */
+export function setSessionUnofficial(
+  data: SessionsData,
+  sessionId: string,
+  unofficial: boolean,
+  now = Date.now(),
+): SessionsData {
+  const session = data.sessions.find((candidate) => candidate.id === sessionId)
+  if (!session || (session.unofficial ?? false) === unofficial) return data
+  return {
+    ...data,
+    sessions: data.sessions.map((candidate) => {
+      if (candidate.id !== sessionId) return candidate
+      const next: Session = { ...candidate, updatedAt: now }
+      if (unofficial) next.unofficial = true
+      else delete next.unofficial
+      return next
+    }),
+  }
 }
 
 export function setSessionInspection(
@@ -1381,6 +1405,7 @@ export function splitSession(
           competitionFormat: { ...competitionFormat },
         }
       : {}),
+    ...(source.unofficial ? { unofficial: true } : {}),
     ...(source.inspectionEnabled !== undefined
       ? { inspectionEnabled: source.inspectionEnabled }
       : {}),

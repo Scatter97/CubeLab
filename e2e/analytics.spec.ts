@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import {
   chooseTestOption,
 } from './interactions'
-import { readLiveSettings } from './liveRepository'
+import { readLiveSessions, readLiveSettings } from './liveRepository'
 
 const NOW = Date.now()
 const DAY = 86_400_000
@@ -96,6 +96,48 @@ async function openAnalytics(page: Page) {
 }
 
 test.describe('analytics dashboard', () => {
+  test('leaves out unofficial sessions, whether marked later or created that way', async ({ page }) => {
+    await seed(page)
+    await openAnalytics(page)
+    await expect(page.getByText('9 matching solves')).toBeVisible()
+
+    // Morning is active and already has solves.
+    const setUnofficial = async (checked: boolean) => {
+      await page.getByRole('button', { name: 'Timer', exact: true }).click()
+      await page.getByTestId('session-settings').click()
+      const dialog = page.getByRole('dialog', { name: 'Session settings' })
+      await dialog.getByTestId('session-unofficial-setting').setChecked(checked)
+      await dialog.getByTestId('session-settings-done').click()
+      await page.getByTestId('analytics-nav').click()
+    }
+    await setUnofficial(true)
+    await expect(page.getByText('3 matching solves')).toBeVisible()
+    await page.getByTestId('analytics-sessions-trigger').click()
+    await expect(page.getByTestId('analytics-session-option-analytics-a')).toHaveCount(0)
+    await expect(page.getByTestId('analytics-unofficial-note')).toHaveText(
+      '1 unofficial session is not included.',
+    )
+
+    await openAnalytics(page)
+    await expect(page.getByText('3 matching solves')).toBeVisible()
+    await setUnofficial(false)
+    await expect(page.getByText('9 matching solves')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Timer', exact: true }).click()
+    await page.getByTestId('new-session').click()
+    const create = page.getByRole('dialog', { name: 'Create new session' })
+    await create.getByTestId('session-setup-unofficial').check()
+    await create.getByRole('button', { name: 'Create session', exact: true }).click()
+    await expect(create).toBeHidden()
+    await expect.poll(async () => {
+      const data = await readLiveSessions(page) as {
+        activeSessionId: string
+        sessions: { id: string; unofficial?: boolean }[]
+      } | null
+      return data?.sessions.find((entry) => entry.id === data.activeSessionId)?.unofficial
+    }).toBe(true)
+  })
+
   test('filters, compares, drills down, customizes and persists layout', async ({
     page,
   }) => {

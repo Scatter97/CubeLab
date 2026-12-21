@@ -9620,6 +9620,7 @@ select option {
 }
 
 .merge-source-row > input[type='checkbox'],
+.session-unofficial-row > input[type='checkbox'],
 .split-solve-row input[type='checkbox'] {
   position: relative;
   flex: 0 0 auto;
@@ -9636,12 +9637,14 @@ select option {
 }
 
 .merge-source-row > input[type='checkbox']:checked,
+.session-unofficial-row > input[type='checkbox']:checked,
 .split-solve-row input[type='checkbox']:checked {
   background: var(--accent);
   border-color: var(--accent);
 }
 
 .merge-source-row > input[type='checkbox']:checked::after,
+.session-unofficial-row > input[type='checkbox']:checked::after,
 .split-solve-row input[type='checkbox']:checked::after {
   content: '';
   position: absolute;
@@ -9655,20 +9658,27 @@ select option {
 }
 
 .merge-source-row > input[type='checkbox']::before,
+.session-unofficial-row > input[type='checkbox']::before,
 .split-solve-row input[type='checkbox']::before {
   display: none;
 }
 
 .merge-source-row > input[type='checkbox']:focus-visible,
+.session-unofficial-row > input[type='checkbox']:focus-visible,
 .split-solve-row input[type='checkbox']:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
 .merge-source-row > input[type='checkbox']:disabled,
+.session-unofficial-row > input[type='checkbox']:disabled,
 .split-solve-row input[type='checkbox']:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.session-unofficial-row {
+  cursor: pointer;
 }
 
 .merge-source-copy,
