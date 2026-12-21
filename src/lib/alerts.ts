@@ -41,6 +41,11 @@ function getAudioContext(): AudioContext | null {
   }
 }
 
+/** The page's one audio context, shared with the metronome and solve beeps. */
+export function sharedAudioContext(): AudioContext | null {
+  return getAudioContext()
+}
+
 /**
  * Creates or resumes the alert audio context during a user gesture. Browsers
  * otherwise block audio that starts from a timer-driven warning.

@@ -72,6 +72,8 @@ import { serializeStartupShellHint, writeStartupShellHint } from './lib/startupS
 import { SessionSetupDialog } from './components/SessionSetupDialog'
 import { RoundSummaryDialog } from './components/competition/RoundSummaryDialog'
 import { useDurableReplacement } from './hooks/useDurableReplacement'
+import { useSolveBeeps } from './hooks/useSolveBeeps'
+import { getMetronomePrefs } from './lib/metronome'
 import {
   inspectionWarningEvents,
   playAlertSound,
@@ -646,6 +648,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     },
   })
   useTabUpdates(timer.state.status === 'idle')
+  useSolveBeeps(
+    view !== 'training' && timer.state.status === 'running'
+      ? timer.state.startedAt
+      : null,
+  )
   const timerStatusRef = useRef(timer.state.status)
   useLayoutEffect(() => {
     timerStatusRef.current = timer.state.status
@@ -1024,7 +1031,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const timerPress = useCallback(
     (input: TimerInput) => {
       const at = performance.now()
-      if (settings.alertChannel.includes('sound')) primeAlertAudio()
+      if (
+        settings.alertChannel.includes('sound') ||
+        getMetronomePrefs().beepEnabled
+      ) {
+        primeAlertAudio()
+      }
       timerPressBase(input, at)
     },
     [settings.alertChannel, timerPressBase],

@@ -54,7 +54,7 @@ export const TOOL_OPTIONS: readonly ToolOption[] = [
   {
     id: 'metronome',
     label: 'Metronome',
-    description: 'Steady click at a chosen interval',
+    description: 'Click track with tap tempo and timed solve beeps',
   },
 ]
 

@@ -1,9 +1,55 @@
 # CubeLab status
 
-**Updated:** 2026-12-21. Production release `0.08.261221:4`. This is the current implementation/verification record
+**Updated:** 2026-12-21. Production release `0.08.261221:5`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Metronome rebuilt to cover csTimer's — 2026-12-21 (0.08.261221:5)
+
+Owner request: give the Metronome tool the same functions as csTimer's and
+make it easier to use. csTimer's source (`src/js/tools/metronome.js`) was read
+for the reference behaviour: a 10–360 BPM slider, a volume slider, Start/Stop
+and a persisted "Beep at" list (default `5,10,15,20`) polled against the
+running timer. This supersedes the interval-only Metronome described in older
+entries below.
+
+- **Tempo stays an interval, per the earlier "no BPM" decision.** 100–10,000 ms
+  covers csTimer's 167–6,000 ms. It is set by typing, a logarithmic slider or
+  **Tap tempo** (mean of the last four gaps), and the readout shows the
+  equivalent seconds and clicks per minute.
+- **Clicks are queued on the Web Audio clock** by a lookahead scheduler in
+  `src/lib/metronome.ts`, not fired from `setInterval`. The first click sounds
+  at once (csTimer waits one interval), and interval or volume changes apply
+  without a restart. A late scheduler tick drops the missed clicks.
+- **Volume** (0–100, squared gain curve) is new here, with a preview click
+  while stopped. A pulse dot and a beat count follow the clicks.
+- **Solve beeps** replace csTimer's comma text box with removable chips and an
+  add field that also accepts a pasted list. `useSolveBeeps` queues each
+  remaining beep at its exact offset from the solve's recorded start once the
+  running state has committed, and cancels the pending ones at the stop. It
+  works with the panel closed, as in csTimer, and only for Timer solves.
+  A timer press primes the shared audio context when beeps are on; this runs
+  after the press timestamp is captured.
+- The click track stops when the tool or the panel closes, as in csTimer.
+- Preferences live in the new device-local key `cubelab:metronome:v1`. It is
+  outside the native and complete backups, so no session, settings, Training
+  or backup format changed and no migration or frozen fixture was needed.
+  Reset All Site Data removes it through the `cubelab:` prefix.
+- The click track and the beeps share the alert audio context
+  (`sharedAudioContext` in `src/lib/alerts.ts`).
+
+Typecheck and lint (21 existing warnings) passed. Vitest: `metronome`,
+`MetronomeTool`, `useSolveBeeps`, `ToolPanel`, `alerts`, `useCurrentTool`,
+`TimerStage`, `useTimer` and `siteReset` 106 passed. Chromium, four workers:
+`e2e/tools.spec.ts` 8 passed, including a new case that checks click spacing
+and solve-beep offsets from the scheduled oscillator times with the panel
+closed after a reload; `e2e/timer.spec.ts` 68 passed and 1 failed once
+(`per-session inspection overrides the global default and persists`), which
+passed when rerun alone and does not touch this change. Headless screenshots
+of the tool at 1440×900 and 390×844 were inspected. Not done: listening on a
+real device, Firefox, WebKit, `npm run check:data` (no persisted application
+format changed) and the remaining suites.
 
 ## Online Battle removed — 2026-12-21 (0.08.261221:4)
 

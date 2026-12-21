@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Solve } from '../types'
 import { effectiveTimeMs } from '../lib/stats'
 import { timeDistribution } from '../lib/timeDistribution'
@@ -243,87 +243,6 @@ export function DailyStatsTool({ solves }: { solves: readonly Solve[] }) {
           ))}
         </tbody>
       </table>
-    </div>
-  )
-}
-
-export function MetronomeTool() {
-  const [intervalMs, setIntervalMs] = useState(1000)
-  const [running, setRunning] = useState(false)
-  const [beats, setBeats] = useState(0)
-  const intervalRef = useRef<number | null>(null)
-  const audioRef = useRef<AudioContext | null>(null)
-
-  const stop = () => {
-    if (intervalRef.current !== null) {
-      window.clearInterval(intervalRef.current)
-      intervalRef.current = null
-    }
-    setRunning(false)
-  }
-
-  useEffect(
-    () => () => {
-      if (intervalRef.current !== null) window.clearInterval(intervalRef.current)
-      void audioRef.current?.close()
-    },
-    [],
-  )
-
-  const click = () => {
-    const audio =
-      audioRef.current ??
-      new AudioContext({ latencyHint: 'interactive' })
-    audioRef.current = audio
-    if (audio.state === 'suspended') void audio.resume()
-    const oscillator = audio.createOscillator()
-    const gain = audio.createGain()
-    oscillator.frequency.value = 880
-    gain.gain.setValueAtTime(0.14, audio.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.05)
-    oscillator.connect(gain)
-    gain.connect(audio.destination)
-    oscillator.start()
-    oscillator.stop(audio.currentTime + 0.05)
-    setBeats((count) => count + 1)
-  }
-
-  const start = () => {
-    if (running || intervalMs < 100) return
-    click()
-    setRunning(true)
-    intervalRef.current = window.setInterval(click, intervalMs)
-  }
-
-  return (
-    <div className="tool-scroll tool-form" data-timer-space-ignore>
-      <label className="tool-field">
-        <span>Interval (ms)</span>
-        <input
-          type="number"
-          min={100}
-          max={10000}
-          step={10}
-          value={intervalMs}
-          disabled={running}
-          onChange={(event) =>
-            setIntervalMs(Math.max(100, Number(event.target.value || 0)))
-          }
-        />
-      </label>
-      <div className="tool-actions">
-        <button
-          type="button"
-          className="button button-primary button-small"
-          onClick={() => (running ? stop() : start())}
-        >
-          {running ? 'Stop' : 'Start'}
-        </button>
-        <span className="tool-note">{beats} beats</span>
-      </div>
-      <p className="tool-note">
-        One click every {intervalMs} ms. Audio starts after a user gesture.
-      </p>
     </div>
   )
 }

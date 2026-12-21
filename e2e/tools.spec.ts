@@ -110,6 +110,80 @@ test('tool panel offers the csTimer-style extras without arming the timer', asyn
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
 })
 
+test('metronome applies changes live, keeps its settings and beeps during a solve with the panel closed', async ({ page }) => {
+  await page.addInitScript(() => {
+    const tones: Array<{ frequency: number; at: number }> = []
+    ;(window as unknown as { __tones: typeof tones }).__tones = tones
+    const start = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (when?: number) {
+      tones.push({ frequency: this.frequency.value, at: when ?? 0 })
+      return start.call(this, when)
+    }
+  })
+  await waitForApp(page)
+  await selectTool(page, 'Metronome')
+  const tool = page.getByTestId('metronome-tool')
+  const interval = tool.getByLabel('Interval (ms)')
+  const beats = tool.getByTestId('metronome-beats')
+
+  await interval.fill('250')
+  await expect(tool.getByTestId('metronome-readout')).toHaveText(
+    'Every 0.25 s 240 per minute',
+  )
+  await tool.getByRole('button', { name: 'Start', exact: true }).click()
+  await expect(beats).toHaveText(/^[3-9] beats$/, { timeout: 4_000 })
+  // The interval stays editable while the click track runs.
+  await interval.fill('200')
+  await expect(tool.getByRole('button', { name: 'Stop', exact: true })).toBeVisible()
+  await tool.getByRole('button', { name: 'Stop', exact: true }).click()
+  const clicks = await page.evaluate(() =>
+    (window as unknown as { __tones: Array<{ frequency: number; at: number }> }).__tones
+      .filter((tone) => tone.frequency === 880)
+      .map((tone) => tone.at),
+  )
+  expect(clicks.length).toBeGreaterThanOrEqual(3)
+  expect(clicks[1]! - clicks[0]!).toBeCloseTo(0.25, 3)
+  expect(clicks[2]! - clicks[1]!).toBeCloseTo(0.25, 3)
+
+  for (const seconds of [5, 10, 15, 20]) {
+    await tool.getByRole('button', { name: `Remove ${seconds} s` }).click()
+  }
+  const beepField = tool.getByLabel('Beep time in seconds')
+  await beepField.fill('0.6, 0.3')
+  await beepField.press('Enter')
+  await expect(tool.getByRole('listitem')).toHaveText(['0.3 s×', '0.6 s×'])
+  await tool.getByRole('checkbox', { name: 'Beep during solves' }).check()
+  await page.getByTestId('current-tool-button').click()
+  await expect(page.getByTestId('tool-panel')).toHaveCount(0)
+
+  await page.reload()
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+  await page.keyboard.down('Space')
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'ready')
+  await page.keyboard.up('Space')
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'running')
+  await page.waitForTimeout(900)
+  await page.keyboard.press('Space')
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+  await expect(page.getByTestId('solve-count')).toHaveText('2')
+
+  const beeps = await page.evaluate(() =>
+    (window as unknown as { __tones: Array<{ frequency: number; at: number }> }).__tones
+      .filter((tone) => tone.frequency === 1320)
+      .map((tone) => tone.at),
+  )
+  expect(beeps).toHaveLength(2)
+  expect(beeps[1]! - beeps[0]!).toBeCloseTo(0.3, 3)
+
+  await page.getByTestId('current-tool-button').click()
+  const reopened = page.getByTestId('metronome-tool')
+  await expect(reopened.getByLabel('Interval (ms)')).toHaveValue('200')
+  await expect(reopened.getByRole('listitem')).toHaveText(['0.3 s×', '0.6 s×'])
+  await expect(
+    reopened.getByRole('checkbox', { name: 'Beep during solves' }),
+  ).toBeChecked()
+})
+
 test('remembers the last selected tool after reload', async ({ page }) => {
   await waitForApp(page)
   await selectTool(page, 'Time Trend')

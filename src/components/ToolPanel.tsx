@@ -40,9 +40,9 @@ import { ConfirmTimeTool } from './ConfirmTimeTool'
 import {
   DailyStatsTool,
   DistributionTool,
-  MetronomeTool,
   StatisticsTool,
 } from './SessionTools'
+import { MetronomeTool } from './MetronomeTool'
 
 interface TwistyPlayerElement extends HTMLElement {
   pause?: () => void
