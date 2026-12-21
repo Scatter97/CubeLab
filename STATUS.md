@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-21. Production release `0.08.261221:8`. This is the current implementation/verification record
+**Updated:** 2026-12-21. Production release `0.08.261221:9`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Typed entry centered beside Times — 2026-12-21 (unreleased)
+## Typed entry centered beside Times — 2026-12-21 (0.08.261221:9)
 
 Owner report: in the csTimer layout the text box for typed times was not
 centered.
