@@ -37,17 +37,24 @@ export function StatisticsTool({ solves }: { solves: readonly Solve[] }) {
 
   if (!stats) return <p className="tool-note">No solves in this session yet.</p>
   const allDnf = stats.count > 0 && stats.valid === 0
+  const times = [stats.best, stats.worst, stats.mean, stats.median, stats.total]
+    .map((time) => (time === null ? '—' : formatTime(time)))
+  const [best, worst, mean, median, total] = times
+  const longest = Math.max(String(stats.count).length, ...times.map((time) => time.length))
   return (
-    <div className="tool-scroll">
-      <dl className="tool-stat-grid">
+    <div className="tool-scroll tool-stats">
+      <dl
+        className="tool-stat-grid"
+        style={{ '--stat-chars': longest } as React.CSSProperties}
+      >
         <div><dt>Solves</dt><dd>{stats.count}</dd></div>
         <div><dt>Valid</dt><dd>{stats.valid}</dd></div>
         <div><dt>DNF</dt><dd>{stats.dnf}</dd></div>
-        <div><dt>Best</dt><dd>{stats.best === null ? '—' : formatTime(stats.best)}</dd></div>
-        <div><dt>Worst</dt><dd>{stats.worst === null ? '—' : formatTime(stats.worst)}</dd></div>
-        <div><dt>Mean</dt><dd>{stats.mean === null ? '—' : formatTime(stats.mean)}</dd></div>
-        <div><dt>Median</dt><dd>{stats.median === null ? '—' : formatTime(stats.median)}</dd></div>
-        <div><dt>Total</dt><dd>{stats.total === null ? '—' : formatTime(stats.total)}</dd></div>
+        <div><dt>Best</dt><dd>{best}</dd></div>
+        <div><dt>Worst</dt><dd>{worst}</dd></div>
+        <div><dt>Mean</dt><dd>{mean}</dd></div>
+        <div><dt>Median</dt><dd>{median}</dd></div>
+        <div><dt>Total</dt><dd>{total}</dd></div>
       </dl>
       {allDnf ? (
         <p className="tool-note" data-testid="statistics-all-dnf">
@@ -215,7 +222,8 @@ export function DailyStatsTool({ solves }: { solves: readonly Solve[] }) {
     })
     return values.map((group) => ({
       ...group,
-      label: formatter.format(group.date),
+      // Narrow panels may break a date before its year, never inside the day.
+      label: formatter.format(group.date).replace(/(?<!,) /g, '\u00a0'),
       mean: group.validCount > 0 ? group.total / group.validCount : null,
     }))
   }, [solves])

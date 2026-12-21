@@ -5,6 +5,30 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Readable tools at every panel size — 2026-12-21 (0.08.261221:19)
+
+Owner request: every tool must be viewable at any panel size, with a minimum size
+for tools that need one.
+
+- Minimum sizes are per tool: Time Trend, Statistics and Daily Stats 180 × 200,
+  Confirm Time 180 × 220, and the others 150 × 170 as before. A smaller saved
+  panel grows from its bottom-right corner while such a tool is selected.
+- Time Trend draws at the real chart size. Below 80 px it used to shrink the whole
+  chart, and at 150 × 170 its buttons were cut off. Short charts now label at
+  least two values.
+- Statistics fits all eight results without scrolling; long totals shrink to
+  their cell. Confirm Time has a tighter layout below the default size. Daily
+  Stats keeps day and month on one line and still scrolls through the days.
+- On phones an unresized panel is now 150 or 180 px wide instead of 128.
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck` and
+`npm run build` passed; `npm run lint` reported no errors; all Vitest tests
+passed (1779 in 149 files). On Chromium with four workers, the `tools`,
+`time-trend`, `draw-scramble`, `timer-stability`, `phone-layout` and
+`accessibility` specs passed (60). All seven tools were viewed at their minimum
+and larger sizes in Chromium; the four changed ones also in Firefox, and at
+320, 640 and 1000 px viewports. WebKit and the full browser suite did not run.
+
 ## Centered Settings search — 2026-12-21 (0.08.261221:18)
 
 Owner request: the search box in Settings is centered in the dialog. On phones it

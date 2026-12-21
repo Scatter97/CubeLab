@@ -8,6 +8,7 @@ import {
   defaultToolPanelLayout,
   parseToolPanelLayout,
   resizeToolPanelLayout,
+  toolPanelMinimum,
 } from './toolPanelLayout'
 
 describe('parseToolPanelLayout', () => {
@@ -119,6 +120,29 @@ describe('avoidTimerOverlap', () => {
     expect(
       avoidTimerOverlap({ x: 320, y: 170, width: 220, height: 240 }, stage, null),
     ).toEqual({ x: 320, y: 170, width: 220, height: 240 })
+  })
+})
+
+describe('toolPanelMinimum', () => {
+  const stage = { width: 800, height: 500 }
+  const saved = { x: 638, y: 318, width: 150, height: 170 }
+
+  it('grows a saved layout from its bottom-right corner for a larger tool', () => {
+    const { width, height } = toolPanelMinimum('timeTrend')
+    expect(clampToolPanelLayout(saved, stage, { width, height })).toEqual({
+      x: 788 - width, y: 488 - height, width, height,
+    })
+    expect(clampToolPanelLayout(saved, stage, toolPanelMinimum('drawScramble'))).toEqual(saved)
+  })
+
+  it('stops a resize at the minimum of the tool', () => {
+    const minimum = toolPanelMinimum('confirmTime')
+    const next = resizeToolPanelLayout(
+      { x: 100, y: 100, width: 220, height: 250 }, 10, 10, stage, minimum,
+    )
+    expect(next).toMatchObject(minimum)
+    expect(next.x + next.width).toBe(320)
+    expect(next.y + next.height).toBe(350)
   })
 })
 

@@ -639,7 +639,7 @@ behavior are unchanged.
 ### Time Trend
 
 The Time Trend tool has one compact view only. It scales with the floating
-panel from the 220 px default down to the 150×170 px minimum and remains usable
+panel from the 220 px default down to the 180×200 px minimum and remains usable
 at 320 px. The legend, plot card and viewport buttons stay inside the panel;
 the Function footer belongs to the shared tool frame. **Analytics** is the
 large-chart destination.
@@ -692,7 +692,7 @@ and wider).
 | Enter your own scramble | Click the pencil button beside **Next scramble**, type or paste the scramble, and press <kbd>Enter</kbd>. <kbd>Esc</kbd> or the pencil again cancels. The text is used as typed (extra spaces and line breaks collapse); it is not checked against the event's notation. **Next scramble** returns to the generated queue. |
 | Show or hide the tool panel | Click the **Current tool** button above the scramble |
 | Move the tool panel | Drag the panel's header handle |
-| Resize the tool panel | Drag the resize handle at the panel's top-left corner; the bottom-right stays fixed |
+| Resize the tool panel | Drag the resize handle at the panel's top-left corner; the bottom-right stays fixed. Each tool stops at the smallest size that keeps it readable |
 | Select the tool shown in the panel | Use the **Function** dropdown in the panel footer; the panel stays open and the selection is remembered after reload |
 | Inspect a Time Trend solve or PB | Hover the plot or a PB marker; tap to pin the card and press **Escape** or tap outside to dismiss it |
 | Inspect Time Trend with the keyboard | Focus the chart, then use <kbd>←</kbd>/<kbd>→</kbd> for solves and <kbd>Home</kbd>/<kbd>End</kbd> for first/latest |

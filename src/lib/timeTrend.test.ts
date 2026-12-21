@@ -82,6 +82,12 @@ describe('readable grid intervals', () => {
     expect(trendStep(Number.NaN)).toBe(1)
   })
 
+  it('labels a short chart with at least two ticks', () => {
+    // An 11 to 18.6 s session in a 60 px plot used to show only "15".
+    expect(trendViewAxis({ min: 10_900, max: 18_700 }, { zoom: 1, position: 0.5 }, 3).ticks.length)
+      .toBeGreaterThanOrEqual(2)
+  })
+
   it('keeps the top just above the slowest result on ten-second lines', () => {
     const axis = trendAxis([13_000, 20_000, 79_000], 8)
     expect(axis.ticks).toEqual([10_000, 20_000, 30_000, 40_000, 50_000, 60_000, 70_000, 80_000])

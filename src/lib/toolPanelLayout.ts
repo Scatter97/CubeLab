@@ -6,6 +6,8 @@
  * off-screen. All values are kept as whole pixels.
  */
 
+import type { CurrentTool } from './tools'
+
 export interface ToolPanelLayout {
   x: number
   y: number
@@ -33,6 +35,28 @@ export interface PanelRect {
 export const TOOL_PANEL_MIN_WIDTH = 150
 export const TOOL_PANEL_MIN_HEIGHT = 170
 export const TOOL_PANEL_GAP = 12
+
+export interface ToolPanelMinimum {
+  width: number
+  height: number
+}
+
+const DEFAULT_MINIMUM: ToolPanelMinimum = {
+  width: TOOL_PANEL_MIN_WIDTH,
+  height: TOOL_PANEL_MIN_HEIGHT,
+}
+
+/** Tools whose content needs more room than the shared minimum to be readable. */
+const TOOL_MINIMUMS: Partial<Record<CurrentTool, ToolPanelMinimum>> = {
+  timeTrend: { width: 180, height: 200 },
+  confirmTime: { width: 180, height: 220 },
+  statistics: { width: 180, height: 200 },
+  dailyStats: { width: 180, height: 200 },
+}
+
+export function toolPanelMinimum(tool: CurrentTool): ToolPanelMinimum {
+  return TOOL_MINIMUMS[tool] ?? DEFAULT_MINIMUM
+}
 
 const LAYOUT_KEYS = ['x', 'y', 'width', 'height'] as const
 
@@ -71,29 +95,31 @@ function clampNumber(value: number, min: number, max: number): number {
 /**
  * Keep a layout inside the timer stage. Sizes never drop below the usable
  * minimum, and the top-left corner is pulled back whenever the stage shrinks.
+ * A layout below the minimum grows from its bottom-right corner, like a resize.
  */
 export function clampToolPanelLayout(
   layout: ToolPanelLayout,
   stage: StageSize,
+  minimum: ToolPanelMinimum = DEFAULT_MINIMUM,
 ): ToolPanelLayout {
   const width = clampNumber(
     Math.round(layout.width),
-    TOOL_PANEL_MIN_WIDTH,
-    Math.max(TOOL_PANEL_MIN_WIDTH, Math.round(stage.width)),
+    minimum.width,
+    Math.max(minimum.width, Math.round(stage.width)),
   )
   const height = clampNumber(
     Math.round(layout.height),
-    TOOL_PANEL_MIN_HEIGHT,
-    Math.max(TOOL_PANEL_MIN_HEIGHT, Math.round(stage.height)),
+    minimum.height,
+    Math.max(minimum.height, Math.round(stage.height)),
   )
   return {
     x: clampNumber(
-      Math.round(layout.x),
+      Math.round(layout.x - Math.max(0, minimum.width - layout.width)),
       0,
       Math.max(0, Math.round(stage.width) - width),
     ),
     y: clampNumber(
-      Math.round(layout.y),
+      Math.round(layout.y - Math.max(0, minimum.height - layout.height)),
       0,
       Math.max(0, Math.round(stage.height) - height),
     ),
@@ -112,6 +138,7 @@ export function resizeToolPanelLayout(
   width: number,
   height: number,
   stage: StageSize,
+  minimum: ToolPanelMinimum = DEFAULT_MINIMUM,
 ): ToolPanelLayout {
   const right = Math.min(
     Math.round(stage.width),
@@ -123,13 +150,13 @@ export function resizeToolPanelLayout(
   )
   const nextWidth = clampNumber(
     Math.round(width),
-    TOOL_PANEL_MIN_WIDTH,
-    Math.max(TOOL_PANEL_MIN_WIDTH, right),
+    minimum.width,
+    Math.max(minimum.width, right),
   )
   const nextHeight = clampNumber(
     Math.round(height),
-    TOOL_PANEL_MIN_HEIGHT,
-    Math.max(TOOL_PANEL_MIN_HEIGHT, bottom),
+    minimum.height,
+    Math.max(minimum.height, bottom),
   )
   return {
     x: Math.max(0, right - nextWidth),
@@ -155,8 +182,9 @@ export function avoidTimerOverlap(
   layout: ToolPanelLayout,
   stage: StageSize,
   timer: PanelRect | null,
+  minimum: ToolPanelMinimum = DEFAULT_MINIMUM,
 ): ToolPanelLayout {
-  const clamped = clampToolPanelLayout(layout, stage)
+  const clamped = clampToolPanelLayout(layout, stage, minimum)
   if (!timer || timer.width <= 0 || timer.height <= 0) return clamped
   if (!overlaps(clamped, timer)) return clamped
 
@@ -167,7 +195,7 @@ export function avoidTimerOverlap(
     { ...clamped, x: timer.x - clamped.width - gap },
     { ...clamped, x: timer.x + timer.width + gap },
   ]
-    .map((candidate) => clampToolPanelLayout(candidate, stage))
+    .map((candidate) => clampToolPanelLayout(candidate, stage, minimum))
     .filter((candidate) => !overlaps(candidate, timer))
 
   if (candidates.length === 0) {
@@ -176,21 +204,23 @@ export function avoidTimerOverlap(
     // panel stays readable; the caller keeps its original requested layout.
     const above = timer.y - gap
     const below = stage.height - (timer.y + timer.height) - gap
-    if (above >= TOOL_PANEL_MIN_HEIGHT) {
+    if (above >= minimum.height) {
       const height = Math.min(clamped.height, above)
       candidates.push(
         clampToolPanelLayout(
           { ...clamped, y: timer.y - height - gap, height },
           stage,
+          minimum,
         ),
       )
     }
-    if (below >= TOOL_PANEL_MIN_HEIGHT) {
+    if (below >= minimum.height) {
       const height = Math.min(clamped.height, below)
       candidates.push(
         clampToolPanelLayout(
           { ...clamped, y: timer.y + timer.height + gap, height },
           stage,
+          minimum,
         ),
       )
     }
@@ -200,21 +230,23 @@ export function avoidTimerOverlap(
   if (candidates.length === 0) {
     const left = timer.x - gap
     const right = stage.width - (timer.x + timer.width) - gap
-    if (left >= TOOL_PANEL_MIN_WIDTH) {
+    if (left >= minimum.width) {
       const width = Math.min(clamped.width, left)
       candidates.push(
         clampToolPanelLayout(
           { ...clamped, x: timer.x - width - gap, width },
           stage,
+          minimum,
         ),
       )
     }
-    if (right >= TOOL_PANEL_MIN_WIDTH) {
+    if (right >= minimum.width) {
       const width = Math.min(clamped.width, right)
       candidates.push(
         clampToolPanelLayout(
           { ...clamped, x: timer.x + timer.width + gap, width },
           stage,
+          minimum,
         ),
       )
     }

@@ -316,8 +316,10 @@ export const TimeTrend = memo(function TimeTrend({
     () => scale === 'auto' ? autoYAxis : fullYAxis,
     [scale, autoYAxis, fullYAxis],
   )
-  const width = Math.max(100, size.width)
-  const height = Math.max(80, size.height)
+  // The viewBox must match the measured box exactly; a larger floor here would
+  // letterbox the whole chart, labels included, in a short panel.
+  const width = Math.max(1, size.width)
+  const height = Math.max(1, size.height)
   // Roughly one grid line per 18 to 36 px, so a tall panel gets enough reference
   // lines to read a value and the 150 px minimum is not crowded.
   const tickTarget = Math.max(2, Math.min(8, Math.floor((height - 20) / 18)))

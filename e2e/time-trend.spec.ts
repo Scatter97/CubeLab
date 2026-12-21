@@ -339,7 +339,7 @@ test('Time Trend settings persist across reload and apply to the compact chart',
   await expect(settings.getByTestId('time-trend-cutoff')).toContainText('Gentle')
 })
 
-test('Time Trend uses the 220px default, 150x170 minimum and fits a 320px light viewport', async ({ page }) => {
+test('Time Trend uses the 220px default, 180x200 minimum and fits a 320px light viewport', async ({ page }) => {
   await openTrend(page, 100)
   const panel = page.getByTestId('tool-panel')
   const defaultBox = await panel.boundingBox()
@@ -353,9 +353,18 @@ test('Time Trend uses the 220px default, 150x170 minimum and fits a 320px light 
   await page.mouse.up()
   await expect(panel).not.toHaveAttribute('data-interaction')
   const minimumBox = await panel.boundingBox()
-  expect(Math.round(minimumBox!.width)).toBe(150)
-  expect(Math.round(minimumBox!.height)).toBe(170)
+  expect(Math.round(minimumBox!.width)).toBe(180)
+  expect(Math.round(minimumBox!.height)).toBe(200)
   await assertChartFits(page)
+  // The chart draws 1:1 in its box, with enough labels to read a scale.
+  const drawing = await page.getByTestId('time-trend-svg').evaluate((svg) => {
+    const box = svg.getBoundingClientRect()
+    const view = (svg as SVGSVGElement).viewBox.baseVal
+    return { width: box.width - view.width, height: box.height - view.height }
+  })
+  expect(Math.abs(drawing.width)).toBeLessThan(1)
+  expect(Math.abs(drawing.height)).toBeLessThan(1)
+  expect(await page.getByTestId('time-trend-y-tick').count()).toBeGreaterThanOrEqual(2)
   await expect(page.getByTestId('time-trend-controls').getByRole('button')).toHaveCount(5)
 
   await page.setViewportSize({ width: 320, height: 740 })

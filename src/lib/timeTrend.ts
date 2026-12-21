@@ -240,13 +240,18 @@ export function trendViewAxis(domain: { min: number; max: number }, view: TrendA
   const span = (domain.max - domain.min) / view.zoom
   const min = Math.max(0, domain.min + (domain.max - domain.min - span) * view.position)
   const max = min + span
-  const step = trendStep(span / Math.max(2, tickCount))
-  const ticks: number[] = []
-  const first = Math.ceil(min / step)
-  for (let i = first; i * step <= max; i++) ticks.push(Number((i * step).toPrecision(12)))
+  const ticksFor = (count: number) => {
+    const step = trendStep(span / count)
+    const ticks: number[] = []
+    for (let i = Math.ceil(min / step); i * step <= max; i++) ticks.push(Number((i * step).toPrecision(12)))
+    return ticks
+  }
+  // One label gives no scale, so a short chart steps finer until it has two.
+  let count = Math.max(2, tickCount)
+  let ticks = ticksFor(count)
+  while (ticks.length < 2 && count < 6) ticks = ticksFor(++count)
   return { min, max, ticks }
 }
-
 
 /** Statistics ending at this PB, independent of the chart's current zoom. */
 export function buildPBStats(points: readonly TrendPoint[], solveId: string, averageSizes: readonly number[], trimming: AverageTrimming = DEFAULT_AVERAGE_TRIMMING) {

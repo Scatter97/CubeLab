@@ -290,6 +290,42 @@ test('metronome never scrolls and keeps every cue time reachable at any panel si
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
 })
 
+test('every tool stays readable at its minimum size', async ({ page }) => {
+  await waitForApp(page)
+  const panel = page.getByTestId('tool-panel')
+  const minimums = [
+    ['Draw Scramble', 150, 170],
+    ['Time Trend', 180, 200],
+    ['Confirm Time', 180, 220],
+    ['Statistics', 180, 200],
+    ['Time Distribution', 150, 170],
+    ['Daily Stats', 180, 200],
+    ['Metronome', 150, 170],
+  ] as const
+  await selectTool(page, 'Draw Scramble')
+  const handle = (await page.getByTestId('tool-panel-resize-handle').boundingBox())!
+  await page.mouse.move(handle.x + 6, handle.y + 6)
+  await page.mouse.down()
+  await page.mouse.move(handle.x + 600, handle.y + 600, { steps: 4 })
+  await page.mouse.up()
+  await expect(panel).not.toHaveAttribute('data-interaction')
+  const smallest = (await panel.boundingBox())!
+
+  for (const [name, width, height] of minimums) {
+    await selectTool(page, name)
+    const box = (await panel.boundingBox())!
+    expect([name, Math.round(box.width), Math.round(box.height)]).toEqual([name, width, height])
+    // A larger tool grows away from the anchored bottom-right corner.
+    expect(Math.abs(box.x + box.width - smallest.x - smallest.width)).toBeLessThanOrEqual(1)
+    expect(Math.abs(box.y + box.height - smallest.y - smallest.height)).toBeLessThanOrEqual(1)
+    const hidden = await panel.locator('.scramble-draw-stage').evaluate((stage) =>
+      [stage, ...stage.querySelectorAll('.tool-scroll, .time-trend, .tool-stat-grid > div')]
+        .filter((node) => node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1)
+        .map((node) => node.className || node.tagName))
+    expect([name, hidden]).toEqual([name, []])
+  }
+})
+
 test('remembers the last selected tool after reload', async ({ page }) => {
   await waitForApp(page)
   await selectTool(page, 'Time Trend')

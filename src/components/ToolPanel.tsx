@@ -16,11 +16,10 @@ import { ftoNetForScramble } from '../lib/ftoNet'
 import { splitMultiScramble } from '../lib/multiScramble'
 import { getEventDefinition, getEventLabel, hasScrambleNet, isUnscrambledEvent } from '../lib/events'
 import {
-  TOOL_PANEL_MIN_HEIGHT,
-  TOOL_PANEL_MIN_WIDTH,
   avoidTimerOverlap,
   clampToolPanelLayout,
   resizeToolPanelLayout,
+  toolPanelMinimum,
   type PanelRect,
   type StageSize,
   type ToolPanelLayout,
@@ -274,6 +273,7 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
   const [dragLayout, setDragLayout] = useState<ToolPanelLayout | null>(null)
   const [interaction, setInteraction] = useState<InteractionMode | null>(null)
   const [ghostPortalContainer, setGhostPortalContainer] = useState<HTMLElement | null>(null)
+  const minimum = toolPanelMinimum(panelId ? 'drawScramble' : activeTool)
   const freezeResizePreview = !children &&
     activeTool === 'drawScramble' &&
     mode === '3d'
@@ -365,8 +365,8 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
   // a drag deliberately returns to normal readout avoidance.
   const projected = layout && stageBounds
     ? layout.keepPosition
-      ? clampToolPanelLayout(layout, stageBounds)
-      : avoidTimerOverlap(layout, stageBounds, panelId ? null : timerBounds)
+      ? clampToolPanelLayout(layout, stageBounds, minimum)
+      : avoidTimerOverlap(layout, stageBounds, panelId ? null : timerBounds, minimum)
     : layout
   const renderedLayout = dragLayout ?? projected
   const beginInteraction = useCallback(
@@ -391,10 +391,10 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
       const origin = renderedLayout ?? {
         x: panel.offsetLeft,
         y: panel.offsetTop,
-        width: panel.offsetWidth || TOOL_PANEL_MIN_WIDTH,
-        height: panel.offsetHeight || TOOL_PANEL_MIN_HEIGHT,
+        width: panel.offsetWidth || minimum.width,
+        height: panel.offsetHeight || minimum.height,
       }
-      const start = clampToolPanelLayout(origin, size)
+      const start = clampToolPanelLayout(origin, size, minimum)
 
       try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* noop */ }
 
@@ -425,7 +425,7 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
       }
       setInteraction(mode)
     },
-    [freezeResizePreview, minimized, panelId, renderedLayout, stageSize],
+    [freezeResizePreview, minimized, minimum, panelId, renderedLayout, stageSize],
   )
 
   const moveInteraction = useCallback(
@@ -441,6 +441,7 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
         const next = clampToolPanelLayout(
           { ...state.origin, x: state.origin.x + dx, y: state.origin.y + dy },
           state.stage,
+          minimum,
         )
         state.latest = next
         setDragLayout(next)
@@ -450,6 +451,7 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
           state.origin.width - dx,
           state.origin.height - dy,
           state.stage,
+          minimum,
         )
         state.latest = next
         if (!freezeResizePreview) {
@@ -467,7 +469,7 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
         }
       }
     },
-    [freezeResizePreview],
+    [freezeResizePreview, minimum],
   )
 
   const endInteraction = useCallback(
@@ -482,6 +484,7 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
             state.latest,
             state.stage,
             panelId ? null : timerBounds,
+            minimum,
           )
       if (finalLayout.x !== state.origin.x || finalLayout.y !== state.origin.y ||
         finalLayout.width !== state.origin.width || finalLayout.height !== state.origin.height) {
@@ -489,7 +492,7 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
         persist(finalLayout)
       }
     },
-    [cancelInteraction, panelId, persist, setLayout, timerBounds],
+    [cancelInteraction, minimum, panelId, persist, setLayout, timerBounds],
   )
 
   const cancelPointer = (event: ReactPointerEvent<HTMLElement>) => {
@@ -585,7 +588,7 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
       } as CSSProperties : {
         left: renderedLayout.x, top: renderedLayout.y, right: 'auto', bottom: 'auto',
         width: renderedLayout.width, height: renderedLayout.height,
-      }) : undefined}>
+      }) : panelId ? undefined : { minWidth: minimum.width, minHeight: minimum.height }}>
 
       <div className="scramble-draw-header" data-testid="tool-panel-drag-handle" title={panelId ? undefined : 'Drag to move'} onPointerDown={beginInteraction('drag')} onPointerMove={moveInteraction} onPointerUp={endInteraction} onPointerCancel={cancelPointer} onLostPointerCapture={cancelPointer}>
         <span>{title ?? toolLabel(activeTool)}</span>
