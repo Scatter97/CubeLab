@@ -338,6 +338,17 @@ describe('solve mutations', () => {
     expect(setSolveComment(cleared, 'missing', 'x')).toBe(cleared)
   })
 
+  it('saves a comment to its own session after the active session changes', () => {
+    const current = data({
+      sessions: [session({ solves: [solve()] }), session({ id: 'other', solves: [] })],
+      activeSessionId: 'other',
+    })
+    const commented = setSolveComment(current, 'solve-1', 'Late save', 5)
+    expect(commented.activeSessionId).toBe('other')
+    expect(commented.sessions[0]?.solves[0]?.comment).toBe('Late save')
+    expect(commented.sessions[1]).toBe(current.sessions[1])
+  })
+
   it('truncates solve comments to the supported length', () => {
     const current = data({ sessions: [session({ solves: [solve()] })] })
     const long = 'x'.repeat(MAX_SOLVE_COMMENT_LENGTH + 20)

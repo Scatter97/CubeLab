@@ -76,7 +76,7 @@ test('classic rows can use the dialog, durably edit and retry without starting t
   await page.keyboard.press('Space')
   await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'idle')
   await editor.getByRole('textbox', { name: 'Comment' }).fill('Good cross')
-  await editor.getByRole('button', { name: 'Save comment' }).click()
+  await editor.getByRole('button', { name: 'OK', exact: true }).click()
   await expect(first).toBeFocused()
   await page.reload()
   await expect(first).toContainText('Good cross')

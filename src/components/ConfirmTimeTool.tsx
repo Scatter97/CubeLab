@@ -1,5 +1,6 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import type { Penalty, Solve } from '../types'
+import { useCommentAutosave } from '../hooks/useCommentAutosave'
 import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
 import { dateTimeAttribute, isDateTimestamp } from '../lib/dates'
 import {
@@ -61,6 +62,54 @@ function solveClipboardText(solve: Solve): string {
   return parts.join('   ')
 }
 
+/** Keyed by solve, so the draft of the previous solve saves as it unmounts. */
+function ConfirmTimeComment({
+  solve,
+  disabled,
+  onSetComment,
+  onNotify,
+}: Pick<Props, 'disabled' | 'onSetComment' | 'onNotify'> & { solve: Solve }) {
+  const { draft, setDraft, flush, failed } = useCommentAutosave(
+    solve,
+    onSetComment,
+    onNotify,
+  )
+  return (
+    <>
+      <div className="confirm-time-comment">
+        <PencilIcon size={13} />
+        <input
+          type="text"
+          aria-label="Comment"
+          maxLength={MAX_SOLVE_COMMENT_LENGTH}
+          value={draft}
+          disabled={disabled || !onSetComment}
+          placeholder="Add a comment"
+          data-testid="confirm-time-comment"
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={flush}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter') return
+            event.preventDefault()
+            void flush()
+          }}
+        />
+        {/* Comments save themselves; this only follows a failed write. */}
+        {failed ? (
+          <button type="button" disabled={disabled} onClick={flush}>
+            Try again
+          </button>
+        ) : null}
+      </div>
+      {failed ? (
+        <p className="tool-note confirm-time-error" role="alert">
+          The comment was not saved. Your draft is still here.
+        </p>
+      ) : null}
+    </>
+  )
+}
+
 /**
  * Confirms the solve that was just recorded. Mirrors csTimer's Confirm time
  * tool: result corrections, comment editing, copy and delete for the latest
@@ -76,16 +125,6 @@ export function ConfirmTimeTool({
   onDeleteSolve,
   onNotify,
 }: Props) {
-  const [commentDraft, setCommentDraft] = useState(solve?.comment ?? '')
-  const [commentError, setCommentError] = useState<string | null>(null)
-
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect
-    setCommentDraft(solve?.comment ?? '')
-    // oxlint-disable-next-line react/set-state-in-effect
-    setCommentError(null)
-  }, [solve?.id, solve?.comment])
-
   if (!solve) {
     return (
       <div className="tool-scroll confirm-time-tool" data-timer-space-ignore>
@@ -108,35 +147,8 @@ export function ConfirmTimeTool({
         : null
   const date = formatSolveDate(solve.createdAt)
   const heading = `Solve #${number}${roundLabel ? ` · ${roundLabel}` : ''}`
-  const normalizedComment = commentDraft
-    .trim()
-    .slice(0, MAX_SOLVE_COMMENT_LENGTH)
-  const commentDirty = commentDraft !== solve.comment
-  const commentDisabled = disabled || !onSetComment
   const penaltyDisabled = disabled || !onSetPenalty
   const deleteDisabled = disabled || !onDeleteSolve
-
-  const saveComment = () => {
-    if (!commentDirty || commentDisabled) return
-    const saved = onSetComment?.(solve.id, normalizedComment)
-    const finish = (ok: boolean | undefined) => {
-      if (ok === false) {
-        setCommentError(
-          'The comment was not saved. Your draft is still here; retry when browser storage is available.',
-        )
-        onNotify?.('Could not save solve comment')
-        return
-      }
-      setCommentDraft(normalizedComment)
-      setCommentError(null)
-      onNotify?.('Solve comment saved')
-    }
-    if (saved !== undefined && typeof saved !== 'boolean') {
-      void saved.then(finish)
-      return
-    }
-    finish(saved)
-  }
 
   const copy = async (text: string, successMessage: string) => {
     const copied = await copyText(text)
@@ -252,44 +264,13 @@ export function ConfirmTimeTool({
         </div>
 
         <div className="confirm-time-details">
-          <div className="confirm-time-comment">
-            <PencilIcon size={13} />
-            <input
-              type="text"
-              aria-label="Comment"
-              maxLength={MAX_SOLVE_COMMENT_LENGTH}
-              value={commentDraft}
-              disabled={commentDisabled}
-              placeholder="Add a comment"
-              data-testid="confirm-time-comment"
-              onChange={(event) => setCommentDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') {
-                  setCommentDraft(solve.comment)
-                  return
-                }
-                if (event.key === 'Enter') {
-                  event.preventDefault()
-                  saveComment()
-                }
-              }}
-            />
-            {/* Shown only while there is an unsaved draft. */}
-            <button
-              type="button"
-              disabled={!commentDirty || commentDisabled}
-              aria-label="Save comment"
-              data-testid="confirm-time-save-comment"
-              onClick={saveComment}
-            >
-              Save
-            </button>
-          </div>
-          {commentError ? (
-            <p className="tool-note confirm-time-error" role="alert">
-              {commentError}
-            </p>
-          ) : null}
+          <ConfirmTimeComment
+            key={solve.id}
+            solve={solve}
+            disabled={disabled}
+            onSetComment={onSetComment}
+            onNotify={onNotify}
+          />
 
           <div className="confirm-time-scramble-card">
             {solve.scramble ? (

@@ -34,35 +34,41 @@ function renderHistory(onSetComment: (id: string, comment: string) => boolean) {
 describe('SolveHistory comment editing', () => {
   afterEach(cleanup)
 
-  it('closes the editor and reports success after the comment is saved', () => {
+  it('has no save button and saves the trimmed comment on blur without closing', () => {
     const onSetComment = vi.fn().mockReturnValue(true)
-    const { onNotify } = renderHistory(onSetComment)
+    const { input, onNotify } = renderHistory(onSetComment)
+    expect(screen.queryByRole('button', { name: /save|cancel/i })).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save comment' }))
+    fireEvent.blur(input)
 
-    expect(onSetComment).toHaveBeenCalledWith('solve-a', 'Draft note')
-    expect(onNotify).toHaveBeenCalledWith('Solve comment saved')
-    expect(
-      screen.queryByRole('textbox', { name: 'Solve comment' }),
-    ).not.toBeInTheDocument()
+    expect(onSetComment).toHaveBeenCalledExactlyOnceWith('solve-a', 'Draft note')
+    expect(onNotify).not.toHaveBeenCalled()
+    expect(input).toBeInTheDocument()
   })
 
-  it('keeps the draft and editor open when the comment is not durable', () => {
-    const onSetComment = vi.fn().mockReturnValue(false)
-    const { input, onNotify } = renderHistory(onSetComment)
+  it('saves an unfinished draft when Escape closes the menu', () => {
+    const onSetComment = vi.fn().mockReturnValue(true)
+    const { input } = renderHistory(onSetComment)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save comment' }))
+    fireEvent.keyDown(document, { key: 'Escape' })
 
-    expect(onSetComment).toHaveBeenCalledWith('solve-a', 'Draft note')
-    expect(onNotify).toHaveBeenCalledWith('Could not save solve comment')
-    expect(onNotify).not.toHaveBeenCalledWith('Solve comment saved')
+    expect(input).not.toBeInTheDocument()
+    expect(onSetComment).toHaveBeenCalledExactlyOnceWith('solve-a', 'Draft note')
+  })
+
+  it('keeps the draft and offers a retry when the comment is not durable', () => {
+    const onSetComment = vi.fn().mockReturnValueOnce(false).mockReturnValue(true)
+    const { input } = renderHistory(onSetComment)
+
+    fireEvent.blur(input)
     expect(input).toHaveValue('  Draft note  ')
     expect(screen.getByRole('alert')).toHaveTextContent(
       'The comment was not saved',
     )
-    expect(
-      screen.getByRole('textbox', { name: 'Solve comment' }),
-    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onSetComment).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 

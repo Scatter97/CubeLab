@@ -5,6 +5,27 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Automatic comment saving — 2026-12-21 (0.08.261221:17)
+
+Owner request: comments save themselves, like csTimer, without a Save button.
+
+- The solve menu, the csTimer solve dialog and Confirm Time save a comment 500 ms
+  after typing stops, and at once when the field loses focus or its editor
+  closes. The Save and Cancel buttons and the "saved" notification are gone.
+- Closing the csTimer dialog with X, Escape or an outside click now saves the
+  comment; it used to discard it. A new solve no longer discards a Confirm Time
+  draft: it goes to the solve it was written for.
+- A failed save keeps the draft and shows **Try again**, or OK in the dialog.
+- A comment that lands after a session switch is saved to its own session.
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck`,
+`npm run check:data` and `npm run build` passed; `npm run lint` reported no
+errors; all Vitest tests passed (1776 in 149 files). On Chromium with four
+workers, the affected `tools`, `timer`, `single-tab` and `cstimer-solves` cases
+passed (59) except `compact rows stay windowed and editable at 320px`, which
+also fails on the unchanged `ca7ab9e`. The solve menu was viewed at 1280 × 800
+and 390 × 844. Firefox, WebKit and the full browser suite did not run.
+
 ## Confirm Time redesign — 2026-12-21 (0.08.261221:16)
 
 Owner request: make the Confirm Time tool look modern and match CubeLab.

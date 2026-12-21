@@ -534,8 +534,8 @@ that work with any Timer layout or Statistics panel.
   centered dialog. Switching panels retains both the menu and column choices.
 
 In the csTimer dialog, OK in the penalty strip clears a penalty. Penalty
-changes save immediately. Save comment commits the note, while closing
-the dialog discards an unsaved draft. Click the displayed time or scramble
+changes save immediately. Comments save on their own as you type and when
+the dialog closes. Click the displayed time or scramble
 to copy it. Use **1-solve stat. → Copy** to share the full result.
 Copy feedback uses the usual temporary notification or, for scrambles,
 the CubeLab logo when enabled. Save errors stay in the dialog.
@@ -741,7 +741,7 @@ and wider).
 | Correct a session's event | Open the session settings gear and choose an event; sessions with solves require confirmation |
 | Clear or delete a session | Open the session settings gear beside the select |
 | Open solve actions | Click a solve row or focus it and press <kbd>Enter</kbd> |
-| Add a solve comment | Open solve actions, choose **Add comment**, then **Save comment** |
+| Add a solve comment | Open solve actions, choose **Add comment** and type; it saves on its own |
 | Export or import a backup | Open **Settings → Data & backups → Local files** |
 | Back up or restore from Google Drive | Open **Settings → Data & backups → Google Drive backup**, connect, then choose **Back up now** or review **Restore latest** |
 | Keep older Drive backups | CubeLab keeps the newest 10 complete backups after a successful upload |

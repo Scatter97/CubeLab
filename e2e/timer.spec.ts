@@ -638,8 +638,8 @@ test('solve menu handles penalties, comments, copying, undo, and held clear', as
   const commentBox = page.getByRole('textbox', { name: 'Solve comment' })
   await expect(commentBox).toBeFocused()
   await commentBox.fill('  Locked up on F2L  ')
-  await page.getByRole('button', { name: 'Save comment' }).click()
-  await expect(page.getByRole('status')).toContainText('Solve comment saved')
+  await page.keyboard.press('Escape')
+  await expect(commentBox).toBeHidden()
   await expect(row.locator('.history-comment')).toHaveText('Locked up on F2L')
 
   solves = await storedSolves(page)
@@ -747,15 +747,11 @@ test('a pending replacement keeps an unsaved comment draft and retries durably',
   await menu.getByRole('menuitem', { name: 'Add comment' }).click()
   const commentBox = page.getByRole('textbox', { name: 'Solve comment' })
   await commentBox.fill('Keep this pending draft')
-  await page.getByRole('button', { name: 'Save comment' }).click()
 
   await expect(
     page.getByRole('alert').filter({ hasText: 'The comment was not saved' }),
   ).toBeVisible()
   await expect(commentBox).toHaveValue('Keep this pending draft')
-  await expect(page.getByRole('status')).toContainText(
-    'Could not save solve comment',
-  )
   expect((await storedSolves(page))[0]?.comment).toBe('')
   expect(
     await page.evaluate(() => {
@@ -769,11 +765,11 @@ test('a pending replacement keeps an unsaved comment draft and retries durably',
   await page.evaluate(() => {
     localStorage.removeItem('cubelab:replacement:v1')
   })
-  await page.getByRole('button', { name: 'Save comment' }).click()
-  await expect(page.getByRole('status')).toContainText('Solve comment saved')
+  await page.getByRole('button', { name: 'Try again' }).click()
   await expect(
-    page.getByRole('textbox', { name: 'Solve comment' }),
+    page.getByRole('alert').filter({ hasText: 'The comment was not saved' }),
   ).toBeHidden()
+  await expect(page.locator('.history-comment')).toHaveText('Keep this pending draft')
   expect((await storedSolves(page))[0]?.comment).toBe('Keep this pending draft')
 })
 
@@ -2155,8 +2151,8 @@ test('backup export and import restore sessions, comments, and settings', async 
   await page
     .getByRole('textbox', { name: 'Solve comment' })
     .fill('Backup comment')
-  await page.getByRole('button', { name: 'Save comment' }).click()
-  await expect(page.getByRole('status')).toContainText('Solve comment saved')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.history-comment')).toHaveText('Backup comment')
 
   await page.getByTestId('new-session').click()
   const previousScramble = await page.locator('.scramble-text').innerText()

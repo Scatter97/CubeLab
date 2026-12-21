@@ -14,6 +14,7 @@ import {
 } from '../lib/format'
 import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
 import { dateTimeAttribute, isDateTimestamp } from '../lib/dates'
+import { useCommentAutosave } from '../hooks/useCommentAutosave'
 import { useHistoryList } from '../hooks/useHistoryList'
 import { useHistoryMenu } from '../hooks/useHistoryMenu'
 import { HistoryActionMenu, HistoryMenuAction } from './HistoryActionMenu'
@@ -198,6 +199,31 @@ const SolveRow = memo(function SolveRow({
   )
 })
 
+function SolveCommentEditor({ solve, onSetComment, onNotify }: Pick<SolveHistoryProps, 'onSetComment' | 'onNotify'> & { solve: Solve }) {
+  const { draft, setDraft, flush, failed } = useCommentAutosave(solve, onSetComment, onNotify)
+  return (
+    <div className="solve-menu-comment">
+      <label className="sr-only" htmlFor="solve-comment-input">Solve comment</label>
+      <textarea
+        id="solve-comment-input"
+        value={draft}
+        maxLength={MAX_SOLVE_COMMENT_LENGTH}
+        autoFocus
+        placeholder="Add a comment about this solve"
+        onChange={event => setDraft(event.target.value)}
+        onBlur={flush}
+      />
+      {/* Comments save themselves; this only follows a failed write. */}
+      {failed ? (
+        <div className="solve-menu-comment-error" role="alert">
+          The comment was not saved. Your draft is still here.
+          <button type="button" className="text-button" onClick={flush}>Try again</button>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 export const SolveHistory = memo(function SolveHistory({
   compact = false,
   csTimerSolveMenu = false,
@@ -327,16 +353,10 @@ export const SolveHistory = memo(function SolveHistory({
   const history = useHistoryList(historyItems, solves[0]?.id)
   const { scrollRef, captureAnchor } = history
   const [commentEditing, setCommentEditing] = useState(false)
-  const [commentDraft, setCommentDraft] = useState('')
-  const [commentError, setCommentError] = useState<string | null>(null)
-  const resetEditor = useCallback((solve: Solve) => {
-    setCommentDraft(solve.comment)
-    setCommentEditing(false)
-    setCommentError(null)
-  }, [])
+  const closeEditor = useCallback(() => setCommentEditing(false), [])
   const useDialog = csTimerSolveMenu && !!onOpenDetails
   const { openMenu, menuRef, toggleMenu, hoverMenu, closeMenu } =
-    useHistoryMenu(solves, scrollRef, captureAnchor, useDialog, resetEditor)
+    useHistoryMenu(solves, scrollRef, captureAnchor, useDialog, closeEditor)
 
   const openDetails = useCallback((solve: Solve, trigger: HTMLElement) => {
     captureAnchor()
@@ -392,27 +412,9 @@ export const SolveHistory = memo(function SolveHistory({
     closeMenu(false)
   }
 
-  const handleSaveComment = () => {
-    if (!openMenu) return
+  const handleSetComment = (id: string, comment: string) => {
     captureAnchor()
-    const saved = onSetComment(openMenu.item.id, commentDraft.trim())
-    const finish = (ok: boolean) => {
-      if (ok === false) {
-        setCommentError(
-          'The comment was not saved. Your draft is still here; retry when browser storage is available.',
-        )
-        onNotify('Could not save solve comment')
-        return
-      }
-      setCommentError(null)
-      onNotify('Solve comment saved')
-      closeMenu()
-    }
-    if (typeof saved !== 'boolean') {
-      void saved.then(finish)
-      return
-    }
-    finish(saved)
+    return onSetComment(id, comment)
   }
 
   const solve = openMenu?.item
@@ -427,35 +429,10 @@ export const SolveHistory = memo(function SolveHistory({
       label={`Solve ${openMenu.number} actions`} title={`Solve #${openMenu.number}`}
       time={<>{time.display}{time.suffix ? <span className="time-suffix">{time.suffix}</span> : null}</>}
       secondary={secondary}
-      preview={solve.comment ? <p className="solve-menu-comment-preview">{solve.comment}</p> : null}
+      preview={solve.comment && !commentEditing ? <p className="solve-menu-comment-preview">{solve.comment}</p> : null}
       editor={commentEditing ? (
-        <div className="solve-menu-comment">
-          <label className="sr-only" htmlFor="solve-comment-input">Solve comment</label>
-          <textarea
-            id="solve-comment-input"
-            value={commentDraft}
-            maxLength={MAX_SOLVE_COMMENT_LENGTH}
-            autoFocus
-            placeholder="Add a comment about this solve"
-            onChange={event => setCommentDraft(event.target.value)}
-          />
-          <div className="solve-menu-comment-actions">
-            <button type="button" className="text-button" onClick={() => {
-              setCommentEditing(false)
-              setCommentError(null)
-            }}>
-              Cancel
-            </button>
-            <button type="button" className="button button-primary button-small" onClick={handleSaveComment}>
-              Save comment
-            </button>
-          </div>
-          {commentError ? (
-            <p className="solve-menu-comment-error" role="alert">
-              {commentError}
-            </p>
-          ) : null}
-        </div>
+        <SolveCommentEditor key={solve.id} solve={solve}
+          onSetComment={handleSetComment} onNotify={onNotify} />
       ) : null}
       footer={<HistoryMenuAction icon={<TrashIcon size={14} />} danger onClick={handleDelete}>Delete solve</HistoryMenuAction>}
     >
@@ -479,10 +456,7 @@ export const SolveHistory = memo(function SolveHistory({
         onClick={() => void handleCopy(`${solveTimeText(solve)} — ${solve.scramble}`, 'Solve copied to clipboard')}>
         Copy solve text
       </HistoryMenuAction>
-      <HistoryMenuAction icon={<PencilIcon size={14} />} onClick={() => {
-        setCommentEditing(editing => !editing)
-        setCommentError(null)
-      }}>
+      <HistoryMenuAction icon={<PencilIcon size={14} />} onClick={() => setCommentEditing(editing => !editing)}>
         {solve.comment ? 'Edit comment' : 'Add comment'}
       </HistoryMenuAction>
     </HistoryActionMenu>

@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
+import { useCommentAutosave } from '../hooks/useCommentAutosave'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { getAverageTrimCounts } from '../lib/averageTrimming'
 import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
@@ -9,6 +10,8 @@ import { MAX_SOLVE_COMMENT_LENGTH } from '../lib/sessions'
 import { calculateAverage, effectiveTimeMs } from '../lib/stats'
 import type { AverageTrimming, Penalty, PuzzleEvent, Solve, StatPrecision } from '../types'
 import { CloseIcon, CopyIcon, TrashIcon } from './Icons'
+
+const SAVE_FAILED = 'Could not save. Your draft is still here. Try again.'
 
 interface Props {
   solves: readonly Solve[]
@@ -73,7 +76,7 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
   const { busy, setBusy } = props
   const content = useRef<HTMLDivElement>(null)
   const { solves, solve, size, index, onSetPenalty, onSetComment, onDelete, onClose, onReplay } = props
-  const [draft, setDraft] = useState(solve.comment)
+  const { draft, setDraft, flush, failed } = useCommentAutosave(solve, onSetComment, props.onNotify)
   const [report, setReport] = useState(size > 1)
   const [deleting, setDeleting] = useState(false)
   const [message, setMessage] = useState('')
@@ -81,7 +84,6 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
   const time = resultText(solve)
   const date = isDateTimestamp(solve.createdAt) ? new Date(solve.createdAt).toLocaleString() : 'Unknown date'
   const text = report ? reportText(props) : ''
-  const dirty = draft.trim() !== solve.comment
 
   const save = async (write: () => boolean | Promise<boolean>, done?: () => void) => {
     setBusy(true)
@@ -95,11 +97,13 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
       setBusy(false)
     }
     if (saved) done?.()
-    else setMessage('Could not save. Your draft is still here. Try again.')
+    else setMessage(SAVE_FAILED)
   }
   const finish = (done: () => void) => {
-    if (dirty) void save(() => onSetComment(solve.id, draft.trim()), done)
-    else done()
+    // Leave the dialog open when a comment cannot be saved.
+    const saved = flush()
+    if (saved === true) done()
+    else void save(() => saved, done)
   }
   const copy = async (value: string, success: string) => {
     const copied = await copyText(value, content.current ?? document.body)
@@ -151,7 +155,8 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
           </div>
           <label className="solve-details-field">Comment
             <textarea rows={2} value={draft} placeholder="Add a comment" disabled={busy}
-              maxLength={MAX_SOLVE_COMMENT_LENGTH} onChange={event => { setMessage(''); setDraft(event.target.value) }} />
+              maxLength={MAX_SOLVE_COMMENT_LENGTH} onBlur={flush}
+              onChange={event => { setMessage(''); setDraft(event.target.value) }} />
           </label>
           <div className="solve-details-field">Scramble
             <button type="button" className="solve-details-scramble" title="Copy scramble" aria-label="Copy scramble"
@@ -168,11 +173,11 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
                 onClick={() => finish(() => { onReplay(solve.scramble); onClose() })}>Retry</button>
             )}
             <button type="button" className="button button-primary" disabled={busy}
-              onClick={() => finish(onClose)}>{dirty ? 'Save comment' : 'OK'}</button>
+              onClick={() => finish(onClose)}>OK</button>
           </div>
         </>
       )}
-      {message && <p role="status">{message}</p>}
+      {(message || failed) && <p role="status">{message || SAVE_FAILED}</p>}
     </div>
   )
 }

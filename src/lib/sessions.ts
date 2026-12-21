@@ -873,28 +873,35 @@ export function setSolveComment(
   editorId = 'legacy',
 ): SessionsData {
   const normalized = comment.slice(0, MAX_SOLVE_COMMENT_LENGTH)
-  return updateActiveSession(data, (session) => {
-    const solve = session.solves.find((candidate) => candidate.id === solveId)
-    if (!solve || solve.comment === normalized) return session
+  // An automatic save can land just after the user switches sessions, so the
+  // solve is not always in the active one.
+  const owner = data.sessions.find((session) =>
+    session.solves.some((candidate) => candidate.id === solveId),
+  )
+  const solve = owner?.solves.find((candidate) => candidate.id === solveId)
+  if (!owner || !solve || solve.comment === normalized) return data
 
-    return {
-      ...session,
-      solves: session.solves.map((candidate) =>
-        candidate.id === solveId
-          ? {
-              ...candidate,
-              comment: normalized,
-              updatedAt: now,
-              fieldUpdates: {
-                ...(candidate.fieldUpdates ?? {}),
-                comment: { updatedAt: now, editorId },
-              },
-            }
-          : candidate,
-      ),
-      updatedAt: now,
-    }
-  })
+  const next: Session = {
+    ...owner,
+    solves: owner.solves.map((candidate) =>
+      candidate === solve
+        ? {
+            ...candidate,
+            comment: normalized,
+            updatedAt: now,
+            fieldUpdates: {
+              ...(candidate.fieldUpdates ?? {}),
+              comment: { updatedAt: now, editorId },
+            },
+          }
+        : candidate,
+    ),
+    updatedAt: now,
+  }
+  return {
+    ...data,
+    sessions: data.sessions.map((session) => session === owner ? next : session),
+  }
 }
 
 /** Marks a session unofficial (left out of Analytics) or official again. */

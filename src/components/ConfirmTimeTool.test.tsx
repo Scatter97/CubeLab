@@ -101,62 +101,47 @@ describe('ConfirmTimeTool', () => {
     )
   })
 
-  it('saves a trimmed comment with the explicit action and with Enter', () => {
+  it('saves a trimmed comment on blur and on Enter without a button', () => {
     const onSetComment = vi.fn().mockReturnValue(true)
-    const onNotify = vi.fn()
     render(
-      <ConfirmTimeTool
-        solve={solve}
-        number={1}
-        onSetComment={onSetComment}
-        onNotify={onNotify}
-      />,
+      <ConfirmTimeTool solve={solve} number={1} onSetComment={onSetComment} />,
     )
-
-    const save = screen.getByTestId('confirm-time-save-comment')
-    expect(save).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /save/i })).toBeNull()
 
     const input = screen.getByTestId('confirm-time-comment')
     fireEvent.change(input, { target: { value: '  New note  ' } })
-    expect(save).toBeEnabled()
-    fireEvent.click(save)
-
-    expect(onSetComment).toHaveBeenCalledWith(solve.id, 'New note')
-    expect(onNotify).toHaveBeenCalledWith('Solve comment saved')
+    fireEvent.blur(input)
+    expect(onSetComment).toHaveBeenLastCalledWith(solve.id, 'New note')
 
     fireEvent.change(input, { target: { value: 'Enter note' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(onSetComment).toHaveBeenLastCalledWith(solve.id, 'Enter note')
+    expect(onSetComment).toHaveBeenCalledTimes(2)
   })
 
-  it('keeps the draft and does not claim success when the comment write fails', () => {
-    const onSetComment = vi.fn().mockReturnValue(false)
-    const onNotify = vi.fn()
+  it('keeps the draft and offers a retry when the comment write fails', () => {
+    const onSetComment = vi.fn().mockReturnValueOnce(false).mockReturnValue(true)
     render(
-      <ConfirmTimeTool
-        solve={solve}
-        number={1}
-        onSetComment={onSetComment}
-        onNotify={onNotify}
-      />,
+      <ConfirmTimeTool solve={solve} number={1} onSetComment={onSetComment} />,
     )
 
     const input = screen.getByTestId('confirm-time-comment')
     fireEvent.change(input, { target: { value: 'Keep this draft' } })
-    fireEvent.click(screen.getByTestId('confirm-time-save-comment'))
-
-    expect(onSetComment).toHaveBeenCalledWith(solve.id, 'Keep this draft')
-    expect(onNotify).toHaveBeenCalledWith('Could not save solve comment')
-    expect(onNotify).not.toHaveBeenCalledWith('Solve comment saved')
+    fireEvent.blur(input)
     expect(input).toHaveValue('Keep this draft')
     expect(screen.getByRole('alert')).toHaveTextContent(
       'The comment was not saved',
     )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onSetComment).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('resets the comment draft when the latest solve changes', () => {
+  it('saves the draft to its own solve when the latest solve changes', () => {
+    const onSetComment = vi.fn().mockReturnValue(true)
     const { rerender } = render(
-      <ConfirmTimeTool solve={solve} number={1} />,
+      <ConfirmTimeTool solve={solve} number={1} onSetComment={onSetComment} />,
     )
     const input = screen.getByTestId('confirm-time-comment')
     fireEvent.change(input, { target: { value: 'Draft' } })
@@ -166,11 +151,13 @@ describe('ConfirmTimeTool', () => {
       <ConfirmTimeTool
         solve={{ ...solve, id: 'solve-2', comment: 'Previous note' }}
         number={2}
+        onSetComment={onSetComment}
       />,
     )
     expect(screen.getByTestId('confirm-time-comment')).toHaveValue(
       'Previous note',
     )
+    expect(onSetComment).toHaveBeenCalledExactlyOnceWith(solve.id, 'Draft')
   })
 
   it('copies the solve and scramble through the clipboard helper', async () => {
@@ -246,7 +233,6 @@ describe('ConfirmTimeTool', () => {
     expect(screen.getByTestId('confirm-time-plus-two')).toBeDisabled()
     expect(screen.getByTestId('confirm-time-dnf')).toBeDisabled()
     expect(screen.getByTestId('confirm-time-comment')).toBeDisabled()
-    expect(screen.getByTestId('confirm-time-save-comment')).toBeDisabled()
     expect(screen.getByTestId('confirm-time-delete')).toBeDisabled()
     expect(
       screen.getByText('Result changes are locked while timing.'),

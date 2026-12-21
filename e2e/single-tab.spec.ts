@@ -28,7 +28,7 @@ test('two simultaneous timers retain both solves and share penalty edits after r
   await page.getByTestId('history-main').first().click()
   await page.getByRole('menuitem', { name: 'Add comment' }).click()
   await page.getByRole('textbox', { name: 'Solve comment' }).fill('Two tabs')
-  await page.getByRole('button', { name: 'Save comment' }).click()
+  // No save button: the comment saves after a pause, with the editor open.
   await expect(newest(other).locator('.history-comment')).toHaveText('Two tabs')
   await newest(page).getByTestId('solve-plus-two').click()
   await expect(newest(other).locator('.history-time')).toContainText('+2')

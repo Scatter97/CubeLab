@@ -665,7 +665,10 @@ These are current boundaries; dated repair details are in the
   reconstructions, so those csTimer fields are not available. Changes use the
   normal solve persistence and deletion/Undo paths.
 - **Comment edits require a durable write.** A quota failure or a pending
-  replacement keeps the typed draft and editor available with failure feedback;
+  replacement keeps the typed draft and editor available with failure feedback.
+  Comments save after a 500 ms pause in typing and when the editor closes. If the
+  save made while closing fails, a notification says so and the draft is lost.
+  Reloading or closing the tab within that pause can lose the last characters;
   the completion buffer is only for newly timed solves, so an unrelated buffered
   solve is never reported as saving a comment.
 - **Scramble workers are serialized, timed, and released per request.**

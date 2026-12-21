@@ -5283,13 +5283,6 @@ kbd {
   outline-offset: 1px;
 }
 
-.solve-menu-comment-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: flex-end;
-}
-
 .solve-menu-comment-error {
   margin: 0;
   font-size: 0.58rem;
@@ -14038,7 +14031,6 @@ select option {
   border-radius: 5px;
 }
 .confirm-time-comment button:hover { background: var(--accent-strong); }
-.confirm-time-comment button:disabled { display: none; }
 .confirm-time-error { flex: 0 0 auto; color: var(--danger); }
 .confirm-time-scramble-card {
   display: flex;
