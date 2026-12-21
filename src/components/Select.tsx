@@ -73,6 +73,8 @@ export function Select({
   const listboxId = `${selectId}-listbox`
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  // Hovering an option must not scroll the list under the pointer.
+  const hoveredRef = useRef(false)
   const typeaheadRef = useRef({ text: '', at: 0 })
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
@@ -271,6 +273,24 @@ export function Select({
     }
   }, [open])
 
+  // Keep the selected option in view on open and the active one while using
+  // the keyboard. Only the menu scrolls, never the page behind it.
+  useLayoutEffect(() => {
+    if (hoveredRef.current) {
+      hoveredRef.current = false
+      return
+    }
+    const menu = menuRef.current
+    const option = menu?.querySelector<HTMLElement>('.cube-select-option.is-active')
+    if (!open || !menu || !option) return
+    const top = option.offsetTop
+    const bottom = top + option.offsetHeight
+    if (top < menu.scrollTop) menu.scrollTop = top
+    else if (bottom > menu.scrollTop + menu.clientHeight) {
+      menu.scrollTop = bottom - menu.clientHeight
+    }
+  }, [open, activeIndex, position.maxHeight])
+
   const menu =
     open && portalTarget
       ? createPortal(
@@ -316,8 +336,12 @@ export function Select({
                     // and Escape can always restore the same place.
                     event.preventDefault()
                   }}
-                  onPointerEnter={() => {
-                    if (!option.disabled) setActiveIndex(index)
+                  onPointerMove={() => {
+                    // Not pointerenter: that also fires when the keyboard
+                    // scrolls the list under a resting pointer.
+                    if (option.disabled || index === activeIndex) return
+                    hoveredRef.current = true
+                    setActiveIndex(index)
                   }}
                   onClick={() => choose(index)}
                 >

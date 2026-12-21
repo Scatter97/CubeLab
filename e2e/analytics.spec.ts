@@ -449,14 +449,29 @@ test.describe('analytics responsive layout', () => {
 
     const eventTrigger = page.getByTestId('analytics-event')
     await eventTrigger.click()
-    const menuBox = await page.getByRole('listbox', {
-      name: 'Analytics event',
-    }).boundingBox()
+    // The menu clips and scrolls the longer listbox inside it.
+    const menu = page.locator('.cube-select-menu')
+    const menuBox = await menu.boundingBox()
     expect(menuBox).not.toBeNull()
     expect(menuBox!.x).toBeGreaterThanOrEqual(0)
     expect(menuBox!.y).toBeGreaterThanOrEqual(0)
     expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(391)
     expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(845)
+    const lastOption = menu.getByRole('option').last()
+    const firstOption = menu.getByRole('option').first()
+    await expect(lastOption).not.toBeInViewport()
+    await page.keyboard.press('End')
+    await expect(lastOption).toBeInViewport({ ratio: 1 })
+    await expect(firstOption).not.toBeInViewport()
+    await page.keyboard.press('Enter')
+    await eventTrigger.click()
+    await expect(lastOption).toHaveAttribute('aria-selected', 'true')
+    await expect(lastOption).toBeInViewport({ ratio: 1 })
+    // The list scrolls under a resting pointer without moving the active option.
+    await lastOption.hover()
+    await page.keyboard.press('Home')
+    await expect(firstOption).toBeInViewport({ ratio: 1 })
+    await expect(firstOption).toHaveClass(/is-active/)
     await page.keyboard.press('Escape')
     await expect(eventTrigger).toHaveAttribute('aria-expanded', 'false')
     await expect(eventTrigger).toBeFocused()

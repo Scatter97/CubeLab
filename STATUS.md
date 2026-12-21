@@ -5,6 +5,22 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Dropdown scrolling — 2026-12-21 (0.08.261221:14)
+
+- Long dropdowns, such as the event menu, now scroll to the selected option when
+  they open and follow the arrow, Home, End and type-ahead keys. Before, the
+  active option could be out of sight on every screen size.
+- The failing phone test from `:13` was measuring the full list inside the menu.
+  The menu itself fitted the screen and scrolled. The test now measures the menu
+  and covers the scrolling.
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck` passed;
+`npm run lint` reported no errors; all Vitest tests passed (1770 in 148 files).
+On Chromium with four workers, the `analytics`, `settings-redesign`,
+`session-management` and `phone-layout` specs passed (67). The menu was also
+measured at five sizes from 320 × 568 to 1280 × 720. Firefox, WebKit and the full
+browser suite did not run.
+
 ## Unofficial sessions — 2026-12-21 (0.08.261221:13)
 
 Owner request: a check mark that keeps a session's solves out of Analytics.
@@ -22,9 +38,8 @@ Owner request: a check mark that keeps a session's solves out of Analytics.
 `npm run lint` reported no errors; all Vitest tests passed (1770 in 148 files),
 including the `check:data` files. On Chromium with four workers, the `analytics`,
 `session-management`, `full-backup`, `competition` and `storage-safety` specs
-passed except `stacks sections without horizontal overflow on mobile`: the event
-menu runs past the bottom of a phone screen. It fails the same way on the
-unchanged `74d6c5e`. Both dialogs were checked in screenshots on desktop (light)
+passed except `stacks sections without horizontal overflow on mobile`, which
+fails the same way on the unchanged `74d6c5e` (a test error, fixed in `:14`). Both dialogs were checked in screenshots on desktop (light)
 and at phone width (dark). Firefox, WebKit and the full browser suite did not run.
 
 ## Blindfolded and fewest-moves events — 2026-12-21 (0.08.261221:12)
