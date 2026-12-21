@@ -234,6 +234,78 @@ test('csTimer panel settings never change the phone layout', async ({ page }) =>
   await expect(page.getByTestId('timer-workspace')).toHaveAttribute('data-layout', 'cstimer')
 })
 
+// Hold the named lazy chunks so the Training fallback stays on screen.
+async function holdChunks(page: Page, names: readonly string[]) {
+  let release = () => {}
+  const gate = new Promise<void>(resolve => { release = resolve })
+  for (const name of names) {
+    await page.route(`**/assets/${name}-*.js`, async route => {
+      await gate
+      await route.continue()
+    })
+  }
+  return release
+}
+
+const boxes = (page: Page, selectors: readonly string[]) => page.evaluate(selectors => selectors.map(selector => {
+  const rect = document.querySelector('main ' + selector)?.getBoundingClientRect()
+  return rect ? [rect.x, rect.y, rect.width, rect.height].map(Math.round) : null
+}), selectors)
+
+function expectSameBoxes(skeleton: (number[] | null)[], real: (number[] | null)[], selectors: readonly string[]) {
+  selectors.forEach((selector, i) => {
+    expect(skeleton[i], selector).not.toBeNull()
+    skeleton[i]!.forEach((value, k) => expect(Math.abs(value - real[i]![k]!), selector).toBeLessThanOrEqual(2))
+  })
+}
+
+const HUB_PANELS = ['.training-hub-header', '.training-hub-setup', '.training-hub-stats-panel',
+  '.training-hub-activity-panel', '.training-hub-recent'] as const
+const WORKSPACE_PANELS = ['.training-scramble', '.timer-stage', '.session-caption', '.training-controls',
+  '.stats-panel', '.history-panel'] as const
+
+test.describe('the Training loading skeleton', () => {
+  // A service worker would answer the chunk requests before page.route sees them.
+  test.use({ serviceWorkers: 'block' })
+
+  const layouts = [
+    { name: 'phone', viewport: PORTRAIT, settings: {} },
+    { name: 'desktop', viewport: { width: 1280, height: 800 }, settings: {} },
+    { name: 'desktop csTimer', viewport: { width: 1280, height: 800 }, settings: { timerLayout: 'cstimer' } },
+  ] as const
+
+  for (const layout of layouts) {
+    test(`mirrors the ${layout.name} Training Hub and workspace while they load`, async ({ page }) => {
+      await page.setViewportSize(layout.viewport)
+      await seed(page, 12, layout.settings)
+      let release = await holdChunks(page, ['TrainingHub', 'TrainingPage'])
+      await page.getByTestId('training-nav').click()
+      const loading = page.getByRole('status', { name: 'Loading training' })
+      await expect(loading).toHaveClass(/training-hub/)
+      if (layout.name === 'phone') {
+        // The bottom bar stays at the bottom instead of riding up under a short skeleton.
+        const nav = await box(page, '[data-testid="phone-nav"]')
+        expect(Math.abs(nav.y + nav.height - layout.viewport.height)).toBeLessThanOrEqual(1)
+      }
+      const skeletonHub = await boxes(page, HUB_PANELS)
+      release()
+      await expect(page.getByRole('heading', { name: 'Training Hub' })).toBeVisible({ timeout: 30000 })
+      expectSameBoxes(skeletonHub, await boxes(page, HUB_PANELS), HUB_PANELS)
+
+      // Beginning a session before the workspace chunk arrives shows the workspace skeleton.
+      await page.unrouteAll()
+      release = await holdChunks(page, ['TrainingPage'])
+      await page.getByRole('button', { name: 'Begin training' }).click()
+      await expect(loading).toHaveClass(/training-workspace/)
+      const skeletonWorkspace = await boxes(page, WORKSPACE_PANELS)
+      release()
+      await expect(page.getByTestId('training-scramble')).toBeVisible({ timeout: 30000 })
+      await expect(loading).toHaveCount(0)
+      expectSameBoxes(skeletonWorkspace, await boxes(page, WORKSPACE_PANELS), WORKSPACE_PANELS)
+    })
+  }
+})
+
 test('the desktop layout keeps its header tabs and no phone controls', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await seed(page, 6)

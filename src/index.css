@@ -13101,12 +13101,12 @@ select option {
   .skeleton-block { animation: none; }
 }
 
-.analytics-skeleton {
+:is(.analytics-skeleton, .training-skeleton) {
   pointer-events: none;
   --placeholder: color-mix(in srgb, var(--text-muted) 16%, transparent);
 }
 
-.analytics-skeleton .skeleton-block {
+:is(.analytics-skeleton, .training-skeleton) .skeleton-block {
   max-width: 100%;
   border: none;
   border-radius: 4px;
@@ -13115,7 +13115,7 @@ select option {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .analytics-skeleton .skeleton-block {
+  :is(.analytics-skeleton, .training-skeleton) .skeleton-block {
     animation: analyticsPulse 1.8s ease-in-out infinite alternate;
   }
 }
@@ -13166,36 +13166,34 @@ select option {
   .analytics-skeleton .is-action { height: 34px; }
 }
 
-.skeleton-panel {
-  flex: 1 1 auto;
-  min-height: 240px;
-  padding: 10px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 5px;
+/* Training skeletons reuse the Hub and workspace markup and classes (static
+   labels included), so they take the same room as the screen that replaces
+   them; only the placeholders for computed values are sized here. */
+.training-skeleton .is-input { width: 100%; height: 36px; border-radius: 6px; }
+.training-skeleton .is-value { width: 2.5rem; height: 0.8rem; margin-inline-start: auto; }
+.training-skeleton .is-cadence { width: 9rem; height: 1rem; margin-block: 0.2rem; }
+.training-skeleton .is-date { width: 4.75rem; height: 0.8rem; }
+.training-skeleton .is-scramble { width: min(72%, 34rem); height: 1.5rem; }
+.training-skeleton .is-precursor { width: 5rem; height: 1rem; }
+.training-skeleton .is-case { width: 48px; height: 48px; }
+.training-skeleton .is-case-name { width: 3.5rem; height: 0.85rem; }
+.training-skeleton .is-timer-readout { width: min(58%, 420px); height: clamp(64px, 16vh, 140px); }
+.training-skeleton .is-name { width: 9rem; height: 1em; }
+.training-skeleton .is-note { width: 80%; height: 0.8em; }
+.training-skeleton .is-stat { display: inline-block; width: 2.25rem; height: 0.75em; vertical-align: middle; }
+@media (min-width: 901px) {
+  /* SidebarSplit's saved Statistics share and clamps, without its measuring
+     code: never below the rows, and at least 120px left for Attempts. */
+  .training-skeleton .sidebar-split > .stats-panel {
+    flex: 0 0 calc(var(--skeleton-split) * 1%);
+    max-height: calc(100% - 140px);
+    min-height: min-content;
+  }
 }
-.skeleton-block.is-card { height: 86px; }
-.skeleton-block.is-chart { width: 100%; height: 100%; min-height: 180px; }
-.training-skeleton {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 296px;
-  gap: 8px;
-  padding: 8px 10px;
-}
-.training-skeleton .skeleton-panel.is-timer {
-  display: grid;
-  flex: 1 1 auto;
-  min-height: 320px;
-  place-items: center;
-}
-.skeleton-block.is-timer-readout { width: min(58%, 420px); height: 96px; }
-.skeleton-block.is-caption { width: 180px; height: 18px; margin-top: 8px; }
-.training-skeleton .side-column { display: flex; flex-direction: column; gap: 8px; }
-.training-skeleton .side-column .is-card { height: 150px; }
-.training-skeleton .side-column .is-chart { flex: 1 1 auto; min-height: 220px; }
 
 @media (max-width: 900px) {
-  .training-skeleton { grid-template-columns: minmax(0, 1fr); }
+  /* SidebarSplit has no divider on phones. */
+  .training-skeleton .sidebar-divider { display: none; }
 }
 
 /* Tool-panel utilities and the added csTimer-style tools. */
@@ -14594,22 +14592,6 @@ select option {
     border-top: 0;
     border-radius: 0 0 3px 3px;
     box-shadow: 0 3px 10px #0f223310;
-  }
-
-  .cstimer-shell .training-skeleton {
-    flex: 1 1 auto;
-    min-height: 0;
-    padding: 0 var(--workspace-gutter) 10px var(--scramble-left);
-    grid-template-columns: minmax(0, 1fr);
-    background: var(--timer-bg);
-  }
-
-  .cstimer-shell .training-skeleton .side-column {
-    position: absolute;
-    top: var(--dock-bottom);
-    bottom: 10px;
-    left: var(--workspace-gutter);
-    width: var(--dock);
   }
 }
 

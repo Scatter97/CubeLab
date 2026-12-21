@@ -530,7 +530,10 @@ Owners: [tool panel](src/components/ToolPanel.tsx),
   notes. Empty scope disables View solves.
 - Analytics and Training lazy-route loading uses structural skeletons, not
   spinner-only loading text. The Analytics skeleton mirrors the heading, filter
-  toolbar, statistics overview, analysis rail and chart panel.
+  toolbar, statistics overview, analysis rail and chart panel. The Training
+  skeleton mirrors the screen that will open (the Hub, or the session workspace)
+  with its saved labels, counts and statistics split, on desktop, csTimer and
+  phone layouts.
 - Compact empty charts avoid full-height blank plots and hide stale legends.
   Empty-to-populated charts reattach resize observation.
 - Desktop uses bounded internal scrolling; mobile, short viewports and increased

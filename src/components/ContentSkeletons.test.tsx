@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
-import { AnalyticsSkeleton } from './ContentSkeletons'
+import { AnalyticsSkeleton, TrainingSkeleton } from './ContentSkeletons'
 import { createDefaultAnalyticsSettings } from '../lib/analyticsSettings'
+import { createEmptyTrainingData } from '../lib/training/storage'
+import type { TrainingData } from '../lib/training/types'
 
 const sections = createDefaultAnalyticsSettings().sections
 
@@ -24,4 +26,38 @@ it('reflects customized sections and keeps algorithm loading separate', () => {
   const algorithms = renderToStaticMarkup(<AnalyticsSkeleton algorithms />)
   expect(algorithms).toContain('Practice summary')
   expect(algorithms).not.toContain('analytics-overview')
+})
+
+it('mirrors the Training Hub with its saved labels and no controls', () => {
+  const data = createEmptyTrainingData()
+  const html = renderToStaticMarkup(<TrainingSkeleton data={data} category={null} />)
+  expect(html).toContain('class="training-hub training-skeleton"')
+  expect(html).toContain('Training Hub')
+  expect(html).toContain('OLL Execution statistics')
+  expect(html).toContain(`${data.preferences.sets.oll.enabledCaseIds.length} cases selected`)
+  expect(html).toContain('No practice yet.')
+  expect(html).toContain('Completed sessions appear here.')
+  expect(html.match(/is-active/g)).toHaveLength(2)
+  expect(html).not.toMatch(/<(button|input|select|a)\b|tabindex|role="separator"/)
+  expect(renderToStaticMarkup(<TrainingSkeleton data={data} category={null} cstimerLayout />))
+    .toContain('training-hub-mode-tag">OLL · Execution<')
+})
+
+it('mirrors the open Training workspace with its session and statistics rows', () => {
+  const empty = createEmptyTrainingData()
+  const data: TrainingData = {
+    ...empty, activeVisitId: 'open', visits: [{
+      version: 1, id: 'open', startedAt: 1, endedAt: null, startedCategoryId: 'oll:execution',
+      categoryIds: ['oll:execution'], attemptIds: [], summaryId: null,
+      session: { version: 1, name: 'Evening OLL', cases: [] },
+    }],
+  }
+  const html = renderToStaticMarkup(<TrainingSkeleton data={data} category="oll:execution" workspace />)
+  expect(html).toContain('class="workspace training-workspace training-skeleton"')
+  expect(html).toContain('Evening OLL')
+  expect(html).toContain('OLL Execution · 0 cases')
+  expect(html).toContain('0 attempts this session')
+  for (const label of ['Single', 'mo3', 'ao5', 'ao12']) expect(html).toContain(`stat-label">${label}<`)
+  expect(html).toContain('No attempts yet.')
+  expect(html).not.toMatch(/<(button|input|select|a)\b|tabindex|role="separator"/)
 })

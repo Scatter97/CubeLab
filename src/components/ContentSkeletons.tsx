@@ -1,6 +1,14 @@
+import { useMemo, type CSSProperties } from 'react'
 import { ANALYTICS_SECTION_LABELS, normalizeAnalyticsSections } from '../lib/analyticsSettings'
+import { trainingSkeletonContent, type TrainingSkeletonContent } from '../lib/training/skeletonContent'
+import {
+  readTrainingPresentation, TRAINING_SPLIT_KEY, TRAINING_STATISTICS_KEY,
+} from '../lib/training/statisticsPreferences'
+import type { TrainingCategoryId, TrainingData } from '../lib/training/types'
 import type { AnalyticsSectionSetting } from '../types'
 import { AppVersion } from './AppVersion'
+import { CubeMark } from './Icons'
+import { DEFAULT_STATS_SPLIT } from './SidebarSplit'
 
 const filters = [
   ['Event', 'is-event'], ['Session type', 'is-kind'], ['Sessions', 'analytics-multiselect'],
@@ -163,23 +171,266 @@ export function AnalyticsSkeleton(props: SkeletonProps) {
   )
 }
 
-export function TrainingSkeleton() {
+/** Label rows with a placeholder value, in the Hub's statistics list style. */
+function HubRows({ labels, className = '' }: { labels: readonly string[], className?: string }) {
   return (
-    <main
-      className="training-workspace training-skeleton"
-      role="status"
-      aria-label="Loading training"
-    >
-      <div className="primary-column">
-        <div className="skeleton-panel is-timer">
-          <span className="skeleton-block is-timer-readout" />
-        </div>
-        <span className="skeleton-block is-caption" />
+    <dl className={'training-hub-stats ' + className}>
+      {labels.map(label => (
+        <div key={label}><dt>{label}</dt><dd><span className="skeleton-block is-value" /></dd></div>
+      ))}
+    </dl>
+  )
+}
+
+const WEEKDAYS = ['M', '', 'W', '', 'F', '', 'S'] as const
+const ACTIVITY_WEEKS = 12
+
+/** The Practice activity calendar's grid and legend, so it takes the same room. */
+function ActivityCalendar() {
+  return (
+    <div className="training-activity-calendar">
+      <div className="training-activity-grid">
+        {Array.from({ length: ACTIVITY_WEEKS + 1 }, (_, i) => <span key={i} className="training-activity-axis" />)}
+        {WEEKDAYS.map((label, day) => [
+          <span key={'d' + day} className="training-activity-axis training-activity-weekday">{label}</span>,
+          ...Array.from({ length: ACTIVITY_WEEKS }, (_, week) => (
+            <span key={day + '-' + week} className="training-activity-cell" />
+          )),
+        ])}
       </div>
-      <aside className="side-column" aria-hidden="true">
-        <span className="skeleton-block is-card" />
-        <span className="skeleton-block is-chart" />
+      <div className="training-activity-legend">
+        <span>Less</span>
+        {[0, 1, 2, 3, 4].map(level => <span key={level} className={'training-activity-legend-swatch level-' + level} />)}
+        <span>More</span>
+      </div>
+    </div>
+  )
+}
+
+type TrainingSkeletonViewProps = { content: TrainingSkeletonContent, cstimerLayout: boolean }
+
+/** Stands in for the Training Hub (no session open). */
+function TrainingHubSkeleton({ content, cstimerLayout }: TrainingSkeletonViewProps) {
+  return (
+    <main className={'training-hub training-skeleton' + (cstimerLayout ? ' is-cstimer' : '')}
+      role="status" aria-label="Loading training">
+      <div className="training-hub-content" aria-hidden="true">
+        <header className="training-hub-header">
+          <h1>Training Hub</h1>
+          {cstimerLayout ? <span className="training-hub-mode-tag">{content.caption}</span> : null}
+        </header>
+        <div className="training-hub-grid">
+          <section className="panel training-hub-panel training-hub-setup">
+            <h2>Session setup</h2>
+            <div className="training-hub-field">Session name<span className="skeleton-block is-input" /></div>
+            <div className="training-hub-category">
+              {([
+                ['Algorithm set', [['OLL', content.setId === 'oll'], ['PLL', content.setId === 'pll']]],
+                ['Practice type', [['Execution', !content.recognition], ['Recognition (BETA)', content.recognition]]],
+              ] as const).map(([legend, options]) => (
+                <fieldset className="training-hub-switch" key={legend}>
+                  <legend>{legend}</legend>
+                  <div className="competition-kind-toggle">
+                    {options.map(([option, active]) => (
+                      <span key={option} className={'button button-secondary button-small' + (active ? ' is-active' : '')}>
+                        {option}
+                      </span>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+            </div>
+            <p className="training-muted">Recognition includes setup moves.</p>
+            <div className="training-hub-cases">
+              <span>{content.casesLabel}</span>
+              <span className="button button-secondary">Edit cases</span>
+            </div>
+            <div className="training-hub-workspace">
+              <span className="button button-primary">Begin training</span>
+            </div>
+          </section>
+          <div className="training-hub-rail">
+            <section className="panel training-hub-panel training-hub-stats-panel">
+              <div className="training-hub-cases">
+                <h2>{content.categoryName} statistics</h2>
+                <span className="text-button">Algorithms</span>
+              </div>
+              <HubRows labels={['Attempts', 'Best raw time', 'Mean raw time', 'DNF rate']} />
+            </section>
+            <section className="panel training-hub-panel training-hub-activity-panel">
+              <div className="training-hub-cases"><h2>Practice activity</h2></div>
+              {content.hasAttempts ? (
+                <div className="training-activity-headline">
+                  <p className="training-activity-cadence"><span className="skeleton-block is-cadence" /></p>
+                </div>
+              ) : (
+                <p className="training-muted training-activity-empty">
+                  No practice yet. Days you train appear here after your first attempt.
+                </p>
+              )}
+              <ActivityCalendar />
+              <HubRows className="training-activity-rows"
+                labels={['Current streak', 'Longest streak', 'Attempts (7 days)', 'Last practiced']} />
+            </section>
+          </div>
+        </div>
+        <section className="panel training-hub-panel training-hub-recent">
+          <div className="training-hub-cases">
+            <h2>Recent sessions</h2><span className="text-button">View all</span>
+          </div>
+          {content.recent.length ? (
+            <ul className="training-archive-rows">
+              {content.recent.map((row, i) => (
+                <li key={i}>
+                  <div className="training-archive-row-copy"><strong>{row.name}</strong><span>{row.detail}</span></div>
+                  <span className="skeleton-block is-date" />
+                  <div className="training-actions"><span className="button button-secondary button-small">Review</span></div>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="training-muted">Completed sessions appear here.</p>}
+        </section>
+        {cstimerLayout ? <footer className="training-hub-footer"><AppVersion /></footer> : null}
+      </div>
+    </main>
+  )
+}
+
+/** Stands in for the Training workspace (a session open): Setup, clock and sidebar. */
+function TrainingWorkspaceSkeleton({ content, cstimerLayout }: TrainingSkeletonViewProps) {
+  const split = content.split ?? DEFAULT_STATS_SPLIT
+  return (
+    <main className={'workspace training-workspace training-skeleton' + (cstimerLayout ? ' is-cstimer' : '')}
+      data-layout={cstimerLayout ? 'cstimer' : undefined} data-sidebar="open"
+      role="status" aria-label="Loading training">
+      <div className="primary-column" aria-hidden="true">
+        <section className="panel scramble-panel training-scramble">
+          <div className="scramble-header">
+            <div className="section-heading"><h2>Setup</h2></div>
+            <div className="training-setup-toolbar">
+              <span className="training-action-trigger"><span>?</span></span>
+              <span className="button button-secondary button-small">Next setup</span>
+            </div>
+          </div>
+          <div className="scramble-body training-setup-body">
+            <div className={'training-preparation' + (content.recognition ? ' is-recognition' : '')}>
+              <span className="skeleton-block is-scramble" />
+              {content.recognition ? (
+                <div className="training-precursor">
+                  <span>Precursor after start</span><span className="skeleton-block is-precursor" />
+                </div>
+              ) : (
+                <div className="training-current-case">
+                  <span className="skeleton-block is-case" /><span className="skeleton-block is-case-name" />
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+        <div className="timer-stage phase-idle is-disabled">
+          <div className="timer-surface">
+            <span className="readout-zone"><span className="skeleton-block is-timer-readout" /></span>
+          </div>
+        </div>
+        <div className="session-caption">
+          <span>{content.caption}</span>
+          {content.attemptsLabel ? <span className="session-footer-summary">{content.attemptsLabel}</span> : null}
+          <AppVersion />
+        </div>
+      </div>
+      <aside className="side-column training-sidebar" aria-hidden="true">
+        <section className="panel session-panel training-controls">
+          <div className="panel-heading"><h2>Current session</h2></div>
+          {content.session ? <>
+            <p><strong>{content.session.name}</strong></p>
+            <p className="training-muted">{content.session.detail}</p>
+          </> : <>
+            <p><span className="skeleton-block is-name" /></p>
+            <p className="training-muted"><span className="skeleton-block is-note" /></p>
+          </>}
+          <div className="training-actions"><span className="button button-secondary button-small">End session</span></div>
+        </section>
+        <div className="sidebar-split" style={{ '--skeleton-split': split } as CSSProperties}>
+          <section className="panel stats-panel">
+            <div className="stats-scroll">
+              <div className="panel-heading">
+                <h2>Statistics</h2>
+                <div className="statistics-heading-meta">
+                  <span className="count-pill">{content.sessionAttempts} {content.sessionAttempts === 1 ? 'attempt' : 'attempts'}</span>
+                  <span className="training-action-trigger"><span>⋯</span></span>
+                </div>
+              </div>
+              {content.statRows.length ? (
+                <div className="stats-grid">
+                  {content.statRows.map(row => (
+                    <div className="stat-entry" key={row.label}>
+                      {row.window ? (
+                        <span className={'stat-main' + (content.current ? ' has-current' : '') + (content.best ? ' has-best' : '')}>
+                          <span className="stat-label">{row.label}</span>
+                          {content.current ? <span className="stat-current"><span>Current</span><strong><span className="skeleton-block is-stat" /></strong></span> : null}
+                          {content.best ? <span className="stat-best"><span>Best</span><strong><span className="skeleton-block is-stat" /></strong></span> : null}
+                        </span>
+                      ) : (
+                        <div className="training-stat-metric">
+                          <span className="stat-label">{row.label}</span><strong><span className="skeleton-block is-stat" /></strong>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : <p className="stats-empty">No statistics shown. Choose rows in Customize.</p>}
+              <div className="stats-footer" />
+            </div>
+          </section>
+          <div className="sidebar-divider" />
+          <section className="panel history-panel">
+            <div className="panel-heading history-heading">
+              <h2>Attempts<span className="heading-count">{content.sessionAttempts}</span></h2>
+            </div>
+            <div className="history-scroll">
+              {content.sessionAttempts ? (
+                <ol className="history-list">
+                  {Array.from({ length: Math.min(content.sessionAttempts, 12) }, (_, i) => (
+                    <li key={i} className="history-row">
+                      <span className="history-main">
+                        <span className="history-time"><span className="skeleton-block is-stat" /></span>
+                        <span className="history-copy"><span className="skeleton-block is-note" /></span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <div className="history-empty">
+                  <span className="empty-mark"><CubeMark size={44} /></span>
+                  <p>No attempts yet.</p>
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
       </aside>
     </main>
   )
+}
+
+/**
+ * Shown while the Training chunks download. It mirrors the screen that will
+ * appear (the Hub, or the workspace when a session is open) with the saved
+ * labels and counts, so nothing moves when the real screen replaces it.
+ */
+export function TrainingSkeleton({ data, category, workspace = false, cstimerLayout = false }: {
+  data: TrainingData | null
+  /** The open workspace category, or null on the Hub. */
+  category: TrainingCategoryId | null
+  workspace?: boolean
+  cstimerLayout?: boolean
+}) {
+  const content = useMemo(() => trainingSkeletonContent({
+    data, category: workspace ? category : null,
+    statistics: readTrainingPresentation(TRAINING_STATISTICS_KEY),
+    split: readTrainingPresentation(TRAINING_SPLIT_KEY),
+  }), [category, data, workspace])
+  return workspace
+    ? <TrainingWorkspaceSkeleton content={content} cstimerLayout={cstimerLayout} />
+    : <TrainingHubSkeleton content={content} cstimerLayout={cstimerLayout} />
 }

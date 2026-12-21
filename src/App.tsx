@@ -2943,7 +2943,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         </aside>
       </main>
   ) : view === 'training' ? (
-    <Suspense fallback={<TrainingSkeleton />}>
+    <Suspense fallback={<TrainingSkeleton data={savedTrainingData ?? training.state.data} category={training.state.category}
+      workspace={trainingWorkspace} cstimerLayout={cstimerLayout} />}>
       {training.state.data && (!savedTrainingSession || !trainingWorkspace) ? (
         <TrainingHub key={`training-hub-${training.state.storeEpoch}`}
           data={training.controller.getSavedData() ?? training.state.data} controller={training.controller}

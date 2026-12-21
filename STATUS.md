@@ -35,6 +35,30 @@ passed on rerun (per-event mobile scrambles and backup export timed out under
 load); `statistics` csTimer table across reloads and mobile reorder from
 Analytics also fail on an untouched HEAD export. No other engines ran.
 
+## Training loading skeleton mirrors the screen — 2026-12-20 (unreleased)
+
+While the lazy Training chunks downloaded (seconds on an uncached phone), the
+old `TrainingSkeleton` broke the layout: it was not a `.workspace`, so the
+phone bottom bar rode up mid-screen, and its `grid-area: main/side` columns had
+no named areas, collapsing into a 2 px sliver at the right edge. It also showed
+a timer and sidebar although opening Training shows the Hub. The fallback now
+mirrors the screen that will appear: the **Hub** (setup, statistics, practice
+activity, recent sessions) or, when a session is open, the **workspace** (Setup,
+clock, caption, Current session, Statistics/Attempts at the saved split). It
+reuses those screens' classes and static labels, takes saved labels and counts
+from `trainingSkeletonContent` (`src/lib/training/skeletonContent.ts`: category,
+cases selected, recent sessions, open session, statistics rows, split) and keeps
+computed values as placeholders. It has no controls and is `aria-hidden` inside
+a "Loading training" status. Panel boxes match the loaded screens within 2 px
+on phone portrait/landscape, desktop and csTimer desktop. No persisted format
+changed. Typecheck passed; lint has the 21 existing warnings; Vitest
+`ContentSkeletons` and `skeletonContent` (8) passed; Chromium `phone-layout`
+(three held-chunk cases comparing skeleton and real boxes), `cstimer-layout`,
+`training-hub`, `training` and `training-integrated` ran on a private port:
+60 passed, 2 failed. Both failures (`training` storage-conflict notice and
+`training-integrated` 320 px Algorithms chart height) also fail on an untouched
+HEAD export, so they predate this change. No other engines ran.
+
 ## Phone strip without Delete — 2026-12-20 (0.08.261220:3)
 
 The phone Timer tab's last-solve row is now **+2**, **DNF** and **Note** in
