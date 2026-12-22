@@ -48,6 +48,18 @@ describe('retired tool selections', () => {
     expect(storage.getItem(CURRENT_TOOL_STORAGE_KEY)).toBe('drawScramble')
   })
 
+  it('carries the Heat Map tool through a backup and restore', () => {
+    const source = new MemoryStorage()
+    source.setItem(CURRENT_TOOL_STORAGE_KEY, 'heatMap')
+    const captured = capturePresentation(source)
+    expect(captured.ok).toBe(true)
+    if (!captured.ok) return
+    expect(isFullBackupPresentation(captured.presentation)).toBe(true)
+    const target = new MemoryStorage()
+    expect(applyPresentation(captured.presentation, target)).toBe(true)
+    expect(target.getItem(CURRENT_TOOL_STORAGE_KEY)).toBe('heatMap')
+  })
+
   it('rejects a backup with an unknown tool', () => {
     expect(
       isFullBackupPresentation({ ...emptyPresentation(), currentTool: 'not-a-tool' }),

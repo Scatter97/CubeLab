@@ -1,9 +1,30 @@
 # CubeLab status
 
-**Updated:** 2026-12-22. Production release `0.08.261222:1`. This is the current implementation/verification record
+**Updated:** 2026-12-22. Production release `0.08.261222:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Daily Statistics and Heat Map as separate tools — 2026-12-22 (0.08.261222:2)
+
+Owner request: Daily Stats is split up. **Heat Map** is its own tool, the
+cross-session Table (day/week/month/year) is removed, and the former Times view is
+now **Daily Statistics**, whose Solves column shows valid/total. A saved Daily
+Stats panel opens Daily Statistics. There are now eight tools, so up to eight
+panels. The new `heatMap` tool ID has a
+[safety review](tests/fixtures/storage/README.md).
+
+**Verification (2026-12-22, Arch Linux, Node 26)**
+
+- `npm run typecheck`, `npm run check:data` and `npm run build` passed.
+  `npm run lint` reported existing warnings only. Eight affected Vitest files
+  passed (72).
+- Headless Chromium ran `tools`, `cstimer-layout`, `draw-scramble`,
+  `timer-response` and `accessibility`: 49 passed, and one ambiguous
+  `Statistics` menu selector was corrected and passed on rerun.
+- Both tools were viewed at 180×200, 260×260 and 400×350 in light and dark. At
+  180 px, hour-long times on multi-year dates scroll sideways. Firefox, WebKit,
+  the full suites and live Drive did not run.
 
 ## Averages and Pace Solves panels — 2026-12-22 (0.08.261222:1)
 

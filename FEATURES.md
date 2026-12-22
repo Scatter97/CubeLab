@@ -434,7 +434,7 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   panel to bring it forward. Close it with **×**. Each tool can be open once.
 - The **Function** selector offers **Draw
   Scramble**, **Time Trend**, **Confirm Time**, **Statistics**, **Time
-  Distribution**, **Daily Stats** and **Metronome**;
+  Distribution**, **Daily Statistics**, **Heat Map** and **Metronome**;
   Draw Scramble is the default when no valid selection is stored. The first Draw
   Scramble open shows an animated 2D net / 3D cube pill switch with a Confirm
   action, then remembers the choice.
@@ -445,14 +445,13 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   constrained to the timer area; saved position/size is committed at the end of
   the gesture.
 - Open state, geometry and the selected tool persist for each panel. Complete
-  Drive backups carry only the first panel. Panels 2–7 use the same local keys
-  with an extra numbered suffix (`:2` to `:7`).
+  Drive backups carry only the first panel. Panels 2–8 use the same local keys
+  with an extra numbered suffix (`:2` to `:8`).
 - Pointer activity inside the panel is isolated from timer gestures.
-- **Daily Stats** compares valid solves and attempts across sessions by day,
-  week, month or year. The table supports paging, adjustable column count
-  and local day/week starts. The heat map shows day and month counts for
-  selected sessions or events. Times retains the current session’s daily
-  best and mean.
+- **Daily Statistics** lists the current session's valid solves over total
+  attempts, best and mean for each local calendar day.
+- **Heat Map** shows day and month solve counts on a calendar for the current
+  session, all sessions, one session or an event.
 - **Metronome** covers csTimer's metronome (tempo, volume, Start/Stop and
   timed "beep at" times) with an interval in place of BPM. The interval
   (100–10,000 ms) is set by typing, **−** / **+** steps of 10 ms (hold to

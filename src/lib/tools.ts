@@ -5,6 +5,7 @@ export type CurrentTool =
   | 'statistics'
   | 'distribution'
   | 'dailyStats'
+  | 'heatMap'
   | 'metronome'
 
 export interface ToolOption {
@@ -48,8 +49,13 @@ export const TOOL_OPTIONS: readonly ToolOption[] = [
   },
   {
     id: 'dailyStats',
-    label: 'Daily Stats',
-    description: 'Compare sessions by period, explore the heat map and review daily times',
+    label: 'Daily Statistics',
+    description: 'Solves, best and mean for each day of the current session',
+  },
+  {
+    id: 'heatMap',
+    label: 'Heat Map',
+    description: 'Solves per day on a calendar, by session or event',
   },
   {
     id: 'metronome',

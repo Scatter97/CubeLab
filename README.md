@@ -134,7 +134,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   remembers its tool, size and position. Reopening a closed spot uses its
   previous tool if available. Otherwise it shows the first unused tool.
   Choose a tool from **Function** in the panel footer. Tools in use are marked
-  **Open**. You can have one panel per tool, up to seven. Click a panel to
+  **Open**. You can have one panel per tool, up to eight. Click a panel to
   bring it forward or use its **×** to close just that panel.
   Drag the header to move a panel. As the panel's center crosses the middle
   of the timer area, the resize handle switches to the top corner facing
@@ -203,22 +203,15 @@ including interaction rules, settings defaults, session overrides and persistenc
   thousands separators when needed and can wrap long ranges at the dash.
   If height runs out, the table hides the slowest ranges first. Enlarge the panel to
   bring them back. Resizing leaves the cutoffs, counts and streaks unchanged.
-- **Daily Stats** has three views in the same panel. Switching views keeps
-  your choices until you close the panel or change its function.
-  - **Table** compares all sessions with dated solves in session order. Each
-    cell shows valid solves over attempts. A DNF counts only as an attempt,
-    a +2 counts as valid, and a dash means no attempts. Choose Day, Week,
-    Month or Year. The newest period is on the left. Use the arrows to move
-    one period at a time and **−** or **+** to change the number of columns
-    (initially three). The sliders button sets the local start hour and first
-    weekday. Weeks are labeled by start date.
-  - **Heat map** counts attempts by local calendar day for the current session,
-    all sessions, one named session or an event. It shows active months from
-    2000 onward. Scroll horizontally or use the mouse wheel. Hover or tap a
-    day or month for its count, or focus a month and use the arrow keys.
-    Color levels represent 0, 1–9, 10–29, 30–99 and 100+ attempts.
-  - **Times** shows the current session’s count, best and mean by local
-    calendar day. Dates include the year for multi-year histories.
+- **Daily Statistics** shows the current session's solves, best and mean by
+  local calendar day. Solves are valid over total attempts, such as 15/16.
+  A DNF counts only as an attempt and a +2 counts as valid. Dates include the
+  year for multi-year histories.
+- **Heat Map** counts attempts by local calendar day for the current session,
+  all sessions, one named session or an event. It shows active months from
+  2000 onward. Scroll horizontally or use the mouse wheel. Hover or tap a
+  day or month for its count, or focus a month and use the arrow keys.
+  Color levels represent 0, 1–9, 10–29, 30–99 and 100+ attempts.
 - **Metronome** plays a click track at a chosen interval from 100 ms to 10 s
   (no BPM setting; the equivalent seconds and clicks per minute are shown).
   Type the interval, step it with **−** / **+** (hold to repeat), drag the
@@ -745,7 +738,7 @@ and wider).
 | Show an extreme slow solve on the Y axis | Open **Settings → Statistics → Time Trend preferences** and choose **Y scale: Full range** |
 | Adjust the Time Trend Auto cutoff | Open **Settings → Statistics → Time Trend preferences** and choose **Gentle**, **Standard**, or **Strong** |
 | Confirm the latest solve | Select **Function → Confirm Time**, then choose **OK**, **+2** or **DNF** |
-| Review session statistics or distribution | Select **Function → Statistics**, **Time Distribution**, or **Daily Stats** |
+| Review session statistics or distribution | Select **Function → Statistics**, **Time Distribution**, **Daily Statistics**, or **Heat Map** |
 | Start a metronome | Select **Function → Metronome**, set the interval (type, slide or **Tap tempo**) and volume, then **Start** |
 | Beep at set times during a solve | Select **Function → Metronome**, add the times in seconds under **Time cues**, then turn on the **Time cues** switch |
 | Choose the Draw Scramble 2D net or 3D puzzle | Use the **2D / 3D** buttons in the Draw Scramble tool header |
@@ -1526,9 +1519,9 @@ src/
   components/FtoScrambleNet.tsx  2D FTO net renderer
   lib/events.ts          Built-in/MISC event registry, labels, and validation
   lib/customEvents.ts    Legacy csTimer mapping/resolution retained for migration
-  components/SessionTools.tsx  Statistics, time distribution and daily times
-  components/DailyStatistics.tsx  Daily Stats views and controls
-  lib/dailyStats.ts          Period counts and heat map calendar
+  components/SessionTools.tsx  Statistics, Time Distribution and Daily Statistics
+  components/HeatMapTool.tsx  Heat Map tool and its scope filter
+  lib/heatMap.ts         Heat map months and color levels
   components/MetronomeTool.tsx Metronome controls and time-cue list
   lib/metronome.ts       Click-track scheduler, time-cue scheduling, tap tempo
                          and device-local metronome preferences
@@ -1640,7 +1633,7 @@ the migration source and are not written again as the live collection.
   written only when a drag or resize gesture ends, is clamped to the timer
   stage on restore and viewport changes, and is included in a complete Drive
   backup.
-- Panels 2–7 use the same three key names with a numbered suffix, such as
+- Panels 2–8 use the same three key names with a numbered suffix, such as
   `cubelab:toolPanelLayout:v1:2`. These preferences stay local, survive reload
   and are removed by Reset All Site Data. A restored first panel takes
   priority if another panel was using the same tool.

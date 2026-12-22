@@ -282,7 +282,7 @@ test('Add tool panel opens the panel, its footer selects the tool and its header
   const menu = page.getByTestId('tool-select-menu')
   await expect(menu).toBeVisible()
   await expect(menu).toHaveClass(/is-up/)
-  await expect(menu.getByRole('menuitemradio')).toHaveCount(7)
+  await expect(menu.getByRole('menuitemradio')).toHaveCount(8)
   await expect(
     menu.getByRole('menuitemradio', { name: 'Draw Scramble' }),
   ).toHaveAttribute('aria-checked', 'true')

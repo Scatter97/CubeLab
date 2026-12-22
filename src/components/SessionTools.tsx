@@ -230,12 +230,12 @@ export function DailyStatsTool({ solves }: { solves: readonly Solve[] }) {
 
   if (days.length === 0) return <p className="tool-note">No dated solves yet.</p>
   return (
-    <div className="tool-scroll">
+    <div className="daily-tool"><div className="tool-scroll">
       <table className="tool-table">
         <thead>
           <tr>
             <th scope="col">Day</th>
-            <th scope="col">Solves</th>
+            <th scope="col">Solves<small>Valid/total</small></th>
             <th scope="col">Best</th>
             <th scope="col">Mean</th>
           </tr>
@@ -244,13 +244,13 @@ export function DailyStatsTool({ solves }: { solves: readonly Solve[] }) {
           {days.map((day) => (
             <tr key={day.key} data-date={day.key}>
               <th scope="row">{day.label}</th>
-              <td>{day.count}</td>
+              <td><b>{day.validCount}</b>/{day.count}</td>
               <td>{day.best === null ? '—' : formatTime(day.best)}</td>
               <td>{day.mean === null ? '—' : formatTime(day.mean)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </div></div>
   )
 }

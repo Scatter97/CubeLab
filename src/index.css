@@ -14343,7 +14343,7 @@ select option {
 .tool-table th:first-child { text-align: left; }
 .tool-table thead th { font-size: 0.5rem; color: var(--text-muted); text-transform: uppercase; }
 
-/* Daily statistics shares the floating frame and keeps just the data scrollable. */
+/* Daily Statistics and Heat Map share the floating frame and keep just the data scrollable. */
 .daily-tool {
   container: daily / size;
   display: flex;
@@ -14369,30 +14369,12 @@ select option {
   font-size: clamp(10px, 5.25cqw, 13px);
   cursor: pointer;
 }
-.daily-tool :is(select, .daily-views, .daily-controls, .daily-settings button) {
+.daily-tool select {
   flex: none;
   height: clamp(20px, 13cqh, 28px);
 }
 .daily-tool :focus-visible { outline-offset: -2px; }
 .daily-tool :is(button, select):enabled:hover { border-color: var(--accent); }
-.daily-controls button:disabled { color: var(--line-strong); }
-.daily-views {
-  display: grid;
-  grid-template-columns: 1fr 1.35fr 1fr;
-  background: var(--surface-muted);
-  border-radius: 5px;
-}
-.daily-views button { background: transparent; border-color: transparent; color: var(--text-muted); }
-.daily-views button[aria-pressed='true'], .daily-settings button {
-  color: var(--accent-strong);
-  background: var(--accent-soft);
-  border-color: var(--accent-line);
-}
-.daily-controls { display: grid; grid-template-columns: minmax(54px, 1fr) repeat(5, minmax(0, 12%)); gap: 2px; }
-.daily-controls button { display: grid; place-items: center; padding: 0; font-size: 15px; }
-.daily-settings { display: grid; gap: 4px; align-content: center; }
-.daily-settings label { display: flex; align-items: center; justify-content: space-between; }
-.daily-settings select { width: 43%; }
 .daily-tool .tool-scroll { min-height: 0; flex: 1; padding: 0; }
 .daily-tool .tool-table { border-collapse: separate; border-spacing: 0; font-size: clamp(10px, 5.2cqw, 14px); font-variant-numeric: tabular-nums; }
 .daily-tool .tool-table :is(th,td) { padding: clamp(3px, 2.5cqh, 7px) 2px; white-space: nowrap; }
@@ -14404,16 +14386,10 @@ select option {
   text-transform: none;
   font-size: inherit;
 }
-.daily-grid th:first-child { position: sticky; left: 0; background: var(--surface); }
-.daily-grid thead th:first-child { z-index: 2; }
-.daily-grid th span { display: block; max-width: 30cqw; overflow: hidden; text-overflow: ellipsis; }
-@container daily (width < 195px) {
-  .daily-grid .tool-table :is(th,td) { padding-inline: 1px; }
-  .daily-controls select { padding: 0; }
-}
-.daily-grid small { display: block; font-weight: 500; font-size: 0.92em; }
-.daily-grid td { color: var(--text-muted); }
-.daily-grid b { color: var(--accent-strong); }
+.daily-tool .tool-table tbody th { white-space: normal; }
+.daily-tool small { display: block; font-weight: 500; font-size: 0.92em; }
+.daily-tool td:nth-child(2) { color: var(--text-muted); }
+.daily-tool td b { color: var(--accent-strong); }
 .daily-tool .tool-note { text-align: center; padding: 5px; font-size: var(--type-xs); }
 .daily-calendar {
   container: calendar / size;

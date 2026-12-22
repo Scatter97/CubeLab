@@ -179,4 +179,24 @@ describe('DailyStatsTool', () => {
     expect(rows[0]).not.toHaveTextContent(/2026/)
     expect(rows[1]).not.toHaveTextContent(/2026/)
   })
+
+  it('counts a DNF only as an attempt and leaves it out of best and mean', () => {
+    const createdAt = new Date(2026, 11, 21, 12).getTime()
+    render(
+      <DailyStatsTool
+        solves={[
+          solve({ id: 'ok', rawMs: 12000, createdAt }),
+          solve({ id: 'plus', rawMs: 12000, penalty: '+2', createdAt }),
+          solve({ id: 'dnf', rawMs: 5000, penalty: 'dnf', createdAt }),
+        ]}
+      />,
+    )
+
+    expect(screen.getByRole('columnheader', { name: /Solves\s*Valid\/total/ })).toBeVisible()
+    expect(screen.getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+      '2/3',
+      '12.00',
+      '13.00',
+    ])
+  })
 })

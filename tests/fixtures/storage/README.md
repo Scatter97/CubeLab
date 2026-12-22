@@ -351,3 +351,16 @@ compatibility, migration, recovery and checked-adoption suites.
   is still open therefore cannot re-enable a kind that was switched off here.
 - Sessions v8, settings v26, Training v1, IndexedDB, recovery archives, deletion
   records, native backups and complete Drive backups do not change.
+
+## Heat Map tool ID safety review
+
+- `cubelab:currentTool:v1` and `presentation.currentTool` in complete Drive
+  backups gain the value `heatMap`. `dailyStats` keeps its ID and now opens
+  Daily Statistics. No key, field or schema version changes, and no migration or
+  new frozen fixture is needed. `presentationBackup.test.ts` covers the round trip.
+- Older builds show their default tool for `heatMap`, but refuse to create a
+  complete backup while it is the first panel's saved tool and reject a complete
+  backup that contains it, without changing data. Before downgrading, choose
+  another tool in the first panel.
+- Sessions v8, settings v27, Training v1, IndexedDB, recovery archives, deletion
+  records and native backups do not change.

@@ -40,8 +40,9 @@ import { DEFAULT_AVERAGE_TRIMMING } from '../lib/averageTrimming'
 import type { AverageTrimming } from '../types'
 import { TimeTrend } from './TimeTrend'
 import { ConfirmTimeTool } from './ConfirmTimeTool'
-import { DailyStatistics } from './DailyStatistics'
+import { HeatMapTool } from './HeatMapTool'
 import {
+  DailyStatsTool,
   DistributionTool,
   StatisticsTool,
 } from './SessionTools'
@@ -730,7 +731,9 @@ export function ToolPanel({
         ) : activeTool === 'distribution' ? (
           <DistributionTool solves={solves} />
         ) : activeTool === 'dailyStats' ? (
-          <DailyStatistics sessions={sessions} activeSessionId={activeSessionId} disabled={timerActive} />
+          <DailyStatsTool solves={solves} />
+        ) : activeTool === 'heatMap' ? (
+          <HeatMapTool sessions={sessions} activeSessionId={activeSessionId} disabled={timerActive} />
         ) : activeTool === 'metronome' ? (
           <MetronomeTool />
         ) : null)}

@@ -40,13 +40,13 @@ async function waitForApp(page: import('@playwright/test').Page) {
 
 async function selectTool(page: import('@playwright/test').Page, name: string) {
   await page.getByTestId('tool-select-button').click()
-  await page.getByRole('menuitemradio', { name }).click()
+  await page.getByRole('menuitemradio', { name, exact: true }).click()
 }
 
 test('tool panel offers the csTimer-style extras without arming the timer', async ({ page }) => {
   await waitForApp(page)
   await page.getByTestId('tool-select-button').click()
-  await expect(page.getByRole('menuitemradio')).toHaveCount(7)
+  await expect(page.getByRole('menuitemradio')).toHaveCount(8)
   await page.keyboard.press('Escape')
 
   await selectTool(page, 'Confirm Time')
@@ -77,8 +77,12 @@ test('tool panel offers the csTimer-style extras without arming the timer', asyn
   await selectTool(page, 'Time Distribution')
   await expect(page.locator('.tool-bar-row').first()).toBeVisible()
 
-  await selectTool(page, 'Daily Stats')
-  await expect(page.locator('.tool-table')).toContainText('Solves')
+  await selectTool(page, 'Daily Statistics')
+  await expect(page.locator('.tool-table')).toContainText('Valid/total')
+  await expect(page.locator('.tool-table').getByRole('cell').first()).toHaveText(/^\d+\/\d+$/)
+
+  await selectTool(page, 'Heat Map')
+  await expect(panel.getByLabel('Heat map scope')).toBeVisible()
 
   await selectTool(page, 'Metronome')
   await page.getByRole('button', { name: 'Start', exact: true }).click()
@@ -266,7 +270,8 @@ test('every tool stays readable at its minimum size', async ({ page }) => {
     ['Confirm Time', 150, 170],
     ['Statistics', 180, 200],
     ['Time Distribution', 150, 170],
-    ['Daily Stats', 180, 200],
+    ['Daily Statistics', 180, 200],
+    ['Heat Map', 180, 200],
     ['Metronome', 150, 170],
   ] as const
   await selectTool(page, 'Draw Scramble')
@@ -363,7 +368,8 @@ test('every tool reflows during a resize gesture before release', async ({ page 
     ['Confirm Time', '[data-testid="confirm-time-tool"]'],
     ['Statistics', '.tool-stat-grid'],
     ['Time Distribution', '.tool-bars'],
-    ['Daily Stats', '.tool-table'],
+    ['Daily Statistics', '.tool-table'],
+    ['Heat Map', '.daily-calendar'],
     ['Metronome', '.metronome-tempo'],
   ] as const
 
@@ -625,7 +631,7 @@ test('adds independent panels at opposite corners, remembers changes and reuses 
   await expect(second).toHaveAttribute('data-tool', 'timeTrend')
   await second.getByTestId('tool-select-button').click()
   await expect(second.getByRole('menuitemradio', { name: 'Draw Scramble' })).toBeDisabled()
-  await second.getByRole('menuitemradio', { name: 'Statistics' }).click()
+  await second.getByRole('menuitemradio', { name: 'Statistics', exact: true }).click()
   await expect(first.getByTestId('scramble-net')).toBeVisible()
   const handle = (await second.getByTestId('tool-panel-resize-handle').boundingBox())!
   await page.mouse.move(handle.x + 6, handle.y + 6)
@@ -683,8 +689,8 @@ test('crowded panels can be brought forward and the add button returns after clo
   await waitForApp(page)
   const add = page.getByTestId('current-tool-button')
   const panels = page.getByTestId('tool-panel')
-  for (let i = 1; i < 7; i++) await add.click()
-  await expect(panels).toHaveCount(7)
+  for (let i = 1; i < 8; i++) await add.click()
+  await expect(panels).toHaveCount(8)
   await expect(add).toBeDisabled()
   for (const close of await panels.getByTestId('tool-panel-close').all()) {
     await close.click({ trial: true })
@@ -692,10 +698,10 @@ test('crowded panels can be brought forward and the add button returns after clo
   const trend = page.locator('.tool-panel[data-tool="timeTrend"]')
   await trend.getByTestId('tool-select-button').click()
   await expect(trend).toHaveAttribute('data-front', 'true')
-  await expect(trend.getByRole('menuitemradio', { disabled: true })).toHaveCount(6)
+  await expect(trend.getByRole('menuitemradio', { disabled: true })).toHaveCount(7)
   await page.keyboard.press('Escape')
   await trend.getByTestId('tool-panel-close').click()
-  await expect(panels).toHaveCount(6)
+  await expect(panels).toHaveCount(7)
   await expect(add).toBeEnabled()
   await add.click()
   await expect(trend).toBeVisible()
