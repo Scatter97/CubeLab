@@ -1,5 +1,8 @@
+import type { Ref } from 'react'
+import { useCommentAutosave } from '../hooks/useCommentAutosave'
 import type { Penalty, Solve } from '../types'
 import { formatSolveTime } from '../lib/format'
+import { MAX_SOLVE_COMMENT_LENGTH } from '../lib/sessions'
 
 const PENALTIES = [
   { value: 'none', label: 'OK', testId: 'confirm-time-ok' },
@@ -13,6 +16,41 @@ interface Props {
   /** Mutations are locked while the timer or a pending save is active. */
   disabled?: boolean
   onSetPenalty?: (id: string, penalty: Penalty) => void
+  onSetComment?: (id: string, comment: string) => boolean | Promise<boolean>
+  onNotify?: (message: string) => void
+  commentRef?: Ref<HTMLTextAreaElement>
+}
+
+function LatestComment({ solve, disabled, onSetComment, onNotify, commentRef }: Props & { solve: Solve }) {
+  const { draft, setDraft, flush, failed } = useCommentAutosave(solve, onSetComment, onNotify)
+  return (
+    <>
+      <textarea
+        ref={commentRef}
+        className="confirm-time-comment"
+        aria-label="Comment on the latest solve"
+        placeholder="Add a comment"
+        value={draft}
+        maxLength={MAX_SOLVE_COMMENT_LENGTH}
+        disabled={disabled}
+        onChange={event => setDraft(event.target.value)}
+        onBlur={flush}
+        onKeyDown={event => {
+          if (event.nativeEvent.isComposing) return
+          if (event.key !== 'Escape' && (event.key !== 'Enter' || event.shiftKey)) return
+          // Leaving the box saves it and gives Space back to the timer.
+          event.preventDefault()
+          event.currentTarget.blur()
+        }}
+      />
+      {failed ? (
+        <div className="confirm-time-comment-error" role="alert">
+          Comment not saved.{' '}
+          <button type="button" className="text-button" onClick={flush}>Try again</button>
+        </div>
+      ) : null}
+    </>
+  )
 }
 
 function groupLabel(solve: Solve | null): string {
@@ -23,34 +61,41 @@ function groupLabel(solve: Solve | null): string {
 
 /**
  * Confirms or corrects the solve that was just recorded: three buttons that
- * fill the panel. Comments, copying and deletion live in the solve menu.
+ * fill the panel above its comment. Copying and deletion live in the solve menu.
  */
-export function ConfirmTimeTool({ solve, disabled = false, onSetPenalty }: Props) {
+export function ConfirmTimeTool(props: Props) {
+  const { solve, disabled = false, onSetPenalty } = props
   return (
     <div
       className="confirm-time-tool"
       data-testid="confirm-time-tool"
       data-timer-space-ignore
     >
-      <div
-        className="confirm-time-buttons"
-        role="group"
-        aria-label={groupLabel(solve)}
-      >
-        {PENALTIES.map(({ value, label, testId }) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={solve?.penalty === value}
-            disabled={disabled || !solve || !onSetPenalty}
-            data-penalty={value}
-            data-testid={testId}
-            onClick={() => solve && onSetPenalty?.(solve.id, value)}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="confirm-time-results">
+        <div
+          className="confirm-time-buttons"
+          role="group"
+          aria-label={groupLabel(solve)}
+        >
+          {PENALTIES.map(({ value, label, testId }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={solve?.penalty === value}
+              disabled={disabled || !solve || !onSetPenalty}
+              data-penalty={value}
+              data-testid={testId}
+              onClick={() => solve && onSetPenalty?.(solve.id, value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
+      {solve ? <LatestComment key={solve.id} {...props} solve={solve} /> : (
+        <textarea className="confirm-time-comment" aria-label="Comment on the latest solve"
+          placeholder="Add a comment" disabled />
+      )}
     </div>
   )
 }

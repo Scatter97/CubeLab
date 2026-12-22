@@ -214,6 +214,9 @@ function isSpaceControlTarget(target: EventTarget | null): boolean {
   )
 }
 
+/** A stop can land on several keys. None of them may start a comment. */
+const COMMENT_FOCUS_DELAY_MS = 500
+
 function isModifierKey(key: string): boolean {
   return (
     key === 'Shift' ||
@@ -338,6 +341,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   // current data; switching sessions must never show another session's solves.
   const deferredSession = usePostPaintValue(activeSession)
   const insightSolves = deferredSession.id === activeSession.id ? deferredSession.solves : solves
+  // Insight controls lock only while a solve is missing or extra. An edit in
+  // place, such as each comment autosave, must not blink them for a frame.
+  const insightsBehind = insightSolves.length !== solves.length || insightSolves[0]?.id !== solves[0]?.id
   const activeEvent = activeSession.event ?? '333'
   // The selector lists every session. A session's event is its own property,
   // not a filter for session visibility.
@@ -988,6 +994,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   // timer, and a solve that is somehow in flight keeps its timer to the end.
   const typedEntry = view === 'timer' && settings.solveEntryMode === 'typing' && !timerActive
   const timeEntryRef = useRef<HTMLInputElement | null>(null)
+  const confirmCommentRef = useRef<HTMLTextAreaElement | null>(null)
+  const idleSinceRef = useRef(0)
+  useEffect(() => {
+    if (!timerActive) idleSinceRef.current = performance.now()
+  }, [timerActive])
   const splitSessionSource = splitSessionId
     ? sessions.find((session) => session.id === splitSessionId) ?? null
     : null
@@ -2493,6 +2504,23 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         return
       }
 
+      // Typing with Confirm Time open writes the latest solve's comment. Space
+      // stays with the timer, and keys struck while stopping it are ignored.
+      const comment = confirmCommentRef.current
+      if (
+        comment && view === 'timer' && !isActive && !event.repeat &&
+        event.key.length === 1 && event.key !== ' ' &&
+        event.timeStamp - idleSinceRef.current > COMMENT_FOCUS_DELAY_MS &&
+        !isTextEntryTarget(event.target) &&
+        !(event.target instanceof Element && event.target.closest('select, [data-sidebar-divider]')) &&
+        (!isSpaceControlTarget(event.target) || (event.target as Element).closest('.confirm-time-tool')) &&
+        !document.querySelector('[role="menu"], [role="dialog"]')
+      ) {
+        comment.focus({ preventScroll: true })
+        comment.setSelectionRange(comment.value.length, comment.value.length)
+        return
+      }
+
       if (settings.timerInputMode === 'mouse') return
       if (
         (view === 'training' ? settings.stopWithAnyKey : effectiveSettings.stopWithAnyKey) &&
@@ -2884,11 +2912,14 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 solves={insightSolves}
                 sessions={sessions}
                 activeSessionId={activeSessionId}
-                timerActive={timerActive || insightSolves !== solves}
+                timerActive={timerActive || insightsBehind}
                 trimming={averageTrimming}
                 timeTrendScale={settings.timeTrendScale}
                 timeTrendCutoff={settings.timeTrendCutoff}
                 onSetPenalty={handleSetPenalty}
+                onSetComment={handleSetComment}
+                onNotify={handleNotify}
+                commentRef={confirmCommentRef}
               />
             ))}
           />
@@ -2996,7 +3027,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             <section className="panel phone-trend" aria-label="Time Trend" data-testid="phone-time-trend">
               <TimeTrend
                 solves={insightSolves}
-                disabled={timerActive || insightSolves !== solves}
+                disabled={timerActive || insightsBehind}
                 trimming={averageTrimming}
                 scale={settings.timeTrendScale}
                 cutoff={settings.timeTrendCutoff}

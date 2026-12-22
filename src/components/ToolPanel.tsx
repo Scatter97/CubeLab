@@ -7,6 +7,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type Ref,
   type CSSProperties,
 } from 'react'
 import { createPortal } from 'react-dom'
@@ -247,6 +248,10 @@ interface Props {
   timeTrendScale?: TimeTrendScale
   timeTrendCutoff?: TimeTrendCutoff
   onSetPenalty?: (id: string, penalty: Penalty) => void
+  onSetComment?: (id: string, comment: string) => boolean | Promise<boolean>
+  onNotify?: (message: string) => void
+  /** Confirm Time's comment box, focused when typing starts elsewhere. */
+  commentRef?: Ref<HTMLTextAreaElement>
 }
 
 type InteractionMode = 'drag' | 'resize'
@@ -266,7 +271,7 @@ export function ToolPanel({
   slot = 0, rows = 1, inFront, onActivate, onClose, openTools = [],
   scramble, event, mode, onSelectMode, activeTool, onSelectTool,
   sessions = [], activeSessionId = '', solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING,
-  timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty,
+  timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty, onSetComment, onNotify, commentRef,
   panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -725,6 +730,9 @@ export function ToolPanel({
             solve={solves[0] ?? null}
             disabled={timerActive}
             onSetPenalty={onSetPenalty}
+            onSetComment={onSetComment}
+            onNotify={onNotify}
+            commentRef={commentRef}
           />
         ) : activeTool === 'statistics' ? (
           <StatisticsTool solves={solves} />

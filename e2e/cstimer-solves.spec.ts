@@ -97,7 +97,7 @@ test('classic rows can use the dialog, durably edit and retry without starting t
   await expect(page.getByRole('menu', { name: 'Solve 13 actions' })).toBeVisible()
 })
 
-test('compact rows stay windowed and editable at 320px', async ({ page }) => {
+test('phones keep the windowed, editable detailed list when the csTimer table is chosen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 })
   await seed(page, 7000)
   const dialog = await settings(page)
@@ -105,8 +105,8 @@ test('compact rows stay windowed and editable at 320px', async ({ page }) => {
   await dialog.getByTestId('settings-done').click()
   await showPhonePane(page, 'solves')
   await expect(page.getByTestId('history-list')).toHaveAttribute('data-virtualized', 'true')
-  await expect(page.locator('.solve-table-row').first()).toHaveCSS('content-visibility', 'visible')
-  await expect(page.locator('.solve-table-head')).toHaveText('timeao5ao12')
+  await expect(page.getByTestId('history-main').first()).toHaveAttribute('aria-label', /^Solve 7,?000,/)
+  await expect(page.locator('.solve-table-row, .solve-table-head')).toHaveCount(0)
   const scroller = page.locator('.history-scroll')
   await expect.poll(() => scroller.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0)
   await scroller.evaluate(el => { el.scrollTop = el.scrollHeight })
@@ -117,8 +117,17 @@ test('compact rows stay windowed and editable at 320px', async ({ page }) => {
   await expect(menu).toBeInViewport({ ratio: 1 })
   await expect(page.locator('.solve-details[open]')).toHaveCount(0)
   await menu.getByRole('menuitem', { name: 'Add +2 penalty' }).click()
-  await expect(oldest).toContainText('3.00+')
+  await expect(oldest.getByTestId('history-time')).toHaveText('1.00+2')
   await expect(oldest).toBeFocused()
+
+  // Widening to desktop applies the saved choice, with the same solves windowed.
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(page.locator('.solve-table-head')).toHaveText('timeao5ao12')
+  await expect(page.getByTestId('history-list')).toHaveAttribute('data-virtualized', 'true')
+  await expect(page.locator('.solve-table-row').first()).toHaveCSS('content-visibility', 'visible')
+  await scroller.evaluate(el => { el.scrollTop = el.scrollHeight })
+  await expect(oldest).toHaveAttribute('aria-label', /^Solve 1,/)
+  await expect(oldest).toContainText('3.00+')
 })
 
 test('unwindowed compact rows skip off-screen rendering at the rendered row height', async ({ page }) => {

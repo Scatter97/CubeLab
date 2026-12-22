@@ -665,8 +665,10 @@ These are current boundaries; dated repair details are in the
   replaces, so in the csTimer layout its left edge goes under Times in windows
   narrower than about 1000 px or when Times is widened. Verified in Chromium and
   Firefox; WebKit and on-screen phone keyboards were not exercised.
-- **Confirm Time only sets the result of the latest solve.** Older solves,
-  comments, copying and deletion use the solve history action menu. CubeLab does not store phase splits or
+- **Confirm Time only edits the result and comment of the latest solve.** Older
+  solves, copying and deletion use the solve history action menu. Typing opens
+  its comment box, except Space and any key within half a second of a stop, so
+  a stray letter struck just before Space can put Space in the comment. CubeLab does not store phase splits or
   reconstructions, so those csTimer fields are not available. Changes use the
   normal solve persistence path.
 - **Comment edits require a durable write.** A quota failure or a pending

@@ -14,11 +14,12 @@ const solve: Solve = {
 }
 
 const buttons = () => screen.getAllByRole('button')
+const commentBox = () => screen.getByRole('textbox', { name: 'Comment on the latest solve' })
 
 describe('ConfirmTimeTool', () => {
   afterEach(cleanup)
 
-  it('shows only OK, +2 and DNF for the latest solve', () => {
+  it('shows OK, +2, DNF and a comment box for the latest solve', () => {
     render(<ConfirmTimeTool solve={solve} onSetPenalty={vi.fn()} />)
 
     expect(buttons().map((button) => button.textContent)).toEqual(['OK', '+2', 'DNF'])
@@ -26,6 +27,7 @@ describe('ConfirmTimeTool', () => {
     expect(
       screen.getByRole('group', { name: 'Result of the latest solve, 12.34' }),
     ).toBeInTheDocument()
+    expect(commentBox()).toHaveValue('')
   })
 
   it('sets OK, +2 and DNF through the supplied handler', () => {
@@ -60,12 +62,53 @@ describe('ConfirmTimeTool', () => {
 
     expect(screen.getByRole('group', { name: 'No solves to confirm yet' })).toBeInTheDocument()
     for (const button of buttons()) expect(button).toBeDisabled()
+    expect(commentBox()).toBeDisabled()
     expect(screen.queryByRole('button', { pressed: true })).toBeNull()
   })
 
-  it('locks the buttons while timing', () => {
+  it('locks the buttons and comment while timing', () => {
     render(<ConfirmTimeTool solve={solve} disabled onSetPenalty={vi.fn()} />)
 
     for (const button of buttons()) expect(button).toBeDisabled()
+    expect(commentBox()).toBeDisabled()
+  })
+
+  it.each(['Enter', 'Escape'])('saves the comment and leaves the box on %s', (key) => {
+    const onSetComment = vi.fn(() => true)
+    render(<ConfirmTimeTool solve={solve} onSetComment={onSetComment} />)
+
+    commentBox().focus()
+    fireEvent.change(commentBox(), { target: { value: 'Good cross' } })
+    fireEvent.keyDown(commentBox(), { key: 'Enter', shiftKey: true })
+    fireEvent.keyDown(commentBox(), { key: 'Enter', isComposing: true })
+    expect(commentBox()).toHaveFocus()
+    expect(onSetComment).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(commentBox(), { key })
+    expect(commentBox()).not.toHaveFocus()
+    expect(onSetComment.mock.calls).toEqual([[solve.id, 'Good cross']])
+  })
+
+  it('keeps a draft with its own solve when a newer one arrives', () => {
+    const onSetComment = vi.fn(() => true)
+    const { rerender } = render(<ConfirmTimeTool solve={solve} onSetComment={onSetComment} />)
+
+    fireEvent.change(commentBox(), { target: { value: 'Lucky skip' } })
+    rerender(<ConfirmTimeTool solve={{ ...solve, id: 'solve-2' }} onSetComment={onSetComment} />)
+    expect(onSetComment.mock.calls).toEqual([[solve.id, 'Lucky skip']])
+    expect(commentBox()).toHaveValue('')
+  })
+
+  it('keeps the draft and offers a retry when the comment cannot be saved', () => {
+    const onSetComment = vi.fn(() => false)
+    render(<ConfirmTimeTool solve={solve} onSetComment={onSetComment} />)
+
+    fireEvent.change(commentBox(), { target: { value: 'Keep me' } })
+    fireEvent.blur(commentBox())
+    expect(screen.getByRole('alert')).toHaveTextContent('Comment not saved.')
+    expect(commentBox()).toHaveValue('Keep me')
+    onSetComment.mockReturnValue(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

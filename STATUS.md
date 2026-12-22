@@ -1,9 +1,35 @@
 # CubeLab status
 
-**Updated:** 2026-12-22. Production release `0.08.261222:6`. This is the current implementation/verification record
+**Updated:** 2026-12-22. Production release `0.08.261222:7`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Comments in Confirm Time — 2026-12-22 (0.08.261222:7)
+
+Owner request: Confirm Time gets a comment box for the latest solve, and typing
+while it is open goes there. Enter or Escape saves and leaves the box; Space
+still starts the timer. Typed time entry never moves focus to it.
+
+Also fixed: every comment autosave disabled the open tool's controls for one
+frame, which looked like a flash in Confirm Time, Time Trend and Heat Map. The
+tools now lock only while a solve is missing or extra, so comment and penalty
+edits update them in place. No schema or stored value changed.
+
+**Verification (2026-12-22, Arch Linux, Node 26)**
+
+- `npm run typecheck`, `npm run lint` (warnings only), `npm run build`, all 1,817
+  Vitest tests and `npm run check:data` passed.
+- The flash was reproduced on the previous code by recording attribute changes
+  while typing, then covered by a regression in `tools`.
+- Headless Chromium ran `tools`, `timer`, `typed-entry`, `time-trend`,
+  `single-tab`, `phone-layout`, `timer-response`, `cstimer-solves`,
+  `cstimer-layout`, `accessibility`, `draw-scramble`, `responsive-timer` and
+  `timer-stability`. One case each in `cstimer-solves` and `cstimer-layout`
+  failed once under parallel load and passed on every rerun. The three new cases
+  also passed in Firefox. `Confirm Time buttons fill the panel` fails in Firefox
+  the same way on the previous release, when the resize gesture ends. WebKit, the
+  full browser suite and live Drive did not run.
 
 ## Whole scrambles at automatic height — 2026-12-22 (0.08.261222:6)
 
@@ -11,8 +37,8 @@ Owner request: in the csTimer layout, 7×7, Megaminx and other long scrambles no
 shrink to fit at automatic height too, and that height stops above the Times
 column. Short scrambles keep their size. Megaminx moves no longer split across
 lines (`D--` in Chromium, also `D++` in Firefox) in the Scramble panel, solve
-details, the phone solve card or Analytics solve details; the text itself is
-unchanged. No schema or stored value changed.
+details, the Averages and Pace solve card or Analytics solve details; the text
+itself is unchanged. No schema or stored value changed.
 
 **Verification (2026-12-22, Arch Linux, Node 26)**
 
@@ -21,6 +47,10 @@ unchanged. No schema or stored value changed.
 - Headless Chromium ran `cstimer-layout`, `training-hub`, `accessibility`,
   `phone-layout`, `analytics`, `timer-response` and `timer-stability`, all
   passing. The five resize and fit cases also passed in Firefox.
+- The `cstimer-solves` 320 px case, recorded as failing in earlier entries, was
+  out of date. It now checks that phones keep the detailed list when the csTimer
+  table is chosen, then that desktop shows that table. The whole spec passes in
+  Chromium.
 - Automatic height was measured for 2×2, 3×3, 7×7, Megaminx and MBLD at 1440 and
   1920 px, with and without reduced motion. WebKit, the full suites and live
   Drive did not run.

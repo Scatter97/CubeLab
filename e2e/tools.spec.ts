@@ -302,8 +302,9 @@ test('Confirm Time buttons fill the panel and grow with it', async ({ page }) =>
   await waitForApp(page)
   await selectTool(page, 'Confirm Time')
   const tool = page.getByTestId('confirm-time-tool')
+  const comment = tool.getByRole('textbox', { name: 'Comment on the latest solve' })
   const measure = () => tool.evaluate((element) => {
-    const area = element.getBoundingClientRect()
+    const area = element.querySelector('.confirm-time-results')!.getBoundingClientRect()
     const buttons = [...element.querySelectorAll('button')]
     const boxes = buttons.map((button) => button.getBoundingClientRect())
     return {
@@ -325,6 +326,7 @@ test('Confirm Time buttons fill the panel and grow with it', async ({ page }) =>
 
   await resize(600, 600)
   const small = await measure()
+  expect((await comment.boundingBox())!.height).toBeGreaterThanOrEqual(30)
   await resize(-60, -160)
   const tall = await measure()
   await resize(-200, 100)
@@ -340,6 +342,121 @@ test('Confirm Time buttons fill the panel and grow with it', async ({ page }) =>
     expect(size.smallest).toBeGreaterThan(small.smallest)
     expect(size.font).toBeGreaterThan(small.font)
   }
+})
+
+test('typing with Confirm Time open comments on the latest solve and leaves Space to the timer', async ({ page }) => {
+  await waitForApp(page)
+  await selectTool(page, 'Confirm Time')
+  const timer = page.locator(TIMER)
+  const comment = page.getByRole('textbox', { name: 'Comment on the latest solve' })
+  const rowComment = page.getByTestId('history-row').first().locator('.history-comment')
+
+  // The first letter opens the box and is kept, also from a focused result button.
+  await page.getByTestId('confirm-time-plus-two').click()
+  await page.keyboard.type('good cross')
+  await expect(comment).toBeFocused()
+  await expect(comment).toHaveValue('good cross')
+  await expect(timer).toHaveAttribute('data-phase', 'idle')
+  await expect(rowComment).toHaveText('good cross')
+
+  // Enter leaves the box, and typing again continues at the end.
+  await page.keyboard.press('Enter')
+  await expect(comment).not.toBeFocused()
+  await page.keyboard.type('!')
+  await expect(comment).toHaveValue('good cross!')
+  await page.keyboard.press('Escape')
+  await expect(comment).not.toBeFocused()
+  await expect(rowComment).toHaveText('good cross!')
+
+  // An open solve menu keeps its keys.
+  await page.getByTestId('history-main').first().click()
+  await expect(page.getByRole('menu', { name: 'Solve 1 actions' })).toBeVisible()
+  await page.keyboard.type('x')
+  await expect(comment).toHaveValue('good cross!')
+  await page.keyboard.press('Escape')
+
+  await page.keyboard.down('Space')
+  await expect(timer).toHaveAttribute('data-phase', 'ready')
+  await page.keyboard.up('Space')
+  await expect(timer).toHaveAttribute('data-phase', 'running')
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+  await page.waitForTimeout(100)
+  // A palm stop lands on neighbouring keys as well.
+  await page.keyboard.press('Space')
+  await page.keyboard.press('b')
+  await expect(timer).toHaveAttribute('data-phase', 'idle')
+  await expect(page.getByTestId('solve-count')).toHaveText('2')
+  await expect(comment).toHaveValue('')
+  await expect(comment).not.toBeFocused()
+
+  await page.waitForTimeout(600)
+  await page.keyboard.type('b')
+  await expect(comment).toHaveValue('b')
+})
+
+test('typed time entry never moves typing into the Confirm Time comment', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('typed-seeded')) return
+    sessionStorage.setItem('typed-seeded', '1')
+    localStorage.setItem('cubelab:settings:v1', JSON.stringify({
+      version: 26, settings: { inspectionEnabled: false, solveEntryMode: 'typing' },
+    }))
+  })
+  await waitForApp(page)
+  await selectTool(page, 'Confirm Time')
+  const comment = page.getByRole('textbox', { name: 'Comment on the latest solve' })
+  await page.locator('.session-caption').click()
+  await page.keyboard.type('a')
+  await expect(comment).not.toBeFocused()
+  await expect(comment).toHaveValue('')
+
+  // The box itself still works, and digits go back to the time once it is left.
+  await comment.click()
+  await page.keyboard.type('pop 2')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('9')
+  await expect(comment).toHaveValue('pop 2')
+  await expect(page.getByTestId('time-entry')).toHaveValue('9')
+})
+
+test('saving a comment or a penalty never blinks the open tool', async ({ page }) => {
+  await waitForApp(page)
+  const watch = () => page.evaluate(() => {
+    const view = window as unknown as { __locks: number; __lockWatch?: MutationObserver }
+    view.__lockWatch?.disconnect()
+    view.__locks = 0
+    view.__lockWatch = new MutationObserver((changes) => { view.__locks += changes.length })
+    view.__lockWatch.observe(document.querySelector('[data-testid="tool-panel"]')!, {
+      subtree: true, attributes: true, attributeFilter: ['disabled', 'data-timer-active'],
+    })
+  })
+  const locks = () => page.evaluate(() => (window as unknown as { __locks: number }).__locks)
+  const row = page.getByTestId('history-row').first()
+
+  for (const [name, text] of [['Confirm Time', 'one'], ['Time Trend', 'two'], ['Heat Map', 'three']] as const) {
+    await selectTool(page, name)
+    await page.getByTestId('history-main').first().click()
+    await page.getByRole('menuitem', { name: /^(Add|Edit) comment$/ }).click()
+    await watch()
+    await page.getByRole('textbox', { name: 'Solve comment' }).fill(text)
+    await expect(row.locator('.history-comment')).toHaveText(text)
+    await page.keyboard.press('Escape')
+    // The tools follow a frame or two after the row.
+    await page.waitForTimeout(100)
+    expect([name, await locks()]).toEqual([name, 0])
+  }
+
+  await selectTool(page, 'Confirm Time')
+  await watch()
+  const comment = page.getByRole('textbox', { name: 'Comment on the latest solve' })
+  await comment.fill('four')
+  await expect(row.locator('.history-comment')).toHaveText('four')
+  await expect(comment).toBeFocused()
+  await page.getByTestId('confirm-time-plus-two').click()
+  await expect(row).toContainText('14.34')
+  await expect(page.getByTestId('confirm-time-plus-two')).toBeFocused()
+  await page.waitForTimeout(100)
+  expect(await locks()).toBe(0)
 })
 
 test('remembers the last selected tool after reload', async ({ page }) => {

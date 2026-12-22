@@ -14541,9 +14541,35 @@ select option {
   .daily-month > button { font-size: 9px; }
 }
 
-/* Confirm Time: three buttons that share the whole panel. They stack in tall
-   panels and sit side by side in wide ones; the labels scale with the panel. */
-.confirm-time-tool { container: confirm-time / size; width: 100%; height: 100%; padding: 2px; }
+/* Confirm Time: three buttons that share the panel above the comment. They stack
+   in tall panels and sit side by side in wide ones; the labels scale with them. */
+.confirm-time-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 2px;
+}
+.confirm-time-results { container: confirm-time / size; flex: 1 1 0; min-height: 0; }
+.confirm-time-comment {
+  flex: 0 0 clamp(30px, 28%, 96px);
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: var(--type-body);
+  line-height: 1.35;
+  color: var(--text);
+  resize: none;
+  user-select: text;
+  -webkit-user-select: text;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.confirm-time-comment:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
+.confirm-time-comment:disabled { cursor: not-allowed; opacity: 0.5; }
+.confirm-time-comment-error { font-size: 0.62rem; line-height: 1.3; color: var(--danger); }
 .confirm-time-buttons {
   display: grid;
   grid-auto-rows: minmax(0, 1fr);
