@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Solve } from '../types'
 import {
@@ -198,5 +198,51 @@ describe('DailyStatsTool', () => {
       '12.00',
       '13.00',
     ])
+  })
+
+  it('sorts by each column, keeps ties newest first and DNF-only days last', () => {
+    const on = (day: number, times: Array<number | null>) => times.map((rawMs) =>
+      solve({
+        rawMs: rawMs ?? 1_000,
+        penalty: rawMs === null ? 'dnf' : 'none',
+        createdAt: new Date(2026, 11, day, 12).getTime(),
+      }))
+    // Day 1: 2/2, day 2: 2/4, day 3: 1/1, day 4: 0/5, day 5: 1/1.
+    const solves = [
+      ...on(3, [10_000]),
+      ...on(1, [9_000, 15_000]),
+      ...on(4, [null, null, null, null, null]),
+      ...on(5, [10_000]),
+      ...on(2, [8_000, 20_000, null, null]),
+    ]
+    render(<DailyStatsTool solves={solves} />)
+    const order = () => screen.getAllByRole('row').slice(1)
+      .map((row) => Number(row.getAttribute('data-date')!.slice(-2)))
+    const header = (name: RegExp) => screen.getByRole('columnheader', { name })
+    const click = (name: RegExp) =>
+      fireEvent.click(within(header(name)).getByRole('button'))
+
+    expect(order()).toEqual([5, 4, 3, 2, 1])
+    expect(header(/Day/)).toHaveAttribute('aria-sort', 'descending')
+    click(/Day/)
+    expect(order()).toEqual([1, 2, 3, 4, 5])
+
+    click(/Solves/)
+    expect(order()).toEqual([2, 1, 5, 3, 4])
+    expect(header(/Solves/)).toHaveAttribute('aria-sort', 'descending')
+    expect(header(/Day/)).not.toHaveAttribute('aria-sort')
+    click(/Solves/)
+    expect(order()).toEqual([4, 5, 3, 1, 2])
+
+    click(/Best/)
+    expect(order()).toEqual([2, 1, 5, 3, 4])
+    expect(header(/Best/)).toHaveAttribute('aria-sort', 'ascending')
+    click(/Best/)
+    expect(order()).toEqual([5, 3, 1, 2, 4])
+
+    click(/Mean/)
+    expect(order()).toEqual([5, 3, 1, 2, 4])
+    click(/Mean/)
+    expect(order()).toEqual([2, 1, 5, 3, 4])
   })
 })

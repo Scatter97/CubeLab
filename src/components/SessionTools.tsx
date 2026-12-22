@@ -185,7 +185,21 @@ interface DailyGroup {
   best: number | null
 }
 
+type DailySortKey = 'day' | 'solves' | 'best' | 'mean'
+
+// The first click puts the most useful end on top: latest, most, fastest.
+const DAILY_COLUMNS = [
+  { key: 'day', label: 'Day', descendingFirst: true },
+  { key: 'solves', label: 'Solves', descendingFirst: true },
+  { key: 'best', label: 'Best', descendingFirst: false },
+  { key: 'mean', label: 'Mean', descendingFirst: false },
+] as const
+
 export function DailyStatsTool({ solves }: { solves: readonly Solve[] }) {
+  const [sort, setSort] = useState<{ key: DailySortKey; descending: boolean }>({
+    key: 'day',
+    descending: true,
+  })
   const days = useMemo(() => {
     const groups = new Map<string, DailyGroup>()
     for (const solve of solves) {
@@ -227,6 +241,25 @@ export function DailyStatsTool({ solves }: { solves: readonly Solve[] }) {
       mean: group.validCount > 0 ? group.total / group.validCount : null,
     }))
   }, [solves])
+  const rows = useMemo(() => {
+    const direction = sort.descending ? -1 : 1
+    return [...days].sort((a, b) => {
+      const newestFirst = b.date.getTime() - a.date.getTime()
+      if (sort.key === 'day') return sort.descending ? newestFirst : -newestFirst
+      if (sort.key === 'solves') {
+        // Valid solves decide; total attempts only separate equal valid counts.
+        const difference = a.validCount - b.validCount || a.count - b.count
+        return direction * difference || newestFirst
+      }
+      const left = a[sort.key]
+      const right = b[sort.key]
+      // Days with only DNFs have no time and stay last in both directions.
+      if (left === null || right === null) {
+        return Number(left === null) - Number(right === null) || newestFirst
+      }
+      return direction * (left - right) || newestFirst
+    })
+  }, [days, sort])
 
   if (days.length === 0) return <p className="tool-note">No dated solves yet.</p>
   return (
@@ -234,14 +267,32 @@ export function DailyStatsTool({ solves }: { solves: readonly Solve[] }) {
       <table className="tool-table">
         <thead>
           <tr>
-            <th scope="col">Day</th>
-            <th scope="col">Solves<small>Valid/total</small></th>
-            <th scope="col">Best</th>
-            <th scope="col">Mean</th>
+            {DAILY_COLUMNS.map(({ key, label, descendingFirst }) => {
+              const active = sort.key === key
+              return (
+                <th
+                  key={key}
+                  scope="col"
+                  aria-sort={active ? (sort.descending ? 'descending' : 'ascending') : undefined}
+                >
+                  <button
+                    type="button"
+                    title={key === 'solves' ? 'Sort by valid solves, then total attempts' : undefined}
+                    onClick={() => setSort({
+                      key,
+                      descending: active ? !sort.descending : descendingFirst,
+                    })}
+                  >
+                    <span>{label}</span>
+                    {key === 'solves' ? <small>Valid/total</small> : null}
+                  </button>
+                </th>
+              )
+            })}
           </tr>
         </thead>
         <tbody>
-          {days.map((day) => (
+          {rows.map((day) => (
             <tr key={day.key} data-date={day.key}>
               <th scope="row">{day.label}</th>
               <td><b>{day.validCount}</b>/{day.count}</td>

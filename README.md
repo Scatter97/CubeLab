@@ -206,7 +206,10 @@ including interaction rules, settings defaults, session overrides and persistenc
 - **Daily Statistics** shows the current session's solves, best and mean by
   local calendar day. Solves are valid over total attempts, such as 15/16.
   A DNF counts only as an attempt and a +2 counts as valid. Dates include the
-  year for multi-year histories.
+  year for multi-year histories. Click a column heading to sort by it and click
+  again to reverse. Solves sorts by valid solves, then by total attempts. Days
+  with only DNFs stay last under Best and Mean. The newest day comes first by
+  default and after reopening the tool.
 - **Heat Map** counts attempts by local calendar day for the current session,
   all sessions, one named session or an event. It shows active months from
   2000 onward. Scroll horizontally or use the mouse wheel. Hover or tap a

@@ -1,9 +1,24 @@
 # CubeLab status
 
-**Updated:** 2026-12-22. Production release `0.08.261222:2`. This is the current implementation/verification record
+**Updated:** 2026-12-22. Production release `0.08.261222:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Sortable Daily Statistics columns — 2026-12-22 (0.08.261222:3)
+
+Owner request: Day, Solves, Best and Mean headings sort the table, and a second
+click reverses it. Solves sorts by valid solves, then total attempts. Remaining
+ties go newest first, and DNF-only days stay last under Best and Mean. The
+choice is not stored, so there is no settings schema change.
+
+**Verification (2026-12-22, Arch Linux, Node 26)**
+
+- `npm run typecheck` and `npm run build` passed, and `npm run lint` reported
+  only warnings. `SessionTools.test.tsx` passed (10).
+- Headless Chromium ran `cstimer-layout`, `tools` and `accessibility`, all
+  passing. Every sort was viewed at the default and minimum panel sizes in light
+  and dark. Firefox, WebKit, the full suites and live Drive did not run.
 
 ## Daily Statistics and Heat Map as separate tools — 2026-12-22 (0.08.261222:2)
 
