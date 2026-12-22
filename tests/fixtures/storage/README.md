@@ -302,3 +302,17 @@ compatibility, migration, recovery and checked-adoption suites.
 - Export before downgrading. Older builds reject a v8 envelope and complete
   snapshots with the flag. They drop it from native backups and from IndexedDB
   records they save, which returns those solves to Analytics.
+
+## Backup after a PB v1 safety review
+
+- Add one localStorage record, `cubelab:backup-after-pb:v1`, frozen in
+  `backup-after-pb-v1.json`. It holds the switch and solve positions, never solve
+  data. Unknown versions and malformed values read as off and are not rewritten
+  until the switch is used.
+- It is separate from the v1 schedule record on purpose. Older builds reject an
+  unknown schedule field or mode, and that check runs inside timer saves.
+- Sessions v8, settings v26, Training v1, IndexedDB, recovery archives, deletion
+  records, native backups and complete Drive backups do not change. No migration
+  is needed.
+- A restore clears a waiting PB and leaves the switch as it was. Older builds
+  ignore the record, so downgrading is safe.

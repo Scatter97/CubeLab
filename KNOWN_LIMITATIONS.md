@@ -40,7 +40,11 @@ These are current boundaries; dated repair details are in the
   exact per-record diff. A successful restore activates a new IndexedDB
   generation. Automatic backup defaults to off. Choosing every 25 or 100
   solves counts newly saved timer solves on this browser, including +2 and
-  DNF, and uploads only while Google is already connected. Onboarding can
+  DNF, and uploads only while Google is already connected. The separate
+  **Back up after a PB** switch, also off by default, is checked just after the
+  solve is saved; closing the page in that moment can miss the trigger, not the
+  solve. A new event sets PBs often at first, and those uploads count towards the
+  10 kept backups, so older ones rotate out sooner. Onboarding can
   restore one complete backup through the same popup, either through the
   returning-user route or the optional guided Backup step. Automatic backups wait
   during the review; cancelling or failing a restore defers an already-due

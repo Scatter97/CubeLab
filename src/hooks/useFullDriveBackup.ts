@@ -11,6 +11,13 @@ import {
   type BackupScheduleMode,
   type BackupScheduleState,
 } from '../lib/backupSchedule'
+import {
+  loadPersonalBestBackup,
+  PERSONAL_BEST_BACKUP_KEY,
+  personalBestBackupDue,
+  resetPersonalBests,
+  setPersonalBestBackup,
+} from '../lib/personalBestBackup'
 import { applyPresentation } from '../lib/presentationBackup'
 import { setFullBackupBusy } from '../lib/fullBackupDrive'
 import {
@@ -87,6 +94,7 @@ export function useFullDriveBackup(options: {
   const [inflightInvalid, setInflightInvalid] = useState(false)
   const [cleanupFileId, setCleanupFileId] = useState<string | null>(null)
   const [schedule, setSchedule] = useState<BackupScheduleState>(loadBackupSchedule)
+  const [personalBests, setPersonalBests] = useState(loadPersonalBestBackup)
   const lockRef = useRef(false)
   const reviewRef = useRef<RestoreReview | null>(null)
   // An unsuccessful listing must not be mistaken for an empty account. Keep
@@ -97,6 +105,8 @@ export function useFullDriveBackup(options: {
     blockedReasonRef.current = blockedReason
   }, [blockedReason])
   const autoAttemptPending = useRef<number | null>(null)
+  /** Solve position of the last personal-best attempt; the next saved solve allows a retry. */
+  const bestAttempt = useRef<number | null>(null)
   const timerStatus = options.timerStatus
   const idleBlocked = options.blockedReason()
 
@@ -159,6 +169,7 @@ export function useFullDriveBackup(options: {
     // Dismissing or failing a restore must not itself upload or prune backups.
     // Keep the count; the next committed timer solve can make it eligible again.
     if (automaticBackupDue(current)) autoAttemptPending.current = current.pending
+    bestAttempt.current = loadPersonalBestBackup().solves
   }, [])
 
   const readBackups = useCallback(async (): Promise<DriveConnectionResult> => {
@@ -346,6 +357,7 @@ export function useFullDriveBackup(options: {
     setError(null)
     setRetryable(false)
     setCleanupFileId(null)
+    const coveredBests = loadPersonalBestBackup().covered
     try {
       if (!transport.isConnected()) {
         setMessage('Connecting…')
@@ -353,7 +365,7 @@ export function useFullDriveBackup(options: {
         setConnected(true)
       }
       await runWithDriveWriteLock(() => outsideReview(automatic, () => sharedActivity(async () => {
-        if (automatic && !automaticBackupDue(await repository.readSchedule())) return
+        if (automatic && !automaticBackupDue(await repository.readSchedule()) && !personalBestBackupDue()) return
         if (reviewRef.current || timerStatusRef.current !== 'idle') return
         let sealed = waitingSeal
         if (!sealed) {
@@ -389,6 +401,8 @@ export function useFullDriveBackup(options: {
         else onNotify(published.cleanupWarning)
         setSchedule(loadBackupSchedule())
         autoAttemptPending.current = null
+        // A best saved after this snapshot needs its own backup.
+        if (loadPersonalBestBackup().covered !== coveredBests) bestAttempt.current = null
         await readBackups()
       })))
     } catch (caught) {
@@ -397,7 +411,10 @@ export function useFullDriveBackup(options: {
       setMessage(null)
     } finally {
       setBackingUp(false)
-      if (automatic && !transport.isConnected()) autoAttemptPending.current = null
+      if (automatic && !transport.isConnected()) {
+        autoAttemptPending.current = null
+        bestAttempt.current = null
+      }
       endOperation()
       setSchedule(loadBackupSchedule())
     }
@@ -516,6 +533,7 @@ export function useFullDriveBackup(options: {
       const presentationSaved = applyPresentation(opened.presentation)
       setSchedule(loadBackupSchedule())
       autoAttemptPending.current = null
+      resetPersonalBests()
       onAdopted({
         sessions: replaced.sessions,
         settings: replaced.settings,
@@ -554,10 +572,13 @@ export function useFullDriveBackup(options: {
   }, [])
 
   useEffect(() => {
-    const refresh = () => setSchedule(loadBackupSchedule())
+    const refresh = () => {
+      setSchedule(loadBackupSchedule())
+      setPersonalBests(loadPersonalBestBackup())
+    }
     window.addEventListener(BACKUP_SCHEDULE_EVENT, refresh)
     const stored = (event: StorageEvent) => {
-      if (event.key === BACKUP_SCHEDULE_KEY) refresh()
+      if (event.key === BACKUP_SCHEDULE_KEY || event.key === PERSONAL_BEST_BACKUP_KEY) refresh()
     }
     window.addEventListener('storage', stored)
     return () => {
@@ -613,11 +634,14 @@ export function useFullDriveBackup(options: {
   useEffect(() => {
     if (!schedule.sealing && schedule.pending === 0) autoAttemptPending.current = null
     if (!connected || busy || lockRef.current || restoreRequest || reviewRef.current || offerAfterConnect.current || timerStatus !== 'idle' || idleBlocked) return
-    if (!automaticBackupDue(schedule) || !transport?.isConnected()) return
-    if (autoAttemptPending.current === schedule.pending) return
+    if (!transport?.isConnected()) return
+    const countDue = automaticBackupDue(schedule) && autoAttemptPending.current !== schedule.pending
+    const bestDue = personalBestBackupDue(personalBests) && bestAttempt.current !== personalBests.solves
+    if (!countDue && !bestDue) return
     autoAttemptPending.current = schedule.pending
+    bestAttempt.current = personalBests.solves
     void backupNow({ automatic: true })
-  }, [backupNow, busy, connected, idleBlocked, restoreRequest, schedule, timerStatus, transport])
+  }, [backupNow, busy, connected, idleBlocked, personalBests, restoreRequest, schedule, timerStatus, transport])
 
   return {
     configured,
@@ -638,6 +662,8 @@ export function useFullDriveBackup(options: {
     cleanupFileId,
     schedule,
     setScheduleMode,
+    personalBestBackup: personalBests.enabled,
+    setPersonalBestBackup,
     connect,
     disconnect,
     backupNow,

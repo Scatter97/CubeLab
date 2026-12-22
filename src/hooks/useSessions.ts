@@ -49,6 +49,7 @@ import {
 import { isSiteResetInProgress } from '../lib/siteReset'
 import { getLocalDeviceId } from '../lib/localDeletions'
 import { settleTimerSolves, watchTimerSolve } from '../lib/backupSchedule'
+import { notePersonalBests } from '../lib/personalBestBackup'
 import { loadReplacementJournal } from '../lib/replacement'
 import {
   acknowledgePendingCompletionForData,
@@ -342,6 +343,7 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
         if (ok) timerIds.current.delete(id)
       }
       if (!ok) return false
+      notePersonalBests(repository, ids)
       if (generation === persistGeneration.current) {
         lastPersistedRevisionRef.current = repository.contentRevision()
         rememberPersisted(next)

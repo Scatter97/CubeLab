@@ -64,7 +64,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | MISC/legacy event migration, csTimer event mapping | `src/lib/events.ts`, `src/lib/customEvents.ts` (legacy rules), `src/lib/csTimerImport.ts` |
 | Backup and csTimer parsing | `src/lib/backup.ts`, `src/lib/portableBackup.ts`, `src/lib/training/backupSection.ts`, `src/lib/csTimerImport.ts` |
 | Training deletion records | `src/lib/trainingDeletion.ts` |
-| Complete Drive backup, schedule, replacement recovery and local deletions | `src/lib/fullBackup.ts`, `src/lib/fullBackupDrive.ts`, `src/lib/backupSchedule.ts`, `src/hooks/useFullDriveBackup.ts`, `src/lib/replacement.ts`, `src/lib/localDeletions.ts`, `src/lib/startupRecovery.ts`, `src/lib/pendingCompletion.ts` |
+| Complete Drive backup, schedule, replacement recovery and local deletions | `src/lib/fullBackup.ts`, `src/lib/fullBackupDrive.ts`, `src/lib/backupSchedule.ts`, `src/lib/personalBestBackup.ts`, `src/hooks/useFullDriveBackup.ts`, `src/lib/replacement.ts`, `src/lib/localDeletions.ts`, `src/lib/startupRecovery.ts`, `src/lib/pendingCompletion.ts` |
 | Display release version and release commands | `src/release.json`, `src/lib/version.ts`, `scripts/release.mjs` |
 | Statistics, trimming, session summaries and trend data | `src/lib/stats.ts`, `src/lib/averageTrimming.ts`, `src/lib/timeTrend.ts`, `src/lib/sessions.ts` |
 | Analytics dashboard, filters and reporting | `src/lib/analytics.ts`, `src/lib/analyticsSettings.ts`, `src/components/AnalyticsPage.tsx`, `src/components/AnalyticsCharts.tsx` |
@@ -144,8 +144,8 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   A restore must never start an upload. A failure before that pointer leaves
   the previous data in place. Retention keeps the newest 10 verified files in
   that namespace and never selects `cubelab-backup-*` or `cubelab-training-*`.
-  The automatic schedule is device-local, defaults to off, and is not part of a
-  backup. Do not describe the upload, retention, or restore as a cross-file
+  The automatic schedule and the backup-after-PB switch are device-local, default
+  to off, and are not part of a backup. Do not describe the upload, retention, or restore as a cross-file
   transaction or as protection against every kind of data loss. Use the sync
   skill for the backup, restore, and recovery contracts.
 - **Use the event registry.** `src/lib/events.ts` owns event IDs and scramble/3D

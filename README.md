@@ -420,7 +420,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   with earlier copies under **Older backups** when available.
   A new connection from Settings or the homepage offers existing backups in a popup. The latest
   10 successful backups are kept. Automatic backup defaults to off and can run
-  every 25 or 100 new solves. First-run onboarding can restore a selected
+  every 25 or 100 new solves, after a new PB, or both. First-run onboarding can restore a selected
   complete backup through the same confirmation gate. Older cloud merge files are
   ignored and are not deleted.
 - **Local-first persistence** in IndexedDB. Existing localStorage history is
@@ -1005,6 +1005,12 @@ A verified upload clears the solves that were in that snapshot. A failed or
 signed-out upload leaves the count in place. A remembered connection checks its cached token once per disconnected period;
 when authorization is needed, the
 header shows an attention indicator and automatic backup waits for reconnection. Automatic backup waits while the restore offer or confirmation is open.
+**Back up after a PB** is a separate switch, also off by default. It uploads
+after a saved timer solve sets a new best single, ao5 or ao12 for its event
+across all sessions; the first mark only sets a baseline. It works alone or with
+the solve count. A PB set while Drive is disconnected, or whose upload fails,
+stays due until a verified backup covers it. Failed uploads retry with the next
+solve. Removing a penalty or editing older solves does not trigger it.
 Cancelling or failing a restore keeps any already-due count, but waits for
 another committed timer solve (or a manual backup) before uploading. A
 successful restore resets the count without uploading.
@@ -1460,6 +1466,7 @@ src/
   lib/fullBackup.ts      Complete cloud-backup format and retention selection
   lib/fullBackupDrive.ts Upload, read-back, listing and restore of those files
   lib/backupSchedule.ts  Device-local Off / 25 / 100 automatic backup counter
+  lib/personalBestBackup.ts  Device-local backup-after-PB switch and PB check
   lib/localDeletions.ts  Local Undo deletion records
   lib/driveTransport.ts  Google Drive/mock transport and paginated file listing
   lib/driveCoordination.ts  Same-origin write lock; legacy snapshot revalidation
@@ -1571,6 +1578,8 @@ the migration source and are not written again as the live collection.
   records. They are not uploaded.
 - `cubelab:full-backup-schedule:v1` — this browser’s Off / 25 / 100 counter.
   It is not part of a backup, so a restore cannot turn uploads on.
+- `cubelab:backup-after-pb:v1` — this browser’s **Back up after a PB** switch and
+  whether a PB is still waiting for a backup. It is not part of a backup either.
 - `cubelab:training-last-result:layout:v1` stores Last Result geometry.
   `cubelab:training-statistics:v1` stores per-category display choices.
   `cubelab:training-sidebar-split:v1` stores the Training sidebar proportion.

@@ -372,3 +372,45 @@ test('Settings offers only earlier snapshots in Older backups', async ({ page })
   await expect(older.getByRole('button')).toBeFocused()
   expect(await settings.locator('.settings-body').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
 })
+
+test('a personal best uploads one backup when that switch is on', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.goto('/')
+  await waitForApp(page)
+  const drive = await openDrive(page)
+  const toggle = drive.getByRole('switch', { name: /Back up after a PB/ })
+  await expect(toggle).toHaveAttribute('aria-checked', 'false')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-checked', 'true')
+  await drive.getByTestId('drive-connect').click()
+  await drive.getByTestId('settings-done').click()
+  await expect(page.getByTestId('home-backups-button')).toHaveAttribute('data-backup-state', 'connected')
+  const uploads = () => page.evaluate(async () => {
+    const transport = (window as {
+      __cubeLabMockDrive?: { listAppData?: () => Promise<Array<{ name: string }>> }
+    }).__cubeLabMockDrive
+    const files = (await transport?.listAppData?.()) ?? []
+    return files.filter((file) => file.name.startsWith('cubelab-full-backup-')).length
+  })
+  const solve = async (ms: number) => {
+    await page.keyboard.down('Space')
+    await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'ready', { timeout: 3_000 })
+    await page.keyboard.up('Space')
+    await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'running')
+    await page.waitForTimeout(ms)
+    await page.keyboard.press('Space')
+    await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+  }
+
+  // The first solve sets the baseline; the slower second one is not a best.
+  await solve(1_500)
+  await solve(2_500)
+  await page.waitForTimeout(1_000)
+  expect(await uploads()).toBe(0)
+  await solve(100)
+  await expect(page.getByTestId('solve-count')).toHaveText('3')
+  await expect.poll(uploads, { timeout: 20_000 }).toBe(1)
+  await solve(2_500)
+  await page.waitForTimeout(1_000)
+  expect(await uploads()).toBe(1)
+})

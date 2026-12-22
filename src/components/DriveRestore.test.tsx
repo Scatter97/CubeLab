@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DataDialog } from './DataDialog'
 import { useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import { BACKUP_SCHEDULE_KEY, loadBackupSchedule } from '../lib/backupSchedule'
+import { loadPersonalBestBackup, notePersonalBests, personalBestBackupDue, setPersonalBestBackup } from '../lib/personalBestBackup'
 import { createMemoryDriveTransport } from '../lib/driveTransport'
 import { createSealedBackup, publishSealedBackup } from '../lib/fullBackupDrive'
 import { getApplicationRepository, installApplicationRepository } from '../lib/repository/authority'
@@ -523,5 +524,66 @@ it.each(['Settings', 'Homepage'])('%s separates the latest backup from older cho
   expect(older.getAllByRole('listitem')).toHaveLength(1)
   expect(older.getByTestId(`restore-backup-${f.olderId}`)).toBeEnabled()
   expect(f.download).not.toHaveBeenCalled()
+  expect(f.upload).not.toHaveBeenCalled()
+})
+
+async function savePersonalBest(f: Fixture, id: string, rawMs: number) {
+  const data = f.repository.getSessionsData()
+  const session = data.sessions[0]!
+  const solve = { ...session.solves[0]!, id, rawMs, penalty: 'none' as const }
+  const ids = new Set([id])
+  expect(await f.repository.saveSessions({
+    ...data,
+    sessions: data.sessions.map(item => item === session ? { ...item, solves: [solve, ...item.solves] } : item),
+  }, data, ids)).toBe(true)
+  const { solves } = loadPersonalBestBackup()
+  notePersonalBests(f.repository, ids)
+  if (loadPersonalBestBackup().enabled) await waitFor(() => expect(loadPersonalBestBackup().solves).toBe(solves + 1))
+}
+
+it('backs up once after a personal best, not after a slower solve, and only when switched on', async () => {
+  const f = await fixture()
+  await f.transport.connect()
+  renderScreen('Settings', f)
+  const toggle = await screen.findByRole('switch', { name: /Back up after a PB/ })
+  expect(toggle).toHaveAttribute('aria-checked', 'false')
+  await act(() => savePersonalBest(f, 'off', 900))
+  expect(f.upload).not.toHaveBeenCalled()
+  fireEvent.click(toggle)
+  expect(toggle).toHaveAttribute('aria-checked', 'true')
+  await act(() => savePersonalBest(f, 'slow', 90_000))
+  expect(f.upload).not.toHaveBeenCalled()
+  await act(() => savePersonalBest(f, 'best', 800))
+  await waitFor(() => expect(f.onNotify).toHaveBeenCalledWith('Google Drive backup saved'))
+  expect(personalBestBackupDue()).toBe(false)
+  await act(() => savePersonalBest(f, 'slow-again', 90_000))
+  expect(f.upload).toHaveBeenCalledOnce()
+  expect(loadBackupSchedule().mode).toBe('off')
+})
+
+it('keeps a personal best due after a failed upload and retries with the next solve', async () => {
+  const f = await fixture()
+  await f.transport.connect()
+  setPersonalBestBackup(true)
+  renderScreen('Settings', f)
+  await screen.findByRole('switch', { name: /Back up after a PB/ })
+  f.upload.mockRejectedValueOnce(new Error('offline'))
+  await act(() => savePersonalBest(f, 'best', 800))
+  await waitFor(() => expect(f.upload).toHaveBeenCalledOnce())
+  await waitFor(() => expect(screen.getByTestId('settings-backup-after-pb')).toBeEnabled())
+  expect(personalBestBackupDue()).toBe(true)
+  await act(() => savePersonalBest(f, 'slow', 90_000))
+  await waitFor(() => expect(personalBestBackupDue()).toBe(false))
+})
+
+it('does not upload a waiting personal best when the restore offer is dismissed', async () => {
+  const f = await fixture()
+  setPersonalBestBackup(true)
+  await savePersonalBest(f, 'best', 800)
+  renderScreen('Settings', f)
+  const offer = await connectionOffer(f)
+  fireEvent.click(within(offer).getByRole('button', { name: 'Restore later' }))
+  await waitFor(() => expect(screen.getByTestId('settings-backup-after-pb')).toBeEnabled())
+  expect(personalBestBackupDue()).toBe(true)
   expect(f.upload).not.toHaveBeenCalled()
 })

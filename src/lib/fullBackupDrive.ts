@@ -24,6 +24,7 @@ import { FULL_BACKUP_INFLIGHT_KEY } from './repository/schema'
 import { loadSolveRecoveryChecked } from './solveRecovery'
 import { loadLocalDeletionsChecked } from './localDeletions'
 import { abortOpenBackupSeal, completeOpenBackupSeal } from './backupSchedule'
+import { coverSealedPersonalBests, sealPersonalBests } from './personalBestBackup'
 import { isSiteResetInProgress } from './siteReset'
 
 let fullBackupBusy = false
@@ -247,6 +248,7 @@ export async function createSealedBackup(
   if (!deletions.ok) {
     return { ok: false, error: `${deletions.message} No backup was uploaded.`, retryable: false }
   }
+  sealPersonalBests()
   let captured = await repository.captureCommitted(true)
   if (!captured.ok) {
     return { ok: false, error: captured.error, retryable: false }
@@ -405,6 +407,7 @@ async function publishVerified(
   }
   onProgress?.('Removing older backups…')
   const pruned = await pruneFullBackups(transport, file.id)
+  coverSealedPersonalBests()
   await repository.changeSchedule(completeOpenBackupSeal)
   return {
     ok: true,

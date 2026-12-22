@@ -180,6 +180,17 @@ export function FullDriveBackupDialog({
             onChange={value => drive.setScheduleMode(value as BackupScheduleMode)}/>
         </span>
       </label>
+      <div className="settings-field backup-panel-row backup-pb-row">
+        <span id="backup-after-pb-label" className="settings-field-label" data-keywords="automatic backup personal best pb record single ao5 ao12 Google Drive">
+          Back up after a PB
+          <small id="backup-after-pb-note" className="backup-pb-note">New best single, ao5 or ao12 for an event</small>
+        </span>
+        <button type="button" role="switch" className="settings-switch" data-testid="settings-backup-after-pb"
+          aria-labelledby="backup-after-pb-label" aria-checked={drive.personalBestBackup} disabled={busy}
+          onClick={() => drive.setPersonalBestBackup(!drive.personalBestBackup)}>
+          <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
+        </button>
+      </div>
       {drive.connected && drive.backupListAvailable && !drive.backups.length && <p className="backup-retention-note">No complete backups yet.</p>}
       {drive.connected && drive.backupListAvailable && latest && (
         <div className="drive-history">

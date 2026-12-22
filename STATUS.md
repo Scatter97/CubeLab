@@ -5,6 +5,24 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Backup after a PB — 2026-12-21 (0.08.261221:23)
+
+Owner request: back up to Google Drive automatically after a PB single, ao5 or
+ao12. Settings → Data & backups has a **Back up after a PB** switch, off by
+default and separate from the 25/100-solve schedule. A PB is judged per event
+across all sessions; the first mark only sets a baseline. A PB stays due until a
+verified upload contains it. It has its own device-local record, so no existing
+storage or backup format changed; see the
+[safety review](tests/fixtures/storage/README.md).
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck` and
+`npm run build` passed; `npm run lint` reported no errors. The full Vitest run
+passed except four cases in the new test file that passed an invalid trimming
+fixture; after that test-only fix, the six affected files passed (65). On Chromium with
+four workers, the `full-backup`, `settings-redesign` and `accessibility` specs
+passed (16). The switch was viewed at 1280, 390 and 320 px. Uploads used the mock
+Drive; no live Google account, Firefox, WebKit or full browser suite ran.
+
 ## Three-button Confirm Time — 2026-12-21 (0.08.261221:22)
 
 Owner request: Confirm Time has only **OK**, **+2** and **DNF**, large and sized
