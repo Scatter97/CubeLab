@@ -1576,6 +1576,14 @@ export function Onboarding({
                           </label>
                         ))}
                       </div>
+                      <div className="onboarding-pb-backup">
+                        <span>Back up after a PB single, ao5 or ao12</span>
+                        <button type="button" role="switch" className="settings-switch" data-testid="onboarding-backup-after-pb"
+                          aria-label="Back up after a PB single, ao5 or ao12" aria-checked={drive.personalBestBackup}
+                          onClick={() => drive.setPersonalBestBackup(!drive.personalBestBackup)}>
+                          <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
+                        </button>
+                      </div>
                     </fieldset>
                     {drive.backupListAvailable ? (
                       drive.backups.length > 0 ? (

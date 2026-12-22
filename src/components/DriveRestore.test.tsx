@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DataDialog } from './DataDialog'
 import { useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import { BACKUP_SCHEDULE_KEY, loadBackupSchedule } from '../lib/backupSchedule'
-import { loadPersonalBestBackup, notePersonalBests, personalBestBackupDue, setPersonalBestBackup } from '../lib/personalBestBackup'
+import { loadPersonalBestBackup, notePersonalBests, personalBestBackupDue } from '../lib/personalBestBackup'
 import { createMemoryDriveTransport } from '../lib/driveTransport'
 import { createSealedBackup, publishSealedBackup } from '../lib/fullBackupDrive'
 import { getApplicationRepository, installApplicationRepository } from '../lib/repository/authority'
@@ -541,11 +541,13 @@ async function savePersonalBest(f: Fixture, id: string, rawMs: number) {
   if (loadPersonalBestBackup().enabled) await waitFor(() => expect(loadPersonalBestBackup().solves).toBe(solves + 1))
 }
 
-it('backs up once after a personal best, not after a slower solve, and only when switched on', async () => {
+it('backs up once after a personal best, not after a slower solve, and not when switched off', async () => {
   const f = await fixture()
   await f.transport.connect()
   renderScreen('Settings', f)
   const toggle = await screen.findByRole('switch', { name: /Back up after a PB/ })
+  expect(toggle).toHaveAttribute('aria-checked', 'true')
+  fireEvent.click(toggle)
   expect(toggle).toHaveAttribute('aria-checked', 'false')
   await act(() => savePersonalBest(f, 'off', 900))
   expect(f.upload).not.toHaveBeenCalled()
@@ -564,7 +566,6 @@ it('backs up once after a personal best, not after a slower solve, and only when
 it('keeps a personal best due after a failed upload and retries with the next solve', async () => {
   const f = await fixture()
   await f.transport.connect()
-  setPersonalBestBackup(true)
   renderScreen('Settings', f)
   await screen.findByRole('switch', { name: /Back up after a PB/ })
   f.upload.mockRejectedValueOnce(new Error('offline'))
@@ -578,7 +579,6 @@ it('keeps a personal best due after a failed upload and retries with the next so
 
 it('does not upload a waiting personal best when the restore offer is dismissed', async () => {
   const f = await fixture()
-  setPersonalBestBackup(true)
   await savePersonalBest(f, 'best', 800)
   renderScreen('Settings', f)
   const offer = await connectionOffer(f)

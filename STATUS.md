@@ -5,6 +5,23 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Backup after a PB on by default — 2026-12-21 (0.08.261221:24)
+
+Owner request: **Back up after a PB** is on by default. It applies to everyone
+who has not used the switch; a saved off choice stays off, and an unreadable
+record reads as off. Nothing uploads until Google Drive is connected. The switch
+is also in the setup Backup step, so choosing **Off** for the solve count there
+does not hide it.
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck` and
+`npm run build` passed; `npm run lint` reported no errors; all Vitest tests
+passed (1786 in 150 files). On Chromium with four workers, the six specs that use
+mock Drive ran (66): 64 passed. The other two needed test changes and then passed
+with their whole files, `onboarding` and `accessibility` (25): a full-backup case whose random second
+solve was now a PB, and `average-trimming`, which still expected PB details on
+hover instead of on click (changed in 0.08.261221:3). No live Google account,
+Firefox, WebKit or full browser suite ran.
+
 ## Backup after a PB — 2026-12-21 (0.08.261221:23)
 
 Owner request: back up to Google Drive automatically after a PB single, ao5 or

@@ -62,7 +62,10 @@ describe('personal best backup record', () => {
   beforeEach(() => localStorage.clear())
   const store = (value: unknown) => localStorage.setItem(PERSONAL_BEST_BACKUP_KEY, JSON.stringify(value))
 
-  it('defaults to off, reads the frozen record and ignores unknown or damaged ones', () => {
+  it('defaults to on, reads the frozen record and reads unknown or damaged ones as off', () => {
+    expect(loadPersonalBestBackup().enabled).toBe(true)
+    expect(personalBestBackupDue()).toBe(false)
+    setPersonalBestBackup(false)
     expect(loadPersonalBestBackup().enabled).toBe(false)
     store(frozen)
     expect(loadPersonalBestBackup()).toEqual(frozen)

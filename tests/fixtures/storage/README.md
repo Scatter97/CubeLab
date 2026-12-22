@@ -307,8 +307,9 @@ compatibility, migration, recovery and checked-adoption suites.
 
 - Add one localStorage record, `cubelab:backup-after-pb:v1`, frozen in
   `backup-after-pb-v1.json`. It holds the switch and solve positions, never solve
-  data. Unknown versions and malformed values read as off and are not rewritten
-  until the switch is used.
+  data. A missing record means on. Unknown versions and malformed values read as
+  off, since they may hold an opt-out, and are not rewritten until the switch is
+  used. A saved off choice from the first release stays off.
 - It is separate from the v1 schedule record on purpose. Older builds reject an
   unknown schedule field or mode, and that check runs inside timer saves.
 - Sessions v8, settings v26, Training v1, IndexedDB, recovery archives, deletion

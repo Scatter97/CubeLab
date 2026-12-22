@@ -1,7 +1,7 @@
 /**
- * Device-local "back up after a personal best" switch. Like the solve-count
- * schedule it defaults to off and is not part of a backup, so restoring another
- * device cannot turn uploads on.
+ * Device-local "back up after a personal best" switch. It is on until switched
+ * off, uploads only while Google Drive is connected, and is not part of a
+ * backup, so a restore cannot change it.
  *
  * It has its own record because older builds reject an unknown field or mode in
  * the schedule record, and that check also guards timer saves.
@@ -31,17 +31,21 @@ export interface PersonalBestBackupState {
   covered: number
 }
 
-const EMPTY: PersonalBestBackupState = { version: 1, enabled: false, solves: 0, latest: 0, sealed: 0, covered: 0 }
+const DEFAULT: PersonalBestBackupState = { version: 1, enabled: true, solves: 0, latest: 0, sealed: 0, covered: 0 }
+/** An unreadable record may have been an opt-out, so it never uploads. */
+const UNREADABLE: PersonalBestBackupState = { ...DEFAULT, enabled: false }
 
 export function loadPersonalBestBackup(): PersonalBestBackupState {
   try {
-    const value = JSON.parse(localStorage.getItem(PERSONAL_BEST_BACKUP_KEY) ?? 'null') as PersonalBestBackupState | null
-    if (value?.version !== 1 || typeof value.enabled !== 'boolean') return EMPTY
+    const raw = localStorage.getItem(PERSONAL_BEST_BACKUP_KEY)
+    if (raw === null) return DEFAULT
+    const value = JSON.parse(raw) as PersonalBestBackupState | null
+    if (value?.version !== 1 || typeof value.enabled !== 'boolean') return UNREADABLE
     const { enabled, solves, latest, sealed, covered } = value
-    if (![solves, latest, sealed, covered].every(n => Number.isSafeInteger(n) && n >= 0 && n <= solves)) return EMPTY
+    if (![solves, latest, sealed, covered].every(n => Number.isSafeInteger(n) && n >= 0 && n <= solves)) return UNREADABLE
     return { version: 1, enabled, solves, latest, sealed, covered }
   } catch {
-    return EMPTY
+    return UNREADABLE
   }
 }
 

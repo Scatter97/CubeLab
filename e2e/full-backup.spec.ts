@@ -50,6 +50,8 @@ test('Settings offers restore on explicit login, confirms manual restore and kee
   await expect(page.getByTestId('solve-count')).toHaveText('1')
 
   const drive = await openDrive(page)
+  // Random solve times could otherwise be a PB and add a backup.
+  await drive.getByTestId('settings-backup-after-pb').click()
   await drive.getByTestId('drive-connect').click()
   await expect(drive.getByTestId('drive-account')).toContainText('mock')
   await expect(drive.getByText('No complete backups yet.')).toBeVisible()
@@ -306,6 +308,8 @@ test('automatic backup stays off until 25 solves and then uploads once', async (
   await page.getByTestId('settings-category-data').click()
   const drive = settings
   await chooseTestOption(page, 'settings-automatic-backup', '25')
+  // Count solves only; personal bests have their own trigger and test.
+  await drive.getByTestId('settings-backup-after-pb').click()
   await drive.getByTestId('drive-connect').click()
   await drive.getByTestId('settings-done').click()
   await expect(drive).toBeHidden()
@@ -351,6 +355,8 @@ test('Settings offers only earlier snapshots in Older backups', async ({ page })
   await page.goto('/')
   await waitForApp(page)
   const settings = await openDrive(page)
+  // Random solve times could otherwise be a PB and add a backup.
+  await settings.getByTestId('settings-backup-after-pb').click()
   await settings.getByTestId('drive-connect').click()
   await settings.getByTestId('drive-backup-now').click()
   await expect(settings.getByTestId('drive-latest')).toContainText('0 solves')
@@ -373,14 +379,12 @@ test('Settings offers only earlier snapshots in Older backups', async ({ page })
   expect(await settings.locator('.settings-body').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
 })
 
-test('a personal best uploads one backup when that switch is on', async ({ page }) => {
+test('a personal best uploads one backup by default', async ({ page }) => {
   test.setTimeout(90_000)
   await page.goto('/')
   await waitForApp(page)
   const drive = await openDrive(page)
   const toggle = drive.getByRole('switch', { name: /Back up after a PB/ })
-  await expect(toggle).toHaveAttribute('aria-checked', 'false')
-  await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked', 'true')
   await drive.getByTestId('drive-connect').click()
   await drive.getByTestId('settings-done').click()

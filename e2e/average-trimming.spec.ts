@@ -39,11 +39,11 @@ async function openTrend(page: Page) {
   return page.getByTestId('time-trend')
 }
 
-async function hoverCurrentPB(page: Page) {
+async function openCurrentPB(page: Page) {
   const marker = page.locator('[data-current-pb="true"]')
   const box = await marker.boundingBox()
   if (!box) throw new Error('Current PB marker is missing')
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
   const card = page.getByTestId('time-trend-hover-card')
   await expect(card).toHaveAttribute('data-kind', 'pb')
   return card
@@ -79,11 +79,11 @@ test('trimming migrates, recalculates stats/chart/PB details, and persists witho
   await expect(trend.getByTestId('time-trend-legend')).toContainText('ao5')
   await expect(trend.getByTestId('time-trend-legend')).toContainText('ao12')
   await expect(trend.locator('[data-series="ao1000"]')).toHaveCount(0)
-  const pb = await hoverCurrentPB(page)
+  const pb = await openCurrentPB(page)
   await expect(pb.getByTestId('time-trend-card-time')).toHaveText('9.00')
   await expect(pb.getByTestId('time-trend-pb-mo3')).toHaveText('9.67')
   await expect(pb.getByTestId('time-trend-pb-ao5')).toHaveText('10.00')
-  await page.mouse.move(0, 0)
+  await page.keyboard.press('Escape')
   await expect(pb).toHaveCount(0)
 
   settings = await openSettings(page)
@@ -103,11 +103,11 @@ test('trimming migrates, recalculates stats/chart/PB details, and persists witho
   await expect(page.getByTestId('current-ao50')).toHaveText('DNF')
   await expect(page.getByTestId('best-mo3')).toHaveText('9.67')
   trend = await openTrend(page)
-  const trimmedPB = await hoverCurrentPB(page)
+  const trimmedPB = await openCurrentPB(page)
   await expect(trimmedPB.getByTestId('time-trend-card-time')).toHaveText('9.00')
   await expect(trimmedPB.getByTestId('time-trend-pb-mo3')).toHaveText('9.67')
   await expect(trimmedPB.getByTestId('time-trend-pb-ao5')).toHaveText('10.00')
-  await page.mouse.move(0, 0)
+  await page.keyboard.press('Escape')
   expect(await storedSolves(page)).toEqual(original)
   await page.reload()
   settings = await openSettings(page)

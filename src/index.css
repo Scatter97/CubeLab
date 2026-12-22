@@ -12829,6 +12829,17 @@ select option {
   margin-bottom: 0;
 }
 
+.onboarding-pb-backup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: var(--type-body);
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
 .onboarding-automatic-backup:disabled .onboarding-segment {
   cursor: default;
   opacity: 0.7;

@@ -87,7 +87,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   into ordered steps. Appearance offers Light, Dark or
   System theme cards and four accent presets that apply immediately; custom
   colors remain in Settings → Appearance. Backup can connect Google Drive,
-  choose an automatic schedule (Off, every 25 or 100 solves), or finish setup
+  choose an automatic schedule (Off, every 25 or 100 solves), turn backup after
+  a PB off, or finish setup
   without a Google account. Linking Drive during Start Fresh or csTimer
   import keeps setup on the Backup step. **View existing backups** lets
   you request a restore manually. A short completion summary (about 1.5
@@ -419,8 +420,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   Training history and portable display preferences. It shows the latest backup,
   with earlier copies under **Older backups** when available.
   A new connection from Settings or the homepage offers existing backups in a popup. The latest
-  10 successful backups are kept. Automatic backup defaults to off and can run
-  every 25 or 100 new solves, after a new PB, or both. First-run onboarding can restore a selected
+  10 successful backups are kept. While Drive is connected, a new
+  PB is backed up automatically unless you turn that off, and you can also back
+  up every 25 or 100 new solves. First-run onboarding can restore a selected
   complete backup through the same confirmation gate. Older cloud merge files are
   ignored and are not deleted.
 - **Local-first persistence** in IndexedDB. Existing localStorage history is
@@ -997,7 +999,7 @@ reading the file back. After that, CubeLab keeps the newest 10 complete backups
 for the account and does not select older `cubelab-backup-*` or
 `cubelab-training-*` files. Those older files are left in the account.
 
-Automatic backup is **Off** unless you choose **Every 25 solves** or **Every
+The **Automatic backup** solve count is **Off** unless you choose **Every 25 solves** or **Every
 100 solves**. The count includes newly saved timer solves, including +2 and
 DNF. It does not count edits, deletions, imports, restores or Training
 attempts. The count is stored on this browser and is not part of the backup.
@@ -1005,7 +1007,7 @@ A verified upload clears the solves that were in that snapshot. A failed or
 signed-out upload leaves the count in place. A remembered connection checks its cached token once per disconnected period;
 when authorization is needed, the
 header shows an attention indicator and automatic backup waits for reconnection. Automatic backup waits while the restore offer or confirmation is open.
-**Back up after a PB** is a separate switch, also off by default. It uploads
+**Back up after a PB** is a separate switch, on by default. It uploads
 after a saved timer solve sets a new best single, ao5 or ao12 for its event
 across all sessions; the first mark only sets a baseline. It works alone or with
 the solve count. A PB set while Drive is disconnected, or whose upload fails,
