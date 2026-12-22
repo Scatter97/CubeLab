@@ -18,6 +18,7 @@ import { useCommentAutosave } from '../hooks/useCommentAutosave'
 import { useHistoryList } from '../hooks/useHistoryList'
 import { useHistoryMenu } from '../hooks/useHistoryMenu'
 import { HistoryActionMenu, HistoryMenuAction } from './HistoryActionMenu'
+import { ScrambleMoves } from './ScrambleMoves'
 import { HistoryPanel, HistoryRow } from './HistoryPanel'
 import { solvePace, solveTableData, type SolveColumn, type SolveSort } from '../lib/solveTable'
 import { roundAggregateMs } from '../lib/stats'
@@ -473,7 +474,7 @@ export const SolveHistory = memo(function SolveHistory({
         </HistoryMenuAction>
         <HistoryMenuAction danger onClick={handleDelete}>Delete</HistoryMenuAction>
       </div>
-      <p className="solve-card-scramble">{solve.scramble}</p>
+      <p className="solve-card-scramble"><ScrambleMoves text={solve.scramble} /></p>
       <div className="solve-card-copy" role="none">
         <HistoryMenuAction icon={<CopyIcon size={14} />}
           onClick={() => void handleCopy(solve.scramble, SCRAMBLE_COPIED)}>

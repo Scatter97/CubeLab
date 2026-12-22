@@ -496,7 +496,8 @@ Drag the bottom edge of the Scramble panel (or active Training's Setup panel)
 — revealed on hover or focus — to resize its height. The scramble text scales
 with it, shrinking when needed so that the whole scramble fits clear of Times;
 only very short panels scroll. Use the arrow keys when focused, and double-click
-or press Enter to return to automatic height. Floating tool panels stay above every
+or press Enter to return to automatic height, where long scrambles also shrink
+to fit. Floating tool panels stay above every
 workspace panel (including the dock, Scramble, Times, and restore tabs) and can
 be dragged onto the bottom footer covering the solve summary and version.
 

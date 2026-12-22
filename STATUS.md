@@ -1,9 +1,29 @@
 # CubeLab status
 
-**Updated:** 2026-12-22. Production release `0.08.261222:5`. This is the current implementation/verification record
+**Updated:** 2026-12-22. Production release `0.08.261222:6`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Whole scrambles at automatic height — 2026-12-22 (0.08.261222:6)
+
+Owner request: in the csTimer layout, 7×7, Megaminx and other long scrambles now
+shrink to fit at automatic height too, and that height stops above the Times
+column. Short scrambles keep their size. Megaminx moves no longer split across
+lines (`D--` in Chromium, also `D++` in Firefox) in the Scramble panel, solve
+details, the phone solve card or Analytics solve details; the text itself is
+unchanged. No schema or stored value changed.
+
+**Verification (2026-12-22, Arch Linux, Node 26)**
+
+- `npm run typecheck`, `npm run lint` (warnings only) and `npm run build` passed,
+  with the affected Vitest files.
+- Headless Chromium ran `cstimer-layout`, `training-hub`, `accessibility`,
+  `phone-layout`, `analytics`, `timer-response` and `timer-stability`, all
+  passing. The five resize and fit cases also passed in Firefox.
+- Automatic height was measured for 2×2, 3×3, 7×7, Megaminx and MBLD at 1440 and
+  1920 px, with and without reduced motion. WebKit, the full suites and live
+  Drive did not run.
 
 ## Fitted scrambles in the csTimer layout — 2026-12-22 (0.08.261222:5)
 
@@ -11,8 +31,7 @@ Owner request: a resized csTimer Scramble panel, and active Training's Setup
 panel, now fit the whole scramble like the normal layouts. Once the text reaches
 below the button square it also moves clear of the Times column, which used to
 cover its left edge. Text stops shrinking at 12 px, so the shortest panels still
-scroll. Automatic height is unchanged: there, 7×7 and Megaminx scrambles still
-scroll inside the panel. No schema or stored value changed.
+scroll. No schema or stored value changed.
 
 **Verification (2026-12-22, Arch Linux, Node 26)**
 

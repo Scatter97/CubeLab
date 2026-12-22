@@ -1534,14 +1534,9 @@ kbd {
 
   .workspace.is-cstimer .timer-scramble[data-scramble-resized='true'] .scramble-text {
     flex: 0 0 auto;
-    font-size: clamp(12px, calc(clamp(21px, min(2.4vw, 3.9vh), 44px) * var(--scramble-scale, 1)), 96px);
     max-height: none;
     overflow-y: visible;
     transition-property: none;
-  }
-
-  .workspace.is-cstimer .timer-scramble[data-scramble-resized='true'] .scramble-text.is-multi-cube {
-    font-size: clamp(12px, calc(clamp(14px, min(1.35vw, 2.4vh), 28px) * var(--scramble-scale, 1)), 96px);
   }
 
   /* Below the button square, the Times column covers the panel's left edge. Once
@@ -1553,7 +1548,7 @@ kbd {
   .workspace.is-cstimer .scramble-panel[data-scramble-resized='true'] {
     --times-cover: clamp(
       0px,
-      (var(--scramble-height) - var(--dock) - 23px) * 999,
+      (var(--scramble-height) - var(--dock) - 24px) * 999,
       max(0px, var(--tray-right) - var(--scramble-left) - 8px)
     );
   }
@@ -1635,18 +1630,20 @@ kbd {
     padding: 4px 9px;
   }
 
+  /* ScrambleHeightHandle lowers the scale when a long scramble would overflow.
+     Automatic height also stops above the Times column. */
   .workspace.is-cstimer .scramble-text {
-    font-size: clamp(21px, min(2.4vw, 3.9vh), 44px);
+    font-size: clamp(12px, calc(clamp(21px, min(2.4vw, 3.9vh), 44px) * var(--scramble-scale, 1)), 96px);
     word-spacing: .22em;
     line-height: 1.35;
     text-wrap: balance;
-    max-height: max(3em, 23vh);
+    max-height: min(max(3em, 23vh), var(--dock) - 36px);
     overflow-y: auto;
     transition-property: none;
   }
 
   .workspace.is-cstimer .scramble-text.is-multi-cube {
-    font-size: clamp(14px, min(1.35vw, 2.4vh), 28px);
+    font-size: clamp(12px, calc(clamp(14px, min(1.35vw, 2.4vh), 28px) * var(--scramble-scale, 1)), 96px);
   }
 
   .workspace.is-cstimer .scramble-panel {
@@ -2031,6 +2028,13 @@ kbd {
   color: var(--text);
   /* 3×3 MBLD scrambles hold one numbered cube per line. */
   white-space: pre-line;
+}
+
+/* Browsers may break a Megaminx move between its hyphens or plus signs. */
+.scramble-move {
+  white-space: nowrap;
+  /* Each move would otherwise lag behind the text size under reduced motion. */
+  transition-property: none;
 }
 
 /* Five cubes share the panel, so each should fit on one line where it can. */
@@ -15740,7 +15744,7 @@ select option {
   }
 
   .training-workspace.is-cstimer .training-scramble .scramble-text {
-    font-size: clamp(19px, min(2.1vw, 3.3vh), 34px);
+    font-size: clamp(12px, calc(clamp(19px, min(2.1vw, 3.3vh), 34px) * var(--scramble-scale, 1)), 76px);
     word-spacing: .18em;
     line-height: 1.35;
     max-height: none;
@@ -15761,7 +15765,6 @@ select option {
   }
 
   .training-workspace.is-cstimer .training-scramble[data-scramble-resized='true'] .scramble-text {
-    font-size: clamp(12px, calc(clamp(19px, min(2.1vw, 3.3vh), 34px) * var(--scramble-scale, 1)), 76px);
     max-height: none;
     transition-property: none;
   }

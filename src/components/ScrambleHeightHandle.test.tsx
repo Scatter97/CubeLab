@@ -197,7 +197,7 @@ describe('ScrambleHeightHandle', () => {
     const scrollHeight = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight')!
     const clientHeight = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight')!
     Object.defineProperty(Element.prototype, 'clientHeight', {
-      configurable: true, get(this: Element) { return this.className === 'scramble-body' ? 100 : 0 },
+      configurable: true, get(this: Element) { return /^scramble-(body|text)$/.test(this.className) ? 100 : 0 },
     })
     Object.defineProperty(Element.prototype, 'scrollHeight', {
       configurable: true,

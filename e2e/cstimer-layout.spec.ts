@@ -606,6 +606,55 @@ test('csTimer Scramble and Setup panels fit the whole scramble when enlarged', a
   }
 })
 
+test('csTimer automatic height shows a long scramble whole and never splits a Megaminx move', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openTimer(page, [15000])
+  const panel = page.locator('.scramble-panel')
+  const text = page.locator('.scramble-text')
+  const font = () => text.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
+  const hidden = () => text.evaluate(el => el.scrollHeight - el.clientHeight
+    + el.parentElement!.scrollHeight - el.parentElement!.clientHeight)
+  const splitMoves = () => text.evaluate(el => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    const split: string[] = []
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Text
+      for (const match of node.data.matchAll(/\S+/g)) {
+        const range = document.createRange()
+        range.setStart(node, match.index)
+        range.setEnd(node, match.index + match[0].length)
+        if (range.getClientRects().length > 1) split.push(match[0])
+      }
+    }
+    return split
+  })
+
+  await enterScramble(page, SHORT_SCRAMBLE)
+  const shortFont = await font()
+  expect(await hidden()).toBe(0)
+
+  const megaminx = Array(7).fill("R-- D++ R-- D-- R++ D-- R-- D-- R++ D++ U'").join(' ')
+  for (const scramble of [Array(6).fill(SHORT_SCRAMBLE).join(' '), megaminx]) {
+    await enterScramble(page, scramble)
+    await expect(panel).not.toHaveAttribute('data-scramble-resized', 'true')
+    for (const size of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
+      await page.setViewportSize(size)
+      await expect.poll(hidden).toBe(0)
+      expect(await font()).toBeGreaterThan(12)
+      // The last line stays above the Times column.
+      const bottom = await text.evaluate(el => el.getBoundingClientRect().bottom)
+      expect(bottom).toBeLessThanOrEqual((await page.locator('.side-column').boundingBox())!.y + 1)
+      expect(await splitMoves()).toEqual([])
+    }
+    expect(await font()).toBeLessThan(shortFont)
+  }
+
+  // A short scramble returns to its full size.
+  await enterScramble(page, SHORT_SCRAMBLE)
+  expect(await font()).toBe(shortFont)
+})
+
 test('csTimer tools panel stays above every workspace panel and can cover the bottom footer', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.addInitScript(() => {

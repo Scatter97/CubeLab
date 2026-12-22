@@ -10,6 +10,7 @@ import { MAX_SOLVE_COMMENT_LENGTH } from '../lib/sessions'
 import { calculateAverage, effectiveTimeMs } from '../lib/stats'
 import type { AverageTrimming, Penalty, PuzzleEvent, Solve, StatPrecision } from '../types'
 import { CloseIcon, CopyIcon, TrashIcon } from './Icons'
+import { ScrambleMoves } from './ScrambleMoves'
 
 const SAVE_FAILED = 'Could not save. Your draft is still here. Try again.'
 
@@ -161,7 +162,7 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
           <div className="solve-details-field">Scramble
             <button type="button" className="solve-details-scramble" title="Copy scramble" aria-label="Copy scramble"
               disabled={!solve.scramble} onClick={() => void copy(solve.scramble, SCRAMBLE_COPIED)}>
-              {solve.scramble || '—'} <CopyIcon size={14} />
+              {solve.scramble ? <ScrambleMoves text={solve.scramble} /> : '—'} <CopyIcon size={14} />
             </button>
           </div>
           <div className="solve-details-field">Date <span>{date}</span></div>

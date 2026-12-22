@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { AnalyticsSectionEditor } from './AnalyticsSectionEditor'
+import { ScrambleMoves } from './ScrambleMoves'
 import { RangeCalendar } from './RangeCalendar'
 import {
   ActivityHeatmap,
@@ -351,7 +352,7 @@ function SolveDetailsDialog({ solve, onClose }: SolveDetailsDialogProps) {
           <section aria-label="Scramble">
             <h3>Scramble</h3>
             <p className="time-trend-scramble">
-              {solve.scramble || 'No scramble recorded.'}
+              {solve.scramble ? <ScrambleMoves text={solve.scramble} /> : 'No scramble recorded.'}
             </p>
           </section>
           {solve.comment ? (

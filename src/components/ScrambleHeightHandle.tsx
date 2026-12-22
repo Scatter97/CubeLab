@@ -93,21 +93,27 @@ export function ScrambleHeightHandle({
     }
   }, [active, height, scale])
 
-  // Shrinks the scaled text until every move fits, instead of scrolling it.
-  // Runs after the effect above, which sets the unfitted scale.
+  // Shrinks the text until every move fits, instead of scrolling it. Runs after
+  // the effect above, which sets the unfitted scale: 1 at automatic height.
   useLayoutEffect(() => {
     const panel = grip.current?.parentElement
-    if (!panel || !active) return
+    if (!panel) return
     const fit = () => {
-      const setScale = (value: number) => panel.style.setProperty('--scramble-scale', String(value))
-      const body = panel.querySelector<HTMLElement>('.scramble-body')
-      if (!body?.querySelector('.scramble-text')) return setScale(scale)
+      const setScale = (value: number) => {
+        if (value === 1) panel.style.removeProperty('--scramble-scale')
+        else panel.style.setProperty('--scramble-scale', String(value))
+      }
+      const body = panel.querySelector('.scramble-body')
+      const text = body?.querySelector('.scramble-text')
+      if (!body || !text) return setScale(scale)
       setScale(largestFittingScale(scale, (value) => {
         setScale(value)
-        return body.scrollHeight <= body.clientHeight
+        // A set height caps the body; automatic height caps the text itself.
+        return body.scrollHeight <= body.clientHeight && text.scrollHeight <= text.clientHeight
       }))
     }
-    // A new scramble, a different text width or a late font changes the wrapping.
+    // A new scramble, a different text width or a late font changes the wrapping,
+    // and the window height changes the automatic cap.
     const resizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit)
     let watched: Element | null = null
     const refresh = () => {
@@ -123,10 +129,12 @@ export function ScrambleHeightHandle({
     refresh()
     const mutations = new MutationObserver(refresh)
     mutations.observe(panel, { childList: true, characterData: true, subtree: true })
+    window.addEventListener('resize', fit)
     document.fonts?.addEventListener?.('loadingdone', fit)
     return () => {
       mutations.disconnect()
       resizes?.disconnect()
+      window.removeEventListener('resize', fit)
       document.fonts?.removeEventListener?.('loadingdone', fit)
     }
   }, [active, height, scale])

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
 import { ENTERED_SCRAMBLE_MAX_LENGTH, normalizeEnteredScramble } from '../lib/scramble'
 import { WrenchIcon, ArrowLeftIcon, ArrowRightIcon, PencilIcon } from './Icons'
+import { ScrambleMoves } from './ScrambleMoves'
 import type { ScrambleAlignment, PuzzleEvent } from '../types'
 import { getEventLabel } from '../lib/events'
 
@@ -149,7 +150,7 @@ export function ScramblePanel({
               }${limitHeight ? ' is-height-limited' : ''}`}
               aria-live="polite"
             >
-              {scramble}
+              <ScrambleMoves text={scramble} />
             </p>
           ) : error ? (
             <div className="scramble-error" role="alert">
