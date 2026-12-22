@@ -1458,7 +1458,7 @@ kbd {
     visibility: hidden;
   }
 
-  .workspace.is-cstimer .scramble-height-handle {
+  .scramble-height-handle {
     position: absolute;
     top: 100%;
     right: 0;
@@ -1519,7 +1519,7 @@ kbd {
     transition-property: none;
   }
 
-  .workspace.is-cstimer .timer-scramble[data-scramble-resized='true'] .scramble-body {
+  .timer-scramble[data-scramble-resized='true'] .scramble-body {
     align-self: stretch;
     height: 100%;
     display: flex;
@@ -1540,6 +1540,38 @@ kbd {
 
   .workspace.is-cstimer .timer-scramble[data-scramble-resized='true'] .scramble-text.is-multi-cube {
     font-size: clamp(12px, calc(clamp(14px, min(1.35vw, 2.4vh), 28px) * var(--scramble-scale, 1)), 96px);
+  }
+
+  /* Separate and Merged keep the panel in the column, so its handle straddles
+     the gap or shared border instead of covering the timer. */
+  .workspace:not(.is-cstimer) .scramble-height-handle {
+    top: calc(100% - 3px);
+    height: 14px;
+  }
+
+  .workspace.is-merged .scramble-height-handle {
+    top: calc(100% - 7px);
+  }
+
+  .workspace:not(.is-cstimer) .timer-scramble[data-scramble-resized='true'] {
+    height: var(--scramble-height);
+    grid-template-rows: minmax(0, 1fr);
+    transition-property: none;
+  }
+
+  .workspace:not(.is-cstimer) .timer-scramble[data-scramble-resized='true'] .scramble-text {
+    flex: 0 0 auto;
+    font-size: clamp(12px, calc(clamp(1.02rem, 1.45vw, 1.4rem) * var(--scramble-scale, 1)), 96px);
+    /* Large text needs less leading; ease into it so a drag starts unchanged. */
+    line-height: clamp(1.4, 2.65 - var(--scramble-scale, 1), 1.65);
+    /* Reduced motion gives every property a brief transition, which would hide
+       the new size from the fit measurement. */
+    transition-property: none;
+  }
+
+  .workspace:not(.is-cstimer) .timer-scramble[data-scramble-resized='true'] .scramble-text.is-multi-cube {
+    font-size: clamp(12px, calc(clamp(0.84rem, 1.12vw, 1.2rem) * var(--scramble-scale, 1)), 96px);
+    line-height: 1.5;
   }
 
   .workspace.is-cstimer .side-column {

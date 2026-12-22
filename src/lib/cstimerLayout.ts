@@ -9,11 +9,23 @@ export const CSTIMER_SCRAMBLE_HEIGHT_STORAGE_KEY = 'cubelab:cstimer-scramble-hei
 /** Device-local setup panel height & baseline for active Training in csTimer layout. Excluded from backups. */
 export const CSTIMER_TRAINING_SCRAMBLE_HEIGHT_STORAGE_KEY = 'cubelab:cstimer-training-scramble-height:v1'
 
+/** Device-local scramble panel height & baseline shared by the Separate and Merged layouts. Excluded from backups. */
+export const SCRAMBLE_HEIGHT_STORAGE_KEY = 'cubelab:scramble-height:v1'
+
 export const SCRAMBLE_HEIGHT_MIN = 88
+/** Separate and Merged put the badge, moves and buttons on one row. */
+export const INLINE_SCRAMBLE_HEIGHT_MIN = 58
 export const TRAINING_SCRAMBLE_HEIGHT_MIN = 96
 export const SCRAMBLE_HEIGHT_MAX = 560
 export const SCRAMBLE_TEXT_SCALE_MIN = 0.5
 export const SCRAMBLE_TEXT_SCALE_MAX = 2.2
+
+/** Handle props for the Separate and Merged layouts. */
+export const INLINE_SCRAMBLE_HEIGHT = {
+  storageKey: SCRAMBLE_HEIGHT_STORAGE_KEY,
+  minHeight: INLINE_SCRAMBLE_HEIGHT_MIN,
+  fitText: true,
+} as const
 
 export interface CsTimerPanels {
   scramble: boolean
@@ -39,6 +51,19 @@ export function scrambleTextScale(height: number, baseHeight: number): number {
   if (!Number.isFinite(height) || !Number.isFinite(baseHeight) || baseHeight <= 0) return 1
   const clamped = Math.max(SCRAMBLE_TEXT_SCALE_MIN, Math.min(SCRAMBLE_TEXT_SCALE_MAX, height / baseHeight))
   return Math.round(clamped * 1000) / 1000
+}
+
+/** Largest text scale up to `max` that passes `fits`, or the smallest allowed scale when none does. */
+export function largestFittingScale(max: number, fits: (scale: number) => boolean): number {
+  if (max <= SCRAMBLE_TEXT_SCALE_MIN || fits(max)) return max
+  let low = SCRAMBLE_TEXT_SCALE_MIN
+  let high = max
+  while (high - low > 0.01) {
+    const middle = (low + high) / 2
+    if (fits(middle)) low = middle
+    else high = middle
+  }
+  return Math.floor(low * 1000) / 1000
 }
 
 export function loadScrambleHeight(

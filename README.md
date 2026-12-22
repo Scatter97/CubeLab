@@ -471,6 +471,13 @@ menus) use the same palette. There are no decorative gradients, glows, or backgr
 effects. At 900 px and narrower every Timer layout uses the phone layout
 described under [Mobile layout](#mobile-layout).
 
+In the separate and merged desktop layouts, drag the bottom edge of the Scramble
+panel (its handle appears on hover or focus) to resize it. The timer takes the
+remaining space. The scramble text grows with the panel but shrinks when needed
+so that the whole scramble fits; only very short panels scroll. Arrow keys
+resize a focused handle, and double-click or Enter restores automatic height.
+Both layouts share one height, stored in this browser and left out of backups.
+
 Choose **Settings → Appearance → Timer layout → csTimer layout (experimental)**
 to float the desktop panels over a fixed clock and use the same workspace layout
 across Timer, Analytics, and Training. The upper-left six-button square and logo
@@ -719,6 +726,7 @@ and wider).
 | Browse scrambles | Use **← Last scramble** and **Next scramble →**. Next generates a new scramble at the end. The tab keeps up to 100 previous scrambles until reload or an event change. |
 | Add a solve by typing its time | Set **Settings → Timer → Add solves by** to **Typing**, type the time in the box that replaces the timer (`1234` or `12.34`, `12.34+` for a +2, `DNF(12.34)` for a DNF) and press <kbd>Enter</kbd> |
 | Enter your own scramble | Click the pencil button beside **Next scramble**, type or paste the scramble, and press <kbd>Enter</kbd>. <kbd>Esc</kbd> or the pencil again cancels. The text is used as typed (extra spaces and line breaks collapse); it is not checked against the event's notation. **Next scramble** returns to the generated queue. |
+| Resize the Scramble panel (desktop) | Drag its bottom edge, or focus the edge and use the arrow keys (<kbd>Shift</kbd> for larger steps); double-click or <kbd>Enter</kbd> restores automatic height |
 | Add a tool panel | Click the **Add tool panel** wrench above the scramble or **Tools** in the csTimer dock |
 | Close a tool panel | Click **×** in its header |
 | Move the tool panel | Drag the panel's header handle |

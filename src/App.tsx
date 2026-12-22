@@ -67,7 +67,7 @@ import { useWelcomeRoute } from './hooks/useWelcomeRoute'
 import { useAfterFirstPaint, usePostPaintValue } from './hooks/usePostPaintValue'
 import { useToast } from './hooks/useToast'
 import { SCRAMBLE_COPIED } from './lib/clipboard'
-import { loadCsTimerPanels, publishLogoHint, saveCsTimerPanels } from './lib/cstimerLayout'
+import { INLINE_SCRAMBLE_HEIGHT, loadCsTimerPanels, publishLogoHint, saveCsTimerPanels } from './lib/cstimerLayout'
 import { serializeStartupShellHint, writeStartupShellHint } from './lib/startupShell'
 import { SessionSetupDialog } from './components/SessionSetupDialog'
 import { RoundSummaryDialog } from './components/competition/RoundSummaryDialog'
@@ -2782,9 +2782,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           <ScramblePanel
             closeButton={timerCsTimerLayout && cstimerPanels.scramble ? panelButton('scramble') : null}
             resizeHandle={
-              timerCsTimerLayout && cstimerPanels.scramble ? (
-                <ScrambleHeightHandle locked={timerActive || reorderingColumns} />
-              ) : null
+              phone || (timerCsTimerLayout && !cstimerPanels.scramble) ? null : (
+                <ScrambleHeightHandle
+                  key={timerCsTimerLayout ? 'cstimer' : 'inline'}
+                  locked={timerActive || reorderingColumns}
+                  {...(timerCsTimerLayout ? {} : INLINE_SCRAMBLE_HEIGHT)}
+                />
+              )
             }
             event={activeEvent}
             scramble={scramble}

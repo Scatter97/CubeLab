@@ -6,6 +6,7 @@ import {
   SCRAMBLE_TEXT_SCALE_MAX,
   SCRAMBLE_TEXT_SCALE_MIN,
   clampScrambleHeight,
+  largestFittingScale,
   loadCsTimerPanels,
   loadScrambleHeight,
   logoHintDurationMs,
@@ -88,5 +89,13 @@ describe('csTimer layout preferences', () => {
     beginSiteResetGate()
     saveScrambleHeight(CSTIMER_SCRAMBLE_HEIGHT_STORAGE_KEY, { height: 240, baseHeight: 150 })
     expect(localStorage.getItem(CSTIMER_SCRAMBLE_HEIGHT_STORAGE_KEY)).toBeNull()
+  })
+
+  it('finds the largest text scale that fits, down to the readable minimum', () => {
+    expect(largestFittingScale(1.8, () => true)).toBe(1.8)
+    const fitted = largestFittingScale(2.2, (scale) => scale <= 1.3)
+    expect(fitted).toBeLessThanOrEqual(1.3)
+    expect(fitted).toBeGreaterThan(1.28)
+    expect(largestFittingScale(2.2, () => false)).toBe(SCRAMBLE_TEXT_SCALE_MIN)
   })
 })

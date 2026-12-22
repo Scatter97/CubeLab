@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { usePhoneLayout } from '../hooks/usePhoneLayout'
 import { useTheme } from '../hooks/useTheme'
-import { loadCsTimerPanels } from '../lib/cstimerLayout'
+import { INLINE_SCRAMBLE_HEIGHT, loadCsTimerPanels } from '../lib/cstimerLayout'
 import { getEventLabel, isUnscrambledEvent } from '../lib/events'
 import type { StartupShellHint } from '../lib/startupShell'
 import type { Session } from '../types'
@@ -153,7 +153,8 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
       <div className="primary-column">
         <ScramblePanel
           closeButton={cstimerLayout && cstimerPanels.scramble ? panelButton('scramble') : null}
-          resizeHandle={cstimerLayout && cstimerPanels.scramble ? <ScrambleHeightHandle locked /> : null}
+          resizeHandle={phone || (cstimerLayout && !cstimerPanels.scramble) ? null
+            : <ScrambleHeightHandle locked {...(cstimerLayout ? {} : INLINE_SCRAMBLE_HEIGHT)} />}
           event={event}
           scramble={null}
           isLoading

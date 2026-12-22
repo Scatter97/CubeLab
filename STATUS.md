@@ -1,9 +1,32 @@
 # CubeLab status
 
-**Updated:** 2026-12-22. Production release `0.08.261222:3`. This is the current implementation/verification record
+**Updated:** 2026-12-22. Production release `0.08.261222:4`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Resizable Scramble panel in the normal layouts — 2026-12-22 (0.08.261222:4)
+
+Owner request: the separate and merged desktop layouts get the csTimer layout's
+hover-revealed Scramble height handle. The timer takes the remaining space. Unlike
+the csTimer layout, enlarged text is capped so the whole scramble fits; at the
+58 px minimum, long scrambles still scroll at 12 px. Both layouts share
+`cubelab:scramble-height:v1`, which is device-local and excluded from backups, so
+no schema changed. Phones and Training's normal Setup panel are unchanged.
+
+**Verification (2026-12-22, Arch Linux, Node 26)**
+
+- `npm run typecheck` and `npm run build` passed, and `npm run lint` reported
+  only warnings. Seven affected Vitest files passed.
+- Headless Chromium ran `cstimer-layout`, `timer`, `timer-stability`,
+  `timer-response`, `responsive-timer`, `accessibility`, `draw-scramble`,
+  `tools`, `typed-entry`, `phone-layout` and `sidebar-resizable`. The new
+  Separate and Merged resize cases also passed in Firefox. `scramble Retry starts
+  a fresh worker` fails the same way on the unmodified previous release, and the
+  withheld-animation-frames pointer hold failed once and passed on every rerun.
+- 2×2, 3×3, 7×7, Megaminx and MBLD scrambles were measured at 1280, 1440 and
+  1920 px, and light, dark, typed entry and an open tool were viewed. WebKit, the
+  full suites and live Drive did not run.
 
 ## Sortable Daily Statistics columns — 2026-12-22 (0.08.261222:3)
 

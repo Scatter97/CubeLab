@@ -321,7 +321,7 @@ test('logo is not highlightable, switches to ABOUT on hover, and opens About dia
   await expect(aboutDialog).toBeHidden()
 })
 
-test('csTimer Scramble panel resizes vertically with hover-only handle, scales text proportionally, persists, and stays exclusive to csTimer layout', async ({ page }) => {
+test('csTimer Scramble panel resizes vertically with hover-only handle, scales text proportionally, persists, and keeps its own height', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 1440, height: 900 })
   await openTimer(page, [15000])
@@ -447,33 +447,114 @@ test('csTimer Scramble panel resizes vertically with hover-only handle, scales t
   await page.setViewportSize({ width: 1440, height: 900 })
   await expect(handle).toBeVisible()
 
-  // Exclusive to csTimer layout: Separate and Merged layouts must not render the handle
-  await page.getByTestId('settings-button').click()
-  await page.getByTestId('settings-category-appearance').click()
-  await page.getByTestId('timer-layout').click()
-  await page.getByTestId('timer-layout-option-separate').click()
-  await page.getByTestId('settings-done').click()
-  await expect(page.getByTestId('scramble-height-handle')).toHaveCount(0)
+  // The csTimer height never carries into Separate or Merged, which keep their own
+  const useLayout = async (layout: 'separate' | 'merged') => {
+    await page.getByTestId('settings-button').click()
+    await page.getByTestId('settings-category-appearance').click()
+    // Leave room for the menu below the trigger when Settings reopens
+    // scrolled to the previously selected category.
+    await page.getByTestId('timer-layout').evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await page.getByTestId('timer-layout').click()
+    await page.getByTestId(`timer-layout-option-${layout}`).click()
+    await page.getByTestId('settings-done').click()
+    await expect(page.getByTestId('timer-workspace')).toHaveAttribute('data-layout', layout)
+  }
+  await useLayout('separate')
+  await expect(handle).toBeVisible()
   await expect(panel).not.toHaveAttribute('data-scramble-resized', 'true')
+  await handle.press('ArrowDown')
+  const inlineHeight = (await panel.boundingBox())!.height
+  await useLayout('merged')
+  expect((await panel.boundingBox())!.height).toBe(inlineHeight)
 
-  await page.getByTestId('settings-button').click()
-  await page.getByTestId('settings-category-appearance').click()
-  // Leave room for the menu below the trigger when Settings reopens
-  // scrolled to the previously selected category.
-  await page.getByTestId('timer-layout').evaluate(el => el.scrollIntoView({ block: 'center' }))
-  await page.getByTestId('timer-layout').click()
-  await page.getByTestId('timer-layout-option-merged').click()
-  await page.getByTestId('settings-done').click()
-  await expect(page.getByTestId('timer-workspace')).toHaveAttribute('data-layout', 'merged')
-  await expect(page.getByTestId('scramble-height-handle')).toHaveCount(0)
-  await expect(panel).not.toHaveAttribute('data-scramble-resized', 'true')
-
-  // Also absent in Training when not using csTimer layout
+  // Absent in Training when not using csTimer layout
   await page.getByTestId('training-nav').click()
   await page.getByRole('button', { name: 'Begin training' }).click()
   await expect(page.getByTestId('training-scramble')).toBeVisible()
   await expect(page.getByTestId('scramble-height-handle')).toHaveCount(0)
 })
+
+for (const timerLayout of ['separate', 'merged'] as const) {
+  test(`${timerLayout} Scramble panel resizes, fits its text, persists and resets`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openTimer(page, [15000], { timerLayout })
+    const panel = page.locator('.scramble-panel')
+    const body = page.locator('.scramble-body')
+    const text = page.locator('.scramble-text')
+    const handle = page.getByTestId('scramble-height-handle')
+    const stage = page.locator('.timer-stage')
+    const height = async () => Math.round((await panel.boundingBox())!.height)
+    const font = () => text.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
+    const overflow = () => body.evaluate(el => el.scrollHeight - el.clientHeight)
+    const enter = async (scramble: string) => {
+      await page.getByRole('button', { name: 'Enter scramble' }).click()
+      await page.getByTestId('scramble-entry').fill(scramble)
+      await page.getByTestId('scramble-entry').press('Enter')
+      await expect(text).toHaveText(scramble)
+    }
+    const short = "R U R' U' R' F R2 U' R' U' R U R' F' R U R' U' R2 F2"
+    await enter(short)
+
+    const initialPanel = (await panel.boundingBox())!
+    const initialHeight = Math.round(initialPanel.height)
+    const initialFont = await font()
+    const initialStage = (await stage.boundingBox())!
+    const grip = (await handle.boundingBox())!
+    const x = grip.x + grip.width / 2
+    const y = grip.y + grip.height / 2
+    await page.mouse.move(x, y)
+    await expect.poll(() => handle.evaluate(el => Number(getComputedStyle(el, '::before').opacity))).toBeCloseTo(0.85, 2)
+    await page.mouse.down()
+    await page.mouse.move(x, y + 100, { steps: 6 })
+    await page.mouse.up()
+    await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'idle')
+
+    // The automatic height is fractional, so the whole-pixel resized height
+    // can round either way. The timer gives up exactly what the panel gained.
+    const grownHeight = await height()
+    expect(Math.abs(grownHeight - initialHeight - 100)).toBeLessThanOrEqual(1)
+    const grownStage = (await stage.boundingBox())!
+    expect(initialStage.height - grownStage.height).toBeCloseTo(grownHeight - initialPanel.height, 1)
+    expect(Math.round(grownStage.y + grownStage.height)).toBe(Math.round(initialStage.y + initialStage.height))
+    const grownFont = await font()
+    expect(grownFont).toBeGreaterThan(initialFont * 1.5)
+    expect(await overflow()).toBe(0)
+
+    // A long scramble shrinks to fit the same height, then the short one grows back.
+    await enter(Array(5).fill(short).join(' '))
+    expect(await height()).toBe(grownHeight)
+    expect(await font()).toBeLessThan(grownFont)
+    expect(await overflow()).toBe(0)
+    await enter(short)
+    expect(await font()).toBeCloseTo(grownFont, 1)
+
+    await page.reload()
+    await expect(text).toBeVisible({ timeout: 30000 })
+    expect(await height()).toBe(grownHeight)
+
+    // Keyboard steps resize, and Space on the focused handle never starts the timer.
+    await handle.press('ArrowUp')
+    expect(await height()).toBe(grownHeight - 8)
+    await page.keyboard.down('Space')
+    await page.waitForTimeout(300)
+    await page.keyboard.up('Space')
+    await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'idle')
+
+    // Phones ignore the saved height and hide the handle.
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(handle).toHaveCount(0)
+    await expect(panel).not.toHaveAttribute('data-scramble-resized', 'true')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    expect(await height()).toBe(grownHeight - 8)
+
+    await handle.dblclick()
+    await expect(panel).not.toHaveAttribute('data-scramble-resized', 'true')
+    await enter(short)
+    await expect.poll(height).toBe(initialHeight)
+    await expect.poll(font).toBe(initialFont)
+  })
+}
 
 test('csTimer tools panel stays above every workspace panel and can cover the bottom footer', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
