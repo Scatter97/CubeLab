@@ -1,9 +1,38 @@
 # CubeLab status
 
-**Updated:** 2026-12-21. Production release `0.08.261221:24`. This is the current implementation/verification record
+**Updated:** 2026-12-21. Production release `0.08.261221:25`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Multiple floating tools — 2026-12-21 (0.08.261221:25)
+
+Each press of the Timer wrench or csTimer **Tools** adds a panel. New panels
+start at bottom right, bottom left, then in rows above. Each has its own
+**×**, Function menu and saved position. One panel per tool keeps the 3D
+player and metronome independent of other panels. Complete Drive backups keep
+the first panel as before. Extra panels use numbered local keys with the same
+value formats. Crowded panels can overlap. Click or focus one to raise it.
+
+**Verification (2026-12-21, Node 26, headless, four browser workers):**
+
+- `npm run typecheck`, `npm run build`, `npm run check:data` (309) and
+  `git diff --check` passed. `npm run lint` reported 21 warnings, no errors.
+  Project skill frontmatter, source paths and document links were checked.
+- `npm test --` passed for useToolPanels, toolPanelLayout, ToolPanel,
+  ScramblePanel, CsTimerDock, StartupShell and presentationBackup (68).
+  A second selection covered useToolPanels, ToolPanel, CsTimerDock, TimerStage,
+  TimesWidthHandle, ConfirmTimeTool, MetronomeTool, SessionTools, TimeTrend,
+  fullBackup and siteReset (126). The final hook check passed (4).
+- `npm run test:e2e` on Chromium covered tools, draw-scramble, time-trend,
+  csTimer layout, timer stability and accessibility. The layout test's
+  offscreen Merged option also failed on the original commit. The test now
+  confirms leaving Training, centers the control and checks the resulting
+  layout. The final focused Chromium pass (47) included the tool and chart
+  suites, csTimer tools, timer stability, fullscreen, focus and merged layout.
+  After adjusting stacking, all four new panel cases passed again in Chromium
+  and Firefox. Inspected widths from 320 to 1440 px. The full browser matrix,
+  full Vitest suite and live Drive were outside this focused UI change.
 
 ## Backup after a PB on by default — 2026-12-21 (0.08.261221:24)
 
