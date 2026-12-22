@@ -1,6 +1,6 @@
 # CubeLab status
 
-**Updated:** 2026-12-21. Production release `0.08.261221:22`. This is the current implementation/verification record
+**Updated:** 2026-12-21. Production release `0.08.261221:23`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
