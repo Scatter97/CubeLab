@@ -41,7 +41,7 @@ These are current boundaries; dated repair details are in the
   generation. Automatic backup defaults to off. Choosing every 25 or 100
   solves counts newly saved timer solves on this browser, including +2 and
   DNF, and uploads only while Google is already connected. The separate
-  **Back up after a PB** switch, on by default, is checked just after the
+  **Back up after a PB single**, **ao5** and **ao12** switches, on by default, are checked just after the
   solve is saved; closing the page in that moment can miss the trigger, not the
   solve. A new event sets PBs often at first, and those uploads count towards the
   10 kept backups, so older ones rotate out sooner. Onboarding can

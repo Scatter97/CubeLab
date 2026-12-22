@@ -1013,12 +1013,12 @@ A verified upload clears the solves that were in that snapshot. A failed or
 signed-out upload leaves the count in place. A remembered connection checks its cached token once per disconnected period;
 when authorization is needed, the
 header shows an attention indicator and automatic backup waits for reconnection. Automatic backup waits while the restore offer or confirmation is open.
-**Back up after a PB** is a separate switch, on by default. It uploads
-after a saved timer solve sets a new best single, ao5 or ao12 for its event
-across all sessions; the first mark only sets a baseline. It works alone or with
-the solve count. A PB set while Drive is disconnected, or whose upload fails,
+**Back up after a PB single**, **Back up after a PB ao5** and **Back up after a
+PB ao12** are separate switches, all on by default. Each uploads after a saved
+timer solve sets a new best of that kind for its event across all sessions; the
+first mark only sets a baseline. They work alone or with the solve count. A PB set while Drive is disconnected, or whose upload fails,
 stays due until a verified backup covers it. Failed uploads retry with the next
-solve. Removing a penalty or editing older solves does not trigger it.
+solve. Removing a penalty or editing older solves does not trigger them.
 Cancelling or failing a restore keeps any already-due count, but waits for
 another committed timer solve (or a manual backup) before uploading. A
 successful restore resets the count without uploading.
@@ -1475,7 +1475,7 @@ src/
   lib/fullBackup.ts      Complete cloud-backup format and retention selection
   lib/fullBackupDrive.ts Upload, read-back, listing and restore of those files
   lib/backupSchedule.ts  Device-local Off / 25 / 100 automatic backup counter
-  lib/personalBestBackup.ts  Device-local backup-after-PB switch and PB check
+  lib/personalBestBackup.ts  Device-local backup-after-PB switches and PB check
   lib/localDeletions.ts  Local Undo deletion records
   lib/driveTransport.ts  Google Drive/mock transport and paginated file listing
   lib/driveCoordination.ts  Same-origin write lock; legacy snapshot revalidation
@@ -1586,8 +1586,8 @@ the migration source and are not written again as the live collection.
   records. They are not uploaded.
 - `cubelab:full-backup-schedule:v1` — this browser’s Off / 25 / 100 counter.
   It is not part of a backup, so a restore cannot turn uploads on.
-- `cubelab:backup-after-pb:v1` — this browser’s **Back up after a PB** switch and
-  whether a PB is still waiting for a backup. It is not part of a backup either.
+- `cubelab:backup-after-pb:v1` — this browser’s three **Back up after a PB** switches
+  and which PBs are still waiting for a backup (payload v2). It is not part of a backup either.
 - `cubelab:training-last-result:layout:v1` stores Last Result geometry.
   `cubelab:training-statistics:v1` stores per-category display choices.
   `cubelab:training-sidebar-split:v1` stores the Training sidebar proportion.

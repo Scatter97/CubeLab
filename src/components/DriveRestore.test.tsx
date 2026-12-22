@@ -538,14 +538,17 @@ async function savePersonalBest(f: Fixture, id: string, rawMs: number) {
   }, data, ids)).toBe(true)
   const { solves } = loadPersonalBestBackup()
   notePersonalBests(f.repository, ids)
-  if (loadPersonalBestBackup().enabled) await waitFor(() => expect(loadPersonalBestBackup().solves).toBe(solves + 1))
+  if (Object.values(loadPersonalBestBackup().enabled).some(Boolean)) await waitFor(() => expect(loadPersonalBestBackup().solves).toBe(solves + 1))
 }
 
-it('backs up once after a personal best, not after a slower solve, and not when switched off', async () => {
+it('backs up once after a personal best, not after a slower solve, and not when its switch is off', async () => {
   const f = await fixture()
   await f.transport.connect()
   renderScreen('Settings', f)
-  const toggle = await screen.findByRole('switch', { name: /Back up after a PB/ })
+  for (const kind of ['ao5', 'ao12']) {
+    expect(await screen.findByRole('switch', { name: `Back up after a PB ${kind}` })).toHaveAttribute('aria-checked', 'true')
+  }
+  const toggle = screen.getByRole('switch', { name: 'Back up after a PB single' })
   expect(toggle).toHaveAttribute('aria-checked', 'true')
   fireEvent.click(toggle)
   expect(toggle).toHaveAttribute('aria-checked', 'false')
@@ -567,11 +570,11 @@ it('keeps a personal best due after a failed upload and retries with the next so
   const f = await fixture()
   await f.transport.connect()
   renderScreen('Settings', f)
-  await screen.findByRole('switch', { name: /Back up after a PB/ })
+  await screen.findByRole('switch', { name: 'Back up after a PB single' })
   f.upload.mockRejectedValueOnce(new Error('offline'))
   await act(() => savePersonalBest(f, 'best', 800))
   await waitFor(() => expect(f.upload).toHaveBeenCalledOnce())
-  await waitFor(() => expect(screen.getByTestId('settings-backup-after-pb')).toBeEnabled())
+  await waitFor(() => expect(screen.getByTestId('settings-backup-after-pb-single')).toBeEnabled())
   expect(personalBestBackupDue()).toBe(true)
   await act(() => savePersonalBest(f, 'slow', 90_000))
   await waitFor(() => expect(personalBestBackupDue()).toBe(false))
@@ -583,7 +586,7 @@ it('does not upload a waiting personal best when the restore offer is dismissed'
   renderScreen('Settings', f)
   const offer = await connectionOffer(f)
   fireEvent.click(within(offer).getByRole('button', { name: 'Restore later' }))
-  await waitFor(() => expect(screen.getByTestId('settings-backup-after-pb')).toBeEnabled())
+  await waitFor(() => expect(screen.getByTestId('settings-backup-after-pb-single')).toBeEnabled())
   expect(personalBestBackupDue()).toBe(true)
   expect(f.upload).not.toHaveBeenCalled()
 })

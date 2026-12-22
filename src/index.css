@@ -14566,9 +14566,10 @@ select option {
 .backup-import .data-error { flex-basis: 100%; }
 .backup-local-content .settings-note { margin: 6px 0 0; }
 .backup-cloud-panel .backup-panel-row { margin-top: 12px; padding: 10px; background: var(--surface-soft); flex-wrap: wrap; }
-.backup-cloud-panel .backup-pb-row { flex-direction: row; flex-wrap: nowrap; align-items: center; }
+.backup-pb-group { margin-top: 12px; padding: 4px 10px; background: var(--surface-soft); }
+.backup-cloud-panel .backup-pb-row { flex-direction: row; flex-wrap: nowrap; align-items: center; margin: 0; padding: 6px 0; }
+.backup-pb-row > .settings-field-label { color: var(--text-soft); }
 .backup-pb-row .settings-switch { flex: none; }
-.backup-pb-note { display: block; margin-top: 2px; color: var(--text-muted); font-size: var(--type-sm); font-weight: 400; }
 .backup-schedule-value progress { width: 72px; height: 6px; accent-color: var(--accent); }
 .backup-cloud-panel .drive-history, .backup-cloud-panel .backup-retention-note { margin-top: 14px; }
 .drive-history p { margin: 6px 0 10px; }

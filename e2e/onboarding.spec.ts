@@ -380,10 +380,12 @@ test('fresh setup connects without overwriting an older cloud snapshot', async (
   await expect(page.getByTestId('onboarding-backup-status')).toHaveText('Connected')
   await expect(page.getByText('No complete backups yet.')).toBeVisible()
   await page.getByTestId('onboarding-schedule-25').click()
-  const afterBest = page.getByTestId('onboarding-backup-after-pb')
-  await expect(afterBest).toHaveAttribute('aria-checked', 'true')
-  await afterBest.click()
-  await expect(afterBest).toHaveAttribute('aria-checked', 'false')
+  for (const kind of ['single', 'ao5', 'ao12']) {
+    await expect(page.getByTestId(`onboarding-backup-after-pb-${kind}`)).toHaveAttribute('aria-checked', 'true')
+  }
+  await page.getByTestId('onboarding-backup-after-pb-ao5').click()
+  await expect(page.getByTestId('onboarding-backup-after-pb-ao5')).toHaveAttribute('aria-checked', 'false')
+  await expect(page.getByTestId('onboarding-backup-after-pb-single')).toHaveAttribute('aria-checked', 'true')
   await page.getByTestId('onboarding-maybe-later').click()
 
   await expect(

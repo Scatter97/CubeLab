@@ -718,7 +718,7 @@ session-summary display and Analytics preferences remain global.
 | Current app view/dialogs/menus | Timer; dialogs closed | Transient, not a saved preference. |
 | Time Trend inspection/viewport | No card; fitted x/y viewport; horizontal pan/zoom axis | Transient chart state. Fixed series are time/ao5/ao12/PB; Y scale and cutoff are global Settings fields. |
 | Analytics filters/active analysis/series/interval/zoom/Sub-X split | Initial-event scope; initial visible analysis; auto histogram interval | Transient page state; saved visibility/order/targets are separate. |
-| Drive connection and automatic backup | Disconnected; solve-count backup off, backup after a PB on | The schedule and status are device-local and are not inside a backup. The OAuth token is memory-only. |
+| Drive connection and automatic backup | Disconnected; solve-count backup off, backup after a PB single, ao5 and ao12 on | The schedule and status are device-local and are not inside a backup. The OAuth token is memory-only. |
 | Undo and replacement journals | Empty until a destructive action | Local-only. Excluded from native backups and Drive snapshots. |
 
 ### Sub-X defaults and presets
@@ -857,7 +857,7 @@ the device id, the backup schedule, Undo journals, or onboarding drafts.
 | Control | Default | Behavior |
 | --- | --- | --- |
 | Automatic backup | Off | Off, every 25 committed timer solves, or every 100. The count is device-local and is not inside the backup. +2 and DNF count. Edits, deletes, imports, restores, and Training attempts do not. |
-| Back up after a PB | On | Uploads after a committed timer solve sets a new best single, ao5 or ao12 for its event across all sessions. The first mark is a baseline. Independent of the solve count and device-local. |
+| Back up after a PB single / ao5 / ao12 | All on | Three separate switches. Each uploads after a committed timer solve sets a new best of that kind for its event across all sessions. The first mark is a baseline. Independent of the solve count and device-local. |
 | Back up now | Manual | Uploads only while the timer is idle and no replacement, Undo, or pending save is open. The uploaded bytes are read back before success. |
 | Restore latest / Older backups | Confirm a specific backup | The latest snapshot is available directly. Earlier files appear under Older backups. A CubeLab popup compares local and backup counts. A newly connected Google account with backups offers the newest by default, with older backups selectable or Restore later. Only the explicit confirmation downloads and replaces local data by activating a new IndexedDB generation. A failure before that pointer leaves the previous data in place. |
 | Retention | Newest 10 verified files | Runs only after a verified upload. An incomplete listing deletes nothing. `cubelab-backup-*` and `cubelab-training-*` files are never selected or deleted. |

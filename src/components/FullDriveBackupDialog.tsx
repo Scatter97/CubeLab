@@ -8,6 +8,7 @@ import { DriveBackupList, DriveBackupSummary } from './DriveBackupList'
 import { DriveRestoreDialog } from './DriveRestoreDialog'
 import { Select } from './Select'
 import type { BackupScheduleMode } from '../lib/backupSchedule'
+import { PERSONAL_BEST_KINDS } from '../lib/personalBestBackup'
 
 function formatWhen(value: string | number | null): string {
   if (value === null) return 'Not yet'
@@ -180,16 +181,19 @@ export function FullDriveBackupDialog({
             onChange={value => drive.setScheduleMode(value as BackupScheduleMode)}/>
         </span>
       </label>
-      <div className="settings-field backup-panel-row backup-pb-row">
-        <span id="backup-after-pb-label" className="settings-field-label" data-keywords="automatic backup personal best pb record single ao5 ao12 Google Drive">
-          Back up after a PB
-          <small id="backup-after-pb-note" className="backup-pb-note">New best single, ao5 or ao12 for an event</small>
-        </span>
-        <button type="button" role="switch" className="settings-switch" data-testid="settings-backup-after-pb"
-          aria-labelledby="backup-after-pb-label" aria-checked={drive.personalBestBackup} disabled={busy}
-          onClick={() => drive.setPersonalBestBackup(!drive.personalBestBackup)}>
-          <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
-        </button>
+      <div className="backup-pb-group">
+        {PERSONAL_BEST_KINDS.map(kind => (
+          <div key={kind} className="settings-field backup-pb-row">
+            <span id={`backup-after-pb-${kind}-label`} className="settings-field-label" data-keywords="automatic backup personal best pb record average Google Drive">
+              Back up after a PB {kind}
+            </span>
+            <button type="button" role="switch" className="settings-switch" data-testid={`settings-backup-after-pb-${kind}`}
+              aria-labelledby={`backup-after-pb-${kind}-label`} aria-checked={drive.personalBestBackup[kind]} disabled={busy}
+              onClick={() => drive.setPersonalBestBackup(kind, !drive.personalBestBackup[kind])}>
+              <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
+            </button>
+          </div>
+        ))}
       </div>
       {drive.connected && drive.backupListAvailable && !drive.backups.length && <p className="backup-retention-note">No complete backups yet.</p>}
       {drive.connected && drive.backupListAvailable && latest && (

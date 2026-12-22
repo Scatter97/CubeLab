@@ -34,6 +34,7 @@ import {
   isUntouchedDefaultSession,
 } from '../lib/sessions'
 import type { DriveTransport } from '../lib/driveTransport'
+import { PERSONAL_BEST_KINDS } from '../lib/personalBestBackup'
 import type { DriveRestoreRequest, useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import type { DrawScrambleMode } from '../hooks/useDrawScrambleMode'
 import { DriveBackupList } from './DriveBackupList'
@@ -1576,14 +1577,16 @@ export function Onboarding({
                           </label>
                         ))}
                       </div>
-                      <div className="onboarding-pb-backup">
-                        <span>Back up after a PB single, ao5 or ao12</span>
-                        <button type="button" role="switch" className="settings-switch" data-testid="onboarding-backup-after-pb"
-                          aria-label="Back up after a PB single, ao5 or ao12" aria-checked={drive.personalBestBackup}
-                          onClick={() => drive.setPersonalBestBackup(!drive.personalBestBackup)}>
-                          <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
-                        </button>
-                      </div>
+                      {PERSONAL_BEST_KINDS.map(kind => (
+                        <div key={kind} className="onboarding-pb-backup">
+                          <span id={`onboarding-backup-after-pb-${kind}-label`}>Back up after a PB {kind}</span>
+                          <button type="button" role="switch" className="settings-switch" data-testid={`onboarding-backup-after-pb-${kind}`}
+                            aria-labelledby={`onboarding-backup-after-pb-${kind}-label`} aria-checked={drive.personalBestBackup[kind]}
+                            onClick={() => drive.setPersonalBestBackup(kind, !drive.personalBestBackup[kind])}>
+                            <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
+                          </button>
+                        </div>
+                      ))}
                     </fieldset>
                     {drive.backupListAvailable ? (
                       drive.backups.length > 0 ? (

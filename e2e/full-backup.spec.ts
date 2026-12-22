@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { chooseTestOption } from './interactions'
 import { readLiveRepository, readLiveSessions } from './liveRepository'
 
@@ -40,6 +40,14 @@ async function openDrive(page: Page) {
   return drive
 }
 
+async function switchOffPersonalBestBackups(settings: Locator) {
+  for (const kind of ['single', 'ao5', 'ao12']) {
+    const toggle = settings.getByTestId(`settings-backup-after-pb-${kind}`)
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+  }
+}
+
 test('Settings offers restore on explicit login, confirms manual restore and keeps it after reload', async ({
   page,
 }) => {
@@ -51,7 +59,7 @@ test('Settings offers restore on explicit login, confirms manual restore and kee
 
   const drive = await openDrive(page)
   // Random solve times could otherwise be a PB and add a backup.
-  await drive.getByTestId('settings-backup-after-pb').click()
+  await switchOffPersonalBestBackups(drive)
   await drive.getByTestId('drive-connect').click()
   await expect(drive.getByTestId('drive-account')).toContainText('mock')
   await expect(drive.getByText('No complete backups yet.')).toBeVisible()
@@ -309,7 +317,7 @@ test('automatic backup stays off until 25 solves and then uploads once', async (
   const drive = settings
   await chooseTestOption(page, 'settings-automatic-backup', '25')
   // Count solves only; personal bests have their own trigger and test.
-  await drive.getByTestId('settings-backup-after-pb').click()
+  await switchOffPersonalBestBackups(drive)
   await drive.getByTestId('drive-connect').click()
   await drive.getByTestId('settings-done').click()
   await expect(drive).toBeHidden()
@@ -356,7 +364,7 @@ test('Settings offers only earlier snapshots in Older backups', async ({ page })
   await waitForApp(page)
   const settings = await openDrive(page)
   // Random solve times could otherwise be a PB and add a backup.
-  await settings.getByTestId('settings-backup-after-pb').click()
+  await switchOffPersonalBestBackups(settings)
   await settings.getByTestId('drive-connect').click()
   await settings.getByTestId('drive-backup-now').click()
   await expect(settings.getByTestId('drive-latest')).toContainText('0 solves')
@@ -384,8 +392,9 @@ test('a personal best uploads one backup by default', async ({ page }) => {
   await page.goto('/')
   await waitForApp(page)
   const drive = await openDrive(page)
-  const toggle = drive.getByRole('switch', { name: /Back up after a PB/ })
-  await expect(toggle).toHaveAttribute('aria-checked', 'true')
+  for (const kind of ['single', 'ao5', 'ao12']) {
+    await expect(drive.getByRole('switch', { name: `Back up after a PB ${kind}` })).toHaveAttribute('aria-checked', 'true')
+  }
   await drive.getByTestId('drive-connect').click()
   await drive.getByTestId('settings-done').click()
   await expect(page.getByTestId('home-backups-button')).toHaveAttribute('data-backup-state', 'connected')

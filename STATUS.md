@@ -5,6 +5,22 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Separate backup-after-PB switches — 2026-12-21 (0.08.261221:27)
+
+Owner request: the one **Back up after a PB** switch is now three, for single,
+ao5 and ao12, in Settings → Data & backups and the setup Backup step. All are on
+by default. A choice saved with the old switch applies to all three, so a saved
+off stays off. Switching one kind off forgets only that kind's waiting PB. The
+device-local record is now payload v2; see the
+[safety review](tests/fixtures/storage/README.md).
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck`,
+`npm run check:data` (309) and `npm run build` passed; `npm run lint` reported no
+errors. The six affected Vitest files passed (88). On Chromium with four workers,
+the `full-backup`, `onboarding`, `settings-redesign` and `accessibility` specs
+passed (29). Settings was viewed at 1280 and 320 px. Uploads used the mock Drive;
+no live Google account, Firefox, WebKit, full Vitest or full browser suite ran.
+
 ## Floating tool resize handles — 2026-12-21 (0.08.261221:26)
 
 Each Timer tool's handle faces the middle of the stage. Dragging the panel

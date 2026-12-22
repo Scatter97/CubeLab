@@ -317,3 +317,19 @@ compatibility, migration, recovery and checked-adoption suites.
   is needed.
 - A restore clears a waiting PB and leaves the switch as it was. Older builds
   ignore the record, so downgrading is safe.
+
+## Backup after a PB v2 safety review
+
+- The same localStorage key, `cubelab:backup-after-pb:v1`, now holds payload
+  version 2, frozen in `backup-after-pb-v2.json`: a switch and a newest-PB
+  position for each of single, ao5 and ao12. A missing record means all on.
+- A v1 record is read as v2 in memory: its switch and waiting PB apply to all
+  three kinds, so a saved off stays off. It is rewritten as v2 on the next change.
+  Unknown versions and malformed values still read as all off and are not
+  rewritten until a switch is used.
+- Older builds read version 2 as unreadable: the PB trigger is off there and the
+  record is kept unless the old switch is used, which replaces it with v1. The
+  solve count, timer saves and manual backups are unaffected. An older tab that
+  is still open therefore cannot re-enable a kind that was switched off here.
+- Sessions v8, settings v26, Training v1, IndexedDB, recovery archives, deletion
+  records, native backups and complete Drive backups do not change.

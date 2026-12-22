@@ -144,8 +144,8 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   A restore must never start an upload. A failure before that pointer leaves
   the previous data in place. Retention keeps the newest 10 verified files in
   that namespace and never selects `cubelab-backup-*` or `cubelab-training-*`.
-  The automatic schedule (default off) and the backup-after-PB switch (default
-  on, owner decision 2026-12-21) are device-local and are not part of a backup. Do not describe the upload, retention, or restore as a cross-file
+  The automatic schedule (default off) and the three backup-after-PB switches (single,
+  ao5, ao12; default on, owner decision 2026-12-21) are device-local and are not part of a backup. Do not describe the upload, retention, or restore as a cross-file
   transaction or as protection against every kind of data loss. Use the sync
   skill for the backup, restore, and recovery contracts.
 - **Use the event registry.** `src/lib/events.ts` owns event IDs and scramble/3D

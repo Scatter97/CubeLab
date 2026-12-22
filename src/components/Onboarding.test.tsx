@@ -52,7 +52,7 @@ function createDrive() {
       sealToken: 0,
     },
     setScheduleMode: vi.fn(),
-    personalBestBackup: true,
+    personalBestBackup: { single: true, ao5: true, ao12: true },
     setPersonalBestBackup: vi.fn(),
     connect: vi.fn<ReturnType<typeof useFullDriveBackup>['connect']>(async () => ({ ok: true, backups: [] })),
     disconnect: vi.fn(),
