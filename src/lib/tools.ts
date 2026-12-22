@@ -49,7 +49,7 @@ export const TOOL_OPTIONS: readonly ToolOption[] = [
   {
     id: 'dailyStats',
     label: 'Daily Stats',
-    description: 'Solve count and times grouped by day',
+    description: 'Compare sessions by period, explore the heat map and review daily times',
   },
   {
     id: 'metronome',

@@ -31,7 +31,7 @@ import {
 } from '../hooks/useDrawScrambleMode'
 import { TOOL_PANEL_LAYOUT_STORAGE_KEY, useToolPanelLayout } from '../hooks/useToolPanelLayout'
 import { TOOL_OPTIONS, toolLabel, toolPanelKey, type CurrentTool } from '../lib/tools'
-import type { Penalty, Solve, TimeTrendCutoff, TimeTrendScale } from '../types'
+import type { Penalty, Session, Solve, TimeTrendCutoff, TimeTrendScale } from '../types'
 import type { PuzzleEvent } from '../types'
 import { FtoScrambleNet } from './FtoScrambleNet'
 import { ArrowLeftIcon, ArrowRightIcon, CloseIcon } from './Icons'
@@ -40,8 +40,8 @@ import { DEFAULT_AVERAGE_TRIMMING } from '../lib/averageTrimming'
 import type { AverageTrimming } from '../types'
 import { TimeTrend } from './TimeTrend'
 import { ConfirmTimeTool } from './ConfirmTimeTool'
+import { DailyStatistics } from './DailyStatistics'
 import {
-  DailyStatsTool,
   DistributionTool,
   StatisticsTool,
 } from './SessionTools'
@@ -238,6 +238,8 @@ interface Props {
   onSelectMode?: (mode: DrawScrambleMode) => void
   activeTool: CurrentTool
   onSelectTool: (tool: CurrentTool) => void
+  sessions?: readonly Session[]
+  activeSessionId?: string
   solves?: readonly Solve[]
   timerActive?: boolean
   trimming?: AverageTrimming
@@ -262,7 +264,7 @@ interface InteractionState {
 export function ToolPanel({
   slot = 0, rows = 1, inFront, onActivate, onClose, openTools = [],
   scramble, event, mode, onSelectMode, activeTool, onSelectTool,
-  solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING,
+  sessions = [], activeSessionId = '', solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING,
   timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty,
   panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized,
 }: Props) {
@@ -728,7 +730,7 @@ export function ToolPanel({
         ) : activeTool === 'distribution' ? (
           <DistributionTool solves={solves} />
         ) : activeTool === 'dailyStats' ? (
-          <DailyStatsTool solves={solves} />
+          <DailyStatistics sessions={sessions} activeSessionId={activeSessionId} disabled={timerActive} />
         ) : activeTool === 'metronome' ? (
           <MetronomeTool />
         ) : null)}

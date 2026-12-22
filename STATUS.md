@@ -1,9 +1,28 @@
 # CubeLab status
 
-**Updated:** 2026-12-21. Production release `0.08.261221:27`. This is the current implementation/verification record
+**Updated:** 2026-12-21. Production release `0.08.261221:28`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Daily Stats table and heat map — 2026-12-21 (0.08.261221:28)
+
+The existing Timer tool now compares sessions by day, week, month or year
+and shows a filterable activity heat map. Times keeps the daily best and
+mean. Controls are local to the open panel. Saved data formats are unchanged.
+
+**Verification** on Node 26 and headless Chromium with four workers
+
+- `npm run typecheck`, `npm run check:data` (309), `npm run build` and
+  `git diff --check` passed. `npm run lint` reported 21 existing warnings.
+- `npm test --` passed 61 tests across dailyStats, DailyStatistics,
+  SessionTools, ToolPanel, useToolPanels, usePostPaintValue and toolPanelLayout.
+- `npm run test:e2e` covered tools, cstimer-layout, timer-response and
+  accessibility. Thirty passed initially. The new row selector matched both
+  “here” and “elsewhere”. The corrected Daily Stats case passed with added
+  checks for session switching and live solve counts. Inspected 180×200,
+  220×250 and 385×350 panels with synthetic data. Full suites, other engines
+  and live Drive were outside this tool update.
 
 ## Separate backup-after-PB switches — 2026-12-21 (0.08.261221:27)
 

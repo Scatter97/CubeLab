@@ -2878,6 +2878,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 activeTool={tool}
                 onSelectTool={next => tools.select(slot, next)}
                 solves={insightSolves}
+                sessions={sessions}
+                activeSessionId={activeSessionId}
                 timerActive={timerActive || insightSolves !== solves}
                 trimming={averageTrimming}
                 timeTrendScale={settings.timeTrendScale}

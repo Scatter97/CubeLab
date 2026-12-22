@@ -444,6 +444,11 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   Drive backups carry only the first panel. Panels 2–7 use the same local keys
   with an extra numbered suffix (`:2` to `:7`).
 - Pointer activity inside the panel is isolated from timer gestures.
+- **Daily Stats** compares valid solves and attempts across sessions by day,
+  week, month or year. The table supports paging, adjustable column count
+  and local day/week starts. The heat map shows day and month counts for
+  selected sessions or events. Times retains the current session’s daily
+  best and mean.
 - **Metronome** covers csTimer's metronome (tempo, volume, Start/Stop and
   timed "beep at" times) with an interval in place of BPM. The interval
   (100–10,000 ms) is set by typing, **−** / **+** steps of 10 ms (hold to

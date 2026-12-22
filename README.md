@@ -203,9 +203,23 @@ including interaction rules, settings defaults, session overrides and persistenc
   thousands separators when needed and can wrap long ranges at the dash.
   If height runs out, the table hides the slowest ranges first. Enlarge the panel to
   bring them back. Resizing leaves the cutoffs, counts and streaks unchanged.
-  **Daily Stats** groups solves by full local
-  calendar date and adds the year when the history spans multiple years; and
-  **Metronome** plays a click track at a chosen interval from 100 ms to 10 s
+- **Daily Stats** has three views in the same panel. Switching views keeps
+  your choices until you close the panel or change its function.
+  - **Table** compares all sessions with dated solves in session order. Each
+    cell shows valid solves over attempts. A DNF counts only as an attempt,
+    a +2 counts as valid, and a dash means no attempts. Choose Day, Week,
+    Month or Year. The newest period is on the left. Use the arrows to move
+    one period at a time and **−** or **+** to change the number of columns
+    (initially three). The sliders button sets the local start hour and first
+    weekday. Weeks are labeled by start date.
+  - **Heat map** counts attempts by local calendar day for the current session,
+    all sessions, one named session or an event. It shows active months from
+    2000 onward. Scroll horizontally or use the mouse wheel. Hover or tap a
+    day or month for its count, or focus a month and use the arrow keys.
+    Color levels represent 0, 1–9, 10–29, 30–99 and 100+ attempts.
+  - **Times** shows the current session’s count, best and mean by local
+    calendar day. Dates include the year for multi-year histories.
+- **Metronome** plays a click track at a chosen interval from 100 ms to 10 s
   (no BPM setting; the equivalent seconds and clicks per minute are shown).
   Type the interval, step it with **−** / **+** (hold to repeat), drag the
   slider, or use **Tap tempo**; interval and volume changes apply while it
@@ -1499,7 +1513,9 @@ src/
   components/FtoScrambleNet.tsx  2D FTO net renderer
   lib/events.ts          Built-in/MISC event registry, labels, and validation
   lib/customEvents.ts    Legacy csTimer mapping/resolution retained for migration
-  components/SessionTools.tsx  Statistics, time distribution and daily stats tools
+  components/SessionTools.tsx  Statistics, time distribution and daily times
+  components/DailyStatistics.tsx  Daily Stats views and controls
+  lib/dailyStats.ts          Period counts and heat map calendar
   components/MetronomeTool.tsx Metronome controls and time-cue list
   lib/metronome.ts       Click-track scheduler, time-cue scheduling, tap tempo
                          and device-local metronome preferences
