@@ -47,6 +47,13 @@ const INSPECTION_DIRECTION_OPTIONS = [
   { value: 'up', label: 'Count up' },
 ] as const
 
+const SOLVES_VIEW_HELP = {
+  list: 'Each solve with its scramble, age and penalty buttons.',
+  averages: 'One line per solve with its ao5 and ao12. Click a solve for its scramble and actions.',
+  pace: 'One line per solve with a bar showing how far it was from the session mean.',
+  cstimer: 'Experimental. Search and sort a compact table. Select an average to see its solves.',
+}
+
 const SOLVE_ENTRY_OPTIONS = [
   { value: 'timer', label: 'Timer' },
   { value: 'typing', label: 'Typing' },
@@ -358,6 +365,7 @@ function SettingsContent({
   category: SettingsCategory
   onCategoryChange: (category: SettingsCategory) => void
 }) {
+  const solvesView = settings.csTimerSolves ? 'cstimer' : settings.solvesView
   const bodyRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
@@ -1267,19 +1275,24 @@ function SettingsContent({
 
           <section className="settings-section" aria-labelledby="settings-solves-title">
             <h4 className="settings-subheading" id="settings-solves-title">Solves panel</h4>
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="cstimer-solves" data-keywords="history compact table ao5 ao12">
-                  csTimer Solves panel (experimental)
-                </label>
-                <span className="settings-row-description" id="cstimer-solves-help">
-                  Search and sort solves. Orange marks new session bests. Select an average to see its solves. Desktop only; phones use the standard list.
+            <label className="settings-field">
+              <span className="settings-row-copy">
+                <span className="settings-field-label" data-keywords="history solves panel view compact table ao5 ao12 averages pace mean faster slower bars csTimer list">Panel style</span>
+                <span className="settings-row-description" id="solves-view-help">
+                  {SOLVES_VIEW_HELP[solvesView]} Desktop only; phones use the detailed list.
                 </span>
-              </div>
-              <input id="cstimer-solves" type="checkbox" aria-describedby="cstimer-solves-help"
-                checked={settings.csTimerSolves} onChange={event => onChange({ csTimerSolves: event.target.checked })} />
-            </div>
-            {settings.csTimerSolves && (
+              </span>
+              <Select testId="solves-view" ariaLabel="Solves panel style" ariaDescribedBy="solves-view-help" value={solvesView}
+                options={[
+                  { value: 'list', label: 'Detailed list' },
+                  { value: 'averages', label: 'Averages' },
+                  { value: 'pace', label: 'Pace' },
+                  { value: 'cstimer', label: 'csTimer table' },
+                ]}
+                onChange={value => onChange(value === 'cstimer' ? { csTimerSolves: true }
+                  : { csTimerSolves: false, solvesView: value as Settings['solvesView'] })} />
+            </label>
+            {(solvesView === 'averages' || solvesView === 'cstimer') && (
               <fieldset className="settings-fieldset">
                 <legend className="settings-field-label">Solves columns</legend>
                 <div className="settings-checkbox-grid">
@@ -1299,7 +1312,7 @@ function SettingsContent({
                   csTimer solve menu (experimental)
                 </label>
                 <span className="settings-row-description" id="cstimer-solve-menu-help">
-                  Open the csTimer dialog when you click a solve in either layout. Turn this off to use CubeLab’s usual menu. Desktop only.
+                  Open the csTimer dialog when you click a solve in any panel style. Turn this off to use CubeLab’s usual menu. Desktop only.
                 </span>
               </div>
               <input id="cstimer-solve-menu" type="checkbox" aria-describedby="cstimer-solve-menu-help"

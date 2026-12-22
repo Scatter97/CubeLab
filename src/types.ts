@@ -256,6 +256,9 @@ export type TimerLayout = 'separate' | 'merged' | 'cstimer'
 
 export type SolveEntryMode = 'timer' | 'typing'
 
+/** CubeLab's own Solves panels. `csTimerSolves` replaces any of them. */
+export type SolvesView = 'list' | 'averages' | 'pace'
+
 export interface Settings {
   inspectionEnabled: boolean
   inspectionCountDirection: InspectionCountDirection
@@ -312,6 +315,8 @@ export interface Settings {
   customAverages: CustomAverageSetting[]
   /** Independent Current/Best/Target/BPA/WPA visibility for statistics rows. */
   csTimerStats: boolean
+  /** Desktop Solves panel: detailed rows, one-line averages, or pace against the session mean. */
+  solvesView: SolvesView
   csTimerSolves: boolean
   csTimerSolveMenu: boolean
   solvesAo5: boolean

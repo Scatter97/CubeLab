@@ -1,6 +1,23 @@
 import type { AverageTrimming, Solve, StatPrecision } from '../types'
 import { formatEffectiveSolveTime, formatStatValue } from './format'
-import { calculateRollingAverages, effectiveTimeMs, type StatValue } from './stats'
+import { calculateRollingAverages, effectiveTimeMs, roundAggregateMs, type StatValue } from './stats'
+
+/**
+ * Session mean and each solve's signed distance from it. Bars reach full length
+ * at the 90th percentile distance, so one very slow solve cannot flatten the rest.
+ */
+export function solvePace(solves: readonly Solve[]) {
+  const times = solves.map(effectiveTimeMs)
+  const completed = times.filter(time => time !== null)
+  const meanMs = completed.length
+    ? roundAggregateMs(completed.reduce((sum, time) => sum + time, 0) / completed.length) : null
+  const deltas = times.map(time => time === null || meanMs === null ? null : time - meanMs)
+  const distances = completed.map(time => Math.abs(time - meanMs!)).sort((a, b) => a - b)
+  const maxDeltaMs = distances.at(-1) ?? 0
+  const slowestMs = completed.reduce((most, time) => Math.max(most, time), 0)
+  const scaleMs = distances[Math.ceil(distances.length * 0.9) - 1] || 1
+  return { meanMs, deltas, maxDeltaMs, slowestMs, share: (deltaMs: number) => Math.min(1, Math.abs(deltaMs) / scaleMs) }
+}
 
 export type SolveColumn = 1 | 5 | 12
 export interface SolveSort {

@@ -1671,6 +1671,32 @@ it('migrates the averages below the timer from the Statistics rows and keeps exp
   expect(loadSettings(storage)).toMatchObject({ showTimerAo5: false, showTimerAo12: true })
 })
 
+it('keeps the detailed Solves list for older settings and round-trips the optional panels', () => {
+  expect(DEFAULT_SETTINGS.solvesView).toBe('list')
+  const { solvesView: _view, ...older } = DEFAULT_SETTINGS
+  expect(parseSettingsData(older)).toMatchObject({ solvesView: 'list' })
+  for (const invalid of ['Pace', 'cstimer', true, 1, null]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, solvesView: invalid })).toMatchObject({ solvesView: 'list' })
+  }
+  const storage = new MemoryStorage()
+  for (const solvesView of ['averages', 'pace'] as const) {
+    const chosen = { ...DEFAULT_SETTINGS, solvesView }
+    expect(parseSettingsData(chosen)).toEqual(chosen)
+    expect(saveSettings(chosen, storage)).toBe(true)
+    expect(loadSettings(storage)).toEqual(chosen)
+  }
+  const write = storage.setItem
+  storage.setItem = () => { throw new Error('quota') }
+  expect(saveSettings(DEFAULT_SETTINGS, storage)).toBe(false)
+  storage.setItem = write
+  expect(loadSettings(storage).solvesView).toBe('pace')
+  // A v26 envelope without the field still loads, with its csTimer table choice.
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 26, settings: { ...older, csTimerSolves: true } }))
+  expect(loadSettingsChecked(storage)).toMatchObject({
+    ok: true, sourceVersion: 26, settings: { solvesView: 'list', csTimerSolves: true },
+  })
+})
+
 it('migrates solve entry to the timer and keeps an explicit typing choice', () => {
   expect(DEFAULT_SETTINGS.solveEntryMode).toBe('timer')
   const { solveEntryMode: _mode, ...older } = DEFAULT_SETTINGS

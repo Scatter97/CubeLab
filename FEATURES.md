@@ -360,7 +360,11 @@ Owners: [sessions](src/lib/sessions.ts),
   penalty indication, and comment indicators. Records retain stable ID, event,
   raw milliseconds, penalty, scramble, date, comment and available edit/import
   metadata.
-- Settings → Statistics → Solves panel offers a compact csTimer table with
+- Settings → Statistics → Solves panel → Panel style offers the default
+  detailed list, one-line Averages (time, ao5, ao12) and one-line Pace (bars
+  against the session mean). The last two pin the latest solve with +2 and DNF
+  and move the scramble and age into the solve's menu.
+- The same menu offers a compact csTimer table with
   independent ao5 and ao12 columns. Completed averages open a copyable report.
   The separate csTimer solve menu switch opens a dialog for time and number
   clicks in either layout. It includes penalties, comment, scramble, date,
@@ -889,7 +893,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v8, Settings schema v26, Training schema v1, and native backup
+- Sessions schema v8, Settings schema v27, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { showPhonePane } from './interactions'
 
 async function seed(page: Page, count = 13, extra: Record<string, unknown> = {}) {
@@ -29,10 +29,15 @@ async function settings(page: Page) {
   return page.getByRole('dialog', { name: 'Settings' })
 }
 
+async function chooseSolves(dialog: Locator, view: 'list' | 'averages' | 'pace' | 'cstimer') {
+  await dialog.getByTestId('solves-view').click()
+  await dialog.page().getByTestId(`solves-view-option-${view}`).click()
+}
+
 test('Solves table columns persist independently and open the historical average', async ({ page }) => {
   await seed(page)
   const dialog = await settings(page)
-  await dialog.locator('#cstimer-solves').check()
+  await chooseSolves(dialog, 'cstimer')
   await dialog.getByTestId('solvesAo5').uncheck()
   await dialog.getByTestId('settings-done').click()
   await page.reload()
@@ -64,7 +69,7 @@ test('Solves table columns persist independently and open the historical average
 test('classic rows can use the dialog, durably edit and retry without starting the timer', async ({ page }) => {
   await seed(page)
   const dialog = await settings(page)
-  await expect(dialog.locator('#cstimer-solves')).not.toBeChecked()
+  await expect(dialog.getByTestId('solves-view')).toHaveText('Detailed list')
   await dialog.locator('#cstimer-solve-menu').check()
   await dialog.getByTestId('settings-done').click()
   const first = page.getByTestId('history-main').first()
@@ -96,7 +101,7 @@ test('compact rows stay windowed and editable at 320px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 })
   await seed(page, 7000)
   const dialog = await settings(page)
-  await dialog.locator('#cstimer-solves').check()
+  await chooseSolves(dialog, 'cstimer')
   await dialog.getByTestId('settings-done').click()
   await showPhonePane(page, 'solves')
   await expect(page.getByTestId('history-list')).toHaveAttribute('data-virtualized', 'true')
@@ -119,7 +124,7 @@ test('compact rows stay windowed and editable at 320px', async ({ page }) => {
 test('unwindowed compact rows skip off-screen rendering at the rendered row height', async ({ page }) => {
   await seed(page, 150)
   const dialog = await settings(page)
-  await dialog.locator('#cstimer-solves').check()
+  await chooseSolves(dialog, 'cstimer')
   await dialog.getByTestId('settings-done').click()
   const list = page.getByTestId('history-list')
   await expect(list).toHaveAttribute('data-virtualized', 'false')
@@ -182,7 +187,7 @@ test('copy notifications appear above the open solve dialog without shifting its
   await seed(page)
   const settingsDialog = await settings(page)
   await settingsDialog.locator('#cstimer-solve-menu').check()
-  await settingsDialog.locator('#cstimer-solves').check()
+  await chooseSolves(settingsDialog, 'cstimer')
   await settingsDialog.getByTestId('settings-done').click()
   await page.getByTestId('history-main').first().click()
   const dialog = page.locator('.solve-details[open]')
@@ -211,7 +216,7 @@ test('copy notifications appear above the open solve dialog without shifting its
 test('independent bars and font persist, search and sorting retain the original solve', async ({ page }) => {
   await seed(page)
   const dialog = await settings(page)
-  await dialog.locator('#cstimer-solves').check()
+  await chooseSolves(dialog, 'cstimer')
   await dialog.getByTestId('settings-category-timer').click()
   await dialog.getByRole('checkbox', { name: 'Hold progress bar' }).uncheck()
   await expect(dialog.getByRole('checkbox', { name: 'Inspection progress bar' })).toBeChecked()
@@ -233,4 +238,84 @@ test('independent bars and font persist, search and sorting retain the original 
   await page.getByRole('button', { name: 'Close solve search' }).click()
   await page.keyboard.press('Space')
   await expect(page.locator('.inspection-meter')).toBeVisible()
+})
+
+test('averages and pace panels are opt-in, pin the latest solve and move details into its card', async ({ page }) => {
+  await seed(page, 20)
+  await expect(page.locator('.history-row')).toHaveCount(20)
+  await expect(page.getByTestId('latest-solve')).toHaveCount(0)
+  let dialog = await settings(page)
+  await chooseSolves(dialog, 'averages')
+  await expect(dialog.getByTestId('solvesAo5')).toBeChecked()
+  await dialog.getByTestId('settings-done').click()
+  await page.reload()
+
+  const panel = page.locator('.history-panel')
+  await expect(panel).toHaveAttribute('data-view', 'averages')
+  await expect(page.getByTestId('solves-mean')).toHaveText('Mean 10.50')
+  await expect(page.getByTestId('latest-time')).toHaveText('20.00')
+  await expect(page.getByTestId('history-row')).toHaveCount(19)
+  await expect(panel).not.toContainText('F R U')
+  await expect(panel).not.toContainText(/ago|Just now/)
+
+  // The newest solve keeps one-click penalties.
+  const latest = page.getByTestId('latest-solve')
+  await latest.getByRole('button', { name: 'Add +2 penalty to solve 20' }).click()
+  await expect(page.getByTestId('latest-time')).toHaveText('22.00+2')
+  await expect(page.getByTestId('solves-mean')).toHaveText('Mean 10.60')
+
+  // Older solves show the scramble and age in the card.
+  const row = page.getByRole('button', { name: 'Solve 19, 19.00. Open solve actions.' })
+  await row.click()
+  const card = page.getByRole('menu', { name: 'Solve 19 actions' })
+  await expect(card).toBeInViewport({ ratio: 1 })
+  await expect(card).toContainText('F R U')
+  await expect(card.locator('time')).toHaveText('Just now')
+  await card.getByRole('textbox', { name: 'Solve comment' }).fill('Good cross')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'idle')
+  await page.getByRole('button', { name: 'Solve 19, 19.00, has a comment. Open solve actions.' }).click()
+  await card.getByRole('menuitem', { name: 'DNF', exact: true }).click()
+  await expect(page.getByTestId('history-time').first()).toHaveText('DNF')
+
+  await page.getByTestId('history-main').first().click()
+  await card.getByRole('menuitem', { name: 'Delete' }).click()
+  await expect(page.getByTestId('solve-count')).toHaveText('19')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByTestId('solve-count')).toHaveText('20')
+
+  await page.getByRole('button', { name: 'Solve 12, ao12 6.50' }).click()
+  await expect(page.getByRole('dialog', { name: 'ao12 · Solves #1–12' })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  dialog = await settings(page)
+  await chooseSolves(dialog, 'pace')
+  await expect(dialog.getByTestId('solvesAo5')).toHaveCount(0)
+  await dialog.getByTestId('settings-done').click()
+  await expect(panel).toHaveAttribute('data-view', 'pace')
+  const rows = page.locator('.solve-line')
+  await expect(rows.last()).toContainText('−')
+  await expect(rows.last().locator('.solve-pace-bar')).toHaveAttribute('data-pace', 'faster')
+  await expect(rows.first().locator('.solve-pace-bar')).toHaveCount(0)
+  await expect.poll(() => page.locator('.history-scroll').evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0)
+
+  dialog = await settings(page)
+  await chooseSolves(dialog, 'list')
+  await dialog.getByTestId('settings-done').click()
+  await expect(page.locator('.history-row')).toHaveCount(20)
+  await expect(page.locator('.history-row').last()).toContainText('F R U')
+})
+
+test('one-line panels stay windowed and aligned in a long session', async ({ page }) => {
+  await seed(page, 7000, { solvesView: 'pace' })
+  await expect(page.getByTestId('history-list')).toHaveAttribute('data-virtualized', 'true')
+  const scroller = page.locator('.history-scroll')
+  await scroller.evaluate(el => { el.scrollTop = el.scrollHeight })
+  const oldest = page.getByTestId('history-main').last()
+  await expect(oldest).toHaveAttribute('aria-label', /^Solve 1,/)
+  await expect(oldest).toBeInViewport({ ratio: 1 })
+  // The bars share one centre line whatever the length of each row's time.
+  const centres = await page.locator('.solve-pace-track').evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().x)))
+  expect(new Set(centres).size).toBe(1)
+  await expect.poll(() => scroller.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0)
 })

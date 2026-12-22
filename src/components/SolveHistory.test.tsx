@@ -169,3 +169,74 @@ describe('csTimer Solves', () => {
     expect(screen.getAllByTestId('solve-plus-two')).toHaveLength(13)
   })
 })
+
+describe('one-line Solves views', () => {
+  afterEach(cleanup)
+  const solves = Array.from({ length: 13 }, (_, i) => ({
+    ...solve, id: String(13 - i), rawMs: (13 - i) * 1000,
+  }))
+  const props = {
+    solves, onSetPenalty: vi.fn(), onDelete: vi.fn(), onSetComment: () => true,
+    onNotify: vi.fn(), onOpenDetails: vi.fn(),
+  }
+
+  it('keeps the detailed list unless a view is chosen, and lets the csTimer table win', () => {
+    const { rerender } = render(<SolveHistory {...props} />)
+    expect(screen.queryByTestId('latest-solve')).toBeNull()
+    expect(screen.getAllByText(solve.scramble)).toHaveLength(13)
+    rerender(<SolveHistory {...props} view="averages" />)
+    expect(screen.getByTestId('latest-solve')).toBeVisible()
+    expect(screen.queryByText(solve.scramble)).toBeNull()
+    rerender(<SolveHistory {...props} view="averages" compact />)
+    expect(screen.queryByTestId('latest-solve')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Find a solve' })).toBeVisible()
+  })
+
+  it('pins the latest solve once, but sorts the whole session', () => {
+    render(<SolveHistory {...props} view="averages" />)
+    expect(screen.getByTestId('latest-time')).toHaveTextContent('13.00')
+    expect(screen.getAllByTestId('history-row')).toHaveLength(12)
+    fireEvent.click(screen.getByRole('button', { name: 'Add +2 penalty to solve 13' }))
+    expect(props.onSetPenalty).toHaveBeenCalledWith('13', '+2')
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by time' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by time' }))
+    expect(screen.getAllByTestId('history-time').map(node => node.textContent)[0]).toBe('13.00')
+    expect(screen.getAllByTestId('history-row')).toHaveLength(13)
+    fireEvent.click(screen.getByRole('button', { name: 'Solve 12, ao5 10.00' }))
+    expect(props.onOpenDetails).toHaveBeenCalledWith('12', 5)
+  })
+
+  it('opens the solve card or the csTimer dialog from the pinned solve', () => {
+    const { rerender } = render(<SolveHistory {...props} view="pace" />)
+    fireEvent.click(screen.getByTestId('latest-main'))
+    const card = screen.getByRole('menu', { name: 'Solve 13 actions' })
+    expect(card).toHaveTextContent(solve.scramble)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    expect(props.onDelete).toHaveBeenCalledWith('13')
+    rerender(<SolveHistory {...props} view="pace" csTimerSolveMenu />)
+    fireEvent.click(screen.getByTestId('latest-main'))
+    expect(props.onOpenDetails).toHaveBeenCalledWith('13', 1)
+  })
+
+  it('keeps every attempt under its round in competition sessions', () => {
+    const attempts = solves.slice(8)
+    render(<SolveHistory {...props} solves={attempts} view="averages" competition={{
+      format: { type: 'ao', size: 5 },
+      rounds: [{
+        id: 'r1', number: 1, solves: [...attempts].reverse(), attemptCount: 5, complete: true,
+        contested: false, result: { status: 'value', ms: 3000 }, attempts: [],
+      }],
+    }} />)
+    expect(screen.getAllByTestId('history-row')).toHaveLength(5)
+    expect(screen.getByTestId('latest-solve')).toBeVisible()
+  })
+
+  it('handles empty, single and all-DNF sessions', () => {
+    const { rerender } = render(<SolveHistory {...props} solves={[]} view="pace" />)
+    expect(screen.getByText('No solves yet.')).toBeVisible()
+    expect(screen.getByTestId('solves-mean')).toHaveTextContent('Mean —')
+    rerender(<SolveHistory {...props} solves={[{ ...solve, penalty: 'dnf' }]} view="pace" />)
+    expect(screen.getByTestId('latest-time')).toHaveTextContent('DNF')
+    expect(screen.queryAllByTestId('history-row')).toHaveLength(0)
+  })
+})

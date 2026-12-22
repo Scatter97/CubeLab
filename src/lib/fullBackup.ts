@@ -166,6 +166,7 @@ function settingsComparable(original: Record<string, unknown>): Record<string, u
     solveEntryMode: 'timer',
     useMilliseconds: false,
     csTimerStats: false,
+    solvesView: 'list',
     csTimerSolves: false,
     csTimerSolveMenu: false,
     solvesAo5: true,

@@ -50,7 +50,7 @@ async function sealedFixture() {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
     [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'sessions-v8.json'), 'utf8'),
-    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v26.json'), 'utf8'),
+    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v27.json'), 'utf8'),
     [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
   })
   const opened = await openLocalRepository(idb)
@@ -118,7 +118,7 @@ describe('complete backup format', () => {
       csTimerInspectionColors: true, csTimerInspectionCues: true,
       timerFont: 'segmented', showHoldProgressBar: false, showSolveDelta: false,
       showTimerAo5: false, showTimerAo12: true,
-      csTimerSolves: true, csTimerSolveMenu: true, solvesAo5: false, solvesAo12: false,
+      solvesView: 'averages', csTimerSolves: false, csTimerSolveMenu: true, solvesAo5: false, solvesAo12: false,
     })
     expect(sealed.opened.counts.solves).toBeGreaterThan(0)
     expect(sealed.opened.training.attempts).toEqual([])
@@ -156,7 +156,7 @@ describe('complete backup format', () => {
       csTimerInspectionColors: false, csTimerInspectionCues: false,
       timerFont: 'cubelab', showHoldProgressBar: true, showInspectionProgressBar: true, showSolveDelta: true,
       showTimerAo5: true, showTimerAo12: true,
-      csTimerSolves: false, csTimerSolveMenu: false, solvesAo5: true, solvesAo12: true,
+      solvesView: 'list', csTimerSolves: false, csTimerSolveMenu: false, solvesAo5: true, solvesAo12: true,
     })) {
       file.data.settings[key] = 'true'
       expect((await reseal()).ok).toBe(false)

@@ -2969,7 +2969,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             )}
           >
             <SolveHistory
-              key={activeSession.id + (settings.csTimerSolves && !phone ? ':table' : ':classic')}
+              key={activeSession.id + ':' + (phone ? 'list' : settings.csTimerSolves ? 'table' : settings.solvesView)}
+              view={phone ? 'list' : settings.solvesView}
               compact={settings.csTimerSolves && !phone}
               showAo5={settings.solvesAo5}
               showAo12={settings.solvesAo12}

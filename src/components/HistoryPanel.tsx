@@ -5,6 +5,10 @@ import { CubeMark } from './Icons'
 interface Props {
   title: 'Solves' | 'Attempts'
   summary?: ReactNode
+  /** One-line rows (`averages`, `pace`) keep the heading and pin the latest solve. */
+  view?: 'averages' | 'pace'
+  aside?: ReactNode
+  latest?: ReactNode
   columns?: ReactNode
   count: number
   noMatches?: boolean
@@ -19,20 +23,21 @@ interface Props {
   locked?: boolean
 }
 
-export function HistoryPanel({ title, summary, columns, count, noMatches, empty, listLabel, listTestId, countTestId, windowToggleTestId, history, renderRows, children, locked }: Props) {
+export function HistoryPanel({ title, summary, view, aside, latest, columns, count, noMatches, empty, listLabel, listTestId, countTestId, windowToggleTestId, history, renderRows, children, locked }: Props) {
   const titleId = useId()
   const noteId = useId()
   const noun = title.toLowerCase()
   const { canWindow, virtualized, windowRange, showAll, toggleShowAll, scrollRef, handleScroll } = history
 
   return (
-    <section className="panel history-panel" data-compact={!!columns} aria-labelledby={titleId} tabIndex={-1}>
+    <section className="panel history-panel" data-compact={!!columns && !view} data-view={view} aria-labelledby={titleId} tabIndex={-1}>
       <div className="panel-heading history-heading">
         <h2 id={titleId} className={summary ? 'sr-only' : undefined}>
           {title}
           <span className="heading-count" aria-live="polite" data-testid={countTestId}>{count}</span>
         </h2>
         {summary}
+        {aside}
         {canWindow && windowToggleTestId ? (
           <button type="button" className="text-button history-window-toggle" data-testid={windowToggleTestId}
             aria-pressed={showAll} onClick={toggleShowAll} disabled={locked}>
@@ -40,6 +45,7 @@ export function HistoryPanel({ title, summary, columns, count, noMatches, empty,
           </button>
         ) : null}
       </div>
+      {latest}
       {columns}
       {canWindow ? (
         <p id={noteId} className="sr-only">

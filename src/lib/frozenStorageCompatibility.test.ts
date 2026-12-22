@@ -152,7 +152,7 @@ describe('frozen fixtures for events added within v7', () => {
   })
 })
 
-describe('frozen settings fixtures v1–v26', () => {
+describe('frozen settings fixtures v1–v27', () => {
   for (let version = 1; version <= SETTINGS_STORAGE_VERSION; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {
       const raw = readText(`settings-v${version}.json`)
@@ -184,7 +184,8 @@ describe('frozen settings fixtures v1–v26', () => {
       expect(first.settings.solveEntryMode).toBe(version >= 26 ? 'typing' : 'timer')
       expect(first.settings.useMilliseconds).toBe(version >= 17)
       expect(first.settings.csTimerStats).toBe(version >= 18)
-      expect(first.settings.csTimerSolves).toBe(version >= 22)
+      expect(first.settings.csTimerSolves).toBe(version >= 22 && version < 27)
+      expect(first.settings.solvesView).toBe(version >= 27 ? 'averages' : 'list')
       expect(first.settings.csTimerSolveMenu).toBe(version >= 22)
       expect(first.settings.solvesAo5).toBe(version < 22)
       expect(first.settings.solvesAo12).toBe(version < 22)

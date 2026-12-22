@@ -4,17 +4,18 @@ import { createPortal } from 'react-dom'
 interface HistoryActionMenuProps {
   menuRef: RefObject<HTMLDivElement | null>
   rect: DOMRect
+  className?: string
   label: string
   title: string
   time: ReactNode
   secondary?: ReactNode
   preview?: ReactNode
   editor?: ReactNode
-  footer: ReactNode
+  footer?: ReactNode
   children: ReactNode
 }
 
-export function HistoryActionMenu({ menuRef, rect, label, title, time, secondary, preview, editor, footer, children }: HistoryActionMenuProps) {
+export function HistoryActionMenu({ menuRef, rect, className, label, title, time, secondary, preview, editor, footer, children }: HistoryActionMenuProps) {
   useLayoutEffect(() => {
     const menu = menuRef.current
     if (!menu) return
@@ -28,7 +29,7 @@ export function HistoryActionMenu({ menuRef, rect, label, title, time, secondary
   })
 
   return createPortal(
-    <div ref={menuRef} className="solve-menu" role="menu" aria-label={label}
+    <div ref={menuRef} className={`solve-menu${className ? ` ${className}` : ''}`} role="menu" aria-label={label}
       onKeyDown={event => {
         if (!(event.target instanceof HTMLElement) || event.target.getAttribute('role') !== 'menuitem') return
         if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
@@ -47,23 +48,24 @@ export function HistoryActionMenu({ menuRef, rect, label, title, time, secondary
       </div>
       <div className="solve-menu-actions">{children}</div>
       {editor}
-      <div className="solve-menu-footer">{footer}</div>
+      {footer ? <div className="solve-menu-footer">{footer}</div> : null}
     </div>,
     document.body,
   )
 }
 
 interface HistoryMenuActionProps {
-  icon: ReactNode
+  icon?: ReactNode
   onClick: MouseEventHandler<HTMLButtonElement>
+  active?: boolean
   danger?: boolean
   disabled?: boolean
   children: ReactNode
 }
 
-export function HistoryMenuAction({ icon, onClick, danger, disabled, children }: HistoryMenuActionProps) {
+export function HistoryMenuAction({ icon, onClick, active, danger, disabled, children }: HistoryMenuActionProps) {
   return (
-    <button type="button" role="menuitem" className={`solve-menu-action${danger ? ' is-danger' : ''}`}
+    <button type="button" role="menuitem" className={`solve-menu-action${danger ? ' is-danger' : ''}${active ? ' is-active' : ''}`}
       disabled={disabled} onClick={onClick}>
       {icon}
       {children}

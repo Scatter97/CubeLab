@@ -1,9 +1,36 @@
 # CubeLab status
 
-**Updated:** 2026-12-21. Production release `0.08.261221:28`. This is the current implementation/verification record
+**Updated:** 2026-12-22. Production release `0.08.261222:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Averages and Pace Solves panels — 2026-12-22 (0.08.261222:1)
+
+Owner request: optional one-line Solves panels without scrambles or ages in the
+rows. **Settings → Statistics → Solves panel → Panel style** now offers Detailed
+list (still the default), Averages, Pace and the csTimer table, which replaces
+the former csTimer checkbox; a saved csTimer choice is kept. Settings schema
+**v27** adds `solvesView`. The safety review and `settings-v27.json` are in
+`tests/fixtures/storage/`. Phones keep the detailed list.
+
+**Verification (2026-12-22, Arch Linux, Node 26)**
+
+- `npm run typecheck`, `npm run check:data`, a mock-Drive `npm run build` and
+  all Vitest tests passed (1808 in 153 files). `npm run lint` reported 21
+  existing warnings.
+- Headless Chromium ran `cstimer-solves`, `cstimer-layout`, `settings-redesign`,
+  `accessibility`, `phone-layout`, `competition`, `sidebar-resizable`,
+  `full-backup`, `statistics`, `session-management`, `solve-delta`,
+  `timer-response` and `storage-safety`. Three phone-width cases fail: `compact
+  rows stay windowed and editable at 320px` (recorded as failing below), and in
+  `statistics` `csTimer table shares metric choices with cards across reloads`
+  and `reordering from Analytics opens the actual Timer panel with no solves on
+  mobile`, which fail the same way on `84458e4`. `automatic backup stays off
+  until 25 solves` failed once while other suites ran and passed on rerun.
+- Both panels were viewed with synthetic solves in light or dark, in the
+  separate, merged and csTimer layouts, with hour-long times and in a
+  competition session. Firefox, WebKit and live Drive did not run.
 
 ## Daily Stats table and heat map — 2026-12-21 (0.08.261221:28)
 

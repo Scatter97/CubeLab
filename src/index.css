@@ -3676,6 +3676,272 @@ kbd {
   text-underline-offset: 3px;
 }
 
+/* One-line Solves views: averages and pace. The latest solve stays above the
+   scroll area with its penalty buttons; older solves open the solve card. */
+.history-panel[data-view] .history-heading {
+  align-items: center;
+}
+
+.history-panel[data-view] .history-scroll {
+  padding: 0;
+}
+
+.solve-line-mean {
+  font-size: var(--type-body);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.solve-line-mean strong {
+  margin-left: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--type-body-lg);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.solve-latest {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding-right: 13px;
+  background: var(--surface-soft);
+  border-block: 1px solid var(--line);
+}
+
+.solve-latest .solve-line-main {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 8px 0 13px;
+}
+
+.solve-latest .solve-line-time {
+  font-size: 1.125rem;
+}
+
+.solve-latest .history-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.solve-latest .history-action {
+  min-width: 40px;
+  font-size: var(--type-body);
+  background: var(--surface);
+}
+
+.solve-line-head,
+.solve-line {
+  display: grid;
+  align-items: center;
+  padding-right: 13px;
+}
+
+.solve-line-head {
+  flex: none;
+  min-height: 27px;
+  font-size: var(--type-body);
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--line);
+}
+
+.solve-line-head > :first-child {
+  padding-left: 13px;
+  font-weight: 400;
+}
+
+.solve-line-head button {
+  min-height: 26px;
+  padding: 0;
+  font: inherit;
+  text-align: right;
+  background: none;
+  border: 0;
+  outline-offset: -2px;
+}
+
+.solve-line-head button:nth-child(2) {
+  text-align: left;
+}
+
+.solve-line-head button:hover,
+.solve-line-head button[data-direction] {
+  color: var(--accent);
+}
+
+.solve-line-head [data-direction]::after { content: ' ↑'; }
+.solve-line-head [data-direction=descending]::after { content: ' ↓'; }
+
+/* Rows match the 27px content plus 1px border, like the csTimer table. */
+.solve-line {
+  min-height: 28px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--line-soft);
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 27px;
+}
+
+.history-list--virtualized .solve-line {
+  content-visibility: visible;
+  contain-intrinsic-block-size: none;
+}
+
+.solve-line:hover {
+  background: var(--surface-soft);
+}
+
+.solve-line:has([aria-expanded='true']),
+.solve-latest:has([aria-expanded='true']) {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.solve-line-main,
+.solve-line-average {
+  min-width: 0;
+  min-height: 27px;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  background: none;
+  border: 0;
+  outline-offset: -2px;
+}
+
+.solve-line .solve-line-main {
+  display: grid;
+  grid-column: span 2;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.solve-line-number {
+  font-size: var(--type-body);
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.solve-line .solve-line-number {
+  padding-left: 13px;
+}
+
+.solve-line-time {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  min-width: 0;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.solve-line-time strong {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.solve-line-time [data-record='true'],
+.solve-line-average[data-record='true'] {
+  font-weight: 750;
+  color: var(--solve-record);
+}
+
+.solve-line-time [data-penalty='+2'] { color: var(--warning); }
+.solve-line-time [data-penalty='dnf'] { color: var(--danger); }
+
+.solve-line-comment {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.solve-line-average {
+  font-size: var(--type-body-lg);
+  color: var(--text-soft);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+span.solve-line-average {
+  display: grid;
+  align-items: center;
+  color: var(--text-muted);
+}
+
+button.solve-line-average:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.solve-pace-legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 400;
+  container-type: inline-size;
+}
+
+.solve-pace-legend > :first-child {
+  text-align: right;
+}
+
+/* Hour-long times leave no room for the two words; signs still show direction. */
+@container (max-width: 90px) {
+  .solve-pace-legend > span {
+    visibility: hidden;
+  }
+}
+
+.solve-pace-track {
+  position: relative;
+  align-self: stretch;
+}
+
+.solve-pace-track::before {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  content: '';
+  background: var(--line);
+}
+
+.solve-pace-bar {
+  position: absolute;
+  top: calc(50% - 5px);
+  height: 10px;
+  background: var(--marker);
+  border-radius: 1px;
+}
+
+.solve-pace-bar[data-pace='faster'] {
+  background: var(--accent);
+}
+
+.solve-pace-delta {
+  font-size: var(--type-body);
+  color: var(--text-muted);
+  text-align: right;
+  letter-spacing: -0.02em;
+}
+
+.solve-pace-delta[data-pace='faster'] {
+  color: var(--accent);
+}
+
+.solve-line-head .solve-pace-delta {
+  font-weight: 400;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
 .solve-details.confirm-dialog {
   width: min(470px, calc(100vw - 24px));
 }
@@ -5289,6 +5555,83 @@ kbd {
   font-size: 0.58rem;
   line-height: 1.45;
   color: var(--danger);
+}
+
+.solve-menu.solve-card {
+  width: min(272px, calc(100vw - 16px));
+}
+
+.solve-card .solve-menu-title,
+.solve-card .solve-menu-effective {
+  font-size: var(--type-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-muted);
+}
+
+.solve-card .solve-menu-header {
+  grid-template-columns: auto auto 1fr;
+  gap: 2px 8px;
+  align-items: baseline;
+}
+
+.solve-card .solve-menu-time {
+  order: -1;
+  font-size: 1.25rem;
+}
+
+.solve-card-penalties {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px 8px;
+}
+
+.solve-card-penalties .solve-menu-action {
+  justify-content: center;
+  padding: 0 4px;
+  font-size: var(--type-body);
+  font-weight: 600;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.solve-card-penalties .solve-menu-action:hover,
+.solve-card-penalties .solve-menu-action:focus-visible {
+  border-color: var(--accent);
+}
+
+.solve-card-penalties .solve-menu-action.is-active {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+.solve-card-scramble {
+  max-height: 7.5em;
+  padding: 0 8px;
+  margin: 6px 0 2px;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: var(--type-body);
+  line-height: 1.5;
+  color: var(--text-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.solve-card-copy {
+  display: flex;
+}
+
+.solve-card-copy .solve-menu-action {
+  font-size: var(--type-body);
+}
+
+.solve-card .solve-menu-comment textarea {
+  min-height: 48px;
+  font-size: var(--type-body-lg);
 }
 
 .button-small {

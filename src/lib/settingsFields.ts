@@ -43,6 +43,7 @@ export const SETTINGS_FIELD_KEYS = [
   'statVisibility',
   'customAverages',
   'csTimerStats',
+  'solvesView',
   'csTimerSolves',
   'csTimerSolveMenu',
   'solvesAo5',

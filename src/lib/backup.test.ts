@@ -70,7 +70,7 @@ describe('backup format', () => {
         csTimerInspectionColors: true, csTimerInspectionCues: true,
         timerFont: 'serif', showHoldProgressBar: false, showSolveDelta: false,
         showTimerAo5: false, showTimerAo12: false,
-        csTimerSolves: true, csTimerSolveMenu: true, solvesAo5: false, solvesAo12: false,
+        solvesView: 'pace', csTimerSolves: true, csTimerSolveMenu: true, solvesAo5: false, solvesAo12: false,
         statMetricVisibility: {
           ...DEFAULT_SETTINGS.statMetricVisibility,
           target: true,

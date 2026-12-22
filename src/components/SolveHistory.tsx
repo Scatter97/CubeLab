@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react'
-import type { AverageTrimming, CompetitionFormat, Penalty, Solve, StatPrecision } from '../types'
+import type { AverageTrimming, CompetitionFormat, Penalty, Solve, SolvesView, StatPrecision } from '../types'
 import {
   competitionFormatLabel,
   competitionRoundResultLabel,
@@ -19,7 +19,7 @@ import { useHistoryList } from '../hooks/useHistoryList'
 import { useHistoryMenu } from '../hooks/useHistoryMenu'
 import { HistoryActionMenu, HistoryMenuAction } from './HistoryActionMenu'
 import { HistoryPanel, HistoryRow } from './HistoryPanel'
-import { solveTableData, type SolveColumn, type SolveSort } from '../lib/solveTable'
+import { solvePace, solveTableData, type SolveColumn, type SolveSort } from '../lib/solveTable'
 import { roundAggregateMs } from '../lib/stats'
 import { MAX_SOLVE_COMMENT_LENGTH, type SessionSummary } from '../lib/sessions'
 import {
@@ -30,6 +30,8 @@ import {
 } from './Icons'
 
 interface SolveHistoryProps {
+  /** Ignored while `compact` selects the csTimer table. */
+  view?: SolvesView
   compact?: boolean
   csTimerSolveMenu?: boolean
   showAo5?: boolean
@@ -92,6 +94,51 @@ function solveTimeText(solve: Solve): string {
   return `${time.display}${time.suffix ?? ''}`
 }
 
+function PenaltyActions({ solve, number, onSetPenalty }: Pick<SolveRowProps, 'solve' | 'number' | 'onSetPenalty'>) {
+  return (
+    <div className="history-actions">
+      <button
+        type="button"
+        className={`history-action${solve.penalty === '+2' ? ' is-active is-warning' : ''}`}
+        data-testid="solve-plus-two"
+        aria-pressed={solve.penalty === '+2'}
+        aria-label={
+          solve.penalty === '+2'
+            ? `Remove +2 penalty from solve ${number}`
+            : `Add +2 penalty to solve ${number}`
+        }
+        onClick={() =>
+          onSetPenalty(
+            solve.id,
+            solve.penalty === '+2' ? 'none' : '+2',
+          )
+        }
+      >
+        +2
+      </button>
+      <button
+        type="button"
+        className={`history-action${solve.penalty === 'dnf' ? ' is-active is-danger' : ''}`}
+        data-testid="solve-dnf"
+        aria-pressed={solve.penalty === 'dnf'}
+        aria-label={
+          solve.penalty === 'dnf'
+            ? `Remove DNF from solve ${number}`
+            : `Mark solve ${number} as DNF`
+        }
+        onClick={() =>
+          onSetPenalty(
+            solve.id,
+            solve.penalty === 'dnf' ? 'none' : 'dnf',
+          )
+        }
+      >
+        DNF
+      </button>
+    </div>
+  )
+}
+
 const SolveRow = memo(function SolveRow({
   solve,
   number,
@@ -129,48 +176,7 @@ const SolveRow = memo(function SolveRow({
         // While a row menu is open, hovering another solve promotes it.
         onMouseEnter: event => onHoverMenu(solve, event.currentTarget),
       }}
-      actions={(
-        <div className="history-actions">
-          <button
-            type="button"
-            className={`history-action${solve.penalty === '+2' ? ' is-active is-warning' : ''}`}
-            data-testid="solve-plus-two"
-            aria-pressed={solve.penalty === '+2'}
-            aria-label={
-              solve.penalty === '+2'
-                ? `Remove +2 penalty from solve ${number}`
-                : `Add +2 penalty to solve ${number}`
-            }
-            onClick={() =>
-              onSetPenalty(
-                solve.id,
-                solve.penalty === '+2' ? 'none' : '+2',
-              )
-            }
-          >
-            +2
-          </button>
-          <button
-            type="button"
-            className={`history-action${solve.penalty === 'dnf' ? ' is-active is-danger' : ''}`}
-            data-testid="solve-dnf"
-            aria-pressed={solve.penalty === 'dnf'}
-            aria-label={
-              solve.penalty === 'dnf'
-                ? `Remove DNF from solve ${number}`
-                : `Mark solve ${number} as DNF`
-            }
-            onClick={() =>
-              onSetPenalty(
-                solve.id,
-                solve.penalty === 'dnf' ? 'none' : 'dnf',
-              )
-            }
-          >
-            DNF
-          </button>
-        </div>
-      )}
+      actions={<PenaltyActions solve={solve} number={number} onSetPenalty={onSetPenalty} />}
     >
       <span className="history-meta">
         <span>#{number}</span>
@@ -199,7 +205,7 @@ const SolveRow = memo(function SolveRow({
   )
 })
 
-function SolveCommentEditor({ solve, onSetComment, onNotify }: Pick<SolveHistoryProps, 'onSetComment' | 'onNotify'> & { solve: Solve }) {
+function SolveCommentEditor({ solve, autoFocus = true, onSetComment, onNotify }: Pick<SolveHistoryProps, 'onSetComment' | 'onNotify'> & { solve: Solve; autoFocus?: boolean }) {
   const { draft, setDraft, flush, failed } = useCommentAutosave(solve, onSetComment, onNotify)
   return (
     <div className="solve-menu-comment">
@@ -208,7 +214,7 @@ function SolveCommentEditor({ solve, onSetComment, onNotify }: Pick<SolveHistory
         id="solve-comment-input"
         value={draft}
         maxLength={MAX_SOLVE_COMMENT_LENGTH}
-        autoFocus
+        autoFocus={autoFocus}
         placeholder="Add a comment about this solve"
         onChange={event => setDraft(event.target.value)}
         onBlur={flush}
@@ -224,7 +230,17 @@ function SolveCommentEditor({ solve, onSetComment, onNotify }: Pick<SolveHistory
   )
 }
 
+function CommentMark() {
+  return (
+    <svg className="solve-line-comment" width="11" height="11" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 5h16v11H11l-5 4v-4H4z" />
+    </svg>
+  )
+}
+
 export const SolveHistory = memo(function SolveHistory({
+  view = 'list',
   compact = false,
   csTimerSolveMenu = false,
   showAo5 = true,
@@ -322,12 +338,17 @@ export const SolveHistory = memo(function SolveHistory({
   const [sort, setSort] = useState<SolveSort | null>(null)
   const [search, setSearch] = useState<string | null>(null)
   const findButton = useRef<HTMLButtonElement>(null)
-  const sizes = useMemo(() => ([5, 12] as const).filter(size => size === 5 ? showAo5 : showAo12), [showAo5, showAo12])
-  const table = useMemo(() => compact ? solveTableData(solves, sizes, trimming) : null, [compact, solves, sizes, trimming])
+  const lineView = !compact && view !== 'list' ? view : undefined
+  const sizes = useMemo(() => ([5, 12] as const).filter(size => lineView !== 'pace' && (size === 5 ? showAo5 : showAo12)), [lineView, showAo5, showAo12])
+  const table = useMemo(() => compact || lineView ? solveTableData(solves, sizes, trimming) : null, [compact, lineView, solves, sizes, trimming])
+  const pace = useMemo(() => lineView ? solvePace(solves) : null, [lineView, solves])
   const activeSort = sort && (sort.column === 1 || sizes.includes(sort.column)) ? sort : null
   const query = search?.trim().toLowerCase()
   const historyItems = useMemo(() => {
-    if (!table || (!query && !activeSort)) return originalItems
+    if (!table || (!query && !activeSort)) {
+      // The latest solve is pinned above the one-line views. Rounds stay whole.
+      return lineView && !competition ? originalItems.slice(1) : originalItems
+    }
     // Keep round headers attached to their attempts. Only change presentation.
     const result: HistoryItem[] = []
     let header: HistoryItem | undefined
@@ -348,7 +369,7 @@ export const SolveHistory = memo(function SolveHistory({
     }
     flush()
     return result
-  }, [originalItems, activeSort, query, table, precision])
+  }, [originalItems, activeSort, query, table, precision, lineView, competition])
 
   const history = useHistoryList(historyItems, solves[0]?.id)
   const { scrollRef, captureAnchor } = history
@@ -380,7 +401,7 @@ export const SolveHistory = memo(function SolveHistory({
         onClick={() => {
           setSort(direction === 'descending' ? null : { column, descending: direction === 'ascending' })
           scrollRef.current?.scrollTo?.({ top: 0 })
-        }}>{label}</button>
+        }}>{lineView && column === 1 ? 'Time' : label}</button>
     )
   }
 
@@ -423,7 +444,50 @@ export const SolveHistory = memo(function SolveHistory({
     ? `Effective ${formatEffectiveSolveTime(solve)}`
     : solve?.penalty === 'dnf' ? `Raw ${formatTime(solve.rawMs)}` : null
 
-  const menu = openMenu && solve && time ? (
+  const details = lineView && openMenu && solve ? (
+    <HistoryActionMenu
+      menuRef={menuRef} rect={openMenu.rect} className="solve-card"
+      label={`Solve ${openMenu.number} actions`} title={`Solve #${openMenu.number}`}
+      time={<>{formatEffectiveSolveTime(solve)}{solve.penalty === '+2' ? <span className="time-suffix">+2</span> : null}</>}
+      secondary={(
+        <>
+          <time dateTime={dateTimeAttribute(solve.createdAt)} title={fullTimestamp(solve.createdAt)}>
+            {formatRelativeTime(solve.createdAt)}
+          </time>
+          {solve.penalty === 'none' ? null : ` · Raw ${formatTime(solve.rawMs)}`}
+        </>
+      )}
+      editor={(
+        <SolveCommentEditor key={solve.id} solve={solve} autoFocus={false}
+          onSetComment={handleSetComment} onNotify={onNotify} />
+      )}
+    >
+      <div className="solve-card-penalties" role="none">
+        <HistoryMenuAction active={solve.penalty === '+2'}
+          onClick={() => handlePenalty(solve.penalty === '+2' ? 'none' : '+2')}>
+          {solve.penalty === '+2' ? 'Remove +2' : '+2'}
+        </HistoryMenuAction>
+        <HistoryMenuAction active={solve.penalty === 'dnf'}
+          onClick={() => handlePenalty(solve.penalty === 'dnf' ? 'none' : 'dnf')}>
+          {solve.penalty === 'dnf' ? 'Remove DNF' : 'DNF'}
+        </HistoryMenuAction>
+        <HistoryMenuAction danger onClick={handleDelete}>Delete</HistoryMenuAction>
+      </div>
+      <p className="solve-card-scramble">{solve.scramble}</p>
+      <div className="solve-card-copy" role="none">
+        <HistoryMenuAction icon={<CopyIcon size={14} />}
+          onClick={() => void handleCopy(solve.scramble, SCRAMBLE_COPIED)}>
+          Copy scramble
+        </HistoryMenuAction>
+        <HistoryMenuAction icon={<CopyIcon size={14} />}
+          onClick={() => void handleCopy(`${solveTimeText(solve)} — ${solve.scramble}`, 'Solve copied to clipboard')}>
+          Copy solve
+        </HistoryMenuAction>
+      </div>
+    </HistoryActionMenu>
+  ) : null
+
+  const menu = details ?? (openMenu && solve && time ? (
     <HistoryActionMenu
       menuRef={menuRef} rect={openMenu.rect}
       label={`Solve ${openMenu.number} actions`} title={`Solve #${openMenu.number}`}
@@ -460,10 +524,72 @@ export const SolveHistory = memo(function SolveHistory({
         {solve.comment ? 'Edit comment' : 'Add comment'}
       </HistoryMenuAction>
     </HistoryActionMenu>
-  ) : null
+  ) : null)
+
+  // One-line views share a number column sized for the longest solve number.
+  const numberWidth = Math.max(2, String(solves.length).length) * 7.5
+  const lineGrid = {
+    gridTemplateColumns: `${21 + numberWidth}px ` + (lineView === 'pace'
+      // Every row is its own grid, so both text columns fit the longest value.
+      ? `${formatTime(pace?.slowestMs ?? 0).length * 8.4 + 32}px minmax(0, 1fr) ${Math.max(50, formatTime(pace?.maxDeltaMs ?? 0).length * 7.4 + 10)}px`
+      : `minmax(0, 1.25fr) repeat(${sizes.length}, minmax(0, 1fr))`),
+  }
+  /** Number and time, opening the solve. Shared by the pinned solve and its rows. */
+  const lineTrigger = (solve: Solve, number: number, testId: string) => {
+    const time = formatEffectiveSolveTime(solve)
+    const record = table?.records.get(1)?.has(solves.length - number)
+    return (
+      <button type="button" className="solve-line-main" data-testid={testId}
+        aria-label={`Solve ${number}, ${time}${solve.penalty === '+2' ? ' with +2' : ''}${solve.comment ? ', has a comment' : ''}. Open solve actions.`}
+        aria-haspopup={useDialog ? 'dialog' : 'menu'}
+        aria-expanded={useDialog ? undefined : openMenu?.id === solve.id}
+        onMouseEnter={event => hoverMenu(solve, event.currentTarget)}
+        onClick={event => openActions(solve, event.currentTarget)}>
+        <span className="solve-line-number" style={{ minWidth: numberWidth }}>{number}</span>
+        <span className="solve-line-time" title={solve.comment || undefined}>
+          <strong data-testid={testId === 'history-main' ? 'history-time' : 'latest-time'}
+            data-penalty={solve.penalty} data-record={record}
+            title={record ? 'Session best at this solve' : undefined}>
+            {time}{solve.penalty === '+2' ? <span className="time-suffix">+2</span> : null}
+          </strong>
+          {solve.comment ? <CommentMark /> : null}
+        </span>
+      </button>
+    )
+  }
+  const latest = lineView ? solves[0] : undefined
+  const paceCells = (index: number) => {
+    const delta = pace?.deltas[index] ?? null
+    if (!pace || delta === null) return <><span className="solve-pace-track" /><span className="solve-pace-delta">—</span></>
+    const side = delta < 0 ? 'faster' : delta > 0 ? 'slower' : 'even'
+    const width = `${pace.share(delta) * 50}%`
+    return (
+      <>
+        <span className="solve-pace-track" aria-hidden="true">
+          <span className="solve-pace-bar" data-pace={side}
+            style={delta < 0 ? { right: '50%', width } : { left: '50%', width }} />
+        </span>
+        <span className="solve-pace-delta" data-pace={side}>
+          {delta < 0 ? '−' : delta > 0 ? '+' : ''}{formatTimeWithPrecision(roundAggregateMs(Math.abs(delta)), precision)}
+        </span>
+      </>
+    )
+  }
 
   return (
     <HistoryPanel
+      view={lineView}
+      aside={pace ? (
+        <span className="solve-line-mean" data-testid="solves-mean">
+          Mean <strong>{pace.meanMs === null ? '—' : formatTimeWithPrecision(pace.meanMs, precision)}</strong>
+        </span>
+      ) : null}
+      latest={latest ? (
+        <div className="solve-latest" data-history-id={latest.id} data-testid="latest-solve">
+          {lineTrigger(latest, solves.length, 'latest-main')}
+          <PenaltyActions solve={latest} number={solves.length} onSetPenalty={handleRowPenalty} />
+        </div>
+      ) : null}
       title={competition ? 'Attempts' : 'Solves'}
       summary={compact && summary && (
         <span className="solve-table-summary">
@@ -472,7 +598,17 @@ export const SolveHistory = memo(function SolveHistory({
             ? formatTimeWithPrecision(roundAggregateMs(summary.totalTimeMs / summary.completed), precision) : '—'}</span>
         </span>
       )}
-      columns={compact && (search === null ? (
+      columns={lineView ? solves.length > 0 && (lineView === 'pace' ? (
+        <div className="solve-line-head" style={lineGrid} aria-hidden="true">
+          <span>#</span><span>Time</span>
+          <span className="solve-pace-legend"><span>Faster</span><span>Slower</span></span>
+          <span className="solve-pace-delta">vs mean</span>
+        </div>
+      ) : (
+        <div className="solve-line-head" style={lineGrid}>
+          <span aria-hidden="true">#</span>{columnHeader(1)}{sizes.map(columnHeader)}
+        </div>
+      )) : compact && (search === null ? (
         <div className="solve-table-head" style={grid}>
           <button ref={findButton} type="button" aria-label="Find a solve" title="Find a solve" onClick={() => setSearch('')}>
             <svg width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2" aria-hidden="true">
@@ -546,6 +682,32 @@ export const SolveHistory = memo(function SolveHistory({
                     : `${item.count}`}
                 </span>
               </button>
+            </li>
+          )
+        }
+        if (table && lineView) {
+          const { solve, number } = item
+          const index = solves.length - number
+          return (
+            <li key={solve.id} className="solve-line" style={lineGrid}
+              data-history-id={solve.id} data-solve-id={solve.id} data-testid="history-row"
+              aria-posinset={number} aria-setsize={solves.length}>
+              {lineTrigger(solve, number, 'history-main')}
+              {lineView === 'pace' ? paceCells(index) : sizes.map(size => {
+                if (number < size) return <span key={size} className="solve-line-average">–</span>
+                const value = table.display(index, size, precision)
+                const best = table.records.get(size)?.has(index)
+                return (
+                  <button key={size} type="button" className="solve-line-average" aria-haspopup="dialog" data-record={best}
+                    title={best ? 'Session best at this solve' : undefined}
+                    aria-label={`Solve ${number}, ao${size} ${value}`}
+                    onClick={event => {
+                      captureAnchor()
+                      event.currentTarget.focus({ preventScroll: true })
+                      onOpenDetails?.(solve.id, size)
+                    }}>{value}</button>
+                )
+              })}
             </li>
           )
         }

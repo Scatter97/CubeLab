@@ -67,7 +67,7 @@ export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
 export const SESSIONS_VERSION = 8
-export const SETTINGS_STORAGE_VERSION = 26
+export const SETTINGS_STORAGE_VERSION = 27
 
 function readTimerLayout(value: Record<string, unknown>): TimerLayout {
   if (
@@ -139,6 +139,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   customAverages: [],
   csTimerStats: false,
+  solvesView: 'list',
   csTimerSolves: false,
   csTimerSolveMenu: false,
   solvesAo5: true,
@@ -877,6 +878,9 @@ export function parseSettingsData(value: unknown): Settings | null {
     statVisibility,
     customAverages: parseCustomAverages(value.customAverages),
     csTimerStats: value.csTimerStats === true,
+    // v1–26 had only the detailed list and the csTimer table.
+    solvesView: value.solvesView === 'averages' || value.solvesView === 'pace'
+      ? value.solvesView : DEFAULT_SETTINGS.solvesView,
     csTimerSolves: value.csTimerSolves === true,
     csTimerSolveMenu: value.csTimerSolveMenu === true,
     solvesAo5: value.solvesAo5 !== false,

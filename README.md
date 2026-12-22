@@ -536,10 +536,22 @@ solves. Browser Find and keyboard traversal cover only rendered rows.
 By default, solve rows open a compact menu anchored near the row. It stays
 inside the viewport on narrow screens.
 
-**Settings → Statistics → Solves panel** has two independent experiments
-that work with any Timer layout or Statistics panel.
+**Settings → Statistics → Solves panel → Panel style** chooses how the desktop
+panel looks in any Timer layout. Phones always use the detailed list.
 
-- **csTimer Solves panel** shows the completed count, mean and a compact
+- **Detailed list** (default) shows each solve with its scramble, age and
+  penalty buttons.
+- **Averages** shows one line per solve with its number, time, ao5 and ao12.
+  Orange marks new session bests. Select a heading to sort, or a completed
+  average to see its solves. The two average columns can be hidden.
+- **Pace** shows one line per solve with a bar and a signed difference from the
+  session mean. Bars reach full length at the 90th percentile difference, so
+  one very slow solve does not flatten the rest. DNFs have no bar.
+- In both, the latest solve stays at the top with **+2** and **DNF** buttons and
+  the heading shows the session mean. Click a solve for its scramble, age,
+  penalties, comment, copy actions and **Delete**. A small mark means the solve
+  has a comment. Competition attempts also stay under their rounds.
+- **csTimer table** (experimental) shows the completed count, mean and a compact
   table with independently selectable ao5 and ao12 columns. Orange marks
   each new session best at the point it was set. Ties and DNFs do not set
   records. Use the magnifier to find a time, comment or solve number such
@@ -549,9 +561,10 @@ that work with any Timer layout or Statistics panel.
   ends at its row and uses your trimming and precision preferences. A dash
   means the window is incomplete. Click a completed average to inspect or
   copy its solves in chronological order. Parentheses mark excluded results.
-- **csTimer solve menu** controls clicks on solve numbers and times in both
-  layouts. Leave it off for CubeLab’s anchored menu or turn it on for the
-  centered dialog. Switching panels retains both the menu and column choices.
+
+The separate **csTimer solve menu** switch controls clicks on solve numbers and
+times in every panel style. Leave it off for CubeLab’s anchored menu or turn it
+on for the centered dialog. Switching panels retains the menu and column choices.
 
 In the csTimer dialog, OK in the penalty strip clears a penalty. Penalty
 changes save immediately. Comments save on their own as you type and when
@@ -1705,7 +1718,9 @@ backups. Version 22 adds
 `solvesAo5` and `solvesAo12` columns (both on). Version 23 defaults to the CubeLab font and
 disables both csTimer inspection options until selected. Each new progress
 switch inherits the former combined switch, defaulting to on. Version 26 adds
-`solveEntryMode` (`timer`/`typing`), defaulting to `timer`. Export before
+`solveEntryMode` (`timer`/`typing`), defaulting to `timer`. Version 27 adds
+`solvesView` (`list`/`averages`/`pace`), defaulting to `list`; `csTimerSolves`
+still wins when on. Export before
 downgrading. Earlier builds can reject newer settings envelopes or discard
 new preferences when rewriting unversioned IndexedDB settings. Restore newer
 Drive backups with a build that supports those settings.
