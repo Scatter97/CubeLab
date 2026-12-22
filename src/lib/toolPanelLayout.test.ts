@@ -136,7 +136,7 @@ describe('toolPanelMinimum', () => {
   })
 
   it('stops a resize at the minimum of the tool', () => {
-    const minimum = toolPanelMinimum('confirmTime')
+    const minimum = toolPanelMinimum('timeTrend')
     const next = resizeToolPanelLayout(
       { x: 100, y: 100, width: 220, height: 250 }, 10, 10, stage, minimum,
     )

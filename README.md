@@ -183,9 +183,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   below the lowest plotted result instead of forcing a zero line, matching
   csTimer's readable trend framing.
 - **Additional floating tools** selected from the same **Function** menu:
-  **Confirm Time** shows the latest solve with its time, date and scramble, and
-  lets you set OK/+2/DNF, edit its comment, copy the solve or scramble, or
-  delete it with Undo; **Statistics** summarizes the session, keeps an all-DNF
+  **Confirm Time** sets the latest solve to OK, +2 or DNF with three buttons
+  that fill the panel; **Statistics** summarizes the session, keeps an all-DNF
   session visible with its real counts and unavailable time metrics, and uses
   only valid times for time statistics; **Time Distribution** shows each occupied
   range in seconds, its count and **Streak/Total**. For example, 77/7,183
@@ -710,7 +709,7 @@ and wider).
 | Explore solve-time trends | Select **Function → Time Trend** for the compact fixed time/ao5/ao12 chart and hover cards; open **Analytics** for the large chart |
 | Show an extreme slow solve on the Y axis | Open **Settings → Statistics → Time Trend preferences** and choose **Y scale: Full range** |
 | Adjust the Time Trend Auto cutoff | Open **Settings → Statistics → Time Trend preferences** and choose **Gentle**, **Standard**, or **Strong** |
-| Confirm the latest solve | Select **Function → Confirm Time**, then set **OK**, **+2** or **DNF**, edit the comment, or copy/delete the solve |
+| Confirm the latest solve | Select **Function → Confirm Time**, then choose **OK**, **+2** or **DNF** |
 | Review session statistics or distribution | Select **Function → Statistics**, **Time Distribution**, or **Daily Stats** |
 | Start a metronome | Select **Function → Metronome**, set the interval (type, slide or **Tap tempo**) and volume, then **Start** |
 | Beep at set times during a solve | Select **Function → Metronome**, add the times in seconds under **Time cues**, then turn on the **Time cues** switch |

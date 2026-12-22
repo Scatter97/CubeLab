@@ -1,15 +1,5 @@
-import type { CSSProperties } from 'react'
 import type { Penalty, Solve } from '../types'
-import { useCommentAutosave } from '../hooks/useCommentAutosave'
-import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
-import { dateTimeAttribute, isDateTimestamp } from '../lib/dates'
-import {
-  formatEffectiveSolveTime,
-  formatSolveTime,
-  formatTime,
-} from '../lib/format'
-import { MAX_SOLVE_COMMENT_LENGTH } from '../lib/sessions'
-import { CopyIcon, PencilIcon, TrashIcon } from './Icons'
+import { formatSolveTime } from '../lib/format'
 
 const PENALTIES = [
   { value: 'none', label: 'OK', testId: 'confirm-time-ok' },
@@ -20,282 +10,46 @@ const PENALTIES = [
 interface Props {
   /** Newest solve in the active session, or null when the session is empty. */
   solve: Solve | null
-  /** Session-relative solve number. */
-  number: number
-  /** Competition round and attempt context, when available. */
-  roundLabel?: string | null
   /** Mutations are locked while the timer or a pending save is active. */
   disabled?: boolean
   onSetPenalty?: (id: string, penalty: Penalty) => void
-  /** Returns whether the comment write reached durable storage. */
-  onSetComment?: (id: string, comment: string) => boolean | Promise<boolean>
-  onDeleteSolve?: (id: string) => void
-  onNotify?: (message: string) => void
 }
 
-const timestampFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-})
-
-function formatSolveDate(timestamp: number): string {
-  return isDateTimestamp(timestamp)
-    ? timestampFormatter.format(timestamp)
-    : 'Unknown date'
-}
-
-function solveTimeText(solve: Solve): string {
+function groupLabel(solve: Solve | null): string {
+  if (!solve) return 'No solves to confirm yet'
   const time = formatSolveTime(solve.rawMs, solve.penalty)
-  return `${time.display}${time.suffix ?? ''}`
-}
-
-function solveClipboardText(solve: Solve): string {
-  const parts = [solveTimeText(solve)]
-  if (solve.penalty === '+2') {
-    parts.push(`Effective ${formatEffectiveSolveTime(solve)}`)
-  } else if (solve.penalty === 'dnf') {
-    parts.push(`Raw ${formatTime(solve.rawMs)}`)
-  }
-  if (solve.comment) parts.push(`[${solve.comment}]`)
-  parts.push(solve.scramble || 'No scramble')
-  parts.push(`@${formatSolveDate(solve.createdAt)}`)
-  return parts.join('   ')
-}
-
-/** Keyed by solve, so the draft of the previous solve saves as it unmounts. */
-function ConfirmTimeComment({
-  solve,
-  disabled,
-  onSetComment,
-  onNotify,
-}: Pick<Props, 'disabled' | 'onSetComment' | 'onNotify'> & { solve: Solve }) {
-  const { draft, setDraft, flush, failed } = useCommentAutosave(
-    solve,
-    onSetComment,
-    onNotify,
-  )
-  return (
-    <>
-      <div className="confirm-time-comment">
-        <PencilIcon size={13} />
-        <input
-          type="text"
-          aria-label="Comment"
-          maxLength={MAX_SOLVE_COMMENT_LENGTH}
-          value={draft}
-          disabled={disabled || !onSetComment}
-          placeholder="Add a comment"
-          data-testid="confirm-time-comment"
-          onChange={(event) => setDraft(event.target.value)}
-          onBlur={flush}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter') return
-            event.preventDefault()
-            void flush()
-          }}
-        />
-        {/* Comments save themselves; this only follows a failed write. */}
-        {failed ? (
-          <button type="button" disabled={disabled} onClick={flush}>
-            Try again
-          </button>
-        ) : null}
-      </div>
-      {failed ? (
-        <p className="tool-note confirm-time-error" role="alert">
-          The comment was not saved. Your draft is still here.
-        </p>
-      ) : null}
-    </>
-  )
+  return `Result of the latest solve, ${time.display}${time.suffix ?? ''}`
 }
 
 /**
- * Confirms the solve that was just recorded. Mirrors csTimer's Confirm time
- * tool: result corrections, comment editing, copy and delete for the latest
- * solve, without a separate manual time-entry path.
+ * Confirms or corrects the solve that was just recorded: three buttons that
+ * fill the panel. Comments, copying and deletion live in the solve menu.
  */
-export function ConfirmTimeTool({
-  solve,
-  number,
-  roundLabel = null,
-  disabled = false,
-  onSetPenalty,
-  onSetComment,
-  onDeleteSolve,
-  onNotify,
-}: Props) {
-  if (!solve) {
-    return (
-      <div className="tool-scroll confirm-time-tool" data-timer-space-ignore>
-        <p
-          className="tool-note confirm-time-empty"
-          data-testid="confirm-time-empty"
-        >
-          No solves to confirm yet. Finish a solve and it will appear here.
-        </p>
-      </div>
-    )
-  }
-
-  const time = formatSolveTime(solve.rawMs, solve.penalty)
-  const secondary =
-    solve.penalty === '+2'
-      ? `Effective ${formatEffectiveSolveTime(solve)}`
-      : solve.penalty === 'dnf'
-        ? `Raw ${formatTime(solve.rawMs)}`
-        : null
-  const date = formatSolveDate(solve.createdAt)
-  const heading = `Solve #${number}${roundLabel ? ` · ${roundLabel}` : ''}`
-  const penaltyDisabled = disabled || !onSetPenalty
-  const deleteDisabled = disabled || !onDeleteSolve
-
-  const copy = async (text: string, successMessage: string) => {
-    const copied = await copyText(text)
-    onNotify?.(
-      copied ? successMessage : 'Could not copy to the clipboard',
-    )
-  }
-
+export function ConfirmTimeTool({ solve, disabled = false, onSetPenalty }: Props) {
   return (
     <div
-      className="tool-scroll confirm-time-tool"
+      className="confirm-time-tool"
       data-testid="confirm-time-tool"
       data-timer-space-ignore
     >
-      <div className="confirm-time-body">
-        <div className="confirm-time-result">
-          <p
-            className="tool-label confirm-time-heading"
-            title={heading}
-            data-testid="confirm-time-heading"
-          >
-            {heading}
-          </p>
-          <div
-            className={`confirm-time-value${solve.penalty === 'dnf' ? ' is-dnf' : ''}`}
-            data-testid="confirm-time-value"
-            style={
-              {
-                '--confirm-time-chars':
-                  time.display.length + (time.suffix ? 1 : 0),
-              } as CSSProperties
-            }
-          >
-            {time.display}
-            {time.suffix ? (
-              <span className="confirm-time-suffix">{time.suffix}</span>
-            ) : null}
-          </div>
-          {disabled ? (
-            <p className="tool-note confirm-time-sub">
-              Result changes are locked while timing.
-            </p>
-          ) : (
-            <p className="tool-note confirm-time-sub">
-              {secondary ? (
-                <span
-                  className="confirm-time-secondary"
-                  data-testid="confirm-time-secondary"
-                >
-                  {secondary}
-                </span>
-              ) : null}
-              <time
-                data-testid="confirm-time-date"
-                dateTime={dateTimeAttribute(solve.createdAt)}
-                title={date}
-              >
-                {date}
-              </time>
-            </p>
-          )}
-        </div>
-
-        <div className="confirm-time-controls">
-          <div
-            className="confirm-time-penalties"
-            role="group"
-            aria-label="Solve result"
-            data-penalty={solve.penalty}
-          >
-            {PENALTIES.map(({ value, label, testId }) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={solve.penalty === value}
-                disabled={penaltyDisabled}
-                data-testid={testId}
-                onClick={() => onSetPenalty?.(solve.id, value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+      <div
+        className="confirm-time-buttons"
+        role="group"
+        aria-label={groupLabel(solve)}
+      >
+        {PENALTIES.map(({ value, label, testId }) => (
           <button
+            key={value}
             type="button"
-            className="confirm-time-icon"
-            aria-label="Copy solve"
-            title="Copy solve"
-            data-testid="confirm-time-copy-solve"
-            onClick={() =>
-              void copy(solveClipboardText(solve), 'Solve copied to clipboard')
-            }
+            aria-pressed={solve?.penalty === value}
+            disabled={disabled || !solve || !onSetPenalty}
+            data-penalty={value}
+            data-testid={testId}
+            onClick={() => solve && onSetPenalty?.(solve.id, value)}
           >
-            <CopyIcon size={14} />
+            {label}
           </button>
-          <button
-            type="button"
-            className="confirm-time-icon is-danger"
-            aria-label="Delete solve"
-            title="Delete solve"
-            disabled={deleteDisabled}
-            data-testid="confirm-time-delete"
-            onClick={(event) => {
-              onDeleteSolve?.(solve.id)
-              // The card advances to the next latest solve. Keeping focus here
-              // would let a following Space re-activate Delete instead of
-              // starting the timer, silently removing another solve.
-              event.currentTarget.blur()
-            }}
-          >
-            <TrashIcon size={14} />
-          </button>
-        </div>
-
-        <div className="confirm-time-details">
-          <ConfirmTimeComment
-            key={solve.id}
-            solve={solve}
-            disabled={disabled}
-            onSetComment={onSetComment}
-            onNotify={onNotify}
-          />
-
-          <div className="confirm-time-scramble-card">
-            {solve.scramble ? (
-              <p
-                className="confirm-time-scramble"
-                data-testid="confirm-time-scramble"
-              >
-                {solve.scramble}
-              </p>
-            ) : (
-              <p className="tool-note">No scramble stored.</p>
-            )}
-            <button
-              type="button"
-              className="confirm-time-icon"
-              aria-label="Copy scramble"
-              title="Copy scramble"
-              disabled={!solve.scramble}
-              data-testid="confirm-time-copy-scramble"
-              onClick={() => void copy(solve.scramble, SCRAMBLE_COPIED)}
-            >
-              <CopyIcon size={13} />
-            </button>
-          </div>
-        </div>
+        ))}
       </div>
     </div>
   )

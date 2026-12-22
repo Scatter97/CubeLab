@@ -51,57 +51,24 @@ test('tool panel offers the csTimer-style extras without arming the timer', asyn
 
   await selectTool(page, 'Confirm Time')
   const panel = page.getByTestId('tool-panel')
-  await expect(panel.getByTestId('confirm-time-heading')).toContainText(
-    'Solve #1',
-  )
-  await expect(panel.getByTestId('confirm-time-value')).toHaveText('12.34')
-  await expect(panel.getByTestId('confirm-time-scramble')).toHaveText(
-    SEEDED_SOLVE.scramble,
-  )
-  await expect(panel.getByTestId('confirm-time-date')).toContainText('2026')
+  const tool = panel.getByTestId('confirm-time-tool')
+  const ok = panel.getByTestId('confirm-time-ok')
+  const plusTwo = panel.getByTestId('confirm-time-plus-two')
+  const dnf = panel.getByTestId('confirm-time-dnf')
+  const row = page.getByTestId('history-row').first()
+  await expect(tool.getByRole('button')).toHaveText(['OK', '+2', 'DNF'])
+  await expect(ok).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
-  // Everything fits at the default size.
-  expect(
-    await panel
-      .getByTestId('confirm-time-tool')
-      .evaluate((tool) => tool.scrollHeight - tool.clientHeight),
-  ).toBeLessThanOrEqual(0)
-  const resultButtons = await panel.getByTestId('confirm-time-ok').boundingBox()
 
-  await panel.getByTestId('confirm-time-plus-two').click()
-  await expect(panel.getByTestId('confirm-time-value')).toHaveText('12.34+2')
-  await expect(panel.getByTestId('confirm-time-secondary')).toHaveText(
-    'Effective 14.34',
-  )
-  // Changing the result must not move the buttons under the pointer.
-  expect(await panel.getByTestId('confirm-time-ok').boundingBox()).toEqual(
-    resultButtons,
-  )
-
-  await panel.getByTestId('confirm-time-dnf').click()
-  await expect(panel.getByTestId('confirm-time-value')).toHaveText('DNF')
-  await expect(panel.getByTestId('confirm-time-secondary')).toHaveText(
-    'Raw 12.34',
-  )
-
-  await panel.getByTestId('confirm-time-ok').click()
-  await expect(panel.getByTestId('confirm-time-value')).toHaveText('12.34')
-  await expect(panel.getByTestId('confirm-time-secondary')).toHaveCount(0)
-
-  await panel.getByTestId('confirm-time-comment').fill('Confirmed note')
-  await expect(page.getByTestId('history-row').first()).toContainText(
-    'Confirmed note',
-  )
-
-  await panel.getByTestId('confirm-time-delete').click()
-  await expect(page.getByTestId('solve-count')).toHaveText('0')
-  await expect(panel.getByTestId('confirm-time-empty')).toBeVisible()
-  await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(page.getByTestId('solve-count')).toHaveText('1')
-  await expect(panel.getByTestId('confirm-time-value')).toHaveText('12.34')
-  await expect(panel.getByTestId('confirm-time-comment')).toHaveValue(
-    'Confirmed note',
-  )
+  await plusTwo.click()
+  await expect(plusTwo).toHaveAttribute('aria-pressed', 'true')
+  await expect(row).toContainText('14.34')
+  await dnf.click()
+  await expect(dnf).toHaveAttribute('aria-pressed', 'true')
+  await expect(row).toContainText('DNF')
+  await ok.click()
+  await expect(ok).toHaveAttribute('aria-pressed', 'true')
+  await expect(row).toContainText('12.34')
 
   await selectTool(page, 'Statistics')
   await expect(panel.getByText('Solves', { exact: true })).toBeVisible()
@@ -296,7 +263,7 @@ test('every tool stays readable at its minimum size', async ({ page }) => {
   const minimums = [
     ['Draw Scramble', 150, 170],
     ['Time Trend', 180, 200],
-    ['Confirm Time', 180, 220],
+    ['Confirm Time', 150, 170],
     ['Statistics', 180, 200],
     ['Time Distribution', 150, 170],
     ['Daily Stats', 180, 200],
@@ -323,6 +290,50 @@ test('every tool stays readable at its minimum size', async ({ page }) => {
         .filter((node) => node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1)
         .map((node) => node.className || node.tagName))
     expect([name, hidden]).toEqual([name, []])
+  }
+})
+
+test('Confirm Time buttons fill the panel and grow with it', async ({ page }) => {
+  await waitForApp(page)
+  await selectTool(page, 'Confirm Time')
+  const tool = page.getByTestId('confirm-time-tool')
+  const measure = () => tool.evaluate((element) => {
+    const area = element.getBoundingClientRect()
+    const buttons = [...element.querySelectorAll('button')]
+    const boxes = buttons.map((button) => button.getBoundingClientRect())
+    return {
+      filled: boxes.reduce((sum, box) => sum + box.width * box.height, 0) / (area.width * area.height),
+      sideBySide: boxes[0].top === boxes[2].top,
+      smallest: Math.min(...boxes.map((box) => box.width * box.height)),
+      font: parseFloat(getComputedStyle(buttons[0]).fontSize),
+      clipped: buttons.some((button) => button.scrollWidth > button.clientWidth || button.scrollHeight > button.clientHeight),
+    }
+  })
+  const resize = async (dx: number, dy: number) => {
+    const handle = (await page.getByTestId('tool-panel-resize-handle').boundingBox())!
+    await page.mouse.move(handle.x + 6, handle.y + 6)
+    await page.mouse.down()
+    await page.mouse.move(handle.x + 6 + dx, handle.y + 6 + dy, { steps: 4 })
+    await page.mouse.up()
+    await expect(page.getByTestId('tool-panel')).not.toHaveAttribute('data-interaction')
+  }
+
+  await resize(600, 600)
+  const small = await measure()
+  await resize(-60, -160)
+  const tall = await measure()
+  await resize(-200, 100)
+  const wide = await measure()
+
+  for (const size of [small, tall, wide]) {
+    expect(size.filled).toBeGreaterThan(0.75)
+    expect(size.clipped).toBe(false)
+  }
+  expect(tall.sideBySide).toBe(false)
+  expect(wide.sideBySide).toBe(true)
+  for (const size of [tall, wide]) {
+    expect(size.smallest).toBeGreaterThan(small.smallest)
+    expect(size.font).toBeGreaterThan(small.font)
   }
 })
 

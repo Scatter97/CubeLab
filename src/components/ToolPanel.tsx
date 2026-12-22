@@ -234,11 +234,7 @@ interface Props {
   trimming?: AverageTrimming
   timeTrendScale?: TimeTrendScale
   timeTrendCutoff?: TimeTrendCutoff
-  roundLabel?: string | null
   onSetPenalty?: (id: string, penalty: Penalty) => void
-  onSetComment?: (id: string, comment: string) => boolean | Promise<boolean>
-  onDeleteSolve?: (id: string) => void
-  onNotify?: (message: string) => void
 }
 
 type InteractionMode = 'drag' | 'resize'
@@ -254,7 +250,7 @@ interface InteractionState {
   scale: number
 }
 
-export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onSelectTool, solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING, timeTrendScale = 'full', timeTrendCutoff = 'balanced', roundLabel = null, onSetPenalty, onSetComment, onDeleteSolve, onNotify, panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized }: Props) {
+export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onSelectTool, solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING, timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty, panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuOpensUp, setMenuOpensUp] = useState(true)
   const [menuMaxHeight, setMenuMaxHeight] = useState<number | null>(null)
@@ -676,13 +672,8 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
         ) : activeTool === 'confirmTime' ? (
           <ConfirmTimeTool
             solve={solves[0] ?? null}
-            number={solves.length}
-            roundLabel={roundLabel}
             disabled={timerActive}
             onSetPenalty={onSetPenalty}
-            onSetComment={onSetComment}
-            onDeleteSolve={onDeleteSolve}
-            onNotify={onNotify}
           />
         ) : activeTool === 'statistics' ? (
           <StatisticsTool solves={solves} />

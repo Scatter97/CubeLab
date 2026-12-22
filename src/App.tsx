@@ -1122,18 +1122,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         : null,
     [activeCompetitionFormat, averageTrimming, insightSolves],
   )
-  const latestRoundLabel = useMemo(() => {
-    const latest = insightSolves[0]
-    if (!competition || !latest?.roundId) return null
-    const round = competition.rounds.find(
-      (entry) => entry.id === latest.roundId,
-    )
-    if (!round) return null
-    const index = latest.roundIndex ??
-      round.solves.findIndex((solve) => solve.id === latest.id)
-    const attempt = index >= 0 ? index + 1 : round.attemptCount
-    return `Round ${round.number} · attempt ${attempt}/${competition.format.size}`
-  }, [competition, insightSolves])
   useEffect(() => {
     if (timer.state.status !== 'idle') return
     const sessionId = activeSession.id
@@ -2886,11 +2874,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                   trimming={averageTrimming}
                   timeTrendScale={settings.timeTrendScale}
                   timeTrendCutoff={settings.timeTrendCutoff}
-                  roundLabel={latestRoundLabel}
                   onSetPenalty={handleSetPenalty}
-                  onSetComment={handleSetComment}
-                  onDeleteSolve={handleDelete}
-                  onNotify={handleNotify}
                 />
               ) : null
             }

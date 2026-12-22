@@ -5,6 +5,22 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Three-button Confirm Time — 2026-12-21 (0.08.261221:22)
+
+Owner request: Confirm Time has only **OK**, **+2** and **DNF**, large and sized
+to the panel. The buttons stack in tall panels and sit side by side in wide or
+minimum-size ones, and their labels scale. The time, date, comment, scramble,
+copy and delete controls left this tool; the solve menu still has them. With no
+solves, or while timing, the buttons are disabled. The minimum size is the shared
+150 × 170 again.
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck` passed;
+`npm run lint` reported no errors; all Vitest tests passed (1777 in 149 files).
+On Chromium with four workers, the `tools` and `accessibility` specs passed (14);
+after a final label-size tweak, three `tools` cases were rerun and passed. Viewed
+in light from 150 × 170 to 430 × 200 and at 390 px. Firefox, WebKit and the full
+browser suite did not run.
+
 ## Collapsed Danger Zone — 2026-12-21 (0.08.261221:21)
 
 Owner request: Settings → Data & backups hides **Reset All Solve Data**,

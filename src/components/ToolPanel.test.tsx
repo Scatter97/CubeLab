@@ -85,10 +85,9 @@ describe('ToolPanel', () => {
       />,
     )
 
-    expect(screen.getByTestId('confirm-time-heading')).toHaveTextContent(
-      'Solve #1',
-    )
-    expect(screen.getByTestId('confirm-time-value')).toHaveTextContent('12.34')
+    expect(
+      screen.getByRole('group', { name: 'Result of the latest solve, 12.34' }),
+    ).toBeInTheDocument()
   })
 
   it('opens the Function menu upward with only functional tools', () => {

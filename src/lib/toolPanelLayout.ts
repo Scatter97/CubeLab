@@ -49,7 +49,6 @@ const DEFAULT_MINIMUM: ToolPanelMinimum = {
 /** Tools whose content needs more room than the shared minimum to be readable. */
 const TOOL_MINIMUMS: Partial<Record<CurrentTool, ToolPanelMinimum>> = {
   timeTrend: { width: 180, height: 200 },
-  confirmTime: { width: 180, height: 220 },
   statistics: { width: 180, height: 200 },
   dailyStats: { width: 180, height: 200 },
 }
