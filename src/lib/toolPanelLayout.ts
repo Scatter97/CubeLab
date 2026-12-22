@@ -127,20 +127,19 @@ export function clampToolPanelLayout(
   }
 }
 
-/**
- * Resize from the top-left while keeping the panel's bottom-right fixed.
- * The top-left moves only as required by the new size; stage bounds are still
- * enforced when the stage is smaller than the requested size.
- */
+/** Resize from a top corner, keeping the opposite bottom corner fixed. */
 export function resizeToolPanelLayout(
   origin: ToolPanelLayout,
   width: number,
   height: number,
   stage: StageSize,
   minimum: ToolPanelMinimum = DEFAULT_MINIMUM,
+  edge: 'left' | 'right' = 'left',
 ): ToolPanelLayout {
+  const stageWidth = Math.round(stage.width)
+  const left = clampNumber(Math.round(origin.x), 0, stageWidth - minimum.width)
   const right = Math.min(
-    Math.round(stage.width),
+    stageWidth,
     Math.round(origin.x + origin.width),
   )
   const bottom = Math.min(
@@ -150,7 +149,7 @@ export function resizeToolPanelLayout(
   const nextWidth = clampNumber(
     Math.round(width),
     minimum.width,
-    Math.max(minimum.width, right),
+    edge === 'right' ? stageWidth - left : right,
   )
   const nextHeight = clampNumber(
     Math.round(height),
@@ -158,7 +157,7 @@ export function resizeToolPanelLayout(
     Math.max(minimum.height, bottom),
   )
   return {
-    x: Math.max(0, right - nextWidth),
+    x: edge === 'right' ? left : Math.max(0, right - nextWidth),
     y: Math.max(0, bottom - nextHeight),
     width: nextWidth,
     height: nextHeight,

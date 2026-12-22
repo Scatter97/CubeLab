@@ -383,6 +383,14 @@ export function ToolPanel({
       : avoidTimerOverlap(layout, stageBounds, panelId ? null : timerBounds, minimum)
     : layout
   const renderedLayout = dragLayout ?? projected
+  // Follow the panel during a drag, but use its starting position throughout
+  // a resize so the handle never jumps away from the captured pointer.
+  const handleLayout = interaction === 'resize' ? projected : renderedLayout
+  const onLeft = handleLayout && stageBounds
+    ? handleLayout.x + handleLayout.width / 2 < stageBounds.width / 2
+    : slot % 2 === 1
+  const resizeEdge = !panelId && onLeft ? 'right' : 'left'
+
   const beginInteraction = useCallback(
     (mode: InteractionMode) => (event: ReactPointerEvent<HTMLElement>) => {
       if (interactionRef.current || minimized) return
@@ -461,10 +469,11 @@ export function ToolPanel({
       } else {
         const next = resizeToolPanelLayout(
           state.origin,
-          state.origin.width - dx,
+          state.origin.width + (resizeEdge === 'right' ? dx : -dx),
           state.origin.height - dy,
           state.stage,
           minimum,
+          resizeEdge,
         )
         state.latest = next
         if (!freezeResizePreview) {
@@ -482,7 +491,7 @@ export function ToolPanel({
         }
       }
     },
-    [freezeResizePreview, minimum],
+    [freezeResizePreview, minimum, resizeEdge],
   )
 
   const endInteraction = useCallback(
@@ -596,6 +605,7 @@ export function ToolPanel({
       data-tool={activeTool}
       data-scramble={scramble ?? ''}
       data-interaction={interaction ?? undefined}
+      data-resize-edge={resizeEdge}
       data-anchor={panelId || renderedLayout ? undefined : slot % 2 ? 'left' : 'right'}
       data-front={inFront || undefined}
       onPointerDownCapture={onActivate}

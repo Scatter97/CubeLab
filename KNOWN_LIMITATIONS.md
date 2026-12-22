@@ -106,9 +106,9 @@ These are current boundaries; dated repair details are in the
 - **Floating tools avoid the readout when dragged.** Tool panels do not
   participate in the readout's layout, so opening, dragging, resizing, or
   switching tools cannot move the timer. A panel dragged and released over the
-  timer display is moved to the nearest clear side. Resizing is different: the
-  top-left moves while the bottom-right stays fixed, and a resized panel may
-  deliberately cover the readout. On a stage too small to fit the panel beside
+  timer display is moved to the nearest clear side. During resizing, the
+  inward-facing top handle keeps the opposite bottom corner fixed, so the
+  panel can deliberately cover the readout. On a stage too small to fit the panel beside
   the readout, overlap can still occur. Multiple panels may overlap each
   other on small screens or at saved positions. Click or focus a panel to
   bring it forward. Each tool can be open once. The 3D Draw Scramble renderer is intentionally frozen during

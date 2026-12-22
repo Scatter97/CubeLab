@@ -582,6 +582,32 @@ test('distribution keeps five-digit totals aligned with long ranges', async ({ p
   }
 })
 
+test('tool handle switches corners during a drag without covering the close button', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await waitForApp(page)
+  const panel = page.getByTestId('tool-panel')
+  const resize = panel.getByTestId('tool-panel-resize-handle')
+  const header = (await panel.getByTestId('tool-panel-drag-handle').boundingBox())!
+  const stage = (await page.locator('.timer-stage').boundingBox())!
+  const start = header.x + 32
+  const y = header.y + header.height / 2
+  await expect(resize).toHaveCSS('cursor', 'nwse-resize')
+  await page.mouse.move(start, y)
+  await page.mouse.down()
+  await page.mouse.move(stage.x + 64, y, { steps: 6 })
+  await expect(resize).toHaveCSS('cursor', 'nesw-resize')
+  const left = (await panel.boundingBox())!
+  const corner = (await resize.boundingBox())!
+  const close = (await panel.getByTestId('tool-panel-close').boundingBox())!
+  expect(Math.abs(corner.x + corner.width - left.x - left.width)).toBeLessThan(2)
+  expect(Math.abs(corner.y - left.y)).toBeLessThan(2)
+  expect(close.x + close.width).toBeLessThanOrEqual(corner.x)
+  await page.mouse.move(start, y, { steps: 6 })
+  await expect(resize).toHaveCSS('cursor', 'nwse-resize')
+  await page.mouse.up()
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+})
+
 test('adds independent panels at opposite corners, remembers changes and reuses a closed spot', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
   await waitForApp(page)
@@ -604,10 +630,12 @@ test('adds independent panels at opposite corners, remembers changes and reuses 
   const handle = (await second.getByTestId('tool-panel-resize-handle').boundingBox())!
   await page.mouse.move(handle.x + 6, handle.y + 6)
   await page.mouse.down()
-  await page.mouse.move(handle.x + 36, handle.y + 31, { steps: 4 })
+  await page.mouse.move(handle.x - 24, handle.y + 31, { steps: 4 })
   await page.mouse.up()
   const resized = (await second.boundingBox())!
-  expect(resized.width).toBeLessThan(left.width)
+  expect(resized.width).toBeCloseTo(left.width - 30, 0)
+  expect(resized.x).toBeCloseTo(left.x, 0)
+  expect(resized.y + resized.height).toBeCloseTo(left.y + left.height, 0)
   expect(await first.boundingBox()).toEqual(original)
   await add.click()
   await expect(panels).toHaveCount(3)
@@ -624,6 +652,7 @@ test('adds independent panels at opposite corners, remembers changes and reuses 
   const stats = page.locator('.tool-panel[data-tool="statistics"]')
   await expect(stats).toBeVisible()
   expect(await stats.boundingBox()).toEqual(resized)
+  await expect(stats.getByTestId('tool-panel-resize-handle')).toHaveCSS('cursor', 'nesw-resize')
   await add.click()
   await expect(panels).toHaveCount(3)
   expect(await page.locator('.tool-panel[data-tool="drawScramble"]').boundingBox()).toEqual(original)

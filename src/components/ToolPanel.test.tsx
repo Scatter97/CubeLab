@@ -359,7 +359,7 @@ describe('ToolPanel', () => {
     expect(top + height).toBeLessThanOrEqual(400)
   })
 
-  it('resizes from the bottom-right handle without moving the panel', () => {
+  it('resizes a left-side panel from the top right and saves its bottom-left anchor', () => {
     localStorage.setItem(
       TOOL_PANEL_LAYOUT_STORAGE_KEY,
       JSON.stringify({ x: 100, y: 100, width: 220, height: 250 }),
@@ -369,9 +369,11 @@ describe('ToolPanel', () => {
     const panel = screen.getByTestId('tool-panel')
     const resizeHandle = screen.getByTestId('tool-panel-resize-handle')
 
-    dragPointer(resizeHandle, { x: 100, y: 100 }, { x: 60, y: 60 })
+    fireEvent(window, new Event('resize'))
+    expect(panel).toHaveAttribute('data-resize-edge', 'right')
+    dragPointer(resizeHandle, { x: 320, y: 100 }, { x: 360, y: 60 })
 
-    expect(panel.style.left).toBe('60px')
+    expect(panel.style.left).toBe('100px')
     expect(panel.style.top).toBe('60px')
     expect(panel.style.width).toBe('260px')
     expect(panel.style.height).toBe('290px')
@@ -379,12 +381,31 @@ describe('ToolPanel', () => {
     expect(
       JSON.parse(localStorage.getItem(TOOL_PANEL_LAYOUT_STORAGE_KEY) ?? '{}'),
     ).toMatchObject({
-      x: 60,
+      x: 100,
       y: 60,
       width: 260,
       height: 290,
       keepPosition: true,
     })
+  })
+
+  it('locks the handle during a resize across the midpoint and switches on release', () => {
+    localStorage.setItem(TOOL_PANEL_LAYOUT_STORAGE_KEY,
+      JSON.stringify({ x: 180, y: 100, width: 220, height: 250 }))
+    const { container } = render(<ToolPanel {...baseProps} />)
+    fakeStage(container, 600, 600)
+    fireEvent(window, new Event('resize'))
+    const panel = screen.getByTestId('tool-panel')
+    const handle = screen.getByTestId('tool-panel-resize-handle')
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0, clientY: 100 }
+    fireEvent.pointerDown(handle, { ...pointer, clientX: 400 })
+    fireEvent.pointerMove(handle, { ...pointer, clientX: 450 })
+    expect(panel).toHaveAttribute('data-resize-edge', 'right')
+    fireEvent.pointerMove(handle, { ...pointer, clientX: 480 })
+    expect(panel.style.width).toBe('300px')
+    expect(panel.style.left).toBe('180px')
+    fireEvent.pointerUp(handle, { ...pointer, clientX: 480 })
+    expect(panel).toHaveAttribute('data-resize-edge', 'left')
   })
 
   it('reflows content while resizing, before the pointer is released', () => {
@@ -393,7 +414,8 @@ describe('ToolPanel', () => {
       JSON.stringify({ x: 100, y: 100, width: 220, height: 250 }),
     )
     const { container } = render(<ToolPanel {...baseProps} />)
-    fakeStage(container, 600, 600)
+    fakeStage(container, 400, 600)
+    fireEvent(window, new Event('resize'))
     const panel = screen.getByTestId('tool-panel')
     const handle = screen.getByTestId('tool-panel-resize-handle')
 

@@ -6183,6 +6183,11 @@ kbd {
   padding-right: 0;
 }
 
+/* Leave the entire close button clear of the 18px corner grip. */
+.tool-panel[data-resize-edge='right'] .scramble-draw-header {
+  margin-right: 12px;
+}
+
 .tool-panel-close {
   display: grid;
   place-items: center;
@@ -6391,8 +6396,7 @@ body:has(.tool-panel[data-tool='drawScramble'] .scramble-tool-menu) .scramble-dr
   white-space: nowrap;
 }
 
-/* Bottom-right resize handle. It only starts a resize; the drag handle is the
-   panel header. */
+/* Preview outline for the frozen 3D renderer. */
 .scramble-draw-ghost {
   position: absolute;
   z-index: 15;
@@ -6423,6 +6427,13 @@ body:has(.tool-panel[data-tool='drawScramble'] .scramble-tool-menu) .scramble-dr
     var(--line-strong) 72% 78%,
     transparent 78% 100%
   );
+}
+
+.tool-panel[data-resize-edge='right'] .scramble-draw-resize {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+  cursor: nesw-resize;
 }
 
 .scramble-draw-resize:hover,

@@ -136,10 +136,12 @@ including interaction rules, settings defaults, session overrides and persistenc
   Choose a tool from **Function** in the panel footer. Tools in use are marked
   **Open**. You can have one panel per tool, up to seven. Click a panel to
   bring it forward or use its **×** to close just that panel.
-  Drag the header to move a panel or the top-left corner to resize it.
-  Resizing keeps the panel's bottom-right position fixed and does not relocate
-  the panel; it may overlap the readout by choice. The selected tool reflows
-  continuously while the resize handle is dragged; the 3D Draw Scramble renderer
+  Drag the header to move a panel. As the panel's center crosses the middle
+  of the timer area, the resize handle switches to the top corner facing
+  inward (top right on a left-side panel, top left on a right-side panel).
+  Drag the handle to resize. The opposite bottom corner stays fixed until
+  release, even if the panel grows across the midpoint or covers the readout.
+  The selected tool reflows continuously during resizing. The 3D Draw Scramble renderer
   keeps its drawing surface until the handle is released. When you drag a
   panel over the timer and release it, it moves to the nearest clear side if
   there is room. The Function menu flips above or below its
@@ -697,7 +699,7 @@ and wider).
 | Add a tool panel | Click the **Add tool panel** wrench above the scramble or **Tools** in the csTimer dock |
 | Close a tool panel | Click **×** in its header |
 | Move the tool panel | Drag the panel's header handle |
-| Resize the tool panel | Drag the resize handle at the panel's top-left corner; the bottom-right stays fixed. Each tool stops at the smallest size that keeps it readable |
+| Resize the tool panel | Drag the inward-facing top corner. The opposite bottom corner stays fixed. Each tool stops at the smallest size that keeps it readable |
 | Select the tool shown in the panel | Use the **Function** dropdown in the panel footer; the panel stays open and the selection is remembered after reload |
 | Inspect a Time Trend solve or PB | Hover the plot or a PB marker; tap to pin the card and press **Escape** or tap outside to dismiss it |
 | Inspect Time Trend with the keyboard | Focus the chart, then use <kbd>←</kbd>/<kbd>→</kbd> for solves and <kbd>Home</kbd>/<kbd>End</kbd> for first/latest |

@@ -1,9 +1,27 @@
 # CubeLab status
 
-**Updated:** 2026-12-21. Production release `0.08.261221:25`. This is the current implementation/verification record
+**Updated:** 2026-12-21. Production release `0.08.261221:26`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Floating tool resize handles — 2026-12-21 (0.08.261221:26)
+
+Each Timer tool's handle faces the middle of the stage. Dragging the panel
+across the midpoint switches corners. A resize keeps the same handle and
+opposite bottom anchor until release. Training and saved layout formats are
+unchanged.
+
+**Verification (2026-12-21, Node 26, headless Chromium, four workers)**
+
+- `npm test --` for toolPanelLayout, ToolPanel, useToolPanels and TimerStage
+  passed (63). `npm run typecheck`, `npm run check:data` (309), `npm run build`
+  and `git diff --check` passed. `npm run lint` reported 21 existing warnings.
+- The focused Playwright run covered tools, draw-scramble, timer-stability,
+  both csTimer Tools cases and Training Last Result drag/resize. Of 47 cases,
+  46 passed initially. Header spacing let the 2D switch intercept a csTimer
+  drag. After adjusting the header margin, all nine affected cases passed,
+  including that drag. Full suites and live Drive were outside this UI patch.
 
 ## Multiple floating tools — 2026-12-21 (0.08.261221:25)
 

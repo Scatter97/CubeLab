@@ -149,6 +149,15 @@ describe('toolPanelMinimum', () => {
 describe('resizeToolPanelLayout', () => {
   const stage = { width: 800, height: 500 }
 
+  it('keeps the bottom-left fixed for a right handle, including both size limits', () => {
+    const origin = { x: 40, y: 100, width: 220, height: 250 }
+    const minimum = toolPanelMinimum('timeTrend')
+    expect(resizeToolPanelLayout(origin, 900, 500, stage, minimum, 'right'))
+      .toEqual({ x: 40, y: 0, width: 760, height: 350 })
+    expect(resizeToolPanelLayout(origin, 10, 10, stage, minimum, 'right'))
+      .toEqual({ x: 40, y: 150, ...minimum })
+  })
+
   it('keeps the bottom-right fixed while changing size', () => {
     expect(
       resizeToolPanelLayout(
