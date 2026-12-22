@@ -493,9 +493,10 @@ scramble type. Close Scramble or Times with its × and use the tab left behind
 to reopen it. Drag the right edge of Times to resize it, or focus the edge and
 use the arrow keys; double-click or press Enter to restore the 296 px width.
 Drag the bottom edge of the Scramble panel (or active Training's Setup panel)
-— revealed on hover or focus — to resize its height and scale the scramble text
-proportionally; use the arrow keys when focused, and double-click or press Enter
-to return to automatic height. Floating tool panels stay above every
+— revealed on hover or focus — to resize its height. The scramble text scales
+with it, shrinking when needed so that the whole scramble fits clear of Times;
+only very short panels scroll. Use the arrow keys when focused, and double-click
+or press Enter to return to automatic height. Floating tool panels stay above every
 workspace panel (including the dock, Scramble, Times, and restore tabs) and can
 be dragged onto the bottom footer covering the solve summary and version.
 

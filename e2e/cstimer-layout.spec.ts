@@ -25,6 +25,16 @@ async function openTimer(page: Page, priorBest: readonly number[], settings: Rec
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30000 })
 }
 
+const SHORT_SCRAMBLE = "R U R' U' R' F R2 U' R' U' R U R' F' R U R' U' R2 F2"
+
+/** Random scrambles wrap differently, so size checks use a fixed one. */
+async function enterScramble(page: Page, scramble: string) {
+  await page.getByRole('button', { name: 'Enter scramble' }).click()
+  await page.getByTestId('scramble-entry').fill(scramble)
+  await page.getByTestId('scramble-entry').press('Enter')
+  await expect(page.locator('.scramble-text')).toHaveText(scramble)
+}
+
 for (const [name, priorBest] of [
   ['Personal', Array(5).fill(30000)],
   ['Session', Array(5).fill(10)],
@@ -325,6 +335,7 @@ test('csTimer Scramble panel resizes vertically with hover-only handle, scales t
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 1440, height: 900 })
   await openTimer(page, [15000])
+  await enterScramble(page, SHORT_SCRAMBLE)
 
   const panel = page.locator('.scramble-panel')
   const scrambleText = page.locator('.scramble-text')
@@ -378,6 +389,7 @@ test('csTimer Scramble panel resizes vertically with hover-only handle, scales t
   await page.reload()
   await expect(scrambleText).toBeVisible({ timeout: 30000 })
   expect(Math.round((await panel.boundingBox())!.height)).toBe(Math.round(grownBox.height))
+  await enterScramble(page, SHORT_SCRAMBLE)
   expect(await fontSizePx(scrambleText)).toBeCloseTo(grownFont, 0)
 
   // Keyboard resize works and Space on focused handle does not start the timer
@@ -487,14 +499,7 @@ for (const timerLayout of ['separate', 'merged'] as const) {
     const height = async () => Math.round((await panel.boundingBox())!.height)
     const font = () => text.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
     const overflow = () => body.evaluate(el => el.scrollHeight - el.clientHeight)
-    const enter = async (scramble: string) => {
-      await page.getByRole('button', { name: 'Enter scramble' }).click()
-      await page.getByTestId('scramble-entry').fill(scramble)
-      await page.getByTestId('scramble-entry').press('Enter')
-      await expect(text).toHaveText(scramble)
-    }
-    const short = "R U R' U' R' F R2 U' R' U' R U R' F' R U R' U' R2 F2"
-    await enter(short)
+    await enterScramble(page, SHORT_SCRAMBLE)
 
     const initialPanel = (await panel.boundingBox())!
     const initialHeight = Math.round(initialPanel.height)
@@ -522,11 +527,11 @@ for (const timerLayout of ['separate', 'merged'] as const) {
     expect(await overflow()).toBe(0)
 
     // A long scramble shrinks to fit the same height, then the short one grows back.
-    await enter(Array(5).fill(short).join(' '))
+    await enterScramble(page, Array(5).fill(SHORT_SCRAMBLE).join(' '))
     expect(await height()).toBe(grownHeight)
     expect(await font()).toBeLessThan(grownFont)
     expect(await overflow()).toBe(0)
-    await enter(short)
+    await enterScramble(page, SHORT_SCRAMBLE)
     expect(await font()).toBeCloseTo(grownFont, 1)
 
     await page.reload()
@@ -550,11 +555,56 @@ for (const timerLayout of ['separate', 'merged'] as const) {
 
     await handle.dblclick()
     await expect(panel).not.toHaveAttribute('data-scramble-resized', 'true')
-    await enter(short)
+    await enterScramble(page, SHORT_SCRAMBLE)
     await expect.poll(height).toBe(initialHeight)
     await expect.poll(font).toBe(initialFont)
   })
 }
+
+test('csTimer Scramble and Setup panels fit the whole scramble when enlarged', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openTimer(page, [15000])
+  const handle = page.getByTestId('scramble-height-handle')
+  const text = page.locator('.scramble-text')
+  const font = () => text.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
+  const overflow = () => page.locator('.scramble-body').evaluate(el => el.scrollHeight - el.clientHeight)
+  await enterScramble(page, SHORT_SCRAMBLE)
+  for (let step = 0; step < 3; step += 1) await handle.press('Shift+ArrowDown')
+  const shortFont = await font()
+  expect(await overflow()).toBe(0)
+
+  // About as long as a 7×7 scramble.
+  await enterScramble(page, Array(6).fill(SHORT_SCRAMBLE).join(' '))
+  expect(await font()).toBeLessThan(shortFont)
+  expect(await font()).toBeGreaterThan(12)
+  expect(await overflow()).toBe(0)
+  // The panel now reaches below the button square, where Times covers its left
+  // edge. No move may sit behind Times, whatever its width.
+  const clearOfTimes = () => page.evaluate(() => {
+    const range = document.createRange()
+    range.selectNodeContents(document.querySelector('.scramble-text')!)
+    const left = Math.min(...Array.from(range.getClientRects(), rect => rect.left))
+    return left - document.querySelector('.side-column')!.getBoundingClientRect().right
+  })
+  expect(await clearOfTimes()).toBeGreaterThanOrEqual(0)
+  const times = page.locator('.times-width-handle')
+  await times.press('Shift+ArrowRight')
+  await times.press('Shift+ArrowRight')
+  await expect.poll(overflow).toBe(0)
+  expect(await clearOfTimes()).toBeGreaterThanOrEqual(0)
+  await times.press('Enter')
+  await handle.press('Shift+ArrowUp')
+  await expect.poll(overflow).toBe(0)
+
+  await page.getByTestId('training-nav').click()
+  await page.getByRole('button', { name: 'Begin training' }).click()
+  await expect(page.getByTestId('training-scramble')).toBeVisible()
+  for (let step = 0; step < 5; step += 1) {
+    await handle.press('Shift+ArrowDown')
+    expect(await overflow()).toBe(0)
+  }
+})
 
 test('csTimer tools panel stays above every workspace panel and can cover the bottom footer', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })

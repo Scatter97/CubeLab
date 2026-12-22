@@ -19,12 +19,13 @@ export const TRAINING_SCRAMBLE_HEIGHT_MIN = 96
 export const SCRAMBLE_HEIGHT_MAX = 560
 export const SCRAMBLE_TEXT_SCALE_MIN = 0.5
 export const SCRAMBLE_TEXT_SCALE_MAX = 2.2
+/** Low enough that fitted text reaches the stylesheet's 12 px floor in every layout. */
+export const SCRAMBLE_FIT_SCALE_MIN = 0.25
 
 /** Handle props for the Separate and Merged layouts. */
 export const INLINE_SCRAMBLE_HEIGHT = {
   storageKey: SCRAMBLE_HEIGHT_STORAGE_KEY,
   minHeight: INLINE_SCRAMBLE_HEIGHT_MIN,
-  fitText: true,
 } as const
 
 export interface CsTimerPanels {
@@ -55,8 +56,8 @@ export function scrambleTextScale(height: number, baseHeight: number): number {
 
 /** Largest text scale up to `max` that passes `fits`, or the smallest allowed scale when none does. */
 export function largestFittingScale(max: number, fits: (scale: number) => boolean): number {
-  if (max <= SCRAMBLE_TEXT_SCALE_MIN || fits(max)) return max
-  let low = SCRAMBLE_TEXT_SCALE_MIN
+  if (max <= SCRAMBLE_FIT_SCALE_MIN || fits(max)) return max
+  let low = SCRAMBLE_FIT_SCALE_MIN
   let high = max
   while (high - low > 0.01) {
     const middle = (low + high) / 2

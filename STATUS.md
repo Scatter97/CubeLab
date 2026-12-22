@@ -1,15 +1,37 @@
 # CubeLab status
 
-**Updated:** 2026-12-22. Production release `0.08.261222:4`. This is the current implementation/verification record
+**Updated:** 2026-12-22. Production release `0.08.261222:5`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Fitted scrambles in the csTimer layout — 2026-12-22 (0.08.261222:5)
+
+Owner request: a resized csTimer Scramble panel, and active Training's Setup
+panel, now fit the whole scramble like the normal layouts. Once the text reaches
+below the button square it also moves clear of the Times column, which used to
+cover its left edge. Text stops shrinking at 12 px, so the shortest panels still
+scroll. Automatic height is unchanged: there, 7×7 and Megaminx scrambles still
+scroll inside the panel. No schema or stored value changed.
+
+**Verification (2026-12-22, Arch Linux, Node 26)**
+
+- `npm run typecheck`, `npm run lint` (warnings only) and `npm run build`
+  passed. Seven affected Vitest files passed.
+- Headless Chromium ran `cstimer-layout`, `cstimer-solves`, `training-hub` and
+  `accessibility`: 30 passed. `compact rows stay windowed and editable at 320px`
+  fails the same way on the previous release: it expects the csTimer table on a
+  phone, where the app shows the detailed list. The four resize cases also passed
+  in Firefox.
+- 2×2, 3×3, 7×7, Megaminx and MBLD were measured at 1280, 1440 and 1920 px, and
+  Training was viewed in light and dark. WebKit, the full suites and live Drive
+  did not run.
+
 ## Resizable Scramble panel in the normal layouts — 2026-12-22 (0.08.261222:4)
 
 Owner request: the separate and merged desktop layouts get the csTimer layout's
-hover-revealed Scramble height handle. The timer takes the remaining space. Unlike
-the csTimer layout, enlarged text is capped so the whole scramble fits; at the
+hover-revealed Scramble height handle. The timer takes the remaining space.
+Enlarged text is capped so the whole scramble fits; at the
 58 px minimum, long scrambles still scroll at 12 px. Both layouts share
 `cubelab:scramble-height:v1`, which is device-local and excluded from backups, so
 no schema changed. Phones and Training's normal Setup panel are unchanged.

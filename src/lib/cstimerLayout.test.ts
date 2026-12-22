@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   CSTIMER_SCRAMBLE_HEIGHT_STORAGE_KEY,
+  SCRAMBLE_FIT_SCALE_MIN,
   SCRAMBLE_HEIGHT_MAX,
   SCRAMBLE_HEIGHT_MIN,
   SCRAMBLE_TEXT_SCALE_MAX,
@@ -96,6 +97,6 @@ describe('csTimer layout preferences', () => {
     const fitted = largestFittingScale(2.2, (scale) => scale <= 1.3)
     expect(fitted).toBeLessThanOrEqual(1.3)
     expect(fitted).toBeGreaterThan(1.28)
-    expect(largestFittingScale(2.2, () => false)).toBe(SCRAMBLE_TEXT_SCALE_MIN)
+    expect(largestFittingScale(2.2, () => false)).toBe(SCRAMBLE_FIT_SCALE_MIN)
   })
 })

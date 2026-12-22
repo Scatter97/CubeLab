@@ -17,8 +17,6 @@ interface ScrambleHeightHandleProps {
   storageKey?: string
   minHeight?: number
   label?: string
-  /** Shrink the scaled text until every move fits, instead of scrolling it. */
-  fitText?: boolean
 }
 
 interface DragState {
@@ -34,7 +32,6 @@ export function ScrambleHeightHandle({
   storageKey = CSTIMER_SCRAMBLE_HEIGHT_STORAGE_KEY,
   minHeight = SCRAMBLE_HEIGHT_MIN,
   label = 'Resize Scramble panel',
-  fitText = false,
 }: ScrambleHeightHandleProps) {
   const grip = useRef<HTMLDivElement>(null)
   const drag = useRef<DragState | null>(null)
@@ -96,10 +93,11 @@ export function ScrambleHeightHandle({
     }
   }, [active, height, scale])
 
+  // Shrinks the scaled text until every move fits, instead of scrolling it.
   // Runs after the effect above, which sets the unfitted scale.
   useLayoutEffect(() => {
     const panel = grip.current?.parentElement
-    if (!panel || !active || !fitText) return
+    if (!panel || !active) return
     const fit = () => {
       const setScale = (value: number) => panel.style.setProperty('--scramble-scale', String(value))
       const body = panel.querySelector<HTMLElement>('.scramble-body')
@@ -109,19 +107,29 @@ export function ScrambleHeightHandle({
         return body.scrollHeight <= body.clientHeight
       }))
     }
-    fit()
-    // A new scramble, a different panel width or a late font changes the wrapping.
-    const mutations = new MutationObserver(fit)
-    mutations.observe(panel, { childList: true, characterData: true, subtree: true })
+    // A new scramble, a different text width or a late font changes the wrapping.
     const resizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit)
-    resizes?.observe(panel)
+    let watched: Element | null = null
+    const refresh = () => {
+      // Entering a scramble replaces the body element.
+      const body = panel.querySelector('.scramble-body')
+      if (body !== watched) {
+        if (watched) resizes?.unobserve(watched)
+        if (body) resizes?.observe(body)
+        watched = body
+      }
+      fit()
+    }
+    refresh()
+    const mutations = new MutationObserver(refresh)
+    mutations.observe(panel, { childList: true, characterData: true, subtree: true })
     document.fonts?.addEventListener?.('loadingdone', fit)
     return () => {
       mutations.disconnect()
       resizes?.disconnect()
       document.fonts?.removeEventListener?.('loadingdone', fit)
     }
-  }, [active, fitText, height, scale])
+  }, [active, height, scale])
 
   function cancel() {
     drag.current = null
@@ -185,9 +193,7 @@ export function ScrambleHeightHandle({
       aria-valuenow={height}
       aria-valuetext={
         active
-          ? fitText
-            ? `${height} pixels`
-            : `${height} pixels, ${Math.round(scale * 100)}% text size`
+          ? `${height} pixels`
           : naturalHeight > 0
             ? `Auto (${naturalHeight} pixels)`
             : 'Auto'
