@@ -91,3 +91,9 @@ export function resolveStoredTool(value: StoredTool): CurrentTool {
 export function toolLabel(tool: CurrentTool): string {
   return TOOL_OPTIONS.find((option) => option.id === tool)?.label ?? 'Draw Scramble'
 }
+
+/** Slot zero keeps the original keys in complete backups. Extra slots use
+ * the same value formats, scoped to this browser. */
+export function toolPanelKey(base: string, slot: number): string {
+  return slot === 0 ? base : `${base}:${slot + 1}`
+}

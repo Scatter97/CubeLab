@@ -52,8 +52,7 @@ import { useScramble } from './hooks/useScramble'
 import { useSessions } from './hooks/useSessions'
 import { useSettings } from './hooks/useSettings'
 import { useTheme } from './hooks/useTheme'
-import { useToolPanelOpen } from './hooks/useToolPanelOpen'
-import { useCurrentTool } from './hooks/useCurrentTool'
+import { useToolPanels } from './hooks/useToolPanels'
 import { readShowUpcomingCase, saveTrainingPresentation, TRAINING_UPCOMING_CASE_KEY } from './lib/training/statisticsPreferences'
 import type { TrainingDomainSettings, TrainingSetId } from './lib/training/types'
 import { useTraining } from './hooks/useTraining'
@@ -460,7 +459,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     'begin' | 'failed' | null
   >(null)
   const siteResetRunIdRef = useRef<string | null>(null)
-  const [currentTool, setCurrentTool] = useCurrentTool()
   const savedTrainingData = training.controller.getSavedData()
   const trainingBackupSnapshot = training.controller.getBackupSnapshot()
   const savedTrainingSession = activeTrainingSession(savedTrainingData)
@@ -471,7 +469,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const trainingLifecycleLocked = Boolean(requiredReport || trainingIdle || trainingEndRequest)
   const [trainingArchive, setTrainingArchive] = useState<TrainingArchiveRequest | null>(null)
   const [trainingModalOpen, setTrainingModalOpen] = useState(false)
-  const [toolPanelOpen, setToolPanelOpen] = useToolPanelOpen()
+  const tools = useToolPanels()
+  const addToolRef = useRef<HTMLButtonElement>(null)
   const [drawScrambleMode, setDrawScrambleMode] = useDrawScrambleMode()
   const [sessionSettingsOpen, setSessionSettingsOpen] = useState(false)
 
@@ -2809,9 +2808,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             onEnter={replayScramble}
             alignment={effectiveSettings.scrambleAlignment}
             placeholder={isUnscrambledEvent(activeEvent)}
-            activeTool={currentTool}
-            toolPanelOpen={toolPanelOpen}
-            onToggleToolPanel={() => setToolPanelOpen(!toolPanelOpen)}
+            addToolRef={timerCsTimerLayout ? undefined : addToolRef}
+            allToolsOpen={tools.allOpen}
+            onAddToolPanel={tools.add}
           />
 
           <TimerStage
@@ -2860,24 +2859,32 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             onPress={timerPress}
             onRelease={timer.release}
             onCancel={handleCancel}
-            overlay={
-              toolPanelOpen ? (
-                <ToolPanel
-                  scramble={scramble}
-                  event={activeEvent}
-                  mode={drawScrambleMode}
-                  onSelectMode={setDrawScrambleMode}
-                  activeTool={currentTool}
-                  onSelectTool={setCurrentTool}
-                  solves={insightSolves}
-                  timerActive={timerActive || insightSolves !== solves}
-                  trimming={averageTrimming}
-                  timeTrendScale={settings.timeTrendScale}
-                  timeTrendCutoff={settings.timeTrendCutoff}
-                  onSetPenalty={handleSetPenalty}
-                />
-              ) : null
-            }
+            overlay={tools.panels.map(({ slot, tool }) => (
+              <ToolPanel
+                key={slot}
+                slot={slot}
+                inFront={tools.front === slot}
+                onActivate={() => tools.bringToFront(slot)}
+                onClose={() => {
+                  tools.close(slot)
+                  requestAnimationFrame(() => addToolRef.current?.focus({ preventScroll: true }))
+                }}
+                openTools={tools.openTools}
+                rows={tools.rows}
+                scramble={scramble}
+                event={activeEvent}
+                mode={drawScrambleMode}
+                onSelectMode={setDrawScrambleMode}
+                activeTool={tool}
+                onSelectTool={next => tools.select(slot, next)}
+                solves={insightSolves}
+                timerActive={timerActive || insightSolves !== solves}
+                trimming={averageTrimming}
+                timeTrendScale={settings.timeTrendScale}
+                timeTrendCutoff={settings.timeTrendCutoff}
+                onSetPenalty={handleSetPenalty}
+              />
+            ))}
           />
 
           <div className="session-caption">
@@ -3064,7 +3071,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         <div className="cstimer-shell" data-view={view}>
           <CsTimerDock
             logoKey={[activeSessionId, settings.logoSessionSingle, settings.logoSessionAverage, settings.logoSinglePB, settings.logoAveragePB, settings.logoScrambleCopied].join('-')}
-            toolsOpen={view === 'timer' && toolPanelOpen}
+            addToolRef={addToolRef}
+            allToolsOpen={tools.allOpen}
             toolsDisabled={view !== 'timer'}
             settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
             storageOk={storageHealthy}
@@ -3074,7 +3082,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             onOpenSettings={handleOpenSettings}
             onOpenBackups={handleOpenHomeBackups}
             onOpenAbout={handleOpenAbout}
-            onToggleTools={() => { if (view === 'timer') setToolPanelOpen(!toolPanelOpen) }}
+            onAddToolPanel={tools.add}
             onNavigate={handleNavigate}
           />
           {viewContent}

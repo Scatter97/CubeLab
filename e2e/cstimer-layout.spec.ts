@@ -436,6 +436,8 @@ test('csTimer Scramble panel resizes vertically with hover-only handle, scales t
 
   // Handle hides on narrow mobile even when a desktop height was saved
   await page.getByTestId('timer-nav').click()
+  await page.getByRole('button', { name: 'Confirm to end session' }).click()
+  await expect(page.locator('.scramble-text')).toBeVisible()
   await expect(panel).toBeVisible()
   await handle.focus()
   await page.keyboard.press('ArrowDown')
@@ -456,14 +458,19 @@ test('csTimer Scramble panel resizes vertically with hover-only handle, scales t
 
   await page.getByTestId('settings-button').click()
   await page.getByTestId('settings-category-appearance').click()
+  // Leave room for the menu below the trigger when Settings reopens
+  // scrolled to the previously selected category.
+  await page.getByTestId('timer-layout').evaluate(el => el.scrollIntoView({ block: 'center' }))
   await page.getByTestId('timer-layout').click()
   await page.getByTestId('timer-layout-option-merged').click()
   await page.getByTestId('settings-done').click()
+  await expect(page.getByTestId('timer-workspace')).toHaveAttribute('data-layout', 'merged')
   await expect(page.getByTestId('scramble-height-handle')).toHaveCount(0)
   await expect(panel).not.toHaveAttribute('data-scramble-resized', 'true')
 
   // Also absent in Training when not using csTimer layout
   await page.getByTestId('training-nav').click()
+  await page.getByRole('button', { name: 'Begin training' }).click()
   await expect(page.getByTestId('training-scramble')).toBeVisible()
   await expect(page.getByTestId('scramble-height-handle')).toHaveCount(0)
 })
@@ -636,4 +643,28 @@ test('csTimer tools panel stays above every workspace panel and can cover the bo
   expect(
     await page.evaluate(() => getComputedStyle(document.querySelector('.scramble-draw-3d-floating-host')!).visibility),
   ).toBe('visible')
+})
+
+test('csTimer Tools adds panels beside Times and closes them individually', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openTimer(page, [15000])
+  const add = page.getByTestId('cstimer-tools-toggle')
+  const panels = page.getByTestId('tool-panel')
+  await add.click()
+  await add.click()
+  await expect(panels).toHaveCount(2)
+  const right = (await panels.first().boundingBox())!
+  const left = (await panels.last().boundingBox())!
+  const times = (await page.locator('.side-column').boundingBox())!
+  expect(left.x).toBeGreaterThanOrEqual(times.x + times.width)
+  expect(left.x + left.width).toBeLessThan(right.x)
+  expect(left.y).toBeCloseTo(right.y, 0)
+  await page.locator('.times-width-handle').press('ArrowRight')
+  expect((await panels.last().boundingBox())!.x).toBeCloseTo(left.x + 8, 0)
+  expect(await page.locator('.timer-stage').evaluate(el => getComputedStyle(el).getPropertyValue('--tray'))).toBe('296px')
+  await panels.last().getByTestId('tool-panel-close').click()
+  await expect(panels).toHaveCount(1)
+  await expect(add).toBeFocused()
+  expect(await panels.first().boundingBox()).toEqual(right)
+  await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'idle')
 })

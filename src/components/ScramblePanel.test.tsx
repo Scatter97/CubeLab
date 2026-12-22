@@ -16,9 +16,7 @@ const baseProps = {
   onNext: vi.fn(),
   onRetry: vi.fn(),
   onNotify: vi.fn(),
-  activeTool: 'drawScramble' as const,
-  toolPanelOpen: false,
-  onToggleToolPanel: vi.fn(),
+  onAddToolPanel: vi.fn(),
 }
 
 describe('ScramblePanel current tool', () => {
@@ -28,10 +26,10 @@ describe('ScramblePanel current tool', () => {
     render(<ScramblePanel {...baseProps} />)
     const button = screen.getByTestId('current-tool-button')
     expect(button).toHaveAccessibleName(
-      'Show current tool panel: Draw Scramble',
+      'Add tool panel',
     )
     expect(button).toHaveClass('icon-button')
-    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(button).not.toHaveAttribute('aria-expanded')
     // The toolbar button is an icon only: no "Current tool" text, no caret.
     expect(button).toHaveTextContent('')
     expect(button.querySelector('svg')).not.toBeNull()
@@ -39,27 +37,24 @@ describe('ScramblePanel current tool', () => {
     expect(screen.queryByTestId('tool-select-menu')).not.toBeInTheDocument()
   })
 
-  it('toggles the panel without opening a tool dropdown', () => {
-    const onToggleToolPanel = vi.fn()
+  it('adds panels without opening a tool dropdown', () => {
+    const onAddToolPanel = vi.fn()
     render(
       <ScramblePanel
         {...baseProps}
-        onToggleToolPanel={onToggleToolPanel}
+        onAddToolPanel={onAddToolPanel}
       />,
     )
 
     fireEvent.click(screen.getByTestId('current-tool-button'))
-    expect(onToggleToolPanel).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByTestId('current-tool-button'))
+    expect(onAddToolPanel).toHaveBeenCalledTimes(2)
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 
-  it('shows the open state when the panel is visible', () => {
-    render(<ScramblePanel {...baseProps} toolPanelOpen />)
-    const button = screen.getByTestId('current-tool-button')
-    expect(button).toHaveAccessibleName(
-      'Hide current tool panel: Draw Scramble',
-    )
-    expect(button).toHaveAttribute('aria-expanded', 'true')
+  it('disables adding when every tool is open', () => {
+    render(<ScramblePanel {...baseProps} allToolsOpen />)
+    expect(screen.getByTestId('current-tool-button')).toBeDisabled()
   })
 
   it('shows one alert and one retry action when the initial scramble fails', () => {

@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
 import { ENTERED_SCRAMBLE_MAX_LENGTH, normalizeEnteredScramble } from '../lib/scramble'
-import { toolLabel, type CurrentTool } from '../lib/tools'
 import { WrenchIcon, ArrowLeftIcon, ArrowRightIcon, PencilIcon } from './Icons'
 import type { ScrambleAlignment, PuzzleEvent } from '../types'
 import { getEventLabel } from '../lib/events'
@@ -31,9 +30,9 @@ interface ScramblePanelProps {
   limitHeight?: boolean
   /** True when the text is a custom-event placeholder, not a real scramble. */
   placeholder?: boolean
-  activeTool: CurrentTool
-  toolPanelOpen: boolean
-  onToggleToolPanel: () => void
+  allToolsOpen?: boolean
+  addToolRef?: React.Ref<HTMLButtonElement>
+  onAddToolPanel: () => void
 }
 
 export function ScramblePanel({
@@ -57,9 +56,9 @@ export function ScramblePanel({
   alignment,
   limitHeight = false,
   placeholder = false,
-  activeTool,
-  toolPanelOpen,
-  onToggleToolPanel,
+  allToolsOpen,
+  addToolRef,
+  onAddToolPanel,
 }: ScramblePanelProps) {
   const handleCopy = async () => {
     if (!scramble) return
@@ -227,11 +226,11 @@ export function ScramblePanel({
           <button
             type="button"
             className="icon-button"
-            onClick={onToggleToolPanel}
-            aria-label={`${toolPanelOpen ? 'Hide' : 'Show'} current tool panel: ${toolLabel(activeTool)}`}
-            aria-expanded={toolPanelOpen}
-            aria-controls="tool-panel"
-            title={toolPanelOpen ? 'Hide tool panel' : 'Show tool panel'}
+            ref={addToolRef}
+            onClick={onAddToolPanel}
+            aria-label="Add tool panel"
+            disabled={allToolsOpen}
+            title={allToolsOpen ? 'All tools are open' : 'Add tool panel'}
             data-testid="current-tool-button"
           >
             <WrenchIcon size={17} />

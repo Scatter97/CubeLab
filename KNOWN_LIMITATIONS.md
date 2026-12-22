@@ -58,8 +58,8 @@ These are current boundaries; dated repair details are in the
   reading of that JSON size is about 547,000 solves of the same shape.
   Retention is not a cross-device transaction:
   two devices can briefly keep more than 10
-  files, and a failed or incomplete listing deletes nothing. Tool-panel
-  positions and the selected tool stay on this browser. Downgrade to a build
+  files, and a failed or incomplete listing deletes nothing. Complete backups
+  include the first tool panel. Extra panels stay on this browser. Downgrade to a build
   that trusts localStorage, or that reads only the original unscoped IndexedDB
   keys, does not see a restored generation and requires an explicit native
   export. The 2026-12-09 measurements are in STATUS.md. After the append fast
@@ -109,8 +109,9 @@ These are current boundaries; dated repair details are in the
   timer display is moved to the nearest clear side. Resizing is different: the
   top-left moves while the bottom-right stays fixed, and a resized panel may
   deliberately cover the readout. On a stage too small to fit the panel beside
-  the readout, overlap can still occur; the tests cover the normal desktop and
-  compact layouts. The 3D Draw Scramble renderer is intentionally frozen during
+  the readout, overlap can still occur. Multiple panels may overlap each
+  other on small screens or at saved positions. Click or focus a panel to
+  bring it forward. Each tool can be open once. The 3D Draw Scramble renderer is intentionally frozen during
   a resize gesture and adopts the new size when the handle is released, avoiding
   repeated renderer resizing.
 - **3D viewer lifecycle is fixed for the shared-renderer path.** The player is

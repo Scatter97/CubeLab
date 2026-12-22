@@ -232,7 +232,7 @@ test('3D Draw Scramble fills its canvas', async ({ page, browserName }) => {
   expect(model.width).toBeGreaterThan(0)
 })
 
-test('Current Tool toggles the panel and the footer selects the tool', async ({
+test('Add tool panel opens the panel, its footer selects the tool and its header closes it', async ({
   page,
 }) => {
   await waitForReady(page)
@@ -240,17 +240,15 @@ test('Current Tool toggles the panel and the footer selects the tool', async ({
   const toolButton = page.getByTestId('current-tool-button')
   const panel = page.getByTestId('tool-panel')
   await expect(toolButton).toHaveAccessibleName(
-    'Show current tool panel: Draw Scramble',
+    'Add tool panel',
   )
-  await expect(toolButton).toHaveAttribute('aria-expanded', 'false')
   await expect(panel).toHaveCount(0)
 
-  // The header button only toggles visibility; it must not open a menu.
+  // Adding a panel does not open a menu.
   await toolButton.click()
   await expect(toolButton).toHaveAccessibleName(
-    'Hide current tool panel: Draw Scramble',
+    'Add tool panel',
   )
-  await expect(toolButton).toHaveAttribute('aria-expanded', 'true')
   await expect(panel).toBeVisible()
   await expect(panel).toHaveAttribute('data-tool', 'drawScramble')
   await expect(panel).toHaveAttribute('data-mode', 'net')
@@ -325,12 +323,11 @@ test('Current Tool toggles the panel and the footer selects the tool', async ({
     timeout: 30_000,
   })
 
-  // The header button closes the whole panel, then reopens the same tool.
-  await toolButton.click()
+  // Close just this panel, then reopen the same tool.
+  await panel.getByTestId('tool-panel-close').click()
   await expect(panel).toHaveCount(0)
-  await expect(toolButton).toHaveAttribute('aria-expanded', 'false')
   await expect(toolButton).toHaveAccessibleName(
-    'Show current tool panel: Draw Scramble',
+    'Add tool panel',
   )
 
   await toolButton.click()
@@ -881,31 +878,21 @@ test('panel visibility persists across reload', async ({ page }) => {
 
   // First visit defaults to closed.
   await expect(panel).toHaveCount(0)
-  await expect(toolButton).toHaveAttribute('aria-expanded', 'false')
 
   // Open, then reload -> still open.
   await toolButton.click()
   await expect(panel).toBeVisible()
-  await expect(toolButton).toHaveAttribute('aria-expanded', 'true')
 
   await page.reload()
   await waitForReady(page)
   await expect(page.getByTestId('tool-panel')).toBeVisible()
-  await expect(page.getByTestId('current-tool-button')).toHaveAttribute(
-    'aria-expanded',
-    'true',
-  )
 
   // Close, then reload -> stays closed.
-  await page.getByTestId('current-tool-button').click()
+  await panel.getByTestId('tool-panel-close').click()
   await expect(page.getByTestId('tool-panel')).toHaveCount(0)
   await page.reload()
   await waitForReady(page)
   await expect(page.getByTestId('tool-panel')).toHaveCount(0)
-  await expect(page.getByTestId('current-tool-button')).toHaveAttribute(
-    'aria-expanded',
-    'false',
-  )
 })
 
 test('invalid stored visibility defaults to closed', async ({ page }) => {
@@ -914,10 +901,6 @@ test('invalid stored visibility defaults to closed', async ({ page }) => {
   })
   await waitForReady(page)
   await expect(page.getByTestId('tool-panel')).toHaveCount(0)
-  await expect(page.getByTestId('current-tool-button')).toHaveAttribute(
-    'aria-expanded',
-    'false',
-  )
 })
 
 test('open panel with moved layout persists visibility and position', async ({ page }) => {

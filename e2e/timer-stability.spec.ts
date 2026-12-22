@@ -119,7 +119,7 @@ test.describe('timer workspace stability', () => {
       await page.getByRole('menuitemradio', { name: 'Draw Scramble' }).click()
       expect(await timerCentre(page)).toEqual(initial)
 
-      await page.getByTestId('current-tool-button').click()
+      await page.getByTestId('tool-panel-close').click()
       await expect(panel).toHaveCount(0)
       expect(await timerCentre(page)).toEqual(initial)
     })

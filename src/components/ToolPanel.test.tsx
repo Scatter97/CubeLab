@@ -66,6 +66,18 @@ describe('ToolPanel', () => {
     )
   })
 
+  it('closes from the header without dragging or resizing', () => {
+    const onClose = vi.fn()
+    const { container } = render(<ToolPanel {...baseProps} onClose={onClose} />)
+    fakeStage(container, 800, 500)
+    const button = screen.getByRole('button', { name: 'Close Draw Scramble tool panel' })
+    fireEvent.pointerDown(button.querySelector('svg')!, { pointerId: 1, button: 0 })
+    expect(screen.getByTestId('tool-panel')).not.toHaveAttribute('data-interaction')
+    fireEvent.click(button)
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(localStorage.getItem(TOOL_PANEL_LAYOUT_STORAGE_KEY)).toBeNull()
+  })
+
   it('shows the latest solve in Confirm Time', () => {
     render(
       <ToolPanel

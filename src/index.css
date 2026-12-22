@@ -1049,11 +1049,6 @@ kbd {
   background: var(--surface-muted);
 }
 
-.cstimer-dock-button[aria-pressed='true'] {
-  color: var(--accent-strong);
-  background: var(--accent-soft);
-}
-
 .cstimer-dock-button:disabled {
   cursor: not-allowed;
   background: var(--surface);
@@ -1388,9 +1383,15 @@ kbd {
     bottom: calc(var(--footer-space) + max(10px, env(safe-area-inset-bottom)));
   }
 
+  /* Only a default left tool needs the computed inset. Keep the resize
+     variable itself off the timer and its descendants. */
+  .workspace.is-cstimer[data-times='open'] .timer-stage:has(> [data-anchor='left']),
+  .workspace.is-cstimer[data-times='open'] .tool-panel[data-anchor='left'] {
+    --tray-right: inherit;
+  }
+
   .workspace.is-cstimer .scramble-draw-panel {
-    bottom: calc(var(--footer-space) + var(--draw-panel-gap));
-    z-index: 12;
+    z-index: 11;
     background: var(--surface);
   }
 
@@ -6023,6 +6024,11 @@ kbd {
   bottom: calc(100% + 4px);
 }
 
+.scramble-tool-menu.align-left {
+  right: auto;
+  left: 0;
+}
+
 .scramble-tool-item {
   display: flex;
   gap: 12px;
@@ -6040,7 +6046,16 @@ kbd {
   cursor: pointer;
 }
 
-.scramble-tool-item:hover,
+.scramble-tool-item:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.scramble-tool-item:disabled > :last-child {
+  font-size: var(--type-xs);
+}
+
+.scramble-tool-item:enabled:hover,
 .scramble-tool-item:focus-visible {
   color: var(--accent);
   background: var(--accent-soft);
@@ -6058,8 +6073,8 @@ kbd {
   text-align: center;
 }
 
-/* Draw Scramble panel: default anchor is the bottom-right of the timer stage;
-   dragging or resizing replaces it with a persisted, clamped layout. */
+/* Floating tools start in the two bottom corners. Dragging or resizing
+   replaces the anchor with a persisted, clamped layout. */
 
 .timer-stage {
   --draw-panel-width: 220px;
@@ -6087,6 +6102,48 @@ kbd {
   border: 1px solid var(--line);
   border-radius: 10px;
   box-shadow: var(--shadow-toast);
+}
+
+.timer-stage .tool-panel[data-anchor] {
+  --tool-base: calc(var(--footer-space, 0px) + var(--draw-panel-gap));
+  --tool-space: calc(100% - var(--tool-base) - var(--draw-panel-gap));
+  /* Fit complete rows before staggering them on a crowded stage. */
+  --tool-height: clamp(200px, (100% - var(--tool-base)) / var(--tool-rows) - var(--draw-panel-gap), 250px);
+  --tool-step: min(
+    var(--tool-height) + var(--draw-panel-gap),
+    max(0px, (var(--tool-space) - var(--tool-height)) / max(1, var(--tool-rows) - 1))
+  );
+  height: min(var(--tool-height), var(--tool-space));
+  bottom: min(100% - var(--tool-min-height), var(--tool-base) + var(--tool-row) * var(--tool-step));
+  /* Paint lower rows over the footers above, leaving header handles exposed. */
+  z-index: calc(11 - var(--tool-row));
+}
+
+.timer-stage:has(> .tool-panel ~ .tool-panel) > .tool-panel {
+  background: var(--surface);
+}
+
+.workspace.is-phone .tool-panel[data-anchor] {
+  --tool-height: clamp(200px, 38%, 250px);
+  width: min(25%, 220px);
+}
+
+.tool-panel[data-anchor='left'] {
+  right: auto;
+  left: min(
+    var(--tray-right) + var(--draw-panel-gap),
+    max(0px, 100% - 2 * (var(--draw-panel-width) + var(--draw-panel-gap)))
+  );
+}
+
+/* The PG3D canvas lives just above its panel at 13. A different panel
+   brought forward must cover the canvas too. */
+.timer-stage .tool-panel[data-tool='drawScramble'][data-mode='3d'] {
+  z-index: 12;
+}
+
+.timer-stage .tool-panel[data-front]:not([data-tool='drawScramble'][data-mode='3d']) {
+  z-index: 14;
 }
 
 .scramble-draw-header {
@@ -6119,6 +6176,35 @@ kbd {
 
 .scramble-draw-header > :is(button, .tool-mode-buttons) {
   flex: 0 0 auto;
+}
+
+.tool-panel:not(.training-floating) .scramble-draw-header {
+  gap: 4px;
+  padding-right: 0;
+}
+
+.tool-panel-close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  /* Keep the full hit target without taking room from compact tool bodies. */
+  margin-block: -7px;
+  padding: 0;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.tool-panel-close:hover {
+  color: var(--text);
+  background: var(--surface-muted);
+}
+
+.tool-panel-close:focus-visible {
+  outline: 2px solid var(--accent);
 }
 
 .tool-panel.is-drag,
@@ -6212,7 +6298,7 @@ body:has(.is-timer-fullscreen) .scramble-draw-3d-floating-host {
   visibility: hidden;
 }
 
-body.cubelab-tool-menu-open .scramble-draw-3d-floating-host {
+body:has(.tool-panel[data-tool='drawScramble'] .scramble-tool-menu) .scramble-draw-3d-floating-host {
   display: none !important;
 }
 
@@ -6309,7 +6395,7 @@ body.cubelab-tool-menu-open .scramble-draw-3d-floating-host {
    panel header. */
 .scramble-draw-ghost {
   position: absolute;
-  z-index: 14;
+  z-index: 15;
   display: none;
   pointer-events: none;
   border: 2px dashed var(--accent);
@@ -13794,16 +13880,22 @@ select option {
 @container tool-stats (width >= 330px) and (height < 170px) {
   .tool-stat-grid { --stat-columns: 4; --stat-gap: 6px; min-height: 64px; max-height: 130px; }
 }
-/* Distribution uses the live tool dimensions, independent of the viewport. */
-.tool-panel[data-tool='distribution'] {
-  container: distribution-panel / inline-size;
+/* Give the selected function and header controls priority in narrow panels. */
+.tool-panel:not(.training-floating) {
+  container: floating-tool / inline-size;
 }
-@container distribution-panel (max-width: 155px) {
+@container floating-tool (max-width: 155px) {
   .scramble-draw-footer-label { display: none; }
+  .scramble-draw-header:has(.tool-mode-buttons) > span {
+    font-size: 0.46rem;
+    letter-spacing: 0;
+    white-space: normal;
+  }
+  .scramble-draw-header .tool-mode-buttons button { min-width: 24px; }
 }
 /* Reclaim up to 5px of each gutter as the tool approaches minimum width. */
-@container distribution-panel (max-width: 166px) {
-  .scramble-draw-stage { margin-inline: max(-5px, (100cqw - 166px) / 6); }
+@container floating-tool (max-width: 166px) {
+  [data-tool='distribution'] .scramble-draw-stage { margin-inline: max(-5px, (100cqw - 166px) / 6); }
 }
 .tool-bars {
   container: distribution / size;
@@ -14276,9 +14368,9 @@ select option {
 
 .tool-mode-buttons button {
   appearance: none;
-  min-width: 2.2rem;
+  min-width: 1.75rem;
   min-height: 24px;
-  padding: 0 6px;
+  padding: 0 4px;
   color: var(--text-muted);
   background: transparent;
   border: 0;

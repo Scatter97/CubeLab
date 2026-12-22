@@ -11,11 +11,10 @@ afterEach(() => {
 
 function renderDock(overrides: Partial<React.ComponentProps<typeof CsTimerDock>> = {}) {
   const onNavigate = vi.fn()
-  const onToggleTools = vi.fn()
+  const onAddToolPanel = vi.fn()
   const onOpenAbout = vi.fn()
   render(
     <CsTimerDock
-      toolsOpen={false}
       settingsLocked={false}
       storageOk
       backupLabel="Google Drive not connected"
@@ -24,15 +23,24 @@ function renderDock(overrides: Partial<React.ComponentProps<typeof CsTimerDock>>
       onOpenSettings={vi.fn()}
       onOpenBackups={vi.fn()}
       onOpenAbout={onOpenAbout}
-      onToggleTools={onToggleTools}
+      onAddToolPanel={onAddToolPanel}
       onNavigate={onNavigate}
       {...overrides}
     />,
   )
-  return { onNavigate, onToggleTools, onOpenAbout }
+  return { onNavigate, onAddToolPanel, onOpenAbout }
 }
 
 describe('csTimer dock', () => {
+  it('adds a panel on every press while a tool is available', () => {
+    const { onAddToolPanel } = renderDock()
+    const button = screen.getByTestId('cstimer-tools-toggle')
+    expect(button).toHaveAttribute('title', 'Add tool panel')
+    fireEvent.click(button)
+    fireEvent.click(button)
+    expect(onAddToolPanel).toHaveBeenCalledTimes(2)
+  })
+
   it('scrolls a status message through the brand badge and offers the other views', () => {
     vi.useFakeTimers()
     const { onNavigate } = renderDock()
@@ -62,16 +70,16 @@ describe('csTimer dock', () => {
   })
 
   it.each(['analytics', 'training'] as const)('keeps all six buttons and the logo intact on %s with Tools disabled', view => {
-    const { onNavigate, onToggleTools } = renderDock({ view, toolsOpen: true, toolsDisabled: true })
+    const { onNavigate, onAddToolPanel } = renderDock({ view, toolsDisabled: true })
     expect(screen.getByTestId('cstimer-logo')).toHaveTextContent('CubeLab')
     expect(screen.getByTestId('settings-button')).toBeEnabled()
     expect(screen.getByTestId('home-backups-button')).toBeEnabled()
     expect(screen.getByTestId('cstimer-tools-toggle')).toBeDisabled()
-    expect(screen.getByTestId('cstimer-tools-toggle')).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByTestId('cstimer-tools-toggle')).not.toHaveAttribute('aria-pressed')
     expect(screen.getByTestId(`${view}-nav`)).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('timer-nav')).not.toHaveAttribute('aria-current')
     fireEvent.click(screen.getByTestId('cstimer-tools-toggle'))
-    expect(onToggleTools).not.toHaveBeenCalled()
+    expect(onAddToolPanel).not.toHaveBeenCalled()
     fireEvent.click(screen.getByTestId('timer-nav'))
     expect(onNavigate).toHaveBeenCalledWith('timer', expect.any(HTMLButtonElement))
   })

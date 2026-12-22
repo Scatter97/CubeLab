@@ -7,7 +7,8 @@ import type { AppView } from './AppHeader'
 
 interface CsTimerDockProps {
   logoKey?: string
-  toolsOpen: boolean
+  allToolsOpen?: boolean
+  addToolRef?: React.Ref<HTMLButtonElement>
   toolsDisabled?: boolean
   settingsLocked: boolean
   storageOk: boolean
@@ -17,13 +18,14 @@ interface CsTimerDockProps {
   onOpenSettings: () => void
   onOpenBackups: () => void
   onOpenAbout: () => void
-  onToggleTools: () => void
+  onAddToolPanel: () => void
   onNavigate: (view: AppView, anchor: HTMLButtonElement) => void
 }
 
 export function CsTimerDock({
   logoKey,
-  toolsOpen,
+  allToolsOpen,
+  addToolRef,
   toolsDisabled = false,
   settingsLocked,
   storageOk,
@@ -33,7 +35,7 @@ export function CsTimerDock({
   onOpenSettings,
   onOpenBackups,
   onOpenAbout,
-  onToggleTools,
+  onAddToolPanel,
   onNavigate,
 }: CsTimerDockProps) {
   return (
@@ -85,20 +87,20 @@ export function CsTimerDock({
         type="button"
         className="cstimer-dock-button"
         style={{ gridArea: 'tools' }}
-        aria-label="Tools"
-        disabled={settingsLocked || toolsDisabled}
-        aria-pressed={!toolsDisabled && toolsOpen}
+        ref={addToolRef}
+        aria-label="Tools — add tool panel"
+        disabled={settingsLocked || toolsDisabled || allToolsOpen}
         title={
           settingsLocked
             ? 'Finish or reset the current timer before opening tools'
             : toolsDisabled
               ? 'Tools are available on the Timer tab'
-              : toolsOpen
-                ? 'Hide tool panel'
-                : 'Show tool panel'
+              : allToolsOpen
+                ? 'All tools are open'
+                : 'Add tool panel'
         }
         data-testid="cstimer-tools-toggle"
-        onClick={onToggleTools}
+        onClick={onAddToolPanel}
       >
         <ToolsGlyph />
         <span>Tools</span>

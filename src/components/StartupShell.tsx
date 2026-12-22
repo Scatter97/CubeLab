@@ -1,8 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { usePhoneLayout } from '../hooks/usePhoneLayout'
 import { useTheme } from '../hooks/useTheme'
-import { loadToolPanelOpen } from '../hooks/useToolPanelOpen'
-import { loadCurrentTool } from '../hooks/useCurrentTool'
 import { loadCsTimerPanels } from '../lib/cstimerLayout'
 import { getEventLabel, isUnscrambledEvent } from '../lib/events'
 import type { StartupShellHint } from '../lib/startupShell'
@@ -107,8 +105,6 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
   const { phone, landscape: phoneLandscape } = usePhoneLayout()
   const resolvedTheme = useTheme(settings.theme, settings.appearance, settings.accentColor)
   const [cstimerPanels] = useState(loadCsTimerPanels)
-  const [toolPanelOpen] = useState(loadToolPanelOpen)
-  const [currentTool] = useState(() => loadCurrentTool())
   const root = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
@@ -172,9 +168,7 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
           onEnter={noop}
           alignment={hint.scrambleAlignment}
           placeholder={isUnscrambledEvent(event)}
-          activeTool={currentTool}
-          toolPanelOpen={toolPanelOpen}
-          onToggleToolPanel={noop}
+          onAddToolPanel={noop}
         />
         <TimerStage
           timerFont={settings.timerFont}
@@ -258,7 +252,6 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
         {cstimerLayout ? (
           <div className="cstimer-shell" data-view="timer">
             <CsTimerDock
-              toolsOpen={toolPanelOpen}
               settingsLocked={false}
               storageOk
               backupLabel="Google Drive"
@@ -267,7 +260,7 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
               onOpenSettings={noop}
               onOpenBackups={noop}
               onOpenAbout={noop}
-              onToggleTools={noop}
+              onAddToolPanel={noop}
               onNavigate={noop}
             />
             {workspace}

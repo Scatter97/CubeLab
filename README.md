@@ -128,21 +128,25 @@ including interaction rules, settings defaults, session overrides and persistenc
   slots come from the snapshot that already holds the solve in that destination,
   so a stale source or `contested:` assignment cannot make the new round
   incomplete.
-- **Draw Scramble tool** opened with the scramble panel's **Current tool**
-  button. The button toggles a compact panel in the bottom-right of the timer
-  area; the panel's footer **Function** dropdown selects the tool. The panel
-  can be dragged by its header and resized from the top-left corner handle.
+- **Floating tools** open from the wrench above the scramble or **Tools** in
+  the csTimer dock. Each press adds a panel. The first starts at bottom right,
+  the second at bottom left, and more panels stack above them. Each panel
+  remembers its tool, size and position. Reopening a closed spot uses its
+  previous tool if available. Otherwise it shows the first unused tool.
+  Choose a tool from **Function** in the panel footer. Tools in use are marked
+  **Open**. You can have one panel per tool, up to seven. Click a panel to
+  bring it forward or use its **×** to close just that panel.
+  Drag the header to move a panel or the top-left corner to resize it.
   Resizing keeps the panel's bottom-right position fixed and does not relocate
   the panel; it may overlap the readout by choice. The selected tool reflows
   continuously while the resize handle is dragged; the 3D Draw Scramble renderer
-  keeps its drawing surface until the handle is released. The resulting position,
-  size and selected tool are persisted locally and restored after reload. A
-  dragged-and-released position that would
-  cover the timer readout is moved to the nearest clear side when the stage has
-  room. The Function menu flips above or below its
+  keeps its drawing surface until the handle is released. When you drag a
+  panel over the timer and release it, it moves to the nearest clear side if
+  there is room. The Function menu flips above or below its
   trigger and scrolls when the stage is short, so every tool remains reachable.
-  It is pointer-isolated from the timer, follows the live scramble and event, and
-  shows either a
+  Pressing inside a panel never starts the timer.
+- **Draw Scramble** is the default first tool. It follows the live scramble and
+  event and shows either a
   colour-accurate 2D unfolded net for every supported N×N puzzle or the
   `cubing.js` PG3D render. The 2D net uses the standard cube colour scheme
   (U white, D yellow, F green, B blue, R red, L orange). The FTO has its own net:
@@ -441,10 +445,9 @@ including interaction rules, settings defaults, session overrides and persistenc
 
 The layout follows the familiar speedcubing-timer structure: a session switcher,
 session statistics, and solve history in the left rail; the scramble above the
-timer; and the clock as the dominant element. When Draw Scramble is active, its
-compact diagram panel floats over the bottom-right of the timer area. It is
-absolutely positioned and never participates in the readout's layout, so opening,
-closing, dragging, resizing, or switching tools leaves the centered timer fixed.
+timer; and the clock as the dominant element. Tool panels float over the timer
+area. Opening, closing, dragging, resizing or switching tools leaves the
+centered timer fixed.
 The base timer and sidebar stack without overlap at short viewports. The flat light and dark themes
 use neutral panels, an accent-tinted timer surface, and a solid accent available
 in green, blue, violet, or amber. The theme follows **Light**, **Dark**, or
@@ -473,7 +476,7 @@ use the arrow keys; double-click or press Enter to restore the 296 px width.
 Drag the bottom edge of the Scramble panel (or active Training's Setup panel)
 — revealed on hover or focus — to resize its height and scale the scramble text
 proportionally; use the arrow keys when focused, and double-click or press Enter
-to return to automatic height. The floating Tools panel always stays above every
+to return to automatic height. Floating tool panels stay above every
 workspace panel (including the dock, Scramble, Times, and restore tabs) and can
 be dragged onto the bottom footer covering the solve summary and version.
 
@@ -691,7 +694,8 @@ and wider).
 | Browse scrambles | Use **← Last scramble** and **Next scramble →**. Next generates a new scramble at the end. The tab keeps up to 100 previous scrambles until reload or an event change. |
 | Add a solve by typing its time | Set **Settings → Timer → Add solves by** to **Typing**, type the time in the box that replaces the timer (`1234` or `12.34`, `12.34+` for a +2, `DNF(12.34)` for a DNF) and press <kbd>Enter</kbd> |
 | Enter your own scramble | Click the pencil button beside **Next scramble**, type or paste the scramble, and press <kbd>Enter</kbd>. <kbd>Esc</kbd> or the pencil again cancels. The text is used as typed (extra spaces and line breaks collapse); it is not checked against the event's notation. **Next scramble** returns to the generated queue. |
-| Show or hide the tool panel | Click the **Current tool** button above the scramble |
+| Add a tool panel | Click the **Add tool panel** wrench above the scramble or **Tools** in the csTimer dock |
+| Close a tool panel | Click **×** in its header |
 | Move the tool panel | Drag the panel's header handle |
 | Resize the tool panel | Drag the resize handle at the panel's top-left corner; the bottom-right stays fixed. Each tool stops at the smallest size that keeps it readable |
 | Select the tool shown in the panel | Use the **Function** dropdown in the panel footer; the panel stays open and the selection is remembered after reload |
@@ -1018,8 +1022,9 @@ another committed timer solve (or a manual backup) before uploading. A
 successful restore resets the count without uploading.
 
 A backup contains sessions, every solve, settings, the complete Training store,
-the selected tool, tool-panel open state, panel positions, the scramble view,
-and Training display preferences. It does not contain OAuth tokens, the device
+the first tool panel’s selection, visibility and position, the scramble view,
+and Training display preferences. Extra tool panels stay on this browser.
+The backup does not contain OAuth tokens, the device
 identity, the backup schedule, Undo or replacement journals, or onboarding
 drafts.
 
@@ -1483,10 +1488,9 @@ src/
   lib/toolPanelLayout.ts Tool panel geometry, clamping, and persisted layout parsing
   lib/tools.ts           Current-tool registry and labels
   hooks/useDrawScrambleMode.ts  Persisted 2D/3D visualization preference
-  hooks/useCurrentTool.ts       Persisted tool selection with registry validation
-  hooks/useToolPanelOpen.ts     Persisted tool panel visibility
+  hooks/useToolPanels.ts        Tool panel selection, visibility and stacking
   hooks/useToolPanelLayout.ts   Persisted stage-relative panel position and size
-  components/ToolPanel.tsx  Bottom-right draggable/resizable tool panel
+  components/ToolPanel.tsx  Draggable and resizable tool panels
   components/TimeTrend.tsx  Compact chart, hover/PB cards, keyboard inspection and five viewport controls
   lib/timeTrend.ts       Trend data, Auto cutoff, viewport math, nearest-point lookup and PB result windows
   components/ScrambleNet.tsx  2D unfolded-net renderer
@@ -1594,16 +1598,21 @@ the migration source and are not written again as the live collection.
   existing 3×3 solves into **Session 1**.
 - `cubelab:drawScrambleMode:v1` — the local Draw Scramble visualization
   preference (`net` or `3d`). It is included in a complete Drive backup.
-- `cubelab:toolPanelOpen:v1` — local tool-panel visibility. It is included in a
-  complete Drive backup and is not part of the native session file by itself.
+- `cubelab:currentTool:v1` and `cubelab:toolPanelOpen:v1` store the first
+  panel’s selected tool and visibility. Complete Drive backups include both.
+  Native session files omit them.
 - `cubelab:metronome:v1` — the Metronome tool's interval, volume, time-cue
   switch and cue times. Device-local: it is not part of a native backup or a
   complete Drive backup, and Reset All Site Data removes it.
-- `cubelab:toolPanelLayout:v1` — the local Draw Scramble tool panel's
+- `cubelab:toolPanelLayout:v1` — the first tool panel's
   stage-relative pixel position and size (`{ x, y, width, height }`). It is
   written only when a drag or resize gesture ends, is clamped to the timer
   stage on restore and viewport changes, and is included in a complete Drive
   backup.
+- Panels 2–7 use the same three key names with a numbered suffix, such as
+  `cubelab:toolPanelLayout:v1:2`. These preferences stay local, survive reload
+  and are removed by Reset All Site Data. A restored first panel takes
+  priority if another panel was using the same tool.
 - `cubelab:onboarding:v1` — the first-run decision and a resumable setup draft.
 - `cubelab:recovery:v1`, `cubelab:replacement:v1` and
   `cubelab:replacement-completion:v1` — local-only Undo, replacement-journal and

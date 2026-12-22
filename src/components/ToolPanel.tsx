@@ -29,12 +29,12 @@ import {
   hasChosenDrawScrambleMode,
   markDrawScrambleModeChosen,
 } from '../hooks/useDrawScrambleMode'
-import { useToolPanelLayout } from '../hooks/useToolPanelLayout'
-import { TOOL_OPTIONS, toolLabel, type CurrentTool } from '../lib/tools'
+import { TOOL_PANEL_LAYOUT_STORAGE_KEY, useToolPanelLayout } from '../hooks/useToolPanelLayout'
+import { TOOL_OPTIONS, toolLabel, toolPanelKey, type CurrentTool } from '../lib/tools'
 import type { Penalty, Solve, TimeTrendCutoff, TimeTrendScale } from '../types'
 import type { PuzzleEvent } from '../types'
 import { FtoScrambleNet } from './FtoScrambleNet'
-import { ArrowLeftIcon, ArrowRightIcon } from './Icons'
+import { ArrowLeftIcon, ArrowRightIcon, CloseIcon } from './Icons'
 import { ScrambleNet } from './ScrambleNet'
 import { DEFAULT_AVERAGE_TRIMMING } from '../lib/averageTrimming'
 import type { AverageTrimming } from '../types'
@@ -102,6 +102,9 @@ function TwistyCube({
     const observer =
       typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null
     observer?.observe(target)
+    // Resizing Times can move a left-anchored 3D diagram without resizing it.
+    const times = target.closest('.workspace.is-cstimer')?.querySelector('.side-column')
+    if (times) observer?.observe(times)
     window.addEventListener('resize', update)
     window.addEventListener('scroll', update, true)
     return () => {
@@ -216,6 +219,12 @@ function TwistyCube({
 }
 
 interface Props {
+  slot?: number
+  rows?: number
+  inFront?: boolean
+  onActivate?: () => void
+  onClose?: () => void
+  openTools?: readonly CurrentTool[]
   /** Shared floating frame used by Training; regular tools retain their defaults. */
   panelId?: string
   title?: string
@@ -250,9 +259,16 @@ interface InteractionState {
   scale: number
 }
 
-export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onSelectTool, solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING, timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty, panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized }: Props) {
+export function ToolPanel({
+  slot = 0, rows = 1, inFront, onActivate, onClose, openTools = [],
+  scramble, event, mode, onSelectMode, activeTool, onSelectTool,
+  solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING,
+  timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty,
+  panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized,
+}: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuOpensUp, setMenuOpensUp] = useState(true)
+  const [alignMenuLeft, setAlignMenuLeft] = useState(false)
   const [menuMaxHeight, setMenuMaxHeight] = useState<number | null>(null)
   const [modePromptOpen, setModePromptOpen] = useState(
     () => Boolean(onSelectMode) && !hasChosenDrawScrambleMode(),
@@ -263,7 +279,9 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
   const panelRef = useRef<HTMLElement | null>(null)
   const ghostRef = useRef<HTMLDivElement | null>(null)
   const interactionRef = useRef<InteractionState | null>(null)
-  const { layout, setLayout, persist } = useToolPanelLayout(panelId ? `cubelab:${panelId}:layout:v1` : undefined)
+  const { layout, setLayout, persist } = useToolPanelLayout(
+    panelId ? `cubelab:${panelId}:layout:v1` : toolPanelKey(TOOL_PANEL_LAYOUT_STORAGE_KEY, slot),
+  )
   const [stageBounds, setStageBounds] = useState<StageSize | null>(null)
   const [timerBounds, setTimerBounds] = useState<PanelRect | null>(null)
   const [dragLayout, setDragLayout] = useState<ToolPanelLayout | null>(null)
@@ -370,8 +388,7 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
       if (interactionRef.current || minimized) return
       if (event.pointerType === 'mouse' && event.button !== 0) return
       if (mode === 'drag') {
-        const dragTarget = event.target as HTMLElement | null
-        if (dragTarget && dragTarget !== event.currentTarget && /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/i.test(dragTarget.tagName ?? '')) {
+        if (event.target instanceof Element && event.target.closest('button, a, input, select, textarea')) {
           return
         }
       }
@@ -503,11 +520,6 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
     return () => window.removeEventListener('blur', handler)
   }, [cancelInteraction])
 
-  useEffect(() => {
-    if (menuOpen) document.body.classList.add('cubelab-tool-menu-open')
-    else document.body.classList.remove('cubelab-tool-menu-open')
-    return () => document.body.classList.remove('cubelab-tool-menu-open')
-  }, [menuOpen])
   const definition = getEventDefinition(event)
   const size = definition?.cubeSize ?? null
   const puzzle = definition?.puzzleId ?? '3x3x3'
@@ -558,6 +570,7 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
     if (stage && trigger) {
       const stageRect = stage.getBoundingClientRect()
       const triggerRect = trigger.getBoundingClientRect()
+      setAlignMenuLeft(triggerRect.right - stageRect.left < stageRect.right - triggerRect.left)
       const above = triggerRect.top - stageRect.top
       const below = stageRect.bottom - triggerRect.bottom
       const opensUp = above >= below
@@ -573,7 +586,20 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
 
   return (
     <>
-    <section id={panelId ?? "tool-panel"} ref={panelRef} className={`scramble-draw-panel tool-panel${panelId ? ` training-floating is-${defaultSide}${minimized ? ' is-minimized' : ''}` : ''}${interaction ? ` is-${interaction}` : ''}${interaction === 'resize' && !freezeResizePreview ? ' is-live-resize' : ''}`} aria-label={title ?? "Tool panel"} data-testid={panelId ?? "tool-panel"} data-mode={mode} data-tool={activeTool} data-scramble={scramble ?? ''} data-interaction={interaction ?? undefined}
+    <section
+      id={panelId ?? (slot === 0 ? 'tool-panel' : `tool-panel-${slot + 1}`)}
+      ref={panelRef}
+      className={`scramble-draw-panel tool-panel${panelId ? ` training-floating is-${defaultSide}${minimized ? ' is-minimized' : ''}` : ''}${interaction ? ` is-${interaction}` : ''}${interaction === 'resize' && !freezeResizePreview ? ' is-live-resize' : ''}`}
+      aria-label={title ?? `${toolLabel(activeTool)} tool panel`}
+      data-testid={panelId ?? 'tool-panel'}
+      data-mode={mode}
+      data-tool={activeTool}
+      data-scramble={scramble ?? ''}
+      data-interaction={interaction ?? undefined}
+      data-anchor={panelId || renderedLayout ? undefined : slot % 2 ? 'left' : 'right'}
+      data-front={inFront || undefined}
+      onPointerDownCapture={onActivate}
+      onFocusCapture={onActivate}
       style={renderedLayout ? (panelId ? {
         '--tool-left': `${renderedLayout.x}px`,
         '--tool-top': `${renderedLayout.y}px`,
@@ -584,7 +610,12 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
       } as CSSProperties : {
         left: renderedLayout.x, top: renderedLayout.y, right: 'auto', bottom: 'auto',
         width: renderedLayout.width, height: renderedLayout.height,
-      }) : panelId ? undefined : { minWidth: minimum.width, minHeight: minimum.height }}>
+      }) : panelId ? undefined : {
+        minWidth: minimum.width, minHeight: minimum.height,
+        '--tool-row': Math.floor(slot / 2),
+        '--tool-rows': rows,
+        '--tool-min-height': `${minimum.height}px`,
+      } as CSSProperties}>
 
       <div className="scramble-draw-header" data-testid="tool-panel-drag-handle" title={panelId ? undefined : 'Drag to move'} onPointerDown={beginInteraction('drag')} onPointerMove={moveInteraction} onPointerUp={endInteraction} onPointerCancel={cancelPointer} onLostPointerCapture={cancelPointer}>
         <span>{title ?? toolLabel(activeTool)}</span>
@@ -592,6 +623,13 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
         {!children && activeTool === 'drawScramble' && !modePromptOpen && onSelectMode ? <div className="tool-mode-buttons" onPointerDown={event => event.stopPropagation()}>
           {(['net', '3d'] as const).map(option => <button key={option} type="button" disabled={timerActive} aria-pressed={mode === option} onClick={() => chooseDrawMode(option)}>{option === 'net' ? '2D' : '3D'}</button>)}
         </div> : null}
+        {onClose ? (
+          <button type="button" className="tool-panel-close" data-testid="tool-panel-close"
+            aria-label={`Close ${toolLabel(activeTool)} tool panel`} title="Close tool panel"
+            onClick={onClose}>
+            <CloseIcon size={15} />
+          </button>
+        ) : null}
       </div>
       {!minimized ? <>{!children && activeTool === 'drawScramble' && !modePromptOpen && cubes && cubes.length > 1 ? (
         <div className="tool-cube-picker" role="group" aria-label="Cube to draw">
@@ -694,7 +732,7 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
           </button>
           {menuOpen ? (
             <div
-              className={`scramble-tool-menu${menuOpensUp ? ' is-up' : ''}`}
+              className={`scramble-tool-menu${menuOpensUp ? ' is-up' : ''}${alignMenuLeft ? ' align-left' : ''}`}
               role="menu"
               aria-label="Function"
               data-testid="tool-select-menu"
@@ -702,10 +740,22 @@ export function ToolPanel({ scramble, event, mode, onSelectMode, activeTool, onS
             >
               {TOOL_OPTIONS.map((option) => {
                 const selected = option.id === activeTool
+                const inUse = !selected && openTools.includes(option.id)
                 return (
-                  <button key={option.id} type="button" className={`scramble-tool-item${selected ? ' is-selected' : ''}`} role="menuitemradio" aria-checked={selected} title={option.description} onClick={() => { setMenuOpen(false); onSelectTool(option.id) }}>
+                  <button key={option.id} type="button" className={`scramble-tool-item${selected ? ' is-selected' : ''}`}
+                    role="menuitemradio" aria-checked={selected} disabled={inUse}
+                    title={inUse ? 'Already open in another panel' : option.description}
+                    onClick={() => {
+                      setMenuOpen(false)
+                      if (option.id === 'drawScramble' && !selected) {
+                        setModePromptOpen(Boolean(onSelectMode) && !hasChosenDrawScrambleMode())
+                      }
+                      onSelectTool(option.id)
+                      buttonRef.current?.focus()
+                    }}>
                     <span>{option.label}</span>
-                    <span className="scramble-tool-check" aria-hidden="true">{selected ? '✓' : ''}</span>
+                    {inUse ? <span aria-hidden="true">Open</span> :
+                      <span className="scramble-tool-check" aria-hidden="true">{selected ? '✓' : ''}</span>}
                   </button>
                 )
               })}

@@ -214,7 +214,7 @@ It reuses the timer machine, input handling, readout and floating Tools frame.
 - Cross-tab or cloud adoption cannot switch the session of an in-flight solve.
 - Settings → Appearance → Merged workspace (experimental) draws the Timer
   scramble, timer, session, statistics and solve list as one panel. The
-  floating tools panel keeps its own frame. The choice starts off.
+  floating tools keep their own frames. The choice starts off.
 
 ### Inspection
 
@@ -423,9 +423,12 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
 
 ## Floating tools and Time Trend
 
-### Shared floating panel
+### Floating panels
 
-- Current tool button opens/closes the panel. Function selector offers **Draw
+- Press the wrench or csTimer **Tools** to add a panel. The first two start
+  at bottom right and bottom left. Further panels stack above them. Click a
+  panel to bring it forward. Close it with **×**. Each tool can be open once.
+- The **Function** selector offers **Draw
   Scramble**, **Time Trend**, **Confirm Time**, **Statistics**, **Time
   Distribution**, **Daily Stats** and **Metronome**;
   Draw Scramble is the default when no valid selection is stored. The first Draw
@@ -437,8 +440,9 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   Draw Scramble renderer, which adopts the new size on release. Geometry is
   constrained to the timer area; saved position/size is committed at the end of
   the gesture.
-- Open state, geometry and the selected tool persist on this browser. Tool
-  selection is not a synchronized preference.
+- Open state, geometry and the selected tool persist for each panel. Complete
+  Drive backups carry only the first panel. Panels 2–7 use the same local keys
+  with an extra numbered suffix (`:2` to `:7`).
 - Pointer activity inside the panel is isolated from timer gestures.
 - **Metronome** covers csTimer's metronome (tempo, volume, Start/Stop and
   timed "beep at" times) with an interval in place of BPM. The interval
@@ -934,7 +938,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 | Sessions/settings/summaries | [session rules](src/lib/sessions.test.ts), [Settings UI](src/components/SettingsDialog.test.tsx), [session settings UI](src/components/SessionSettingsDialog.test.tsx), [session browser flows](e2e/session-management.spec.ts) |
 | MISC/imports | [event rules](src/lib/events.test.ts), [csTimer parser](src/lib/csTimerImport.test.ts), [tools flow](e2e/tools.spec.ts) |
 | Statistics/trimming | [statistics](src/lib/stats.test.ts), [trimming](src/lib/averageTrimming.test.ts), [format](src/lib/format.test.ts), [browser trimming](e2e/average-trimming.spec.ts) |
-| Scramble/tools/trends | [scrambles](src/lib/scramble.test.ts), [tool panel](src/components/ToolPanel.test.tsx), [tool selection](src/hooks/useCurrentTool.test.ts), [Time Trend](src/components/TimeTrend.test.tsx), [trend calculations](src/lib/timeTrend.test.ts), [trend browser flows](e2e/time-trend.spec.ts), [tool browser flows](e2e/tools.spec.ts) |
+| Scramble/tools/trends | [scrambles](src/lib/scramble.test.ts), [tool panel](src/components/ToolPanel.test.tsx), [tool selection](src/hooks/useToolPanels.test.ts), [Time Trend](src/components/TimeTrend.test.tsx), [trend calculations](src/lib/timeTrend.test.ts), [trend browser flows](e2e/time-trend.spec.ts), [tool browser flows](e2e/tools.spec.ts) |
 | Analytics | [calculations](src/lib/analytics.test.ts), [settings](src/lib/analyticsSettings.test.ts), [page](src/components/AnalyticsPage.test.tsx), [browser flows](e2e/analytics.spec.ts) |
 | Training | [domain modules](src/lib/training/), [page tests](src/components/TrainingPage.test.tsx), [deletion provenance](src/lib/trainingDeletion.test.ts), [native backup section](src/lib/training/backupSection.ts), [browser flows](e2e/training.spec.ts), [integrated flows](e2e/training-integrated.spec.ts), [native backup flows](e2e/training-backup.spec.ts) |
 | Complete Drive backup | [format](src/lib/fullBackup.test.ts), [upload and retention](src/lib/fullBackupDrive.test.ts), [schedule](src/lib/backupSchedule.test.ts), [browser flow](e2e/full-backup.spec.ts) |
