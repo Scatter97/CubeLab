@@ -140,6 +140,7 @@ async function openDeveloper(page: Page) {
 
 async function requestSiteReset(page: Page) {
   const settings = await openDeveloper(page)
+  await settings.getByText('Danger Zone', { exact: true }).click()
   await expect(settings.getByTestId('settings-reset-site-zone')).toContainText(
     'Permanently delete all local CubeLab data, caches, settings, and authentication state. Restart as a new user.',
   )

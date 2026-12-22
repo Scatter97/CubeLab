@@ -451,7 +451,10 @@ function SettingsContent({
       return
     }
     destination.current = null
-    const row = target.closest<HTMLElement>('.settings-row, .settings-field, .settings-custom-average, .settings-fieldset, .appearance-color-row, button, fieldset') ?? target
+    // A collapsed result cannot be focused or scrolled into view.
+    const details = target.closest('details')
+    if (details) details.open = true
+    const row = target.closest<HTMLElement>('.settings-row, .settings-field, .settings-custom-average, .settings-fieldset, .appearance-color-row, button, summary, fieldset') ?? target
     const control = row.querySelector<HTMLElement>('input:enabled, button:enabled, select:enabled') ?? row
     if (control.tabIndex < 0) control.tabIndex = -1
     control.focus({ preventScroll: true })
@@ -1403,104 +1406,109 @@ function SettingsContent({
                 <span className="settings-action" aria-hidden="true">Run setup</span>
               </button>
 
-              <div
-                className="settings-danger-zone"
-                data-testid="settings-danger-zone"
-              >
-                <div className="settings-danger-zone-heading">
-                  <h4>Danger Zone</h4>
-                  <span className="settings-danger-badge">Destructive</span>
-                </div>
-                <p className="settings-row-description">
-                  Removes every solve from every session. Session names, event
-                  assignments, preferences, and settings remain.
-                  Cannot be undone without a backup.
-                </p>
-                <button
-                  type="button"
-                  className="button button-danger"
-                  data-testid="settings-reset-all-solves"
-                  disabled={backupBusy || solveCount === 0 || Boolean(resetAllDisabledReason)}
-                  title={
-                    solveCount === 0
-                      ? 'There are no solves to reset.'
-                      : resetAllDisabledReason ?? undefined
-                  }
-                  onClick={onRequestResetAllSolveData}
+              <details className="settings-danger-details" data-testid="settings-danger-details">
+                <summary>
+                  <span data-search-action>Danger Zone</span>
+                </summary>
+                <div
+                  className="settings-danger-zone"
+                  data-testid="settings-danger-zone"
                 >
-                  Reset All Solve Data
-                </button>
-                {resetAllDisabledReason ? (
-                  <p className="settings-inline-error" role="alert">
-                    {resetAllDisabledReason}
+                  <div className="settings-danger-zone-heading">
+                    <h4>Reset all solve data</h4>
+                    <span className="settings-danger-badge">Destructive</span>
+                  </div>
+                  <p className="settings-row-description">
+                    Removes every solve from every session. Session names, event
+                    assignments, preferences, and settings remain.
+                    Cannot be undone without a backup.
                   </p>
-                ) : null}
-                <p className="settings-note" data-testid="settings-reset-sync-status">
-                  Deleted solves stay deleted on this browser. A later restore replaces
-                  local history only after you confirm it.
-                </p>
-              </div>
+                  <button
+                    type="button"
+                    className="button button-danger"
+                    data-testid="settings-reset-all-solves"
+                    disabled={backupBusy || solveCount === 0 || Boolean(resetAllDisabledReason)}
+                    title={
+                      solveCount === 0
+                        ? 'There are no solves to reset.'
+                        : resetAllDisabledReason ?? undefined
+                    }
+                    onClick={onRequestResetAllSolveData}
+                  >
+                    Reset All Solve Data
+                  </button>
+                  {resetAllDisabledReason ? (
+                    <p className="settings-inline-error" role="alert">
+                      {resetAllDisabledReason}
+                    </p>
+                  ) : null}
+                  <p className="settings-note" data-testid="settings-reset-sync-status">
+                    Deleted solves stay deleted on this browser. A later restore replaces
+                    local history only after you confirm it.
+                  </p>
+                </div>
 
-              <div
-                className="settings-danger-zone settings-danger-zone-secondary"
-                data-testid="settings-delete-all-sessions-zone"
-              >
-                <div className="settings-danger-zone-heading">
-                  <h4>Delete all sessions</h4>
-                  <span className="settings-danger-badge">Destructive</span>
-                </div>
-                <p className="settings-row-description">
-                  Deletes all sessions and solves, then creates one empty{' '}
-                  <strong>Session 1</strong>. Settings remain.
-                  Google Drive files are left in place. Cannot be undone without a backup.
-                </p>
-                <button
-                  type="button"
-                  className="button button-danger"
-                  data-testid="settings-delete-all-sessions"
-                  disabled={backupBusy || Boolean(deleteAllSessionsDisabledReason)}
-                  title={deleteAllSessionsDisabledReason ?? undefined}
-                  onClick={onRequestDeleteAllSessions}
+                <div
+                  className="settings-danger-zone settings-danger-zone-secondary"
+                  data-testid="settings-delete-all-sessions-zone"
                 >
-                  Delete All Sessions
-                </button>
-                {deleteAllSessionsDisabledReason ? (
-                  <p className="settings-inline-error" role="alert">
-                    {deleteAllSessionsDisabledReason}
+                  <div className="settings-danger-zone-heading">
+                    <h4>Delete all sessions</h4>
+                    <span className="settings-danger-badge">Destructive</span>
+                  </div>
+                  <p className="settings-row-description">
+                    Deletes all sessions and solves, then creates one empty{' '}
+                    <strong>Session 1</strong>. Settings remain.
+                    Google Drive files are left in place. Cannot be undone without a backup.
                   </p>
-                ) : null}
-              </div>
+                  <button
+                    type="button"
+                    className="button button-danger"
+                    data-testid="settings-delete-all-sessions"
+                    disabled={backupBusy || Boolean(deleteAllSessionsDisabledReason)}
+                    title={deleteAllSessionsDisabledReason ?? undefined}
+                    onClick={onRequestDeleteAllSessions}
+                  >
+                    Delete All Sessions
+                  </button>
+                  {deleteAllSessionsDisabledReason ? (
+                    <p className="settings-inline-error" role="alert">
+                      {deleteAllSessionsDisabledReason}
+                    </p>
+                  ) : null}
+                </div>
 
-              <div
-                className="settings-danger-zone settings-danger-zone-secondary"
-                data-testid="settings-reset-site-zone"
-              >
-                <div className="settings-danger-zone-heading">
-                  <h4>Reset All Site Data</h4>
-                </div>
-                <p className="settings-row-description">
-                  Permanently delete all local CubeLab data, caches, settings,
-                  and authentication state. Restart as a new user.
-                </p>
-                <button
-                  type="button"
-                  className="button button-danger"
-                  data-testid="settings-reset-all-site-data"
-                  disabled={backupBusy || Boolean(resetAllDisabledReason)}
-                  title={resetAllDisabledReason ?? undefined}
-                  onClick={onRequestResetAllSiteData}
+                <div
+                  className="settings-danger-zone settings-danger-zone-secondary"
+                  data-testid="settings-reset-site-zone"
                 >
-                  Reset All Site Data
-                </button>
-                {resetAllDisabledReason ? (
-                  <p className="settings-inline-error" role="alert">
-                    {resetAllDisabledReason}
+                  <div className="settings-danger-zone-heading">
+                    <h4>Reset All Site Data</h4>
+                  </div>
+                  <p className="settings-row-description">
+                    Permanently delete all local CubeLab data, caches, settings,
+                    and authentication state. Restart as a new user.
                   </p>
-                ) : null}
-                <p className="settings-note">
-                  Google Drive cloud backups are not deleted.
-                </p>
-              </div>
+                  <button
+                    type="button"
+                    className="button button-danger"
+                    data-testid="settings-reset-all-site-data"
+                    disabled={backupBusy || Boolean(resetAllDisabledReason)}
+                    title={resetAllDisabledReason ?? undefined}
+                    onClick={onRequestResetAllSiteData}
+                  >
+                    Reset All Site Data
+                  </button>
+                  {resetAllDisabledReason ? (
+                    <p className="settings-inline-error" role="alert">
+                      {resetAllDisabledReason}
+                    </p>
+                  ) : null}
+                  <p className="settings-note">
+                    Google Drive cloud backups are not deleted.
+                  </p>
+                </div>
+              </details>
             </div>
           </section>
         </SettingsGroup>

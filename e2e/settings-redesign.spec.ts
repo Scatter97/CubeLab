@@ -80,6 +80,8 @@ test('Settings remains reachable at 320px', async ({ page }) => {
   await expect(dialog.getByTestId('scramble-draw-mode')).toBeInViewport()
   await dialog.getByTestId('settings-category-data').click()
   await expect(dialog.getByTestId('storage-health')).toBeVisible()
+  await expect(dialog.getByTestId('settings-reset-all-solves')).toBeHidden()
+  await dialog.getByText('Danger Zone', { exact: true }).click()
   await expect(dialog.getByTestId('settings-reset-all-solves')).toBeVisible()
   await expect(dialog.getByTestId('import-cstimer')).toBeVisible()
   await expect(dialog.getByTestId('import-cstimer').locator('xpath=ancestor::section[1]')).not.toContainText('Export backup')

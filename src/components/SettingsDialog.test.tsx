@@ -89,6 +89,11 @@ function openDeveloper() {
   fireEvent.click(screen.getByTestId('settings-category-data'))
 }
 
+function openDangerZone() {
+  openDeveloper()
+  fireEvent.click(screen.getByText('Danger Zone'))
+}
+
 
 describe('Training settings', () => {
   it('saves training changes automatically without a Save button', () => {
@@ -125,26 +130,55 @@ describe('Developer settings', () => {
     openDeveloper()
     expect(screen.getByTestId('storage-health')).toBeVisible()
     expect(screen.getByTestId('settings-developer').closest('details')).toBeNull()
-    expect(screen.getByText('Danger Zone')).toBeVisible()
-    expect(screen.getByTestId('settings-danger-zone')).toHaveTextContent(
-      'Danger Zone',
-    )
     expect(screen.getByTestId('settings-reset-sync-status')).toHaveTextContent(
       'Deleted solves stay deleted on this browser',
     )
   })
 
+  it('keeps the destructive actions collapsed until Danger Zone is opened', () => {
+    renderSettings()
+    openDeveloper()
+    const actions = [
+      'settings-reset-all-solves',
+      'settings-delete-all-sessions',
+      'settings-reset-all-site-data',
+    ]
+    expect(screen.getByText('Danger Zone')).toBeVisible()
+    expect(screen.getByTestId('settings-onboarding-button')).toBeVisible()
+    for (const id of actions) expect(screen.getByTestId(id)).not.toBeVisible()
+    fireEvent.click(screen.getByText('Danger Zone'))
+    for (const id of actions) expect(screen.getByTestId(id)).toBeVisible()
+    fireEvent.click(screen.getByText('Danger Zone'))
+    for (const id of actions) expect(screen.getByTestId(id)).not.toBeVisible()
+  })
+
+  it('opens Danger Zone when a search result inside it is chosen', () => {
+    renderSettings()
+    const search = screen.getByRole('searchbox')
+    fireEvent.change(search, { target: { value: 'reset all site data' } })
+    fireEvent.keyDown(search, { key: 'Enter' })
+    expect(screen.getByTestId('settings-reset-all-site-data')).toBeVisible()
+    expect(screen.getByTestId('settings-reset-all-site-data')).toHaveFocus()
+
+    cleanup()
+    renderSettings()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'danger zone' } })
+    fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Enter' })
+    expect(screen.getByTestId('settings-danger-details')).toHaveAttribute('open')
+    expect(screen.getByText('Danger Zone').closest('summary')).toHaveFocus()
+  })
+
   it('keeps the existing reset action and hold-to-confirm handoff intact', () => {
     const onReset = vi.fn()
     renderSettings({ onRequestResetAllSolveData: onReset })
-    openDeveloper()
+    openDangerZone()
     fireEvent.click(screen.getByTestId('settings-reset-all-solves'))
     expect(onReset).toHaveBeenCalledOnce()
   })
 
   it('disables the reset action when there are no solves or reset is unsafe', () => {
     const { rerender } = renderSettings({ solveCount: 0 })
-    openDeveloper()
+    openDangerZone()
     expect(screen.getByTestId('settings-reset-all-solves')).toBeDisabled()
 
     rerender(
@@ -178,7 +212,7 @@ describe('Developer settings', () => {
   it('offers the full site reset separately from solve-data deletion', () => {
     const onResetSite = vi.fn()
     renderSettings({ onRequestResetAllSiteData: onResetSite })
-    openDeveloper()
+    openDangerZone()
     const button = screen.getByTestId('settings-reset-all-site-data')
     expect(button).toHaveTextContent('Reset All Site Data')
     expect(screen.getByTestId('settings-reset-site-zone')).toHaveTextContent(
@@ -195,7 +229,7 @@ describe('Developer settings', () => {
       deleteAllSessionsDisabledReason:
         'Deleting all sessions is blocked while the timer is active.',
     })
-    openDeveloper()
+    openDangerZone()
     const button = screen.getByTestId('settings-delete-all-sessions')
     expect(button).toBeDisabled()
     expect(screen.getByText('Delete all sessions')).toBeVisible()
@@ -205,7 +239,7 @@ describe('Developer settings', () => {
 
     cleanup()
     renderSettings({ onRequestDeleteAllSessions: onDeleteAll })
-    openDeveloper()
+    openDangerZone()
     fireEvent.click(screen.getByTestId('settings-delete-all-sessions'))
     expect(onDeleteAll).toHaveBeenCalledOnce()
   })

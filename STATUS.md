@@ -5,6 +5,19 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Collapsed Danger Zone — 2026-12-21 (0.08.261221:21)
+
+Owner request: Settings → Data & backups hides **Reset All Solve Data**,
+**Delete All Sessions** and **Reset All Site Data** in a **Danger Zone** dropdown
+that starts closed. Choosing one of them in Settings search opens it. The
+hold-to-confirm dialogs are unchanged.
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck`,
+`npm run lint` and `npm run build` passed; `SettingsDialog.test.tsx` passed (30).
+On Chromium with four workers, the `settings-redesign`, `site-reset`,
+`session-management` and `accessibility` specs passed (47). Viewed open and closed
+at 1280 and 390 px. The full Vitest run, Firefox and WebKit did not run.
+
 ## Slimmer, wider Settings search — 2026-12-21 (0.08.261221:20)
 
 Owner request: the Settings search box is 28 px tall instead of 38 and up to

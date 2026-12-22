@@ -14670,18 +14670,44 @@ select option {
 }
 .settings-dialog .settings-developer-body { padding: 0; gap: 0; }
 .settings-developer-body > .settings-data-button { margin: 0 0 18px; }
+.settings-danger-details { border-left: 3px solid var(--danger); }
+.settings-danger-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 18px 0 14px;
+  color: var(--danger-strong);
+  background: color-mix(in srgb, var(--danger-soft) 60%, var(--surface));
+  font-size: var(--type-body-lg);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.settings-danger-details summary::-webkit-details-marker { display: none; }
+.settings-danger-details summary::after {
+  width: 7px;
+  height: 7px;
+  content: '';
+  border-right: 1.5px solid currentcolor;
+  border-bottom: 1.5px solid currentcolor;
+  transform: translateY(-2px) rotate(45deg);
+}
+.settings-danger-details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.settings-danger-details summary:hover { background: var(--danger-soft); }
+.settings-danger-details summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .settings-developer-body .settings-danger-zone {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   padding: 14px;
   border: none;
-  border-left: 3px solid var(--danger);
+  border-top: 1px solid var(--danger-line);
   border-radius: 0;
   background: color-mix(in srgb, var(--danger-soft) 60%, var(--surface));
   align-items: center;
   gap: 6px 16px;
 }
-.settings-developer-body .settings-danger-zone-secondary { border-top: 1px solid var(--danger-line); }
 .settings-danger-zone .button-danger {
   grid-column: 2;
   grid-row: 1 / 3;

@@ -380,8 +380,8 @@ including interaction rules, settings defaults, session overrides and persistenc
 - **JSON backup and restore** covering every session, solve, setting and the
   available Training history. Imports are validated and replace local data only
   after explicit confirmation; large native backups use checked gzip.
-- The **Danger Zone** at the bottom of **Data & backups**
-  provides three hold-to-confirm actions: **Reset All Solve Data** removes
+- The collapsed **Danger Zone** at the bottom of **Data & backups**
+  opens to three hold-to-confirm actions: **Reset All Solve Data** removes
   every solve while keeping session names, event assignments, preferences,
   and application settings; **Delete All Sessions** removes every session and
   solve, then creates one empty active **Session 1** while preserving settings. These two record

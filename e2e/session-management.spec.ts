@@ -247,6 +247,7 @@ async function openDeveloper(page: Page) {
 
 async function requestDeleteAll(page: Page) {
   const settings = await openDeveloper(page)
+  await settings.getByText('Danger Zone', { exact: true }).click()
   await settings.getByTestId('settings-delete-all-sessions').click()
   await expect(settings).toBeHidden()
   const dialog = page.getByRole('dialog', {
