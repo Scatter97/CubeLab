@@ -14716,7 +14716,7 @@ select option {
    the space between the title and the close button. */
 .settings-header:has(> .settings-search) {
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, 240px) minmax(max-content, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 440px) minmax(max-content, 1fr);
   align-items: center;
 }
 .settings-header:has(> .settings-search) h2 { margin: 0; }
@@ -14724,7 +14724,7 @@ select option {
 .settings-search {
   width: 100%;
   min-width: 0;
-  padding: 7px 10px;
+  padding: 2px 10px;
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--surface-soft);

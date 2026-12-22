@@ -5,6 +5,18 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Slimmer, wider Settings search — 2026-12-21 (0.08.261221:20)
+
+Owner request: the Settings search box is 28 px tall instead of 38 and up to
+440 px wide instead of 240. It stays centered; on phones it still fills the
+space between the title and the close button.
+
+**Verification (2026-12-21, Arch Linux, Node 26):** `npm run typecheck` and
+`npm run build` passed; `npm run lint` reported no errors; the
+`settings-redesign` spec passed on Chromium (7). Measured in headless Chromium at
+1280, 768, 390 and 320 px and viewed at 1280 and 390 px. Vitest, Firefox, WebKit
+and the full browser suite did not run.
+
 ## Readable tools at every panel size — 2026-12-21 (0.08.261221:19)
 
 Owner request: every tool must be viewable at any panel size, with a minimum size
