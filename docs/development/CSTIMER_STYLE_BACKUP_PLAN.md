@@ -122,7 +122,7 @@ Settings → Data → Google Drive backup:
   pending saves/recovery are resolved. One in-flight operation per device,
   combine repeated requests; keep later solves pending. Failed/offline/expired
   auth uploads do not reset the counter; show pending and retry safely when
-  eligible, with at most one automatic Google window per expired sign-in. No time/startup/exit trigger (startup
+  eligible, with at most one automatic Google window per page load. No time/startup/exit trigger (startup
   may resume an already-due request); no background guarantee after tab close.
 - List latest backups with date, device label, size and available record counts;
   explain which local data will be replaced beside the list. In Settings and

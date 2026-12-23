@@ -406,7 +406,7 @@ These are current boundaries; dated repair details are in the
   to the original account. The short-lived token is cached in tab-only sessionStorage to survive reloads,
   then verified against that account. No long-lived refresh token is used, so
   Google must be asked again about every hour and in every new tab. CubeLab opens
-  Google's window by itself, but browsers block it until pop-ups are allowed for
+  Google's window by itself only just after a page load or reload, and browsers block it until pop-ups are allowed for
   the site, and Google may ask which account to use. An automatic backup that is due while signed
   out waits for the sign-in. The sign-in tests use a stand-in for Google's script, and
   whether Google returns a checksum for these files was not checked live; without

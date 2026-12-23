@@ -1037,9 +1037,11 @@ remembers the verified Drive account and caches its access token in tab-only
 sessionStorage. On reload it verifies the still-valid token without opening
 Google; a network or Google error keeps the sign-in and it is checked again later.
 Google's sign-in lasts about an hour and belongs to one tab. When it has run out,
-CubeLab opens Google's window by itself once: at load, on returning to the tab, or
-after three minutes without input. It does not do so while you are timing, in
-Training or in a dialog, or while another tab is signed in. Browsers block a
+CubeLab opens Google's window by itself once, only just after the page is loaded or
+reloaded. It does not do so once you have used the page, in Training or in a dialog,
+or while another tab is signed in. When the sign-in runs out while the page stays
+open, no window opens: the header shows an attention indicator until you connect
+again or reload. Browsers block a
 window opened without a click until you allow pop-ups for the site; CubeLab then
 shows a row with **Sign in**, and **How?** lists the steps for allowing pop-ups in
 your browser. If you close Google's window, CubeLab does not open
@@ -1525,7 +1527,7 @@ src/
   lib/training/backupSection.ts  Pure Training-section validation, cloning and summary
   lib/repository/        IndexedDB authority for sessions, settings and Training
   lib/fullBackup.ts      Complete cloud-backup format and retention selection
-  lib/driveSignIn.ts     When Google's sign-in window may open by itself
+  lib/driveSignIn.ts     When Google's sign-in window may open by itself (page loads only)
   lib/fullBackupDrive.ts Upload, verification, listing and restore of those files
   lib/backupSchedule.ts  Device-local Off / 25 / 100 automatic backup counter
   lib/personalBestBackup.ts  Device-local backup-after-PB switches and PB check

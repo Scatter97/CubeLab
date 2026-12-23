@@ -1,9 +1,21 @@
 # CubeLab status
 
-**Updated:** 2026-12-23. Production release `0.08.261223:4`. This is the current implementation/verification record
+**Updated:** 2026-12-23. Production release `0.08.261223:5`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Google's window only at page load — 2026-12-23 (0.08.261223:5)
+
+Owner request: Google's sign-in window must not open while the page is idle, only on
+a reload. It now opens by itself only within 30 seconds of a page load, before any
+input, and never when returning to the tab or when a sign-in runs out while the page
+stays open. The header's attention indicator remains for those cases.
+
+**Verification:** `npm run typecheck`, `npm run lint` and `npm run build` passed, and
+132 tests in the six affected Vitest files. Headless Chromium passed `drive-sign-in`,
+`full-backup` and `legal` (20). Not checked: a live Google account, Firefox, WebKit,
+the full suites.
 
 ## Panel sizes for each session and layout — 2026-12-23 (0.08.261223:4)
 

@@ -4,34 +4,29 @@
  */
 export const SIGN_IN_LOCK = 'cubelab-google-sign-in'
 
-/** Long enough that a scramble or an untimed solve does not look like a break. */
-export const SIGN_IN_QUIET_MS = 3 * 60 * 1000
-/** Google's own window can hide and show the page again while it closes. */
-const SIGN_IN_SETTLE_MS = 10_000
+/**
+ * Google's window belongs to a page load or reload. This leaves time for the
+ * saved sign-in to be checked. Later the page is in use or idle, and only a
+ * click may open the window.
+ */
+export const SIGN_IN_LOAD_MS = 30_000
 
 export interface SignInMoment {
   now: number
   visible: boolean
-  focused: boolean
   online: boolean
   /** Timing, Training, a dialog, or another file or Drive operation. */
   occupied: boolean
-  /** When the page loaded or was last shown again. */
-  arrivedAt: number
-  /** The last key, click or touch, or null. */
-  lastInputAt: number | null
-  /** The end of the last successful sign-in, or null. */
-  signedInAt: number | null
+  loadedAt: number
+  /** A key, click or touch since the page loaded. */
+  used: boolean
+  /** This page load already had a valid sign-in. */
+  signedIn: boolean
 }
 
 export function maySignInNow(moment: SignInMoment): boolean {
-  if (!moment.visible || !moment.online || moment.occupied) return false
-  const lastInputAt = moment.lastInputAt ?? -Infinity
-  // An unattended page must not open Google every hour.
-  if (moment.signedInAt !== null &&
-      Math.max(moment.arrivedAt, lastInputAt) <= moment.signedInAt + SIGN_IN_SETTLE_MS) return false
-  if (lastInputAt < moment.arrivedAt) return true
-  return moment.focused && moment.now - lastInputAt >= SIGN_IN_QUIET_MS
+  return moment.visible && moment.online && !moment.occupied && !moment.used && !moment.signedIn &&
+    moment.now - moment.loadedAt < SIGN_IN_LOAD_MS
 }
 
 /** Reload shortcuts leave their modifiers and repeats behind. They are not use of the page. */

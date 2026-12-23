@@ -858,7 +858,8 @@ Owners: [data dialog](src/components/DataDialog.tsx), [backup](src/lib/backup.ts
 
 Drive controls require a configured `VITE_GOOGLE_CLIENT_ID`. Connection requests
 only `drive.appdata`. Tokens stay in memory and tab-only session storage. When a
-sign-in has run out, Google's window opens by itself while the page is free, or a
+sign-in has run out, Google's window opens by itself just after a page load or
+reload, never while the page stays open, or a
 row offers **Sign in** if the browser blocks it, with **How?** for the steps to
 allow pop-ups in that browser. IndexedDB remains the only
 application-data authority. A backup is a new immutable

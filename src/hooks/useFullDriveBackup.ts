@@ -126,9 +126,9 @@ export function useFullDriveBackup(options: {
     asked: false,
     active: false,
     unreachableAt: null as number | null,
-    arrivedAt: 0,
-    lastInputAt: null as number | null,
-    signedInAt: null as number | null,
+    loadedAt: null as number | null,
+    used: false,
+    signedIn: false,
   })
   const autoAttemptPending = useRef<number | null>(null)
   /** Solve position of the last personal-best attempt; the next saved solve allows a retry. */
@@ -644,13 +644,12 @@ export function useFullDriveBackup(options: {
     return state.expired && maySignInNow({
       now: performance.now(),
       visible: document.visibilityState === 'visible',
-      focused: document.hasFocus(),
       online: navigator.onLine,
       occupied: timerStatusRef.current !== 'idle' || timingActive() || modalOpenRef.current ||
         lockRef.current || reviewRef.current !== null || blockedReasonRef.current() !== null,
-      arrivedAt: state.arrivedAt,
-      lastInputAt: state.lastInputAt,
-      signedInAt: state.signedInAt,
+      loadedAt: state.loadedAt ?? -Infinity,
+      used: state.used,
+      signedIn: state.signedIn,
     })
   }, [timerStatusRef])
 
@@ -726,32 +725,25 @@ export function useFullDriveBackup(options: {
 
   useEffect(() => {
     const state = signIn.current
-    const arrive = () => {
-      if (document.visibilityState !== 'visible') return
-      state.arrivedAt = performance.now()
-      void openWindowIfDue()
-    }
-    const note = (event: Event) => { if (isSignInInput(event)) state.lastInputAt = performance.now() }
-    if (state.arrivedAt === 0) state.arrivedAt = performance.now()
-    document.addEventListener('visibilitychange', arrive)
+    const note = (event: Event) => { if (isSignInInput(event)) state.used = true }
+    state.loadedAt ??= performance.now()
     window.addEventListener('keydown', note, true)
     window.addEventListener('pointerdown', note, true)
     return () => {
-      document.removeEventListener('visibilitychange', arrive)
       window.removeEventListener('keydown', note, true)
       window.removeEventListener('pointerdown', note, true)
     }
-  }, [openWindowIfDue])
+  }, [])
 
   // Other tabs do not open Google's window while this one is signed in.
   useEffect(() => {
     if (!connected) return
-    Object.assign(signIn.current, { expired: false, asked: false, unreachableAt: null, signedInAt: performance.now() })
+    Object.assign(signIn.current, { expired: false, asked: false, unreachableAt: null, signedIn: true })
     setSignInNotice(null)
     return holdShared(SIGN_IN_LOCK)
   }, [connected])
 
-  // Poll expiry. After it, check the saved token once, then ask Google when the page is free.
+  // Poll expiry. After it, check the saved token once, then ask Google if the page has just loaded.
   useEffect(() => {
     const check = () => {
       if (lockRef.current || reviewRef.current) return

@@ -142,10 +142,11 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   403, 429 or 5xx, and check it again later. Verify the remembered Drive permission
   ID and OAuth client before data API calls. Reconnect uses a valid cached token
   only. When the sign-in of a remembered account has run out, Google's window may
-  open by itself once per expiry (owner decision 2026-12-22), only under
-  `maySignInNow()` in `src/lib/driveSignIn.ts`: never while timing, in Training,
-  in a dialog or other operation, hidden, offline, during use of the page, or
-  while another tab is signed in or asking. A blocked window shows a row with
+  open by itself once, only just after a page load or reload (owner decision
+  2026-12-23), under `maySignInNow()` in `src/lib/driveSignIn.ts`: never later in
+  that page load (idle, returning to the tab, or a sign-in that runs out while the
+  page is open), while timing, in Training, in a dialog or other operation, hidden,
+  offline, after any input, or while another tab is signed in or asking. A blocked window shows a row with
   **Sign in**; a closed one is not reopened. Signing in never authorizes or offers
   restoration. Check for an unfinished upload before an automatic backup. Suspend
   automatic backup during the review; dismissal or failure keeps the pending

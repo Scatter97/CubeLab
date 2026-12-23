@@ -6,7 +6,7 @@ import { useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import { BACKUP_SCHEDULE_KEY, beginBackupSeal, loadBackupSchedule } from '../lib/backupSchedule'
 import { loadPersonalBestBackup, notePersonalBests, personalBestBackupDue } from '../lib/personalBestBackup'
 import { createMemoryDriveTransport, DriveSignInError, type DriveConnectOptions, type DriveSignInReason } from '../lib/driveTransport'
-import { SIGN_IN_LOCK, SIGN_IN_QUIET_MS } from '../lib/driveSignIn'
+import { SIGN_IN_LOCK, SIGN_IN_LOAD_MS } from '../lib/driveSignIn'
 import { createSealedBackup, publishSealedBackup } from '../lib/fullBackupDrive'
 import { getApplicationRepository, installApplicationRepository } from '../lib/repository/authority'
 import { createMemoryIdb } from '../lib/repository/memoryIdb'
@@ -689,7 +689,10 @@ async function expired(options: { modalOpen?: boolean; blocked?: string; timer?:
     blockedReason: () => props.blocked ?? null, modalOpen: props.modalOpen ?? false,
     onAdopted: f.onAdopted, onNotify: f.onNotify,
   }), { initialProps: options })
-  const returnToPage = () => act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+  const returnToPage = () => act(async () => {
+    document.dispatchEvent(new Event('visibilitychange'))
+    window.dispatchEvent(new Event('focus'))
+  })
   return {
     ...f, ...hook, windows, known, reconnect, returnToPage,
     answer: () => act(async () => { settle!.answer() }),
@@ -756,19 +759,38 @@ it.each(['hidden', 'offline'])('opens no window while the page is %s', async sta
   expect(e.windows).toHaveBeenCalledOnce()
 })
 
-it('waits three quiet minutes after a key press', async () => {
-  const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
-  const e = await expired({ modalOpen: true })
-  await checked(e)
+it('opens no window after a key press or once the page has been open for a while', async () => {
+  const used = await expired({ modalOpen: true })
+  await checked(used)
   fireEvent.keyDown(window, { key: ' ' })
-  e.rerender({ modalOpen: false })
-  const focus = () => act(async () => { window.dispatchEvent(new Event('focus')) })
-  await focus()
-  expect(e.windows).not.toHaveBeenCalled()
+  used.rerender({ modalOpen: false })
+  await used.returnToPage()
+  expect(used.windows).not.toHaveBeenCalled()
+  used.unmount()
+
+  const idle = await expired({ modalOpen: true })
+  await checked(idle)
+  idle.rerender({ modalOpen: false })
   const now = performance.now()
-  vi.spyOn(performance, 'now').mockReturnValue(now + SIGN_IN_QUIET_MS)
-  await focus()
-  expect(focused).toHaveBeenCalled()
+  vi.spyOn(performance, 'now').mockReturnValue(now + SIGN_IN_LOAD_MS)
+  await idle.returnToPage()
+  expect(idle.windows).not.toHaveBeenCalled()
+})
+
+it('opens no window when a sign-in runs out while the page stays open', async () => {
+  const e = await expired()
+  await waitFor(() => expect(e.windows).toHaveBeenCalledOnce())
+  await e.answer()
+  await waitFor(() => expect(e.result.current.connected).toBe(true))
+  await waitFor(() => expect(e.result.current.busy).toBe(false))
+  // The regular check sees the valid sign-in before it runs out.
+  await e.returnToPage()
+  const checks = e.reconnect.mock.calls.length
+  e.transport.disconnect()
+  await e.returnToPage()
+  await waitFor(() => expect(e.reconnect.mock.calls.length).toBeGreaterThan(checks))
+  await waitFor(() => expect(e.result.current.error).toMatch(/needs authorization/))
+  await e.returnToPage()
   expect(e.windows).toHaveBeenCalledOnce()
 })
 
