@@ -1,9 +1,25 @@
 # CubeLab status
 
-**Updated:** 2026-12-23. Production release `0.08.261223:3`. This is the current implementation/verification record
+**Updated:** 2026-12-23. Production release `0.08.261223:4`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Panel sizes for each session and layout — 2026-12-23 (0.08.261223:4)
+
+Owner request: the Scramble height is saved for each session in each Timer
+layout, and the csTimer Times width for each session. Sizes live in the
+device-local `cubelab:panel-sizes:v1` (`src/lib/panelSizes.ts`, newest 500
+entries). The older shared sizes are only read, as the starting size of a session
+without its own. Training keeps its own single width and height. No settings,
+session or backup schema changed.
+
+**Verification:** `npm run typecheck`, `npm run lint` and `npm run build` passed. The
+full Vitest run passed 1,960 of 1,962 tests; the two others, a wrong expectation in
+a new test and a `pllIdentity` timeout under load, passed when rerun. Headless
+Chromium ran `cstimer-layout` and `cstimer-solves`; one case still expected the
+shared height, was updated and passed. Not checked: Firefox, WebKit, the full
+browser suite.
 
 ## One ao5/ao12 style for every layout — 2026-12-23 (0.08.261223:3)
 

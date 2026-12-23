@@ -24,6 +24,7 @@ import {
 } from '../lib/cstimerLayout'
 import { TimerStage } from './TimerStage'
 import { TimesWidthHandle } from './TimesWidthHandle'
+import { TRAINING_PANEL_SCOPE } from '../lib/panelSizes'
 import { ScrambleHeightHandle } from './ScrambleHeightHandle'
 import { ToolPanel } from './ToolPanel'
 import { AppVersion } from './AppVersion'
@@ -262,7 +263,7 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
         <AppVersion />
       </div></> : null}
     </div>
-    {cstimerLayout && hasSidebar ? <TimesWidthHandle locked={locked} /> : null}
+    {cstimerLayout && hasSidebar ? <TimesWidthHandle locked={locked} scope={TRAINING_PANEL_SCOPE} /> : null}
     {hasSidebar ? <aside className="side-column training-sidebar" aria-label="Training controls and insights">
       {session ? <section className="panel session-panel training-controls" aria-label="Current session">
         <div className="panel-heading"><h2>Current session</h2></div>

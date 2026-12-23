@@ -16,6 +16,8 @@ const STARTUP_SHELL_VERSION = 1
 export interface StartupShellHint {
   /** Global settings, for the shell's layout, fonts and colors. */
   readonly settings: Settings
+  /** Selects the session's panel sizes. Absent in copies written before 0.08.261223:4. */
+  readonly sessionId?: string
   /** The active session's name, event and presentation overrides. */
   readonly sessionName: string
   readonly event: PuzzleEvent
@@ -54,6 +56,7 @@ export function parseStartupShellHint(raw: string | null): StartupShellHint | nu
   }
   return {
     settings,
+    ...(typeof record.sessionId === 'string' ? { sessionId: record.sessionId } : {}),
     sessionName: record.sessionName,
     event: record.event,
     inspectionEnabled: record.inspectionEnabled,

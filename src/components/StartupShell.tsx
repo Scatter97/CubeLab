@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { usePhoneLayout } from '../hooks/usePhoneLayout'
 import { useTheme } from '../hooks/useTheme'
+import { panelSizeScope } from '../lib/panelSizes'
 import { INLINE_SCRAMBLE_HEIGHT, loadCsTimerPanels } from '../lib/cstimerLayout'
 import { getEventLabel, isUnscrambledEvent } from '../lib/events'
 import type { StartupShellHint } from '../lib/startupShell'
@@ -117,6 +118,7 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
 
   const [session] = useState<Session>(() => ({ id: 'startup-shell', name: hint.sessionName, event, createdAt: 1, updatedAt: 1, solves: [] }))
   const cstimerLayout = settings.timerLayout === 'cstimer' && !phone
+  const panelScope = panelSizeScope(settings.timerLayout, hint.sessionId ?? '')
   const phoneSessionInHeader = phone && !phoneLandscape
   const timerAverages: TimerAverage[] = [
     ...(settings.showTimerAo5 ? [{ label: 'ao5' as const, value: '–' }] : []),
@@ -160,7 +162,7 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
         <ScramblePanel
           closeButton={cstimerLayout && cstimerPanels.scramble ? panelButton('scramble') : null}
           resizeHandle={phone || (cstimerLayout && !cstimerPanels.scramble) ? null
-            : <ScrambleHeightHandle locked {...(cstimerLayout ? {} : INLINE_SCRAMBLE_HEIGHT)} />}
+            : <ScrambleHeightHandle locked scope={panelScope} {...(cstimerLayout ? {} : INLINE_SCRAMBLE_HEIGHT)} />}
           event={event}
           scramble={null}
           isLoading
@@ -207,7 +209,7 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
         {phone ? phoneStripSkeleton : null}
       </div>
 
-      {cstimerLayout && cstimerPanels.times && <TimesWidthHandle locked />}
+      {cstimerLayout && cstimerPanels.times && <TimesWidthHandle locked scope={panelScope} />}
       <aside className="side-column">
         {phoneSessionInHeader ? null : sessionPanel}
         {phoneLandscape ? phoneLandscapeSkeleton : (

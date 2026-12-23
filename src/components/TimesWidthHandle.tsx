@@ -1,13 +1,15 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { readPanelSize, savePanelSize } from '../lib/panelSizes'
 
+/** The width once shared by every session; now only a scope's starting width. */
 const KEY = 'cubelab:cstimer-times-width:v1'
 const DEFAULT = 296
 const MIN = 256
 const MAX = 560
 
-function readWidth() {
+function readWidth(scope: string) {
   try {
-    const stored = Number(localStorage.getItem(KEY))
+    const stored = Number(readPanelSize(scope, 'times') ?? localStorage.getItem(KEY))
     if (Number.isInteger(stored) && stored >= MIN && stored <= MAX) return stored
   } catch { /* Local preferences may be unavailable. */ }
   return DEFAULT
@@ -65,11 +67,12 @@ function releaseText(pin: Pin | null) {
   }
 }
 
-export function TimesWidthHandle({ locked }: {locked: boolean}) {
+/** `scope` is the session and layout that own the width. Read on mount: key the handle by it. */
+export function TimesWidthHandle({ locked, scope }: {locked: boolean; scope: string}) {
   const grip = useRef<HTMLDivElement>(null)
   const drag = useRef<{id: number; x: number; width: number; scale: number; current: number} | null>(null)
   const pinned = useRef<Pin | null>(null)
-  const [saved, setSaved] = useState(readWidth)
+  const [saved, setSaved] = useState(() => readWidth(scope))
   const [dragging, setDragging] = useState(false)
   const [max, setMax] = useState(MAX)
   const clamp = (value: number) => Math.round(Math.max(MIN, Math.min(max, value)))
@@ -120,7 +123,7 @@ export function TimesWidthHandle({ locked }: {locked: boolean}) {
     const next = clamp(value)
     setSaved(next)
     apply(next)
-    try { localStorage.setItem(KEY, String(next)) } catch { /* Retain the in-memory width. */ }
+    savePanelSize(scope, 'times', next)
   }
 
   return <div ref={grip} role="separator" aria-orientation="vertical"

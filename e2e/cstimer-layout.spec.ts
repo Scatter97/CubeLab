@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { selectSessionByName } from './interactions'
 
 async function openTimer(page: Page, priorBest: readonly number[], settings: Record<string, unknown> = {}) {
   await page.addInitScript(([best, settings]) => {
@@ -477,6 +478,9 @@ test('csTimer Scramble panel resizes vertically with hover-only handle, scales t
   await handle.press('ArrowDown')
   const inlineHeight = (await panel.boundingBox())!.height
   await useLayout('merged')
+  // Merged has its own height, still automatic.
+  await expect(panel).not.toHaveAttribute('data-scramble-resized', 'true')
+  await useLayout('separate')
   expect((await panel.boundingBox())!.height).toBe(inlineHeight)
 
   // Absent in Training when not using csTimer layout
@@ -560,6 +564,52 @@ for (const timerLayout of ['separate', 'merged'] as const) {
     await expect.poll(font).toBe(initialFont)
   })
 }
+
+test('Scramble height and Times width are separate for each session and layout', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openTimer(page, [15000])
+  const panel = page.locator('.scramble-panel')
+  const side = page.locator('.side-column')
+  const handle = page.getByTestId('scramble-height-handle')
+  const height = async () => Math.round((await panel.boundingBox())!.height)
+  const automatic = () => expect(panel).not.toHaveAttribute('data-scramble-resized', 'true')
+  const layout = async (value: string) => {
+    await page.getByTestId('settings-button').click()
+    await page.getByTestId('settings-category-appearance').click()
+    await page.getByTestId('timer-layout').click()
+    await page.getByTestId(`timer-layout-option-${value}`).click()
+    await page.getByTestId('settings-done').click()
+  }
+
+  await handle.press('Shift+ArrowDown')
+  await page.locator('.times-width-handle').press('Shift+ArrowRight')
+  const here = await height()
+  await expect(side).toHaveCSS('width', '336px')
+
+  await selectSessionByName(page, 'elsewhere')
+  await automatic()
+  await expect(side).toHaveCSS('width', '296px')
+  await page.locator('.times-width-handle').press('ArrowRight')
+  await expect(side).toHaveCSS('width', '304px')
+
+  await selectSessionByName(page, 'here')
+  await expect.poll(height).toBe(here)
+  await expect(side).toHaveCSS('width', '336px')
+
+  await layout('merged')
+  await automatic()
+  await handle.press('Shift+ArrowDown')
+  await expect(panel).toHaveAttribute('data-scramble-resized', 'true')
+  await layout('separate')
+  await automatic()
+  await layout('cstimer')
+  await expect.poll(height).toBe(here)
+
+  await page.reload()
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30000 })
+  await expect.poll(height).toBe(here)
+  await expect(side).toHaveCSS('width', '336px')
+})
 
 test('csTimer Scramble and Setup panels fit the whole scramble when enlarged', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })

@@ -69,6 +69,7 @@ import { useWelcomeRoute } from './hooks/useWelcomeRoute'
 import { useAfterFirstPaint, usePostPaintValue } from './hooks/usePostPaintValue'
 import { useToast } from './hooks/useToast'
 import { SCRAMBLE_COPIED } from './lib/clipboard'
+import { panelSizeScope } from './lib/panelSizes'
 import { INLINE_SCRAMBLE_HEIGHT, loadCsTimerPanels, publishLogoHint, saveCsTimerPanels } from './lib/cstimerLayout'
 import { serializeStartupShellHint, writeStartupShellHint } from './lib/startupShell'
 import { SessionSetupDialog } from './components/SessionSetupDialog'
@@ -635,12 +636,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const shellAlignment = effectiveSettings.scrambleAlignment
   const startupShellHint = useMemo(() => onboarding ? null : serializeStartupShellHint({
     settings,
+    sessionId: activeSession.id,
     sessionName: activeSession.name,
     event: activeEvent,
     inspectionEnabled: activeInspectionEnabled,
     showTimerDecimalSmall: shellDecimalSmall,
     scrambleAlignment: shellAlignment,
-  }), [activeEvent, activeInspectionEnabled, activeSession.name, onboarding, settings, shellAlignment, shellDecimalSmall])
+  }), [activeEvent, activeInspectionEnabled, activeSession.id, activeSession.name, onboarding, settings, shellAlignment, shellDecimalSmall])
   useEffect(() => writeStartupShellHint(startupShellHint), [startupShellHint])
 
   const timer = useTimer({
@@ -2619,6 +2621,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const fullscreenTimer = timingOverlay && (settings.fullscreenTimer || settings.timerLayout === 'cstimer' || phone)
   const cstimerLayout = settings.timerLayout === 'cstimer' && !phone
   const timerCsTimerLayout = view === 'timer' && cstimerLayout
+  const panelScope = panelSizeScope(settings.timerLayout, activeSession.id)
   const appShellClassName = [
     'app-shell',
     phone ? 'is-phone' : '',
@@ -2820,7 +2823,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             resizeHandle={
               phone || (timerCsTimerLayout && !cstimerPanels.scramble) ? null : (
                 <ScrambleHeightHandle
-                  key={timerCsTimerLayout ? 'cstimer' : 'inline'}
+                  key={panelScope}
+                  scope={panelScope}
                   locked={timerActive || reorderingColumns}
                   {...(timerCsTimerLayout ? {} : INLINE_SCRAMBLE_HEIGHT)}
                 />
@@ -2966,7 +2970,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           ) : null}
         </div>
 
-        {timerCsTimerLayout && cstimerPanels.times && <TimesWidthHandle locked={timerActive || reorderingColumns} />}
+        {timerCsTimerLayout && cstimerPanels.times && <TimesWidthHandle key={panelScope} scope={panelScope} locked={timerActive || reorderingColumns} />}
         <aside className="side-column" aria-label="Sessions and solve insights">
           {phoneSessionInHeader ? null : sessionPanel}
 

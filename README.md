@@ -477,7 +477,12 @@ panel (its handle appears on hover or focus) to resize it. The timer takes the
 remaining space. The scramble text grows with the panel but shrinks when needed
 so that the whole scramble fits; only very short panels scroll. Arrow keys
 resize a focused handle, and double-click or Enter restores automatic height.
-Both layouts share one height, stored in this browser and left out of backups.
+
+Each session remembers its own Scramble height in each Timer layout, and its own
+Times width in the csTimer layout. A session without its own size starts from the
+size saved before sizes were separate, or the default. These sizes are stored in
+this browser and left out of backups. Training keeps one Setup height and one
+sidebar width of its own.
 
 Choose **Settings → Appearance → Timer layout → csTimer layout (experimental)**
 to float the desktop panels over a fixed clock and use the same workspace layout
@@ -729,7 +734,7 @@ and wider).
 | Browse scrambles | Use **← Last scramble** and **Next scramble →**. Next generates a new scramble at the end. The tab keeps up to 100 previous scrambles until reload or an event change. |
 | Add a solve by typing its time | Set **Settings → Timer → Add solves by** to **Typing**, type the time in the box that replaces the timer (`1234` or `12.34`, `12.34+` for a +2, `DNF(12.34)` for a DNF) and press <kbd>Enter</kbd> |
 | Enter your own scramble | Click the pencil button beside **Next scramble**, type or paste the scramble, and press <kbd>Enter</kbd>. <kbd>Esc</kbd> or the pencil again cancels. The text is used as typed (extra spaces and line breaks collapse); it is not checked against the event's notation. **Next scramble** returns to the generated queue. |
-| Resize the Scramble panel (desktop) | Drag its bottom edge, or focus the edge and use the arrow keys (<kbd>Shift</kbd> for larger steps); double-click or <kbd>Enter</kbd> restores automatic height |
+| Resize the Scramble panel (desktop) | Drag its bottom edge, or focus the edge and use the arrow keys (<kbd>Shift</kbd> for larger steps); double-click or <kbd>Enter</kbd> restores automatic height. Saved for each session and layout |
 | Add a tool panel | Click the **Add tool panel** wrench above the scramble or **Tools** in the csTimer dock |
 | Close a tool panel | Click **×** in its header |
 | Move the tool panel | Drag the panel's header handle |
@@ -1732,8 +1737,8 @@ Timer layout. Version 20 replaces that boolean with `timerLayout`:
 `separate`, `merged`, or `cstimer`. A saved merged workspace stays merged.
 Older records and a missing value use separate panels. Version 21 adds
 five logo message preferences. They default to on and only take effect
-in the csTimer layout. Scramble and Times visibility, the width of Times, and the csTimer Scramble
-and Training Setup panel heights are local to this browser and excluded from
+in the csTimer layout. Scramble and Times visibility and the panel sizes (`cubelab:panel-sizes:v1`,
+kept for each session and layout) are local to this browser and excluded from
 backups. Version 22 adds
 `csTimerSolves` and `csTimerSolveMenu` (both off) and the compact table's
 `solvesAo5` and `solvesAo12` columns (both on). Version 23 defaults to the CubeLab font and

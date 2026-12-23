@@ -1,8 +1,11 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TimesWidthHandle } from './TimesWidthHandle'
+import { readPanelSize } from '../lib/panelSizes'
 
-const KEY = 'cubelab:cstimer-times-width:v1'
+const SHARED_KEY = 'cubelab:cstimer-times-width:v1'
+const SCOPE = 'cstimer:a'
+const savedWidth = () => readPanelSize(SCOPE, 'times')
 let observed: Array<() => void> = []
 
 beforeEach(() => {
@@ -21,7 +24,7 @@ afterEach(() => {
 })
 
 function renderInWorkspace(locked = false) {
-  const view = render(<div className="workspace is-cstimer" data-testid="ws"><TimesWidthHandle locked={locked} /></div>)
+  const view = render(<div className="workspace is-cstimer" data-testid="ws"><TimesWidthHandle scope={SCOPE} locked={locked} /></div>)
   const workspace = screen.getByTestId('ws')
   // A 1440px workspace allows the full 560px maximum.
   Object.defineProperty(workspace, 'clientWidth', { configurable: true, value: 1440 })
@@ -51,7 +54,7 @@ describe('TimesWidthHandle', () => {
     expect(workspace.style.getPropertyValue('--tray')).toBe('356px')
     expect(handle).toHaveAttribute('aria-valuenow', '356')
     expect(handle).toHaveAttribute('aria-valuetext', '356 pixels')
-    expect(localStorage.getItem(KEY)).toBeNull()
+    expect(savedWidth()).toBeUndefined()
 
     moveWithoutRender(handle, 2000)
     expect(workspace.style.getPropertyValue('--tray')).toBe('560px')
@@ -60,7 +63,7 @@ describe('TimesWidthHandle', () => {
     expect(handle).not.toHaveClass('resizing')
     expect(workspace.style.getPropertyValue('--tray')).toBe('376px')
     expect(handle).toHaveAttribute('aria-valuenow', '376')
-    expect(localStorage.getItem(KEY)).toBe('376')
+    expect(savedWidth()).toBe(376)
   })
 
   it('ignores moves from another pointer', () => {
@@ -71,7 +74,7 @@ describe('TimesWidthHandle', () => {
   })
 
   it.each(['pointerCancel', 'lostPointerCapture'] as const)('restores the saved width without saving after %s', (type) => {
-    localStorage.setItem(KEY, '320')
+    localStorage.setItem(SHARED_KEY, '320')
     const { workspace, handle } = renderInWorkspace()
     fireEvent.pointerDown(handle, { pointerId: 1, button: 0, clientX: 300 })
     moveWithoutRender(handle, 400)
@@ -81,7 +84,8 @@ describe('TimesWidthHandle', () => {
     expect(handle).not.toHaveClass('resizing')
     expect(workspace.style.getPropertyValue('--tray')).toBe('320px')
     expect(handle).toHaveAttribute('aria-valuenow', '320')
-    expect(localStorage.getItem(KEY)).toBe('320')
+    expect(savedWidth()).toBeUndefined()
+    expect(localStorage.getItem(SHARED_KEY)).toBe('320')
   })
 
   it('keeps keyboard resizing, double-click reset and the locked state', () => {
@@ -89,17 +93,31 @@ describe('TimesWidthHandle', () => {
     fireEvent.keyDown(handle, { key: 'ArrowRight' })
     expect(workspace.style.getPropertyValue('--tray')).toBe('304px')
     expect(handle).toHaveAttribute('aria-valuenow', '304')
-    expect(localStorage.getItem(KEY)).toBe('304')
+    expect(savedWidth()).toBe(304)
     fireEvent.keyDown(handle, { key: 'End' })
     expect(workspace.style.getPropertyValue('--tray')).toBe('560px')
     fireEvent.doubleClick(handle)
     expect(workspace.style.getPropertyValue('--tray')).toBe('296px')
 
-    rerender(<div className="workspace is-cstimer" data-testid="ws"><TimesWidthHandle locked /></div>)
+    rerender(<div className="workspace is-cstimer" data-testid="ws"><TimesWidthHandle scope={SCOPE} locked /></div>)
     fireEvent.pointerDown(handle, { pointerId: 1, button: 0, clientX: 300 })
     moveWithoutRender(handle, 400)
     expect(handle).not.toHaveClass('resizing')
     expect(workspace.style.getPropertyValue('--tray')).toBe('296px')
+  })
+
+  it('restores each scope to its own width', () => {
+    const tree = (scope: string) => (
+      <div className="workspace is-cstimer" data-testid="ws"><TimesWidthHandle key={scope} scope={scope} locked={false} /></div>
+    )
+    const { rerender } = render(tree('cstimer:a'))
+    const width = () => screen.getByTestId('ws').style.getPropertyValue('--tray')
+    fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowLeft' })
+    expect(width()).toBe('288px')
+    rerender(tree('cstimer:b'))
+    expect(width()).toBe('296px')
+    rerender(tree('cstimer:a'))
+    expect(width()).toBe('288px')
   })
 
   it('removes the width from the workspace on unmount', () => {
@@ -115,7 +133,7 @@ describe('TimesWidthHandle text pinning', () => {
   function renderWithPanels() {
     const view = render(
       <div className="workspace is-cstimer" data-testid="ws">
-        <TimesWidthHandle locked={false} />
+        <TimesWidthHandle scope={SCOPE} locked={false} />
         <aside className="side-column" data-testid="side">
           <div className="stats-panel-measure"><div className="stats-table-scroll" data-testid="measure"><table className="stats-table" style={{ fontSize: '11.97px' }} /></div></div>
           <div className="stats-scroll"><div className="stats-table-scroll" data-testid="stats"><table className="stats-table" style={{ fontSize: '12.06px' }} /></div></div>

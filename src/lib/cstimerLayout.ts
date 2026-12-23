@@ -1,15 +1,16 @@
+import { readPanelSize, savePanelSize } from './panelSizes'
 import { isSiteResetInProgress } from './siteReset'
 
 /** Device-local open state for the csTimer Timer layout. Excluded from backups. */
 export const CSTIMER_PANELS_STORAGE_KEY = 'cubelab:cstimer-panels:v1'
 
-/** Device-local scramble panel height & baseline for the csTimer Timer layout. Excluded from backups. */
+/** Device-local scramble panel height & baseline once shared in the csTimer Timer layout; now only a session's starting height. Excluded from backups. */
 export const CSTIMER_SCRAMBLE_HEIGHT_STORAGE_KEY = 'cubelab:cstimer-scramble-height:v1'
 
 /** Device-local setup panel height & baseline for active Training in csTimer layout. Excluded from backups. */
 export const CSTIMER_TRAINING_SCRAMBLE_HEIGHT_STORAGE_KEY = 'cubelab:cstimer-training-scramble-height:v1'
 
-/** Device-local scramble panel height & baseline shared by the Separate and Merged layouts. Excluded from backups. */
+/** Device-local scramble panel height & baseline once shared by the Separate and Merged layouts; now only a session's starting height. Excluded from backups. */
 export const SCRAMBLE_HEIGHT_STORAGE_KEY = 'cubelab:scramble-height:v1'
 
 export const SCRAMBLE_HEIGHT_MIN = 88
@@ -67,15 +68,18 @@ export function largestFittingScale(max: number, fits: (scale: number) => boolea
   return Math.floor(low * 1000) / 1000
 }
 
+/** With a scope, reads that session and layout's own height and starts from the shared one. */
 export function loadScrambleHeight(
   storageKey: string,
   min = SCRAMBLE_HEIGHT_MIN,
+  scope?: string,
 ): ScrambleHeightPreference | null {
   try {
-    const raw = localStorage.getItem(storageKey)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as Partial<ScrambleHeightPreference>
+    const own = scope === undefined ? undefined : readPanelSize(scope, 'scramble')
+    const raw = own === undefined ? localStorage.getItem(storageKey) : null
+    const parsed = (own ?? (raw ? JSON.parse(raw) : null)) as Partial<ScrambleHeightPreference> | null
     if (
+      !parsed ||
       typeof parsed.height !== 'number' ||
       typeof parsed.baseHeight !== 'number' ||
       !Number.isInteger(parsed.height) ||
@@ -96,7 +100,9 @@ export function loadScrambleHeight(
 export function saveScrambleHeight(
   storageKey: string,
   value: ScrambleHeightPreference | null,
+  scope?: string,
 ): void {
+  if (scope !== undefined) return savePanelSize(scope, 'scramble', value)
   try {
     if (isSiteResetInProgress()) return
     if (value === null) {

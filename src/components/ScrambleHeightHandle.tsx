@@ -15,6 +15,8 @@ import {
 interface ScrambleHeightHandleProps {
   locked: boolean
   storageKey?: string
+  /** Session and layout that own the height. Read on mount: key the handle by it. */
+  scope?: string
   minHeight?: number
   label?: string
 }
@@ -30,13 +32,14 @@ interface DragState {
 export function ScrambleHeightHandle({
   locked,
   storageKey = CSTIMER_SCRAMBLE_HEIGHT_STORAGE_KEY,
+  scope,
   minHeight = SCRAMBLE_HEIGHT_MIN,
   label = 'Resize Scramble panel',
 }: ScrambleHeightHandleProps) {
   const grip = useRef<HTMLDivElement>(null)
   const drag = useRef<DragState | null>(null)
   const [saved, setSaved] = useState<ScrambleHeightPreference | null>(() =>
-    loadScrambleHeight(storageKey, minHeight),
+    loadScrambleHeight(storageKey, minHeight, scope),
   )
   const [draft, setDraft] = useState<ScrambleHeightPreference | null>(null)
   const [max, setMax] = useState(SCRAMBLE_HEIGHT_MAX)
@@ -182,12 +185,12 @@ export function ScrambleHeightHandle({
       baseHeight: clampScrambleHeight(next.baseHeight, minHeight, SCRAMBLE_HEIGHT_MAX),
     }
     setSaved(clamped)
-    saveScrambleHeight(storageKey, clamped)
+    saveScrambleHeight(storageKey, clamped, scope)
   }
 
   function reset() {
     setSaved(null)
-    saveScrambleHeight(storageKey, null)
+    saveScrambleHeight(storageKey, null, scope)
   }
 
   return (

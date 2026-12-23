@@ -12,6 +12,7 @@ import { CUBELAB_STORAGE_PREFIX } from './siteReset'
 
 const hint: StartupShellHint = {
   settings: { ...DEFAULT_SETTINGS, timerLayout: 'cstimer', timerFont: 'segmented', uiZoomPercent: 110 },
+  sessionId: 'main',
   sessionName: 'Main practice',
   event: '444',
   inspectionEnabled: true,
