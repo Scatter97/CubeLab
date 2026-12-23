@@ -46,6 +46,7 @@ import { SolveHistory } from './components/SolveHistory'
 import { StatsPanel } from './components/StatsPanel'
 import { DEFAULT_STATS_SPLIT, SidebarSplit } from './components/SidebarSplit'
 import { TimeEntry } from './components/TimeEntry'
+import { TimerAverages, type TimerAverage } from './components/TimerAverages'
 import { TimerStage } from './components/TimerStage'
 import { Toast } from './components/Toast'
 import { useScramble } from './hooks/useScramble'
@@ -1111,6 +1112,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const latestAo12 = useMemo(() => !showAo12 ? null : stats.averages.has(12)
     ? stats.averages.get(12)!.latest : calculateAverage(insightSolves, 12, averageTrimming),
   [averageTrimming, insightSolves, showAo12, stats])
+  const timerAverages = useMemo<TimerAverage[]>(() => [
+    ...(showAo5 ? [{ label: 'ao5' as const, value: formatStatValue(latestAo5, settings.statPrecision) }] : []),
+    ...(showAo12 ? [{ label: 'ao12' as const, value: formatStatValue(latestAo12, settings.statPrecision) }] : []),
+  ], [latestAo12, latestAo5, settings.statPrecision, showAo12, showAo5])
   const sessionSummary = useMemo(
     () => getSessionSummary(activeSession.solves),
     [activeSession.solves],
@@ -2860,6 +2865,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             inspectionElapsedMs={timer.inspectionElapsedMs}
             holdProgress={timer.holdProgress}
             latestSolve={solves[0] ?? null}
+            averages={timerCsTimerLayout ? undefined : timerAverages}
             disabled={!canStart && !timerActive}
             disabledHint={
               scrambleError
@@ -2873,6 +2879,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             inspectionWarningVisualScope={effectiveSettings.inspectionWarningVisualScope}
             entry={typedEntry ? (
               <TimeEntry
+                averages={timerCsTimerLayout ? undefined : timerAverages}
                 timerFont={settings.timerFont}
                 showHoldProgressBar={settings.showHoldProgressBar}
                 disabled={!canStart}
@@ -2935,26 +2942,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 {sessionSummaryContent}
               </span>
             ) : null}
-            {showAo5 || showAo12 ? (
-              <span className="quick-stats" aria-label="Current averages">
-                {showAo5 ? (
-                  <span>
-                    <span>ao5</span>
-                    <strong>
-                      {formatStatValue(latestAo5, settings.statPrecision)}
-                    </strong>
-                  </span>
-                ) : null}
-                {showAo12 ? (
-                  <span>
-                    <span>ao12</span>
-                    <strong>
-                      {formatStatValue(latestAo12, settings.statPrecision)}
-                    </strong>
-                  </span>
-                ) : null}
-              </span>
-            ) : null}
+            {timerCsTimerLayout
+              ? <TimerAverages averages={timerAverages} />
+              : timerAverages.length ? (
+                <span className="sr-only" role="group" aria-label="Current averages">
+                  {timerAverages.map(({ label, value }) => `${label} ${value}`).join(', ')}
+                </span>
+              ) : null}
             <AppVersion />
           </div>
           {phone ? (

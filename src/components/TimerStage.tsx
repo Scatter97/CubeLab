@@ -12,6 +12,7 @@ import {
 } from '../timer/machine'
 import { SegmentClock, SolveDelta } from './SegmentClock'
 import { ResetIcon } from './Icons'
+import { StageAverages, type TimerAverage } from './TimerAverages'
 
 function splitDecimalTime(value: string): ReactNode {
   const index = value.lastIndexOf('.')
@@ -65,6 +66,8 @@ interface TimerStageProps {
    * press, hold or pointer gesture can reach the timer.
    */
   entry?: ReactNode
+  /** Current averages drawn below the digits. Typed entry draws its own. */
+  averages?: TimerAverage[]
   onPress: (input: TimerInput) => void
   onRelease: (input: TimerInput) => void
   onCancel: () => void
@@ -132,13 +135,16 @@ export function TimerStage({
   inspectionWarningVisualScope = 'timer',
   overlay = null,
   entry = null,
+  averages = [],
   onPress,
   onRelease,
   onCancel,
 }: TimerStageProps) {
   const result = latestResult ?? latestSolve
   const activePointer = useRef<number | null>(null)
-  const elapsedMs = useRunningElapsed(state.status === 'running' ? state.startedAt : null, timerUpdateMode)
+  const hidesRunningTime = timerUpdateMode === 'none'
+  const elapsedMs = useRunningElapsed(
+    state.status === 'running' && !hidesRunningTime ? state.startedAt : null, timerUpdateMode)
   // Inspection keeps its own display through holding and armed states. The
   // solve clock only replaces it once the timer is actually running.
   const inspectionStartedAt =
@@ -164,7 +170,9 @@ export function TimerStage({
   let suffix: string | null = null
   let toneClass = ''
 
-  if (isRunning) {
+  if (isRunning && hidesRunningTime) {
+    mainValue = 'Solve'
+  } else if (isRunning) {
     mainValue = formatTimeWithPrecision(
       elapsedMs ?? 0,
       timerUpdateMode === 'tenths' ? 'tenths' : 'centiseconds',
@@ -238,7 +246,7 @@ export function TimerStage({
     if (disabled) return `Timer unavailable: ${disabledHint}`
     const press = timerInputMode === 'mouse' ? 'Click or tap' : timerInputMode === 'both' ? 'Press Space, click or tap' : 'Press Space or tap'
     const hold = timerInputMode === 'mouse' ? 'Press and hold the timer' : 'Hold Space or press and hold the timer'
-    if (isRunning) return `Timer running at ${mainValue}. ${press} to stop.`
+    if (isRunning) return `Timer running${hidesRunningTime ? '' : ` at ${mainValue}`}. ${press} to stop.`
     if (inspection) {
       if (state.status === 'ready') {
         return `Inspection, ${inspection.value}. Timer armed. Release to start.`
@@ -327,6 +335,7 @@ export function TimerStage({
             )}
             {suffix ? <span className="timer-suffix">{suffix}</span> : null}
           </span>
+          <StageAverages averages={averages} />
         </span>
 
         {inspectionCue && <span className="inspection-cue" aria-hidden="true">{inspectionCue}</span>}

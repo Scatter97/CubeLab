@@ -138,7 +138,8 @@ export interface Solve {
   roundIndex?: number
 }
 
-export type TimerUpdateMode = 'live' | 'tenths' | 'seconds'
+/** `none` hides the running time and shows "Solve" instead. */
+export type TimerUpdateMode = 'live' | 'tenths' | 'seconds' | 'none'
 export type ScrambleAlignment = 'left' | 'center' | 'right'
 export type ScrambleAction = 'none' | 'copy' | 'next'
 export type AlertChannel = 'off' | 'visual' | 'sound' | 'sound-visual' | 'haptic' | 'sound-haptic'

@@ -47,6 +47,7 @@ const TIMER_UPDATE_OPTIONS = [
   { value: 'live', label: 'Live' },
   { value: 'tenths', label: '0.1 s' },
   { value: 'seconds', label: 'Seconds' },
+  { value: 'none', label: 'None' },
 ] as const
 
 const DRAW_SCRAMBLE_OPTIONS = [
@@ -1394,7 +1395,7 @@ export function Onboarding({
                 </fieldset>
 
                 <fieldset className="onboarding-choice-group">
-                  <legend>Timer display</legend>
+                  <legend>Timer update is:</legend>
                   <div className="onboarding-segments">
                     {TIMER_UPDATE_OPTIONS.map((option) => (
                       <label

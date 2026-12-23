@@ -15,6 +15,7 @@ import { ScrambleHeightHandle } from './ScrambleHeightHandle'
 import { ScramblePanel } from './ScramblePanel'
 import { DEFAULT_STATS_SPLIT, SidebarSplit } from './SidebarSplit'
 import { TimeEntry } from './TimeEntry'
+import { TimerAverages, type TimerAverage } from './TimerAverages'
 import { TimerStage } from './TimerStage'
 import { TimesWidthHandle } from './TimesWidthHandle'
 
@@ -117,7 +118,11 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
   const [session] = useState<Session>(() => ({ id: 'startup-shell', name: hint.sessionName, event, createdAt: 1, updatedAt: 1, solves: [] }))
   const cstimerLayout = settings.timerLayout === 'cstimer' && !phone
   const phoneSessionInHeader = phone && !phoneLandscape
-  const timerAverageCount = (settings.showTimerAo5 ? 1 : 0) + (settings.showTimerAo12 ? 1 : 0)
+  const timerAverages: TimerAverage[] = [
+    ...(settings.showTimerAo5 ? [{ label: 'ao5' as const, value: '–' }] : []),
+    ...(settings.showTimerAo12 ? [{ label: 'ao12' as const, value: '–' }] : []),
+  ]
+  const stageAverages = cstimerLayout ? undefined : timerAverages
   const panelButton = (key: 'scramble' | 'times') => {
     const open = cstimerPanels[key]
     return (
@@ -146,7 +151,7 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
       data-layout={phone ? 'separate' : settings.timerLayout}
       data-scramble={cstimerPanels.scramble ? 'open' : 'closed'}
       data-times={cstimerPanels.times ? 'open' : 'closed'}
-      data-averages={timerAverageCount}
+      data-averages={timerAverages.length}
     >
       {cstimerLayout && !cstimerPanels.times && panelButton('times')}
       {cstimerLayout && !cstimerPanels.scramble && panelButton('scramble')}
@@ -181,25 +186,21 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
           showInspectionProgressBar={settings.showInspectionProgressBar}
           inspectionElapsedMs={null}
           holdProgress={0}
+          averages={stageAverages}
           disabled
           disabledHint={LOADING}
           showTimerDecimalSmall={hint.showTimerDecimalSmall}
           inspectionEnabled={hint.inspectionEnabled}
           inspectionCountDirection={settings.inspectionCountDirection}
           entry={settings.solveEntryMode === 'typing'
-            ? <TimeEntry timerFont={settings.timerFont} showHoldProgressBar={settings.showHoldProgressBar} locked disabledHint={LOADING} />
+            ? <TimeEntry averages={stageAverages} timerFont={settings.timerFont} showHoldProgressBar={settings.showHoldProgressBar} locked disabledHint={LOADING} />
             : undefined}
           onPress={noop}
           onRelease={noop}
           onCancel={noop}
         />
         <div className="session-caption">
-          {settings.showTimerAo5 || settings.showTimerAo12 ? (
-            <span className="quick-stats">
-              {settings.showTimerAo5 ? <span><span>ao5</span><strong>–</strong></span> : null}
-              {settings.showTimerAo12 ? <span><span>ao12</span><strong>–</strong></span> : null}
-            </span>
-          ) : null}
+          {cstimerLayout ? <TimerAverages averages={timerAverages} /> : null}
           <AppVersion />
         </div>
         {phone ? phoneStripSkeleton : null}

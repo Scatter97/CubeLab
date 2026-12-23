@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v8.json` | Session collection schemas 1–8 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. |
-| `settings-v1.json` … `settings-v27.json` | Settings schemas 1–27 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. |
+| `settings-v1.json` … `settings-v28.json` | Settings schemas 1–28 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. |
 | `sessions-v7-fto.json` | Sessions v7 with the `fto` event: one local solve and one imported from csTimer. |
 | `sessions-v7-bld-fm.json` | Sessions v7 with the `333bf`, `333fm`, `444bf`, `555bf` and `333mbf` events, each with one local and one csTimer solve. MBLD scrambles contain line breaks. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
@@ -258,6 +258,24 @@ compatibility, migration, recovery and checked-adoption suites.
 - Export before downgrading. Older builds reject v27 envelopes, drop the field
   on an IndexedDB rewrite or reject newer complete snapshots. Recover with a
   v27-aware build and keep the original archives.
+
+## Settings v28 safety review — hidden running time
+
+- Let `timerUpdateMode` also be `none`, which shows "Solve" instead of the
+  running time. No field is added and the default stays `live`. The version
+  still increases because v27 builds would silently read `none` as `live`.
+  Freeze a v28 that selects `none`, and verify unchanged v1–27 fixtures reload
+  and serialize with their own value.
+- Any other value falls back to `live` in the settings parser and fails the
+  checked comparison of a complete Drive snapshot. Test failed writes, future
+  envelope rejection and the checked backup comparison before release.
+- Presentation only: the recorded time still comes from the timer machine. No
+  session, session preference, Training v1, IndexedDB, recovery archive,
+  deletion record or backup schedule changes. Native v1 settings use the same
+  parser.
+- Export before downgrading. Older builds reject v28 envelopes, show the live
+  time after an IndexedDB rewrite or reject newer complete snapshots. Recover
+  with a v28-aware build and keep the original archives.
 
 ## FTO event safety review — sessions v7, settings v26 unchanged
 

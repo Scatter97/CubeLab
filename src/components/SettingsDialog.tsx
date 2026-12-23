@@ -69,6 +69,7 @@ const TIMER_UPDATE_OPTIONS = [
   { value: 'live', label: 'Live' },
   { value: 'tenths', label: 'Every 0.1 seconds' },
   { value: 'seconds', label: 'Whole seconds' },
+  { value: 'none', label: 'None' },
 ] as const
 
 const ALERT_CHANNEL_OPTIONS = [
@@ -722,7 +723,7 @@ function SettingsContent({
             </label>
 
             <label className="settings-field">
-              <span className="settings-field-label" data-keywords={TIMER_UPDATE_OPTIONS.map(option => option.label).join(' ')}>Running timer display</span>
+              <span className="settings-field-label" data-keywords={`running timer display hide hidden time ${TIMER_UPDATE_OPTIONS.map(option => option.label).join(' ')}`}>Timer update is:</span>
               <Select
                 testId="timer-update-mode"
                 value={settings.timerUpdateMode}

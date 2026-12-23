@@ -173,8 +173,8 @@ It reuses the timer machine, input handling, readout and floating Tools frame.
 - After a solve, the idle Timer readout shows the signed difference from the
   previous solve in the session (green faster, red slower) in every layout.
   **Difference from previous solve** in Settings → Timer turns it off.
-- The current ao5 and ao12 show below the timer from the first solve, with a
-  dash until each window is complete. **ao5 below the timer** and **ao12 below
+- The current ao5 and ao12 show directly below the time in every layout and on
+  phones, on by default, with a dash until each window is complete. **ao5 below the timer** and **ao12 below
   the timer** in Settings → Timer hide each one; in the csTimer layout the time
   and progress bar move to close the space.
 - Keyboard Space or primary pointer input on the timer operates the timer.
@@ -644,7 +644,7 @@ storage keys to the user; keys here make the inventory auditable.
 | Inspection / `inspectionEnabled` | On | Enable first-press inspection before timing. |
 | Inspection timer / `inspectionCountDirection` | Down | Down/up; changes readout and warning wording, not elapsed limits. |
 | Add solves by / `solveEntryMode` | Timer | `timer` times solves. `typing` replaces the Timer view's timer with a text box that records one typed time per Enter (csTimer formats, `+` for +2, `DNF(…)`), without inspection. Training always uses the timer. |
-| Timer updates / `timerUpdateMode` | Live | Live animation, every 0.1 s, whole seconds; saved timing remains precise. |
+| Timer updates / `timerUpdateMode` | Live | **Timer update is:** live animation, every 0.1 s, whole seconds, or none ("Solve" replaces the running time); saved timing remains precise. |
 | Hold duration / `holdDurationMs` | 300 ms | 0–10,000 ms, UI step 50 ms; affects readiness of a new hold. |
 | Stop with any key / `stopWithAnyKey` | Off | Running-only non-modifier stop with input boundaries described above. |
 | Small decimal point / `showTimerDecimalSmall` | Off | Smaller decimal portion of timer display; no timing/data change. |
@@ -892,7 +892,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v8, Settings schema v27, Training schema v1, and native backup
+- Sessions schema v8, Settings schema v28, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.

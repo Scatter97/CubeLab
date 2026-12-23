@@ -1129,9 +1129,11 @@ publishing.
 
 ### Running display and progress bars
 
-In **Settings → Timer**, choosing **Every 0.1 seconds** shows one decimal
-place while running (for example, `12.3`). **Whole seconds** shows `12`
-or `1:05` without a decimal point. **Use milliseconds** is off by default.
+In **Settings → Timer → Timer update is:**, choosing **Every 0.1 seconds**
+shows one decimal place while running (for example, `12.3`). **Whole seconds**
+shows `12` or `1:05` without a decimal point. **None** hides the time and shows
+only **Solve** until you stop, in Timer and Training; an inspection penalty
+appears with the result. **Use milliseconds** is off by default.
 A stopped result of 12,349 ms shows as `12.34` by default and `12.349`
 when enabled. This changes only the final timer readout and announcement.
 Solve history and statistics keep their existing precision.
@@ -1167,15 +1169,15 @@ has a +2 or either solve is a DNF, and when the session has only one solve. It a
 by default; turn off **Difference from previous solve** in Settings → Timer to
 hide it. Training does not show it.
 
-The current ao5 and ao12 appear below the timer (in the footer for the
-separate and merged layouts and on phones) from the first solve. Each shows a
-dash until its window is complete. **ao5 below the timer** and **ao12 below
+The current ao5 and ao12 appear directly below the time in every layout and on
+phones, on by default. Each shows a dash until its window is complete. **ao5 below the timer** and **ao12 below
 the timer** in Settings → Timer hide them independently of the Statistics
 rows. In the csTimer layout the time moves down and the progress bar moves up
 by half of each hidden row, so the gaps between them stay the same; with both
-hidden the time sits near the middle and the bar takes the rows' place. On a
-phone, hiding both drops their footer row. Settings saved before v25 keep
-whatever the ao5/ao12 Statistics rows showed.
+hidden the time sits near the middle and the bar takes the rows' place. In the
+other layouts the time never moves. Typed entry shows them below the box's
+help, except on a landscape phone, where the panel beside it has both. Settings
+saved before v25 keep whatever the ao5/ao12 Statistics rows showed.
 
 Two optional csTimer settings work with either inspection count direction.
 **csTimer inspection colors** makes the digits red while inspecting, yellow

@@ -361,6 +361,28 @@ test('whole seconds hides decimals only during the run', async ({ page }) => {
   await expect(display).toHaveText(/^\d+\.\d{2}$/)
 })
 
+test('Timer update is None shows only Solve during the run and records the time', async ({ page }) => {
+  await page.goto('/')
+  await waitForApp(page)
+  const settings = await openSettings(page)
+  await expect(settings.getByText('Timer update is:', { exact: true })).toBeVisible()
+  await chooseTestOption(page, 'timer-update-mode', 'none')
+  await settings.getByTestId('settings-done').click()
+  await page.reload()
+  await waitForApp(page)
+  await holdSpace(page)
+  const display = page.getByTestId('timer-display')
+  await expect(display).toHaveText('Solve')
+  await page.waitForTimeout(300)
+  await expect(display).toHaveText('Solve')
+  const fits = await display.evaluate((element) => element.getBoundingClientRect().right <= window.innerWidth
+    && element.scrollWidth <= element.clientWidth + 1)
+  expect(fits).toBe(true)
+  await stopWithSpace(page)
+  await expect(display).toHaveText(/^\d+\.\d{2}$/)
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+})
+
 test('timer input defaults to keyboard and mouse-only mode suspends any-key stop', async ({ page }) => {
   await page.goto('/')
   await waitForApp(page)

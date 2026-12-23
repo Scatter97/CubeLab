@@ -1697,6 +1697,26 @@ it('keeps the detailed Solves list for older settings and round-trips the option
   })
 })
 
+it('round-trips a hidden running time and keeps every older timer update choice', () => {
+  expect(DEFAULT_SETTINGS.timerUpdateMode).toBe('live')
+  for (const invalid of ['None', 'off', '', false, null, 0]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, timerUpdateMode: invalid })).toMatchObject({ timerUpdateMode: 'live' })
+  }
+  const storage = new MemoryStorage()
+  for (const timerUpdateMode of ['live', 'tenths', 'seconds', 'none'] as const) {
+    const chosen = { ...DEFAULT_SETTINGS, timerUpdateMode }
+    expect(saveSettings(chosen, storage)).toBe(true)
+    expect(loadSettings(storage)).toEqual(chosen)
+  }
+  const write = storage.setItem
+  storage.setItem = () => { throw new Error('quota') }
+  expect(saveSettings(DEFAULT_SETTINGS, storage)).toBe(false)
+  storage.setItem = write
+  expect(loadSettings(storage).timerUpdateMode).toBe('none')
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 27, settings: { ...DEFAULT_SETTINGS, timerUpdateMode: 'seconds' } }))
+  expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 27, settings: { timerUpdateMode: 'seconds' } })
+})
+
 it('migrates solve entry to the timer and keeps an explicit typing choice', () => {
   expect(DEFAULT_SETTINGS.solveEntryMode).toBe('timer')
   const { solveEntryMode: _mode, ...older } = DEFAULT_SETTINGS

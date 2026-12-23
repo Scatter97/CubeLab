@@ -286,4 +286,30 @@ describe('timer display and input isolation', () => {
     frame(3234)
     expect(screen.getByTestId('timer-display')).toHaveProperty('textContent', expected)
   })
+
+  it('shows only Solve while running when timer updates are off', () => {
+    const running: TimerState = { status: 'running', startedAt: 100, inspectionStartedAt: null, input: 'keyboard' }
+    const { rerender } = render(<TimerStage {...props} state={running} timerUpdateMode="none" timerFont="segmented"
+      hideEvenTimerSeconds showTimerDecimalSmall />)
+    expect(frames.size).toBe(0)
+    expect(screen.getByTestId('timer-display').textContent).toBe('Solve')
+    expect(screen.getByTestId('timer-surface').getAttribute('aria-label')).toBe('Timer running. Press Space or tap to stop.')
+    // An inspection penalty waits for the result too.
+    rerender(<TimerStage {...props} state={{ ...running, startedAt: 16_100, inspectionStartedAt: 100 }} timerUpdateMode="none" />)
+    expect(screen.getByTestId('timer-display').textContent).toBe('Solve')
+    rerender(<TimerStage {...props} state={{ status: 'idle' }} timerUpdateMode="none"
+      latestResult={{ rawMs: 12_340, penalty: 'none' }} />)
+    expect(screen.getByTestId('timer-display').textContent).toBe('12.34')
+  })
+
+  it('draws the averages below the time without changing its text or label', () => {
+    const { rerender } = render(<TimerStage {...props} state={{ status: 'idle' }}
+      averages={[{ label: 'ao5', value: '12.34' }, { label: 'ao12', value: '—' }]} />)
+    expect(document.querySelector('.stage-averages')).toHaveProperty('textContent', 'ao512.34ao12—')
+    expect(document.querySelector('.stage-averages')!.getAttribute('aria-hidden')).toBe('true')
+    expect(screen.getByTestId('timer-display').textContent).toBe('0.00')
+    expect(screen.getByTestId('timer-surface').getAttribute('aria-label')).not.toContain('12.34')
+    rerender(<TimerStage {...props} state={{ status: 'idle' }} averages={[]} />)
+    expect(document.querySelector('.stage-averages')).toBeNull()
+  })
 })

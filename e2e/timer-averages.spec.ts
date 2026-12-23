@@ -38,6 +38,80 @@ const center = async (page: Page, selector: string) => {
   return box.y + box.height / 2
 }
 
+/** Vertical room between the time and the averages, and the averages and the bar. */
+const averagesFit = (page: Page, above = '[data-testid="timer-display"]') => page.evaluate((above) => {
+  const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+  const stage = rect('.timer-stage'), top = rect(above), averages = rect('.quick-stats'), bar = rect('.meter-zone')
+  return {
+    below: averages.top - top.bottom,
+    aboveBar: bar.top - averages.bottom,
+    offCenter: Math.abs(averages.left + averages.right - top.left - top.right) / 2,
+    inStage: averages.left >= stage.left && averages.right <= stage.right && averages.bottom <= stage.bottom,
+    fontSize: parseFloat(getComputedStyle(document.querySelector('.quick-stats')!).fontSize),
+    text: document.querySelector('.quick-stats')!.textContent,
+  }
+}, above)
+
+test('a new user sees ao5 and ao12 directly below the time in the default layout', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30000 })
+  await expect(page.getByTestId('timer-workspace')).toHaveAttribute('data-layout', 'separate')
+  const fit = await averagesFit(page)
+  expect(fit).toMatchObject({ inStage: true, text: 'ao5—ao12—' })
+  expect(fit.below).toBeGreaterThan(0)
+  expect(fit.below).toBeLessThan(40)
+  expect(fit.fontSize).toBeGreaterThan(24)
+})
+
+for (const { name, width, height, settings } of [
+  { name: 'separate', width: 1440, height: 900, settings: { timerLayout: 'separate' } },
+  { name: 'separate in a short window', width: 1024, height: 600, settings: { timerLayout: 'separate' } },
+  { name: 'merged with seven-segment digits', width: 1280, height: 640, settings: { timerLayout: 'merged', timerFont: 'segmented' } },
+  { name: 'phone', width: 375, height: 812, settings: { timerLayout: 'cstimer' } },
+  { name: 'phone on its side', width: 812, height: 375, settings: {} },
+]) {
+  test(`the averages sit between the time and the progress bar: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await seed(page, 12, settings)
+    await expect(page.locator('.quick-stats')).toHaveText(/ao5\s*12\.\d\d\s*ao12\s*12\.\d\d/)
+    const fit = await averagesFit(page)
+    expect(fit.inStage).toBe(true)
+    expect(fit.offCenter).toBeLessThan(2)
+    expect(fit.below).toBeGreaterThan(0)
+    expect(fit.aboveBar).toBeGreaterThanOrEqual(0)
+    expect(fit.fontSize).toBeGreaterThanOrEqual(14)
+    // The surface hides its drawing, so the footer reads them out.
+    await expect(page.getByRole('group', { name: 'Current averages' })).toHaveText(/^ao5 12\.\d\d, ao12 12\.\d\d$/)
+  })
+}
+
+for (const { name, width, height } of [
+  { name: 'desktop', width: 1440, height: 900 },
+  { name: 'short window', width: 1024, height: 420 },
+  { name: 'phone', width: 375, height: 812 },
+]) {
+  test(`typed entry keeps the averages below its help: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await seed(page, 12, { solveEntryMode: 'typing' })
+    const fit = await averagesFit(page, '[data-testid="time-entry-hint"]')
+    expect(fit.inStage).toBe(true)
+    expect(fit.below).toBeGreaterThan(0)
+  })
+}
+
+test('turning both averages off leaves the default layout\'s time in place', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await seed(page, 12, { timerLayout: 'separate' })
+  const before = await center(page, '.timer-display')
+  await setTimerAverage(page, 'ao12', false)
+  await expect(page.locator('.quick-stats')).toHaveText(/^ao5\s*12\.\d\d$/)
+  await setTimerAverage(page, 'ao5', false)
+  await expect(page.locator('.quick-stats')).toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'Current averages' })).toHaveCount(0)
+  expect(await center(page, '.timer-display')).toBeCloseTo(before, 0)
+})
+
 for (const timerLayout of ['separate', 'merged', 'cstimer']) {
   test(`ao5 and ao12 placeholders show before any solve in the ${timerLayout} layout`, async ({ page }) => {
     await seed(page, 0, { timerLayout })
@@ -92,15 +166,4 @@ test('a hidden Statistics row does not hide its average below the timer', async 
   await seed(page, 4, { statVisibility: { single: true, mo3: true, ao5: false, ao12: false }, showTimerAo5: true, showTimerAo12: true })
   await expect(page.getByTestId('best-ao5')).toHaveCount(0)
   await expect(page.locator('.quick-stats')).toHaveText(/ao5\s*—\s*ao12\s*—/)
-})
-
-test('both averages off on a phone drops their footer row', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 })
-  await seed(page, 12, { timerLayout: 'separate' })
-  const caption = page.locator('.session-caption')
-  const before = (await caption.boundingBox())!.height
-  await setTimerAverage(page, 'ao5', false)
-  await setTimerAverage(page, 'ao12', false)
-  await expect(page.locator('.quick-stats')).toHaveCount(0)
-  expect((await caption.boundingBox())!.height).toBeLessThan(before - 8)
 })

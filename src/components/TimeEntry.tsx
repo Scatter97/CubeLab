@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type Ref } from 'react'
 import type { Penalty, Settings } from '../types'
 import { parseTypedTime, TIME_ENTRY_HELP, TYPED_TIME_ERRORS } from '../lib/timeEntry'
+import { StageAverages, type TimerAverage } from './TimerAverages'
 
 type TypedSolve = { rawMs: number; penalty: Penalty }
 
@@ -21,6 +22,8 @@ interface TimeEntryProps {
   /** Changes with the session or event, which discards unconfirmed text. */
   resetKey?: string
   inputRef?: Ref<HTMLInputElement>
+  /** Current averages drawn below the box, as below the timer's digits. */
+  averages?: TimerAverage[]
   /** Must be able to record whenever `disabled` is false in the same render. */
   onSubmit?: (result: TypedSolve) => void
   /** Enter on an empty box, which csTimer uses for the next scramble. */
@@ -40,6 +43,7 @@ export function TimeEntry({
   autoFocus = false,
   resetKey = '',
   inputRef,
+  averages = [],
   onSubmit,
   onEmptySubmit,
 }: TimeEntryProps) {
@@ -156,6 +160,7 @@ export function TimeEntry({
             {hint}
           </span>
         </span>
+        <StageAverages averages={averages} />
       </span>
       {/* The timer's rows below its digits, empty: they hold the box where the
           digits would be in every layout. */}

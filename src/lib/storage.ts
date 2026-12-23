@@ -67,7 +67,7 @@ export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
 export const SESSIONS_VERSION = 8
-export const SETTINGS_STORAGE_VERSION = 27
+export const SETTINGS_STORAGE_VERSION = 28
 
 function readTimerLayout(value: Record<string, unknown>): TimerLayout {
   if (
@@ -594,7 +594,8 @@ export function parseSessionsData(value: unknown): SessionsData | null {
 }
 
 function isValidTimerUpdateMode(value: unknown): value is TimerUpdateMode {
-  return value === 'live' || value === 'tenths' || value === 'seconds'
+  // v1–27 always showed the running time; v28 adds none.
+  return value === 'live' || value === 'tenths' || value === 'seconds' || value === 'none'
 }
 
 function isValidScrambleAlignment(value: unknown): value is ScrambleAlignment {

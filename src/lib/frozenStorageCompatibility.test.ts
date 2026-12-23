@@ -152,7 +152,7 @@ describe('frozen fixtures for events added within v7', () => {
   })
 })
 
-describe('frozen settings fixtures v1–v27', () => {
+describe('frozen settings fixtures v1–v28', () => {
   for (let version = 1; version <= SETTINGS_STORAGE_VERSION; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {
       const raw = readText(`settings-v${version}.json`)
@@ -182,6 +182,7 @@ describe('frozen settings fixtures v1–v27', () => {
       expect(first.settings.showHoldProgressBar).toBe(version < 15)
       expect(first.settings.timerInputMode).toBe(version >= 16 ? 'both' : 'keyboard')
       expect(first.settings.solveEntryMode).toBe(version >= 26 ? 'typing' : 'timer')
+      expect(first.settings.timerUpdateMode === 'none').toBe(version >= 28)
       expect(first.settings.useMilliseconds).toBe(version >= 17)
       expect(first.settings.csTimerStats).toBe(version >= 18)
       expect(first.settings.csTimerSolves).toBe(version >= 22 && version < 27)

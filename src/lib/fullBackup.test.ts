@@ -50,7 +50,7 @@ async function sealedFixture() {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
     [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'sessions-v8.json'), 'utf8'),
-    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v27.json'), 'utf8'),
+    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v28.json'), 'utf8'),
     [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
   })
   const opened = await openLocalRepository(idb)
@@ -112,6 +112,7 @@ describe('complete backup format', () => {
     expect(sealed.opened.settings.showInspectionProgressBar).toBe(true)
     expect(sealed.opened.settings.timerInputMode).toBe('both')
     expect(sealed.opened.settings.solveEntryMode).toBe('typing')
+    expect(sealed.opened.settings.timerUpdateMode).toBe('none')
     expect(sealed.opened.settings.useMilliseconds).toBe(true)
     expect(sealed.opened.settings.csTimerStats).toBe(true)
     expect(sealed.opened.settings).toMatchObject({

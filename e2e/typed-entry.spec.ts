@@ -197,7 +197,11 @@ for (const { name, width, height, settings } of [
     const box = (await center('[data-testid="time-entry"]'))!
     expect(Math.abs(box.x - digits.x)).toBeLessThan(1)
     expect(Math.abs(box.y - digits.y)).toBeLessThan(1)
-    expect(await center('.quick-stats')).toEqual(averages)
+    // Only the csTimer layout places the averages apart from the digits; the
+    // others move them below the box's help.
+    const typedAverages = await center('.quick-stats')
+    if (name.startsWith('csTimer')) expect(typedAverages).toEqual(averages)
+    else expect(Math.abs(typedAverages!.x - averages!.x)).toBeLessThan(1)
   })
 }
 

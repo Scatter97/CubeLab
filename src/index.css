@@ -2395,6 +2395,10 @@ kbd {
   padding: 12px 0;
 }
 
+:is(.timer-display, .stage-averages) {
+  font-size: clamp(5rem, 13vw, 10.5rem);
+}
+
 .timer-display {
   position: relative;
   display: flex;
@@ -2402,7 +2406,6 @@ kbd {
   justify-content: center;
   max-width: 100%;
   font-family: var(--font-mono);
-  font-size: clamp(5rem, 13vw, 10.5rem);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 0.9;
@@ -2427,6 +2430,87 @@ kbd {
 
 .timer-display {
   --digit-width: 3em;
+}
+
+/* ao5 and ao12 below the digits in every layout but csTimer's, which places
+   them itself. The digits stay centered whether the averages show or not: this
+   box spans from the digits' lower edge (half their .9 line height) to the end
+   of the readout, and shares their font size at every breakpoint. In a short
+   stage the gap shrinks first, so they never reach the progress bar. */
+.readout-zone:has(> .stage-averages) {
+  position: relative;
+}
+
+.stage-averages {
+  position: absolute;
+  top: calc(50% + 0.45em);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+/* Seven-segment digits are taller than their line. */
+.timer-display[data-font='segmented'] ~ .stage-averages {
+  top: calc(50% + 0.54em);
+}
+
+.stage-averages::before {
+  flex: 0 1 max(10px, 0.1em);
+  content: '';
+}
+
+.stage-averages::after {
+  flex: 1 1 0;
+  content: '';
+}
+
+/* Typed entry keeps its one-line help between the box and the averages. Its
+   progress bar row is empty, so a short stage lets them reach into it. */
+.is-entry .stage-averages {
+  justify-content: flex-start;
+}
+
+.is-entry .stage-averages::before {
+  flex: none;
+  height: max(34px - 0.1em, 0.1em);
+}
+
+@media (max-width: 680px) {
+  /* The help wraps to two lines here. */
+  .is-entry .stage-averages::before {
+    height: calc(51px - 0.1em);
+  }
+}
+
+/* The box and its help fill a landscape phone's stage, and the panel beside it
+   shows both averages. */
+@media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
+  .is-entry .stage-averages {
+    display: none;
+  }
+}
+
+.stage-averages .quick-stats {
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0 1.1em;
+  justify-content: center;
+  max-width: 100%;
+  font-size: clamp(0.9rem, 0.17em, 1.75rem);
+  line-height: 1.3;
+}
+
+.stage-averages .quick-stats > span {
+  gap: 0.45em;
+}
+
+.is-timer-fullscreen .stage-averages {
+  display: none;
 }
 
 @media (min-width: 901px) {
@@ -2582,7 +2666,7 @@ kbd {
 .session-caption {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  grid-template-areas: "summary averages version";
+  grid-template-areas: "summary . version";
   flex-shrink: 0;
   gap: 12px;
   align-items: center;
@@ -2652,13 +2736,8 @@ kbd {
 }
 
 .quick-stats {
-  grid-area: averages;
-  justify-self: center;
   display: flex;
-  gap: 18px;
-  margin: 0 auto;
   font-family: var(--font-mono);
-  font-size: 0.64rem;
   color: var(--text-muted);
 }
 
@@ -5696,7 +5775,7 @@ button.solve-line-average:hover {
     grid-template-columns: 270px minmax(0, 1fr);
   }
 
-  .timer-display {
+  :is(.timer-display, .stage-averages) {
     font-size: clamp(4.7rem, 12.5vw, 9rem);
   }
 }
@@ -5732,7 +5811,7 @@ button.solve-line-average:hover {
     min-height: clamp(220px, 46svh, 380px);
   }
 
-  .timer-display {
+  :is(.timer-display, .stage-averages) {
     font-size: clamp(4.7rem, 15vw, 8rem);
   }
 
@@ -5864,7 +5943,7 @@ button.solve-line-average:hover {
     padding: 11px 12px 10px;
   }
 
-  .timer-display {
+  :is(.timer-display, .stage-averages) {
     font-size: clamp(4.4rem, 20vw, 6.2rem);
   }
 
@@ -5894,19 +5973,8 @@ button.solve-line-average:hover {
 
   .session-caption {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: "averages averages" "summary version";
-    gap: 3px 10px;
-    font-size: 0.58rem;
-  }
-
-  /* With both averages off, drop their row so the timer gains the space. */
-  .session-caption:not(:has(> .quick-stats)) {
     grid-template-areas: "summary version";
-  }
-
-  .quick-stats {
-    gap: 12px;
-    margin: 0;
+    gap: 3px 10px;
     font-size: 0.58rem;
   }
 
@@ -6146,7 +6214,7 @@ button.solve-line-average:hover {
     padding: 4px 0;
   }
 
-  .timer-display {
+  :is(.timer-display, .stage-averages) {
     font-size: clamp(3rem, 16vw, 5rem);
   }
 
@@ -6175,7 +6243,7 @@ button.solve-line-average:hover {
     padding: 0;
   }
 
-  .timer-display {
+  :is(.timer-display, .stage-averages) {
     font-size: clamp(4rem, 19vw, 5.6rem);
   }
 
@@ -11635,6 +11703,11 @@ select option {
 
   .onboarding-segments .onboarding-segment {
     flex: 1 1 30%;
+  }
+
+  /* Four choices sit two by two instead of leaving one alone. */
+  .onboarding-segments:has(> :nth-child(4):last-child) .onboarding-segment {
+    flex-basis: 40%;
   }
 
   .onboarding-summary {

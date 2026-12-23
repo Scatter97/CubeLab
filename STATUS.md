@@ -1,9 +1,44 @@
 # CubeLab status
 
-**Updated:** 2026-12-22. Production release `0.08.261222:7`. This is the current implementation/verification record
+**Updated:** 2026-12-22. Production release `0.08.261222:8`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Averages below the time and a hidden running time — 2026-12-22 (0.08.261222:8)
+
+Owner request: the default layout seemed to have no ao5/ao12 below the timer.
+They were on, but drawn at 10 px in the footer. The separate and merged layouts
+and phones now draw them directly below the digits; the csTimer layout is
+unchanged. Both switches already default to on for every layout, and a saved
+choice is kept.
+
+**Running timer display** is now **Timer update is:** and gains **None**, which
+shows only "Solve" during a solve, in Timer and Training. Welcome setup has both
+changes. Settings schema v28 adds the value; the
+[safety review](tests/fixtures/storage/README.md) covers migration, backups and
+downgrading.
+
+**Verification (2026-12-22, Arch Linux, Node 26)**
+
+- `npm run typecheck`, `npm run lint` (21 existing warnings), `npm run build`, all
+  1,821 Vitest tests and `npm run check:data` passed.
+- Headless Chromium ran `timer`, `tools`, `phone-layout`, `draw-scramble`,
+  `responsive-timer`, `session-management`, `timer-response`,
+  `timer-stability`, `cstimer-layout`, `training-hub`, `training`,
+  `accessibility`, `onboarding`, `statistics`, `sidebar-resizable`,
+  `timer-averages`, `typed-entry`, `solve-delta`, `settings-redesign`,
+  `cross-tab-timing`, `full-backup`, `single-tab` and `storage-safety` while
+  other programs kept the machine at a load above 40. Three cases still fail,
+  all recorded earlier as failing before this release: the two phone-width
+  `statistics` cases and Training's `storage conflicts preserve external
+  bytes…`. Six others (4×4, 4×4 BLD and FM recording, the csTimer tools panel,
+  the failed rollback and Training's accessibility pass) failed once under that
+  load and passed on rerun.
+- The averages, typed entry and **None** cases also passed in Firefox. The
+  separate, merged, csTimer and phone layouts were viewed in screenshots,
+  including seven-segment digits. WebKit, the full browser suite and live Drive
+  did not run.
 
 ## Comments in Confirm Time — 2026-12-22 (0.08.261222:7)
 
