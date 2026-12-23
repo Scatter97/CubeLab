@@ -1,9 +1,20 @@
 # CubeLab status
 
-**Updated:** 2026-12-23. Production release `0.08.261223:1`. This is the current implementation/verification record
+**Updated:** 2026-12-23. Production release `0.08.261223:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Steps for allowing pop-ups — 2026-12-23 (0.08.261223:2)
+
+The row for a blocked Google window has a **How?** button. It opens the steps for
+allowing pop-ups in the browser in use (`src/lib/popupHelp.ts`), or general steps
+for a browser without known ones, including Firefox for Android.
+
+**Verification:** `npm run typecheck`, `npm run lint` and `popupHelp.test.ts` (11)
+passed; `drive-sign-in` (5) passed in Chromium and Firefox. The open steps were
+viewed in the separate, csTimer, phone and phone-landscape layouts. Not checked:
+the steps against each real browser's own menus; the full suites.
 
 ## Faster Drive backups and automatic Google sign-in — 2026-12-23 (0.08.261223:1)
 

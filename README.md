@@ -1036,7 +1036,8 @@ CubeLab opens Google's window by itself once: at load, on returning to the tab, 
 after three minutes without input. It does not do so while you are timing, in
 Training or in a dialog, or while another tab is signed in. Browsers block a
 window opened without a click until you allow pop-ups for the site; CubeLab then
-shows a row with **Sign in**. If you close Google's window, CubeLab does not open
+shows a row with **Sign in**, and **How?** lists the steps for allowing pop-ups in
+your browser. If you close Google's window, CubeLab does not open
 it again until a reload or a new sign-in. No token is stored in localStorage, IndexedDB or backups, and no
 refresh token is stored. A different account is rejected until disconnect.
 Reconnect does not offer or perform a restore. CubeLab does not merge cloud
