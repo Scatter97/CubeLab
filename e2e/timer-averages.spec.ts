@@ -52,6 +52,17 @@ const averagesFit = (page: Page, above = '[data-testid="timer-display"]') => pag
   }
 }, above)
 
+/** Whether ao5 and ao12 are on separate rows, and share a right edge. */
+const rowsOf = (page: Page) => page.evaluate(() => {
+  const [ao5, ao12] = [...document.querySelectorAll('.quick-stats > span')].map(row => row.lastElementChild!.getBoundingClientRect())
+  return { rows: ao12.top >= ao5.bottom - 1 ? 2 : 1, rightAligned: Math.abs(ao5.right - ao12.right) < 1 }
+})
+
+const averageLook = (page: Page) => page.locator('.quick-stats strong').first().evaluate(element => {
+  const { color, fontWeight } = getComputedStyle(element)
+  return { color, fontWeight }
+})
+
 test('a new user sees ao5 and ao12 directly below the time in the default layout', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
@@ -62,6 +73,7 @@ test('a new user sees ao5 and ao12 directly below the time in the default layout
   expect(fit.below).toBeGreaterThan(0)
   expect(fit.below).toBeLessThan(40)
   expect(fit.fontSize).toBeGreaterThan(24)
+  expect(await rowsOf(page)).toEqual({ rows: 2, rightAligned: true })
 })
 
 for (const { name, width, height, settings } of [
@@ -97,6 +109,39 @@ for (const { name, width, height } of [
     const fit = await averagesFit(page, '[data-testid="time-entry-hint"]')
     expect(fit.inStage).toBe(true)
     expect(fit.below).toBeGreaterThan(0)
+  })
+}
+
+for (const timerLayout of ['separate', 'merged', 'cstimer']) {
+  test(`the one-line style can be chosen, persists and switches back in the ${timerLayout} layout`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await seed(page, 12, { timerLayout })
+    const chooseStyle = async (name: string) => {
+      await page.getByTestId('settings-button').click()
+      const dialog = page.getByRole('dialog', { name: 'Settings' })
+      await dialog.getByTestId('settings-category-timer').click()
+      await dialog.getByTestId('timer-average-style').click()
+      await page.getByRole('option', { name }).click()
+      await dialog.getByTestId('settings-done').click()
+      await expect(dialog).toBeHidden()
+    }
+    const stacked = { fit: await averagesFit(page), look: await averageLook(page) }
+    expect((await rowsOf(page))).toEqual({ rows: 2, rightAligned: true })
+
+    await chooseStyle('CubeLab (one small line)')
+    await page.reload()
+    await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30000 })
+    expect((await rowsOf(page)).rows).toBe(1)
+    const inline = await averagesFit(page)
+    expect(inline).toMatchObject({ inStage: true })
+    expect(inline.below).toBeGreaterThan(0)
+    expect(inline.aboveBar).toBeGreaterThanOrEqual(0)
+    expect(inline.fontSize).toBeLessThan(stacked.fit.fontSize)
+    expect((await averageLook(page)).color).not.toBe(stacked.look.color)
+
+    await chooseStyle('csTimer (two large rows)')
+    expect(await rowsOf(page)).toEqual({ rows: 2, rightAligned: true })
+    expect(await averageLook(page)).toEqual(stacked.look)
   })
 }
 

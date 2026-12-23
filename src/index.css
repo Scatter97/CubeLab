@@ -1339,7 +1339,8 @@ kbd {
 
   /* The time, ao5/ao12 rows and progress bar are laid out for both rows.
      Each row turned off frees --avg-row: the time and rows drop by half of it
-     and the bar rises by half, so the remaining gaps stay the same. */
+     and the bar rises by half, so the remaining gaps stay the same.
+     data-averages counts rows, so the one-line style is a single row. */
   .workspace.is-cstimer {
     --avg-font: clamp(24px, min(3vw, 5vh), 55px);
     --avg-row: calc(var(--avg-font) * 1.32 + 3px);
@@ -1664,9 +1665,17 @@ kbd {
     gap: .45em;
   }
 
-  .workspace.is-cstimer .quick-stats :is(span,strong) {
+  .workspace.is-cstimer[data-average-style='stacked'] .quick-stats :is(span,strong) {
     color: var(--accent-strong);
     font-weight: 500;
+  }
+
+  .workspace.is-cstimer[data-average-style='inline'] .quick-stats {
+    flex-direction: row;
+    gap: 1.1em;
+    font-size: min(var(--avg-font), 1.75rem);
+    letter-spacing: normal;
+    white-space: nowrap;
   }
 
   .workspace.is-cstimer .timer-display {
@@ -2452,6 +2461,8 @@ kbd {
   align-items: center;
   justify-content: flex-end;
   pointer-events: none;
+  /* Two rows size themselves to the room below the digits. */
+  container-type: size;
 }
 
 /* Seven-segment digits are taller than their line. */
@@ -2473,17 +2484,17 @@ kbd {
    progress bar row is empty, so a short stage lets them reach into it. */
 .is-entry .stage-averages {
   justify-content: flex-start;
+  padding-top: max(34px - 0.1em, 0.1em);
 }
 
 .is-entry .stage-averages::before {
-  flex: none;
-  height: max(34px - 0.1em, 0.1em);
+  display: none;
 }
 
 @media (max-width: 680px) {
   /* The help wraps to two lines here. */
-  .is-entry .stage-averages::before {
-    height: calc(51px - 0.1em);
+  .is-entry .stage-averages {
+    padding-top: calc(51px - 0.1em);
   }
 }
 
@@ -2507,6 +2518,34 @@ kbd {
 
 .stage-averages .quick-stats > span {
   gap: 0.45em;
+}
+
+/* The csTimer layout's two rows, right-aligned in the accent color. */
+.workspace[data-average-style='stacked'] .stage-averages .quick-stats {
+  flex-flow: column nowrap;
+  gap: 3px;
+  font-size: max(0.9rem, min(clamp(24px, min(3vw, 5vh), 55px), 0.26em, (100cqh - 13px) / 2.64));
+  line-height: 1.32;
+  letter-spacing: -0.045em;
+}
+
+.workspace[data-average-style='stacked'] .stage-averages .quick-stats > span {
+  justify-content: flex-end;
+}
+
+.workspace[data-average-style='stacked'] .stage-averages .quick-stats :is(span, strong) {
+  font-weight: 500;
+  color: var(--accent-strong);
+}
+
+/* No room for two readable rows: keep them side by side. */
+@container (max-height: 44px) {
+  .workspace[data-average-style='stacked'] .stage-averages .quick-stats {
+    flex-flow: row wrap;
+    gap: 0 1.1em;
+    justify-content: center;
+    font-size: clamp(0.9rem, 0.17em, 1.75rem);
+  }
 }
 
 .is-timer-fullscreen .stage-averages {

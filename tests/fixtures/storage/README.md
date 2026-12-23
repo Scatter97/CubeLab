@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v8.json` | Session collection schemas 1–8 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. |
-| `settings-v1.json` … `settings-v28.json` | Settings schemas 1–28 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. |
+| `settings-v1.json` … `settings-v29.json` | Settings schemas 1–29 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. |
 | `sessions-v7-fto.json` | Sessions v7 with the `fto` event: one local solve and one imported from csTimer. |
 | `sessions-v7-bld-fm.json` | Sessions v7 with the `333bf`, `333fm`, `444bf`, `555bf` and `333mbf` events, each with one local and one csTimer solve. MBLD scrambles contain line breaks. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
@@ -21,7 +21,7 @@ tests. Do not present them as verified historical samples.
 | `idb-repository-v1.json` | IndexedDB repository schema v1. Local authority after migration; not a cloud merge format. |
 | `idb-generation-v1.json` | Optional generation pointer inside repository schema v1. Restore activates it only after a checked read-back. |
 | `full-backup-v1.json` | Complete Google Drive backup format v1. Gzip JSON, separate from native `cubelab-backup` and from legacy Drive snapshot names. |
-| `full-backup-v1-complete.json` | A whole complete backup (decompressed JSON) sealed by 0.08.261222:8. Later builds must open it and reproduce its digest. |
+| `full-backup-v1-complete.json` | A whole complete backup (decompressed JSON) sealed by 0.08.261222:8. Later builds must open it and, apart from defaults for settings added since, reproduce its digest. |
 | `full-backup-v1-future.json` | Unsupported future complete-backup version. Readers reject it and write nothing. |
 | `*-malformed.json`, `*-truncated.json`, `*-future.json` | Negative fixtures used to prove fail-closed behavior and zero writes. |
 
@@ -383,3 +383,18 @@ compatibility, migration, recovery and checked-adoption suites.
   another tool in the first panel.
 - Sessions v8, settings v27, Training v1, IndexedDB, recovery archives, deletion
   records and native backups do not change.
+
+## Settings v29 safety review — ao5/ao12 style
+
+- Add `timerAverageStyle`: `stacked` (default) or `inline`. Missing and invalid
+  values read as `stacked`, so the separate and merged layouts and phones change
+  from one line to two rows on update, as the owner asked. The switches that hide
+  each average are unchanged. Freeze a v29 `inline` choice and round-trip v1–29.
+- Cover a failed settings write, future-version rejection and startup migration
+  with the existing gates. Storage keys, recovery archives, IndexedDB, sessions v8
+  and Training v1 do not change, and the setting never touches solve data.
+- Native and complete Drive v1 backups carry the value. After digest verification,
+  a missing value defaults to `stacked` and an invalid one is rejected.
+- Export before downgrading. Older builds reject v29 envelopes, may reject newer
+  complete backups, and drop the field from native backups. Use a v29-aware
+  build to recover.

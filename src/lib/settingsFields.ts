@@ -13,6 +13,7 @@ export const SETTINGS_FIELD_KEYS = [
   'showSolveDelta',
   'showTimerAo5',
   'showTimerAo12',
+  'timerAverageStyle',
   'useMilliseconds',
   'timerInputMode',
   'solveEntryMode',

@@ -175,7 +175,8 @@ It reuses the timer machine, input handling, readout and floating Tools frame.
   **Difference from previous solve** in Settings → Timer turns it off.
 - The current ao5 and ao12 show directly below the time in every layout and on
   phones, on by default, with a dash until each window is complete. **ao5 below the timer** and **ao12 below
-  the timer** in Settings → Timer hide each one; in the csTimer layout the time
+  the timer** in Settings → Timer hide each one. **ao5/ao12 style** picks csTimer's
+  two large rows (default) or one small line for every layout; in the csTimer layout the time
   and progress bar move to close the space.
 - Keyboard Space or primary pointer input on the timer operates the timer.
   Holding arms it; the ready state signals that release will start timing.
@@ -895,7 +896,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v8, Settings schema v28, Training schema v1, and native backup
+- Sessions schema v8, Settings schema v29, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.

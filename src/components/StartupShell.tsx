@@ -151,7 +151,8 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
       data-layout={phone ? 'separate' : settings.timerLayout}
       data-scramble={cstimerPanels.scramble ? 'open' : 'closed'}
       data-times={cstimerPanels.times ? 'open' : 'closed'}
-      data-averages={timerAverages.length}
+      data-averages={settings.timerAverageStyle === 'inline' ? Math.min(timerAverages.length, 1) : timerAverages.length}
+      data-average-style={settings.timerAverageStyle}
     >
       {cstimerLayout && !cstimerPanels.times && panelButton('times')}
       {cstimerLayout && !cstimerPanels.scramble && panelButton('scramble')}

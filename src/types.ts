@@ -139,6 +139,7 @@ export interface Solve {
 }
 
 /** `none` hides the running time and shows "Solve" instead. */
+export type TimerAverageStyle = 'stacked' | 'inline'
 export type TimerUpdateMode = 'live' | 'tenths' | 'seconds' | 'none'
 export type ScrambleAlignment = 'left' | 'center' | 'right'
 export type ScrambleAction = 'none' | 'copy' | 'next'
@@ -275,6 +276,8 @@ export interface Settings {
   showTimerAo5: boolean
   /** Show the latest ao12 below the timer, with a dash until there are twelve solves. */
   showTimerAo12: boolean
+  /** How they are drawn in every layout: csTimer's two large rows, or one small line. */
+  timerAverageStyle: TimerAverageStyle
   useMilliseconds: boolean
   timerInputMode: 'keyboard' | 'mouse' | 'both'
   /**

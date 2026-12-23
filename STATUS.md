@@ -1,9 +1,28 @@
 # CubeLab status
 
-**Updated:** 2026-12-23. Production release `0.08.261223:2`. This is the current implementation/verification record
+**Updated:** 2026-12-23. Production release `0.08.261223:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## One ao5/ao12 style for every layout — 2026-12-23 (0.08.261223:3)
+
+Owner request: the separate and merged layouts and phones now draw ao5 and ao12
+like the csTimer layout, in two large right-aligned accent rows. Settings → Timer
+→ **ao5/ao12 style** switches every layout, csTimer included, to the previous
+one small line. The rows shrink to fit the stage and sit side by side when it is
+too short for two. Settings schema v29 adds the choice; the
+[safety review](tests/fixtures/storage/README.md) covers migration, backups and
+downgrading.
+
+**Verification:** `npm run typecheck`, `npm run lint`, `npm run build`, all 1,953
+Vitest tests and `npm run check:data` (315) passed. Headless Chromium ran
+`timer-averages`, `typed-entry`, `cstimer-layout`, `timer-stability`,
+`responsive-timer`, `phone-layout`, `settings-redesign`, `full-backup`,
+`accessibility`, `timer` and `storage-safety`. Two cases timed out waiting for a
+scramble (25-solve backup, mobile 3×3 FM) and passed alone. Both styles were viewed
+on desktop and a portrait phone, and the two rows also in short windows, typed
+entry and a landscape phone. Not checked: Firefox, WebKit, the full browser suite.
 
 ## Steps for allowing pop-ups — 2026-12-23 (0.08.261223:2)
 

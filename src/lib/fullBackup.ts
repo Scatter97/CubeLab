@@ -168,6 +168,7 @@ function settingsComparable(original: Record<string, unknown>): Record<string, u
     showSolveDelta: true,
     showTimerAo5: !(isRecord(original.statVisibility) && original.statVisibility.ao5 === false),
     showTimerAo12: !(isRecord(original.statVisibility) && original.statVisibility.ao12 === false),
+    timerAverageStyle: 'stacked',
     timerInputMode: 'keyboard',
     solveEntryMode: 'timer',
     useMilliseconds: false,

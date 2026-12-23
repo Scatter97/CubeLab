@@ -711,6 +711,16 @@ function SettingsContent({
             </div>
 
             <label className="settings-field">
+              <span className="settings-field-label" data-keywords="ao5 ao12 averages below timer style layout csTimer stacked rows one line small">ao5/ao12 style</span>
+              <Select testId="timer-average-style" ariaLabel="ao5/ao12 style" value={settings.timerAverageStyle}
+                options={[
+                  { value: 'stacked', label: 'csTimer (two large rows)' },
+                  { value: 'inline', label: 'CubeLab (one small line)' },
+                ]}
+                onChange={value => onChange({ timerAverageStyle: value as Settings['timerAverageStyle'] })} />
+            </label>
+
+            <label className="settings-field">
               <span className="settings-field-label" data-keywords="time font digits JetBrains Mono csTimer seven segment digital sans serif">Timer font</span>
               <Select testId="timer-font" ariaLabel="Timer font" value={settings.timerFont}
                 options={[

@@ -1180,7 +1180,9 @@ hide it. Training does not show it.
 The current ao5 and ao12 appear directly below the time in every layout and on
 phones, on by default. Each shows a dash until its window is complete. **ao5 below the timer** and **ao12 below
 the timer** in Settings → Timer hide them independently of the Statistics
-rows. In the csTimer layout the time moves down and the progress bar moves up
+rows. Every layout stacks them in csTimer's two large rows; **ao5/ao12 style**
+changes that to CubeLab's one small line. A stage too short for two readable
+rows shows them side by side. In the csTimer layout the time moves down and the progress bar moves up
 by half of each hidden row, so the gaps between them stay the same; with both
 hidden the time sits near the middle and the bar takes the rows' place. In the
 other layouts the time never moves. Typed entry shows them below the box's

@@ -1717,6 +1717,26 @@ it('round-trips a hidden running time and keeps every older timer update choice'
   expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 27, settings: { timerUpdateMode: 'seconds' } })
 })
 
+it('stacks the averages below the timer by default and round-trips the one-line style', () => {
+  expect(DEFAULT_SETTINGS.timerAverageStyle).toBe('stacked')
+  const { timerAverageStyle: _style, ...older } = DEFAULT_SETTINGS
+  expect(parseSettingsData(older)).toMatchObject({ timerAverageStyle: 'stacked' })
+  for (const invalid of ['Inline', 'row', true, 1, null]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, timerAverageStyle: invalid })).toMatchObject({ timerAverageStyle: 'stacked' })
+  }
+  const storage = new MemoryStorage()
+  const chosen = { ...DEFAULT_SETTINGS, timerAverageStyle: 'inline' as const }
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(loadSettings(storage)).toEqual(chosen)
+  const write = storage.setItem
+  storage.setItem = () => { throw new Error('quota') }
+  expect(saveSettings(DEFAULT_SETTINGS, storage)).toBe(false)
+  storage.setItem = write
+  expect(loadSettings(storage).timerAverageStyle).toBe('inline')
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 28, settings: older }))
+  expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 28, settings: { timerAverageStyle: 'stacked' } })
+})
+
 it('migrates solve entry to the timer and keeps an explicit typing choice', () => {
   expect(DEFAULT_SETTINGS.solveEntryMode).toBe('timer')
   const { solveEntryMode: _mode, ...older } = DEFAULT_SETTINGS

@@ -2808,7 +2808,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         data-layout={phone ? 'separate' : settings.timerLayout}
         data-scramble={cstimerPanels.scramble ? 'open' : 'closed'}
         data-times={cstimerPanels.times ? 'open' : 'closed'}
-        data-averages={timerAverageCount}
+        data-averages={settings.timerAverageStyle === 'inline' ? Math.min(timerAverageCount, 1) : timerAverageCount}
+        data-average-style={settings.timerAverageStyle}
       >
         <h1 className="sr-only">CubeLab — offline speedcubing timer</h1>
         {timerCsTimerLayout && !cstimerPanels.times && panelButton('times')}

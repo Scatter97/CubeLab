@@ -152,7 +152,7 @@ describe('frozen fixtures for events added within v7', () => {
   })
 })
 
-describe('frozen settings fixtures v1–v28', () => {
+describe('frozen settings fixtures v1–v29', () => {
   for (let version = 1; version <= SETTINGS_STORAGE_VERSION; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {
       const raw = readText(`settings-v${version}.json`)
@@ -179,6 +179,7 @@ describe('frozen settings fixtures v1–v28', () => {
       expect(first.settings.showSolveDelta).toBe(version < 24)
       expect(first.settings.showTimerAo5).toBe(version < 25)
       expect(first.settings.showTimerAo12).toBe(true)
+      expect(first.settings.timerAverageStyle).toBe(version >= 29 ? 'inline' : 'stacked')
       expect(first.settings.showHoldProgressBar).toBe(version < 15)
       expect(first.settings.timerInputMode).toBe(version >= 16 ? 'both' : 'keyboard')
       expect(first.settings.solveEntryMode).toBe(version >= 26 ? 'typing' : 'timer')
