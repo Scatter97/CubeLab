@@ -91,7 +91,9 @@ Capture a consistent committed revision with one readonly transaction or
 equivalent proven snapshot boundary. Never hold an IDB transaction over network
 or compression awaits. Compression and networking should not block timing;
 a later local edit remains local and is not falsely acknowledged as backed up.
-Validate full content and read back uploaded bytes before success or cleanup.
+Validate full content before upload, and verify the upload by Google's SHA-256
+checksum, or by reading the bytes back when it is missing or different, before
+success or cleanup.
 Retries must reuse stable operation identity and exact sealed bytes or create
 a distinctly identified new backup; never overwrite an immutable file.
 Persist enough in-flight identity to recover an uncertain upload after restart;
@@ -120,7 +122,7 @@ Settings → Data → Google Drive backup:
   pending saves/recovery are resolved. One in-flight operation per device,
   combine repeated requests; keep later solves pending. Failed/offline/expired
   auth uploads do not reset the counter; show pending and retry safely when
-  eligible, without repeated OAuth popups. No time/startup/exit trigger (startup
+  eligible, with at most one automatic Google window per expired sign-in. No time/startup/exit trigger (startup
   may resume an already-due request); no background guarantee after tab close.
 - List latest backups with date, device label, size and available record counts;
   explain which local data will be replaced beside the list. In Settings and

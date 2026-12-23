@@ -44,6 +44,34 @@ function canonicalize(value: unknown): unknown {
   return value
 }
 
+/**
+ * Same verdict as comparing two `canonicalJson` texts, without building them
+ * when the values match. Any difference is decided by `canonicalJson`.
+ */
+export function sameJson(left: unknown, right: unknown): boolean {
+  return sameValue(left, right) || canonicalJson(left) === canonicalJson(right)
+}
+
+function sameValue(left: unknown, right: unknown): boolean {
+  if (left === right) return true
+  if (typeof left !== 'object' || typeof right !== 'object' || left === null || right === null) return false
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return Array.isArray(left) && Array.isArray(right) && left.length === right.length &&
+      left.every((item, index) => sameValue(item, right[index]))
+  }
+  const a = left as Record<string, unknown>
+  const b = right as Record<string, unknown>
+  let unmatched = 0
+  for (const key of Object.keys(a)) {
+    if (a[key] === undefined) continue
+    // Reading this key can reach the prototype instead of an own member.
+    if (key === '__proto__' || b[key] === undefined || !sameValue(a[key], b[key])) return false
+    unmatched += 1
+  }
+  for (const key of Object.keys(b)) if (b[key] !== undefined) unmatched -= 1
+  return unmatched === 0
+}
+
 function sameRecord<T>(left: T, right: T): boolean {
   if (Object.is(left, right)) return true
   return canonicalJson(left) === canonicalJson(right)

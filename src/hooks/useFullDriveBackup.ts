@@ -1,7 +1,8 @@
-import { BUSY_MESSAGE, exclusiveActivity, sharedActivity, holdShared, outsideReview, REVIEW_LOCK } from '../lib/repository/tabLocks'
+import { BUSY_MESSAGE, exclusiveActivity, sharedActivity, holdShared, outsideReview, REVIEW_LOCK, timingActive, tryHold } from '../lib/repository/tabLocks'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { MutableRefObject } from 'react'
-import type { DriveTransport } from '../lib/driveTransport'
+import { driveSignInReason, type DriveTransport } from '../lib/driveTransport'
+import { isSignInInput, maySignInNow, SIGN_IN_LOCK } from '../lib/driveSignIn'
 import {
   automaticBackupDue,
   BACKUP_SCHEDULE_EVENT,
@@ -25,6 +26,7 @@ import {
   discardInflight,
   downloadFullBackup,
   inspectInflight,
+  isStoredInflight,
   listFullBackups,
   loadFullBackupStatus,
   loadOrCreateDeviceLabel,
@@ -61,12 +63,17 @@ type DriveConnectionResult =
   | { ok: true; backups: ListedFullBackup[] }
   | { ok: false; error: string }
 
+const BLOCKED_MESSAGE =
+  'Google Drive backup is paused. Your browser blocked the sign-in window. Allow pop-ups for this site to skip this step.'
+
 export function useFullDriveBackup(options: {
   transport: DriveTransport | null
   timerStatusRef: MutableRefObject<TimerState['status']>
   /** Current timer status, so an automatic backup can wait until the timer is idle. */
   timerStatus: TimerState['status']
   blockedReason: () => string | null
+  /** An open dialog. Google's window never opens by itself over one. */
+  modalOpen?: boolean
   onAdopted: (restored: {
     sessions: SessionsData
     settings: Settings
@@ -101,9 +108,28 @@ export function useFullDriveBackup(options: {
   // the offer pending until that explicit connection's first successful list.
   const offerAfterConnect = useRef(false)
   const blockedReasonRef = useRef(blockedReason)
+  const modalOpenRef = useRef(options.modalOpen === true)
   useLayoutEffect(() => {
     blockedReasonRef.current = blockedReason
-  }, [blockedReason])
+    modalOpenRef.current = options.modalOpen === true
+  }, [blockedReason, options.modalOpen])
+  /** Why the page asks for a click on Sign in, if it does. */
+  const [signInNotice, setSignInNotice] = useState<{ reason: 'blocked' | 'account'; message: string } | null>(null)
+  /** A renewal finished. The unfinished upload and the list are read before any backup. */
+  const [needsRecovery, setNeedsRecovery] = useState(false)
+  /** Counts retries after Google could not be reached. */
+  const [retryCount, setRetryCount] = useState(0)
+  const signIn = useRef({
+    /** Google must be asked again; reconnecting cannot help. */
+    expired: false,
+    /** This expiry already had its window. */
+    asked: false,
+    active: false,
+    unreachableAt: null as number | null,
+    arrivedAt: 0,
+    lastInputAt: null as number | null,
+    signedInAt: null as number | null,
+  })
   const autoAttemptPending = useRef<number | null>(null)
   /** Solve position of the last personal-best attempt; the next saved solve allows a retry. */
   const bestAttempt = useRef<number | null>(null)
@@ -172,6 +198,11 @@ export function useFullDriveBackup(options: {
     bestAttempt.current = loadPersonalBestBackup().solves
   }, [])
 
+  const showBackups = useCallback((listed: ListedFullBackup[]) => {
+    setBackups(listed)
+    setBackupListAvailable(true)
+  }, [])
+
   const readBackups = useCallback(async (): Promise<DriveConnectionResult> => {
     if (!transport?.isConnected()) {
       setConnected(false)
@@ -190,10 +221,9 @@ export function useFullDriveBackup(options: {
       return listed
     }
     setConnected(true)
-    setBackups(listed.backups)
-    setBackupListAvailable(true)
+    showBackups(listed.backups)
     return listed
-  }, [transport])
+  }, [showBackups, transport])
 
   const offerFromListing = useCallback((listed: DriveConnectionResult) => {
     if (!listed.ok || !offerAfterConnect.current) return
@@ -297,12 +327,16 @@ export function useFullDriveBackup(options: {
         // Fresh and imported setups link for future backups. A failed list
         // must not turn into a restore prompt on retry.
         offerAfterConnect.current = false
-        deferDueAutomaticBackup()
       } else if (newConnection) offerAfterConnect.current = true
       setRemembered(transport.hasRememberedConnection?.() ?? false)
       setConnected(true)
       setMessage(null)
-      await recoverInflight()
+      try {
+        await recoverInflight()
+      } finally {
+        // Recovery can return solves to the count, so defer after it.
+        if (!offerRestore) deferDueAutomaticBackup()
+      }
       const listed = await readBackups()
       offerFromListing(listed)
       return listed
@@ -322,6 +356,8 @@ export function useFullDriveBackup(options: {
   const disconnect = useCallback(() => {
     if (lockRef.current || reviewRef.current) return
     transport?.disconnect()
+    Object.assign(signIn.current, { expired: false, asked: false, unreachableAt: null })
+    setSignInNotice(null)
     setRemembered(false)
     reconnectAttempted.current = false
     offerAfterConnect.current = false
@@ -367,7 +403,9 @@ export function useFullDriveBackup(options: {
       await runWithDriveWriteLock(() => outsideReview(automatic, () => sharedActivity(async () => {
         if (automatic && !automaticBackupDue(await repository.readSchedule()) && !personalBestBackupDue()) return
         if (reviewRef.current || timerStatusRef.current !== 'idle') return
-        let sealed = waitingSeal
+        // Another tab may have finished or replaced this prepared backup.
+        let sealed = waitingSeal && await isStoredInflight(repository, waitingSeal) ? waitingSeal : null
+        const fresh = !sealed
         if (!sealed) {
           setMessage('Preparing a complete backup…')
           const created = await createSealedBackup(repository, loadOrCreateDeviceLabel())
@@ -380,30 +418,44 @@ export function useFullDriveBackup(options: {
           sealed = created.sealed
           setWaitingSeal(sealed)
         }
-        const published = await publishSealedBackup(transport, repository, sealed, setMessage)
+        const backupId = sealed.opened.id
+        const published = await publishSealedBackup(transport, repository, sealed, {
+          fresh,
+          onProgress: setMessage,
+          onSaved: () => {
+            setWaitingSeal(null)
+            setInflightInvalid(false)
+            const next = { ...loadFullBackupStatus(), lastBackupAt: Date.now(), lastBackupId: backupId }
+            saveFullBackupStatus(next)
+            setStatus(next)
+            setMessage('Backup saved.')
+            onNotify('Google Drive backup saved')
+            setSchedule(loadBackupSchedule())
+            autoAttemptPending.current = null
+            // A best saved after this snapshot needs its own backup.
+            if (loadPersonalBestBackup().covered !== coveredBests) bestAttempt.current = null
+            // Only cleanup remains; `busy` keeps other Drive operations out.
+            setBackingUp(false)
+          },
+        })
         if (!published.ok) {
           setError(published.error)
           setRetryable(published.retryable)
           setMessage(null)
+          if (!published.retryable) {
+            // This copy cannot succeed. Offer Discard, and never send it again.
+            setWaitingSeal(null)
+            setInflightInvalid(true)
+          }
           return
         }
-        setWaitingSeal(null)
-        const next = {
-          ...loadFullBackupStatus(),
-          lastBackupAt: Date.now(),
-          lastBackupId: sealed.opened.id,
+        if (published.cleanupWarning) {
+          setCleanupFileId(published.fileId)
+          setMessage(published.cleanupWarning)
+          onNotify(published.cleanupWarning)
         }
-        saveFullBackupStatus(next)
-        setStatus(next)
-        setCleanupFileId(published.cleanupWarning ? published.fileId : null)
-        setMessage(published.cleanupWarning ?? 'Backup saved.')
-        if (!published.cleanupWarning) onNotify('Google Drive backup saved')
-        else onNotify(published.cleanupWarning)
-        setSchedule(loadBackupSchedule())
-        autoAttemptPending.current = null
-        // A best saved after this snapshot needs its own backup.
-        if (loadPersonalBestBackup().covered !== coveredBests) bestAttempt.current = null
-        await readBackups()
+        if (published.backups) showBackups(published.backups)
+        else await readBackups()
       })))
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'The backup could not be uploaded.')
@@ -418,7 +470,7 @@ export function useFullDriveBackup(options: {
       endOperation()
       setSchedule(loadBackupSchedule())
     }
-  }, [beginOperation, blockedReason, endOperation, onNotify, readBackups, timerStatusRef, transport, waitingSeal])
+  }, [beginOperation, blockedReason, endOperation, onNotify, readBackups, showBackups, timerStatusRef, transport, waitingSeal])
 
   const retryCleanup = useCallback(async () => {
     if (!transport || !cleanupFileId || reviewRef.current || !beginOperation()) return
@@ -587,27 +639,160 @@ export function useFullDriveBackup(options: {
     }
   }, [])
 
-  // Restore only a valid tab-session token (never open Google OAuth automatically). Poll expiry and try once per disconnected
-  // period, including startup, only while no solve or restore review is active.
+  const mayOpenWindow = useCallback(() => {
+    const state = signIn.current
+    return state.expired && maySignInNow({
+      now: performance.now(),
+      visible: document.visibilityState === 'visible',
+      focused: document.hasFocus(),
+      online: navigator.onLine,
+      occupied: timerStatusRef.current !== 'idle' || timingActive() || modalOpenRef.current ||
+        lockRef.current || reviewRef.current !== null || blockedReasonRef.current() !== null,
+      arrivedAt: state.arrivedAt,
+      lastInputAt: state.lastInputAt,
+      signedInAt: state.signedInAt,
+    })
+  }, [timerStatusRef])
+
+  /**
+   * Asks Google for a new token for the remembered account. It never offers a
+   * restore and does not hold the operation guard, so Settings and the backup
+   * dialog stay usable while Google's window is open.
+   */
+  const renew = useCallback(async (release: (() => void) | null) => {
+    const state = signIn.current
+    if (!transport) return
+    state.active = true
+    try {
+      await transport.connect(release ? {
+        mayOpen: () => {
+          state.asked = mayOpenWindow()
+          return state.asked
+        },
+        onBlocked: () => {
+          release()
+          setSignInNotice({ reason: 'blocked', message: BLOCKED_MESSAGE })
+        },
+      } : undefined)
+      // Connect and Back up now joined this request and hold the guard themselves.
+      if (!lockRef.current) setNeedsRecovery(true)
+      setConnected(true)
+      setError(null)
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : 'Google Drive could not be connected.'
+      const reason = driveSignInReason(caught)
+      setRemembered(transport.hasRememberedConnection?.() ?? false)
+      if (reason === 'blocked' || reason === 'account') {
+        setSignInNotice({ reason, message: reason === 'blocked' ? BLOCKED_MESSAGE : message })
+      } else {
+        setSignInNotice(null)
+        if (reason === 'unreachable') {
+          state.unreachableAt = performance.now()
+          state.expired = false
+          state.asked = false
+        } else if (reason === 'skipped') state.asked = false
+        if (reason !== 'skipped') setError(message)
+      }
+    } finally {
+      state.active = false
+      release?.()
+    }
+  }, [mayOpenWindow, transport])
+
+  const openWindowIfDue = useCallback(async () => {
+    const state = signIn.current
+    if (state.active || state.asked || !transport?.hasRememberedConnection?.() || transport.isConnected() || !mayOpenWindow()) return
+    state.active = true
+    const release = await tryHold(SIGN_IN_LOCK)
+    // Another tab is signed in or already asking.
+    if (!release) state.active = false
+    else await renew(release)
+  }, [mayOpenWindow, renew, transport])
+
+  /** The Sign in button. Runs without waiting first, so the click still allows a window. */
+  const signInNow = useCallback(() => {
+    if (!transport || lockRef.current || reviewRef.current) return
+    if (!transport.hasRememberedConnection?.()) {
+      setSignInNotice(null)
+      setRemembered(false)
+    } else if (signIn.current.active) void transport.connect().catch(() => { /* The waiting request reports it. */ })
+    else {
+      signIn.current.asked = true
+      void renew(null)
+    }
+  }, [renew, transport])
+
+  const dismissSignInNotice = useCallback(() => setSignInNotice(null), [])
+
+  useEffect(() => {
+    const state = signIn.current
+    const arrive = () => {
+      if (document.visibilityState !== 'visible') return
+      state.arrivedAt = performance.now()
+      void openWindowIfDue()
+    }
+    const note = (event: Event) => { if (isSignInInput(event)) state.lastInputAt = performance.now() }
+    if (state.arrivedAt === 0) state.arrivedAt = performance.now()
+    document.addEventListener('visibilitychange', arrive)
+    window.addEventListener('keydown', note, true)
+    window.addEventListener('pointerdown', note, true)
+    return () => {
+      document.removeEventListener('visibilitychange', arrive)
+      window.removeEventListener('keydown', note, true)
+      window.removeEventListener('pointerdown', note, true)
+    }
+  }, [openWindowIfDue])
+
+  // Other tabs do not open Google's window while this one is signed in.
+  useEffect(() => {
+    if (!connected) return
+    Object.assign(signIn.current, { expired: false, asked: false, unreachableAt: null, signedInAt: performance.now() })
+    setSignInNotice(null)
+    return holdShared(SIGN_IN_LOCK)
+  }, [connected])
+
+  // Poll expiry. After it, check the saved token once, then ask Google when the page is free.
   useEffect(() => {
     const check = () => {
       if (lockRef.current || reviewRef.current) return
       const valid = transport?.isConnected() ?? false
       setConnected(valid)
+      // Another tab can disconnect or remember an account.
+      const known = transport?.hasRememberedConnection?.() ?? false
+      setRemembered(known)
       if (valid) reconnectAttempted.current = false
       else {
         setBackups(previous => previous.length ? [] : previous)
         setBackupListAvailable(false)
+        if (known) void openWindowIfDue()
+        else setSignInNotice(null)
       }
+    }
+    const retry = () => {
+      const state = signIn.current
+      if (state.unreachableAt === null || modalOpenRef.current) return
+      state.unreachableAt = null
+      reconnectAttempted.current = false
+      setRetryCount(count => count + 1)
+    }
+    const focus = () => {
+      check()
+      const { unreachableAt } = signIn.current
+      if (unreachableAt !== null && performance.now() - unreachableAt >= 60_000) retry()
     }
     check()
     const timer = window.setInterval(check, 5000)
-    window.addEventListener('focus', check)
-    return () => { window.clearInterval(timer); window.removeEventListener('focus', check) }
-  }, [transport])
+    window.addEventListener('focus', focus)
+    window.addEventListener('online', retry)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', focus)
+      window.removeEventListener('online', retry)
+    }
+  }, [openWindowIfDue, transport])
 
   useEffect(() => {
-    if (!transport?.reconnect || !remembered || connected || busy || reconnectAttempted.current ||
+    if (!transport?.reconnect || !remembered || connected || busy || reconnectAttempted.current || signIn.current.active ||
         timerStatus !== 'idle' || idleBlocked || reviewRef.current || offerAfterConnect.current || !beginOperation()) return
     reconnectAttempted.current = true
     setReconnecting(true)
@@ -621,19 +806,42 @@ export function useFullDriveBackup(options: {
         // Renewal is not a new connection offer. Never restore automatically.
         await recoverInflight()
         await readBackups()
-      } catch {
-        setError('Google Drive needs authorization. Connect again to resume backups.')
+      } catch (caught) {
+        const reason = driveSignInReason(caught)
+        if (reason === 'unreachable') {
+          signIn.current.unreachableAt = performance.now()
+          setError('Google Drive could not be reached. CubeLab will try again when you are back online or return to this window.')
+        } else {
+          signIn.current.expired = reason === 'expired'
+          setError('Google Drive needs authorization. Connect again to resume backups.')
+        }
         setMessage(null)
       } finally {
         setReconnecting(false)
         endOperation()
       }
+      void openWindowIfDue()
     })()
-  }, [transport, remembered, connected, busy, timerStatus, idleBlocked, beginOperation, endOperation, recoverInflight, readBackups])
+  }, [transport, remembered, connected, busy, retryCount, timerStatus, idleBlocked, beginOperation, endOperation, openWindowIfDue, recoverInflight, readBackups])
+
+  useEffect(() => {
+    if (!needsRecovery || !connected || busy || timerStatus !== 'idle' || idleBlocked || reviewRef.current || !beginOperation()) return
+    setNeedsRecovery(false)
+    void (async () => {
+      try {
+        await recoverInflight()
+        await readBackups()
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : 'Google Drive backups could not be listed.')
+      } finally {
+        endOperation()
+      }
+    })()
+  }, [needsRecovery, connected, busy, timerStatus, idleBlocked, beginOperation, endOperation, recoverInflight, readBackups])
 
   useEffect(() => {
     if (!schedule.sealing && schedule.pending === 0) autoAttemptPending.current = null
-    if (!connected || busy || lockRef.current || restoreRequest || reviewRef.current || offerAfterConnect.current || timerStatus !== 'idle' || idleBlocked) return
+    if (!connected || needsRecovery || busy || lockRef.current || restoreRequest || reviewRef.current || offerAfterConnect.current || timerStatus !== 'idle' || idleBlocked) return
     if (!transport?.isConnected()) return
     const countDue = automaticBackupDue(schedule) && autoAttemptPending.current !== schedule.pending
     const bestDue = personalBestBackupDue(personalBests) && bestAttempt.current !== personalBests.solves
@@ -641,7 +849,7 @@ export function useFullDriveBackup(options: {
     autoAttemptPending.current = schedule.pending
     bestAttempt.current = personalBests.solves
     void backupNow({ automatic: true })
-  }, [backupNow, busy, connected, idleBlocked, personalBests, restoreRequest, schedule, timerStatus, transport])
+  }, [backupNow, busy, connected, idleBlocked, needsRecovery, personalBests, restoreRequest, schedule, timerStatus, transport])
 
   return {
     configured,
@@ -659,6 +867,9 @@ export function useFullDriveBackup(options: {
     status,
     waitingSeal,
     inflightInvalid,
+    signInNotice,
+    signInNow,
+    dismissSignInNotice,
     cleanupFileId,
     schedule,
     setScheduleMode,

@@ -1841,6 +1841,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     timerStatusRef,
     timerStatus: timer.state.status,
     blockedReason: fullBackupBlockedReason,
+    modalOpen,
     onAdopted: (restored) => {
       deletions.noteReplacedCollection({
         activeSessionId: restored.sessions.activeSessionId,
@@ -3075,6 +3076,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onNavigate={handleNavigate}
       />}
 
+      {driveBackup.signInNotice ? <div className="training-notice drive-sign-in-notice" role="status" data-testid="drive-sign-in-notice">
+        <span>{driveBackup.signInNotice.message}</span>
+        <button type="button" onClick={driveBackup.signInNow}>Sign in</button>
+        <button type="button" onClick={driveBackup.dismissSignInNotice}>Dismiss</button>
+      </div> : null}
       {view === 'training' && training.state.closedSessionName ? <div className="training-notice" role="status">
         <span>{training.state.closedSessionName} ended when the site closed.</span>
         <button type="button" onClick={training.controller.dismissClosureNotice}>Dismiss</button>

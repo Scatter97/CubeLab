@@ -10,6 +10,8 @@ export interface DriveFile {
   etag?: string | null
   /** Provider-reported file size in bytes, when the listing exposes it. */
   size?: number | null
+  /** SHA-256 of the stored bytes as computed by Google, in lowercase hex. */
+  sha256Checksum?: string
   /** Provider creation time. Full-backup retention orders by this, not modifiedTime. */
   createdTime?: string | null
   /**
@@ -57,13 +59,48 @@ export function isDrivePreconditionError(
   )
 }
 
+export type DriveSignInReason =
+  /** The saved sign-in has run out or was refused. Google must be asked again. */
+  | 'expired'
+  /** Google could not be asked. A saved sign-in is kept for the next check. */
+  | 'unreachable'
+  | 'blocked'
+  /** The person closed or declined Google's window. */
+  | 'closed'
+  | 'account'
+  /** No longer wanted, for example after a disconnect or a change in another tab. */
+  | 'skipped'
+
+/** Callers branch on `reason`. The message is only for display. */
+export class DriveSignInError extends Error {
+  readonly reason: DriveSignInReason
+
+  constructor(reason: DriveSignInReason, message: string) {
+    super(message)
+    this.name = 'DriveSignInError'
+    this.reason = reason
+  }
+}
+
+export function driveSignInReason(value: unknown): DriveSignInReason | null {
+  return value instanceof DriveSignInError ? value.reason : null
+}
+
+/** An automatic request. It has no time limit, because no one may be waiting for it. */
+export interface DriveConnectOptions {
+  /** Asked immediately before Google's window opens. */
+  mayOpen(): boolean
+  /** The browser blocked the window. The request stays open: allowing pop-ups can still finish it. */
+  onBlocked(): void
+}
+
 export interface DriveTransport {
   configured: boolean
   accountLabel: string | null
   __corruptRemote?(): void
   /** Test-only inspection for the in-memory transport. */
   __peekRemote?(): Array<DriveFile & { content: string }>
-  connect(): Promise<void>
+  connect(automatic?: DriveConnectOptions): Promise<void>
   hasRememberedConnection?(): boolean
   reconnect?(): Promise<void>
   disconnect(): void
@@ -217,6 +254,9 @@ function parseDriveFile(value: unknown): DriveFile {
     etag: (value.etag as string | null | undefined) ?? null,
     size: parseDriveFileSize(value.size),
     createdTime: (value.createdTime as string | null | undefined) ?? null,
+    // Only an accelerator for upload checks, so a strange value is just absent.
+    ...(typeof value.sha256Checksum === 'string' && /^[0-9a-f]{64}$/i.test(value.sha256Checksum)
+      ? { sha256Checksum: value.sha256Checksum.toLowerCase() } : {}),
     ...(appProperties ? { appProperties } : {}),
   }
 }
@@ -503,9 +543,9 @@ export function createGoogleDriveTransport(
   function clearSessionToken() {
     try { sessionStorage.removeItem(DRIVE_SESSION_TOKEN_KEY) } catch { /* unavailable storage */ }
   }
-  function saveSessionToken(accountId: string) {
+  function saveSessionToken(accountId: string, token: string, expiresAt: number) {
     try {
-      sessionStorage.setItem(DRIVE_SESSION_TOKEN_KEY, JSON.stringify({ clientId, accountId, accessToken, expiresAt: tokenExpiresAt }))
+      sessionStorage.setItem(DRIVE_SESSION_TOKEN_KEY, JSON.stringify({ clientId, accountId, accessToken: token, expiresAt }))
     } catch { /* memory-only fallback */ }
   }
   function readSessionToken() {
@@ -520,10 +560,18 @@ export function createGoogleDriveTransport(
     return null
   }
   let authorizationGeneration = 0
-  let tokenRequest: Promise<string> | null = null
+  let tokenRequest: {
+    promise: Promise<string>
+    account: string | null
+    /** A click asks again and applies the normal time limit and errors. */
+    click: () => void
+    cancel: (error: Error) => void
+  } | null = null
 
   function clearAuthorization(revoke: boolean) {
     authorizationGeneration += 1
+    tokenRequest?.cancel(cancelledError())
+    tokenRequest = null
     clearSessionToken()
     if (revoke && accessToken && window.google?.accounts?.oauth2) {
       try {
@@ -537,6 +585,12 @@ export function createGoogleDriveTransport(
     accountLabel = null
   }
 
+  function cancelledError(): Error {
+    return blockedForReset
+      ? new Error(RESET_BLOCKED_MESSAGE)
+      : new DriveSignInError('skipped', 'Google Drive connection was cancelled.')
+  }
+
   function assertNotBlocked() {
     if (blockedForReset) throw new Error(RESET_BLOCKED_MESSAGE)
   }
@@ -548,7 +602,7 @@ export function createGoogleDriveTransport(
       const failed = () => {
         window.clearTimeout(timeout)
         script?.remove()
-        reject(new Error('Could not load Google Identity Services.'))
+        reject(new DriveSignInError('unreachable', 'Could not load Google Identity Services.'))
       }
       const timeout = window.setTimeout(failed, 8000)
       const loaded = () => { window.clearTimeout(timeout); resolve() }
@@ -582,88 +636,177 @@ export function createGoogleDriveTransport(
     return valid
   }
 
-  async function ensureToken(prompt: string): Promise<string> {
-    assertNotBlocked()
-    if (isTokenValid() && accessToken) return accessToken
-    if (!clientId) throw new Error('Google Drive is not configured for this build.')
-    if (tokenRequest) return tokenRequest
-    const generation = authorizationGeneration
-    const expectedAccount = rememberedAccount()
-    const request = (async () => {
-      await loadGoogleIdentityServices()
-      assertNotBlocked()
-      const gis = window.google?.accounts?.oauth2
-      if (!gis) throw new Error('Google Identity Services is unavailable.')
-      const response = await new Promise<{ access_token: string; expires_in?: number | string }>((resolve, reject) => {
-        let finished = false
-        const timeout = window.setTimeout(() => {
-          finished = true
-          reject(new Error('Google authorization timed out. Connect again.'))
-        }, prompt === 'none' ? 8000 : 120000)
-        const finish = (error?: Error, value?: { access_token: string; expires_in?: number | string }) => {
-          if (finished) return
-          finished = true
-          window.clearTimeout(timeout)
-          if (error) reject(error)
-          else if (value) resolve(value)
-        }
-        try {
-          const client = gis.initTokenClient({
-            client_id: clientId,
-            scope: DRIVE_BACKUP_SCOPE,
-            callback: (response) => {
-              if (finished) return
-              if (blockedForReset || generation !== authorizationGeneration) {
-                if (response.access_token) { try { gis.revoke(response.access_token) } catch { /* ignored */ } }
-                finish(new Error(blockedForReset ? RESET_BLOCKED_MESSAGE : 'Google Drive connection was cancelled.'))
-              } else if (response.error || !response.access_token) {
-                finish(new Error(describeGoogleAuthError(response.error || 'Google sign-in was cancelled.', currentOrigin())))
-              } else {
-                finish(undefined, { access_token: response.access_token, expires_in: response.expires_in })
-              }
-            },
-            error_callback: error => finish(new Error(describeGoogleAuthError(error.message || error.type || 'Google sign-in failed.', currentOrigin()))),
-          })
-          client.requestAccessToken({ prompt })
-        } catch (error) {
-          finish(error instanceof Error ? error : new Error('Google authorization failed.'))
-        }
-      })
-      const receivedAt = Date.now()
-      assertNotBlocked()
-      if (generation !== authorizationGeneration) throw new Error('Google Drive connection was cancelled.')
-      // The existing app-data scope permits about.get. Request only permissionId,
-      // and verify before making any backup/list/cleanup calls.
+  /**
+   * The existing app-data scope permits about.get. Only permissionId is
+   * requested, before any backup, list or cleanup call uses the token.
+   */
+  async function readAccountId(token: string, failure: string): Promise<string> {
+    for (let attempt = 0; ; attempt += 1) {
       const controller = new AbortController()
       inFlight.add(controller)
       const timeout = window.setTimeout(() => controller.abort(), 10000)
+      let retry: boolean
       try {
         const result = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(permissionId)', {
-          headers: { Authorization: `Bearer ${response.access_token}` },
+          headers: { Authorization: `Bearer ${token}` },
           signal: controller.signal,
         })
-        if (!result.ok) throw new Error('Google Drive account could not be verified. Connect again.')
-        const data = await result.json()
-        const accountId = data?.user?.permissionId
-        if (typeof accountId !== 'string' || !accountId) throw new Error('Google Drive account could not be verified. Connect again.')
-        assertNotBlocked()
-        if (generation !== authorizationGeneration) throw new Error('Google Drive connection was cancelled.')
-        if (expectedAccount && accountId !== expectedAccount) throw new Error('A different Google Drive account was selected. Reconnect to the original account or disconnect first.')
-        const seconds = Number(response.expires_in)
-        const lifetime = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 55 * 60 * 1000
-        accessToken = response.access_token
-        tokenExpiresAt = receivedAt + lifetime
-        accountLabel = 'Google Drive connected'
-        rememberConnection(accountId)
-        saveSessionToken(accountId)
-        return accessToken
+        if (result.status === 401) throw new DriveSignInError('expired', failure)
+        if (result.ok) {
+          const accountId = (await result.json())?.user?.permissionId
+          if (typeof accountId === 'string' && accountId) return accountId
+        }
+        retry = result.status === 429 || result.status >= 500
+      } catch (error) {
+        if (error instanceof DriveSignInError) throw error
+        retry = !controller.signal.aborted
       } finally {
         window.clearTimeout(timeout)
         inFlight.delete(controller)
       }
-    })()
+      assertNotBlocked()
+      if (!retry || attempt > 0) throw new DriveSignInError('unreachable', failure)
+      await new Promise(resolve => window.setTimeout(resolve, 1000))
+      assertNotBlocked()
+    }
+  }
+
+  function googleError(type: string | undefined, message: string | undefined): DriveSignInError {
+    const raw = (type && type !== 'unknown' ? type : message || type) || 'Google sign-in failed.'
+    return new DriveSignInError(
+      type === 'popup_failed_to_open' ? 'blocked' : 'closed',
+      describeGoogleAuthError(raw, currentOrigin()),
+    )
+  }
+
+  async function ensureToken(prompt: string, automatic?: DriveConnectOptions): Promise<string> {
+    assertNotBlocked()
+    if (isTokenValid() && accessToken) return accessToken
+    if (!clientId) throw new Error('Google Drive is not configured for this build.')
+    if (tokenRequest && tokenRequest.account !== rememberedAccount()) tokenRequest.cancel(cancelledError())
+    if (tokenRequest) {
+      if (!automatic) tokenRequest.click()
+      return tokenRequest.promise
+    }
+    const request = startTokenRequest(prompt, automatic)
     tokenRequest = request
-    try { return await request } finally { if (tokenRequest === request) tokenRequest = null }
+    try { return await request.promise } finally { if (tokenRequest === request) tokenRequest = null }
+  }
+
+  type TokenResponse = { access_token: string; expires_in?: number | string }
+
+  function startTokenRequest(prompt: string, automatic?: DriveConnectOptions) {
+    const generation = authorizationGeneration
+    const account = rememberedAccount()
+    let finished = false
+    let clicked = !automatic
+    let timeout: number | undefined
+    let open: (() => void) | null = null
+    let newest = 0
+    let resolve!: (value: TokenResponse) => void
+    let reject!: (error: Error) => void
+    const answer = new Promise<TokenResponse>((accept, refuse) => { resolve = accept; reject = refuse })
+    // The request can be cancelled while Google's script is still loading.
+    answer.catch(() => {})
+    const finish = (result: Error | TokenResponse) => {
+      if (finished) return
+      finished = true
+      window.clearTimeout(timeout)
+      if (result instanceof Error) reject(result)
+      else resolve(result)
+    }
+
+    const ask = async () => {
+      await loadGoogleIdentityServices()
+      assertNotBlocked()
+      const gis = window.google?.accounts?.oauth2
+      if (!gis) throw new Error('Google Identity Services is unavailable.')
+      open = () => {
+        // Each request needs its own client. Google's script discards an answer
+        // when one client is asked again while its blocked window is reopened.
+        const attempt = ++newest
+        if (clicked) {
+          window.clearTimeout(timeout)
+          timeout = window.setTimeout(() => finish(new Error('Google authorization timed out. Connect again.')), 120000)
+        }
+        try {
+          gis.initTokenClient({
+            client_id: clientId!,
+            scope: DRIVE_BACKUP_SCOPE,
+            callback: (response) => {
+              if (blockedForReset || generation !== authorizationGeneration) {
+                if (response.access_token) { try { gis.revoke(response.access_token) } catch { /* ignored */ } }
+                finish(cancelledError())
+              } else if (!response.error && response.access_token) {
+                finish({ access_token: response.access_token, expires_in: response.expires_in })
+              } else if (attempt === newest) {
+                finish(googleError(response.error || 'Google sign-in was cancelled.', undefined))
+              }
+            },
+            error_callback: (error) => {
+              if (attempt !== newest) return
+              const failure = googleError(error.type, error.message)
+              if (failure.reason === 'blocked' && !clicked) {
+                if (!finished) automatic?.onBlocked()
+              } else finish(failure)
+            },
+          }).requestAccessToken({ prompt })
+        } catch (error) {
+          finish(error instanceof Error ? error : new Error('Google authorization failed.'))
+        }
+      }
+      if (finished) return
+      if (!clicked && automatic && !automatic.mayOpen()) finish(cancelledError())
+      else open()
+    }
+    void ask().catch((error: unknown) => finish(error instanceof Error ? error : new Error('Google authorization failed.')))
+
+    return {
+      account,
+      promise: answer.then(response => acceptToken(response, generation, account)),
+      click: () => {
+        // A second click must not replace a window that is already open for the first.
+        if (clicked || finished) return
+        clicked = true
+        open?.()
+      },
+      cancel: finish,
+    }
+  }
+
+  async function acceptToken(response: TokenResponse, generation: number, account: string | null): Promise<string> {
+    const seconds = Number(response.expires_in)
+    const lifetime = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 55 * 60 * 1000
+    const expiresAt = Date.now() + lifetime
+    const assertWanted = () => {
+      assertNotBlocked()
+      if (generation !== authorizationGeneration) throw cancelledError()
+      // Another tab may have disconnected or changed the account meanwhile.
+      if (account && rememberedAccount() !== account) {
+        throw new DriveSignInError('skipped', 'The Google Drive account was changed in another tab. Connect again.')
+      }
+    }
+    assertWanted()
+    let accountId: string
+    try {
+      accountId = await readAccountId(response.access_token, 'Google Drive account could not be verified. Connect again.')
+    } catch (error) {
+      assertWanted()
+      // Keep it for reconnect(), which uses it only after the account matches.
+      if (account && driveSignInReason(error) === 'unreachable') saveSessionToken(account, response.access_token, expiresAt)
+      throw error
+    }
+    assertWanted()
+    const expected = rememberedAccount()
+    if (expected && accountId !== expected) {
+      throw new DriveSignInError('account', 'A different Google Drive account was selected. Reconnect to the original account or disconnect first.')
+    }
+    accessToken = response.access_token
+    tokenExpiresAt = expiresAt
+    accountLabel = 'Google Drive connected'
+    rememberConnection(accountId)
+    saveSessionToken(accountId, accessToken, tokenExpiresAt)
+    return accessToken
   }
 
   async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
@@ -683,7 +826,8 @@ export function createGoogleDriveTransport(
         },
       })
       if (response.status === 401) {
-        clearAuthorization(false)
+        // A late answer for an older token must not end a newer sign-in.
+        if (accessToken === token) clearAuthorization(false)
         throw new Error('Google authorization expired. Connect again and retry.')
       }
       return response
@@ -703,7 +847,7 @@ export function createGoogleDriveTransport(
         // `nextPageToken` and `incompleteSearch` are top-level response fields.
         // Omitting them from `fields` makes pagination silently impossible.
         fields:
-          'nextPageToken,incompleteSearch,files(id,name,createdTime,modifiedTime,size,appProperties)',
+          'nextPageToken,incompleteSearch,files(id,name,createdTime,modifiedTime,size,sha256Checksum,appProperties)',
         pageSize: String(DRIVE_LIST_PAGE_SIZE),
       })
       if (pageToken) params.set('pageToken', pageToken)
@@ -920,9 +1064,9 @@ export function createGoogleDriveTransport(
     get accountLabel() {
       return blockedForReset ? null : accountLabel
     },
-    async connect() {
+    async connect(automatic) {
       assertNotBlocked()
-      await ensureToken(rememberedAccount() ? '' : 'consent')
+      await ensureToken(rememberedAccount() ? '' : 'consent', automatic)
       assertNotBlocked()
       // The account binding uses only Drive permissionId, not email/profile scopes.
       accountLabel = 'Google Drive connected'
@@ -932,32 +1076,26 @@ export function createGoogleDriveTransport(
       if (!rememberedAccount()) throw new Error("No remembered Google Drive connection.")
       assertNotBlocked()
       const cached = readSessionToken()
-      if (!cached) throw new Error('Google authorization expired. Connect again.')
+      if (!cached) throw new DriveSignInError('expired', 'Google authorization expired. Connect again.')
       const generation = authorizationGeneration
-      const controller = new AbortController()
-      inFlight.add(controller)
-      const timeout = window.setTimeout(() => controller.abort(), 10000)
+      const failure = 'Google Drive authorization could not be verified. Connect again.'
+      let accountId: string
       try {
-        const result = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(permissionId)', {
-          headers: { Authorization: `Bearer ${cached.accessToken}` }, signal: controller.signal,
-        })
-        if (!result.ok) throw new Error('Google Drive authorization could not be verified. Connect again.')
-        const data = await result.json()
-        assertNotBlocked()
-        if (generation !== authorizationGeneration || data?.user?.permissionId !== cached.accountId ||
-            rememberedAccount() !== cached.accountId || Date.now() >= cached.expiresAt - 30000) {
-          throw new Error('Google Drive authorization could not be verified. Connect again.')
-        }
-        accessToken = cached.accessToken
-        tokenExpiresAt = cached.expiresAt
-        accountLabel = 'Google Drive connected'
+        accountId = await readAccountId(cached.accessToken, failure)
       } catch (error) {
-        clearSessionToken()
+        // Only Google's refusal ends the sign-in. A reload or a bad connection does not.
+        if (generation === authorizationGeneration && driveSignInReason(error) === 'expired') clearSessionToken()
         throw error
-      } finally {
-        window.clearTimeout(timeout)
-        inFlight.delete(controller)
       }
+      assertNotBlocked()
+      if (generation !== authorizationGeneration) throw cancelledError()
+      if (accountId !== cached.accountId || rememberedAccount() !== cached.accountId || Date.now() >= cached.expiresAt - 30000) {
+        clearSessionToken()
+        throw new DriveSignInError('expired', failure)
+      }
+      accessToken = cached.accessToken
+      tokenExpiresAt = cached.expiresAt
+      accountLabel = 'Google Drive connected'
     },
     disconnect() {
       forgetConnection()
@@ -1048,7 +1186,7 @@ export function createGoogleDriveTransport(
         encoder.encode(`\r\n--${boundary}--`),
       ])
       const response = await apiFetch(
-        'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,createdTime,modifiedTime,size,appProperties',
+        'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,createdTime,modifiedTime,size,sha256Checksum,appProperties',
         {
           method: 'POST',
           headers: {
@@ -1082,7 +1220,7 @@ export function createGoogleDriveTransport(
     },
     async updateFileAppProperties(fileId, appProperties) {
       const response = await apiFetch(
-        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,name,createdTime,modifiedTime,size,appProperties`,
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,name,createdTime,modifiedTime,size,sha256Checksum,appProperties`,
         {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
@@ -1098,7 +1236,7 @@ export function createGoogleDriveTransport(
     },
     async readFile(fileId) {
       const response = await apiFetch(
-        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,name,createdTime,modifiedTime,size,appProperties`,
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,name,createdTime,modifiedTime,size,sha256Checksum,appProperties`,
       )
       if (response.status === 404) return null
       if (!response.ok) {
@@ -1128,6 +1266,7 @@ export function createMemoryDriveTransport(
     bytes?: Uint8Array
     etag: string
     size: number
+    sha256Checksum?: string
     appProperties: Record<string, string>
   }
   const files = new Map<string, MemoryFile>()
@@ -1161,6 +1300,7 @@ export function createMemoryDriveTransport(
     modifiedTime: file.modifiedTime,
     etag: file.etag,
     size: file.size,
+    ...(file.sha256Checksum ? { sha256Checksum: file.sha256Checksum } : {}),
     appProperties: { ...file.appProperties },
   })
 
@@ -1340,6 +1480,8 @@ export function createMemoryDriveTransport(
           'A Google Drive backup with that name already exists. CubeLab did not overwrite it.',
         )
       }
+      const bytes = new Uint8Array(request.bytes)
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
       const modifiedTime = nextModifiedTime()
       const id = `drive-file-${nextFileNumber}`
       nextFileNumber += 1
@@ -1349,9 +1491,10 @@ export function createMemoryDriveTransport(
         createdTime: modifiedTime,
         modifiedTime,
         content: '',
-        bytes: new Uint8Array(request.bytes),
+        bytes,
         etag: nextEtag(),
-        size: request.bytes.byteLength,
+        size: bytes.byteLength,
+        sha256Checksum: [...digest].map(byte => byte.toString(16).padStart(2, '0')).join(''),
         appProperties: { ...request.appProperties },
       }
       files.set(id, next)
@@ -1394,6 +1537,7 @@ export function createMemoryDriveTransport(
         files.set(id, {
           ...file,
           content,
+          sha256Checksum: undefined,
           ...(file.bytes ? { bytes: new TextEncoder().encode(content) } : {}),
         })
       }
@@ -1409,6 +1553,10 @@ export function createMemoryDriveTransport(
 
 export function createDriveTransport(): DriveTransport | null {
   if (import.meta.env.VITE_DRIVE_MOCK === 'true') {
+    // Browser tests of the real sign-in serve a stand-in for Google's script.
+    const testClient = typeof window === 'undefined' ? undefined
+      : (window as { __cubeLabTestGoogleClient?: string }).__cubeLabTestGoogleClient
+    if (testClient) return createGoogleDriveTransport(testClient)
     const transport = createMemoryDriveTransport()
     if (typeof window !== 'undefined') {
       ;(window as { __cubeLabMockDrive?: DriveTransport }).__cubeLabMockDrive = transport

@@ -57,3 +57,11 @@ Native staging writes a local tabReplacement barrier (the numeric revision of
 the stage) in the same transaction as its session write. An instance behind
 that barrier must reopen, including after rollback. Drive replacement checks
 the generation pointer instead. No broadcast can itself authorize a reload.
+
+## Google sign-in
+
+A token belongs to one tab. A signed-in tab holds the Web Lock
+`cubelab-google-sign-in` shared. Before a tab opens Google's window by itself it
+takes the lock exclusively with `ifAvailable`, and releases it when the window
+is blocked, closed or answered. So at most one such window is open, and none
+while another tab is signed in. A click on **Sign in** does not need the lock.

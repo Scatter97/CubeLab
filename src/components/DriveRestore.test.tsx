@@ -3,9 +3,10 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } 
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DataDialog } from './DataDialog'
 import { useFullDriveBackup } from '../hooks/useFullDriveBackup'
-import { BACKUP_SCHEDULE_KEY, loadBackupSchedule } from '../lib/backupSchedule'
+import { BACKUP_SCHEDULE_KEY, beginBackupSeal, loadBackupSchedule } from '../lib/backupSchedule'
 import { loadPersonalBestBackup, notePersonalBests, personalBestBackupDue } from '../lib/personalBestBackup'
-import { createMemoryDriveTransport } from '../lib/driveTransport'
+import { createMemoryDriveTransport, DriveSignInError, type DriveConnectOptions, type DriveSignInReason } from '../lib/driveTransport'
+import { SIGN_IN_LOCK, SIGN_IN_QUIET_MS } from '../lib/driveSignIn'
 import { createSealedBackup, publishSealedBackup } from '../lib/fullBackupDrive'
 import { getApplicationRepository, installApplicationRepository } from '../lib/repository/authority'
 import { createMemoryIdb } from '../lib/repository/memoryIdb'
@@ -120,7 +121,7 @@ function renderScreen(entry: string, f: Fixture, connect = true) {
 }
 
 async function connectionOffer(f: Fixture) {
-  const offer = await screen.findByRole('dialog', { name: 'Restore your CubeLab data?' })
+  const offer = await screen.findByRole('dialog', { name: 'Restore your CubeLab data?' }, { timeout: 5_000 })
   expect(within(offer).getByTestId(`drive-restore-option-${f.latestId}`)).toBeChecked()
   expect(within(offer).getByText('Latest', { exact: true })).toBeVisible()
   return offer
@@ -589,4 +590,264 @@ it('does not upload a waiting personal best when the restore offer is dismissed'
   await waitFor(() => expect(screen.getByTestId('settings-backup-after-pb-single')).toBeEnabled())
   expect(personalBestBackupDue()).toBe(true)
   expect(f.upload).not.toHaveBeenCalled()
+})
+
+const due = (f: Fixture, pending = 25) => f.repository.changeSchedule(store => store.setItem(
+  BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(store), mode: '25', pending })))
+
+function renderBackup(f: Fixture) {
+  return renderHook(() => useFullDriveBackup({
+    transport: f.transport, timerStatus: 'idle', timerStatusRef: f.timerStatusRef,
+    blockedReason: () => null, onAdopted: f.onAdopted, onNotify: f.onNotify,
+  }))
+}
+
+it('retries a failed solve-count backup with the next solve, then backs up the newest data', async () => {
+  const f = await fixture()
+  await f.transport.connect()
+  await due(f)
+  f.upload.mockRejectedValueOnce(new Error('offline'))
+  const { result } = renderBackup(f)
+  await waitFor(() => expect(result.current.error).toMatch(/offline/))
+  await waitFor(() => expect(result.current.busy).toBe(false))
+  expect(f.upload).toHaveBeenCalledOnce()
+  await act(() => savePersonalBest(f, 'slow', 90_000))
+  await waitFor(() => expect(loadBackupSchedule()).toMatchObject({ pending: 0, sealing: false }))
+  await waitFor(() => expect(result.current.busy).toBe(false))
+  expect(f.upload).toHaveBeenCalledTimes(3)
+  expect(result.current.backups[0]!.solves).toBe(countSolves(f.repository.getSessionsData().sessions))
+})
+
+it('does not reuse a prepared backup that another tab replaced', async () => {
+  const f = await fixture()
+  await f.transport.connect()
+  const { result } = renderBackup(f)
+  f.upload.mockRejectedValueOnce(new Error('offline'))
+  await act(() => result.current.backupNow())
+  const old = result.current.waitingSeal!.opened.id
+  const other = await createSealedBackup(f.repository, 'Other tab')
+  if (!other.ok) throw new Error(other.error)
+  f.upload.mockRejectedValueOnce(new Error('offline'))
+  expect((await publishSealedBackup(f.transport, f.repository, other.sealed)).ok).toBe(false)
+  await act(() => result.current.backupNow())
+  expect(result.current.error).toBeNull()
+  expect(result.current.backups.map(backup => backup.backupId)).not.toContain(old)
+  expect(result.current.backups).toHaveLength(3)
+})
+
+it('offers Discard after an upload that does not match', async () => {
+  const f = await fixture()
+  f.upload.mockRestore()
+  const upload = f.transport.uploadImmutableFile!.bind(f.transport)
+  f.transport.uploadImmutableFile = request => upload({ ...request, bytes: request.bytes.map(byte => byte ^ 1) })
+  await f.transport.connect()
+  const { result } = renderBackup(f)
+  await act(() => result.current.backupNow())
+  expect(result.current.error).toMatch(/Discard this unfinished upload/)
+  expect(result.current.inflightInvalid).toBe(true)
+  f.transport.uploadImmutableFile = upload
+  await act(() => result.current.discardUnfinished())
+  expect(result.current.inflightInvalid).toBe(false)
+  await act(() => result.current.backupNow())
+  expect(result.current.message).toBe('Backup saved.')
+})
+
+it('uploads nothing after a fresh setup when recovery returns solves to the count', async () => {
+  const f = await fixture()
+  await due(f)
+  await f.repository.changeSchedule(beginBackupSeal)
+  await f.repository.changeSchedule(store => store.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(store), duringSeal: 2 })))
+  const { result } = renderBackup(f)
+  await act(async () => { await result.current.connect({ offerRestore: false }) })
+  expect(loadBackupSchedule()).toMatchObject({ pending: 27, sealing: false })
+  expect(result.current.busy).toBe(false)
+  expect(f.upload).not.toHaveBeenCalled()
+})
+
+/** A remembered account whose sign-in has run out. `answer` and `fail` act as Google's window. */
+async function expired(options: { modalOpen?: boolean; blocked?: string; timer?: 'idle' | 'running' } = {}) {
+  const f = await fixture()
+  let settle: { answer: () => void; fail: (reason: DriveSignInReason) => void } | null = null
+  let waiting: Promise<void> | null = null
+  const windows = vi.fn()
+  const known = { current: true }
+  const connect = vi.fn(async (automatic?: DriveConnectOptions) => {
+    if (automatic && !automatic.mayOpen()) throw new DriveSignInError('skipped', 'skipped')
+    windows(automatic)
+    // Like the real transport, a click joins the request that is already waiting.
+    waiting ??= new Promise<void>((resolve, reject) => {
+      settle = { answer: resolve, fail: reason => reject(new DriveSignInError(reason, `failed: ${reason}`)) }
+    }).finally(() => { waiting = null })
+    await waiting
+    await f.transport.connect()
+  })
+  const reconnect = vi.fn(async () => { throw new DriveSignInError('expired', 'expired') })
+  const transport = { ...f.transport, hasRememberedConnection: () => known.current, reconnect, connect }
+  if (options.timer) f.timerStatusRef.current = options.timer
+  const hook = renderHook((props: { modalOpen?: boolean; blocked?: string }) => useFullDriveBackup({
+    transport, timerStatus: f.timerStatusRef.current, timerStatusRef: f.timerStatusRef,
+    blockedReason: () => props.blocked ?? null, modalOpen: props.modalOpen ?? false,
+    onAdopted: f.onAdopted, onNotify: f.onNotify,
+  }), { initialProps: options })
+  const returnToPage = () => act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+  return {
+    ...f, ...hook, windows, known, reconnect, returnToPage,
+    answer: () => act(async () => { settle!.answer() }),
+    fail: (reason: DriveSignInReason) => act(async () => { settle!.fail(reason) }),
+    block: () => act(async () => { (windows.mock.lastCall![0] as DriveConnectOptions).onBlocked() }),
+  }
+}
+type Expired = Awaited<ReturnType<typeof expired>>
+const checked = (e: Expired) => waitFor(() => expect(e.reconnect).toHaveBeenCalled())
+
+it('opens one Google window for an expired sign-in and resumes without a restore offer', async () => {
+  const e = await expired()
+  await due(e)
+  await waitFor(() => expect(e.windows).toHaveBeenCalledOnce())
+  await waitFor(() => expect(e.result.current.busy).toBe(false))
+  await e.returnToPage()
+  expect(e.windows).toHaveBeenCalledOnce()
+  await e.answer()
+  await waitFor(() => expect(e.onNotify).toHaveBeenCalledWith('Google Drive backup saved'))
+  await waitFor(() => expect(e.result.current.busy).toBe(false))
+  expect(e.result.current.connected).toBe(true)
+  expect(e.result.current.error).toBeNull()
+  expect(e.result.current.restoreRequest).toBeNull()
+  expect(e.onAdopted).not.toHaveBeenCalled()
+})
+
+it('finishes an unfinished upload check before an automatic backup', async () => {
+  const e = await expired()
+  await due(e)
+  await waitFor(() => expect(e.windows).toHaveBeenCalledOnce())
+  const order: string[] = []
+  const readMeta = e.repository.readMeta.bind(e.repository)
+  vi.spyOn(e.repository, 'readMeta').mockImplementation(key => { order.push('check'); return readMeta(key) })
+  e.upload.mockImplementationOnce(async () => { order.push('upload'); throw new Error('offline') })
+  await e.answer()
+  await waitFor(() => expect(order).toContain('upload'))
+  expect(order[0]).toBe('check')
+})
+
+it.each<[string, Parameters<typeof expired>[0]]>([
+  ['a dialog is open', { modalOpen: true }], ['Training is open', { blocked: 'An active Training session is open.' }],
+  ['the timer runs', { timer: 'running' }],
+])('opens no window while %s', async (_, options) => {
+  const e = await expired(options)
+  if (options?.modalOpen) await checked(e)
+  await e.returnToPage()
+  expect(e.windows).not.toHaveBeenCalled()
+  if (options?.modalOpen) {
+    e.rerender({ modalOpen: false })
+    await e.returnToPage()
+    expect(e.windows).toHaveBeenCalledOnce()
+  }
+})
+
+it.each(['hidden', 'offline'])('opens no window while the page is %s', async state => {
+  if (state === 'hidden') vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+  else vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  const e = await expired()
+  await checked(e)
+  await e.returnToPage()
+  expect(e.windows).not.toHaveBeenCalled()
+  vi.restoreAllMocks()
+  await e.returnToPage()
+  expect(e.windows).toHaveBeenCalledOnce()
+})
+
+it('waits three quiet minutes after a key press', async () => {
+  const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  const e = await expired({ modalOpen: true })
+  await checked(e)
+  fireEvent.keyDown(window, { key: ' ' })
+  e.rerender({ modalOpen: false })
+  const focus = () => act(async () => { window.dispatchEvent(new Event('focus')) })
+  await focus()
+  expect(e.windows).not.toHaveBeenCalled()
+  const now = performance.now()
+  vi.spyOn(performance, 'now').mockReturnValue(now + SIGN_IN_QUIET_MS)
+  await focus()
+  expect(focused).toHaveBeenCalled()
+  expect(e.windows).toHaveBeenCalledOnce()
+})
+
+it('does not ask again after the window was closed', async () => {
+  const e = await expired()
+  await waitFor(() => expect(e.windows).toHaveBeenCalledOnce())
+  await e.fail('closed')
+  await e.returnToPage()
+  expect(e.windows).toHaveBeenCalledOnce()
+  expect(e.result.current.signInNotice).toBeNull()
+  expect(e.result.current.error).toBe('failed: closed')
+})
+
+it('shows a row for a blocked window, and one click finishes the same request', async () => {
+  const e = await expired()
+  await waitFor(() => expect(e.windows).toHaveBeenCalledOnce())
+  await e.block()
+  expect(e.result.current.signInNotice?.message).toMatch(/Allow pop-ups/)
+  expect(e.result.current.busy).toBe(false)
+  act(() => e.result.current.signInNow())
+  expect(e.windows).toHaveBeenLastCalledWith(undefined)
+  await e.answer()
+  await waitFor(() => expect(e.result.current.connected).toBe(true))
+  expect(e.result.current.signInNotice).toBeNull()
+})
+
+it('asks for a click after another account, and drops the row when another tab disconnects', async () => {
+  const e = await expired()
+  await waitFor(() => expect(e.windows).toHaveBeenCalledOnce())
+  await e.fail('account')
+  expect(e.result.current.signInNotice).toEqual({ reason: 'account', message: 'failed: account' })
+  e.known.current = false
+  await act(async () => { window.dispatchEvent(new Event('focus')) })
+  expect(e.result.current.signInNotice).toBeNull()
+  expect(e.result.current.remembered).toBe(false)
+})
+
+it('lets only one tab ask, and none while another tab is signed in', async () => {
+  let taken = true
+  const request = vi.fn(async (name: string, options: unknown, callback?: (lock: object | null) => unknown) => {
+    const run = (callback ?? options) as (lock: object | null) => unknown
+    if (name !== SIGN_IN_LOCK || !(options as { ifAvailable?: boolean }).ifAvailable) return run({})
+    if (taken) return run(null)
+    taken = true
+    try { return await run({}) } finally { taken = false }
+  })
+  Object.defineProperty(navigator, 'locks', { configurable: true, value: { request } })
+  try {
+    const e = await expired()
+    await checked(e)
+    await e.returnToPage()
+    expect(e.windows).not.toHaveBeenCalled()
+    taken = false
+    await e.returnToPage()
+    expect(e.windows).toHaveBeenCalledOnce()
+    expect(taken).toBe(true)
+    // A blocked request keeps waiting, but must not stop another tab.
+    await e.block()
+    expect(taken).toBe(false)
+  } finally {
+    Reflect.deleteProperty(navigator, 'locks')
+  }
+})
+
+it('checks a saved sign-in again when the connection returns', async () => {
+  const f = await fixture()
+  const reconnect = vi.fn(async () => f.transport.connect())
+    .mockRejectedValueOnce(new DriveSignInError('unreachable', 'offline'))
+  const connect = vi.fn(f.transport.connect)
+  const transport = { ...f.transport, hasRememberedConnection: () => true, reconnect, connect }
+  const { result } = renderHook(() => useFullDriveBackup({
+    transport, timerStatus: 'idle', timerStatusRef: f.timerStatusRef,
+    blockedReason: () => null, onAdopted: f.onAdopted, onNotify: f.onNotify,
+  }))
+  await waitFor(() => expect(result.current.error).toMatch(/could not be reached/))
+  await act(async () => { window.dispatchEvent(new Event('focus')) })
+  expect(reconnect).toHaveBeenCalledOnce()
+  await act(async () => { window.dispatchEvent(new Event('online')) })
+  await waitFor(() => expect(result.current.connected).toBe(true))
+  expect(result.current.error).toBeNull()
+  expect(connect).not.toHaveBeenCalled()
 })

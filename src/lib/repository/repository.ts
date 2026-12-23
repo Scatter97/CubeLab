@@ -45,7 +45,7 @@ import {
 } from './authority'
 import {
   attemptsFromBlocks,
-  canonicalJson,
+  sameJson,
   planAttemptBlocks,
   planSolveBlocks,
   solveBlockKey,
@@ -1413,9 +1413,9 @@ function sameContent(
   loaded: LoadedRepository,
 ): boolean {
   return (
-    canonicalJson(sessions) === canonicalJson(loaded.sessions) &&
-    canonicalJson(settings) === canonicalJson(loaded.settings) &&
-    canonicalJson(training) === canonicalJson(loaded.training)
+    sameJson(sessions, loaded.sessions) &&
+    sameJson(settings, loaded.settings) &&
+    sameJson(training, loaded.training)
   )
 }
 

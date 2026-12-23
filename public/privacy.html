@@ -129,7 +129,7 @@
             leave your device, and the choices you have.
           </p>
           <p class="meta">
-            <span>Last updated: <time datetime="2026-12-21">December 21, 2026</time></span>
+            <span>Last updated: <time datetime="2026-12-23">December 23, 2026</time></span>
             <span>Applies to the CubeLab website and installed PWA</span>
           </p>
         </header>
@@ -409,7 +409,10 @@
             a safety margin. Expired or rejected tokens are cleared, as are tokens
             on disconnect or site reset. Browser tab restoration may retain session
             storage until expiration. CubeLab does not store a refresh token.
-            When authorization is needed, you must reconnect manually. Local backup status and schedule preferences
+            If you connected Google Drive before and that sign-in has run out,
+            CubeLab may open Google’s sign-in window by itself, or show a
+            <strong>Sign in</strong> button if your browser blocks it. Disconnect
+            to stop this. Local backup status and schedule preferences
             may remain in your browser.
           </p>
 
@@ -556,8 +559,9 @@
             device.
           </p>
           <p>
-            When you choose to connect Google Drive, Google Identity Services
-            loads from Google and may use Google cookies or similar storage on
+            When you choose to connect Google Drive, and later when a remembered
+            connection needs a new sign-in (including when CubeLab opens),
+            Google Identity Services loads from Google and may use Google cookies or similar storage on
             Google domains. Google controls that storage under its own policies.
             Vercel may also use technically necessary cookies or similar storage
             for hosting, security, or delivery; see Vercel’s policy.

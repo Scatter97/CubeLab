@@ -1,0 +1,122 @@
+import { expect, test, type Page } from '@playwright/test'
+import { DRIVE_CONNECTION_KEY, DRIVE_SESSION_TOKEN_KEY } from '../src/lib/driveTransport'
+
+/**
+ * The real sign-in code against a stand-in for Google. No request leaves the
+ * browser. The stand-in reports "blocked" itself: Playwright allows pop-ups.
+ */
+test.use({ serviceWorkers: 'block' })
+
+const TIMER = '[data-testid="timer-surface"]'
+const NOTICE = '[data-testid="drive-sign-in-notice"]'
+
+const GOOGLE_SCRIPT = `
+  window.__windows = 0
+  window.google = { accounts: { oauth2: {
+    revoke() {},
+    initTokenClient: config => ({ requestAccessToken() {
+      window.__windows += 1
+      const blocked = window.__googleBlocksFirst && window.__windows === 1
+      setTimeout(() => blocked
+        ? config.error_callback({ type: 'popup_failed_to_open', message: 'Failed to open popup window' })
+        : config.callback({ access_token: 'renewed-token', expires_in: 3599 }), 50)
+    } }),
+  } } }`
+
+async function prepare(page: Page, options: { token?: boolean; blocked?: boolean } = {}) {
+  const google = { scripts: 0, checks: 0, holdFirstCheck: false }
+  await page.route('https://accounts.google.com/**', route => {
+    google.scripts += 1
+    return route.fulfill({ contentType: 'text/javascript', body: GOOGLE_SCRIPT })
+  })
+  await page.route('https://www.googleapis.com/**', route => {
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization' }
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+    if (!route.request().url().includes('/about')) {
+      return route.fulfill({ headers, json: { incompleteSearch: false, files: [] } })
+    }
+    google.checks += 1
+    // Left unanswered, as when the page is reloaded during the check.
+    if (google.holdFirstCheck && google.checks === 1) return
+    return route.fulfill({ headers, json: { user: { permissionId: 'test-account' } } })
+  })
+  await page.addInitScript(({ connectionKey, tokenKey, token, blocked }) => {
+    const flags = window as { __cubeLabTestGoogleClient?: string; __googleBlocksFirst?: boolean }
+    flags.__cubeLabTestGoogleClient = 'test-client'
+    flags.__googleBlocksFirst = blocked
+    if (sessionStorage.getItem('test-prepared')) return
+    sessionStorage.setItem('test-prepared', 'yes')
+    localStorage.setItem('cubelab:settings:v1', JSON.stringify({
+      version: 13, settings: { inspectionEnabled: false, holdDurationMs: 0 },
+    }))
+    localStorage.setItem(connectionKey, JSON.stringify({ clientId: 'test-client', accountId: 'test-account' }))
+    if (token) {
+      sessionStorage.setItem(tokenKey, JSON.stringify({
+        clientId: 'test-client', accountId: 'test-account', accessToken: 'saved-token', expiresAt: Date.now() + 3_000_000,
+      }))
+    }
+  }, {
+    connectionKey: DRIVE_CONNECTION_KEY, tokenKey: DRIVE_SESSION_TOKEN_KEY,
+    token: options.token ?? false, blocked: options.blocked ?? false,
+  })
+  return google
+}
+
+const windows = (page: Page) => page.evaluate(() => (window as { __windows?: number }).__windows ?? 0)
+const savedToken = (page: Page) => page.evaluate(key => sessionStorage.getItem(key), DRIVE_SESSION_TOKEN_KEY)
+
+async function expectConnected(page: Page) {
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('settings-category-data').click()
+  await expect(page.getByTestId('drive-disconnect')).toBeVisible()
+  await expect(page.getByText('No complete backups yet.')).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Restore your CubeLab data?' })).toHaveCount(0)
+}
+
+test('a valid sign-in survives reloads without asking Google, even one during the check', async ({ page }) => {
+  const google = await prepare(page, { token: true })
+  google.holdFirstCheck = true
+  await page.goto('/')
+  await expect.poll(() => google.checks).toBe(1)
+  await page.reload()
+  await expectConnected(page)
+  expect(await savedToken(page)).toContain('saved-token')
+  expect(google.scripts).toBe(0)
+})
+
+test('an expired sign-in opens one Google window at load', async ({ page }) => {
+  const google = await prepare(page)
+  await page.goto('/')
+  await expect.poll(() => savedToken(page), { timeout: 30_000 }).toContain('renewed-token')
+  await expectConnected(page)
+  expect(await windows(page)).toBe(1)
+  expect(google.scripts).toBe(1)
+  await expect(page.locator(NOTICE)).toHaveCount(0)
+})
+
+test('a blocked window shows a row that leaves Space to the timer and needs one click', async ({ page }) => {
+  await prepare(page, { blocked: true })
+  await page.goto('/')
+  await expect(page.locator(NOTICE)).toContainText('Allow pop-ups for this site', { timeout: 30_000 })
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+  await page.keyboard.down('Space')
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'ready')
+  await page.keyboard.up('Space')
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'running')
+  await expect(page.locator(NOTICE)).toBeHidden()
+  await page.keyboard.press('Space')
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+  expect(await windows(page)).toBe(1)
+  await page.locator(NOTICE).getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.locator(NOTICE)).toHaveCount(0)
+  expect(await windows(page)).toBe(2)
+  expect(await savedToken(page)).toContain('renewed-token')
+})
+
+test('Dismiss hides the row without opening another window', async ({ page }) => {
+  await prepare(page, { blocked: true })
+  await page.goto('/')
+  await page.locator(NOTICE).getByRole('button', { name: 'Dismiss' }).click({ timeout: 30_000 })
+  await expect(page.locator(NOTICE)).toHaveCount(0)
+  expect(await windows(page)).toBe(1)
+})

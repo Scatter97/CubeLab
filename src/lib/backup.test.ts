@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { stripRetiredAlgorithmTracking } from './training/retiredAlgorithmTracking'
 import { DEFAULT_SETTINGS } from './storage'
@@ -10,6 +12,7 @@ import {
   backupFileName,
   createBackup,
   parseBackup,
+  parseBackupValue,
   serializeBackup,
   serializeBackupChecked,
 } from './backup'
@@ -854,5 +857,29 @@ describe('Training history backup section', () => {
     if (result.ok) return
     expect(result.error.toLowerCase()).toContain(expected)
     expect(result.error).toContain('did not change your local data')
+  })
+})
+
+describe('parseBackupValue', () => {
+  const folder = join(process.cwd(), 'tests/fixtures/storage')
+  function freeze(value: unknown): unknown {
+    if (value !== null && typeof value === 'object') Object.values(Object.freeze(value)).forEach(freeze)
+    return value
+  }
+  const read = (name: string): unknown => {
+    try { return JSON.parse(readFileSync(join(folder, name), 'utf8')) } catch { return null }
+  }
+  const native = read('native-backup-v1.json') as Record<string, unknown>
+
+  it.each(readdirSync(folder).filter(name => name.endsWith('.json')))('reads %s without changing it, as from text', name => {
+    const value = read(name) as Record<string, unknown> | null
+    const candidates: unknown[] = [value]
+    // Put each stored section into an otherwise valid backup.
+    if (name.startsWith('sessions-')) candidates.push({ ...native, sessions: value })
+    if (name.startsWith('settings-')) candidates.push({ ...native, settings: value?.settings })
+    if (name.startsWith('training-')) candidates.push({ ...native, training: { version: 1, data: value?.data ?? value } })
+    for (const candidate of candidates) {
+      expect(parseBackupValue(freeze(structuredClone(candidate)))).toEqual(parseBackup(JSON.stringify(candidate)))
+    }
   })
 })

@@ -1029,14 +1029,21 @@ recovery is still pending.
 Open **Settings → Data & backups → Google Drive backup**. Connect with Google Identity
 Services to obtain a short-lived access token for the app-data scope. CubeLab
 remembers the verified Drive account and caches its access token in tab-only
-sessionStorage. On reload it verifies the still-valid token without opening an
-OAuth popup; after expiry, closing the tab, or failed verification, connect
-manually. No token is stored in localStorage, IndexedDB or backups, and no
+sessionStorage. On reload it verifies the still-valid token without opening
+Google; a network or Google error keeps the sign-in and it is checked again later.
+Google's sign-in lasts about an hour and belongs to one tab. When it has run out,
+CubeLab opens Google's window by itself once: at load, on returning to the tab, or
+after three minutes without input. It does not do so while you are timing, in
+Training or in a dialog, or while another tab is signed in. Browsers block a
+window opened without a click until you allow pop-ups for the site; CubeLab then
+shows a row with **Sign in**. If you close Google's window, CubeLab does not open
+it again until a reload or a new sign-in. No token is stored in localStorage, IndexedDB or backups, and no
 refresh token is stored. A different account is rejected until disconnect.
 Reconnect does not offer or perform a restore. CubeLab does not merge cloud
 files into local history. **Back up now** uploads a new
-immutable `cubelab-full-backup-<uuid>.json.gz` file. The upload is verified by
-reading the file back. After that, CubeLab keeps the newest 10 complete backups
+immutable `cubelab-full-backup-<uuid>.json.gz` file. The upload is verified with
+Google's SHA-256 checksum, or by downloading the file when the checksum is
+missing or different. After that, CubeLab keeps the newest 10 complete backups
 for the account and does not select older `cubelab-backup-*` or
 `cubelab-training-*` files. Those older files are left in the account.
 
@@ -1047,7 +1054,7 @@ attempts. The count is stored on this browser and is not part of the backup.
 A verified upload clears the solves that were in that snapshot. A failed or
 signed-out upload leaves the count in place. A remembered connection checks its cached token once per disconnected period;
 when authorization is needed, the
-header shows an attention indicator and automatic backup waits for reconnection. Automatic backup waits while the restore offer or confirmation is open.
+header shows an attention indicator and automatic backup waits for the sign-in. Automatic backup waits while the restore offer or confirmation is open.
 **Back up after a PB single**, **Back up after a PB ao5** and **Back up after a
 PB ao12** are separate switches, all on by default. Each uploads after a saved
 timer solve sets a new best of that kind for its event across all sessions; the
@@ -1510,7 +1517,8 @@ src/
   lib/training/backupSection.ts  Pure Training-section validation, cloning and summary
   lib/repository/        IndexedDB authority for sessions, settings and Training
   lib/fullBackup.ts      Complete cloud-backup format and retention selection
-  lib/fullBackupDrive.ts Upload, read-back, listing and restore of those files
+  lib/driveSignIn.ts     When Google's sign-in window may open by itself
+  lib/fullBackupDrive.ts Upload, verification, listing and restore of those files
   lib/backupSchedule.ts  Device-local Off / 25 / 100 automatic backup counter
   lib/personalBestBackup.ts  Device-local backup-after-PB switches and PB check
   lib/localDeletions.ts  Local Undo deletion records
@@ -1567,7 +1575,7 @@ src/
   lib/alerts.ts          Web Audio, vibration, DNF gain, and inspection warnings
   lib/format.ts          Display formatting
   lib/fullBackup.ts      Complete Drive backup format and retention selection
-  lib/fullBackupDrive.ts Upload, verified read-back, listing and restore staging
+  lib/fullBackupDrive.ts Upload, verification, listing and restore staging
   lib/backupSchedule.ts  Device-local off/25/100 automatic backup counter
   hooks/useFullDriveBackup.ts Manual and automatic complete Drive backup
   lib/localDeletions.ts  Local solve/session deletion records for Undo

@@ -1,9 +1,44 @@
 # CubeLab status
 
-**Updated:** 2026-12-22. Production release `0.08.261222:8`. This is the current implementation/verification record
+**Updated:** 2026-12-23. Production release `0.08.261223:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Faster Drive backups and automatic Google sign-in — 2026-12-23 (0.08.261223:1)
+
+Owner request: faster Google Drive backup and restore, and Google's window
+opening by itself when the sign-in has run out.
+
+- **Backup:** "Backup saved" needs 2 Drive requests instead of 7. Google's SHA-256
+  checksum verifies the upload; a missing or different one falls back to the
+  download. Cleanup runs after the save is reported and cannot undo it. Sealing,
+  opening and comparing convert the history to text less often and pause between
+  stages. The backup format is unchanged (v1); a complete backup sealed by the
+  previous build is a new frozen fixture.
+- **Sign-in:** a network or Google error, or a reload during the check, no longer
+  discards a valid sign-in. An expired one opens Google's window once, under
+  `src/lib/driveSignIn.ts`, or shows a **Sign in** row when the browser blocks it.
+- **Fixed:** a failed upload or a reload during a backup stopped the
+  every-25/100 backups; a second tab could reuse an outdated prepared backup;
+  **Discard** was missing after a mismatched upload until a reload.
+
+**Verification (2026-12-23, Arch Linux, Node 26)**, while other programs kept the
+load between 30 and 45:
+
+- `npm run typecheck`, `npm run lint` (one new `set-state-in-effect` warning),
+  `npm run check:data` (313 tests) and `npm run build` passed. In the full Vitest run,
+  1,934 of 1,939 tests passed; the other five timed out under that load. All five
+  passed on rerun, two Training asset/PLL tests only with a longer time limit.
+- Headless Chromium: `drive-sign-in`, `full-backup`, `site-reset`, `legal` and
+  `onboarding`. The 25-solve case failed once waiting for a scramble and passed
+  alone. `drive-sign-in` also passed in Firefox. The row was viewed in the
+  separate, csTimer, phone and phone-landscape layouts.
+- 20,000 synthetic solves, old and new build alternating in Chromium under the
+  same load, medians: local work per backup 2.8 s to 1.8 s, longest freeze 2.0 s
+  to 0.6 s, opening a backup 0.77 s to 0.64 s.
+- Not checked: a live Google account, including whether Google returns the
+  checksum for these files; WebKit; the full browser suite.
 
 ## Averages below the time and a hidden running time — 2026-12-22 (0.08.261222:8)
 

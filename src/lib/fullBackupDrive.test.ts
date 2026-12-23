@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { canonicalJson } from './repository/blocks'
 import { createMemoryIdb } from './repository/memoryIdb'
 import {
@@ -16,11 +16,15 @@ import {
 import {
   createSealedBackup,
   downloadFullBackup,
+  inspectInflight,
+  isStoredInflight,
   listFullBackups,
   pruneFullBackups,
   publishSealedBackup,
 } from './fullBackupDrive'
 import { fullBackupFileName, publicationProperties, type ListedFullBackup } from './fullBackup'
+import { BACKUP_SCHEDULE_KEY, loadBackupSchedule } from './backupSchedule'
+import { loadPersonalBestBackup, PERSONAL_BEST_BACKUP_KEY, personalBestBackupDue } from './personalBestBackup'
 import { SESSIONS_STORAGE_KEY, SETTINGS_STORAGE_KEY, type StorageLike } from './storage'
 import { TRAINING_STORAGE_KEY } from './training/storage'
 import { addPendingSolveRestore, createPendingSolveRestore } from './solveRecovery'
@@ -314,5 +318,147 @@ describe('complete Drive backup', () => {
       ),
     ).toBe(true)
     expect(trainingOf(reloaded).attempts.some((entry) => entry.id === 'cloud-attempt' && entry.rawMs === 3210)).toBe(true)
+  })
+})
+
+describe('publishing a new backup', () => {
+  const METHODS = [
+    'listAppData', 'uploadImmutableFile', 'downloadFileBytes', 'updateFileAppProperties', 'readFile', 'deleteBackup',
+  ] as const
+
+  async function prepare(older = 0) {
+    const { repository } = await boot()
+    const transport = createMemoryDriveTransport()
+    await transport.connect()
+    for (let index = 0; index < older; index += 1) {
+      const id = crypto.randomUUID()
+      await transport.uploadImmutableFile!({
+        name: fullBackupFileName(id), bytes: new Uint8Array([1, 2, 3]), mimeType: 'application/gzip',
+        appProperties: publicationProperties({
+          id, createdAt: new Date(Date.UTC(2026, 0, index + 1)).toISOString(), deviceLabel: 'Browser abcd',
+          counts: { sessions: 1, solves: index, trainingAttempts: 0 }, sha256: 'ab'.repeat(32), status: 'complete',
+        }),
+      })
+    }
+    await repository.changeSchedule(store => store.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({
+      ...loadBackupSchedule(store), mode: '25', pending: 25,
+    })))
+    const sealed = await createSealedBackup(repository, 'Browser abcd')
+    if (!sealed.ok) throw new Error(sealed.error)
+    const calls: string[] = []
+    for (const method of METHODS) {
+      const original = (transport[method] as (...args: unknown[]) => Promise<unknown>).bind(transport)
+      Object.assign(transport, { [method]: (...args: unknown[]) => { calls.push(method); return original(...args) } })
+    }
+    return { repository, transport, sealed: sealed.sealed, calls }
+  }
+  type Prepared = Awaited<ReturnType<typeof prepare>>
+
+  function changeUpload(transport: DriveTransport, checksum: string | undefined, corrupt = false) {
+    const upload = transport.uploadImmutableFile!
+    transport.uploadImmutableFile = async request => {
+      const file = await upload(corrupt ? { ...request, bytes: request.bytes.map(byte => byte ^ 1) } : request)
+      return { ...file, sha256Checksum: checksum ?? (corrupt ? file.sha256Checksum : undefined) }
+    }
+  }
+  const status = ({ transport, sealed }: Prepared) => transport.__peekRemote!()
+    .find(file => file.name === fullBackupFileName(sealed.opened.id))?.appProperties?.status
+
+  it('verifies by checksum and reports the save before one listing and the cleanup', async () => {
+    const p = await prepare(10)
+    const progress: string[] = []
+    const result = await publishSealedBackup(p.transport, p.repository, p.sealed, {
+      fresh: true,
+      onProgress: message => progress.push(message),
+      onSaved: () => {
+        p.calls.push('saved')
+        progress.push('saved')
+        expect(status(p)).toBe('complete')
+        expect(loadBackupSchedule()).toMatchObject({ pending: 0, sealing: false })
+      },
+    })
+    expect(p.calls).toEqual(['uploadImmutableFile', 'updateFileAppProperties', 'saved', 'listAppData', 'readFile', 'deleteBackup'])
+    expect(progress.at(-1)).toBe('saved')
+    const listed = await listFullBackups(p.transport)
+    expect(result).toMatchObject({ ok: true, cleanupWarning: null })
+    if (!result.ok || !listed.ok) return
+    expect(result.backups).toHaveLength(10)
+    expect(result.backups).toEqual(listed.backups)
+    expect(result.backups![0]!.backupId).toBe(p.sealed.opened.id)
+  })
+
+  it.each([['missing', undefined], ['wrong', 'f'.repeat(64)]])('downloads the file when the checksum is %s', async (_, checksum) => {
+    const p = await prepare()
+    changeUpload(p.transport, checksum)
+    expect((await publishSealedBackup(p.transport, p.repository, p.sealed, { fresh: true })).ok).toBe(true)
+    expect(p.calls).toEqual(['uploadImmutableFile', 'downloadFileBytes', 'updateFileAppProperties', 'listAppData'])
+    expect(status(p)).toBe('complete')
+  })
+
+  it('never completes a corrupt upload and keeps the solves counted', async () => {
+    const p = await prepare()
+    changeUpload(p.transport, undefined, true)
+    let saved = false
+    const result = await publishSealedBackup(p.transport, p.repository, p.sealed, { fresh: true, onSaved: () => { saved = true } })
+    expect(result).toMatchObject({ ok: false, retryable: false })
+    expect(saved).toBe(false)
+    expect(status(p)).toBe('pending')
+    expect(p.calls).not.toContain('updateFileAppProperties')
+    expect(await p.repository.readSchedule()).toMatchObject({ pending: 25, sealing: false })
+  })
+
+  it('stays saved when the cleanup list or a deletion fails', async () => {
+    const p = await prepare(10)
+    p.transport.deleteBackup = async () => { throw new Error('offline') }
+    const kept = await publishSealedBackup(p.transport, p.repository, p.sealed, { fresh: true })
+    expect(kept).toMatchObject({ ok: true, cleanupWarning: expect.stringContaining('could not be removed') })
+    if (kept.ok) expect(kept.backups).toHaveLength(11)
+
+    const q = await prepare()
+    q.transport.listAppData = async () => { throw new Error('offline') }
+    expect(await publishSealedBackup(q.transport, q.repository, q.sealed, { fresh: true }))
+      .toMatchObject({ ok: true, backups: null, cleanupWarning: expect.stringContaining('offline') })
+    expect(status(q)).toBe('complete')
+  })
+
+  it('keeps solves and personal bests saved during the cleanup due', async () => {
+    const p = await prepare()
+    localStorage.setItem(PERSONAL_BEST_BACKUP_KEY, JSON.stringify({ ...loadPersonalBestBackup(), solves: 3, sealed: 3, latest: { single: 3, ao5: 0, ao12: 0 } }))
+    const list = p.transport.listAppData!
+    p.transport.listAppData = async () => {
+      await p.repository.changeSchedule(store => store.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(store), pending: loadBackupSchedule(store).pending + 1 })))
+      localStorage.setItem(PERSONAL_BEST_BACKUP_KEY, JSON.stringify({ ...loadPersonalBestBackup(), solves: 4, latest: { single: 4, ao5: 0, ao12: 0 } }))
+      return list()
+    }
+    expect((await publishSealedBackup(p.transport, p.repository, p.sealed, { fresh: true, onSaved: () => expect(personalBestBackupDue()).toBe(false) })).ok).toBe(true)
+    expect((await p.repository.readSchedule()).pending).toBe(1)
+    expect(personalBestBackupDue()).toBe(true)
+  })
+
+  it('lists before a retry and does not send the file again', async () => {
+    const p = await prepare()
+    const update = p.transport.updateFileAppProperties!
+    p.transport.updateFileAppProperties = async () => { throw new Error('offline') }
+    expect((await publishSealedBackup(p.transport, p.repository, p.sealed, { fresh: true })).ok).toBe(false)
+    expect(await isStoredInflight(p.repository, p.sealed)).toBe(true)
+    p.transport.updateFileAppProperties = update
+    p.calls.length = 0
+    expect((await publishSealedBackup(p.transport, p.repository, p.sealed)).ok).toBe(true)
+    expect(p.calls).toEqual(['listAppData', 'updateFileAppProperties', 'listAppData'])
+    expect(await isStoredInflight(p.repository, p.sealed)).toBe(false)
+  })
+
+  it('releases the count a reload left open, with or without a retry copy', async () => {
+    const p = await prepare()
+    expect((await p.repository.readSchedule()).sealing).toBe(true)
+    expect(await inspectInflight(p.transport, p.repository)).toEqual({ status: 'none' })
+    expect(await p.repository.readSchedule()).toMatchObject({ pending: 25, sealing: false })
+
+    const q = await prepare()
+    const stored = { ...q.transport, uploadImmutableFile: () => new Promise<never>(() => {}) }
+    void publishSealedBackup(stored, q.repository, q.sealed, { fresh: true })
+    await vi.waitFor(async () => expect(await isStoredInflight(q.repository, q.sealed)).toBe(true))
+    expect((await inspectInflight(q.transport, q.repository)).status).not.toBe('recovered')
+    expect(await q.repository.readSchedule()).toMatchObject({ pending: 25, sealing: false })
   })
 })

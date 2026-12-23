@@ -60,6 +60,17 @@ export function holdShared(name: string): () => void {
   return release
 }
 
+/** Holds the lock until the caller releases it, or returns null when any tab has it. */
+export function tryHold(name: string): Promise<(() => void) | null> {
+  if (!globalThis.navigator?.locks) return Promise.resolve(() => {})
+  return new Promise(resolve => {
+    navigator.locks.request(name, { mode: 'exclusive', ifAvailable: true }, lock => {
+      if (!lock) return resolve(null)
+      return new Promise<void>(release => resolve(release))
+    }).catch(() => resolve(null))
+  })
+}
+
 export function outsideReview(automatic: boolean, work: () => Promise<void>): Promise<void> {
   if (!automatic || !globalThis.navigator?.locks) return work()
   return navigator.locks.request(REVIEW_LOCK, { mode: 'exclusive', ifAvailable: true },

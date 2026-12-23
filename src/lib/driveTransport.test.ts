@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   DRIVE_BACKUP_SCOPE,
   DRIVE_CONNECTION_KEY,
@@ -7,6 +7,7 @@ import {
   createGoogleDriveTransport,
   createMemoryDriveTransport,
   describeGoogleAuthError,
+  driveSignInReason,
   deviceBackupFileName,
   fetchDriveBackupFiles,
   isDriveBackupFileName,
@@ -719,5 +720,227 @@ describe('remembered Google Drive authorization', () => {
     expect(reloaded.hasRememberedConnection?.()).toBe(false)
     expect(sessionStorage.getItem(DRIVE_SESSION_TOKEN_KEY)).toBeNull()
     expect(createGoogleDriveTransport('client-id').hasRememberedConnection?.()).toBe(false)
+  })
+})
+
+describe('Google Drive sign-in renewal', () => {
+  type Client = Parameters<NonNullable<Window['google']>['accounts']['oauth2']['initTokenClient']>[0]
+  let clients: Client[]
+  let opened: string[]
+  const revoke = vi.fn()
+  const account = (id = 'original') => fakeResponse(200, { user: { permissionId: id } })
+  const token = { access_token: 'new-token', expires_in: 3600 }
+
+  function remember(savedToken = true, accountId = 'original') {
+    localStorage.setItem(DRIVE_CONNECTION_KEY, JSON.stringify({ clientId: 'client-id', accountId }))
+    if (savedToken) {
+      sessionStorage.setItem(DRIVE_SESSION_TOKEN_KEY, JSON.stringify({
+        clientId: 'client-id', accountId, accessToken: 'saved-token', expiresAt: Date.now() + 3_000_000,
+      }))
+    }
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    localStorage.clear()
+    sessionStorage.clear()
+    clients = []
+    opened = []
+    revoke.mockClear()
+    window.google = { accounts: { oauth2: {
+      initTokenClient: config => {
+        clients.push(config)
+        return { requestAccessToken: options => { opened.push(options?.prompt ?? '') } }
+      },
+      revoke,
+    } } }
+  })
+  afterEach(() => {
+    delete window.google
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+    localStorage.clear()
+    sessionStorage.clear()
+  })
+
+  const outcome = (promise: Promise<void>) => promise.then(() => 'ok', (error: unknown) => driveSignInReason(error) ?? String(error))
+  const settle = () => vi.advanceTimersByTimeAsync(0)
+
+  it.each<[string, () => Promise<Response>, number]>([
+    ['a network failure', async () => { throw new TypeError('offline') }, 2],
+    ['an abort', async () => { throw new DOMException('Aborted', 'AbortError') }, 2],
+    ['403', async () => fakeResponse(403, {}), 1],
+    ['429', async () => fakeResponse(429, {}), 2],
+    ['503', async () => fakeResponse(503, {}), 2],
+  ])('keeps the saved sign-in after %s', async (_, answer, requests) => {
+    remember()
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(answer)
+    const transport = createGoogleDriveTransport('client-id')
+    const result = outcome(transport.reconnect!())
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(await result).toBe('unreachable')
+    expect(fetch).toHaveBeenCalledTimes(requests)
+    expect(transport.isConnected()).toBe(false)
+    fetch.mockImplementation(async () => account())
+    await transport.reconnect!()
+    expect(transport.isConnected()).toBe(true)
+    expect(opened).toEqual([])
+  })
+
+  it('keeps the saved sign-in after a timeout and recovers from one short failure', async () => {
+    remember()
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+    }))
+    const transport = createGoogleDriveTransport('client-id')
+    const result = outcome(transport.reconnect!())
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(await result).toBe('unreachable')
+    expect(sessionStorage.getItem(DRIVE_SESSION_TOKEN_KEY)).toContain('saved-token')
+    fetch.mockReset().mockResolvedValueOnce(fakeResponse(503, {})).mockResolvedValueOnce(account())
+    const second = outcome(transport.reconnect!())
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(await second).toBe('ok')
+  })
+
+  it.each([['401', () => fakeResponse(401, {})], ['another account', () => account('other')]])(
+    'clears the saved sign-in after %s', async (_, answer) => {
+      remember()
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async () => answer())
+      expect(await outcome(createGoogleDriveTransport('client-id').reconnect!())).toBe('expired')
+      expect(sessionStorage.getItem(DRIVE_SESSION_TOKEN_KEY)).toBeNull()
+    })
+
+  it('recognises blocked and closed windows by type', async () => {
+    remember(false)
+    const transport = createGoogleDriveTransport('client-id')
+    for (const [type, reason, text] of [
+      ['popup_failed_to_open', 'blocked', /Allow pop-ups/], ['popup_closed', 'closed', /was closed/],
+    ] as const) {
+      const connecting = transport.connect()
+      const failed = expect(connecting).rejects.toThrow(text)
+      const result = outcome(connecting)
+      await settle()
+      clients.at(-1)!.error_callback!({ type, message: 'Popup window problem' })
+      expect(await result).toBe(reason)
+      await failed
+    }
+  })
+
+  const automatic = () => ({ mayOpen: vi.fn(() => true), onBlocked: vi.fn() })
+
+  it('does not open a window when it is no longer allowed', async () => {
+    remember(false)
+    const result = outcome(createGoogleDriveTransport('client-id').connect({ mayOpen: () => false, onBlocked: vi.fn() }))
+    await settle()
+    expect(await result).toBe('skipped')
+    expect(clients).toHaveLength(0)
+  })
+
+  it('accepts a sign-in long after its window was blocked', async () => {
+    remember(false)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => account())
+    const transport = createGoogleDriveTransport('client-id')
+    const options = automatic()
+    const result = outcome(transport.connect(options))
+    await settle()
+    clients[0]!.error_callback!({ type: 'popup_failed_to_open' })
+    expect(options.onBlocked).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(600_000)
+    clients[0]!.callback(token)
+    expect(await result).toBe('ok')
+    expect(opened).toEqual([''])
+    expect(transport.isConnected()).toBe(true)
+  })
+
+  it.each([0, 1])('asks again with a new client on a click and takes the first token (%i)', async answering => {
+    remember(false)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => account())
+    const transport = createGoogleDriveTransport('client-id')
+    const result = outcome(transport.connect(automatic()))
+    await settle()
+    clients[0]!.error_callback!({ type: 'popup_failed_to_open' })
+    const click = outcome(transport.connect())
+    expect(clients).toHaveLength(2)
+    void outcome(transport.connect())
+    expect(clients).toHaveLength(2)
+    clients[0]!.error_callback!({ type: 'popup_closed' })
+    clients[answering]!.callback(token)
+    clients[1]!.error_callback!({ type: 'popup_closed' })
+    expect(await Promise.all([result, click])).toEqual(['ok', 'ok'])
+  })
+
+  it('applies the time limit after a click', async () => {
+    remember(false)
+    const transport = createGoogleDriveTransport('client-id')
+    void outcome(transport.connect(automatic()))
+    await settle()
+    const click = outcome(transport.connect())
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(await click).toMatch(/timed out/)
+  })
+
+  it.each<[string, () => void]>([
+    ['disconnected', () => localStorage.removeItem(DRIVE_CONNECTION_KEY)],
+    ['changed', () => remember(false, 'other')],
+  ])('refuses a late token after another tab %s the account', async (_, change) => {
+    remember(false)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => account())
+    const transport = createGoogleDriveTransport('client-id')
+    const result = outcome(transport.connect(automatic()))
+    await settle()
+    change()
+    const stored = localStorage.getItem(DRIVE_CONNECTION_KEY)
+    clients[0]!.callback(token)
+    expect(await result).toBe('skipped')
+    expect(transport.isConnected()).toBe(false)
+    expect(localStorage.getItem(DRIVE_CONNECTION_KEY)).toBe(stored)
+    expect(revoke).not.toHaveBeenCalled()
+  })
+
+  it('revokes a late token after a disconnect here and lets a new sign-in start', async () => {
+    remember(false)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => account())
+    const transport = createGoogleDriveTransport('client-id')
+    const result = outcome(transport.connect(automatic()))
+    await settle()
+    transport.disconnect()
+    const next = outcome(transport.connect())
+    expect(await result).toBe('skipped')
+    clients[0]!.callback(token)
+    expect(revoke).toHaveBeenCalledWith('new-token')
+    await settle()
+    clients[1]!.callback({ ...token, access_token: 'next-token' })
+    expect(await next).toBe('ok')
+    expect(opened).toEqual(['', 'consent'])
+  })
+
+  it('keeps a granted token it could not verify yet, without using it', async () => {
+    remember(false)
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => fakeResponse(503, {}))
+    const transport = createGoogleDriveTransport('client-id')
+    const result = outcome(transport.connect(automatic()))
+    await settle()
+    clients[0]!.callback(token)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(await result).toBe('unreachable')
+    expect(transport.isConnected()).toBe(false)
+    fetch.mockImplementation(async () => account())
+    await transport.reconnect!()
+    expect(transport.isConnected()).toBe(true)
+  })
+
+  it('reads the checksum and ignores a malformed one', async () => {
+    remember()
+    const entry = { id: 'a', name: 'file', modifiedTime: null }
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => account())
+    const transport = createGoogleDriveTransport('client-id')
+    await transport.reconnect!()
+    fetch.mockImplementation(async () => fakeResponse(200, {
+      incompleteSearch: false, files: [{ ...entry, sha256Checksum: 'AB'.repeat(32) }, { ...entry, id: 'b', sha256Checksum: 7 }],
+    }))
+    const files = await transport.listAppData!()
+    expect(files.map(file => file.sha256Checksum)).toEqual(['ab'.repeat(32), undefined])
+    expect(String(fetch.mock.lastCall![0])).toContain('sha256Checksum')
   })
 })

@@ -41,6 +41,9 @@ function createDrive() {
     status: { version: 1 as const, lastBackupAt: null, lastBackupId: null, lastRestoreAt: null },
     waitingSeal: null,
     inflightInvalid: false,
+    signInNotice: null,
+    signInNow: vi.fn(),
+    dismissSignInNotice: vi.fn(),
     cleanupFileId: null,
     schedule: {
       version: 1 as const,

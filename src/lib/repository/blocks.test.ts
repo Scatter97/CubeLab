@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Solve } from '../../types'
-import { planAttemptBlocks, planSolveBlocks, solvesFromBlocks } from './blocks'
+import { canonicalJson, planAttemptBlocks, planSolveBlocks, sameJson, solvesFromBlocks } from './blocks'
 import { SOLVE_BLOCK_SIZE } from './schema'
 
 function solve(id: string, rawMs = 1000): Solve {
@@ -14,6 +14,46 @@ function solve(id: string, rawMs = 1000): Solve {
     createdAt: Number(id.replace(/\D/g, '')) || 1,
   }
 }
+
+describe('sameJson', () => {
+  // Small value ranges make equal and nearly equal pairs both common.
+  let seed = 7
+  const next = (limit: number) => {
+    seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648
+    return Math.floor(seed / 65_536) % limit
+  }
+  const leaves = [null, undefined, true, false, 0, -0, 1, Number.NaN, Infinity, '', '0', 'a']
+  const random = (depth: number): unknown => {
+    const kind = depth === 0 ? 0 : next(3)
+    if (kind === 0) return leaves[next(leaves.length)]
+    if (kind === 1) return Array.from({ length: next(3) }, () => random(depth - 1))
+    const entries: [string, unknown][] = Array.from({ length: next(4) }, () => [
+      ['b', 'a', '444', '333bf', 'constructor'][next(5)]!, random(depth - 1),
+    ])
+    return Object.fromEntries(entries)
+  }
+
+  it('always gives the verdict of canonicalJson', () => {
+    let same = 0
+    for (let index = 0; index < 20_000; index += 1) {
+      const left = random(2)
+      const right = random(2)
+      const expected = canonicalJson(left) === canonicalJson(right)
+      if (expected) same += 1
+      if (sameJson(left, right) !== expected) throw new Error(`${canonicalJson(left)} / ${canonicalJson(right)}`)
+    }
+    expect(same).toBeGreaterThan(100)
+    expect(same).toBeLessThan(19_900)
+  })
+
+  it('handles key order, undefined members and prototype keys', () => {
+    expect(sameJson({ a: 1, b: undefined, c: [2] }, { c: [2], a: 1 })).toBe(true)
+    expect(sameJson([], {})).toBe(false)
+    const own = JSON.parse('{"__proto__":{}}')
+    expect(sameJson(own, { c: 1 })).toBe(canonicalJson(own) === canonicalJson({ c: 1 }))
+    expect(sameJson(own, {})).toBe(canonicalJson(own) === '{}')
+  })
+})
 
 describe('solve blocks', () => {
   it('stores 100 solves per block, oldest first', () => {

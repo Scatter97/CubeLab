@@ -227,7 +227,11 @@ export function parseBackup(raw: string): BackupParseResult {
   } catch {
     return { ok: false, error: 'That file is not valid JSON.' }
   }
+  return parseBackupValue(parsed)
+}
 
+/** The same checks for an already parsed value, which is never changed. */
+export function parseBackupValue(parsed: unknown): BackupParseResult {
   if (!isRecord(parsed)) {
     return { ok: false, error: 'That file is not a CubeLab backup.' }
   }

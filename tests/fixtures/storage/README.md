@@ -21,6 +21,7 @@ tests. Do not present them as verified historical samples.
 | `idb-repository-v1.json` | IndexedDB repository schema v1. Local authority after migration; not a cloud merge format. |
 | `idb-generation-v1.json` | Optional generation pointer inside repository schema v1. Restore activates it only after a checked read-back. |
 | `full-backup-v1.json` | Complete Google Drive backup format v1. Gzip JSON, separate from native `cubelab-backup` and from legacy Drive snapshot names. |
+| `full-backup-v1-complete.json` | A whole complete backup (decompressed JSON) sealed by 0.08.261222:8. Later builds must open it and reproduce its digest. |
 | `full-backup-v1-future.json` | Unsupported future complete-backup version. Readers reject it and write nothing. |
 | `*-malformed.json`, `*-truncated.json`, `*-future.json` | Negative fixtures used to prove fail-closed behavior and zero writes. |
 

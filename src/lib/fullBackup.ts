@@ -24,8 +24,8 @@
  */
 import type { SessionsData, Settings } from '../types'
 import { DEFAULT_SUB_X_TARGETS_MS } from './analyticsSettings'
-import { createBackup, parseBackup, BACKUP_APP, BACKUP_FORMAT, BACKUP_VERSION } from './backup'
-import { canonicalJson } from './repository/blocks'
+import { createBackup, parseBackupValue, BACKUP_APP, BACKUP_FORMAT, BACKUP_VERSION } from './backup'
+import { canonicalJson, sameJson } from './repository/blocks'
 import {
   MAX_PORTABLE_BACKUP_BYTES,
   MAX_PORTABLE_JSON_BYTES,
@@ -142,6 +142,12 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
     .join('')
 }
 
+/** Lets input and painting run between stages. A hidden tab can delay a timer by a minute. */
+function pause(): Promise<void> {
+  if (typeof document === 'undefined' || document.hidden) return Promise.resolve()
+  return new Promise((resolve) => { setTimeout(resolve, 0) })
+}
+
 function countsFor(data: FullBackupPortable): FullBackupCounts {
   return {
     sessions: data.sessions.sessions.length,
@@ -229,6 +235,7 @@ export async function sealFullBackup(
           : 'Training history could not be backed up.',
     }
   }
+  await pause()
   const checkedTraining = parseTrainingBackupSection(trainingSection)
   if (!checkedTraining.ok) return { ok: false, error: checkedTraining.error }
   const capturedPresentation = input.presentation
@@ -268,8 +275,10 @@ export async function sealFullBackup(
     training: checkedTraining.section,
     presentation: portable.presentation,
   }
-  const digest = await sha256Hex(new TextEncoder().encode(canonicalJson(data)))
-  const envelope = {
+  await pause()
+  const dataBytes = new TextEncoder().encode(canonicalJson(data))
+  const digest = await sha256Hex(dataBytes)
+  const header = JSON.stringify({
     app: FULL_BACKUP_APP,
     format: FULL_BACKUP_FORMAT,
     version: FULL_BACKUP_VERSION,
@@ -278,10 +287,10 @@ export async function sealFullBackup(
     deviceLabel,
     counts,
     integrity: { algorithm: 'SHA-256', digest },
-    data,
-  }
-  const raw = JSON.stringify(envelope)
-  const decodedBytes = new TextEncoder().encode(raw).byteLength
+  })
+  // The digested bytes are the file's `data` member, so they are built once.
+  const start = new TextEncoder().encode(`${header.slice(0, -1)},"data":`)
+  const decodedBytes = start.byteLength + dataBytes.byteLength + 1
   const decodedLimit = limits.decodedJsonBytes ?? MAX_PORTABLE_JSON_BYTES
   if (decodedBytes > decodedLimit) {
     return {
@@ -291,7 +300,11 @@ export async function sealFullBackup(
   }
   let bytes: Uint8Array
   try {
-    bytes = await gzipBytes(new TextEncoder().encode(raw))
+    const body = new Uint8Array(decodedBytes)
+    body.set(start)
+    body.set(dataBytes, start.byteLength)
+    body[decodedBytes - 1] = 0x7d // }
+    bytes = await gzipBytes(body)
   } catch (error) {
     return {
       ok: false,
@@ -315,7 +328,8 @@ export async function sealFullBackup(
       error: `${opened.error} No file was created.`,
     }
   }
-  if (opened.backup.id !== id || canonicalJson(opened.backup) !== canonicalJson({
+  await pause()
+  if (opened.backup.id !== id || !sameJson(opened.backup, {
     ...portable,
     id,
     createdAt,
@@ -443,6 +457,7 @@ export async function parseFullBackup(
       error: 'The backup is missing sessions, settings, or Training history. Local data was not changed.',
     }
   }
+  await pause()
   const digest = await sha256Hex(new TextEncoder().encode(canonicalJson(parsed.data)))
   if (digest !== parsed.integrity.digest.toLowerCase()) {
     return {
@@ -450,17 +465,16 @@ export async function parseFullBackup(
       error: 'The backup contents do not match its integrity record. Local data was not changed.',
     }
   }
-  const native = parseBackup(
-    JSON.stringify({
-      app: BACKUP_APP,
-      format: BACKUP_FORMAT,
-      version: BACKUP_VERSION,
-      exportedAt: parsed.createdAt,
-      sessions: parsed.data.sessions,
-      settings: parsed.data.settings,
-      training: parsed.data.training,
-    }),
-  )
+  await pause()
+  const native = parseBackupValue({
+    app: BACKUP_APP,
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    exportedAt: parsed.createdAt,
+    sessions: parsed.data.sessions,
+    settings: parsed.data.settings,
+    training: parsed.data.training,
+  })
   if (!native.ok) return { ok: false, error: `${native.error} Local data was not changed.` }
   if (!native.backup.training) {
     return {
@@ -474,6 +488,7 @@ export async function parseFullBackup(
       error: 'The backup display preferences are not valid. Local data was not changed.',
     }
   }
+  await pause()
   const normalized = {
     sessions: native.backup.sessions,
     settings: native.backup.settings,
@@ -487,7 +502,7 @@ export async function parseFullBackup(
     ? { ...original, settings: settingsComparable(original.settings) }
     : original
   const changedSection = (['sessions', 'settings', 'training', 'presentation'] as const).find(
-    (section) => canonicalJson(normalized[section]) !== canonicalJson(comparable[section]),
+    (section) => !sameJson(normalized[section], comparable[section]),
   )
   if (changedSection) {
     return {

@@ -8,7 +8,8 @@ commit the token.
 
 IndexedDB on each browser is the only application-data authority. Drive stores
 immutable `cubelab-full-backup-<uuid>.json.gz` files in the app-data folder.
-Success means the uploaded bytes were read back and marked complete. A failure
+Success means the upload was verified, by Google's SHA-256 checksum or by reading
+the bytes back, and marked complete. A failure
 before the restore pointer changes leaves the previous local data in place.
 
 Use two browsers, or one browser with two profiles. Call them Device A and
@@ -24,7 +25,9 @@ because backups already exist, choose **Restore later**, then **Backup now**.
 Pass when the dialog lists one new `cubelab-full-backup-<uuid>.json.gz` file
 and the status says the upload was verified. The local solves are unchanged.
 Files named `cubelab-backup-*` or `cubelab-training-*`, if any already exist,
-are still present.
+are still present. In the browser's network panel, the upload response should
+hold a `sha256Checksum` and no download (`alt=media`) should follow. If one does,
+the backup is still safe, but record that Google returned no checksum.
 
 ## 2. Automatic backup
 
@@ -77,8 +80,7 @@ still be the solves from before the attempt.
 
 Pass when the dialog reports a retryable failure, or a mismatch that tells you
 not to replace the unfinished file. Retry **Backup now** after the connection
-returns. The retry either finishes the same prepared file after a matching
-read-back or creates a new verified file. It must not mark a mismatched upload
+returns. The retry either finishes the same prepared file after it is verified or creates a new verified file. It must not mark a mismatched upload
 complete. Local data must still match the pre-failure solves unless you
 explicitly recorded new ones.
 

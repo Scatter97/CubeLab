@@ -308,12 +308,53 @@ async function findSealedFile(
   return matches[0] ?? null
 }
 
+/**
+ * Ends the count of solves saved during an attempt that did not succeed. Left
+ * open, it would stop the solve-count schedule. Call inside the Drive lock.
+ */
+async function releaseSeal(repository: ApplicationRepository): Promise<void> {
+  try {
+    if ((await repository.readSchedule()).sealing) {
+      await repository.changeSchedule(store => abortOpenBackupSeal(undefined, store))
+    }
+  } catch {
+    // Device-local count only. The next inspection or backup releases it.
+  }
+}
+
+/** True while this prepared backup is still the stored retry copy. Another tab can replace it. */
+export async function isStoredInflight(
+  repository: ApplicationRepository,
+  sealed: SealedCloudBackup,
+): Promise<boolean> {
+  const stored = await repository.readMeta(FULL_BACKUP_INFLIGHT_KEY)
+  return isRecord(stored) && stored.backupId === sealed.opened.id
+}
+
+export interface PublishOptions {
+  /** Sealed in this same call, so no uploaded file can carry its ID yet. */
+  fresh?: boolean
+  onProgress?: (message: string) => void
+  /** The backup is complete on Google Drive. Only the cleanup of older files remains. */
+  onSaved?: () => void
+}
+
+export type PublishResult =
+  | {
+      ok: true
+      fileId: string
+      cleanupWarning: string | null
+      /** The complete backups left after cleanup, or null when they could not be listed. */
+      backups: ListedFullBackup[] | null
+    }
+  | { ok: false; error: string; retryable: boolean }
+
 async function publishVerified(
   transport: BinaryTransport,
   repository: ApplicationRepository,
   sealed: SealedCloudBackup,
-  onProgress?: (message: string) => void,
-): Promise<{ ok: true; fileId: string; cleanupWarning: string | null } | { ok: false; error: string; retryable: boolean }> {
+  { fresh = false, onProgress, onSaved }: PublishOptions = {},
+): Promise<PublishResult> {
   onProgress?.('Saving the backup so it can be retried…')
   if (!(await rememberInflight(repository, sealed))) {
     return {
@@ -333,7 +374,7 @@ async function publishVerified(
     })
   let file: DriveFile | null = null
   try {
-    file = await findSealedFile(transport, sealed)
+    if (!fresh) file = await findSealedFile(transport, sealed)
   } catch (error) {
     return {
       ok: false,
@@ -366,22 +407,26 @@ async function publishVerified(
     }
   }
   onProgress?.('Verifying the uploaded backup…')
-  let downloaded: Uint8Array
-  try {
-    downloaded = await transport.downloadFileBytes(file.id, MAX_PORTABLE_BACKUP_BYTES)
-  } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : 'The uploaded backup could not be read back.',
-      retryable: true,
+  // Google's checksum of the stored bytes proves the upload. Without a match,
+  // the downloaded bytes decide.
+  if (file.sha256Checksum !== sealed.sha256 || file.size !== sealed.bytes.byteLength) {
+    let downloaded: Uint8Array
+    try {
+      downloaded = await transport.downloadFileBytes(file.id, MAX_PORTABLE_BACKUP_BYTES)
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : 'The uploaded backup could not be read back.',
+        retryable: true,
+      }
     }
-  }
-  if (!sameBytes(downloaded, sealed.bytes) || (await sha256Hex(downloaded)) !== sealed.sha256) {
-    return {
-      ok: false,
-      error:
-        'The uploaded backup does not match the copy CubeLab prepared. It was not replaced. Discard this unfinished upload and create a new backup.',
-      retryable: false,
+    if (!sameBytes(downloaded, sealed.bytes) || (await sha256Hex(downloaded)) !== sealed.sha256) {
+      return {
+        ok: false,
+        error:
+          'The uploaded backup does not match the copy CubeLab prepared. It was not replaced. Discard this unfinished upload and create a new backup.',
+        retryable: false,
+      }
     }
   }
   if (file.appProperties?.status !== 'complete' || file.appProperties.sha256?.toLowerCase() !== sealed.sha256) {
@@ -405,14 +450,23 @@ async function publishVerified(
       retryable: true,
     }
   }
-  onProgress?.('Removing older backups…')
-  const pruned = await pruneFullBackups(transport, file.id)
+  // From here the backup is saved, and nothing below may report a failure.
   coverSealedPersonalBests()
-  await repository.changeSchedule(completeOpenBackupSeal)
+  try {
+    await repository.changeSchedule(completeOpenBackupSeal)
+  } catch {
+    // The solves stay counted, which only makes the next backup earlier.
+  }
+  onSaved?.()
+  const pruned = await pruneFullBackups(transport, file.id).catch(() => ({
+    ok: false as const,
+    error: 'The new backup is saved. Older backups could not be checked.',
+  }))
   return {
     ok: true,
     fileId: file.id,
     cleanupWarning: pruned.ok ? pruned.warning : pruned.error,
+    backups: pruned.ok ? pruned.backups : null,
   }
 }
 
@@ -420,19 +474,20 @@ export async function publishSealedBackup(
   transport: DriveTransport,
   repository: ApplicationRepository,
   sealed: SealedCloudBackup,
-  onProgress?: (message: string) => void,
-): Promise<
-  { ok: true; fileId: string; cleanupWarning: string | null } | { ok: false; error: string; retryable: boolean }
-> {
+  options?: PublishOptions,
+): Promise<PublishResult> {
+  let result: PublishResult
   try {
-    return await publishVerified(binaryTransport(transport), repository, sealed, onProgress)
+    result = await publishVerified(binaryTransport(transport), repository, sealed, options)
   } catch (error) {
-    return {
+    result = {
       ok: false,
       error: error instanceof Error ? error.message : 'The backup could not be uploaded.',
       retryable: true,
     }
   }
+  if (!result.ok) await releaseSeal(repository)
+  return result
 }
 
 export async function listFullBackups(
@@ -507,7 +562,7 @@ export async function downloadFullBackup(
 export async function pruneFullBackups(
   transport: DriveTransport,
   protectedFileId: string,
-): Promise<{ ok: true; warning: string | null } | { ok: false; error: string }> {
+): Promise<{ ok: true; warning: string | null; backups: ListedFullBackup[] } | { ok: false; error: string }> {
   let files: DriveFile[]
   try {
     files = await binaryTransport(transport).listAppData()
@@ -526,21 +581,28 @@ export async function pruneFullBackups(
   })
   const victims = selectFullBackupDeletions(eligible, protectedFileId)
   const failed: string[] = []
+  const removed = new Set<string>()
   const drive = binaryTransport(transport)
   for (const victim of victims) {
     try {
       const current = await drive.readFile(victim.fileId)
-      if (!current) continue
+      if (!current) {
+        removed.add(victim.fileId)
+        continue
+      }
       const stillEligible = readPublication(current)
       if (!stillEligible || stillEligible.fileId === protectedFileId) continue
       await drive.deleteBackup(victim.fileId)
+      removed.add(victim.fileId)
     } catch {
       failed.push(victim.backupId)
     }
   }
-  if (failed.length === 0) return { ok: true, warning: null }
+  const backups = sortFullBackups(eligible.filter(backup => !removed.has(backup.fileId)))
+  if (failed.length === 0) return { ok: true, warning: null, backups }
   return {
     ok: true,
+    backups,
     warning: `The new backup is saved. ${failed.length} older backup${failed.length === 1 ? '' : 's'} could not be removed and will be retried after the next successful backup.`,
   }
 }
@@ -553,6 +615,16 @@ export type InflightInspection =
   | { status: 'error'; message: string }
 
 export async function inspectInflight(
+  transport: DriveTransport,
+  repository: ApplicationRepository,
+): Promise<InflightInspection> {
+  const result = await inspectStored(transport, repository)
+  // A reload or failure can leave the count of an unfinished attempt open.
+  if (result.status !== 'recovered') await releaseSeal(repository)
+  return result
+}
+
+async function inspectStored(
   transport: DriveTransport,
   repository: ApplicationRepository,
 ): Promise<InflightInspection> {

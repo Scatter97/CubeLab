@@ -11937,6 +11937,7 @@ select option {
 .training-stat-grid dt { color: var(--text-muted); font-size: var(--type-sm); }
 .training-stat-grid dd { margin: 3px 0 0; color: var(--text); font-size: .85rem; font-variant-numeric: tabular-nums; }
 .training-notice { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 14px; color: var(--text); background: var(--accent-soft); font-size: .78rem; border-bottom: 1px solid var(--line); }
+@media (pointer: coarse) { .drive-sign-in-notice button { min-height: 44px; min-width: 44px; } }
 .training-unavailable { padding: 24px; }
 .training-dialog { width: min(880px, calc(100vw - 24px)); overflow-y: auto; }
 .training-dialog .dialog-content { display: grid; gap: 14px; }

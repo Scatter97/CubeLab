@@ -97,6 +97,19 @@ describe('complete backup format', () => {
     expect(parsed.ok).toBe(false)
   })
 
+  it('opens a complete backup made before 0.08.261223 and seals its data to the same digest', async () => {
+    const raw = readFileSync(join(FIXTURES, 'full-backup-v1-complete.json'), 'utf8')
+    const file = JSON.parse(raw)
+    const parsed = await parseFullBackup(raw)
+    if (!parsed.ok) throw new Error(parsed.error)
+    expect(parsed.backup.counts).toEqual({ sessions: 2, solves: 2, trainingAttempts: 1 })
+    const sealed = await sealFullBackup(parsed.backup)
+    if (!sealed.ok) throw new Error(sealed.error)
+    const text = new TextDecoder().decode(await gunzipBytes(sealed.bytes))
+    expect(JSON.parse(text)).toEqual(file)
+    expect(JSON.parse(text).integrity.digest).toBe('df001ea220e92661fc6abaf687f74b734f68db2ef0359b7e7703091e9e338c38')
+  })
+
   it('round-trips sessions, settings and Training and stays outside legacy file names', async () => {
     const sealed = await sealedFixture()
     expect(sealed.ok).toBe(true)

@@ -64,7 +64,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | MISC/legacy event migration, csTimer event mapping | `src/lib/events.ts`, `src/lib/customEvents.ts` (legacy rules), `src/lib/csTimerImport.ts` |
 | Backup and csTimer parsing | `src/lib/backup.ts`, `src/lib/portableBackup.ts`, `src/lib/training/backupSection.ts`, `src/lib/csTimerImport.ts` |
 | Training deletion records | `src/lib/trainingDeletion.ts` |
-| Complete Drive backup, schedule, replacement recovery and local deletions | `src/lib/fullBackup.ts`, `src/lib/fullBackupDrive.ts`, `src/lib/backupSchedule.ts`, `src/lib/personalBestBackup.ts`, `src/hooks/useFullDriveBackup.ts`, `src/lib/replacement.ts`, `src/lib/localDeletions.ts`, `src/lib/startupRecovery.ts`, `src/lib/pendingCompletion.ts` |
+| Complete Drive backup, schedule, replacement recovery and local deletions | `src/lib/fullBackup.ts`, `src/lib/fullBackupDrive.ts`, `src/lib/backupSchedule.ts`, `src/lib/personalBestBackup.ts`, `src/hooks/useFullDriveBackup.ts`, `src/lib/driveTransport.ts`, `src/lib/driveSignIn.ts`, `src/lib/replacement.ts`, `src/lib/localDeletions.ts`, `src/lib/startupRecovery.ts`, `src/lib/pendingCompletion.ts` |
 | Display release version and release commands | `src/release.json`, `src/lib/version.ts`, `scripts/release.mjs` |
 | Statistics, trimming, session summaries and trend data | `src/lib/stats.ts`, `src/lib/averageTrimming.ts`, `src/lib/timeTrend.ts`, `src/lib/sessions.ts` |
 | Analytics dashboard, filters and reporting | `src/lib/analytics.ts`, `src/lib/analyticsSettings.ts`, `src/components/AnalyticsPage.tsx`, `src/components/AnalyticsCharts.tsx` |
@@ -123,7 +123,9 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
 - **Keep cloud backup conservative.** IndexedDB is the only application-data
   authority. Google Drive stores complete immutable
   `cubelab-full-backup-<uuid>.json.gz` snapshots. Upload only after a committed
-  read and verify the uploaded bytes. In Settings and first-run onboarding, a
+  read. Verify every upload before marking it complete: Google's SHA-256 checksum
+  and size must match the prepared file. If the checksum is missing or different,
+  download the file and compare its bytes. In Settings and first-run onboarding, a
   backup's Restore button opens a CubeLab confirmation showing current and
   backup counts. Start Fresh and csTimer setup link without prompting to restore. In Settings
   and returning-user setup, a new Google connection with a successful nonempty
@@ -135,10 +137,17 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   backup counts. Connecting, browsing, selecting and cancelling never restore
   data. Do not repeat the offer on routine refresh or token renewal. Keep short-lived access
   tokens in memory and tab-only sessionStorage, never localStorage, IndexedDB,
-  backups or a server. Clear them on expiry, disconnect, reset or rejected
-  verification. Verify the remembered Drive permission ID and OAuth client
-  before data API calls. Reconnect uses a valid cached token only; never open
-  OAuth automatically or authorize restoration. Suspend
+  backups or a server. Clear them on expiry, disconnect, reset, a 401 or a
+  different account. Keep an unexpired token, unused, after a network error, timeout,
+  403, 429 or 5xx, and check it again later. Verify the remembered Drive permission
+  ID and OAuth client before data API calls. Reconnect uses a valid cached token
+  only. When the sign-in of a remembered account has run out, Google's window may
+  open by itself once per expiry (owner decision 2026-12-22), only under
+  `maySignInNow()` in `src/lib/driveSignIn.ts`: never while timing, in Training,
+  in a dialog or other operation, hidden, offline, during use of the page, or
+  while another tab is signed in or asking. A blocked window shows a row with
+  **Sign in**; a closed one is not reopened. Signing in never authorizes or offers
+  restoration. Check for an unfinished upload before an automatic backup. Suspend
   automatic backup during the review; dismissal or failure keeps the pending
   count but does not itself start an upload.
   A restore must never start an upload. A failure before that pointer leaves
