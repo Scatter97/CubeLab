@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TOOL_PANEL_LAYOUT_STORAGE_KEY } from '../hooks/useToolPanelLayout'
 import * as cubeNet from '../lib/cubeNet'
@@ -286,13 +286,14 @@ describe('ToolPanel', () => {
     ).toMatchObject({ x: 40, y: 60 })
   })
 
-  it('moves a saved panel off the timer display', async () => {
+  it('leaves a panel released over the timer where it was dropped', () => {
     localStorage.setItem(
       TOOL_PANEL_LAYOUT_STORAGE_KEY,
-      JSON.stringify({ x: 320, y: 170, width: 220, height: 240 }),
+      JSON.stringify({ x: 40, y: 30, width: 220, height: 240 }),
     )
     const { container } = render(<ToolPanel {...baseProps} />)
     fakeStage(container, 800, 500)
+    Object.defineProperty(container, 'offsetWidth', { configurable: true, value: 800 })
     const timer = document.createElement('div')
     timer.dataset.testid = 'timer-display'
     container.appendChild(timer)
@@ -302,43 +303,17 @@ describe('ToolPanel', () => {
     vi.spyOn(timer, 'getBoundingClientRect').mockReturnValue({
       left: 300, top: 150, width: 200, height: 120,
     } as DOMRect)
-
     fireEvent(window, new Event('resize'))
 
-    await waitFor(() => {
-      expect(screen.getByTestId('tool-panel').style.left).toBe('512px')
-    })
-  })
-
-  it('keeps a resized panel position when it overlaps the timer', async () => {
-    localStorage.setItem(
-      TOOL_PANEL_LAYOUT_STORAGE_KEY,
-      JSON.stringify({
-        x: 320,
-        y: 170,
-        width: 220,
-        height: 240,
-        keepPosition: true,
-      }),
-    )
-    const { container } = render(<ToolPanel {...baseProps} />)
-    fakeStage(container, 800, 500)
-    const timer = document.createElement('div')
-    timer.dataset.testid = 'timer-display'
-    container.appendChild(timer)
-    vi.spyOn(container, 'getBoundingClientRect').mockReturnValue({
-      left: 0, top: 0, width: 800, height: 500,
-    } as DOMRect)
-    vi.spyOn(timer, 'getBoundingClientRect').mockReturnValue({
-      left: 300, top: 150, width: 200, height: 120,
-    } as DOMRect)
-
+    dragPointer(screen.getByTestId('tool-panel-drag-handle'), { x: 50, y: 40 }, { x: 330, y: 180 })
     fireEvent(window, new Event('resize'))
 
-    await waitFor(() => {
-      expect(screen.getByTestId('tool-panel').style.left).toBe('320px')
-    })
-    expect(screen.getByTestId('tool-panel').style.top).toBe('170px')
+    const panel = screen.getByTestId('tool-panel')
+    expect(panel.style.left).toBe('320px')
+    expect(panel.style.top).toBe('170px')
+    expect(
+      JSON.parse(localStorage.getItem(TOOL_PANEL_LAYOUT_STORAGE_KEY) ?? '{}'),
+    ).toEqual({ x: 320, y: 170, width: 220, height: 240 })
   })
 
   it('clamps a dragged panel inside the timer stage', () => {
@@ -385,7 +360,6 @@ describe('ToolPanel', () => {
       y: 60,
       width: 260,
       height: 290,
-      keepPosition: true,
     })
   })
 
@@ -455,7 +429,6 @@ describe('ToolPanel', () => {
       y: 80,
       width: 240,
       height: 270,
-      keepPosition: true,
     })
   })
 

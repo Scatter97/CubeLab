@@ -103,13 +103,11 @@ These are current boundaries; dated repair details are in the
   and 360 × 640, not on a physical phone, and Analytics and Training keep
   their existing narrow layouts.
 
-- **Floating tools avoid the readout when dragged.** Tool panels do not
+- **Floating tools can cover the readout.** Tool panels do not
   participate in the readout's layout, so opening, dragging, resizing, or
-  switching tools cannot move the timer. A panel dragged and released over the
-  timer display is moved to the nearest clear side. During resizing, the
-  inward-facing top handle keeps the opposite bottom corner fixed, so the
-  panel can deliberately cover the readout. On a stage too small to fit the panel beside
-  the readout, overlap can still occur. Multiple panels may overlap each
+  switching tools cannot move the timer. A panel stays where it is
+  released or resized, even over the timer, and a smaller window can bring a
+  saved position over it. Multiple panels may overlap each
   other on small screens or at saved positions. Click or focus a panel to
   bring it forward. Each tool can be open once. The 3D Draw Scramble renderer is intentionally frozen during
   a resize gesture and adopts the new size when the handle is released, avoiding
@@ -664,8 +662,7 @@ These are current boundaries; dated repair details are in the
   limited to under 24 hours. Times waiting for a scramble exist only on the
   page: a reload, a second Escape or a session or event change drops them
   before they are recorded. The mode applies to the Timer view only and is one
-  global setting, not a per-session one. The Tools panel is not kept off the
-  text box as it is off the timer's digits. The box is wider than the digits it
+  global setting, not a per-session one. Tool panels can cover the text box. The box is wider than the digits it
   replaces, so in the csTimer layout its left edge goes under Times in windows
   narrower than about 1000 px or when Times is widened. Verified in Chromium and
   Firefox; WebKit and on-screen phone keyboards were not exercised.

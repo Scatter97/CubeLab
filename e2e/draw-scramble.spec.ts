@@ -420,7 +420,7 @@ test('the panel swallows pointer input instead of arming the timer', async ({
   await expect(timer).toHaveAttribute('data-phase', 'idle')
 })
 
-test('the panel drags by its header and keeps the layout across reloads', async ({
+test('the panel stays where it is dropped over the timer and across reloads', async ({
   page,
 }) => {
   await openToolPanel(page)
@@ -432,24 +432,31 @@ test('the panel drags by its header and keeps the layout across reloads', async 
   const grip = await handle.boundingBox()
   expect(before).not.toBeNull()
   expect(grip).not.toBeNull()
-  if (!before || !grip) return
+  const display = await page.getByTestId('timer-display').boundingBox()
+  expect(display).not.toBeNull()
+  if (!before || !grip || !display) return
 
   const start = { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 }
   await page.mouse.move(start.x, start.y)
   await page.mouse.down()
   await expect(panel).toHaveAttribute('data-interaction', 'drag')
-  await page.mouse.move(start.x - 140, start.y - 90, { steps: 8 })
+  await page.mouse.move(
+    start.x + display.x + display.width / 2 - before.x - before.width / 2,
+    start.y + display.y + display.height / 2 - before.y - before.height / 2,
+    { steps: 8 },
+  )
+  const held = (await panel.boundingBox())!
   // Dragging a panel never arms the timer.
   await expect(timer).toHaveAttribute('data-phase', 'idle')
   await page.mouse.up()
   await expect(panel).not.toHaveAttribute('data-interaction')
 
   const moved = await panel.boundingBox()
-  const display = await page.getByTestId('timer-display').boundingBox()
   expect(moved).not.toBeNull()
-  expect(display).not.toBeNull()
-  if (!moved || !display) return
-  expect(overlaps(moved, display)).toBe(false)
+  if (!moved) return
+  expect(overlaps(moved, display)).toBe(true)
+  expect(Math.abs(moved.x - held.x)).toBeLessThanOrEqual(1)
+  expect(Math.abs(moved.y - held.y)).toBeLessThanOrEqual(1)
   expect(Math.abs(moved.width - before.width)).toBeLessThanOrEqual(1)
   expect(Math.abs(moved.height - before.height)).toBeLessThanOrEqual(1)
 

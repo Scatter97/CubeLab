@@ -14,20 +14,13 @@ export interface ToolPanelLayout {
   width: number
   height: number
   /**
-   * Set after a resize so the chosen overlap/position survives projection.
-   * A following drag clears it and returns to normal readout avoidance.
+   * Written by releases that moved panels off the timer. No longer used, but
+   * still accepted in stored layouts and backups.
    */
   keepPosition?: boolean
 }
 
 export interface StageSize {
-  width: number
-  height: number
-}
-
-export interface PanelRect {
-  x: number
-  y: number
   width: number
   height: number
 }
@@ -163,102 +156,6 @@ export function resizeToolPanelLayout(
     width: nextWidth,
     height: nextHeight,
   }
-}
-
-function overlaps(a: PanelRect, b: PanelRect): boolean {
-  return a.x < b.x + b.width &&
-    a.x + a.width > b.x &&
-    a.y < b.y + b.height &&
-    a.y + a.height > b.y
-}
-
-/**
- * Keep an ordinary floating tool off the timer readout. A deliberately dragged
- * panel is moved to the nearest non-overlapping side instead of covering the
- * digits. Training panels pass no protected rect and keep their own dock rules.
- */
-export function avoidTimerOverlap(
-  layout: ToolPanelLayout,
-  stage: StageSize,
-  timer: PanelRect | null,
-  minimum: ToolPanelMinimum = DEFAULT_MINIMUM,
-): ToolPanelLayout {
-  const clamped = clampToolPanelLayout(layout, stage, minimum)
-  if (!timer || timer.width <= 0 || timer.height <= 0) return clamped
-  if (!overlaps(clamped, timer)) return clamped
-
-  const gap = TOOL_PANEL_GAP
-  let candidates: ToolPanelLayout[] = [
-    { ...clamped, y: timer.y - clamped.height - gap },
-    { ...clamped, y: timer.y + timer.height + gap },
-    { ...clamped, x: timer.x - clamped.width - gap },
-    { ...clamped, x: timer.x + timer.width + gap },
-  ]
-    .map((candidate) => clampToolPanelLayout(candidate, stage, minimum))
-    .filter((candidate) => !overlaps(candidate, timer))
-
-  if (candidates.length === 0) {
-    // When the requested size cannot fit on any clear side, crop along one
-    // axis rather than painting over the readout. Width is preferred so the
-    // panel stays readable; the caller keeps its original requested layout.
-    const above = timer.y - gap
-    const below = stage.height - (timer.y + timer.height) - gap
-    if (above >= minimum.height) {
-      const height = Math.min(clamped.height, above)
-      candidates.push(
-        clampToolPanelLayout(
-          { ...clamped, y: timer.y - height - gap, height },
-          stage,
-          minimum,
-        ),
-      )
-    }
-    if (below >= minimum.height) {
-      const height = Math.min(clamped.height, below)
-      candidates.push(
-        clampToolPanelLayout(
-          { ...clamped, y: timer.y + timer.height + gap, height },
-          stage,
-          minimum,
-        ),
-      )
-    }
-    candidates = candidates.filter((candidate) => !overlaps(candidate, timer))
-  }
-
-  if (candidates.length === 0) {
-    const left = timer.x - gap
-    const right = stage.width - (timer.x + timer.width) - gap
-    if (left >= minimum.width) {
-      const width = Math.min(clamped.width, left)
-      candidates.push(
-        clampToolPanelLayout(
-          { ...clamped, x: timer.x - width - gap, width },
-          stage,
-          minimum,
-        ),
-      )
-    }
-    if (right >= minimum.width) {
-      const width = Math.min(clamped.width, right)
-      candidates.push(
-        clampToolPanelLayout(
-          { ...clamped, x: timer.x + timer.width + gap, width },
-          stage,
-          minimum,
-        ),
-      )
-    }
-    candidates = candidates.filter((candidate) => !overlaps(candidate, timer))
-  }
-
-  if (candidates.length === 0) return clamped
-  return candidates.reduce((best, candidate) => {
-    const bestDistance = (best.x - clamped.x) ** 2 + (best.y - clamped.y) ** 2
-    const candidateDistance =
-      (candidate.x - clamped.x) ** 2 + (candidate.y - clamped.y) ** 2
-    return candidateDistance < bestDistance ? candidate : best
-  })
 }
 
 /** Bottom-right placement used when the panel has no saved layout yet. */

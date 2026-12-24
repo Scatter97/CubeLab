@@ -1,9 +1,21 @@
 # CubeLab status
 
-**Updated:** 2026-12-23. Production release `0.08.261223:5`. This is the current implementation/verification record
+**Updated:** 2026-12-23. Production release `0.08.261223:6`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Tool panels stay where they are dropped — 2026-12-23 (0.08.261223:6)
+
+Owner request: remove the snapping. Panels released over the timer, or saved
+there, no longer move to its nearest clear side; they are only kept inside the
+timer area. The stored `keepPosition` field is no longer written but still
+accepted in saved layouts and backups. No schema changed.
+
+**Verification:** `npm run typecheck`, `npm run lint` and `npm run build` passed, and
+43 tests in the three affected Vitest files. Headless Chromium passed
+`draw-scramble`, `tools`, `timer-stability` and `cstimer-layout` (64). Not checked:
+Firefox, WebKit, the full suites.
 
 ## Google's window only at page load — 2026-12-23 (0.08.261223:5)
 

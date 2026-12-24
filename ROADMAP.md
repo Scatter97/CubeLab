@@ -35,9 +35,8 @@ follow-ups are below.
 
 ## Retained follow-ups
 
-1. **Floating-panel occlusion** — auto-avoid implemented 2026-11-19 for saved and
-   released panel positions, including reload. Retain visual confirmation at
-   narrow/short edge sizes where no clear side exists.
+1. **Floating-panel occlusion** — closed 2026-12-23. The owner had auto-avoid
+   removed, so panels stay where they are dropped, even over the timer.
 2. **Profile large-history performance** at 7,000–10,000 solves, with sync on/off,
    charts open/closed, both stop inputs, Zen Browser when available and
    production preview. Separate first-result response, chart completion and storage cost.

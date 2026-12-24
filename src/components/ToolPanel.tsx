@@ -17,11 +17,9 @@ import { ftoNetForScramble } from '../lib/ftoNet'
 import { splitMultiScramble } from '../lib/multiScramble'
 import { getEventDefinition, getEventLabel, hasScrambleNet, isUnscrambledEvent } from '../lib/events'
 import {
-  avoidTimerOverlap,
   clampToolPanelLayout,
   resizeToolPanelLayout,
   toolPanelMinimum,
-  type PanelRect,
   type StageSize,
   type ToolPanelLayout,
 } from '../lib/toolPanelLayout'
@@ -291,7 +289,6 @@ export function ToolPanel({
     panelId ? `cubelab:${panelId}:layout:v1` : toolPanelKey(TOOL_PANEL_LAYOUT_STORAGE_KEY, slot),
   )
   const [stageBounds, setStageBounds] = useState<StageSize | null>(null)
-  const [timerBounds, setTimerBounds] = useState<PanelRect | null>(null)
   const [dragLayout, setDragLayout] = useState<ToolPanelLayout | null>(null)
   const [interaction, setInteraction] = useState<InteractionMode | null>(null)
   const [ghostPortalContainer, setGhostPortalContainer] = useState<HTMLElement | null>(null)
@@ -347,30 +344,6 @@ export function ToolPanel({
       if (previous && (previous.width !== size.width || previous.height !== size.height ||
         getComputedStyle(panelRef.current!).position !== 'absolute')) cancelInteraction()
       setStageBounds(current => current?.width === size.width && current.height === size.height ? current : size)
-
-      const display = stage.querySelector<HTMLElement>('[data-testid="timer-display"]')
-      if (!display) {
-        setTimerBounds(null)
-        return
-      }
-      const stageRect = stage.getBoundingClientRect()
-      const displayRect = display.getBoundingClientRect()
-      const next = {
-        x: displayRect.left - stageRect.left,
-        y: displayRect.top - stageRect.top,
-        width: displayRect.width,
-        height: displayRect.height,
-      }
-      if (next.width <= 0 || next.height <= 0) {
-        setTimerBounds(null)
-        return
-      }
-      setTimerBounds(current =>
-        current && current.x === next.x && current.y === next.y &&
-        current.width === next.width && current.height === next.height
-          ? current
-          : next,
-      )
     }
     measure()
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
@@ -383,12 +356,9 @@ export function ToolPanel({
   }, [cancelInteraction, stageSize])
 
   // A constrained viewport projects the preferred layout without replacing it.
-  // A resized panel keeps its chosen position even when it overlaps the timer;
-  // a drag deliberately returns to normal readout avoidance.
+  // The panel stays where the user put it, even over the timer.
   const projected = layout && stageBounds
-    ? layout.keepPosition
-      ? clampToolPanelLayout(layout, stageBounds, minimum)
-      : avoidTimerOverlap(layout, stageBounds, panelId ? null : timerBounds, minimum)
+    ? clampToolPanelLayout(layout, stageBounds, minimum)
     : layout
   const renderedLayout = dragLayout ?? projected
   // Follow the panel during a drag, but use its starting position throughout
@@ -508,21 +478,14 @@ export function ToolPanel({
       if (!state || state.pointerId !== event.pointerId) return
       cancelInteraction()
       try { event.currentTarget.releasePointerCapture(event.pointerId) } catch { /* noop */ }
-      const finalLayout = state.mode === 'resize'
-        ? { ...state.latest, keepPosition: true }
-        : avoidTimerOverlap(
-            state.latest,
-            state.stage,
-            panelId ? null : timerBounds,
-            minimum,
-          )
+      const finalLayout = state.latest
       if (finalLayout.x !== state.origin.x || finalLayout.y !== state.origin.y ||
         finalLayout.width !== state.origin.width || finalLayout.height !== state.origin.height) {
         setLayout(finalLayout)
         persist(finalLayout)
       }
     },
-    [cancelInteraction, minimum, panelId, persist, setLayout, timerBounds],
+    [cancelInteraction, persist, setLayout],
   )
 
   const cancelPointer = (event: ReactPointerEvent<HTMLElement>) => {

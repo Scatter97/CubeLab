@@ -142,9 +142,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   Drag the handle to resize. The opposite bottom corner stays fixed until
   release, even if the panel grows across the midpoint or covers the readout.
   The selected tool reflows continuously during resizing. The 3D Draw Scramble renderer
-  keeps its drawing surface until the handle is released. When you drag a
-  panel over the timer and release it, it moves to the nearest clear side if
-  there is room. The Function menu flips above or below its
+  keeps its drawing surface until the handle is released. A panel stays
+  where you release it, even over the timer. The Function menu flips above or below its
   trigger and scrolls when the stage is short, so every tool remains reachable.
   Pressing inside a panel never starts the timer.
 - **Draw Scramble** is the default first tool. It follows the live scramble and
