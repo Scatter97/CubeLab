@@ -1303,13 +1303,12 @@ the tool panels and Times width handle reach the bottom edge instead. The versio
 remains in Settings → About. Training keeps its own footer.
 
 Optional session summaries are enabled independently in **Settings → Appearance**
-and appear in the Solves heading, in place of its plain count. The csTimer Solves
-table already shows completed/total above its columns and adds the total time there.
-Phones show them on the Solves tab. The visible ao5 and ao12 averages stay centered
+and appear in the sidebar headings: progress in Solves, in place of its plain count,
+and total time at the right of Statistics. The csTimer Solves table already shows
+completed/total above its columns. Phones show both on the Solves tab. The visible ao5 and ao12 averages stay centered
 when summaries change. **Session solve progress** shows completed / total solves, for
 example `7,012 / 7,061`, without an extra “solves” suffix; **Session total time**
-shows the completed-time sum in hours, for example `39.49 h`. When both are
-enabled they read `7,012 / 7,061 · 39.49 h`. The visible values keep accessible
+shows the completed-time sum in hours, for example `39.49 h`. The visible values keep accessible
 names that state the completed count, total and hour unit. This follows csTimer's
 session header semantics for completion and inclusion: completed is the number of
 non-DNF solves, total includes DNFs, and the sum adds post-penalty times for
@@ -1320,7 +1319,7 @@ above), the same precision as every other displayed statistic. Summaries
 recalculate from stored solves after recording, penalty edits, deletion/Undo,
 imports, session switches, and event reassignment. Progress defaults to on and total time defaults
 to off when those preferences are missing. Saved choices are preserved.
-Turning off progress hides the count entirely.
+Turning off progress restores the plain solve count.
 
 Turn on **Settings → Statistics → csTimer statistics table (experimental)**
 to replace the Timer's cards with a compact table. The time row shows the

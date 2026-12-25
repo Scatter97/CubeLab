@@ -2949,6 +2949,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 metricVisibility={settings.statMetricVisibility}
                 precision={settings.statPrecision}
                 solves={insightSolves}
+                totalTimeMs={settings.showSessionTotalTime ? sessionSummary.totalTimeMs : undefined}
+                sessionName={activeSession.name}
                 trimming={averageTrimming}
                 competition={competition ?? undefined}
                 {...layout}
@@ -2964,7 +2966,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               summary={sessionSummary}
               sessionName={activeSession.name}
               showProgress={settings.showSessionSolveProgress}
-              showTotalTime={settings.showSessionTotalTime}
               precision={settings.statPrecision}
               trimming={averageTrimming}
               csTimerSolveMenu={settings.csTimerSolveMenu && !phone}

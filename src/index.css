@@ -2717,10 +2717,6 @@ kbd {
   font-family: var(--font-mono);
 }
 
-.session-summary-separator {
-  color: var(--text-faint);
-}
-
 .app-version {
   flex: 0 0 auto;
   margin-left: auto;
@@ -3079,6 +3075,14 @@ kbd {
   padding: 11px 13px 10px;
 }
 
+.stats-panel .panel-heading:has(.stats-total-time) {
+  align-items: baseline;
+}
+
+.stats-total-time {
+  line-height: 1.1;
+}
+
 .count-pill {
   display: inline-grid;
   min-width: 22px;
@@ -3400,8 +3404,6 @@ kbd {
 .solve-totals {
   display: flex;
   flex: 1 1 0;
-  flex-wrap: wrap;
-  gap: 2px 6px;
   align-items: baseline;
   min-width: 0;
   white-space: nowrap;
@@ -3409,16 +3411,6 @@ kbd {
 
 .history-heading:has(> .solve-totals) {
   align-items: baseline;
-}
-
-/* These views show the mean at the right, so the totals take two lines. */
-.history-panel[data-view] .solve-totals {
-  flex-direction: column;
-  margin-top: 3px;
-}
-
-.history-panel[data-view] .solve-totals > .session-summary-separator {
-  display: none;
 }
 
 .heading-count {
@@ -3870,13 +3862,13 @@ kbd {
   padding: 0;
 }
 
-.solve-line-mean {
+:is(.solve-line-mean, .stats-total-time) {
   font-size: var(--type-body);
   color: var(--text-muted);
   white-space: nowrap;
 }
 
-.solve-line-mean strong {
+:is(.solve-line-mean, .stats-total-time) strong {
   margin-left: 2px;
   font-family: var(--font-mono);
   font-size: var(--type-body-lg);

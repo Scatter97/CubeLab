@@ -78,7 +78,7 @@ for (const { name, settings, width, height } of [
   { name: 'csTimer table', settings: { timerLayout: 'cstimer', csTimerSolves: true }, width: 1440, height: 900 },
   { name: 'phone', settings: {}, width: 375, height: 812 },
 ]) {
-  test(`the Solves heading fits a large history's totals: ${name}`, async ({ page }) => {
+  test(`the sidebar headings fit a large history's totals: ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.addInitScript(settings => {
       const now = Date.now()
@@ -98,13 +98,23 @@ for (const { name, settings, width, height } of [
     if (name === 'phone') await page.getByRole('button', { name: 'Solves', exact: true }).click()
     const heading = page.locator('.history-heading')
     await expect(heading).toContainText(name === 'csTimer table' ? '7860/7912' : '7,860 / 7,912')
-    await expect(heading.getByTestId('session-total-time')).toContainText('43.60 h')
-    expect(await heading.evaluate(element => {
+    const statistics = page.locator('.stats-scroll > .panel-heading')
+    await expect(heading.getByTestId('session-total-time')).toHaveCount(0)
+    await expect(statistics.getByTestId('session-total-time')).toHaveText('Total 43.60 h')
+    for (const row of [heading, statistics]) expect(await row.evaluate(element => {
       const box = element.getBoundingClientRect()
-      const parts = [...element.querySelectorAll('h2:not(.sr-only), .session-summary-item, .solve-line-mean, .solve-table-summary > span')].map(part => part.getBoundingClientRect())
+      const parts = [...element.querySelectorAll('h2:not(.sr-only), .session-summary-item, .solve-line-mean, .stats-total-time, .solve-table-summary > span')].map(part => part.getBoundingClientRect())
       return parts.every((part, i) => part.left >= box.left && part.right <= box.right + 1 &&
         parts.slice(i + 1).every(other => other.left >= part.right - 1 || other.top >= part.bottom - 1 || other.bottom <= part.top + 1))
     })).toBe(true)
-    await page.locator('.history-panel').screenshot({ path: test.info().outputPath('totals.png') })
+    if (name !== 'csTimer table') {
+      // Neither total may add a line to its heading.
+      const heights = () => Promise.all([heading, statistics].map(row => row.evaluate(element => element.getBoundingClientRect().height)))
+      const shown = await heights()
+      await page.locator(name === 'phone' ? 'body' : '.side-column').screenshot({ path: test.info().outputPath('totals.png') })
+      await page.addStyleTag({ content: '.solve-totals, .stats-total-time { display: none !important }' })
+      const plain = await heights()
+      shown.forEach((height, i) => expect(height).toBeLessThanOrEqual(plain[i] + 1))
+    }
   })
 }

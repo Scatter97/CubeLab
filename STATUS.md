@@ -1,9 +1,23 @@
 # CubeLab status
 
-**Updated:** 2026-12-25. Production release `0.08.261225:3`. This is the current implementation/verification record
+**Updated:** 2026-12-25. Production release `0.08.261225:4`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Total time in the Statistics heading — 2026-12-25 (0.08.261225:4)
+
+Owner request: the total time wrapped onto a second line and made the Solves heading
+taller. It now sits at the right of the Statistics heading (`Total 43.60 h`), in line
+with the Solves mean, in every layout and on phones. Solves keeps `7,860 / 7,912` on
+one line. The csTimer Solves table no longer repeats the time. It is hidden while
+statistics columns are being reordered. No schema changed.
+
+**Verification:** `npm run typecheck`, `npm run lint`, `npm run build` and 405 component
+tests passed. Headless Chromium passed `timer-footer` (now checks both heading
+heights), `session-management`, `competition`, `sidebar-resizable`, `cstimer-solves`,
+`cstimer-layout` and `phone-layout`. In `statistics`, the two cases listed below as
+already failing still fail. Not checked: Firefox, WebKit, the full suites.
 
 ## Timer footer setting and totals in the Solves heading — 2026-12-25 (0.08.261225:3)
 

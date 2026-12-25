@@ -676,7 +676,7 @@ storage keys to the user; keys here make the inventory auditable.
 | Worse trim / `averageTrimWorse` | Auto | Auto matches better side; otherwise same individual choices. |
 | Show timer footer / `showTimerFooter` | On | Shows the version below the timer; off gives the timer that space. Timer tab only. |
 | Session solve progress / `showSessionSolveProgress` | On | Completed/total in the Solves heading, including accessible count labels. |
-| Session total time / `showSessionTotalTime` | Off | Completed post-penalty recorded time, formatted in hours. |
+| Session total time / `showSessionTotalTime` | Off | Completed post-penalty recorded time in the Statistics heading, formatted in hours. |
 | Analytics / `analytics` | All sections visible | Ordered `sections` entries (`id`, `visible`, legacy `wide`) and `subXTargetsMs` per event; edited on Analytics. |
 
 Settings shows **Timer, Appearance, Statistics, Training, Data & backups

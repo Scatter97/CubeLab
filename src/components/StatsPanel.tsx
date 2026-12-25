@@ -3,6 +3,7 @@ import { StatColumns, StatisticsPanel } from './StatisticsPanel'
 import type { CSSProperties } from 'react'
 import {
   formatOptionalTime,
+  formatSessionHours,
   formatStatValue,
   formatTimeWithPrecision,
 } from '../lib/format'
@@ -38,6 +39,9 @@ interface StatsPanelProps {
   metricVisibility: StatMetricVisibility
   precision: StatPrecision
   solves: readonly Solve[]
+  /** Completed solve time shown at the right of the heading. */
+  totalTimeMs?: number
+  sessionName?: string
   trimming?: AverageTrimming
   competition?: {
     format: CompetitionFormat
@@ -288,6 +292,8 @@ export const StatsPanel = memo(function StatsPanel({
   metricVisibility,
   precision,
   solves,
+  totalTimeMs,
+  sessionName,
   trimming = DEFAULT_AVERAGE_TRIMMING,
   competition,
   onMinimumHeightChange,
@@ -378,6 +384,7 @@ export const StatsPanel = memo(function StatsPanel({
   }, [metricVisibility, solves, tiles, trimming])
 
   const editing = Boolean(onFinishReorder)
+  const totalHours = totalTimeMs === undefined ? null : formatSessionHours(totalTimeMs)
   const { columns, dragging, start, rowHandlers, tableRef, doneRef } =
     useStatColumns(metricVisibility, onFinishReorder)
 
@@ -422,12 +429,18 @@ export const StatsPanel = memo(function StatsPanel({
 
   return (
     <StatisticsPanel
-      headingAction={onFinishReorder && (
+      headingAction={onFinishReorder ? (
         <>
           <span className="stats-drag-hint">Drag headers</span>
           <button ref={doneRef} type="button" className="button button-secondary stats-reorder-done"
             aria-label="Done reordering columns" onClick={onFinishReorder}>Done</button>
         </>
+      ) : totalHours && (
+        <span className="stats-total-time" data-testid="session-total-time"
+          aria-label={`Total completed solve time${sessionName ? ` in ${sessionName}` : ''}: ${totalHours.replace(/ h$/, ' hours')}`}
+          title="Sum of completed solve times; DNFs excluded, +2 included">
+          Total <strong>{totalHours}</strong>
+        </span>
       )}
       hasRows={editing || tiles.length > 0}
       empty={enabledTiles.length ? 'More solves needed.' : 'No statistics shown. Enable at least one in Settings.'}

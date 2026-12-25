@@ -167,7 +167,7 @@ These are current boundaries; dated repair details are in the
   are static. There is no PB pulse. The hover/pin PB card is the only in-panel
   PB history view; other averages remain in Statistics and Analytics.
 - **Session total time is a rounded hour display.** Completed sessions show
-  hours to two decimals in the Solves heading; a short session can therefore read
+  hours to two decimals in the Statistics heading; a short session can therefore read
   `0.00 h` even when it contains valid solves. The underlying millisecond sum
   remains precise and the completed/total count stays exact.
 - **Statistics predictions are training aids.** Target compares the next rolling

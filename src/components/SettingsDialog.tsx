@@ -1089,7 +1089,7 @@ function SettingsContent({
                   Session total time
                 </label>
                 <span className="settings-row-description">
-                  Shows total solve time in the Solves heading.
+                  Shows total solve time in the Statistics heading.
                 </span>
               </div>
               <input

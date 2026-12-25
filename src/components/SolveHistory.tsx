@@ -5,7 +5,7 @@ import {
   competitionRoundResultLabel,
   type CompetitionRound,
 } from '../lib/competition'
-import { formatSessionHours,
+import {
   formatEffectiveSolveTime,
   formatRelativeTime,
   formatTimeWithPrecision,
@@ -42,7 +42,6 @@ interface SolveHistoryProps {
   summary?: SessionSummary
   sessionName?: string
   showProgress?: boolean
-  showTotalTime?: boolean
   onOpenDetails?: (id: string, size: 1 | 5 | 12) => void
   solves: readonly Solve[]
   competition?: {
@@ -254,7 +253,6 @@ export const SolveHistory = memo(function SolveHistory({
   summary,
   sessionName,
   showProgress = false,
-  showTotalTime = false,
   onOpenDetails,
   solves,
   competition,
@@ -594,17 +592,6 @@ export const SolveHistory = memo(function SolveHistory({
       {summary.completed.toLocaleString()} / <span data-testid="solve-count" aria-live="polite">{summary.total.toLocaleString()}</span>
     </span>
   ) : null
-  const totalHours = summary && showTotalTime ? formatSessionHours(summary.totalTimeMs) : null
-  const totalTime = totalHours ? (
-    <span
-      className={compact ? undefined : 'session-summary-item'}
-      data-testid="session-total-time"
-      aria-label={`Total completed solve time${inSession}: ${totalHours.replace(/ h$/, ' hours')}`}
-      title="Sum of completed solve times; DNFs excluded, +2 included"
-    >
-      {compact ? 'time: ' : null}{totalHours}
-    </span>
-  ) : null
 
   return (
     <HistoryPanel
@@ -626,13 +613,11 @@ export const SolveHistory = memo(function SolveHistory({
           <span>{competition ? 'attempt' : 'solve'}: {summary.completed}/{summary.total}</span>
           <span>mean: {summary.completed
             ? formatTimeWithPrecision(roundAggregateMs(summary.totalTimeMs / summary.completed), precision) : '—'}</span>
-          {totalTime}
         </span>
       )}
-      totals={!compact && (progress || totalTime) ? (
+      totals={!compact && progress ? (
         <span className="solve-totals" role="group" aria-label="Current session summary" data-testid="session-totals">
-          {progress || <span className="session-summary-item" aria-live="polite" data-testid="solve-count">{solves.length}</span>}
-          {totalTime ? <><span className="session-summary-separator" aria-hidden="true">·</span>{totalTime}</> : null}
+          {progress}
         </span>
       ) : null}
       columns={lineView ? solves.length > 0 && (lineView === 'pace' ? (
