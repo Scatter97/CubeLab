@@ -568,11 +568,11 @@ Owners: [tool panel](src/components/ToolPanel.tsx),
   compatible but do not control the single-analysis layout.
 - Global filters, selected analysis, histogram interval, series/x-axis choices,
   chart viewport and Sub-X splitter position are transient page state.
-- View solves opens a newest-first virtualized filtered list; histogram
-  drill-down narrows it to a selected interval. Filters/data/interval changes
+- Clicking a histogram bar opens a newest-first virtualized list of the solves
+  in that interval. Filters/data/interval changes
   invalidate stale interval selections. Row/point selection opens read-only
   details with event, session, effective/raw result, penalty, date, scramble and
-  notes. Empty scope disables View solves.
+  notes.
 - Analytics and Training lazy-route loading uses structural skeletons, not
   spinner-only loading text. The Analytics skeleton mirrors the heading, filter
   toolbar, statistics overview, analysis rail and chart panel. The Training

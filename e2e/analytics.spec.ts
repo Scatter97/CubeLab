@@ -265,11 +265,6 @@ test.describe('analytics dashboard', () => {
       .getByTestId('analytics-section-distribution')
       .getByRole('button', { name: 'Clear interval filter' })
       .click()
-    await page.getByTestId('analytics-view-solves').click()
-    await expect(page.getByTestId('analytics-solve-list-dialog')).toContainText(
-      '9 solves',
-    )
-    await page.getByRole('button', { name: 'Close solve list' }).click()
 
     await page.getByTestId('analytics-customize-toggle').click()
     const handle = (name: string) => page.getByRole('button', { name: 'Reorder ' + name })
@@ -427,7 +422,12 @@ test.describe('analytics dashboard', () => {
     await openAnalytics(page)
     await expect(page.getByText('10,000 matching solves')).toBeVisible()
     await expect(page.getByTestId('analytics-overview')).toContainText('10,000')
-    await page.getByTestId('analytics-view-solves').click()
+    await page.getByRole('tab', { name: 'Solve time distribution' }).click()
+    await page
+      .getByTestId('analytics-histogram')
+      .locator('.analytics-histogram-bar')
+      .first()
+      .click()
     const renderedRows = await page.locator('.analytics-solve-row').count()
     expect(renderedRows).toBeLessThan(40)
     await expect(page.getByTestId('analytics-solve-list')).toBeVisible()

@@ -1,9 +1,19 @@
 # CubeLab status
 
-**Updated:** 2026-12-23. Production release `0.08.261223:6`. This is the current implementation/verification record
+**Updated:** 2026-12-25. Production release `0.08.261225:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## View solves button removed from Analytics — 2026-12-25 (0.08.261225:1)
+
+Owner request: the Analytics heading no longer has a **View solves** button. The
+solve list still opens from a histogram bar in Solve time distribution. The loading
+skeleton shows one heading button to match. No schema changed.
+
+**Verification:** `npm run typecheck`, `npm run lint` and `npm run build` passed, and
+32 tests in the two affected Vitest files. Headless Chromium passed `analytics` (23).
+Not checked: Firefox, WebKit, the full suites.
 
 ## Tool panels stay where they are dropped — 2026-12-23 (0.08.261223:6)
 

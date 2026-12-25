@@ -746,11 +746,10 @@ and wider).
 | Choose a custom Analytics date range | Pick **Custom…**, then choose the range in the floating calendar |
 | Inspect an Analytics point | Point at a chart for values, or focus it and use the arrow keys; press **Enter** to open the solve details |
 | Zoom or pan an Analytics chart | Scroll over the plot to zoom; drag to pan; use **Reset** to restore the full range |
-| Drill down from the distribution | Click a histogram bar to open those solves in the solve-list dialog; **Clear interval filter** removes it |
+| Drill down from the distribution | Click a histogram bar to open those solves in the solve-list dialog, then select a row to inspect its details; **Clear interval filter** removes it |
 | Choose an analysis | Use the analysis list on the left, or the **Analysis** dropdown on narrow screens; the Statistics overview stays above it |
 | Customize Analytics | Use **Customize** to show/hide or reorder the overview and analyses; **Reset layout** restores the defaults |
 | Resize the Sub-X breakdown | Drag the divider between the chart and session table, or focus it and use the arrow keys; Home/End select the limits and Enter restores the default |
-| View all filtered solves | Use **View solves** in the Analytics heading; select a row to inspect its solve details |
 | Zoom and pan Time Trend | Use the five icon buttons below the chart: axis toggle, pan earlier/later, and zoom in/out. Repeated zoom-out returns to fit |
 | Explore solve-time trends | Select **Function → Time Trend** for the compact fixed time/ao5/ao12 chart and hover cards; open **Analytics** for the large chart |
 | Show an extreme slow solve on the Y axis | Open **Settings → Statistics → Time Trend preferences** and choose **Y scale: Full range** |

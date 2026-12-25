@@ -323,11 +323,6 @@ describe('AnalyticsPage', () => {
     expect(screen.getByTestId('analytics-overview')).toHaveTextContent(
       'Total solves1',
     )
-    fireEvent.click(screen.getByTestId('analytics-view-solves'))
-    expect(screen.getByTestId('analytics-solve-list')).toHaveTextContent(
-      '4.00',
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'Close solve list' }))
 
     fireEvent.click(screen.getByTestId('analytics-reset-filters'))
     expect(screen.getByText('7 matching solves')).toBeVisible()
@@ -496,7 +491,7 @@ describe('AnalyticsPage', () => {
     expect(all).toBeChecked()
   })
 
-  it('opens solve details from a chart and from the solve list', () => {
+  it('opens solve details from a chart and from an interval solve list', () => {
     render(<Harness />)
     const plot = screen.getByRole('group', { name: /Solve time progression/ })
     fireEvent.keyDown(plot, { key: 'ArrowLeft' })
@@ -507,7 +502,10 @@ describe('AnalyticsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close solve details' }))
     expect(screen.queryByRole('dialog')).toBeNull()
 
-    fireEvent.click(screen.getByTestId('analytics-view-solves'))
+    selectAnalysis('Solve time distribution')
+    fireEvent.click(
+      within(screen.getByTestId('analytics-histogram')).getAllByRole('button')[0]!,
+    )
     const listDialog = screen.getByTestId('analytics-solve-list-dialog')
     fireEvent.click(within(listDialog).getAllByRole('listitem')[0]!)
     expect(screen.getByRole('dialog', { name: 'Solve details' })).toBeVisible()
@@ -529,10 +527,9 @@ describe('AnalyticsPage', () => {
     fireEvent.click(
       screen.getAllByRole('button', { name: 'Clear interval filter' })[0]!,
     )
-    fireEvent.click(screen.getByTestId('analytics-view-solves'))
-    expect(screen.getByTestId('analytics-solve-list-dialog')).toHaveTextContent(
-      'newest first',
-    )
+    expect(
+      screen.queryByRole('button', { name: 'Clear interval filter' }),
+    ).toBeNull()
   })
 
   it('resets a drill-down interval when filters change', () => {
@@ -547,16 +544,12 @@ describe('AnalyticsPage', () => {
     expect(
       screen.queryByRole('button', { name: 'Clear interval filter' }),
     ).toBeNull()
-    fireEvent.click(screen.getByTestId('analytics-view-solves'))
-    expect(screen.getByTestId('analytics-solve-list-dialog')).toHaveTextContent(
-      'newest first',
-    )
   })
 
   it('handles empty data without hiding the analysis controls', () => {
     render(<Harness data={[]} />)
     expect(screen.getByText('0 matching solves')).toBeVisible()
-    expect(screen.getByTestId('analytics-view-solves')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'View solves' })).toBeNull()
     selectAnalysis('Practice activity')
     expect(
       screen.getByText('No practice activity matches the current filters.'),

@@ -150,7 +150,7 @@ export function AnalyticsSkeleton(props: SkeletonProps) {
           <h1>Analytics</h1><span className="skeleton-block is-count" />
         </div>
         <div className="analytics-heading-actions">
-          <span className="skeleton-block is-action" /><span className="skeleton-block is-action" />
+          <span className="skeleton-block is-action" />
         </div>
       </header>
       <span className="analytics-action analytics-filters-toggle" aria-hidden="true">Filters</span>

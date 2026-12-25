@@ -55,7 +55,7 @@ import {
 import { useDismissablePopover } from '../hooks/useDismissablePopover'
 import { useLocalDayRefresh } from '../hooks/useLocalDayRefresh'
 import { AppVersion } from './AppVersion'
-import { ListIcon, ResetIcon, SlidersIcon } from './Icons'
+import { ResetIcon, SlidersIcon } from './Icons'
 import { Select } from './Select'
 import {
   formatEventOptionLabel,
@@ -2209,21 +2209,7 @@ export default function AnalyticsPage({
                 Cancel
               </button>
             </>
-          ) : (
-            <button
-              type="button"
-              className="analytics-action is-primary"
-              onClick={() => {
-                setSelectedBin(null)
-                setSolveListOpen(true)
-              }}
-              disabled={overview.count === 0}
-              data-testid="analytics-view-solves"
-            >
-              <ListIcon size={14} />
-              View solves
-            </button>
-          )}
+          ) : null}
           <button
             ref={customizeButton}
             type="button"
