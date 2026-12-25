@@ -1,5 +1,6 @@
 import { useMemo, type CSSProperties } from 'react'
 import { ANALYTICS_SECTION_LABELS, normalizeAnalyticsSections } from '../lib/analyticsSettings'
+import { RECENT_SESSION_SHORT } from '../lib/training/recentSessions'
 import { trainingSkeletonContent, type TrainingSkeletonContent } from '../lib/training/skeletonContent'
 import {
   readTrainingPresentation, TRAINING_SPLIT_KEY, TRAINING_STATISTICS_KEY,
@@ -210,18 +211,63 @@ function ActivityCalendar() {
 type TrainingSkeletonViewProps = { content: TrainingSkeletonContent, cstimerLayout: boolean }
 
 /** Stands in for the Training Hub (no session open). */
-function TrainingHubSkeleton({ content, cstimerLayout }: TrainingSkeletonViewProps) {
+function TrainingHubSkeleton({ content, cstimerLayout, phone }: TrainingSkeletonViewProps & { phone: boolean }) {
+  const onePage = !cstimerLayout && !phone
+  const header = (
+    <header className="training-hub-header">
+      <h1>Training Hub</h1>
+      {cstimerLayout ? <span className="training-hub-mode-tag">{content.caption}</span> : null}
+    </header>
+  )
+  const headline = content.hasAttempts ? (
+    <div className="training-activity-headline">
+      <p className="training-activity-cadence"><span className="skeleton-block is-cadence" /></p>
+    </div>
+  ) : null
+  const recentPanel = (
+    <section className="panel training-hub-panel training-hub-recent">
+      <div className="training-hub-cases">
+        <h2>Recent sessions</h2><span className="text-button">View all</span>
+      </div>
+      {!content.recent.length ? <p className="training-muted">Completed sessions appear here.</p> : onePage ? (
+        <div className="training-recent-scroll">
+          <div className="training-recent-row training-recent-head">
+            <span>Session</span><span>Type</span><span>Attempts</span><span>Change</span><span>Date</span><span />
+          </div>
+          <ul className="training-recent-rows">
+            {content.recent.map((row, i) => (
+              <li key={i} className="training-recent-row">
+                <strong>{row.name}</strong>
+                <span>{row.type}</span>
+                <span className="training-recent-attempts">{row.attempts}<span> {row.attempts === 1 ? 'attempt' : 'attempts'}</span></span>
+                <span className="skeleton-block is-date" />
+                <span className="skeleton-block is-date" />
+                <div className="training-actions"><span className="button button-secondary button-small">Review</span></div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <ul className="training-archive-rows">
+          {content.recent.slice(0, RECENT_SESSION_SHORT).map((row, i) => (
+            <li key={i}>
+              <div className="training-archive-row-copy"><strong>{row.name}</strong><span>{row.detail}</span></div>
+              <span className="skeleton-block is-date" />
+              <div className="training-actions"><span className="button button-secondary button-small">Review</span></div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
   return (
-    <main className={'training-hub training-skeleton' + (cstimerLayout ? ' is-cstimer' : '')}
+    <main className={'training-hub training-skeleton' + (cstimerLayout ? ' is-cstimer' : '') + (onePage ? ' is-one-page' : '')}
       role="status" aria-label="Loading training">
       <div className="training-hub-content" aria-hidden="true">
-        <header className="training-hub-header">
-          <h1>Training Hub</h1>
-          {cstimerLayout ? <span className="training-hub-mode-tag">{content.caption}</span> : null}
-        </header>
+        {onePage ? null : header}
         <div className="training-hub-grid">
           <section className="panel training-hub-panel training-hub-setup">
-            <h2>Session setup</h2>
+            {onePage ? header : <h2>Session setup</h2>}
             <div className="training-hub-field">Session name<span className="skeleton-block is-input" /></div>
             <div className="training-hub-category">
               {([
@@ -240,14 +286,17 @@ function TrainingHubSkeleton({ content, cstimerLayout }: TrainingSkeletonViewPro
                 </fieldset>
               ))}
             </div>
-            <p className="training-muted">Recognition includes setup moves.</p>
-            <div className="training-hub-cases">
+            {onePage ? null : <p className="training-muted">Recognition includes setup moves.</p>}
+            <div className={onePage ? 'training-hub-start' : 'training-hub-cases'}>
               <span>{content.casesLabel}</span>
               <span className="button button-secondary">Edit cases</span>
+              {onePage ? <span className="button button-primary">Begin training</span> : null}
             </div>
-            <div className="training-hub-workspace">
-              <span className="button button-primary">Begin training</span>
-            </div>
+            {onePage ? null : (
+              <div className="training-hub-workspace">
+                <span className="button button-primary">Begin training</span>
+              </div>
+            )}
           </section>
           <div className="training-hub-rail">
             <section className="panel training-hub-panel training-hub-stats-panel">
@@ -258,38 +307,23 @@ function TrainingHubSkeleton({ content, cstimerLayout }: TrainingSkeletonViewPro
               <HubRows labels={['Attempts', 'Best raw time', 'Mean raw time', 'DNF rate']} />
             </section>
             <section className="panel training-hub-panel training-hub-activity-panel">
-              <div className="training-hub-cases"><h2>Practice activity</h2></div>
-              {content.hasAttempts ? (
-                <div className="training-activity-headline">
-                  <p className="training-activity-cadence"><span className="skeleton-block is-cadence" /></p>
-                </div>
-              ) : (
+              <div className="training-hub-cases">
+                <h2>Practice activity</h2>
+                {onePage ? headline : null}
+              </div>
+              {!content.hasAttempts ? (
                 <p className="training-muted training-activity-empty">
                   No practice yet. Days you train appear here after your first attempt.
                 </p>
-              )}
+              ) : onePage ? null : headline}
               <ActivityCalendar />
               <HubRows className="training-activity-rows"
                 labels={['Current streak', 'Longest streak', 'Attempts (7 days)', 'Last practiced']} />
             </section>
           </div>
+          {onePage ? recentPanel : null}
         </div>
-        <section className="panel training-hub-panel training-hub-recent">
-          <div className="training-hub-cases">
-            <h2>Recent sessions</h2><span className="text-button">View all</span>
-          </div>
-          {content.recent.length ? (
-            <ul className="training-archive-rows">
-              {content.recent.map((row, i) => (
-                <li key={i}>
-                  <div className="training-archive-row-copy"><strong>{row.name}</strong><span>{row.detail}</span></div>
-                  <span className="skeleton-block is-date" />
-                  <div className="training-actions"><span className="button button-secondary button-small">Review</span></div>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="training-muted">Completed sessions appear here.</p>}
-        </section>
+        {onePage ? null : recentPanel}
         {cstimerLayout ? <footer className="training-hub-footer"><AppVersion /></footer> : null}
       </div>
     </main>
@@ -418,12 +452,13 @@ function TrainingWorkspaceSkeleton({ content, cstimerLayout }: TrainingSkeletonV
  * appear (the Hub, or the workspace when a session is open) with the saved
  * labels and counts, so nothing moves when the real screen replaces it.
  */
-export function TrainingSkeleton({ data, category, workspace = false, cstimerLayout = false }: {
+export function TrainingSkeleton({ data, category, workspace = false, cstimerLayout = false, phone = false }: {
   data: TrainingData | null
   /** The open workspace category, or null on the Hub. */
   category: TrainingCategoryId | null
   workspace?: boolean
   cstimerLayout?: boolean
+  phone?: boolean
 }) {
   const content = useMemo(() => trainingSkeletonContent({
     data, category: workspace ? category : null,
@@ -432,5 +467,5 @@ export function TrainingSkeleton({ data, category, workspace = false, cstimerLay
   }), [category, data, workspace])
   return workspace
     ? <TrainingWorkspaceSkeleton content={content} cstimerLayout={cstimerLayout} />
-    : <TrainingHubSkeleton content={content} cstimerLayout={cstimerLayout} />
+    : <TrainingHubSkeleton content={content} cstimerLayout={cstimerLayout} phone={phone} />
 }

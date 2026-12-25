@@ -31,7 +31,7 @@ it('reflects customized sections and keeps algorithm loading separate', () => {
 it('mirrors the Training Hub with its saved labels and no controls', () => {
   const data = createEmptyTrainingData()
   const html = renderToStaticMarkup(<TrainingSkeleton data={data} category={null} />)
-  expect(html).toContain('class="training-hub training-skeleton"')
+  expect(html).toContain('class="training-hub training-skeleton is-one-page"')
   expect(html).toContain('Training Hub')
   expect(html).toContain('OLL Execution statistics')
   expect(html).toContain(`${data.preferences.sets.oll.enabledCaseIds.length} cases selected`)
@@ -39,8 +39,12 @@ it('mirrors the Training Hub with its saved labels and no controls', () => {
   expect(html).toContain('Completed sessions appear here.')
   expect(html.match(/is-active/g)).toHaveLength(2)
   expect(html).not.toMatch(/<(button|input|select|a)\b|tabindex|role="separator"/)
-  expect(renderToStaticMarkup(<TrainingSkeleton data={data} category={null} cstimerLayout />))
-    .toContain('training-hub-mode-tag">OLL · Execution<')
+  const cstimer = renderToStaticMarkup(<TrainingSkeleton data={data} category={null} cstimerLayout />)
+  expect(cstimer).toContain('training-hub-mode-tag">OLL · Execution<')
+  for (const other of [cstimer, renderToStaticMarkup(<TrainingSkeleton data={data} category={null} phone />)]) {
+    expect(other).not.toContain('is-one-page')
+    expect(other).toContain('Session setup')
+  }
 })
 
 it('mirrors the open Training workspace with its session and statistics rows', () => {

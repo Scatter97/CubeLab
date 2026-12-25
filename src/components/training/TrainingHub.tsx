@@ -8,13 +8,14 @@ import type { TrainingCaseId, TrainingData } from '../../lib/training/types'
 import { CaseSelectionDialog } from './CaseSelectionDialog'
 import { selectedTrainingCasesLabel, trainingSelectionMessage } from './trainingSelectionPresentation'
 import { TrainingSaveRecovery, TrainingSaveRecoveryProvider } from './TrainingSaveRecovery'
-import { trainingArchiveVisits } from '../../lib/training/archive'
+import { RECENT_SESSION_PAGE, RECENT_SESSION_SHORT, recentTrainingSessions } from '../../lib/training/recentSessions'
 import { TrainingArchiveRows } from './TrainingArchiveRows'
+import { TrainingRecentSessions } from './TrainingRecentSessions'
 import { TrainingPracticeActivity } from './TrainingPracticeActivity'
 import { downloadTrainingRecovery } from './downloadTrainingRecovery'
 import { AppVersion } from '../AppVersion'
 
-export default function TrainingHub({ data, controller, locked, error, onOpenHistory, onOpenAlgorithms, hidden, pendingSave, cstimerLayout = false }: {
+export default function TrainingHub({ data, controller, locked, error, onOpenHistory, onOpenAlgorithms, hidden, pendingSave, cstimerLayout = false, phone = false }: {
   data: TrainingData
   controller: TrainingController
   locked: boolean
@@ -24,13 +25,18 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
   hidden: boolean
   pendingSave: boolean
   cstimerLayout?: boolean
+  phone?: boolean
 }) {
+  // Desktop fits on one page with only Recent sessions scrolling. The csTimer
+  // layout and phones keep their own arrangement.
+  const onePage = !cstimerLayout && !phone
   const [name, setName] = useState('')
   const [setId, setSetId] = useState(data.preferences.selectedSetId)
   const [sets, setSets] = useState(() => ({
     oll: data.preferences.sets.oll,
     pll: data.preferences.sets.pll,
   }))
+  const [limit, setLimit] = useState(RECENT_SESSION_PAGE)
   const [dialog, setDialog] = useState<'cases' | null>(null)
   const { includeSetupMoves, enabledCaseIds } = sets[setId]
   const mode = includeSetupMoves ? 'recognition' : 'execution'
@@ -40,7 +46,8 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
     categoryName, data.visits.flatMap(visit => visit.session ? [visit.session.name] : []),
   ), [categoryName, data.visits])
   const stats = useMemo(() => trainingStatistics(data.attempts, { categoryId }, 0), [categoryId, data.attempts])
-  const recent = useMemo(() => trainingArchiveVisits(data).filter(visit => visit.session).slice(0, 5), [data])
+  const recent = useMemo(() => recentTrainingSessions(data), [data])
+  const shown = useMemo(() => recent.slice(0, onePage ? limit : RECENT_SESSION_SHORT), [limit, onePage, recent])
   const usableCount = useMemo(() => enabledCaseIds.filter(id => availableAlgorithm(data, id)).length,
     [data, enabledCaseIds])
   const selectionMessage = trainingSelectionMessage(enabledCaseIds.length, usableCount, includeSetupMoves)
@@ -50,18 +57,40 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
     setDialog(null)
   }
 
+  const header = (
+    <header className="training-hub-header">
+      <h1 id="training-hub-title">Training Hub</h1>
+      {cstimerLayout ? <span className="training-hub-mode-tag">{setId.toUpperCase()} · {mode === 'recognition' ? 'Recognition' : 'Execution'}</span> : null}
+    </header>
+  )
+  const alert = error && !pendingSave ? <p role="alert">{error}</p> : null
+  const begin = (
+    <button type="button" className="button button-primary" disabled={locked || usableCount < (includeSetupMoves ? 2 : 1)}
+      onClick={() => { void controller.beginSession({ name, categoryId, caseIds: enabledCaseIds }) }}>Begin training</button>
+  )
+  const onContinue = locked ? undefined : controller.continueSession
+  const recentPanel = (
+    <section className="panel training-hub-panel training-hub-recent" aria-labelledby="training-hub-recent-title">
+      <div className="training-hub-cases">
+        <h2 id="training-hub-recent-title">Recent sessions</h2>
+        <button type="button" className="text-button" aria-label="View all practice history" disabled={pendingSave}
+          onClick={() => onOpenHistory()} data-training-focus-fallback>View all</button>
+      </div>
+      {!recent.length ? <p className="training-muted">Completed sessions appear here.</p>
+        : onePage ? <TrainingRecentSessions data={data} visits={shown} onReview={onOpenHistory} onContinue={onContinue}
+          onShowMore={recent.length > limit ? () => setLimit(limit + RECENT_SESSION_PAGE) : undefined} />
+          : <TrainingArchiveRows data={data} visits={shown} onReview={onOpenHistory} onContinue={onContinue} />}
+    </section>
+  )
   const recovery = pendingSave ? { error, retry: controller.retrySave, download: () => downloadTrainingRecovery(controller) } : null
   return <TrainingSaveRecoveryProvider recovery={recovery}>
-    <main className={`training-hub${cstimerLayout ? ' is-cstimer' : ''}`} aria-labelledby="training-hub-title" hidden={hidden}>
+    <main className={`training-hub${cstimerLayout ? ' is-cstimer' : ''}${onePage ? ' is-one-page' : ''}`} aria-labelledby="training-hub-title" hidden={hidden}>
       <div className="training-hub-content">
-        <header className="training-hub-header">
-          <h1 id="training-hub-title">Training Hub</h1>
-          {cstimerLayout ? <span className="training-hub-mode-tag">{setId.toUpperCase()} · {mode === 'recognition' ? 'Recognition' : 'Execution'}</span> : null}
-        </header>
+        {onePage ? null : header}
         {!dialog && !hidden ? <TrainingSaveRecovery /> : null}
         <div className="training-hub-grid">
-          <section className="panel training-hub-panel training-hub-setup" aria-labelledby="training-hub-setup-title">
-            <h2 id="training-hub-setup-title">Session setup</h2>
+          <section className="panel training-hub-panel training-hub-setup" aria-label="Session setup">
+            {onePage ? header : <h2>Session setup</h2>}
             <label className="training-hub-field">
               Session name
               <input className="session-name-input training-select" value={name} placeholder={suggestion}
@@ -100,16 +129,14 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
                 </div>
               </fieldset>
             </div>
-            <p className="training-muted" id="training-hub-mode-description">Recognition includes setup moves.</p>
-            <div className="training-hub-cases">
+            <p className={onePage ? 'sr-only' : 'training-muted'} id="training-hub-mode-description">Recognition includes setup moves.</p>
+            <div className={onePage ? 'training-hub-start' : 'training-hub-cases'}>
               <span>{selectedTrainingCasesLabel(enabledCaseIds.length)}</span>
               <button type="button" className="button button-secondary" disabled={locked} onClick={() => setDialog('cases')}>Edit cases</button>
+              {onePage ? begin : null}
             </div>
             {selectionMessage ? <p className="training-muted" role="status">{selectionMessage}</p> : null}
-            <div className="training-hub-workspace">
-              {error && !pendingSave ? <p role="alert">{error}</p> : null}
-              <button type="button" className="button button-primary" disabled={locked || usableCount < (includeSetupMoves ? 2 : 1)}
-                onClick={() => { void controller.beginSession({ name, categoryId, caseIds: enabledCaseIds }) }}>Begin training</button>            </div>
+            {onePage ? alert : <div className="training-hub-workspace">{alert}{begin}</div>}
           </section>
           <div className="training-hub-rail">
             <section className="panel training-hub-panel training-hub-stats-panel" aria-labelledby="training-hub-stats-title">
@@ -124,20 +151,15 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
                 <div><dt>DNF rate</dt><dd>{stats.dnfPercentage === null ? '—' : `${stats.dnfPercentage.toFixed(1)}%`}</dd></div>
               </dl>
             </section>
-            <TrainingPracticeActivity attempts={data.attempts} />
+            <TrainingPracticeActivity attempts={data.attempts} inlineHeadline={onePage} />
           </div>
+          {onePage ? recentPanel : null}
         </div>
-        <section className="panel training-hub-panel training-hub-recent" aria-labelledby="training-hub-recent-title">
-          <div className="training-hub-cases">
-            <h2 id="training-hub-recent-title">Recent sessions</h2>
-            <button type="button" className="text-button" aria-label="View all practice history" disabled={pendingSave}
-              onClick={() => onOpenHistory()} data-training-focus-fallback>View all</button>
-          </div>
-          {recent.length ? <TrainingArchiveRows data={data} visits={recent} onReview={onOpenHistory} onContinue={locked ? undefined : controller.continueSession} /> : <p className="training-muted">Completed sessions appear here.</p>}
-        </section>
+        {onePage ? null : recentPanel}
         {cstimerLayout ? <footer className="training-hub-footer"><AppVersion /></footer> : null}
       </div>
       {dialog === 'cases' ? <CaseSelectionDialog data={data} setId={setId} controller={controller} locked={locked} onClose={() => setDialog(null)}
-        draft={{ caseIds: enabledCaseIds, includeSetupMoves, onApply: applyCases }} /> : null}    </main>
+        draft={{ caseIds: enabledCaseIds, includeSetupMoves, onApply: applyCases }} /> : null}
+    </main>
   </TrainingSaveRecoveryProvider>
 }

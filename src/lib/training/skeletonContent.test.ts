@@ -48,8 +48,9 @@ describe('trainingSkeletonContent', () => {
     expect(hub.setId).toBe('pll')
     expect(hub.recognition).toBe(true)
     // Open, empty and unnamed legacy visits are not listed, as on the Hub.
-    expect(hub.recent.map(row => row.name)).toEqual(['Session v5', 'Session v4', 'Session v3', 'Session v2', 'Session v1'])
+    expect(hub.recent.map(row => row.name)).toEqual(['Session v5', 'Session v4', 'Session v3', 'Session v2', 'Session v1', 'Session v0'])
     expect(hub.recent[0]!.detail).toBe('OLL execution, PLL recognition + execution · 2 attempts')
+    expect(hub.recent[0]).toMatchObject({ type: 'OLL Execution, PLL Recognition (BETA)', attempts: 2 })
     expect(hub.recent[1]!.detail).toBe('OLL execution · 1 attempt')
   })
 

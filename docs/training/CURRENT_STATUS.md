@@ -1,5 +1,10 @@
 # CubeLab Training — Current Status
 
+**2026-12-25 one-page desktop Hub (0.08.261225:2)** — In the standard desktop layout the
+Hub fits the window: setup, statistics and Practice activity on the left, and a Recent
+sessions table on the right that is the only scrolling part (20 at a time, **Show
+more**). The csTimer layout and phones are unchanged. No Training data changes.
+
 **2026-12-19 shared timer (0.07.261219:16)** — Training follows the global
 timer font and Hold progress bar setting. Its default font is CubeLab in
 all layouts. Inspection remains disabled in Training. No Training data changes.

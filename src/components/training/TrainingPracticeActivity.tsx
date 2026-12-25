@@ -17,8 +17,11 @@ function streakLabel(days: number): string {
 
 export function TrainingPracticeActivity({
   attempts,
+  inlineHeadline = false,
 }: {
   attempts: readonly TrainingAttempt[]
+  /** Puts the 7-day cadence beside the title instead of under it. */
+  inlineHeadline?: boolean
 }) {
   const localDay = useLocalDayRefresh()
   const activity = useMemo(
@@ -132,6 +135,18 @@ export function TrainingPracticeActivity({
   }
 
   const lastPracticed = formatLastPracticedDay(activity)
+  const headline = activity.totalAttempts === 0 ? null : (
+    <div className="training-activity-headline">
+      <p className="training-activity-cadence">
+        <strong>{activity.activeDaysLast7}</strong> of the last 7 days
+      </p>
+      {activity.currentStreak >= 2 ? (
+        <span className="training-activity-streak">
+          {activity.currentStreak}-day streak
+        </span>
+      ) : null}
+    </div>
+  )
 
   return (
     <section
@@ -142,24 +157,14 @@ export function TrainingPracticeActivity({
     >
       <div className="training-hub-cases">
         <h2 id="training-hub-activity-title">Practice activity</h2>
+        {inlineHeadline ? headline : null}
       </div>
 
       {activity.totalAttempts === 0 ? (
         <p className="training-muted training-activity-empty">
           No practice yet. Days you train appear here after your first attempt.
         </p>
-      ) : (
-        <div className="training-activity-headline">
-          <p className="training-activity-cadence">
-            <strong>{activity.activeDaysLast7}</strong> of the last 7 days
-          </p>
-          {activity.currentStreak >= 2 ? (
-            <span className="training-activity-streak">
-              {activity.currentStreak}-day streak
-            </span>
-          ) : null}
-        </div>
-      )}
+      ) : inlineHeadline ? null : headline}
 
       <div className="training-activity-calendar">
         <div

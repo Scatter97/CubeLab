@@ -1,9 +1,28 @@
 # CubeLab status
 
-**Updated:** 2026-12-25. Production release `0.08.261225:1`. This is the current implementation/verification record
+**Updated:** 2026-12-25. Production release `0.08.261225:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## One-page Training Hub on desktop — 2026-12-25 (0.08.261225:2)
+
+Owner request, from an approved mockup: the standard desktop Training Hub fits the
+window. Setup, category statistics and Practice activity stack in a left column;
+Recent sessions is a table on the right and the only part that scrolls. It lists 20
+sessions at a time with **Show more** (was 5). Below about 660 px of window height
+the whole Hub scrolls. The csTimer layout and phones keep their previous Hub, by owner
+decision for csTimer. The loading skeleton matches. No schema changed.
+
+**Verification:** `npm run typecheck`, `npm run lint` (22 existing warnings) and
+`npm run build` passed, and 17 tests in the affected Vitest files. Headless Chromium
+passed `training-hub`, `phone-layout`, `cstimer-layout` and `training-backup`,
+including a new one-page case at 960, 1280, 1440 and 1920 px. In `training` and
+`training-integrated`, two cases fail on the previous commit too (storage-conflict
+notice, 320 px Algorithms chart height). Two failed intermittently: archive
+filters (also on the previous commit) and integrated history (4 of 5 attempts
+recorded; not reproduced on the previous commit in 6 runs). Dark theme and 125% zoom
+were inspected. Not checked: Firefox, WebKit, the full suites.
 
 ## View solves button removed from Analytics — 2026-12-25 (0.08.261225:1)
 

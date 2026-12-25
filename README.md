@@ -272,7 +272,10 @@ including interaction rules, settings defaults, session overrides and persistenc
   immediately and offers **Undo** in the notification.
   The floating **Last Result** shows the previous case and allows retrying and
   marking it difficult. It docks below the timer when space is tight.
-  The Hub shows recent sessions and opens the filterable Practice history.
+  The Hub shows recent sessions and opens the filterable Practice history. In the
+  standard desktop layout it fits one page: setup, statistics and activity on the
+  left, and Recent sessions on the right as the only part that scrolls. The csTimer
+  layout and phones list the latest five sessions.
   Reports show measured times, comparisons, estimated Recognition components
   with coverage and a keyboard-inspectable attempt chart. Historical review
   is read-only. Holding **Delete session** removes an acknowledged archived

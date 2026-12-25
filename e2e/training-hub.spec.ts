@@ -215,3 +215,79 @@ test('Training Hub Practice activity tracks all categories, tooltips, and csTime
 
   expect(await page.evaluate(() => localStorage.getItem('cubelab:training:v1'))).toBe(rawTraining)
 })
+
+/** Many finished sessions, one a day, newest today. */
+function manySessions(count: number) {
+  const snap = algorithmSnapshotFor(builtInAlgorithmForCase('oll:27')!)
+  const base = trainingFixtureSetup('oll', 'execution')
+  const setup = {
+    ...base, generatorAlgorithm: snap,
+    generated: { ...base.generated, targetAlgorithmId: snap.id, targetAlgorithmNotation: snap.notation! },
+  }
+  let data = createEmptyTrainingData()
+  for (let index = count - 1; index >= 0; index -= 1) {
+    const id = `drill-${index}`
+    const at = Date.now() - index * 86_400_000 - 60_000
+    data = beginTrainingSession(data, {
+      id, at, categoryId: 'oll:execution',
+      session: { version: 1, name: `Drill ${index}`, cases: [{ caseId: 'oll:27', algorithm: snap }] },
+    })
+    for (let n = 0; n < 6; n += 1) data = appendTrainingAttempt(data, createTrainingAttempt({
+      id: `${id}-${n}`, visitId: id, rawMs: 1500 + ((index * 37 + n * 91) % 700), createdAt: at + n * 1000,
+      setup: { ...setup, generatedAt: at + n * 1000 },
+    }))
+    data = acknowledgeTrainingReport(finishTrainingVisit(data, id, at + 7000, 'manual'), id, 'session')
+  }
+  return JSON.stringify(data)
+}
+
+test('Desktop Training Hub fits one page and only Recent sessions scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.addInitScript(value => localStorage.setItem('cubelab:training:v1', value), manySessions(27))
+  await page.goto('/')
+  await page.getByTestId('training-nav').click()
+  const hub = page.getByRole('main', { name: 'Training Hub' })
+  const recent = hub.getByRole('region', { name: 'Recent sessions' })
+  const list = recent.locator('.training-recent-scroll')
+  await expect(recent.getByRole('listitem')).toHaveCount(20)
+
+  for (const [width, height] of [[1440, 900], [1280, 720], [1920, 1080], [960, 720]] as const) {
+    await page.setViewportSize({ width, height })
+    const size = `${width}x${height}`
+    expect(await hub.evaluate(el => [el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth]), size).toEqual([0, 0])
+    expect(await list.evaluate(el => el.scrollHeight > el.clientHeight && el.scrollWidth <= el.clientWidth), size).toBe(true)
+    // Nothing in the left column is cut off, and Recent sessions is beside it to the bottom.
+    expect(await hub.locator('.training-hub-panel').evaluateAll(panels =>
+      panels.filter(el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).map(el => el.className)), size).toEqual([])
+    const [setup, activity, sessions] = await Promise.all(['setup', 'activity-panel', 'recent']
+      .map(async name => (await hub.locator(`.training-hub-${name}`).boundingBox())!))
+    expect(sessions!.x, size).toBeGreaterThan(setup!.x + setup!.width)
+    expect(sessions!.y, size).toBeCloseTo(setup!.y, 0)
+    expect(sessions!.y + sessions!.height, size).toBeCloseTo(activity!.y + activity!.height, 0)
+    expect((await hub.locator('.training-activity-cell').first().boundingBox())!.height, size).toBeGreaterThan(8)
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const setupBefore = await hub.locator('.training-hub-setup').boundingBox()
+  await list.hover()
+  await page.mouse.wheel(0, 2000)
+  await expect.poll(() => list.evaluate(el => el.scrollTop)).toBeGreaterThan(100)
+  expect(await hub.locator('.training-hub-setup').boundingBox()).toEqual(setupBefore)
+  await recent.getByRole('button', { name: 'Show more' }).click()
+  await expect(recent.getByRole('listitem')).toHaveCount(27)
+  await expect(recent.getByRole('button', { name: 'Show more' })).toHaveCount(0)
+  await expect(recent.getByRole('button', { name: 'Continue' })).toHaveCount(1)
+  await expect(recent.getByRole('listitem').first().getByRole('button', { name: 'Continue' })).toBeVisible()
+
+  const axe = await new AxeBuilder({ page }).include('.training-hub').analyze()
+  expect(axe.violations.filter(v => v.impact === 'critical' || v.impact === 'serious')).toEqual([])
+
+  // A window too short for the left column scrolls instead of cutting it off.
+  await page.setViewportSize({ width: 1100, height: 520 })
+  expect(await hub.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true)
+
+  // Phones keep the short list and scroll the page.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(recent.getByRole('listitem')).toHaveCount(5)
+  await expect(list).toHaveCount(0)
+})

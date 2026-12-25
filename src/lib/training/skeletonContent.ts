@@ -1,4 +1,5 @@
 import { trainingCategoryName } from './controller'
+import { RECENT_SESSION_PAGE, recentSessionType, recentTrainingSessions } from './recentSessions'
 import {
   DEFAULT_TRAINING_STATISTICS, parseTrainingStatisticsPreferences, TRAINING_STAT_BY_ID,
 } from './statisticsPreferences'
@@ -20,8 +21,8 @@ export interface TrainingSkeletonContent {
   /** e.g. "57 cases selected" for the selected set. */
   casesLabel: string
   hasAttempts: boolean
-  /** The Hub's Recent sessions rows: completed named sessions, newest first (at most five). */
-  recent: { name: string, detail: string }[]
+  /** The Hub's Recent sessions rows: completed named sessions, newest first (the first page). */
+  recent: { name: string, type: string, attempts: number, detail: string }[]
   session: { name: string, detail: string } | null
   attemptsLabel: string | null
   /** Attempts listed in the open session's Attempts panel. */
@@ -66,14 +67,10 @@ export function trainingSkeletonContent({ data, category, statistics, split }: {
     recognition,
     casesLabel: plural(data?.preferences.sets[setId].enabledCaseIds.length ?? 0, 'case') + ' selected',
     hasAttempts: Boolean(data?.attempts.length),
-    recent: (data?.visits ?? [])
-      .filter(visit => visit.session && visit.endedAt !== null && visit.attemptIds.length > 0)
-      .sort((a, b) => b.startedAt - a.startedAt || (a.id < b.id ? -1 : a.id === b.id ? 0 : 1))
-      .slice(0, 5)
-      .map(visit => ({
-        name: visit.session!.name,
-        detail: `${visit.categoryIds.map(archiveLabel).join(', ')} · ${plural(visit.attemptIds.length, 'attempt')}`,
-      })),
+    recent: data ? recentTrainingSessions(data).slice(0, RECENT_SESSION_PAGE).map(visit => ({
+      name: visit.session!.name, type: recentSessionType(visit), attempts: visit.attemptIds.length,
+      detail: `${visit.categoryIds.map(archiveLabel).join(', ')} · ${plural(visit.attemptIds.length, 'attempt')}`,
+    })) : [],
     session: open?.session ? {
       name: open.session.name,
       detail: `${trainingCategoryName(shown)} · ${plural(open.session.cases.length, 'case')}`,

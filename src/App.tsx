@@ -3039,7 +3039,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       </main>
   ) : view === 'training' ? (
     <Suspense fallback={<TrainingSkeleton data={savedTrainingData ?? training.state.data} category={training.state.category}
-      workspace={trainingWorkspace} cstimerLayout={cstimerLayout} />}>
+      workspace={trainingWorkspace} cstimerLayout={cstimerLayout} phone={phone} />}>
       {training.state.data && (!savedTrainingSession || !trainingWorkspace) ? (
         <TrainingHub key={`training-hub-${training.state.storeEpoch}`}
           data={training.controller.getSavedData() ?? training.state.data} controller={training.controller}
@@ -3047,7 +3047,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           locked={Boolean(requiredReport || training.state.data.activeVisitId || training.state.needsContinuity || training.state.pendingSave)}
           error={training.state.error} onOpenHistory={reviewId => setTrainingArchive({ reviewId })}
           onOpenAlgorithms={() => routeTo('analytics', 'algorithms')}
-          cstimerLayout={cstimerLayout} />
+          cstimerLayout={cstimerLayout} phone={phone} />
       ) : null}
       {trainingWorkspace || !training.state.data ? (
         <TrainingPage controller={training.controller} state={training.state} timer={timer} sessionFlow

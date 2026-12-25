@@ -12583,6 +12583,248 @@ select option {
   .training-hub-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
+/*
+ * Desktop Training Hub: the page fits the window and only Recent sessions
+ * scrolls. The csTimer layout and phones never get .is-one-page. The whole Hub
+ * scrolls only when the window is too short for its left column.
+ */
+.training-hub.is-one-page:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+
+.is-one-page .training-hub-content {
+  display: flex;
+  flex: 1 0 580px;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: none;
+  container: training-hub / size;
+}
+
+.is-one-page .training-hub-grid {
+  flex: 1 1 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: 380px minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 0;
+}
+
+.is-one-page .training-hub-rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.is-one-page .training-hub-recent {
+  display: flex;
+  flex-direction: column;
+  grid-row: 1 / -1;
+  grid-column: 2;
+  min-height: 0;
+  container: training-recent / inline-size;
+}
+
+.is-one-page .training-hub-panel { gap: 10px; padding: 14px 18px; }
+.is-one-page .training-hub-header h1 { font-size: 1.1rem; }
+.is-one-page .training-hub-category { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+
+.is-one-page .training-hub-switch {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.is-one-page .training-hub-switch legend {
+  margin-bottom: 5px;
+  padding: 0;
+  font-size: var(--type-body);
+  font-weight: 600;
+}
+
+.is-one-page .training-hub-switch .button { min-height: 30px; }
+
+.training-hub-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: var(--type-body);
+}
+
+.training-hub-start > span:first-child { flex: 1 1 auto; }
+
+.is-one-page .training-hub-stats-panel .training-hub-stats {
+  display: grid;
+  grid-template-columns: 0.9fr 1.12fr 1.2fr 0.85fr;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.is-one-page .training-hub-stats-panel .training-hub-stats > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 7px;
+  border-top: 0;
+}
+
+.is-one-page .training-hub-stats-panel .training-hub-stats > div + div { border-left: 1px solid var(--line); }
+.is-one-page .training-hub-stats-panel .training-hub-stats dt { font-size: var(--type-sm); }
+
+.is-one-page .training-hub-stats-panel .training-hub-stats dd {
+  min-height: 1.35em;
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.is-one-page .training-hub-stats dd {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.is-one-page .training-hub-activity-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The streak is listed under the calendar, so its badge would only crowd the title. */
+.is-one-page .training-activity-streak { display: none; }
+
+/* The calendar takes the free height until its days are about square; the rows
+   below it share what is left. */
+.is-one-page .training-activity-calendar {
+  display: flex;
+  flex: 1000 1 0;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 250px;
+}
+
+.is-one-page .training-activity-grid {
+  flex: 1 1 0;
+  grid-template-rows: 14px repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  max-width: none;
+  min-height: 0;
+}
+
+.is-one-page .training-activity-cell { height: 100%; aspect-ratio: auto; }
+.is-one-page .training-activity-legend { max-width: none; }
+
+.is-one-page .training-activity-rows {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.is-one-page .training-activity-rows > div {
+  flex: 1 0 auto;
+  align-items: center;
+  padding-block: 6px;
+}
+
+@container training-hub (max-height: 740px) {
+  .is-one-page .training-activity-rows {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+
+  .is-one-page .training-activity-rows > div { padding-block: 3px; }
+}
+
+/* position keeps the screen-reader words inside this scroller. */
+.training-recent-scroll {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  padding-right: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.training-recent-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.training-recent-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 8px 0;
+  font-size: var(--type-body);
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--line);
+}
+
+.training-recent-row > * { min-width: 0; overflow-wrap: anywhere; }
+.training-recent-row > strong { color: var(--text); }
+.training-recent-row > .training-faster { color: #2c6128; }
+:root[data-theme='dark'] .training-recent-row > .training-faster { color: #a9e9a4; }
+.training-recent-row > .training-slower { color: var(--danger); }
+
+/* Stacked card: name and date, type and attempts, change and actions. */
+.training-recent-row > time { grid-row: 1; grid-column: 2; justify-self: end; }
+.training-recent-row > .training-recent-attempts { justify-self: end; }
+
+.training-recent-row > .training-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  margin: 0;
+}
+
+.training-recent-head { display: none; }
+.training-recent-more { display: block; margin: 12px auto 4px; }
+
+@container training-recent (min-width: 640px) {
+  .training-recent-row {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.35fr) 62px minmax(0, 1.2fr) 76px 140px;
+    min-height: 43px;
+    padding: 6px 0;
+  }
+
+  .training-recent-row > time { grid-row: auto; grid-column: auto; justify-self: start; }
+
+  .training-recent-row > .training-recent-attempts {
+    justify-self: start;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* The column title already says it; keep the word for screen readers. */
+  .training-recent-attempts > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .training-recent-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: grid;
+    min-height: 32px;
+    font-size: var(--type-sm);
+    font-weight: 600;
+    background: var(--surface);
+  }
+}
+
 .training-end-confirmation {
   position: fixed;
   z-index: 100;
