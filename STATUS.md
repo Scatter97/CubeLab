@@ -1,9 +1,33 @@
 # CubeLab status
 
-**Updated:** 2026-12-25. Production release `0.08.261225:2`. This is the current implementation/verification record
+**Updated:** 2026-12-25. Production release `0.08.261225:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Timer footer setting and totals in the Solves heading — 2026-12-25 (0.08.261225:3)
+
+Owner requests:
+
+- **Settings → Appearance → Show timer footer** (on by default). Off removes the
+  version below the timer in every layout and on phones and gives the timer that
+  space. In the csTimer layout the clock already filled the window, so tool panels
+  and the Times handle reach the bottom edge instead. Training is unchanged.
+- The session totals (`7,860 / 7,912 · 43.61 h`) moved from the footer to the Solves
+  heading, in place of its plain count. Their two switches still apply. The csTimer
+  Solves table adds the total time to the summary it already had.
+
+Settings schema v30 adds the footer choice; the
+[safety review](tests/fixtures/storage/README.md) covers migration, backups and
+downgrading.
+
+**Verification:** `npm run typecheck`, `npm run lint`, `npm run check:data` (317) and
+`npm run build` passed, and 405 component tests. Headless Chromium passed
+`timer-footer`, `cstimer-layout`, `cstimer-solves`, `timer-response`, `time-trend`,
+`session-management`, `phone-layout`, `typed-entry`, `accessibility`,
+`timer-averages` and `tools`. Three cases in `statistics` (csTimer table across
+reloads, mobile reordering) and `timer` (scramble Retry) fail on the previous commit
+too. Not checked: Firefox, WebKit, the full suites.
 
 ## One-page Training Hub on desktop — 2026-12-25 (0.08.261225:2)
 

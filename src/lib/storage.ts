@@ -67,7 +67,7 @@ export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
 export const SESSIONS_VERSION = 8
-export const SETTINGS_STORAGE_VERSION = 29
+export const SETTINGS_STORAGE_VERSION = 30
 
 function readTimerLayout(value: Record<string, unknown>): TimerLayout {
   if (
@@ -93,6 +93,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showTimerAo5: true,
   showTimerAo12: true,
   timerAverageStyle: 'stacked',
+  showTimerFooter: true,
   useMilliseconds: false,
   timerInputMode: 'keyboard',
   solveEntryMode: 'timer',
@@ -774,6 +775,8 @@ export function parseSettingsData(value: unknown): Settings | null {
       ? value.showTimerAo12 : statVisibility.ao12,
     // v1–28 stacked them only in the csTimer layout. Absent means stacked everywhere.
     timerAverageStyle: value.timerAverageStyle === 'inline' ? 'inline' : DEFAULT_SETTINGS.timerAverageStyle,
+    // v1–29 always showed the footer.
+    showTimerFooter: value.showTimerFooter !== false,
     useMilliseconds: typeof value.useMilliseconds === 'boolean'
       ? value.useMilliseconds
       : DEFAULT_SETTINGS.useMilliseconds,

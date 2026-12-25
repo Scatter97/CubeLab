@@ -1296,8 +1296,16 @@ does not rewrite raw times.
   backed up and synchronized as inert data so existing records load safely, but
   the editable target fields and expanded-row controls are gone.
 
+Turning off **Show timer footer** in **Settings → Appearance** (on by default) removes the
+version below the timer in every layout and on phones, and gives
+the timer that space. In the csTimer layout the clock already fills the window, so
+the tool panels and Times width handle reach the bottom edge instead. The version
+remains in Settings → About. Training keeps its own footer.
+
 Optional session summaries are enabled independently in **Settings → Appearance**
-and appear in the timer footer. The visible ao5 and ao12 averages stay centered
+and appear in the Solves heading, in place of its plain count. The csTimer Solves
+table already shows completed/total above its columns and adds the total time there.
+Phones show them on the Solves tab. The visible ao5 and ao12 averages stay centered
 when summaries change. **Session solve progress** shows completed / total solves, for
 example `7,012 / 7,061`, without an extra “solves” suffix; **Session total time**
 shows the completed-time sum in hours, for example `39.49 h`. When both are

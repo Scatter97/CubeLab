@@ -1232,14 +1232,17 @@ kbd {
     position: relative;
   }
 
+  .workspace.is-cstimer[data-footer='hidden'] {
+    --footer-space: 0px;
+  }
+
   /* Only these consumers of the Times width inherit it from the workspace
      (see @property --tray): the Times column, its handle, the resized scramble
-     that keeps clear of it, and the session caption whose footer summary (or
-     Training caption) follows the width. */
+     that keeps clear of it, and the Training session caption, which follows
+     the width. */
   .workspace.is-cstimer > :is(.side-column, .times-width-handle, .primary-column),
   .workspace.is-cstimer > .primary-column > .scramble-panel[data-scramble-resized='true'],
-  .workspace.is-cstimer > .primary-column > .session-caption,
-  .workspace.is-cstimer > .primary-column > .session-caption > .session-footer-summary {
+  .workspace.is-cstimer > .primary-column > .session-caption {
     --tray: inherit;
     --tray-right: inherit;
   }
@@ -1316,21 +1319,12 @@ kbd {
     pointer-events: none;
   }
 
-  .workspace.is-cstimer .session-caption > .session-footer-summary,
   .workspace.is-cstimer .session-caption > .app-version {
     position: absolute;
     bottom: 0;
     height: var(--footer-space);
     display: flex;
     align-items: center;
-  }
-
-  .workspace.is-cstimer .session-caption > .session-footer-summary {
-    left: calc(var(--tray-right) + 20px);
-  }
-
-  .workspace.is-cstimer[data-times="closed"] .session-footer-summary {
-    left: var(--workspace-gutter);
   }
 
   .workspace.is-cstimer .session-caption > .app-version {
@@ -2715,10 +2709,6 @@ kbd {
   color: var(--text-muted);
 }
 
-.caption-session {
-  grid-area: summary;
-}
-
 .session-footer-summary {
   display: inline-flex;
   flex-wrap: wrap;
@@ -3405,6 +3395,30 @@ kbd {
 
 .history-heading {
   padding: 0 13px 9px;
+}
+
+.solve-totals {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  align-items: baseline;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.history-heading:has(> .solve-totals) {
+  align-items: baseline;
+}
+
+/* These views show the mean at the right, so the totals take two lines. */
+.history-panel[data-view] .solve-totals {
+  flex-direction: column;
+  margin-top: 3px;
+}
+
+.history-panel[data-view] .solve-totals > .session-summary-separator {
+  display: none;
 }
 
 .heading-count {
@@ -16212,7 +16226,6 @@ select option {
     left: var(--workspace-gutter);
   }
 
-  .training-workspace.is-cstimer .session-caption > .session-footer-summary,
   .training-workspace.is-cstimer .session-caption > .app-version {
     position: static;
     height: auto;

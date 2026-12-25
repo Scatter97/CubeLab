@@ -1040,6 +1040,25 @@ function SettingsContent({
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
+                <label className="settings-row-label" htmlFor="show-timer-footer" data-keywords="hide bottom bar version expand larger timer area">
+                  Show timer footer
+                </label>
+                <span className="settings-row-description" id="show-timer-footer-help">
+                  Shows the version below the timer. Turn it off to give the timer that space. The version stays in About.
+                </span>
+              </div>
+              <input
+                id="show-timer-footer"
+                data-testid="show-timer-footer-setting"
+                type="checkbox"
+                aria-describedby="show-timer-footer-help"
+                checked={settings.showTimerFooter}
+                onChange={(event) => onChange({ showTimerFooter: event.target.checked })}
+              />
+            </div>
+
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
                 <label
                   className="settings-row-label"
                   htmlFor="session-solve-progress"
@@ -1047,7 +1066,7 @@ function SettingsContent({
                   Session solve progress
                 </label>
                 <span className="settings-row-description">
-                  Shows completed and total solves in the timer footer.
+                  Shows completed and total solves in the Solves heading.
                 </span>
               </div>
               <input
@@ -1070,7 +1089,7 @@ function SettingsContent({
                   Session total time
                 </label>
                 <span className="settings-row-description">
-                  Shows total solve time in the timer footer.
+                  Shows total solve time in the Solves heading.
                 </span>
               </div>
               <input

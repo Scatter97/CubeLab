@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v8.json` | Session collection schemas 1–8 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. |
-| `settings-v1.json` … `settings-v29.json` | Settings schemas 1–29 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. |
+| `settings-v1.json` … `settings-v30.json` | Settings schemas 1–30 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. |
 | `sessions-v7-fto.json` | Sessions v7 with the `fto` event: one local solve and one imported from csTimer. |
 | `sessions-v7-bld-fm.json` | Sessions v7 with the `333bf`, `333fm`, `444bf`, `555bf` and `333mbf` events, each with one local and one csTimer solve. MBLD scrambles contain line breaks. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
@@ -397,4 +397,19 @@ compatibility, migration, recovery and checked-adoption suites.
   a missing value defaults to `stacked` and an invalid one is rejected.
 - Export before downgrading. Older builds reject v29 envelopes, may reject newer
   complete backups, and drop the field from native backups. Use a v29-aware
+  build to recover.
+
+## Settings v30 safety review — show timer footer
+
+- Add `showTimerFooter`, a boolean that defaults to `true`. Missing and invalid
+  values read as `true`, so nothing changes on update. The solve progress and
+  total time switches keep their values while the footer is hidden. Freeze a v30
+  `false` choice and round-trip v1–30.
+- Cover a failed settings write, future-version rejection and startup migration
+  with the existing gates. Storage keys, recovery archives, IndexedDB, sessions v8
+  and Training v1 do not change, and the setting never touches solve data.
+- Native and complete Drive v1 backups carry the value. After digest verification,
+  a missing value defaults to `true` and an invalid one is rejected.
+- Export before downgrading. Older builds reject v30 envelopes, may reject newer
+  complete backups, and drop the field from native backups. Use a v30-aware
   build to recover.

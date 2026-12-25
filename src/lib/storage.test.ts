@@ -1737,6 +1737,26 @@ it('stacks the averages below the timer by default and round-trips the one-line 
   expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 28, settings: { timerAverageStyle: 'stacked' } })
 })
 
+it('shows the timer footer by default and round-trips hiding it', () => {
+  expect(DEFAULT_SETTINGS.showTimerFooter).toBe(true)
+  const { showTimerFooter: _footer, ...older } = DEFAULT_SETTINGS
+  expect(parseSettingsData(older)).toMatchObject({ showTimerFooter: true })
+  for (const invalid of ['false', 0, null]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, showTimerFooter: invalid })).toMatchObject({ showTimerFooter: true })
+  }
+  const storage = new MemoryStorage()
+  const chosen = { ...DEFAULT_SETTINGS, showTimerFooter: false }
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(loadSettings(storage)).toEqual(chosen)
+  const write = storage.setItem
+  storage.setItem = () => { throw new Error('quota') }
+  expect(saveSettings(DEFAULT_SETTINGS, storage)).toBe(false)
+  storage.setItem = write
+  expect(loadSettings(storage).showTimerFooter).toBe(false)
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 29, settings: older }))
+  expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 29, settings: { showTimerFooter: true } })
+})
+
 it('migrates solve entry to the timer and keeps an explicit typing choice', () => {
   expect(DEFAULT_SETTINGS.solveEntryMode).toBe('timer')
   const { solveEntryMode: _mode, ...older } = DEFAULT_SETTINGS

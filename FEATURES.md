@@ -674,7 +674,8 @@ storage keys to the user; keys here make the inventory auditable.
 | Time Trend Auto cutoff / `timeTrendCutoff` | Standard (`balanced`) | Gentle (`max(Q3 + 4×IQR, 1.75×Q3)`), Standard (`max(Q3 + 3×IQR, 1.5×Q3)`), Strong (`max(Q3 + 2×IQR, 1.25×Q3)`). Disabled under Full range. |
 | Better trim / `averageTrimBetter` | 5% | 0, 1, 1%, 5%, 10%, 20%, median. |
 | Worse trim / `averageTrimWorse` | Auto | Auto matches better side; otherwise same individual choices. |
-| Session solve progress / `showSessionSolveProgress` | On | Completed/total in timer footer, including accessible count labels. |
+| Show timer footer / `showTimerFooter` | On | Shows the version below the timer; off gives the timer that space. Timer tab only. |
+| Session solve progress / `showSessionSolveProgress` | On | Completed/total in the Solves heading, including accessible count labels. |
 | Session total time / `showSessionTotalTime` | Off | Completed post-penalty recorded time, formatted in hours. |
 | Analytics / `analytics` | All sections visible | Ordered `sections` entries (`id`, `visible`, legacy `wide`) and `subXTargetsMs` per event; edited on Analytics. |
 
@@ -897,7 +898,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v8, Settings schema v29, Training schema v1, and native backup
+- Sessions schema v8, Settings schema v30, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.

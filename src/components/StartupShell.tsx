@@ -155,6 +155,7 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
       data-times={cstimerPanels.times ? 'open' : 'closed'}
       data-averages={settings.timerAverageStyle === 'inline' ? Math.min(timerAverages.length, 1) : timerAverages.length}
       data-average-style={settings.timerAverageStyle}
+      data-footer={settings.showTimerFooter ? undefined : 'hidden'}
     >
       {cstimerLayout && !cstimerPanels.times && panelButton('times')}
       {cstimerLayout && !cstimerPanels.scramble && panelButton('scramble')}
@@ -202,10 +203,12 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
           onRelease={noop}
           onCancel={noop}
         />
-        <div className="session-caption">
-          {cstimerLayout ? <TimerAverages averages={timerAverages} /> : null}
-          <AppVersion />
-        </div>
+        {cstimerLayout || settings.showTimerFooter ? (
+          <div className="session-caption">
+            {cstimerLayout ? <TimerAverages averages={timerAverages} /> : null}
+            {settings.showTimerFooter ? <AppVersion /> : null}
+          </div>
+        ) : null}
         {phone ? phoneStripSkeleton : null}
       </div>
 

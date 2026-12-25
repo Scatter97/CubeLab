@@ -124,10 +124,9 @@ test('desktop overlays stay independent of timer position, width persists and na
   await page.mouse.up()
   await expect(side).toHaveCSS('width', '354px')
   await expect(resize).toHaveAttribute('aria-valuenow', '354')
-  // The footer summary follows the width. The width is a non-inherited
+  // The width is a non-inherited
   // registered property, so the panels keep its initial value and are not
   // restyled by a drag.
-  expect((await page.getByTestId('session-footer-summary').boundingBox())!.x).toBeCloseTo(dock.x + 354 + 20, 0)
   const inherited = (selector: string) => page.locator(selector).first().evaluate(el => getComputedStyle(el).getPropertyValue('--tray'))
   expect(await inherited('.session-caption')).toBe('354px')
   for (const selector of ['.stats-panel', '[data-testid="history-row"]', '.scramble-panel', '.timer-stage']) {
@@ -718,9 +717,7 @@ test('csTimer tools panel stays above every workspace panel and can cover the bo
   await expect(panel).toBeVisible()
 
   const version = page.locator('.session-caption > .app-version')
-  const footerSummary = page.getByTestId('session-footer-summary')
   await expect(version).toBeVisible()
-  await expect(footerSummary).toBeVisible()
 
   // Default anchor starts clear of the bottom footer version text
   const initialPanelBox = (await panel.boundingBox())!
@@ -755,8 +752,9 @@ test('csTimer tools panel stays above every workspace panel and can cover the bo
     await hitInsidePanel(versionBox.x + versionBox.width / 2, versionBox.y + versionBox.height / 2),
   ).toBe(true)
 
-  // 2. Can move on top of the bottom-left x/x solves footer summary and persist across reload
-  const summaryBox = (await footerSummary.boundingBox())!
+  // 2. Can move over the bottom-left footer space beside the Times panel and persist across reload
+  const timesBox = (await page.locator('.side-column').boundingBox())!
+  const summaryBox = { x: timesBox.x + timesBox.width + 20, y: 872, width: 90, height: 28 }
   const overSummary = await dragPanelTo(summaryBox.x - 10, 900)
   expect(overSummary.y + overSummary.height).toBeGreaterThanOrEqual(899)
   expect(overSummary.x).toBeLessThanOrEqual(summaryBox.x + 1)

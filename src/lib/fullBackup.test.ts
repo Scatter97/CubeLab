@@ -50,7 +50,7 @@ async function sealedFixture() {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
     [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'sessions-v8.json'), 'utf8'),
-    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v29.json'), 'utf8'),
+    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v30.json'), 'utf8'),
     [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
   })
   const opened = await openLocalRepository(idb)
@@ -110,6 +110,8 @@ describe('complete backup format', () => {
     const resealed = JSON.parse(text)
     expect(resealed.data.settings.timerAverageStyle).toBe('stacked')
     delete resealed.data.settings.timerAverageStyle
+    expect(resealed.data.settings.showTimerFooter).toBe(true)
+    delete resealed.data.settings.showTimerFooter
     expect(resealed.data).toEqual(file.data)
     expect(await sha256Hex(new TextEncoder().encode(canonicalJson(resealed.data))))
       .toBe('df001ea220e92661fc6abaf687f74b734f68db2ef0359b7e7703091e9e338c38')
@@ -136,7 +138,7 @@ describe('complete backup format', () => {
     expect(sealed.opened.settings).toMatchObject({
       csTimerInspectionColors: true, csTimerInspectionCues: true,
       timerFont: 'segmented', showHoldProgressBar: false, showSolveDelta: false,
-      showTimerAo5: false, showTimerAo12: true, timerAverageStyle: 'inline',
+      showTimerAo5: false, showTimerAo12: true, timerAverageStyle: 'inline', showTimerFooter: false,
       solvesView: 'averages', csTimerSolves: false, csTimerSolveMenu: true, solvesAo5: false, solvesAo12: false,
     })
     expect(sealed.opened.counts.solves).toBeGreaterThan(0)
@@ -174,7 +176,7 @@ describe('complete backup format', () => {
     for (const [key, fallback] of Object.entries({
       csTimerInspectionColors: false, csTimerInspectionCues: false,
       timerFont: 'cubelab', showHoldProgressBar: true, showInspectionProgressBar: true, showSolveDelta: true,
-      showTimerAo5: true, showTimerAo12: true, timerAverageStyle: 'stacked',
+      showTimerAo5: true, showTimerAo12: true, timerAverageStyle: 'stacked', showTimerFooter: true,
       solvesView: 'list', csTimerSolves: false, csTimerSolveMenu: false, solvesAo5: true, solvesAo12: true,
     })) {
       file.data.settings[key] = 'true'

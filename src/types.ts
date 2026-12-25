@@ -278,6 +278,8 @@ export interface Settings {
   showTimerAo12: boolean
   /** How they are drawn in every layout: csTimer's two large rows, or one small line. */
   timerAverageStyle: TimerAverageStyle
+  /** Show the version below the timer. Off gives the timer that space. */
+  showTimerFooter: boolean
   useMilliseconds: boolean
   timerInputMode: 'keyboard' | 'mouse' | 'both'
   /**

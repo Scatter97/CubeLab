@@ -1720,7 +1720,7 @@ test('large histories window rows without losing actions or access', async ({ pa
 
   await page.goto('/')
   await waitForApp(page)
-  await expect(page.getByTestId('solve-count')).toHaveText('2000')
+  await expect(page.getByTestId('solve-count')).toHaveText('2,000')
 
   const list = page.getByTestId('history-list')
   await expect(list).toHaveAttribute('data-virtualized', 'true')
@@ -1747,9 +1747,9 @@ test('large histories window rows without losing actions or access', async ({ pa
   // Deletion and durable undo work without rendering every row.
   await oldest.locator('[data-testid="history-main"]').click()
   await page.getByRole('menu').getByRole('menuitem', { name: 'Delete solve' }).click()
-  await expect(page.getByTestId('solve-count')).toHaveText('1999')
+  await expect(page.getByTestId('solve-count')).toHaveText('1,999')
   await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(page.getByTestId('solve-count')).toHaveText('2000')
+  await expect(page.getByTestId('solve-count')).toHaveText('2,000')
 
   await expect(page.getByTestId('history-window-toggle')).toHaveCount(0)
   await expect(list).toHaveAttribute('data-virtualized', 'true')
@@ -1794,7 +1794,7 @@ test('large histories stay contained on mobile widths', async ({ page }) => {
 
   await page.goto('/')
   await waitForApp(page)
-  await expect(page.getByTestId('solve-count')).toHaveText('2000')
+  await expect(page.getByTestId('solve-count')).toHaveText('2,000')
   await expect(page.getByTestId('history-list')).toHaveAttribute(
     'data-virtualized',
     'true',

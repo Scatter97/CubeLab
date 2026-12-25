@@ -131,7 +131,7 @@ test('compact Time Trend fits a dense session, inspects by keyboard and keeps Sp
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'running')
   await page.keyboard.down('Space')
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
-  await expect(page.getByTestId('solve-count')).toHaveText('7062')
+  await expect(page.getByTestId('solve-count')).toHaveText('7,062')
   await expect(page.getByTestId('time-trend-svg')).toBeVisible()
   await expect(page.getByTestId('time-trend-zoom-in')).toBeEnabled()
   expect(errors).toEqual([])

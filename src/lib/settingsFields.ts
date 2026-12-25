@@ -14,6 +14,7 @@ export const SETTINGS_FIELD_KEYS = [
   'showTimerAo5',
   'showTimerAo12',
   'timerAverageStyle',
+  'showTimerFooter',
   'useMilliseconds',
   'timerInputMode',
   'solveEntryMode',

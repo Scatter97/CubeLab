@@ -5,6 +5,8 @@ import { CubeMark } from './Icons'
 interface Props {
   title: 'Solves' | 'Attempts'
   summary?: ReactNode
+  /** Shown beside the title in place of the plain count. */
+  totals?: ReactNode
   /** One-line rows (`averages`, `pace`) keep the heading and pin the latest solve. */
   view?: 'averages' | 'pace'
   aside?: ReactNode
@@ -23,7 +25,7 @@ interface Props {
   locked?: boolean
 }
 
-export function HistoryPanel({ title, summary, view, aside, latest, columns, count, noMatches, empty, listLabel, listTestId, countTestId, windowToggleTestId, history, renderRows, children, locked }: Props) {
+export function HistoryPanel({ title, summary, totals, view, aside, latest, columns, count, noMatches, empty, listLabel, listTestId, countTestId, windowToggleTestId, history, renderRows, children, locked }: Props) {
   const titleId = useId()
   const noteId = useId()
   const noun = title.toLowerCase()
@@ -34,8 +36,9 @@ export function HistoryPanel({ title, summary, view, aside, latest, columns, cou
       <div className="panel-heading history-heading">
         <h2 id={titleId} className={summary ? 'sr-only' : undefined}>
           {title}
-          <span className="heading-count" aria-live="polite" data-testid={countTestId}>{count}</span>
+          {totals ? null : <span className="heading-count" aria-live="polite" data-testid={countTestId}>{count}</span>}
         </h2>
+        {totals}
         {summary}
         {aside}
         {canWindow && windowToggleTestId ? (

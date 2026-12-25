@@ -2215,17 +2215,15 @@ test.describe('session management', () => {
     await page.getByTestId('settings-category-appearance').click()
     await settings.getByTestId('session-solve-progress-setting').uncheck()
     await settings.getByTestId('settings-done').click()
-    await expect(page.locator('.caption-session')).toHaveCount(0)
+    await expect(page.getByTestId('session-solve-progress')).toHaveCount(0)
+    await expect(page.locator('.history-heading').getByTestId('solve-count')).toHaveText('250')
     await expectCentered()
     await openSettings(page)
     await page.getByTestId('settings-category-appearance').click()
     await settings.getByTestId('session-solve-progress-setting').check()
     await settings.getByTestId('settings-done').click()
 
-    const summaryBar = page.locator(
-      '.session-caption [data-testid="session-footer-summary"]',
-    )
-    await expect(summaryBar).toBeVisible()
+    await expect(page.locator('.history-heading').getByTestId('session-totals')).toBeVisible()
     await expect(page.getByTestId('session-solve-progress')).toContainText(
       '249 / 250',
     )
@@ -2233,12 +2231,7 @@ test.describe('session management', () => {
     await expect(page.getByTestId('session-solve-progress')).not.toContainText(
       'solves',
     )
-    await expect(
-      page.locator('.history-heading [data-testid="session-solve-progress"]'),
-    ).toHaveCount(0)
-    await expect(
-      page.locator('.history-heading [data-testid="session-total-time"]'),
-    ).toHaveCount(0)
+    await expect(page.locator('.session-caption [data-testid^="session-"]')).toHaveCount(0)
     await expect(page.getByTestId('history-window-toggle')).toHaveCount(0)
 
     const settingsWithTime = await openSettings(page)

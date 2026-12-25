@@ -93,7 +93,7 @@ import { summarizeTrainingData } from './lib/training/backupSection'
 import { closeApplicationRepository, getApplicationRepository } from './lib/repository/authority'
 import { stageTrainingSnapshot } from './lib/training/storage'
 import { getEventLabel, isUnscrambledEvent } from './lib/events'
-import { formatSessionHours, formatSolveCount, formatStatValue, formatTime } from './lib/format'
+import { formatSolveCount, formatStatValue, formatTime } from './lib/format'
 import { countSolves, getSessionMergeError, getSessionSummary, appendSessionsInOrder, isUntouchedDefaultSession } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
 import { calculateAverage, getSessionStats } from './lib/stats'
@@ -2632,47 +2632,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     .filter(Boolean)
     .join(' ')
 
-  const sessionSummaryContent = useMemo(
-    () =>
-      settings.showSessionSolveProgress || settings.showSessionTotalTime ? (
-        <>
-          {settings.showSessionSolveProgress ? (
-            <span
-              className="session-summary-item"
-              data-testid="session-solve-progress"
-              aria-label={`${sessionSummary.completed.toLocaleString()} of ${sessionSummary.total.toLocaleString()} solves completed in ${activeSession.name}`}
-              title="Completed (non-DNF) / total solves in this session"
-            >
-              {sessionSummary.completed.toLocaleString()} /{' '}
-              {sessionSummary.total.toLocaleString()}
-            </span>
-          ) : null}
-          {settings.showSessionSolveProgress &&
-          settings.showSessionTotalTime ? (
-            <span className="session-summary-separator" aria-hidden="true">
-              ·
-            </span>
-          ) : null}
-          {settings.showSessionTotalTime ? (
-            <span
-              className="session-summary-item"
-              data-testid="session-total-time"
-              aria-label={`Total completed solve time for ${activeSession.name}: ${formatSessionHours(sessionSummary.totalTimeMs).replace(/ h$/, ' hours')}`}
-              title="Sum of completed solve times; DNFs excluded, +2 included"
-            >
-              {formatSessionHours(sessionSummary.totalTimeMs)}
-            </span>
-          ) : null}
-        </>
-      ) : null,
-    [
-      activeSession.name,
-      sessionSummary,
-      settings.showSessionSolveProgress,
-      settings.showSessionTotalTime,
-    ],
-  )
-
   const appShellStyle = {
     '--ui-scale': `${settings.uiZoomPercent / 100}`,
   } as React.CSSProperties
@@ -2813,6 +2772,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         data-times={cstimerPanels.times ? 'open' : 'closed'}
         data-averages={settings.timerAverageStyle === 'inline' ? Math.min(timerAverageCount, 1) : timerAverageCount}
         data-average-style={settings.timerAverageStyle}
+        data-footer={settings.showTimerFooter ? undefined : 'hidden'}
       >
         <h1 className="sr-only">CubeLab — offline speedcubing timer</h1>
         {timerCsTimerLayout && !cstimerPanels.times && panelButton('times')}
@@ -2938,26 +2898,17 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             ))}
           />
 
-          <div className="session-caption">
-            {sessionSummaryContent ? (
-              <span
-                className="caption-session session-footer-summary"
-                data-testid="session-footer-summary"
-                role="group"
-                aria-label="Current session summary"
-              >
-                {sessionSummaryContent}
-              </span>
-            ) : null}
-            {timerCsTimerLayout
-              ? <TimerAverages averages={timerAverages} />
-              : timerAverages.length ? (
-                <span className="sr-only" role="group" aria-label="Current averages">
-                  {timerAverages.map(({ label, value }) => `${label} ${value}`).join(', ')}
-                </span>
-              ) : null}
-            <AppVersion />
-          </div>
+          {timerCsTimerLayout || settings.showTimerFooter ? (
+            <div className="session-caption">
+              {timerCsTimerLayout ? <TimerAverages averages={timerAverages} /> : null}
+              {settings.showTimerFooter ? <AppVersion /> : null}
+            </div>
+          ) : null}
+          {!timerCsTimerLayout && timerAverages.length ? (
+            <span className="sr-only" role="group" aria-label="Current averages">
+              {timerAverages.map(({ label, value }) => `${label} ${value}`).join(', ')}
+            </span>
+          ) : null}
           {phone ? (
             <PhoneSolveStrip
               solves={insightSolves}
@@ -3011,6 +2962,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               showAo5={settings.solvesAo5}
               showAo12={settings.solvesAo12}
               summary={sessionSummary}
+              sessionName={activeSession.name}
+              showProgress={settings.showSessionSolveProgress}
+              showTotalTime={settings.showSessionTotalTime}
               precision={settings.statPrecision}
               trimming={averageTrimming}
               csTimerSolveMenu={settings.csTimerSolveMenu && !phone}

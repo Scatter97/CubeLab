@@ -1,0 +1,110 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// Synthetic history only; each test runs in a fresh browser context.
+async function seed(page: Page, timerLayout: string) {
+  await page.addInitScript(timerLayout => {
+    if (sessionStorage.getItem('seeded-footer')) return
+    sessionStorage.setItem('seeded-footer', '1')
+    const now = Date.now()
+    localStorage.setItem('cubelab:sessions:v1', JSON.stringify({
+      version: 4, activeSessionId: 'main', sessions: [{
+        id: 'main', name: 'Main', event: '333', createdAt: now, updatedAt: now,
+        solves: Array.from({ length: 12 }, (_, i) => ({
+          id: 'solve-' + i, rawMs: 12000 + i * 100, event: '333', createdAt: now - i * 1000,
+          penalty: 'none', comment: '', scramble: 'R U',
+        })),
+      }],
+    }))
+    localStorage.setItem('cubelab:settings:v1', JSON.stringify({ version: 21, settings: { inspectionEnabled: false, timerLayout } }))
+  }, timerLayout)
+  await page.goto('/')
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30000 })
+}
+
+async function setFooter(page: Page, shown: boolean) {
+  await page.getByTestId('settings-button').click()
+  const dialog = page.getByRole('dialog', { name: 'Settings' })
+  await dialog.getByTestId('settings-category-appearance').click()
+  const toggle = dialog.getByRole('checkbox', { name: 'Show timer footer' })
+  await toggle.setChecked(shown)
+  await dialog.getByTestId('settings-done').click()
+  await expect(dialog).toBeHidden()
+}
+
+const bottom = (page: Page, selector: string) => page.locator(selector).first().evaluate(element => element.getBoundingClientRect().bottom)
+
+for (const { name, layout, width, height } of [
+  { name: 'separate', layout: 'separate', width: 1440, height: 900 },
+  { name: 'merged', layout: 'merged', width: 1440, height: 900 },
+  { name: 'csTimer', layout: 'cstimer', width: 1440, height: 900 },
+  { name: 'phone', layout: 'separate', width: 375, height: 812 },
+]) {
+  test(`hiding the timer footer gives the timer its space and persists: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await seed(page, layout)
+    const version = page.locator('.workspace .app-version')
+    // csTimer's timer already fills the window; the panel handle stops at the footer.
+    const edge = layout === 'cstimer' ? '.times-width-handle' : '.timer-stage'
+    await expect(version).toBeVisible()
+    const before = await bottom(page, edge)
+
+    await setFooter(page, false)
+    for (const reload of [false, true]) {
+      if (reload) {
+        await page.reload()
+        await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30000 })
+      }
+      await expect(version).toHaveCount(0)
+      expect(await bottom(page, edge)).toBeGreaterThan(before + 15)
+      await expect(page.locator('.quick-stats')).toHaveText(/ao5\s*12\.\d\d\s*ao12\s*12\.\d\d/)
+    }
+    if (name === 'separate') {
+      expect(Math.abs(await bottom(page, edge) - await bottom(page, '.side-column'))).toBeLessThan(1)
+      await expect(page.getByRole('group', { name: 'Current averages' })).toHaveCount(1)
+      await expect(page.locator('.history-heading').getByTestId('session-solve-progress')).toHaveText('12 / 12')
+    }
+    await page.screenshot({ path: test.info().outputPath('hidden.png') })
+
+    await setFooter(page, true)
+    await expect(version).toBeVisible()
+    expect(await bottom(page, edge)).toBeCloseTo(before, 0)
+  })
+}
+
+for (const { name, settings, width, height } of [
+  { name: 'list', settings: {}, width: 1440, height: 900 },
+  { name: 'averages view', settings: { solvesView: 'averages' }, width: 1440, height: 900 },
+  { name: 'pace view in a narrow sidebar', settings: { solvesView: 'pace' }, width: 1000, height: 800 },
+  { name: 'csTimer table', settings: { timerLayout: 'cstimer', csTimerSolves: true }, width: 1440, height: 900 },
+  { name: 'phone', settings: {}, width: 375, height: 812 },
+]) {
+  test(`the Solves heading fits a large history's totals: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.addInitScript(settings => {
+      const now = Date.now()
+      localStorage.setItem('cubelab:sessions:v1', JSON.stringify({
+        version: 4, activeSessionId: 'main', sessions: [{
+          id: 'main', name: 'Main', event: '333', createdAt: now, updatedAt: now,
+          solves: Array.from({ length: 7912 }, (_, i) => ({
+            id: 'solve-' + i, rawMs: 19973, event: '333', createdAt: now - i * 1000,
+            penalty: i < 52 ? 'dnf' : 'none', comment: '', scramble: 'R U',
+          })),
+        }],
+      }))
+      localStorage.setItem('cubelab:settings:v1', JSON.stringify({ version: 29, settings: { inspectionEnabled: false, ...settings, showSessionTotalTime: true } }))
+    }, settings)
+    await page.goto('/')
+    await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30000 })
+    if (name === 'phone') await page.getByRole('button', { name: 'Solves', exact: true }).click()
+    const heading = page.locator('.history-heading')
+    await expect(heading).toContainText(name === 'csTimer table' ? '7860/7912' : '7,860 / 7,912')
+    await expect(heading.getByTestId('session-total-time')).toContainText('43.60 h')
+    expect(await heading.evaluate(element => {
+      const box = element.getBoundingClientRect()
+      const parts = [...element.querySelectorAll('h2:not(.sr-only), .session-summary-item, .solve-line-mean, .solve-table-summary > span')].map(part => part.getBoundingClientRect())
+      return parts.every((part, i) => part.left >= box.left && part.right <= box.right + 1 &&
+        parts.slice(i + 1).every(other => other.left >= part.right - 1 || other.top >= part.bottom - 1 || other.bottom <= part.top + 1))
+    })).toBe(true)
+    await page.locator('.history-panel').screenshot({ path: test.info().outputPath('totals.png') })
+  })
+}
