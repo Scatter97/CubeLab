@@ -37,6 +37,12 @@ interface SelectProps {
 const VIEWPORT_GAP = 8
 const TRIGGER_GAP = 4
 
+/** Short on room for a grouped list, counting the zoom the menu will inherit. */
+function needsPages(target: HTMLElement): boolean {
+  const zoom = target.getBoundingClientRect().width / target.offsetWidth || 1
+  return window.innerWidth / zoom <= 960 || window.innerHeight / zoom < 540
+}
+
 function optionText(option: CubeSelectOption): string {
   if (option.text) return option.text
   return typeof option.label === 'string' ? option.label : option.value
@@ -189,11 +195,9 @@ export function Select({
   }
 
   const openWithIndex = (index: number) => {
-    setPortalTarget(
-      triggerRef.current?.closest('dialog') ??
-        (typeof document !== 'undefined' ? document.body : null),
-    )
-    setCompact(!!groups && (window.innerWidth <= 960 || window.innerHeight < 540))
+    const target = triggerRef.current?.closest('dialog') ?? document.body
+    setPortalTarget(target)
+    setCompact(!!groups && needsPages(target))
     setActiveIndex(index)
     setOpen(true)
   }
@@ -329,7 +333,7 @@ export function Select({
       // Scrolling an overlong menu itself moves nothing else.
       if (event?.target instanceof Node && menu.contains(event.target)) return
       if (event?.type === 'resize' && groups) {
-        setCompact(window.innerWidth <= 960 || window.innerHeight < 540)
+        setCompact(needsPages(menu.parentElement ?? document.body))
       }
       rowsRef.current = layoutMenu(trigger, menu, end - begin)
     }

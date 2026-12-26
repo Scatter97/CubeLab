@@ -241,6 +241,11 @@ test.describe('analytics analysis rail stability', () => {
         .getByTestId('analytics-custom-date-trigger')
         .boundingBox())!
       expect(Math.abs(range.height - menu.height)).toBeLessThan(1)
+      const heights = await page
+        .locator('.analytics-filters :is(.cube-select, .analytics-multiselect-trigger)')
+        .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().height))
+      expect(heights).toHaveLength(6)
+      expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1)
       if (mobile) {
         const filters = (await page.locator('.analytics-filter-controls').boundingBox())!
         expect(Math.abs(range.width - filters.width)).toBeLessThan(1)

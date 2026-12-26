@@ -10874,7 +10874,7 @@ select option {
   .analytics-filters input[type='number'],
   .analytics-filters .cube-select,
   .analytics-filters .range-calendar-trigger,
-  .analytics-multiselect-trigger,
+  .analytics-filters .analytics-multiselect-trigger,
   .analytics-reset-filters {
     min-height: 30px;
   }

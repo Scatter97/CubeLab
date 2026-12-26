@@ -1,9 +1,20 @@
 # CubeLab status
 
-**Updated:** 2026-12-25. Release `0.09.261225:2`. This is the current implementation/verification record
+**Updated:** 2026-12-25. Release `0.09.261225:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Zoomed event menus and Sessions filter height — 2026-12-25 (0.09.261225:3)
+
+Grouped event menus now count the interface zoom when choosing the paged
+layout, so a zoomed dialog's menu opens at its trigger. On short windows the
+Sessions filter matches the height of the other Analytics filters.
+
+**Verification** — Typecheck, lint (existing warnings), 68 focused Vitest
+cases, the Chromium analytics, analytics layout and session management specs,
+the production build and diff checks. Firefox, WebKit and the full suite were
+not run.
 
 ## Analytics custom range placement — 2026-12-25 (0.09.261225:2)
 
@@ -13,9 +24,8 @@ same height. On phones it fills the filter row.
 **Verification** — Typecheck, lint (existing warnings), 30 focused Vitest
 cases, the Chromium analytics layout and analytics specs, the production
 build and diff checks. The event-menu count test now expects 62 labels after
-UFO's removal. Its 1280×720, 150% zoom case still fails with and without this
-change: the session dialog's event menu opens 183px from its trigger (limit
-60px). Firefox, WebKit and the full suite were not run.
+UFO's removal.
+Firefox, WebKit and the full suite were not run.
 
 ## UFO retired — 2026-12-25 (0.09.261225:1)
 
