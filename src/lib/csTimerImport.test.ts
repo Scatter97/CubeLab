@@ -135,6 +135,7 @@ describe('parseCsTimerBackup', () => {
       ['mpyr', 'mpyrso'],
       ['333ft', 'misc'],
       ['gear', 'misc'],
+      ['ufo', 'misc'],
       // Diamond has its own event. FTO drills stay in MISC.
       ['ftol3t', 'misc'],
       ['dmdso', 'dmdso'],

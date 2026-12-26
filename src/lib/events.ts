@@ -118,7 +118,6 @@ export const PRACTICE_EVENTS = [
   practice('15prp', '15-puzzle', { aliases: ['15prap', '15prmp', '15p', '15pat', '15pm'] }),
   practice('cm3', 'Cmetrick'),
   practice('cm2', 'Cmetrick Mini'),
-  practice('ufo', 'UFO'),
   practice('ctico', 'Icosamate'),
   practice('r3', '3×3 Relay', { relay: Array<WcaEvent>(5).fill('333') }),
   practice('r234', '2–4 Relay', { relay: ascending.slice(0, 3), aliases: ['r234w'] }),

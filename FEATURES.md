@@ -252,7 +252,7 @@ Owners: [timer machine](src/timer/machine.ts), [timer hook](src/hooks/useTimer.t
   orientation. 3×3 MBLD gives five numbered cubes, one per line, like csTimer's
   default. Every event records times; FM move counts and MBLD points are not
   scored.
-- The [43 practice events](README.md#practice-events) include variable N×N
+- The [42 practice events](README.md#practice-events) include variable N×N
   (2–25), six relays and a range of puzzles and novelty scrambles. The
   registry selects local practice moves or a supported `cubing.js` generator.
 - WCA events use the official `cubing.js` generators.

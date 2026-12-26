@@ -43,7 +43,7 @@ the 2026-11-18 audit). No nvm path or fixed Node patch release is required. See
 Playwright, KDE and Wayland guidance. The browser application remains portable;
 preserve other platforms' setup instructions.
 
-The implemented product includes 18 WCA events and 43 practice events plus a MISC catch-all (custom
+The implemented product includes 18 WCA events and 42 practice events plus a MISC catch-all (custom
 events are retired and migrate to MISC),
 first-run onboarding, inspection, named sessions, solve comments/actions,
 configurable trimmed statistics, the compact Time Trend/PB cards, the lazy

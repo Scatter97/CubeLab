@@ -1,0 +1,50 @@
+{
+  "version": 8,
+  "activeSessionId": "legacy-ufo",
+  "sessions": [
+    {
+      "id": "legacy-ufo",
+      "name": "UFO history",
+      "event": "ufo",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000000000,
+      "solves": [
+        {
+          "id": "ufo-0",
+          "event": "ufo",
+          "rawMs": 61230,
+          "penalty": "none",
+          "scramble": "C A B U",
+          "comment": "fixture comment",
+          "createdAt": 1700000000001
+        },
+        {
+          "id": "ufo-1",
+          "event": "ufo",
+          "rawMs": 57110,
+          "penalty": "+2",
+          "scramble": "A B U2 C",
+          "comment": "fixture comment",
+          "createdAt": 1700000000000,
+          "importSource": {
+            "provider": "cstimer",
+            "scrType": "ufo",
+            "scrTypeSource": "explicit",
+            "sessionNumber": 1,
+            "solveIndex": 0
+          }
+        }
+      ],
+      "inspectionEnabled": false,
+      "preferences": {
+        "timerUpdateMode": "tenths"
+      },
+      "fieldUpdates": {
+        "name": {
+          "updatedAt": 1700000000000,
+          "editorId": "fixture-device"
+        }
+      }
+    }
+  ]
+}

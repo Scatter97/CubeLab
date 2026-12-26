@@ -136,6 +136,7 @@ describe('event registry', () => {
   it('exposes MISC and folds retired custom events into it', () => {
     expect(getEventLabel('misc')).toBe('MISC')
     expect(normalizeStoredEvent('custom:fto')).toBe('misc')
+    expect(normalizeStoredEvent('ufo')).toBe('misc')
     expect(normalizeStoredEvent('333ft')).toBe('misc')
     expect(normalizeStoredEvent('333')).toBe('333')
     expect(normalizeStoredEvent('')).toBeNull()
@@ -153,7 +154,7 @@ it('adds the selected practice events to the timer, preserving the WCA order and
     '133', '223', '233', '334', '335', '336', '337', 'sfl',
     'klmso', 'giga', 'mpyrso', 'prcp', 'dmdso', 'mfto',
     'sq2', 'ssq1t', 'bsq', 'bic', 'sia113', 'sia123', 'sia222',
-    '8prp', '15prp', 'cm3', 'cm2', 'ufo', 'ctico',
+    '8prp', '15prp', 'cm3', 'cm2', 'ctico',
     'r3', 'r234', 'r2345', 'r23456', 'r234567', 'rmngf',
     '111', '-1', '112', 'lol', 'eide',
   ]

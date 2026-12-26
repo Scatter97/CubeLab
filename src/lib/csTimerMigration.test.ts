@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import ufoFixture from '../../tests/fixtures/storage/sessions-v8-ufo.json'
 import fixture from '../../tests/fixtures/storage/cstimer-misc-v7.json'
 import ftoFixture from '../../tests/fixtures/storage/cstimer-fto-misc-v7.json'
 import { parseSessionsData, SESSIONS_STORAGE_KEY } from './storage'
@@ -140,4 +141,28 @@ it.each([['222so', '222'], ['ftoso', 'fto'], ['r3ni', '333mbf'], ['r234w', 'r234
   const write = vi.spyOn(reopened, 'saveSessionsIfRevision')
   expect(await migrateCsTimerSessions(reopened)).toBe(true)
   expect(write).not.toHaveBeenCalled()
+})
+
+it('keeps retired UFO history through a failed write and a successful retry', async () => {
+  const factory = createMemoryIdb()
+  const opened = await openLocalRepository(factory)
+  if (opened.status !== 'needs-migration') throw new Error('expected fresh database')
+  expect((await migrateLocalStorageInto(opened.database, localStorage)).ok).toBe(true)
+  const { version: _version, ...legacy } = ufoFixture
+  const repo = getApplicationRepository()!
+  // Seed the raw IndexedDB shape committed by the previous release.
+  expect(await repo.saveSessionsIfRevision(legacy as ReturnType<typeof repo.getSessionsData>, repo.contentRevision())).toBe(true)
+  closeApplicationRepository()
+  expect((await openLocalRepository(factory)).status).toBe('active')
+  const current = getApplicationRepository()!
+  vi.spyOn(current, 'saveSessionsIfRevision').mockResolvedValueOnce(false)
+  expect(await migrateCsTimerSessions(current)).toBe(false)
+  expect(current.getSessionsData()).toEqual(legacy)
+  expect(await migrateCsTimerSessions(current)).toBe(true)
+  closeApplicationRepository()
+  expect((await openLocalRepository(factory)).status).toBe('active')
+  const saved = getApplicationRepository()!.getSessionsData()
+  expect(saved).toEqual(parseSessionsData(ufoFixture))
+  expect(saved.sessions[0]?.event).toBe('misc')
+  expect(saved.sessions[0]?.solves.map(s => s.event)).toEqual(['misc', 'misc'])
 })

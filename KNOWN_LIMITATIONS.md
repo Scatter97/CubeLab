@@ -538,7 +538,7 @@ These are current boundaries; dated repair details are in the
   sizes. Only the generated moves retain the size. Imported N×N scrambles
   without it cannot be drawn reliably. Practice events have limited diagram
   support. Relays save one total time without splits.
-- **Older builds do not know newer events** (including the 43 practice events).
+- **Older builds do not know newer events** (including the 42 practice events).
   They show those sessions as MISC and may save them that way, and they reject a
   complete Drive backup that contains such solves. Times and scrambles are kept. Reload every open tab after
   updating, and restore such backups only with a current build.

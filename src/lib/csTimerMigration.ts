@@ -35,7 +35,20 @@ export function reclassifyCsTimerSessions(data: SessionsData, now = Date.now()):
     groups.set(target, ids)
   }
 
+  // IndexedDB keeps the original event IDs even after validation. Retire
+  // the old event for local and imported sessions, including empty ones.
+  const retired = (event: unknown) => event === 'ufo'
   let next = data
+  if (data.sessions.some(session => retired(session.event))) {
+    next = {
+      ...data,
+      sessions: data.sessions.map(session => retired(session.event) ? {
+        ...session,
+        event: 'misc',
+        solves: session.solves.map(solve => retired(solve.event) ? { ...solve, event: 'misc' } : solve),
+      } : session),
+    }
+  }
   for (const [event, ids] of groups) {
     next = reassignSessionsEvent(next, ids, event, now, 'cstimer-migration') ?? next
   }

@@ -6,7 +6,7 @@ CubeLab is a focused, offline-first speedcubing timer with a flat,
 csTimer-inspired interface. It combines a precise monotonic timer, official WCA
 scrambles from `cubing.js` for 18 events — 3×3, 2×2, 4×4, 3×3 OH, 5×5, 6×6,
 7×7, Pyraminx, Skewb, Square-1, Clock, Megaminx, FTO, 3×3 BLD, 3×3 FM,
-4×4 BLD, 5×5 BLD, and 3×3 MBLD — 43 additional practice events, optional WCA inspection
+4×4 BLD, 5×5 BLD, and 3×3 MBLD — 42 additional practice events, optional WCA inspection
 with count-down or count-up display and
 independent 8/12-second warnings, WCA-aware statistics from single through
 ao10000 plus custom averages, named local sessions with per-session settings,
@@ -603,7 +603,7 @@ The same palette and accent apply throughout the Settings dialog:
 ### Practice events
 
 Choose a puzzle in the session's **Puzzle event** menu. The first 18 choices
-use the WCA generators. Another 43 follow them in this order.
+use the WCA generators. Another 42 follow them in this order.
 
 | Group | Events |
 | --- | --- |
@@ -611,7 +611,7 @@ use the WCA generators. Another 43 follow them in this order.
 | Cuboids | 1×3×3 Floppy, 2×2×3 Tower, 2×3×3 Domino, 3×3×4 through 3×3×7, Super Floppy |
 | Minxes and octahedra | Kilominx, Gigaminx, Master Pyraminx, Pyraminx Crystal, Diamond (two-layer FTO), Master FTO |
 | Bandaged and shape-changing | Square-2, Super Square-1, Bandaged Square-1, Bicube and Siamese cubes joined at 1×1×3, 1×2×3 or 2×2×2 |
-| Other puzzles | 8-puzzle, 15-puzzle, Cmetrick, Cmetrick Mini, UFO and Icosamate |
+| Other puzzles | 8-puzzle, 15-puzzle, Cmetrick, Cmetrick Mini and Icosamate |
 | Relays | Five 3×3s, consecutive sizes 2–4, 2–5, 2–6 and 2–7, and Mini Guildford |
 | Jokes | 1×1×1, −1×−1×−1, 1×1×2, LOL and Derrick Eide |
 
@@ -640,6 +640,9 @@ visualization; existing scramble text is retained and a neutral placeholder is
 shown when the scramble is empty. Older custom-event sessions, solves and
 csTimer imports are migrated to MISC on load. The former custom-event manager is
 retired.
+
+UFO is retired. Existing UFO sessions and solves open under MISC, including
+those restored from backups. New csTimer UFO imports also use MISC.
 
 On startup, CubeLab checks MISC practice sessions against the same scramble
 type map used for new csTimer imports. When support is added, the whole
@@ -1860,7 +1863,7 @@ the OLL/PLL Training workspace, native JSON/checked-gzip backup, additive csTime
 import, optional Google Drive synchronization, light/dark/system themes, floating
 scramble/chart tools, first-run onboarding, and the offline-capable PWA.
 
-Sessions support 18 WCA events, 43 [practice events](#practice-events) and MISC. Per-event timer, storage, backup and import coverage,
+Sessions support 18 WCA events, 42 [practice events](#practice-events) and MISC. Per-event timer, storage, backup and import coverage,
 accessibility and keyboard review, and PWA/bundle review are implemented. The
 retained layout, performance, storage-design and external-validation follow-ups
 are in [`ROADMAP.md`](ROADMAP.md); current results are in

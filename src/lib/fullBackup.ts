@@ -468,6 +468,20 @@ export async function parseFullBackup(
     }
   }
   await pause()
+  // Only after verifying the original digest, migrate the two retired
+  // event fields on this private JSON copy. Keep importSource and all
+  // other fields intact for the strict comparison below.
+  const history = parsed.data.sessions
+  if (isRecord(history) && Array.isArray(history.sessions)) {
+    for (const session of history.sessions) {
+      if (!isRecord(session) || session.event !== 'ufo') continue
+      session.event = 'misc'
+      if (!Array.isArray(session.solves)) continue
+      for (const solve of session.solves) {
+        if (isRecord(solve) && solve.event === 'ufo') solve.event = 'misc'
+      }
+    }
+  }
   const native = parseBackupValue({
     app: BACKUP_APP,
     format: BACKUP_FORMAT,

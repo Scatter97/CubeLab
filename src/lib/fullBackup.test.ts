@@ -158,6 +158,27 @@ describe('complete backup format', () => {
     expect(sealed.opened.counts.trainingAttempts).toBe(0)
   })
 
+  it('restores retired UFO history only after verifying the original snapshot', async () => {
+    const sealed = await sealedFixture('sessions-v8-practice.json')
+    if (!sealed.ok) throw new Error(sealed.error)
+    const file = JSON.parse(new TextDecoder().decode(await gunzipBytes(sealed.bytes)))
+    const legacy = JSON.parse(readFileSync(join(FIXTURES, 'sessions-v8-ufo.json'), 'utf8')).sessions[0]
+    file.data.sessions.sessions[0] = { ...legacy, id: file.data.sessions.activeSessionId }
+    expect((await parseFullBackup(JSON.stringify(file))).ok).toBe(false)
+    const reseal = async () => {
+      file.integrity.digest = await sha256Hex(new TextEncoder().encode(canonicalJson(file.data)))
+      return parseFullBackup(JSON.stringify(file))
+    }
+    const restored = await reseal()
+    if (!restored.ok) throw new Error(restored.error)
+    expect(restored.backup.sessions.sessions[0]).toEqual({
+      ...file.data.sessions.sessions[0], event: 'misc',
+      solves: legacy.solves.map((solve: object) => ({ ...solve, event: 'misc' })),
+    })
+    file.data.sessions.sessions[0].solves[0].event = 'unknown-puzzle'
+    expect((await reseal()).ok).toBe(false)
+  })
+
   it('reads an intact older snapshot that selected the removed Online Battle tool', async () => {
     const sealed = await sealedFixture()
     if (!sealed.ok) throw new Error(sealed.error)

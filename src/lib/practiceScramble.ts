@@ -192,7 +192,6 @@ export function practiceScramble(event: CubeLabEvent, size = DEFAULT_CUBE_SIZE) 
     case 'cm3': case 'cm2': return moves(25, event.id === 'cm3'
       ? ['U< U> U2 E< E> E2 D< D> D2', 'R^ Rv R2 M^ Mv M2 L^ Lv L2']
       : ['U< U> U2 D< D> D2', 'R^ Rv R2 L^ Lv L2'], [''])
-    case 'ufo': return moves(25, ['A', 'B', 'C', "U U' U2 U2' U3"], [''])
     case 'ctico': return moves(60, ['UL', 'UR', 'UrUl', 'FlFr', 'LBl', 'RBr'], fifth)
     case '111': return moves(25, ['x', 'y', 'z'])
     case '112': return repeat(25, () => 'R' + pick(quarter)).join(' ')
@@ -224,7 +223,6 @@ const practiceTokens: Partial<Record<CubeLabEvent['id'], RegExp>> = {
   '15prp': /^[URLD]$/,
   cm3: /^(?:[UDE][<>2]|[RLM][v^2])$/,
   cm2: /^(?:[UD][<>2]|[RL][v^2])$/,
-  ufo: /^(?:[ABC]|U(?:3|2?'?))$/,
   ctico: /^(?:UL|UR|UrUl|FlFr|LBl|RBr)2?'?$/,
   '111': /^[xyz][2']?$/,
   '112': /^R[2']?$/,

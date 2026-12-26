@@ -1,9 +1,26 @@
 # CubeLab status
 
-**Updated:** 2026-12-25. Release `0.09.261225:0`. This is the current implementation/verification record
+**Updated:** 2026-12-25. Release `0.09.261225:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## UFO retired — 2026-12-25 (0.09.261225:1)
+
+The picker now lists 60 events and MISC. The startup migration moves UFO
+sessions and their solves to MISC in one revision-checked save. Native and
+csTimer imports use MISC. Complete backups verify the original digest before
+converting UFO event fields. Source codes, solve history, Training and
+recovery archives are preserved. No format changes. A failed migration
+can retry on startup. A rollback cannot reconstruct the original event
+for local solves from MISC alone. Keep the original backup for that case.
+
+**Verification** — Typecheck, lint (22 existing warnings), 223 focused
+Vitest cases, two version checks, 318 data checks, 17 Chromium cases with
+four workers, the production build and diff checks passed. Coverage includes
+the frozen v8 UFO fixture, failed save and retry, picker and reload, native
+and csTimer import, multi-tab use and mock Drive. The focused patch checks
+omit the full browser matrix and live Drive.
 
 ## 43 additional timer events — 2026-12-25 (0.09.261225:0)
 
