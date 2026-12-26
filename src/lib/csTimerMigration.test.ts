@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import fixture from '../../tests/fixtures/storage/cstimer-misc-v7.json'
+import ftoFixture from '../../tests/fixtures/storage/cstimer-fto-misc-v7.json'
 import { parseSessionsData, SESSIONS_STORAGE_KEY } from './storage'
 import { reassignSessionsEvent } from './customEvents'
 import { closeApplicationRepository, getApplicationRepository } from './repository/authority'
@@ -46,6 +47,43 @@ it('moves sessions that older versions imported as MISC', () => {
   const subset = parseSessionsData(fixture)!
   for (const solve of subset.sessions[0]!.solves) solve.importSource!.scrType = 'ftol3t'
   expect(reclassifyCsTimerSessions(subset)).toBe(subset)
+})
+
+it('recognizes both FTO types together, including imports without a source flag', () => {
+  const data = parseSessionsData(ftoFixture)!
+  const solves = data.sessions[0]!.solves
+  const check = () => {
+    const expected = reassignSessionsEvent(data, [data.activeSessionId], 'fto', 1800000000000, 'cstimer-migration')
+    const next = reclassifyCsTimerSessions(data, 1800000000000)
+    expect(next).toEqual(expected)
+    expect(reclassifyCsTimerSessions(next)).toBe(next)
+  }
+  check()
+  solves.reverse()
+  check()
+  delete solves[0]!.importSource!.scrTypeSource
+  check()
+  for (const solve of solves) solve.importSource!.scrTypeSource = 'explicit'
+  check()
+})
+
+it('leaves a whole FTO session alone when any solve is ambiguous or reassigned', () => {
+  const data = parseSessionsData(ftoFixture)!
+  const session = data.sessions[0]!
+  const [a, b] = [session.solves[0]!, session.solves[1]!]
+  const source = b.importSource!
+  const fieldUpdates = { event: { updatedAt: 123, editorId: 'user' } }
+  for (const other of [
+    { ...b, fieldUpdates },
+    { ...b, importSource: undefined },
+    ...['ftol3t', 'dmdso', '333', ''].map(scrType => ({ ...b, importSource: { ...source, scrType } })),
+    ...(['default', 'unavailable'] as const).map(scrTypeSource => ({
+      ...b, importSource: { ...source, scrTypeSource },
+    })),
+  ]) {
+    const input = { ...data, sessions: [{ ...session, solves: [a, other] }] }
+    expect(reclassifyCsTimerSessions(input)).toBe(input)
+  }
 })
 
 it('skips ambiguous, manual, empty, unsupported and non-MISC sessions', () => {

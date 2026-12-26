@@ -5,6 +5,28 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Recover FTO sessions from csTimer MISC imports — 2026-12-25 (pending 0.08.261225:6)
+
+Startup now recognizes `fto` and `ftoso` together in a MISC practice session,
+including older solves that saved the type without `scrTypeSource`. Every
+solve must identify FTO. Event edits, local solves and conflicting or
+unavailable types still prevent conversion. The existing revision-checked
+write preserves the history and enables the built-in FTO scrambler and Draw
+Scramble on the first load. No schema changed.
+
+**Verification** — The new Vitest regression failed before the fix. Passed
+`npm run typecheck`, `npm run lint` (22 existing warnings), `npm run check:data`
+(317), `npm run build` and `git diff --check`. Focused `npm test --` passed
+120 tests across csTimerMigration, csTimerImport, events, scramble, ftoNet,
+ToolPanel, repository/multiTab and repository/repository. The patch also
+passed `npm test -- src/lib/version.test.ts`. Headless Chromium
+with four workers passed the three existing FTO timer and 2D checks before
+the change. Afterward ten checks passed across cstimer-migration, single-tab,
+the two timer csTimer imports and 3D non-cube drawing. The new browser case
+checks a fresh FTO scramble, its 72-sticker net and saved history across reload.
+Skipped the full suites and other engines for this focused startup fix.
+Used synthetic histories only. No live Drive validation.
+
 ## Centered time without the timer footer — 2026-12-25 (0.08.261225:5)
 
 Owner request: with **Show timer footer** off, the time and its averages are now

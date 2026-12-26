@@ -638,16 +638,13 @@ These are current boundaries; dated repair details are in the
   imported, with import time as the fallback when their dates are missing or
   unusable. Missing solve dates retain the established
   session-date/current-time fallback.
-- **Legacy csTimer corrections need manual reassignment.** Automatic correction
-  requires retained `importSource` metadata on solves. Imports made before that
-  provenance existed have no stored puzzle type, so CubeLab offers explicit bulk
-  session reassignment rather than inferring a puzzle from duration or scramble
-  text. Reassignment changes the event only and is confirmed before applying;
-  sessions with solves now use the same explicit confirmation from Session
-  settings. Previously imported sessions are not automatically reclassified when
-  csTimer default handling or mappings change; repairs remain a separately
-  reviewed operation. The whole session moves together, so intentionally mixed
-  events are not supported.
+- **Legacy csTimer corrections depend on saved puzzle types.** Startup can
+  reclassify a MISC practice session when all solves carry the same explicit
+  supported csTimer type and no event was manually changed. FTO accepts both
+  `ftoso` and `fto` together, including older records missing only the source
+  flag. Missing puzzle types, conflicting puzzles or local solves require manual
+  reassignment in Session settings. Confirming a change moves the entire
+  session. CubeLab never guesses the puzzle from times or scramble text.
 - **MISC has no scramble generator or 3D/2D visualization.** It shows a neutral
   placeholder when no scramble is stored. Imported csTimer solves and migrated
   custom-event solves keep their original scramble text. Solve duration is never

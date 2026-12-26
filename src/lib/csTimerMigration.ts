@@ -1,7 +1,18 @@
-import type { PuzzleEvent, SessionsData } from '../types'
+import type { CsTimerSolveSource, PuzzleEvent, SessionsData } from '../types'
 import { builtInEventForCsTimerType, reassignSessionsEvent } from './customEvents'
 import { isPuzzleEventValue } from './events'
 import type { ApplicationRepository } from './repository/repository'
+
+function migrationKey(source: CsTimerSolveSource | undefined): string | null {
+  if (source?.provider !== 'cstimer') return null
+  const key = source.scrType.trim().toLowerCase()
+  // Both full FTO types identify the same puzzle, even on imports predating
+  // scrTypeSource. Neither can be csTimer's omitted-type default (333).
+  if (builtInEventForCsTimerType(key) === 'fto') {
+    return source.scrTypeSource === undefined || source.scrTypeSource === 'explicit' ? 'fto' : null
+  }
+  return source.scrTypeSource === 'explicit' ? key : null
+}
 
 // The importer stores the session's type on each solve. Never infer a type
 // from notation or times, or move part of a session after a merge or edit.
@@ -9,17 +20,14 @@ export function reclassifyCsTimerSessions(data: SessionsData, now = Date.now()):
   const groups = new Map<PuzzleEvent, string[]>()
   for (const session of data.sessions) {
     if (session.event !== 'misc' || session.kind === 'competition' || session.fieldUpdates?.event) continue
-    const source = session.solves[0]?.importSource
-    if (source?.scrTypeSource !== 'explicit') continue
-    const key = source.scrType.trim().toLowerCase()
+    const key = migrationKey(session.solves[0]?.importSource)
+    if (!key) continue
     const target = builtInEventForCsTimerType(key)
     if (!isPuzzleEventValue(target) || target === 'misc') continue
     const eligible = session.solves.every(solve =>
       solve.event === 'misc' &&
       !solve.fieldUpdates?.event &&
-      solve.importSource?.provider === 'cstimer' &&
-      solve.importSource.scrTypeSource === 'explicit' &&
-      solve.importSource.scrType.trim().toLowerCase() === key,
+      migrationKey(solve.importSource) === key,
     )
     if (!eligible) continue
     const ids = groups.get(target) ?? []

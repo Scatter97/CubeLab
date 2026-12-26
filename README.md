@@ -610,14 +610,16 @@ On startup, CubeLab checks MISC practice sessions against the same scramble
 type map used for new csTimer imports. When support is added, the whole
 session moves to the mapped event if every solve has the same explicit
 csTimer type and neither the session nor any solve has an event edit.
-Empty sessions, local solves, conflicting types, and missing or defaulted
-source metadata prevent automatic changes. This preserves the original
+Empty sessions, local solves, conflicting puzzles, and missing or defaulted
+scramble types prevent automatic changes. This preserves the original
 session ID, order, preferences, and solve history. The source type comes
 from the session in the export, so it cannot distinguish different puzzles
 recorded under one type. No scramble text or times are used to guess.
-csTimer's `ftoso` and `fto` types map to FTO, so whole FTO sessions imported
-before it was supported move out of MISC. The FTO training subsets and Diamond
-stay in MISC. In the same way `333fm` maps to 3×3 FM, `444bld` to 4×4 BLD,
+For FTO, `ftoso` and `fto` count as the same type, even together in one
+session. Older imports qualify if they saved either identifier on every solve
+without the newer `scrTypeSource` flag. The session then uses FTO scrambles
+and Draw Scramble. FTO training subsets and Diamond stay in MISC.
+Similarly, `333fm` maps to 3×3 FM, `444bld` to 4×4 BLD,
 `555bld` to 5×5 BLD and `r3ni` to 3×3 MBLD. csTimer's 3×3 blindfolded type,
 `333ni`, now imports as 3×3 BLD; it used to import as 3×3, and those sessions
 are not moved. Change their event in the session's settings.
