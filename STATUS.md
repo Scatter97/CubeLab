@@ -1,11 +1,42 @@
 # CubeLab status
 
-**Updated:** 2026-12-25. Production release `0.08.261225:5`. This is the current implementation/verification record
+**Updated:** 2026-12-25. Release `0.09.261225:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Recover FTO sessions from csTimer MISC imports — 2026-12-25 (pending 0.08.261225:6)
+## 43 additional timer events — 2026-12-25 (0.09.261225:0)
+
+[Practice events](README.md#practice-events) follow the original 18 in
+event pickers. The six relays save a single result with numbered legs.
+Draw Scramble follows the selected leg and draws big cube nets up to 25×25.
+Kilominx and Diamond use cubing.js. Other new single puzzles use local
+practice generators. The negative cube, 1×1×1, 1×1×2, LOL and Derrick Eide
+are novelty events.
+
+**Compatibility review** — Existing session v8 event and scramble strings
+carry the new values. No settings, Training, native or complete backup
+format changes. No new persistent size field or Sub-X defaults. Startup uses
+the existing revision-checked migration for unedited MISC sessions with one
+explicit supported csTimer code. A failed write leaves the previous data
+active. Recovery and archive selection are unchanged. The new frozen v8
+fixture covers storage, native backup and complete snapshots with Training.
+Older clients may save new IDs as MISC or reject a complete snapshot.
+Keep a backup and use the current build to restore these sessions.
+
+**Verification** — Typecheck, lint (22 existing warnings), `npm run check:data`
+(318), the normal production build and `git diff --check` passed. Focused
+Chromium coverage included saving, penalties and reload for all 61 events,
+plus import, replacement, offline use and mock backup. Two waits needed
+adjustment and both cases passed on rerun. The release check passed all
+1,975 Vitest cases, then stopped during Playwright after 73 passes and
+six failures in event menus and automatic height. After fixes, 18 focused
+Chromium checks passed, including all six. The final picker changes passed
+46 focused Vitest cases and 11 checks each in Firefox and Chromium.
+WebKit could not launch with the installed system libraries. The full
+browser matrix, physical puzzle validation and live Drive remain unverified.
+
+## Recover FTO sessions from csTimer MISC imports — 2026-12-25 (included in 0.09.261225:0)
 
 Startup now recognizes `fto` and `ftoso` together in a MISC practice session,
 including older solves that saved the type without `scrTypeSource`. Every

@@ -60,6 +60,7 @@ import { Select } from './Select'
 import {
   formatEventOptionLabel,
   getEventLabel,
+  EVENT_MENU_GROUPS,
   getEventOptions,
 } from '../lib/events'
 import {
@@ -2259,6 +2260,7 @@ export default function AnalyticsPage({
               value={filters.event}
               ariaLabel="Analytics event"
               testId="analytics-event"
+              groups={EVENT_MENU_GROUPS}
               options={[
                 { value: 'all', label: 'All events' },
                 ...getEventOptions().map((entry) => ({

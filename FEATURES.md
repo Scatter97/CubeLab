@@ -245,14 +245,17 @@ Owners: [timer machine](src/timer/machine.ts), [timer hook](src/hooks/useTimer.t
 
 ## Puzzles and scrambles
 
-- Built-in events: **3×3, 2×2, 4×4, 3×3 OH, 5×5, 6×6, 7×7, Pyraminx,
+- WCA events include **3×3, 2×2, 4×4, 3×3 OH, 5×5, 6×6, 7×7, Pyraminx,
   Skewb, Square-1, Clock, Megaminx, FTO, 3×3 BLD, 3×3 FM, 4×4 BLD, 5×5 BLD and
   3×3 MBLD**.
 - Blindfolded scrambles end with the wide moves or rotations that set the cube's
   orientation. 3×3 MBLD gives five numbered cubes, one per line, like csTimer's
   default. Every event records times; FM move counts and MBLD points are not
   scored.
-- Built-in scrambles use the event registry and official `cubing.js` generators.
+- The [43 practice events](README.md#practice-events) include variable N×N
+  (2–25), six relays and a range of puzzles and novelty scrambles. The
+  registry selects local practice moves or a supported `cubing.js` generator.
+- WCA events use the official `cubing.js` generators.
   One current and one prefetched next scramble reduce waiting after a solve.
 - Event changes reset the scramble queue; stale generation results are ignored.
   Loading, generation failure and explicit retry are supported.
@@ -267,7 +270,8 @@ Owners: [timer machine](src/timer/machine.ts), [timer hook](src/hooks/useTimer.t
   back half) with L purple, BR gray and BL orange. MBLD draws one
   cube at a time in 2D and 3D, with arrows to choose the cube. Other non-cube events explain
   that 2D is unavailable.
-- 3D uses the event's `cubing.js` PG3D puzzle, rather than substituting a cube.
+- Relays draw one leg at a time. Kilominx and Diamond have 3D models.
+  Large cubes have 2D nets. Unsupported drawing modes say so.
 - MISC shows a neutral placeholder when no scramble is stored and has no
   generated scramble or 2D/3D visualization. Imported solves keep their original
   scramble text. Legacy custom-event IDs normalize to MISC on load.
@@ -733,7 +737,7 @@ session-summary display and Analytics preferences remain global.
 
 ### Sub-X defaults and presets
 
-Targets and presets below are in **seconds**. MISC defaults to 20 seconds
+Targets and presets below are in **seconds**. MISC and practice events default to 20 seconds
 and have free entry without built-in presets. All target edits accept 1–3600
 seconds and up to three decimal places; strict `< target` defines success.
 

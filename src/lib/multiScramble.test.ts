@@ -19,3 +19,8 @@ describe('multi-cube scrambles', () => {
     expect(splitMultiScramble(" R U F' ")).toEqual(["R U F'"])
   })
 })
+
+it('keeps positive Square-1 coordinates inside Mini Guildford', () => {
+  const legs = ['Square-1 · (0, 3) / (1, 2) /', 'Clock · UR4+ DR3-']
+  expect(splitMultiScramble(joinMultiScramble(legs))).toEqual(legs)
+})

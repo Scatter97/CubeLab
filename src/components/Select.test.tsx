@@ -75,3 +75,36 @@ describe('Select', () => {
     expect(disabled).toBeDisabled()
   })
 })
+
+it('pages compact lists and keeps type-ahead and End available across groups', () => {
+  const width = window.innerWidth
+  window.innerWidth = 390
+  try {
+    const onChange = (value: string) => expect(value).toBe('gamma')
+    render(<Select value="alpha" options={options} onChange={onChange} testId="compact"
+      groups={[{ first: 'alpha', label: 'A' }, { first: 'gamma', label: 'G' }]} />)
+    const trigger = screen.getByTestId('compact')
+    fireEvent.click(trigger)
+    expect(screen.getAllByRole('option')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Next group' }))
+    expect(screen.getByRole('option')).toHaveTextContent('Gamma')
+    fireEvent.keyDown(trigger, { key: 'b' })
+    expect(screen.getAllByRole('option')).toHaveLength(2)
+    fireEvent.keyDown(trigger, { key: 'End' })
+    fireEvent.keyDown(trigger, { key: 'Enter' })
+    expect(screen.queryByRole('listbox')).toBeNull()
+  } finally {
+    window.innerWidth = width
+  }
+})
+
+it('keeps the trigger focused on a mouse-only press before the option click', () => {
+  render(<Harness />)
+  const trigger = screen.getByTestId('test-select')
+  trigger.focus()
+  fireEvent.click(trigger)
+  const option = screen.getByTestId('test-select-option-beta')
+  expect(fireEvent.mouseDown(option)).toBe(false)
+  fireEvent.click(option)
+  expect(trigger).toHaveTextContent('Beta')
+})

@@ -28,6 +28,7 @@ interface SelectProps {
   ariaDescribedBy?: string
   className?: string
   menuClassName?: string
+  groups?: readonly { first: string; label: string }[]
   disabled?: boolean
   placeholder?: string
   testId?: string
@@ -122,6 +123,7 @@ export function Select({
   ariaDescribedBy,
   className,
   menuClassName,
+  groups,
   disabled = false,
   placeholder = 'Select…',
   testId,
@@ -134,10 +136,24 @@ export function Select({
   // Hovering an option must not scroll the list under the pointer.
   const hoveredRef = useRef(false)
   const typeaheadRef = useRef({ text: '', at: 0 })
+  const [compact, setCompact] = useState(false)
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
   const rowsRef = useRef(options.length)
+
+  // Keep the original option indices for arrows, type-ahead and aria IDs.
+  // The active option determines the visible group, including on reopen.
+  const starts = compact && groups ? groups.map(({ first }, i) =>
+    i === 0 ? 0 : options.findIndex(option => option.value === first)) : []
+  const group = Math.max(0, starts.findLastIndex(start => start <= activeIndex))
+  const begin = starts[group] ?? 0
+  const end = starts[group + 1] ?? options.length
+  const changeGroup = (direction: number) => {
+    const next = (group + direction + starts.length) % starts.length
+    setActiveIndex(starts[next]!)
+    triggerRef.current?.focus()
+  }
 
   const selectedIndex = options.findIndex((option) => option.value === value)
   const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined
@@ -177,6 +193,7 @@ export function Select({
       triggerRef.current?.closest('dialog') ??
         (typeof document !== 'undefined' ? document.body : null),
     )
+    setCompact(!!groups && (window.innerWidth <= 960 || window.innerHeight < 540))
     setActiveIndex(index)
     setOpen(true)
   }
@@ -253,6 +270,12 @@ export function Select({
       if (options[index] && !options[index].disabled) setActiveIndex(index)
       return
     }
+    if (open && starts.length && (event.key === 'PageUp' || event.key === 'PageDown')) {
+      event.preventDefault()
+      event.stopPropagation()
+      changeGroup(event.key === 'PageDown' ? 1 : -1)
+      return
+    }
     if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault()
       event.stopPropagation()
@@ -305,7 +328,10 @@ export function Select({
       if (!trigger || !menu) return
       // Scrolling an overlong menu itself moves nothing else.
       if (event?.target instanceof Node && menu.contains(event.target)) return
-      rowsRef.current = layoutMenu(trigger, menu, options.length)
+      if (event?.type === 'resize' && groups) {
+        setCompact(window.innerWidth <= 960 || window.innerHeight < 540)
+      }
+      rowsRef.current = layoutMenu(trigger, menu, end - begin)
     }
     update()
     window.addEventListener('resize', update)
@@ -314,7 +340,7 @@ export function Select({
       window.removeEventListener('resize', update)
       window.removeEventListener('scroll', update, true)
     }
-  }, [open, options.length])
+  }, [open, begin, end, groups])
 
   // An overlong menu keeps the selected option in view on open and the active
   // one while using the keyboard. Only the menu scrolls, never the page behind it.
@@ -339,6 +365,9 @@ export function Select({
       ? createPortal(
           <div
             ref={menuRef}
+            // Firefox can deliver mouse events without pointerdown. Moving
+            // focus to the dialog would dismiss the menu before the click.
+            onMouseDown={event => event.preventDefault()}
             className={`cube-select-menu${menuClassName ? ` ${menuClassName}` : ''}`}
           >
             <div
@@ -350,7 +379,7 @@ export function Select({
               }
               className="cube-select-list"
             >
-              {options.map((option, index) => (
+              {options.map((option, index) => index >= begin && index < end && (
                 <div
                   key={option.value}
                   id={`${listboxId}-option-${index}`}
@@ -389,6 +418,15 @@ export function Select({
                 </div>
               ))}
             </div>
+            {groups && compact && (
+              <div className="cube-select-pages">
+                <button type="button" aria-label="Previous group" tabIndex={-1}
+                  onPointerDown={e => e.preventDefault()} onClick={() => changeGroup(-1)}>‹</button>
+                <span aria-live="polite">{groups[group]?.label} · {group + 1}/{groups.length}</span>
+                <button type="button" aria-label="Next group" tabIndex={-1}
+                  onPointerDown={e => e.preventDefault()} onClick={() => changeGroup(1)}>›</button>
+              </div>
+            )}
           </div>,
           portalTarget,
         )

@@ -532,7 +532,13 @@ These are current boundaries; dated repair details are in the
   MBLD attempt always has five cubes; enter a scramble by hand for other counts.
 - **Inspection is not turned off for blindfolded events.** Turn it off in the
   session's settings when it is on globally.
-- **Older builds do not know newer events** (FTO, the blindfolded events and FM).
+- **Practice scrambles** use one generator per event. Alternate csTimer
+  notation and random-state options are not selectable. The variable cube
+  size is tab-local, starts at 12 on reload and shares statistics across
+  sizes. Only the generated moves retain the size. Imported N×N scrambles
+  without it cannot be drawn reliably. Practice events have limited diagram
+  support. Relays save one total time without splits.
+- **Older builds do not know newer events** (including the 43 practice events).
   They show those sessions as MISC and may save them that way, and they reject a
   complete Drive backup that contains such solves. Times and scrambles are kept. Reload every open tab after
   updating, and restore such backups only with a current build.

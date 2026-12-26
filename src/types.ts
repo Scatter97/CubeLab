@@ -1,5 +1,5 @@
 /** The official puzzles CubeLab ships with. */
-export type BuiltInPuzzleEvent =
+export type WcaEvent =
   | '333'
   | '222'
   | '444'
@@ -18,6 +18,8 @@ export type BuiltInPuzzleEvent =
   | '444bf'
   | '555bf'
   | '333mbf'
+
+export type BuiltInPuzzleEvent = WcaEvent | import('./lib/events').PracticeEvent
   /** Catch-all for unsupported puzzle types. It has no scramble generator. */
   | 'misc'
 

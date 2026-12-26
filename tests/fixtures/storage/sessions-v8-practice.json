@@ -1,0 +1,147 @@
+{
+  "version": 8,
+  "activeSessionId": "fixture-cubennn",
+  "sessions": [
+    {
+      "id": "fixture-cubennn",
+      "name": "Practice cubennn",
+      "event": "cubennn",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000000000,
+      "solves": [
+        {
+          "id": "practice-cubennn-0",
+          "event": "cubennn",
+          "rawMs": 61230,
+          "penalty": "none",
+          "scramble": "12×12 6Rw U' 3Dw F2 Rw' L2 B2 R' F Uw",
+          "comment": "fixture comment",
+          "createdAt": 1700000000001
+        },
+        {
+          "id": "practice-cubennn-1",
+          "event": "cubennn",
+          "rawMs": 57110,
+          "penalty": "+2",
+          "scramble": "12×12 6Rw U' 3Dw F2 Rw' L2 B2 R' F Uw",
+          "comment": "fixture comment",
+          "createdAt": 1700000000000,
+          "importSource": {
+            "provider": "cstimer",
+            "scrType": "cubennn",
+            "scrTypeSource": "explicit",
+            "sessionNumber": 1,
+            "solveIndex": 0
+          }
+        }
+      ],
+      "inspectionEnabled": false,
+      "preferences": {
+        "timerUpdateMode": "tenths"
+      },
+      "fieldUpdates": {
+        "name": {
+          "updatedAt": 1700000000000,
+          "editorId": "fixture-device"
+        }
+      }
+    },
+    {
+      "id": "fixture-r234",
+      "name": "Practice r234",
+      "event": "r234",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000000000,
+      "solves": [
+        {
+          "id": "practice-r234-0",
+          "event": "r234",
+          "rawMs": 61230,
+          "penalty": "none",
+          "scramble": "1) 2×2 · U R U2\n2) 3×3 · F R U\n3) 4×4 · Rw2 U Fw'",
+          "comment": "fixture comment",
+          "createdAt": 1700000000001
+        },
+        {
+          "id": "practice-r234-1",
+          "event": "r234",
+          "rawMs": 57110,
+          "penalty": "+2",
+          "scramble": "1) 2×2 · U R U2\n2) 3×3 · F R U\n3) 4×4 · Rw2 U Fw'",
+          "comment": "fixture comment",
+          "createdAt": 1700000000000,
+          "importSource": {
+            "provider": "cstimer",
+            "scrType": "r234w",
+            "scrTypeSource": "explicit",
+            "sessionNumber": 2,
+            "solveIndex": 0
+          }
+        }
+      ],
+      "inspectionEnabled": false,
+      "preferences": {
+        "timerUpdateMode": "tenths"
+      },
+      "fieldUpdates": {
+        "name": {
+          "updatedAt": 1700000000000,
+          "editorId": "fixture-device"
+        }
+      }
+    },
+    {
+      "id": "fixture-dmdso",
+      "name": "Practice dmdso",
+      "event": "dmdso",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000000000,
+      "solves": [
+        {
+          "id": "practice-dmdso-0",
+          "event": "dmdso",
+          "rawMs": 61230,
+          "penalty": "none",
+          "scramble": "U L U L F' R' U BR' F U'",
+          "comment": "fixture comment",
+          "createdAt": 1700000000001
+        },
+        {
+          "id": "practice-dmdso-1",
+          "event": "dmdso",
+          "rawMs": 57110,
+          "penalty": "+2",
+          "scramble": "U L U L F' R' U BR' F U'",
+          "comment": "fixture comment",
+          "createdAt": 1700000000000,
+          "importSource": {
+            "provider": "cstimer",
+            "scrType": "dmdso",
+            "scrTypeSource": "explicit",
+            "sessionNumber": 3,
+            "solveIndex": 0
+          }
+        }
+      ],
+      "inspectionEnabled": false,
+      "preferences": {
+        "timerUpdateMode": "tenths"
+      },
+      "fieldUpdates": {
+        "name": {
+          "updatedAt": 1700000000000,
+          "editorId": "fixture-device"
+        }
+      }
+    }
+  ],
+  "sessionOrder": {
+    "ids": [
+      "fixture-cubennn",
+      "fixture-r234",
+      "fixture-dmdso"
+    ],
+    "updatedAt": 1700000000000,
+    "editorId": "fixture-device"
+  }
+}

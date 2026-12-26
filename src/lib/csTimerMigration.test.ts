@@ -115,7 +115,7 @@ it('skips ambiguous, manual, empty, unsupported and non-MISC sessions', () => {
   }
 })
 
-it.each([['222so', '222'], ['ftoso', 'fto'], ['r3ni', '333mbf']])('keeps failed %s writes out of memory and disk, then retries once across database reopens', async (scrType, event) => {
+it.each([['222so', '222'], ['ftoso', 'fto'], ['r3ni', '333mbf'], ['r234w', 'r234'], ['dmdso', 'dmdso']])('keeps failed %s writes out of memory and disk, then retries once across database reopens', async (scrType, event) => {
   const factory = createMemoryIdb()
   const opened = await openLocalRepository(factory)
   if (opened.status !== 'needs-migration') throw new Error('expected fresh database')

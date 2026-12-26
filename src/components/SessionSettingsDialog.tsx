@@ -5,6 +5,7 @@ import { getSessionNameError } from '../lib/sessions'
 import {
   formatEventOptionLabel,
   getEventLabel,
+  EVENT_MENU_GROUPS,
   getEventOptions,
 } from '../lib/events'
 import type { PuzzleEvent, Session } from '../types'
@@ -227,6 +228,7 @@ function SessionSettingsContent({
               pendingEvent ? 'session-event-confirmation' : undefined
             }
             testId="session-event-select"
+            groups={EVENT_MENU_GROUPS}
             options={getEventOptions().map((item) => ({
               value: item.id,
               label: formatEventOptionLabel(item),

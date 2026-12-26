@@ -8,6 +8,8 @@
  * or canned examples are involved.
  */
 
+export const MAX_CUBE_SIZE = 25
+
 export type CubeFace = 'U' | 'D' | 'F' | 'B' | 'R' | 'L'
 
 export type CubeFacelets = Record<CubeFace, CubeFace[][]>
@@ -243,7 +245,7 @@ function projectStickers(stickers: Sticker[], size: number): CubeFacelets | null
  * Returns `null` for an empty, unsupported, or malformed scramble.
  */
 export function cubeNetForScramble(scramble: string, size: number): CubeNet | null {
-  if (!Number.isInteger(size) || size < 2 || size > 7) return null
+  if (!Number.isInteger(size) || size < 2 || size > MAX_CUBE_SIZE) return null
 
   const moves = parseScrambleMoves(scramble, size)
   if (!moves) return null

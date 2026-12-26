@@ -125,8 +125,9 @@ describe('frozen sessions fixtures v1–v8', () => {
   }
 })
 
-describe('frozen fixtures for events added within v7', () => {
+describe('frozen fixtures for events added within v7 and v8', () => {
   it.each([
+    ['sessions-v8-practice.json', ['cubennn', 'r234', 'dmdso']],
     ['sessions-v7-fto.json', ['fto']],
     ['sessions-v7-bld-fm.json', ['333bf', '333fm', '444bf', '555bf', '333mbf']],
   ])('keeps events, scrambles and import sources of %s through storage and native backup', (file, events) => {

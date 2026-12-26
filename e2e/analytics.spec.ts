@@ -128,6 +128,17 @@ test.describe('analytics dashboard', () => {
       if (await filters.isVisible()) await filters.click()
       await page.getByTestId('analytics-event').click()
       await expectNoMenuScrolling(page)
+      const next = page.getByRole('button', { name: 'Next group', exact: true })
+      const choices = page.getByRole('option')
+      const seen = new Set(await choices.allTextContents())
+      if (await next.isVisible()) {
+        for (let group = 1; group < 7; group++) {
+          await next.click()
+          await expectNoMenuScrolling(page)
+          for (const label of await choices.allTextContents()) seen.add(label)
+        }
+      }
+      expect(seen.size).toBe(63)
       await page.keyboard.press('Escape')
 
       const solves = main.getByRole('button', { name: 'Solves' })
@@ -496,7 +507,7 @@ test.describe('analytics responsive layout', () => {
 
     const eventTrigger = page.getByTestId('analytics-event')
     await eventTrigger.click()
-    // Every event shows at once, beside the trigger and without scrolling.
+    // The initial event group fits beside the trigger without scrolling.
     const menu = page.locator('.cube-select-menu')
     const menuBox = await menu.boundingBox()
     const triggerBox = await eventTrigger.boundingBox()

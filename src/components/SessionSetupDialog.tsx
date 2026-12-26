@@ -10,6 +10,7 @@ import {
 import {
   formatEventOptionLabel,
   getEventLabel,
+  EVENT_MENU_GROUPS,
   getEventOptions,
 } from '../lib/events'
 import type {
@@ -219,6 +220,7 @@ function SessionSetupContent({
             value={event}
             ariaLabel="Puzzle event"
             testId="session-setup-event"
+            groups={EVENT_MENU_GROUPS}
             options={getEventOptions().map((item) => ({
               value: item.id,
               label: formatEventOptionLabel(item),

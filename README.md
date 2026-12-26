@@ -6,7 +6,7 @@ CubeLab is a focused, offline-first speedcubing timer with a flat,
 csTimer-inspired interface. It combines a precise monotonic timer, official WCA
 scrambles from `cubing.js` for 18 events — 3×3, 2×2, 4×4, 3×3 OH, 5×5, 6×6,
 7×7, Pyraminx, Skewb, Square-1, Clock, Megaminx, FTO, 3×3 BLD, 3×3 FM,
-4×4 BLD, 5×5 BLD, and 3×3 MBLD — optional WCA inspection
+4×4 BLD, 5×5 BLD, and 3×3 MBLD — 43 additional practice events, optional WCA inspection
 with count-down or count-up display and
 independent 8/12-second warnings, WCA-aware statistics from single through
 ao10000 plus custom averages, named local sessions with per-session settings,
@@ -70,6 +70,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   accumulate, and if repeated retries still fail, an explicit **Reload to
   recover** action appears and is disabled while a solve is active or local data
   is not saved.
+- **[Practice events](#practice-events)** include big cubes, cuboids, relays,
+  other twisty puzzles, sliding tiles and novelty scrambles.
 - **MISC event** for puzzle types CubeLab does not officially support. It is
   available for sessions with no generated scramble or 2D/3D diagram.
   Existing custom-event sessions and solves are migrated into MISC on load;
@@ -148,15 +150,14 @@ including interaction rules, settings defaults, session overrides and persistenc
   Pressing inside a panel never starts the timer.
 - **Draw Scramble** is the default first tool. It follows the live scramble and
   event and shows either a
-  colour-accurate 2D unfolded net for every supported N×N puzzle or the
+  colour-accurate 2D unfolded net for 2×2 through 25×25 or the
   `cubing.js` PG3D render. The 2D net uses the standard cube colour scheme
   (U white, D yellow, F green, B blue, R red, L orange). The FTO has its own net:
   the front half on the left (U, L, R, F) and the back half on the right (B, BR,
   BL, D), with L purple, BR gray, BL orange and the cube's colours elsewhere.
   Its 3D view uses the same colours. An MBLD scramble is drawn one cube at a time;
-  arrows above the drawing choose the cube. Other non-cube puzzles show
-  an honest "2D net is not available" message in 2D mode and render their
-  correct 3D puzzle in 3D mode. The 2D/3D choice lives in the drawing tool header or Scramble preferences.
+  arrows above the drawing choose the cube or relay leg. Practice events
+  without a matching diagram display an unavailable message in that mode. The 2D/3D choice lives in the drawing tool header or Scramble preferences.
 - **Time Trend tool** selected in the panel's **Function** menu. It is
   compact-only: a fixed legend (time, ao5, ao12 and PB), a bordered plot card
   with solid horizontal gridlines, five icon-only viewport buttons and the panel
@@ -315,8 +316,10 @@ including interaction rules, settings defaults, session overrides and persistenc
   Drive dialogs, and tool controls. They match both themes, support arrow keys,
   Home/End, Enter, Escape, type-ahead, touch and screen readers, close on outside
   presses, return focus to the trigger, and stay inside the viewport and modal
-  focus containment. Menus show every option without scrolling: a long list gets
-  extra columns, and Left/Right move between them. Space operates a focused dropdown's own menu rather than
+  focus containment. Long menus use extra columns. Left and Right move between
+  them. Compact event menus group choices by puzzle family. Use the group
+  arrows or Page Up and Page Down, or type a name to jump across groups.
+  Space operates a focused dropdown's own menu rather than
   starting or stopping the timer.
 - **Settings → Timer → Timer input** controls both Timer and Training.
   **Keyboard** (default) uses Space. **Mouse** uses the primary mouse button
@@ -597,6 +600,38 @@ The same palette and accent apply throughout the Settings dialog:
 
 ![CubeLab dark Settings dialog](docs/cubelab-dark-settings.png)
 
+### Practice events
+
+Choose a puzzle in the session's **Puzzle event** menu. The first 18 choices
+use the WCA generators. Another 43 follow them in this order.
+
+| Group | Events |
+| --- | --- |
+| Big cubes | 8×8, 9×9, 10×10, 11×11 and variable N×N |
+| Cuboids | 1×3×3 Floppy, 2×2×3 Tower, 2×3×3 Domino, 3×3×4 through 3×3×7, Super Floppy |
+| Minxes and octahedra | Kilominx, Gigaminx, Master Pyraminx, Pyraminx Crystal, Diamond (two-layer FTO), Master FTO |
+| Bandaged and shape-changing | Square-2, Super Square-1, Bandaged Square-1, Bicube and Siamese cubes joined at 1×1×3, 1×2×3 or 2×2×2 |
+| Other puzzles | 8-puzzle, 15-puzzle, Cmetrick, Cmetrick Mini, UFO and Icosamate |
+| Relays | Five 3×3s, consecutive sizes 2–4, 2–5, 2–6 and 2–7, and Mini Guildford |
+| Jokes | 1×1×1, −1×−1×−1, 1×1×2, LOL and Derrick Eide |
+
+For **N×N**, use the size selector beside the scramble to choose 2 through
+25. Reloading starts at 12. Generated scrambles include the size so a replay
+can draw the right 2D net. Sizes share the N×N event and its records. Use a
+fixed event for separate records. For the sliding puzzles, each letter gives
+the direction a tile moves into the gap.
+
+Time a whole relay as one solve. Mini Guildford runs 2×2 through 5×5, 3×3 OH,
+Pyraminx, Skewb, Square-1, Clock and Megaminx. Scroll long scrambles to see
+the remaining moves. Draw Scramble can step through the numbered legs.
+
+Kilominx and Diamond use `cubing.js` generators and support 3D. Relays use
+the corresponding WCA generators and drawings. Other practice events use
+local random moves or novelty text. Practice scrambles can differ from
+csTimer's generators and notation. A csTimer import keeps the original
+scramble and maps supported variants to the same event. The [registry](src/lib/events.ts)
+lists the accepted codes and aliases.
+
 ### MISC events
 
 **MISC** is the single catch-all event for unsupported puzzle types. It appears
@@ -618,7 +653,7 @@ recorded under one type. No scramble text or times are used to guess.
 For FTO, `ftoso` and `fto` count as the same type, even together in one
 session. Older imports qualify if they saved either identifier on every solve
 without the newer `scrTypeSource` flag. The session then uses FTO scrambles
-and Draw Scramble. FTO training subsets and Diamond stay in MISC.
+and Draw Scramble. FTO drills stay in MISC. Diamond (`dmdso`) and Master FTO (`mfto`) have separate events.
 Similarly, `333fm` maps to 3×3 FM, `444bld` to 4×4 BLD,
 `555bld` to 5×5 BLD and `r3ni` to 3×3 MBLD. csTimer's 3×3 blindfolded type,
 `333ni`, now imports as 3×3 BLD; it used to import as 3×3, and those sessions
@@ -1236,9 +1271,7 @@ penalty is determined at the moment timing starts. `Esc` cancels inspection
 before the solve begins. Inspection cannot be changed while timing is active;
 the header Settings button is disabled until the timer returns to idle.
 
-These rules are identical for every supported event: 3×3, 2×2, 4×4, 3×3 OH,
-5×5, 6×6, 7×7, Pyraminx, Skewb, Square-1, Clock, Megaminx, FTO, the
-blindfolded events, and FM all use the same
+All events, including practice events, use the same
 15-second inspection and `+2`/DNF boundaries.
 CubeLab does not implement competition-specific time limits or cutoffs, because
 those are set per competition rather than by the WCA solve regulations. The
@@ -1544,7 +1577,8 @@ src/
   lib/localDeletions.ts  Local Undo deletion records
   lib/driveTransport.ts  Google Drive/mock transport and paginated file listing
   lib/driveCoordination.ts  Same-origin write lock; legacy snapshot revalidation
-  lib/scramble.ts        cubing.js official-event scramble integration
+  lib/scramble.ts        cubing.js integration and relay generation
+  lib/practiceScramble.ts  Local generators for additional events
   lib/timeEntry.ts       Parser for typed times (csTimer formats, +2 and DNF)
   components/TimeEntry.tsx  Text box that replaces the timer when adding solves by typing
   lib/cubeNet.ts         Pure N×N scramble parser and facelet simulation
@@ -1826,9 +1860,7 @@ the OLL/PLL Training workspace, native JSON/checked-gzip backup, additive csTime
 import, optional Google Drive synchronization, light/dark/system themes, floating
 scramble/chart tools, first-run onboarding, and the offline-capable PWA.
 
-Sessions support 3×3, 2×2, 4×4, 3×3 OH, 5×5, 6×6, 7×7, Pyraminx, Skewb,
-Square-1, Clock, and Megaminx and use `cubing.js` official WCA scrambles for the
-selected event. Per-event timer, storage, backup and import coverage,
+Sessions support 18 WCA events, 43 [practice events](#practice-events) and MISC. Per-event timer, storage, backup and import coverage,
 accessibility and keyboard review, and PWA/bundle review are implemented. The
 retained layout, performance, storage-design and external-validation follow-ups
 are in [`ROADMAP.md`](ROADMAP.md); current results are in

@@ -8,7 +8,12 @@ export async function chooseTestOption(
 ): Promise<void> {
   const trigger = page.getByTestId(testId)
   await trigger.click()
-  await page.getByTestId(`${testId}-option-${value}`).click()
+  const option = page.getByTestId(`${testId}-option-${value}`)
+  const next = page.getByRole('button', { name: 'Next group', exact: true })
+  for (let turn = 0; turn < 6 && !(await option.count()) && await next.isVisible(); turn++) {
+    await next.click()
+  }
+  await option.click()
   await expect(trigger).toBeVisible()
 }
 

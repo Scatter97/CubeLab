@@ -1,3 +1,4 @@
+import { DEFAULT_CUBE_SIZE } from './lib/practiceScramble'
 import { exclusiveActivity, BUSY_MESSAGE } from './lib/repository/tabLocks'
 import { useTabUpdates } from './hooks/useTabUpdates'
 import type { SessionsSnapshot, SettingsSnapshot } from './lib/storage'
@@ -397,6 +398,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     setAnalyticsMode(mode)
     setAnalyticsOpened(previous => previous[mode] ? previous : { ...previous, [mode]: true })
   }, [])
+  const [cubeSize, setCubeSize] = useState(DEFAULT_CUBE_SIZE)
   const {
     scramble,
     isLoading: scrambleLoading,
@@ -407,7 +409,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     advance: advanceScramble,
     retry: retryScramble,
     replay: replayScramble,
-  } = useScramble(activeEvent, view === 'timer')
+  } = useScramble(activeEvent, view === 'timer', activeEvent === 'cubennn' ? cubeSize : undefined)
   const { toast, showToast: showToastPopup, dismissToast } = useToast()
   const showToast = useCallback((input: { message: string; actionLabel?: string; onAction?: () => void }) => {
     if (!input.onAction && input.message === SCRAMBLE_COPIED && settings.timerLayout === 'cstimer' && !phone
@@ -2779,6 +2781,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         {timerCsTimerLayout && !cstimerPanels.scramble && panelButton('scramble')}
         <div className="primary-column">
           <ScramblePanel
+            cubeSize={cubeSize}
+            onChangeCubeSize={setCubeSize}
             closeButton={timerCsTimerLayout && cstimerPanels.scramble ? panelButton('scramble') : null}
             resizeHandle={
               phone || (timerCsTimerLayout && !cstimerPanels.scramble) ? null : (

@@ -1,3 +1,4 @@
+import { variableCube } from '../lib/practiceScramble'
 import {
   useCallback,
   useEffect,
@@ -501,24 +502,28 @@ export function ToolPanel({
   }, [cancelInteraction])
 
   const definition = getEventDefinition(event)
-  const size = definition?.cubeSize ?? null
-  const puzzle = definition?.puzzleId ?? '3x3x3'
-  const isFto = puzzle === 'fto'
-  const hasNet = hasScrambleNet(definition)
-  const label = getEventLabel(event)
   const customEvent = isUnscrambledEvent(event)
   // A multi-cube scramble is drawn one cube at a time, starting at the first
   // cube of every new scramble.
   const cubes = useMemo(
     () =>
-      scramble && definition?.scrambleFormat === 'multi-cube'
+      scramble && (definition?.scrambleFormat === 'multi-cube' || definition?.relay)
         ? splitMultiScramble(scramble)
         : null,
     [definition, scramble],
   )
   const [pickedCube, setPickedCube] = useState<{ scramble: string | null; index: number }>({ scramble: null, index: 0 })
   const cubeIndex = pickedCube.scramble === scramble ? pickedCube.index : 0
-  const drawnScramble = cubes ? cubes[cubeIndex] ?? '' : scramble
+  const leg = definition?.relay?.[cubeIndex]
+  const drawing = leg ? getEventDefinition(leg) : definition
+  const label = getEventLabel(leg ?? event)
+  const variable = event === 'cubennn' && scramble ? variableCube(scramble) : null
+  const size = variable?.size ?? drawing?.cubeSize ?? null
+  const puzzle = drawing?.puzzleId
+  const isFto = puzzle === 'fto'
+  const hasNet = hasScrambleNet(drawing)
+  const line = cubes ? cubes[cubeIndex] ?? '' : scramble
+  const drawnScramble = variable?.moves ?? (leg ? line?.split(' · ').at(-1) : line)
   const net = useMemo(
     () =>
       activeTool === 'drawScramble' && mode === 'net' && drawnScramble && size
@@ -615,7 +620,7 @@ export function ToolPanel({
       {!minimized ? <>{!children && activeTool === 'drawScramble' && !modePromptOpen && cubes && cubes.length > 1 ? (
         <div className="tool-cube-picker" role="group" aria-label="Cube to draw">
           <button type="button" disabled={timerActive || cubeIndex === 0} aria-label="Previous cube" title="Previous cube" onClick={() => setPickedCube({ scramble, index: cubeIndex - 1 })}><ArrowLeftIcon size={13} /></button>
-          <span aria-live="polite">Cube {cubeIndex + 1} of {cubes.length}</span>
+          <span aria-live="polite">{leg ? label : 'Cube'} {cubeIndex + 1} of {cubes.length}</span>
           <button type="button" disabled={timerActive || cubeIndex === cubes.length - 1} aria-label="Next cube" title="Next cube" onClick={() => setPickedCube({ scramble, index: cubeIndex + 1 })}><ArrowRightIcon size={13} /></button>
         </div>
       ) : null}<div className="scramble-draw-stage" style={{ position: 'relative' }}>
@@ -663,7 +668,7 @@ export function ToolPanel({
             </p>
           ) : mode === 'net' && !hasNet ? (
             <p className="scramble-draw-status" role="status" data-testid="draw-scramble-unavailable">
-              2D net is not available for {label}. Switch Draw Scramble to 3D in the tool header to see this puzzle.
+              2D net is not available for {label}.{puzzle && ' Switch Draw Scramble to 3D in the tool header to see this puzzle.'}
             </p>
           ) : !scramble ? (
             <p className="scramble-draw-status">Preparing scramble…</p>
@@ -673,6 +678,10 @@ export function ToolPanel({
                 This scramble cannot be drawn.
               </p>
             )
+          ) : !puzzle ? (
+            <p className="scramble-draw-status" role="status" data-testid="draw-scramble-unavailable">
+              3D diagram unavailable for {label}.{hasNet && ' Switch to the 2D net.'}
+            </p>
           ) : (
             <TwistyCube
               scramble={drawnScramble ?? ''}

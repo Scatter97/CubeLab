@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   CUBELAB_EVENTS,
+  WCA_EVENTS,
   formatEventOptionLabel,
   getEventDefinition,
   getEventLabel,
@@ -17,7 +18,7 @@ afterEach(() => {
 
 describe('event registry', () => {
   it('keeps the seven original cube events and adds the non-cube puzzles', () => {
-    expect(CUBELAB_EVENTS.map((event) => event.id)).toEqual([
+    expect(WCA_EVENTS.map((event) => event.id)).toEqual([
       '333',
       '222',
       '444',
@@ -37,7 +38,7 @@ describe('event registry', () => {
       '555bf',
       '333mbf',
     ])
-    expect(CUBELAB_EVENTS.map((event) => event.label)).toEqual([
+    expect(WCA_EVENTS.map((event) => event.label)).toEqual([
       '3×3',
       '2×2',
       '4×4',
@@ -81,7 +82,7 @@ describe('event registry', () => {
       '333mbf': '333mbf',
     }
 
-    for (const event of CUBELAB_EVENTS) {
+    for (const event of WCA_EVENTS) {
       expect(event.scrambleEventId, event.id).toBe(expected[event.id])
       expect(event.puzzleId.length, event.id).toBeGreaterThan(0)
     }
@@ -91,7 +92,7 @@ describe('event registry', () => {
   })
 
   it('only exposes a 2D cube net for N×N cube events', () => {
-    const cubeEvents = CUBELAB_EVENTS.filter((event) => event.cubeSize !== null)
+    const cubeEvents = WCA_EVENTS.filter((event) => event.cubeSize !== null)
     expect(cubeEvents.map((event) => event.id)).toEqual([
       '333',
       '222',
@@ -110,13 +111,13 @@ describe('event registry', () => {
       expect(event.scrambleFormat).toBe(event.id === '333mbf' ? 'multi-cube' : 'cube')
       expect(event.cubeSize).toBeGreaterThanOrEqual(2)
     }
-    for (const event of CUBELAB_EVENTS.filter((event) => event.cubeSize === null)) {
+    for (const event of WCA_EVENTS.filter((event) => event.cubeSize === null)) {
       expect(event.scrambleFormat, event.id).not.toBe('cube')
     }
   })
 
   it('reports a 2D net for every cube and the FTO only', () => {
-    expect(CUBELAB_EVENTS.filter((event) => !hasScrambleNet(event)).map((event) => event.id))
+    expect(WCA_EVENTS.filter((event) => !hasScrambleNet(event)).map((event) => event.id))
       .toEqual(['pyram', 'skewb', 'sq1', 'clock', 'minx'])
     expect(hasScrambleNet(getEventDefinition('misc'))).toBe(false)
     expect(hasScrambleNet(undefined)).toBe(false)
@@ -144,4 +145,18 @@ describe('event registry', () => {
     expect(last ? formatEventOptionLabel(last) : null).toBe('MISC')
     expect(getEventOptions().some((option) => option.id.startsWith('custom:'))).toBe(false)
   })
+})
+
+it('adds the selected practice events to the timer, preserving the WCA order and MISC last', () => {
+  const additions = [
+    '888', '999', '101010', '111111', 'cubennn',
+    '133', '223', '233', '334', '335', '336', '337', 'sfl',
+    'klmso', 'giga', 'mpyrso', 'prcp', 'dmdso', 'mfto',
+    'sq2', 'ssq1t', 'bsq', 'bic', 'sia113', 'sia123', 'sia222',
+    '8prp', '15prp', 'cm3', 'cm2', 'ufo', 'ctico',
+    'r3', 'r234', 'r2345', 'r23456', 'r234567', 'rmngf',
+    '111', '-1', '112', 'lol', 'eide',
+  ]
+  expect(getEventOptions().slice(18).map(option => option.id)).toEqual([...additions, 'misc'])
+  for (const id of additions) expect(normalizeStoredEvent(id)).toBe(id)
 })

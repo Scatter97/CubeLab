@@ -39,7 +39,7 @@ const HISTORY_LIMIT = 100
  * ready when a solve ends. Generation is cancelled/restarted atomically when
  * the queue advances, including under React StrictMode.
  */
-export function useScramble(event: import('../types').PuzzleEvent = '333', enabled = true): ScrambleController {
+export function useScramble(event: import('../types').PuzzleEvent = '333', enabled = true, cubeSize?: number): ScrambleController {
   const [slots, setSlots] = useState<Slots>(EMPTY_SLOTS)
   const [history, setHistory] = useState<string[]>([])
   // Zero follows the live queue. Browsing earlier entries leaves prefetch intact.
@@ -51,6 +51,7 @@ export function useScramble(event: import('../types').PuzzleEvent = '333', enabl
   const [fillVersion, setFillVersion] = useState(0)
   const freshWorkerRef = useRef(false)
   const eventRef = useRef(event)
+  const sizeRef = useRef(cubeSize)
   const customEvent = getCustomEventDefinition(event)
   const placeholder = isUnscrambledEvent(event)
     ? customEvent?.placeholder.trim() || DEFAULT_CUSTOM_EVENT_PLACEHOLDER
@@ -65,7 +66,8 @@ export function useScramble(event: import('../types').PuzzleEvent = '333', enabl
   useEffect(() => {
     let cancelled = false
     if (!enabled) return
-    if (eventRef.current !== event) {
+    if (eventRef.current !== event || sizeRef.current !== cubeSize) {
+      sizeRef.current = cubeSize
       eventRef.current = event
       setHistory([])
       setOffset(0)
@@ -94,6 +96,7 @@ export function useScramble(event: import('../types').PuzzleEvent = '333', enabl
       // queued request does not start its clock before it can use a worker.
       // Cleanup aborts only this request; other callers keep their own work.
       generateScramble(event, {
+        cubeSize,
         freshWorker: freshWorkerRef.current,
         signal: controller.signal,
         timeoutMs: SCRAMBLE_GENERATION_TIMEOUT_MS,
@@ -142,7 +145,7 @@ export function useScramble(event: import('../types').PuzzleEvent = '333', enabl
       cancelled = true
       controller.abort()
     }
-  }, [commitSlots, enabled, event, fillVersion, placeholder])
+  }, [commitSlots, enabled, event, cubeSize, fillVersion, placeholder])
 
   const advance = useCallback(() => {
     if (offset > 0) {

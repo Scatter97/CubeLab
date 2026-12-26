@@ -1,3 +1,4 @@
+import { MAX_CUBE_SIZE } from '../lib/cubeNet'
 import { useRef, useState } from 'react'
 import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
 import { ENTERED_SCRAMBLE_MAX_LENGTH, normalizeEnteredScramble } from '../lib/scramble'
@@ -7,6 +8,8 @@ import type { ScrambleAlignment, PuzzleEvent } from '../types'
 import { getEventLabel } from '../lib/events'
 
 interface ScramblePanelProps {
+  cubeSize?: number
+  onChangeCubeSize?: (size: number) => void
   closeButton?: React.ReactNode
   resizeHandle?: React.ReactNode
   event: PuzzleEvent
@@ -37,6 +40,8 @@ interface ScramblePanelProps {
 }
 
 export function ScramblePanel({
+  cubeSize,
+  onChangeCubeSize,
   closeButton,
   resizeHandle,
   event,
@@ -92,7 +97,17 @@ export function ScramblePanel({
   return (
     <section className="panel scramble-panel timer-scramble" aria-labelledby="scramble-title">
       <h2 id="scramble-title" className="sr-only">Scramble</h2>
-      <span className="scramble-badge">{getEventLabel(event)}</span>
+      <span className="scramble-badge">
+        {getEventLabel(event)}
+        {event === 'cubennn' && (
+          <select aria-label="Cube size" value={cubeSize} disabled={!canNavigate || entering}
+            onChange={e => onChangeCubeSize?.(Number(e.target.value))}>
+            {Array.from({ length: MAX_CUBE_SIZE - 1 }, (_, i) => (
+              <option key={i} value={i + 2}>{i + 2}×{i + 2}</option>
+            ))}
+          </select>
+        )}
+      </span>
 
       {entering ? (
         <div className="scramble-body is-entering">
@@ -148,6 +163,7 @@ export function ScramblePanel({
               }${
                 alignment ? ` is-aligned-${alignment}` : ''
               }${limitHeight ? ' is-height-limited' : ''}`}
+              data-long-scramble={scramble.length > 280 || undefined}
               aria-live="polite"
             >
               <ScrambleMoves text={scramble} />

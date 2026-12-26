@@ -9,6 +9,7 @@ import type {
 import { createId } from './id'
 import {
   CUBELAB_EVENTS,
+  PRACTICE_EVENTS,
   getEventLabel,
   isCustomEventId,
   isPuzzleEventValue,
@@ -19,7 +20,7 @@ export const MAX_CUSTOM_EVENT_PLACEHOLDER_LENGTH = 120
 export const DEFAULT_CUSTOM_EVENT_NAME = 'Custom event'
 
 /**
- * csTimer's supported official scramble types. Empty and unavailable
+ * csTimer's supported scramble types. Empty and unavailable
  * identifiers are deliberately absent so they do not silently inherit 3×3;
  * the importer resolves a valid omitted `opt.scrType` to csTimer's explicit
  * `333` default before this map is used.
@@ -57,6 +58,9 @@ export const CSTIMER_SCR_TYPE_MAP: Readonly<Record<string, PuzzleEvent>> = {
   mgmp: 'minx',
   minx: 'minx',
   megaminx: 'minx',
+  ...Object.fromEntries(PRACTICE_EVENTS.flatMap(({ id, aliases }) =>
+    [id, ...aliases].map(code => [code, id]),
+  )),
   ftoso: 'fto',
   fto: 'fto',
 }

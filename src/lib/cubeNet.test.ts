@@ -25,7 +25,7 @@ describe('cubeNet', () => {
     expect(parseScrambleMoves('', 3)).toBeNull()
     expect(parseScrambleMoves('R U not-a-move', 3)).toBeNull()
     expect(parseScrambleMoves('4Rw', 3)).toBeNull()
-    expect(cubeNetForScramble('R U', 8)).toBeNull()
+    expect(cubeNetForScramble('R U', 26)).toBeNull()
     expect(cubeNetForScramble('', 3)).toBeNull()
   })
 
@@ -86,7 +86,7 @@ describe('cubeNet', () => {
   })
 
   it('supports every NxN size used by CubeLab', () => {
-    for (const size of [2, 3, 4, 5, 6, 7]) {
+    for (const size of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 25]) {
       const net = cubeNetForScramble(size % 2 === 0 ? 'Rw' : 'R', size)
       expect(net, `size ${size}`).not.toBeNull()
       expect(net!.faces.U).toHaveLength(size)

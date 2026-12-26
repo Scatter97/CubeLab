@@ -228,6 +228,9 @@ async function openFirstSolveMenu(page: Page) {
  * survive a reload.
  */
 async function runEventScenario(page: Page, event: CubeLabEvent) {
+  // Relays and Kilominx initialize solvers twice, before and after reload.
+  // Each scramble still has the production 20-second generation deadline.
+  if (event.relay || event.id === 'klmso') test.setTimeout(90_000)
   await page.goto('/')
   await waitForApp(page)
 

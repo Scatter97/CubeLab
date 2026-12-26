@@ -2,6 +2,7 @@ import type {
   BuiltInPuzzleEvent,
   CustomEventDefinition,
   PuzzleEvent,
+  WcaEvent,
 } from '../types'
 
 /**
@@ -12,6 +13,8 @@ export type ScrambleFormat =
   | 'cube'
   /** Several numbered cube scrambles, one per line; see `multiScramble.ts`. */
   | 'multi-cube'
+  | 'practice'
+  | 'relay'
   | 'pyraminx'
   | 'skewb'
   | 'square1'
@@ -22,9 +25,9 @@ export type ScrambleFormat =
 export interface CubeLabEvent {
   id: BuiltInPuzzleEvent
   label: string
-  /** The official `cubing.js` WCA event ID used for scramble generation. */
+  /** cubing.js event ID, empty for local practice generators. */
   scrambleEventId: string
-  /** The `cubing.js` twisty-player puzzle ID used by the 3D view. */
+  /** twisty-player puzzle ID, empty where a model is unavailable. */
   puzzleId: string
   /**
    * The N×N size for the scramble-derived cube net, or `null` for other
@@ -32,6 +35,7 @@ export interface CubeLabEvent {
    * the panel shows an honest unavailable state instead of an unrelated cube.
    */
   cubeSize: number | null
+  relay?: readonly WcaEvent[]
   scrambleFormat: ScrambleFormat
 }
 
@@ -42,7 +46,7 @@ export interface EventOption {
   placeholder?: string
 }
 
-export const CUBELAB_EVENTS: CubeLabEvent[] = [
+export const WCA_EVENTS: CubeLabEvent[] = [
   { id: '333', label: '3×3', scrambleEventId: '333', puzzleId: '3x3x3', cubeSize: 3, scrambleFormat: 'cube' },
   { id: '222', label: '2×2', scrambleEventId: '222', puzzleId: '2x2x2', cubeSize: 2, scrambleFormat: 'cube' },
   { id: '444', label: '4×4', scrambleEventId: '444', puzzleId: '4x4x4', cubeSize: 4, scrambleFormat: 'cube' },
@@ -62,6 +66,88 @@ export const CUBELAB_EVENTS: CubeLabEvent[] = [
   { id: '555bf', label: '5×5 BLD', scrambleEventId: '555bf', puzzleId: '5x5x5', cubeSize: 5, scrambleFormat: 'cube' },
   { id: '333mbf', label: '3×3 MBLD', scrambleEventId: '333mbf', puzzleId: '3x3x3', cubeSize: 3, scrambleFormat: 'multi-cube' },
 ]
+
+// Each practice event uses its primary csTimer code as its stable ID.
+// Keep order explicit (integer-like IDs change order in object keys).
+function practice<Id extends string>(id: Id, label: string, options: {
+  size?: number
+  generator?: string
+  puzzle?: string
+  aliases?: readonly string[]
+  relay?: readonly WcaEvent[]
+} = {}) {
+  return {
+    id, label, aliases: options.aliases ?? [],
+    cubeSize: options.size ?? null,
+    puzzleId: options.puzzle ?? options.generator ?? '',
+    scrambleEventId: options.generator ?? '',
+    scrambleFormat: options.relay ? 'relay' as const : 'practice' as const,
+    relay: options.relay,
+  }
+}
+
+const ascending = ['222', '333', '444', '555', '666', '777'] as const
+export const PRACTICE_EVENTS = [
+  practice('888', '8×8', { size: 8 }),
+  practice('999', '9×9', { size: 9 }),
+  practice('101010', '10×10', { size: 10 }),
+  practice('111111', '11×11', { size: 11 }),
+  practice('cubennn', 'N×N'),
+  practice('133', '1×3×3 Floppy'),
+  practice('223', '2×2×3 Tower'),
+  practice('233', '2×3×3 Domino'),
+  practice('334', '3×3×4'),
+  practice('335', '3×3×5'),
+  practice('336', '3×3×6'),
+  practice('337', '3×3×7'),
+  practice('sfl', 'Super Floppy'),
+  practice('klmso', 'Kilominx', { generator: 'kilominx', aliases: ['klmp'] }),
+  practice('giga', 'Gigaminx'),
+  practice('mpyrso', 'Master Pyraminx', { aliases: ['mpyr'] }),
+  practice('prcp', 'Pyraminx Crystal', { aliases: ['prco'] }),
+  practice('dmdso', 'Diamond', { generator: 'baby_fto' }),
+  practice('mfto', 'Master FTO'),
+  practice('sq2', 'Square-2'),
+  practice('ssq1t', 'Super Square-1'),
+  practice('bsq', 'Bandaged Square-1'),
+  practice('bic', 'Bicube'),
+  practice('sia113', 'Siamese 1×1×3'),
+  practice('sia123', 'Siamese 1×2×3'),
+  practice('sia222', 'Siamese 2×2×2'),
+  practice('8prp', '8-puzzle', { aliases: ['8prap', '8prmp'] }),
+  practice('15prp', '15-puzzle', { aliases: ['15prap', '15prmp', '15p', '15pat', '15pm'] }),
+  practice('cm3', 'Cmetrick'),
+  practice('cm2', 'Cmetrick Mini'),
+  practice('ufo', 'UFO'),
+  practice('ctico', 'Icosamate'),
+  practice('r3', '3×3 Relay', { relay: Array<WcaEvent>(5).fill('333') }),
+  practice('r234', '2–4 Relay', { relay: ascending.slice(0, 3), aliases: ['r234w'] }),
+  practice('r2345', '2–5 Relay', { relay: ascending.slice(0, 4), aliases: ['r2345w'] }),
+  practice('r23456', '2–6 Relay', { relay: ascending.slice(0, 5), aliases: ['r23456w'] }),
+  practice('r234567', '2–7 Relay', { relay: ascending, aliases: ['r234567w'] }),
+  practice('rmngf', 'Mini Guildford', {
+    relay: [...ascending.slice(0, 4), '333oh', 'pyram', 'skewb', 'sq1', 'clock', 'minx'],
+  }),
+  practice('111', '1×1×1'),
+  practice('-1', '−1×−1×−1'),
+  practice('112', '1×1×2'),
+  practice('lol', 'LOL'),
+  practice('eide', 'Derrick Eide'),
+]
+
+// The first group also owns the Analytics "All events" choice.
+export const EVENT_MENU_GROUPS = [
+  { first: '333', label: 'WCA' },
+  { first: '888', label: 'Cubes & cuboids' },
+  { first: 'klmso', label: 'Minxes & FTO' },
+  { first: 'sq2', label: 'Square & bandaged' },
+  { first: '8prp', label: 'Other puzzles' },
+  { first: 'r3', label: 'Relays' },
+  { first: '111', label: 'Jokes & MISC' },
+] as const
+
+export type PracticeEvent = typeof PRACTICE_EVENTS[number]['id']
+export const CUBELAB_EVENTS: CubeLabEvent[] = [...WCA_EVENTS, ...PRACTICE_EVENTS]
 
 /**
  * The single catch-all event for puzzle types CubeLab cannot generate or draw.
@@ -138,7 +224,7 @@ export function getEventDefinition(id: string): CubeLabEvent | undefined {
 
 /** Whether Draw Scramble has a correct 2D net: every cube, plus the FTO. */
 export function hasScrambleNet(event: CubeLabEvent | undefined): boolean {
-  return event !== undefined && (event.cubeSize !== null || event.puzzleId === 'fto')
+  return event !== undefined && (event.cubeSize !== null || event.id === 'cubennn' || event.puzzleId === 'fto')
 }
 
 export function isPuzzleEventValue(value: unknown): value is BuiltInPuzzleEvent {

@@ -1933,6 +1933,15 @@ kbd {
   border-radius: 2px;
 }
 
+.scramble-badge select {
+  border: 0;
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
 .scramble-tools {
   display: flex;
   gap: 4px;
@@ -9931,6 +9940,40 @@ select option {
   box-shadow: var(--shadow-menu);
 }
 
+.cube-select-pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line-soft);
+  margin-top: 3px;
+  font-size: .68rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  text-align: center;
+}
+
+.cube-select-pages button {
+  flex: 0 0 34px;
+  height: 30px;
+  font-size: 1.12rem;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border: 0;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.cube-select-menu:has(.cube-select-pages) .cube-select-option {
+  min-height: 28px;
+  padding: 4px 6px;
+  gap: 3px;
+}
+
+/* Leave room for full puzzle names on a zoomed phone. */
+.cube-select-menu:has(.cube-select-pages) .cube-select-check:empty {
+  display: none;
+}
+
 .cube-select-list {
   display: grid;
   gap: 2px;
@@ -16933,4 +16976,16 @@ select option {
 
 .phone-landscape-row.is-dnf .phone-landscape-row-time {
   color: var(--danger);
+}
+
+/* Keep long relays and big puzzles readable without displacing the timer. */
+:where(.workspace:not(.is-cstimer)) .timer-scramble .scramble-text[data-long-scramble] {
+  max-height: 28svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+:where(.workspace:not(.is-cstimer)) .timer-scramble .scramble-text[data-long-scramble].is-height-limited {
+  display: block;
+  max-height: 4.2em;
 }

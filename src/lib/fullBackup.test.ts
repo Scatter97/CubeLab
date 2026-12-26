@@ -46,10 +46,10 @@ class MemoryStorage implements StorageLike {
   }
 }
 
-async function sealedFixture() {
+async function sealedFixture(sessionFile = 'sessions-v8.json') {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
-    [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'sessions-v8.json'), 'utf8'),
+    [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, sessionFile), 'utf8'),
     [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v30.json'), 'utf8'),
     [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
   })
@@ -115,6 +115,18 @@ describe('complete backup format', () => {
     expect(resealed.data).toEqual(file.data)
     expect(await sha256Hex(new TextEncoder().encode(canonicalJson(resealed.data))))
       .toBe('df001ea220e92661fc6abaf687f74b734f68db2ef0359b7e7703091e9e338c38')
+  })
+
+  it('preserves practice events and their source codes in a complete snapshot', async () => {
+    const sealed = await sealedFixture('sessions-v8-practice.json')
+    if (!sealed.ok) throw new Error(sealed.error)
+    const parsed = await parseFullBackup(new TextDecoder().decode(await gunzipBytes(sealed.bytes)))
+    if (!parsed.ok) throw new Error(parsed.error)
+    const sessions = parsed.backup.sessions.sessions
+    expect(sessions.map(session => session.event)).toEqual(['cubennn', 'r234', 'dmdso'])
+    expect(sessions.map(session => session.solves[1]?.importSource?.scrType))
+      .toEqual(['cubennn', 'r234w', 'dmdso'])
+    expect(sessions[1]?.solves[0]?.scramble.split('\n')).toHaveLength(3)
   })
 
   it('round-trips sessions, settings and Training and stays outside legacy file names', async () => {

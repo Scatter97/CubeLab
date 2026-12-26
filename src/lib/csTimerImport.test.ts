@@ -127,11 +127,17 @@ describe('parseCsTimerBackup', () => {
       ['444bld', '444bf'],
       ['555bld', '555bf'],
       ['r3ni', '333mbf'],
-      // The sighted 3×3 relay is not an event.
-      ['r3', 'misc'],
-      // FTO subsets and Diamond are different scrambles, so they stay MISC.
+      ['r3', 'r3'],
+      ['r234w', 'r234'],
+      ['r234567', 'r234567'],
+      ['klmp', 'klmso'],
+      ['15pat', '15prp'],
+      ['mpyr', 'mpyrso'],
+      ['333ft', 'misc'],
+      ['gear', 'misc'],
+      // Diamond has its own event. FTO drills stay in MISC.
       ['ftol3t', 'misc'],
-      ['dmdso', 'misc'],
+      ['dmdso', 'dmdso'],
     ] as const
 
     for (const [scrType, event] of cases) {
@@ -216,8 +222,8 @@ describe('parseCsTimerBackup', () => {
       },
       sessionData: {
         '1': {
-          name: 'diamond',
-          opt: { scrType: 'dmdso' },
+          name: 'gear',
+          opt: { scrType: 'gear' },
           date: [1700000000],
         },
         '2': {
@@ -716,7 +722,7 @@ describe('csTimer numeric validation before preview and import', () => {
         sessionData: {
           '1': {
             name: 'Custom empty',
-            opt: { scrType: 'dmdso' },
+            opt: { scrType: 'gear' },
             date: [1700000000],
           },
         },

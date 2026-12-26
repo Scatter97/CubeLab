@@ -806,7 +806,8 @@ test('2D Draw Scramble shows an honest unavailable state for puzzles without a n
   await openToolPanel(page)
   const panel = page.getByTestId('tool-panel')
 
-  for (const event of CUBELAB_EVENTS.filter((item) => !hasScrambleNet(item))) {
+  test.setTimeout(120_000)
+  for (const event of CUBELAB_EVENTS.filter((item) => !hasScrambleNet(item) && !item.relay)) {
     await useEvent(page, event)
     await expect(panel).toHaveAttribute('data-mode', 'net')
     await expect(
@@ -869,8 +870,11 @@ test('3D Draw Scramble renders every supported non-cube puzzle', async ({
   await useMode(page, '3d')
   const panel = page.getByTestId('tool-panel')
 
-  for (const event of CUBELAB_EVENTS.filter((item) => item.cubeSize === null)) {
+  test.setTimeout(90_000)
+  for (const event of CUBELAB_EVENTS.filter((item) => item.cubeSize === null && item.puzzleId)) {
     await useEvent(page, event)
+    // The shared player retains its old attributes until generation completes.
+    await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 25_000 })
     const player = page.getByTestId('draw-scramble-player')
     await expect(player).toHaveCount(1, { timeout: 30_000 })
     await expect(player).toHaveAttribute('puzzle', event.puzzleId)
@@ -936,4 +940,28 @@ test('open panel with moved layout persists visibility and position', async ({ p
     expect(Math.abs(rb.x - moved.x)).toBeLessThanOrEqual(2)
     expect(Math.abs(rb.y - moved.y)).toBeLessThanOrEqual(2)
   }
+})
+
+test('variable cubes resize the net and relays draw each leg with its own puzzle', async ({ page }) => {
+  test.setTimeout(60_000)
+  await openToolPanel(page)
+  const net = page.getByTestId('scramble-net')
+  await useEvent(page, CUBELAB_EVENTS.find(item => item.id === 'cubennn')!)
+  await expect(net).toHaveAttribute('data-size', '12')
+  await page.getByLabel('Cube size', { exact: true }).selectOption('14')
+  await expect(net).toHaveAttribute('data-size', '14')
+  await expect(page.locator('.scramble-text')).toHaveText(/^14×14 /)
+  await expect(net.locator('[data-sticker]')).toHaveCount(6 * 14 * 14)
+  await useEvent(page, CUBELAB_EVENTS.find(item => item.id === 'rmngf')!)
+  await expect(net).toHaveAttribute('data-size', '2', { timeout: 25_000 })
+  const pick = page.getByRole('group', { name: 'Cube to draw' })
+  await expect(pick).toContainText('2×2 1 of 10')
+  for (const size of [3, 4, 5, 3]) {
+    await pick.getByRole('button', { name: 'Next cube' }).click()
+    await expect(net).toHaveAttribute('data-size', String(size))
+  }
+  await pick.getByRole('button', { name: 'Next cube' }).click()
+  await expect(page.getByTestId('draw-scramble-unavailable')).toContainText('Pyraminx')
+  await useMode(page, '3d')
+  await expect(page.getByTestId('draw-scramble-player')).toHaveAttribute('puzzle', 'pyraminx')
 })

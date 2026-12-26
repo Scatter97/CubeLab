@@ -12,9 +12,14 @@ export function joinMultiScramble(scrambles: readonly string[]): string {
  * the separator. Text without numbers is one cube.
  */
 export function splitMultiScramble(text: string): string[] {
+  // A positive second coordinate in Square-1, e.g. (0, 3), also
+  // ends in a number and a closing parenthesis. Only split relay headers.
+  const separator = text.includes(' · ')
+    ? /(?:^|\s)\d+\)\s*(?=\S+(?: OH)? · )/
+    : /(?:^|\s)\d+\)\s*/
   const cubes = text
     .replaceAll('\\n', '\n')
-    .split(/(?:^|\s)\d+\)\s*/)
+    .split(separator)
     .map((cube) => cube.trim())
     .filter(Boolean)
   return cubes.length > 0 ? cubes : [text.trim()]

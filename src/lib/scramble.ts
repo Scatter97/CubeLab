@@ -3,9 +3,12 @@ import {
   DEFAULT_CUSTOM_EVENT_PLACEHOLDER,
   getCustomEventDefinition,
   getEventDefinition,
+  getEventLabel,
   isUnscrambledEvent,
   type ScrambleFormat,
 } from './events'
+import { plausiblePracticeMoves, practiceScramble, variableCube } from './practiceScramble'
+import { parseScrambleMoves } from './cubeNet'
 import { joinMultiScramble, MULTI_BLIND_CUBES, splitMultiScramble } from './multiScramble'
 import type { PuzzleEvent } from '../types'
 
@@ -21,6 +24,7 @@ const FTO_TOKEN_PATTERN = /^(?:B[RL]|[URFLBD])'?$/
 const MEGAMINX_TOKEN_PATTERN = /^(?:[RD][+-]{2}|U'?)$/
 
 export interface GenerateScrambleOptions {
+  cubeSize?: number
   /**
    * Ask cubing.js for a fresh search worker instead of its cached instance.
    * Retry uses this after a stalled request because the failed worker can stay
@@ -44,6 +48,7 @@ const SCRAMBLE_CANCELLED_MESSAGE = 'Scramble generation was cancelled.'
 type ScrambleRequestState = 'queued' | 'running' | 'settled'
 
 interface ScrambleRequest {
+  cubeSize?: number
   event: PuzzleEvent
   freshWorker: boolean
   signal?: AbortSignal
@@ -303,6 +308,10 @@ async function generateScrambleForRequest(
     }
   }
 
+  const definition = getEventDefinition(request.event)
+  if (definition?.scrambleFormat === 'practice' && !definition.scrambleEventId) {
+    return practiceScramble(definition, request.cubeSize)
+  }
   // Load cubing.js on demand so its large solver chunk does not block the
   // initial application shell. The production build still emits it as a
   // separate cached chunk, and the worker isolation in vite.config.ts is
@@ -331,11 +340,11 @@ async function generateScrambleForRequest(
   // Claim construction only around the synchronous entry into cubing.js. A
   // worker that appears later belongs to an abandoned operation and is
   // terminated by the proxy instead of attaching to the next request.
-  const generateOne = async () => {
+  const generateOne = async (event = request.event) => {
     const algPromise = (() => {
       constructingRequest = request
       try {
-        return randomScrambleForEvent(scrambleEventId(request.event))
+        return randomScrambleForEvent(scrambleEventId(event))
       } finally {
         constructingRequest = null
       }
@@ -343,7 +352,15 @@ async function generateScrambleForRequest(
     const alg = await algPromise
     return alg.toString().trim().replace(/\s+/g, ' ')
   }
-  if (scrambleFormat(request.event) !== 'multi-cube') return generateOne()
+  if (definition?.relay) {
+    const legs: string[] = []
+    for (const leg of definition.relay) {
+      ensureRunning()
+      legs.push(getEventLabel(leg) + ' · ' + await generateOne(leg))
+    }
+    return joinMultiScramble(legs)
+  }
+  if (definition?.scrambleFormat !== 'multi-cube') return generateOne()
 
   // cubing.js returns one cube at a time. Every cube belongs to this request,
   // so its deadline and cancellation cover the whole attempt.
@@ -449,11 +466,8 @@ function normalizeTimeoutMs(value: unknown): number {
 }
 
 /**
- * Generates an official WCA scramble with cubing.js. We deliberately do not
- * hand-roll a scramble algorithm. Megaminx output is normally line-wrapped;
- * CubeLab stores and displays one whitespace-normalized line so the displayed
- * scramble always matches the persisted value. 3×3 MBLD is the exception: it
- * holds one numbered line per cube.
+ * WCA events use cubing.js. Practice events use it where supported or
+ * generate local random moves. Relays share a single deadline and abort signal.
  */
 export function generateScramble(
   event: PuzzleEvent = '333',
@@ -478,6 +492,7 @@ export function generateScramble(
 
     const request: ScrambleRequest = {
       event,
+      cubeSize: options.cubeSize,
       freshWorker: options.freshWorker === true,
       signal,
       timeoutMs: normalizeTimeoutMs(options.timeoutMs),
@@ -537,6 +552,22 @@ export function isPlausibleScramble(
   const tokens = trimmed.split(/\s+/)
 
   switch (scrambleFormat(event)) {
+    case 'relay': {
+      const legs = getEventDefinition(event)!.relay!
+      const parts = splitMultiScramble(trimmed)
+      return parts.length === legs.length && legs.every((leg, i) =>
+        parts[i]!.startsWith(getEventLabel(leg) + ' · ') &&
+        isPlausibleScramble(parts[i]!.split(' · ')[1]!, leg))
+    }
+    case 'practice': {
+      const { id, cubeSize: size } = getEventDefinition(event)!
+      if (size) return parseScrambleMoves(trimmed, size)?.length === 120
+      if (event === 'cubennn') {
+        const cube = variableCube(trimmed)
+        return !!cube && !!parseScrambleMoves(cube.moves, cube.size)
+      }
+      return plausiblePracticeMoves(id, trimmed)
+    }
     case 'cube':
       return tokens.length >= 9 && tokens.every((token) => CUBE_TOKEN_PATTERN.test(token))
     case 'multi-cube': {

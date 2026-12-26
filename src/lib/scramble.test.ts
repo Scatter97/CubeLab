@@ -153,7 +153,7 @@ describe('scramble generation', () => {
           `${event.id}: ${scramble}`,
         ).toBe(true)
         expect(scramble.split('\n'), event.id).toHaveLength(
-          event.id === '333mbf' ? MULTI_BLIND_CUBES : 1,
+          event.relay?.length ?? ({ '333mbf': MULTI_BLIND_CUBES, giga: 30, prcp: 7 } as Record<string, number>)[event.id] ?? 1,
         )
         if (event.cubeSize !== null) {
           for (const cube of scramble.split('\n')) {
