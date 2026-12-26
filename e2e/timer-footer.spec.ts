@@ -71,6 +71,57 @@ for (const { name, layout, width, height } of [
   })
 }
 
+for (const { name, width, height, settings } of [
+  { name: 'separate', width: 1440, height: 900, settings: {} },
+  { name: 'merged with seven-segment digits', width: 1440, height: 900, settings: { timerLayout: 'merged', timerFont: 'segmented' } },
+  { name: 'one-line averages', width: 1440, height: 900, settings: { timerAverageStyle: 'inline' } },
+  { name: 'ao5 only', width: 1440, height: 900, settings: { showTimerAo12: false } },
+  { name: 'no averages or progress bar', width: 1440, height: 900, settings: { showTimerAo5: false, showTimerAo12: false, showHoldProgressBar: false } },
+  { name: 'phone', width: 375, height: 812, settings: {} },
+  { name: 'short window', width: 1024, height: 420, settings: {} },
+  { name: 'phone on its side', width: 812, height: 375, settings: {} },
+]) {
+  test(`the time and averages are centered together without the footer: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.addInitScript(settings => {
+      localStorage.setItem('cubelab:settings:v1', JSON.stringify({ version: 30, settings: {
+        inspectionEnabled: false, showTimerFooter: false, ...settings,
+      } }))
+    }, settings)
+    await page.goto('/')
+    await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30000 })
+    const rect = (selector: string) => page.locator(selector).evaluate(element => {
+      const { top, bottom } = element.getBoundingClientRect()
+      return { top, bottom, middle: (top + bottom) / 2 }
+    })
+    const stage = await rect('.timer-stage')
+    const digits = await rect('.timer-display')
+    const averages = await page.locator('.quick-stats').count() ? await rect('.quick-stats') : digits
+    await page.screenshot({ path: test.info().outputPath('centered.png') })
+    expect(digits.top).toBeGreaterThanOrEqual(stage.top)
+    expect(averages.bottom).toBeLessThanOrEqual(stage.bottom)
+    if (averages !== digits) expect(averages.top).toBeGreaterThanOrEqual(digits.bottom - 1)
+    if (await page.locator('.meter-zone').count()) expect(averages.bottom).toBeLessThanOrEqual((await rect('.meter-zone')).top + 1)
+    // A short stage has no spare room to center in.
+    if (height > 500) expect(Math.abs((digits.top + averages.bottom) / 2 - stage.middle)).toBeLessThan(4)
+
+    // Typed entry keeps its box on the digits.
+    await page.getByTestId('settings-button').click()
+    const dialog = page.getByRole('dialog', { name: 'Settings' })
+    await dialog.getByTestId('settings-category-timer').click()
+    await dialog.getByTestId('solve-entry-mode').click()
+    await page.getByRole('option', { name: 'Typing' }).click()
+    await dialog.getByTestId('settings-done').click()
+    await expect(page.getByTestId('time-entry')).toBeVisible()
+    expect(Math.abs((await rect('[data-testid="time-entry"]')).middle - digits.middle)).toBeLessThan(1)
+    if (averages !== digits && await page.locator('.quick-stats').isVisible()) {
+      const typed = await rect('.quick-stats')
+      expect(typed.top).toBeGreaterThanOrEqual((await rect('.time-entry-hint')).bottom)
+      expect(typed.bottom).toBeLessThanOrEqual(stage.bottom)
+    }
+  })
+}
+
 for (const { name, settings, width, height } of [
   { name: 'list', settings: {}, width: 1440, height: 900 },
   { name: 'averages view', settings: { solvesView: 'averages' }, width: 1440, height: 900 },

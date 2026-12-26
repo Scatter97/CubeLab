@@ -1,9 +1,21 @@
 # CubeLab status
 
-**Updated:** 2026-12-25. Production release `0.08.261225:4`. This is the current implementation/verification record
+**Updated:** 2026-12-25. Production release `0.08.261225:5`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Centered time without the timer footer — 2026-12-25 (0.08.261225:5)
+
+Owner request: with **Show timer footer** off, the time and its averages are now
+centered in the timer area as one group (separate and merged layouts, and phones).
+They sat about 40 px low on a desktop. Typed entry keeps its box on the digits. With the
+footer shown, and in the csTimer layout's fixed clock position, nothing moves. No
+schema changed.
+
+**Verification:** `npm run typecheck`, `npm run lint` and `npm run build` passed.
+Headless Chromium passed `timer-footer` (eight new centering cases), `timer-averages`
+and `typed-entry`. Not checked: Firefox, WebKit, the full suites.
 
 ## Total time in the Statistics heading — 2026-12-25 (0.08.261225:4)
 
