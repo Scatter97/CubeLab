@@ -223,6 +223,39 @@ test.describe('analytics analysis rail stability', () => {
     expect(advancedPanel?.y).toBeCloseTo(practicePanel!.y, 1)
   })
 
+  for (const viewport of [
+    { width: 1920, height: 1080 },
+    { width: 1440, height: 640 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`custom range lines up with its date menu at ${viewport.width}×${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport)
+      await seed(page)
+      const mobile = viewport.width < 681
+      if (mobile) await page.getByTestId('analytics-filters-toggle').click()
+      await chooseTestOption(page, 'analytics-date-range', 'custom')
+      const menu = (await page.getByTestId('analytics-date-range').boundingBox())!
+      const range = (await page
+        .getByTestId('analytics-custom-date-trigger')
+        .boundingBox())!
+      expect(Math.abs(range.height - menu.height)).toBeLessThan(1)
+      if (mobile) {
+        const filters = (await page.locator('.analytics-filter-controls').boundingBox())!
+        expect(Math.abs(range.width - filters.width)).toBeLessThan(1)
+      } else {
+        expect(Math.abs(range.y - menu.y)).toBeLessThan(1)
+        const gap = range.x - (menu.x + menu.width)
+        expect(gap).toBeGreaterThan(0)
+        expect(gap).toBeLessThan(16)
+      }
+      await page.screenshot({
+        path: test.info().outputPath('custom-range.png'),
+      })
+    })
+  }
+
   test('mobile analysis selector keeps its position between sections', async ({
     page,
   }) => {

@@ -7580,7 +7580,6 @@ body:has(.tool-panel[data-tool='drawScramble'] .scramble-tool-menu) .scramble-dr
 }
 
 .analytics-filter-controls > label,
-.analytics-date-custom label,
 .analytics-filter-field {
   display: flex;
   flex-direction: column;
@@ -7610,20 +7609,10 @@ body:has(.tool-panel[data-tool='drawScramble'] .scramble-tool-menu) .scramble-dr
   flex: 0 1 122px;
 }
 
+/* Sized to the selected range so it sits directly beside the Date range menu. */
 .analytics-date-custom {
-  display: flex;
-  flex: 1 1 210px;
-  gap: 6px;
-  align-items: flex-end;
-  max-width: 290px;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-}
-
-.analytics-date-custom label {
-  flex: 1 1 0;
+  flex: 0 0 auto;
+  max-width: 100%;
 }
 
 .analytics-filters input[type='date'],
@@ -9488,11 +9477,6 @@ body:has(.tool-panel[data-tool='drawScramble'] .scramble-tool-menu) .scramble-dr
     grid-column: 1 / -1;
   }
 
-  .analytics-date-custom {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .analytics-reset-filters {
     grid-column: 1 / -1;
     justify-self: start;
@@ -10048,6 +10032,7 @@ select option {
 }
 
 .analytics-filters .analytics-multiselect-trigger,
+.analytics-filters .range-calendar-trigger,
 .analytics-filters .cube-select {
   width: 100%;
   min-height: 38px;
@@ -10888,6 +10873,7 @@ select option {
   .analytics-filters input[type='text'],
   .analytics-filters input[type='number'],
   .analytics-filters .cube-select,
+  .analytics-filters .range-calendar-trigger,
   .analytics-multiselect-trigger,
   .analytics-reset-filters {
     min-height: 30px;
@@ -10898,7 +10884,6 @@ select option {
   }
 
   .analytics-filter-controls > label,
-  .analytics-date-custom label,
   .analytics-filter-field {
     gap: 2px;
   }
@@ -14219,12 +14204,6 @@ select option {
   color: var(--text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.analytics-date-custom {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
 }
 
 /* Lazy-route skeletons (Analytics and Training). */
