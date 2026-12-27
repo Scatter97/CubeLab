@@ -81,3 +81,41 @@ it('retains an unsaved draft on failure and only retries the scramble after a du
   expect(save).toHaveBeenLastCalledWith('a', 'Try again')
   expect(replay).toHaveBeenCalledWith('R U')
 })
+
+it('focuses the comment box on typing and saves and closes on Enter', async () => {
+  const save = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+  const close = vi.fn()
+  render(<SolveDetailsDialog
+    solves={[{ id: 'a', event: '333', rawMs: 12340, scramble: 'R U', penalty: 'none', comment: 'OLL', createdAt: 100 }]}
+    index={0} size={1} event="333" trimming={DEFAULT_AVERAGE_TRIMMING} precision="centiseconds"
+    onNotify={vi.fn()} onSetPenalty={vi.fn()} onSetComment={save} onDelete={vi.fn()} onReplay={vi.fn()} onClose={close}
+  />)
+  const comment = screen.getByRole('textbox', { name: 'Comment' }) as HTMLTextAreaElement
+  expect(comment).not.toHaveFocus()
+
+  fireEvent.keyDown(document, { key: ' ' })
+  fireEvent.keyDown(document, { key: 'a', ctrlKey: true })
+  expect(comment).not.toHaveFocus()
+
+  fireEvent.keyDown(document, { key: '!' })
+  expect(comment).toHaveFocus()
+  expect(comment.selectionStart).toBe(3)
+  expect(comment.selectionEnd).toBe(3)
+
+  fireEvent.change(comment, { target: { value: 'OLL skip' } })
+  fireEvent.keyDown(comment, { key: 'Enter', shiftKey: true })
+  fireEvent.keyDown(comment, { key: 'Enter', isComposing: true })
+  expect(save).not.toHaveBeenCalled()
+  expect(close).not.toHaveBeenCalled()
+
+  // Failed save leaves the dialog open with the draft intact.
+  fireEvent.keyDown(comment, { key: 'Enter' })
+  expect(await screen.findByRole('status')).toHaveTextContent('Could not save')
+  expect(close).not.toHaveBeenCalled()
+  expect(comment).toHaveValue('OLL skip')
+
+  // Retry via Enter closes once durable.
+  fireEvent.keyDown(comment, { key: 'Enter' })
+  await waitFor(() => expect(close).toHaveBeenCalledOnce())
+  expect(save).toHaveBeenLastCalledWith('a', 'OLL skip')
+})

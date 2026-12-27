@@ -1,9 +1,26 @@
 # CubeLab status
 
-**Updated:** 2026-12-25. Release `0.09.261225:3`. This is the current implementation/verification record
+**Updated:** 2026-12-27. Release `0.09.261227:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Type-to-comment and Enter-to-close in solve menus — 2026-12-27 (0.09.261227:1)
+
+Clicking a solve time to open the anchored solve menu, one-line solve card or
+csTimer solve dialog now lets typing focus the comment box immediately (opening
+the comment editor in the detailed menu without dropping the first key). Pressing
+Enter saves the comment and closes the menu or dialog, while Shift+Enter still
+inserts a newline and a failed save keeps the menu open with the draft intact.
+Typed time entry no longer pulls digits away from an open solve menu. No schema
+changed.
+
+**Verification** — `npm run typecheck`, `npm run lint` (22 existing warnings),
+35 focused Vitest cases (`SolveHistory`, `SolveDetailsDialog`, `ConfirmTimeTool`,
+`version`), 39 focused Chromium Playwright cases (`cstimer-solves`, `tools`,
+`typed-entry`, plus the solve-menu and pending-replacement comment cases in
+`timer`), the normal production `npm run build` and `git diff --check`. Firefox,
+WebKit and the full suites were not run.
 
 ## Zoomed event menus and Sessions filter height — 2026-12-25 (0.09.261225:3)
 

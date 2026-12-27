@@ -2508,7 +2508,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           /^[0-9]$/.test(event.key) &&
           !isTextEntryTarget(event.target) &&
           !isSpaceControlTarget(event.target) &&
-          !(event.target instanceof Element && event.target.closest('select, .tool-panel, [data-sidebar-divider]'))
+          !(event.target instanceof Element && event.target.closest('select, .tool-panel, [data-sidebar-divider]')) &&
+          !document.querySelector('[role="menu"], [role="dialog"]')
         ) {
           timeEntryRef.current?.focus({ preventScroll: true })
         }
@@ -2975,6 +2976,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               csTimerSolveMenu={settings.csTimerSolveMenu && !phone}
               onOpenDetails={openSolveDetails}
               solves={insightSolves}
+              timerActive={timerActive}
               competition={competition ?? undefined}
               onSetPenalty={handleSetPenalty}
               onDelete={handleDelete}

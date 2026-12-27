@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Solve } from '../types'
 import { SolveHistory } from './SolveHistory'
@@ -69,6 +69,98 @@ describe('SolveHistory comment editing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(onSetComment).toHaveBeenCalledTimes(2)
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('opens and focuses the comment box on typing, and saves and closes on Enter', async () => {
+    const onSetComment = vi.fn().mockResolvedValueOnce(true)
+    render(
+      <SolveHistory
+        solves={[{ ...solve, comment: 'F2L' }]}
+        onSetPenalty={vi.fn()}
+        onDelete={vi.fn()}
+        onSetComment={onSetComment}
+        onNotify={vi.fn()}
+      />,
+    )
+    const trigger = screen.getByTestId('history-main')
+    fireEvent.click(trigger)
+    expect(screen.queryByRole('textbox', { name: 'Solve comment' })).toBeNull()
+
+    // Space and shortcut chords do not open the comment box.
+    fireEvent.keyDown(document, { key: ' ' })
+    fireEvent.keyDown(document, { key: 'c', ctrlKey: true })
+    expect(screen.queryByRole('textbox', { name: 'Solve comment' })).toBeNull()
+
+    // Typing a printable character mounts and focuses the comment box at the end.
+    fireEvent.keyDown(document, { key: '!' })
+    const input = screen.getByRole('textbox', { name: 'Solve comment' }) as HTMLTextAreaElement
+    expect(input).toHaveFocus()
+    expect(input.selectionStart).toBe(3)
+    expect(input.selectionEnd).toBe(3)
+
+    fireEvent.change(input, { target: { value: 'F2L skip' } })
+    fireEvent.keyDown(input, { key: 'Enter', shiftKey: true })
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+    expect(input).toBeInTheDocument()
+    expect(onSetComment).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(input, { key: 'Enter' })
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+    expect(onSetComment).toHaveBeenCalledExactlyOnceWith('solve-a', 'F2L skip')
+    expect(trigger).toHaveFocus()
+  })
+
+  it('keeps the menu open with the draft when Enter cannot save', () => {
+    const onSetComment = vi.fn().mockReturnValue(false)
+    const { input } = renderHistory(onSetComment)
+
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(input).toBeInTheDocument()
+    expect(input).toHaveValue('  Draft note  ')
+    expect(screen.getByRole('alert')).toHaveTextContent('The comment was not saved')
+  })
+
+  it('focuses the comment box on typing in one-line views and closes on Enter', () => {
+    const onSetComment = vi.fn().mockReturnValue(true)
+    render(
+      <SolveHistory
+        view="averages"
+        solves={[solve]}
+        onSetPenalty={vi.fn()}
+        onDelete={vi.fn()}
+        onSetComment={onSetComment}
+        onNotify={vi.fn()}
+      />,
+    )
+    const trigger = screen.getByTestId('latest-main')
+    fireEvent.click(trigger)
+    const input = screen.getByRole('textbox', { name: 'Solve comment' })
+    expect(input).not.toHaveFocus()
+
+    fireEvent.keyDown(document, { key: 'g' })
+    expect(input).toHaveFocus()
+    fireEvent.change(input, { target: { value: 'good cross' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(onSetComment).toHaveBeenCalledExactlyOnceWith('solve-a', 'good cross')
+    expect(trigger).toHaveFocus()
+  })
+
+  it('does not steal typing into the comment box while the timer is active', () => {
+    render(
+      <SolveHistory
+        solves={[solve]}
+        timerActive
+        onSetPenalty={vi.fn()}
+        onDelete={vi.fn()}
+        onSetComment={vi.fn().mockReturnValue(true)}
+        onNotify={vi.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByTestId('history-main'))
+    fireEvent.keyDown(document, { key: 'a' })
+    expect(screen.queryByRole('textbox', { name: 'Solve comment' })).toBeNull()
   })
 })
 

@@ -1,4 +1,5 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { AverageTrimming, CompetitionFormat, Penalty, Solve, SolvesView, StatPrecision } from '../types'
 import {
   competitionFormatLabel,
@@ -44,6 +45,7 @@ interface SolveHistoryProps {
   showProgress?: boolean
   onOpenDetails?: (id: string, size: 1 | 5 | 12) => void
   solves: readonly Solve[]
+  timerActive?: boolean
   competition?: {
     format: CompetitionFormat
     rounds: readonly CompetitionRound[]
@@ -208,8 +210,28 @@ const SolveRow = memo(function SolveRow({
   )
 })
 
-function SolveCommentEditor({ solve, autoFocus = true, onSetComment, onNotify }: Pick<SolveHistoryProps, 'onSetComment' | 'onNotify'> & { solve: Solve; autoFocus?: boolean }) {
+function SolveCommentEditor({
+  solve,
+  autoFocus = true,
+  onSetComment,
+  onNotify,
+  onClose,
+}: Pick<SolveHistoryProps, 'onSetComment' | 'onNotify'> & {
+  solve: Solve
+  autoFocus?: boolean
+  onClose?: () => void
+}) {
   const { draft, setDraft, flush, failed } = useCommentAutosave(solve, onSetComment, onNotify)
+  const mounted = useRef(true)
+  const closeOnSave = useRef(false)
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
   return (
     <div className="solve-menu-comment">
       <label className="sr-only" htmlFor="solve-comment-input">Solve comment</label>
@@ -219,8 +241,36 @@ function SolveCommentEditor({ solve, autoFocus = true, onSetComment, onNotify }:
         maxLength={MAX_SOLVE_COMMENT_LENGTH}
         autoFocus={autoFocus}
         placeholder="Add a comment about this solve"
-        onChange={event => setDraft(event.target.value)}
+        onChange={event => {
+          closeOnSave.current = false
+          setDraft(event.target.value)
+        }}
         onBlur={flush}
+        onKeyDown={event => {
+          if (event.nativeEvent.isComposing) return
+          if (
+            event.key !== 'Enter' ||
+            event.shiftKey ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey
+          ) return
+          event.preventDefault()
+          closeOnSave.current = true
+          const saved = flush()
+          if (saved === true) {
+            closeOnSave.current = false
+            onClose?.()
+          } else if (saved === false) {
+            closeOnSave.current = false
+          } else {
+            void saved.then(ok => {
+              const shouldClose = ok && mounted.current && closeOnSave.current
+              closeOnSave.current = false
+              if (shouldClose) onClose?.()
+            })
+          }
+        }}
       />
       {/* Comments save themselves; this only follows a failed write. */}
       {failed ? (
@@ -255,6 +305,7 @@ export const SolveHistory = memo(function SolveHistory({
   showProgress = false,
   onOpenDetails,
   solves,
+  timerActive = false,
   competition,
   onSetPenalty,
   onDelete,
@@ -383,6 +434,28 @@ export const SolveHistory = memo(function SolveHistory({
   const useDialog = csTimerSolveMenu && !!onOpenDetails
   const { openMenu, menuRef, toggleMenu, hoverMenu, closeMenu } =
     useHistoryMenu(solves, scrollRef, captureAnchor, useDialog, closeEditor)
+  const handleCloseMenu = useCallback(() => closeMenu(), [closeMenu])
+  const openMenuId = openMenu?.id
+
+  useEffect(() => {
+    if (!openMenuId || timerActive) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing || event.repeat) return
+      if (event.key.length !== 1 || event.key === ' ') return
+      if (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable="true"]')) return
+      if (document.querySelector('dialog[open]')) return
+      let input = menuRef.current?.querySelector<HTMLTextAreaElement>('textarea')
+      if (!input) {
+        flushSync(() => setCommentEditing(true))
+        input = menuRef.current?.querySelector<HTMLTextAreaElement>('textarea')
+      }
+      if (!input || input.disabled) return
+      input.focus({ preventScroll: true })
+      input.setSelectionRange(input.value.length, input.value.length)
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [menuRef, openMenuId, timerActive])
 
   const openDetails = useCallback((solve: Solve, trigger: HTMLElement) => {
     captureAnchor()
@@ -464,7 +537,7 @@ export const SolveHistory = memo(function SolveHistory({
       )}
       editor={(
         <SolveCommentEditor key={solve.id} solve={solve} autoFocus={false}
-          onSetComment={handleSetComment} onNotify={onNotify} />
+          onSetComment={handleSetComment} onNotify={onNotify} onClose={handleCloseMenu} />
       )}
     >
       <div className="solve-card-penalties" role="none">
@@ -501,7 +574,7 @@ export const SolveHistory = memo(function SolveHistory({
       preview={solve.comment && !commentEditing ? <p className="solve-menu-comment-preview">{solve.comment}</p> : null}
       editor={commentEditing ? (
         <SolveCommentEditor key={solve.id} solve={solve}
-          onSetComment={handleSetComment} onNotify={onNotify} />
+          onSetComment={handleSetComment} onNotify={onNotify} onClose={handleCloseMenu} />
       ) : null}
       footer={<HistoryMenuAction icon={<TrashIcon size={14} />} danger onClick={handleDelete}>Delete solve</HistoryMenuAction>}
     >

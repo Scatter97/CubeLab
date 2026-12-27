@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useCommentAutosave } from '../hooks/useCommentAutosave'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { getAverageTrimCounts } from '../lib/averageTrimming'
@@ -76,6 +76,7 @@ export function SolveDetailsDialog(props: Props) {
 function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (value: boolean) => void }) {
   const { busy, setBusy } = props
   const content = useRef<HTMLDivElement>(null)
+  const commentRef = useRef<HTMLTextAreaElement>(null)
   const { solves, solve, size, index, onSetPenalty, onSetComment, onDelete, onClose, onReplay } = props
   const { draft, setDraft, flush, failed } = useCommentAutosave(solve, onSetComment, props.onNotify)
   const [report, setReport] = useState(size > 1)
@@ -85,6 +86,21 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
   const time = resultText(solve)
   const date = isDateTimestamp(solve.createdAt) ? new Date(solve.createdAt).toLocaleString() : 'Unknown date'
   const text = report ? reportText(props) : ''
+
+  useEffect(() => {
+    if (report || deleting || busy) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing || event.repeat) return
+      if (event.key.length !== 1 || event.key === ' ') return
+      if (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable="true"]')) return
+      const input = commentRef.current
+      if (!input || input.disabled) return
+      input.focus({ preventScroll: true })
+      input.setSelectionRange(input.value.length, input.value.length)
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [busy, deleting, report])
 
   const save = async (write: () => boolean | Promise<boolean>, done?: () => void) => {
     setBusy(true)
@@ -155,9 +171,21 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
               onClick={() => setDeleting(true)}><TrashIcon size={16} /></button>
           </div>
           <label className="solve-details-field">Comment
-            <textarea rows={2} value={draft} placeholder="Add a comment" disabled={busy}
+            <textarea ref={commentRef} rows={2} value={draft} placeholder="Add a comment" disabled={busy}
               maxLength={MAX_SOLVE_COMMENT_LENGTH} onBlur={flush}
-              onChange={event => { setMessage(''); setDraft(event.target.value) }} />
+              onChange={event => { setMessage(''); setDraft(event.target.value) }}
+              onKeyDown={event => {
+                if (event.nativeEvent.isComposing) return
+                if (
+                  event.key !== 'Enter' ||
+                  event.shiftKey ||
+                  event.altKey ||
+                  event.ctrlKey ||
+                  event.metaKey
+                ) return
+                event.preventDefault()
+                if (!busy) finish(onClose)
+              }} />
           </label>
           <div className="solve-details-field">Scramble
             <button type="button" className="solve-details-scramble" title="Copy scramble" aria-label="Copy scramble"

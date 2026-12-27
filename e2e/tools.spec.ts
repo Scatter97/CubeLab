@@ -368,12 +368,17 @@ test('typing with Confirm Time open comments on the latest solve and leaves Spac
   await expect(comment).not.toBeFocused()
   await expect(rowComment).toHaveText('good cross!')
 
-  // An open solve menu keeps its keys.
+  // An open solve menu keeps its keys in its own comment box, not Confirm Time's.
   await page.getByTestId('history-main').first().click()
-  await expect(page.getByRole('menu', { name: 'Solve 1 actions' })).toBeVisible()
+  const menu = page.getByRole('menu', { name: 'Solve 1 actions' })
+  await expect(menu).toBeVisible()
   await page.keyboard.type('x')
-  await expect(comment).toHaveValue('good cross!')
-  await page.keyboard.press('Escape')
+  await expect(comment).not.toBeFocused()
+  await expect(menu.getByRole('textbox', { name: 'Solve comment' })).toBeFocused()
+  await expect(menu.getByRole('textbox', { name: 'Solve comment' })).toHaveValue('good cross!x')
+  await page.keyboard.press('Enter')
+  await expect(menu).toBeHidden()
+  await expect(comment).toHaveValue('good cross!x')
 
   await page.keyboard.down('Space')
   await expect(timer).toHaveAttribute('data-phase', 'ready')
