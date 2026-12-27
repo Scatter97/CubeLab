@@ -943,4 +943,80 @@ describe('Google Drive sign-in renewal', () => {
     expect(files.map(file => file.sha256Checksum)).toEqual(['ab'.repeat(32), undefined])
     expect(String(fetch.mock.lastCall![0])).toContain('sha256Checksum')
   })
+
+  it('starts and completes a full-page OAuth redirect, strips the hash, and verifies the account', async () => {
+    const navigated: string[] = []
+    const first = createGoogleDriveTransport('client-id', {
+      redirectSignIn: () => true,
+      navigate: url => { navigated.push(url) },
+    })
+    expect(first.usesRedirectSignIn!()).toBe(true)
+    expect(first.startRedirectConnect!({ intent: 'connect', newConnection: true })).toBe(true)
+    expect(navigated).toHaveLength(1)
+
+    const authUrl = new URL(navigated[0]!)
+    expect(authUrl.origin + authUrl.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth')
+    expect(authUrl.searchParams.get('response_type')).toBe('token')
+    expect(authUrl.searchParams.get('prompt')).toBe('consent')
+    const state = authUrl.searchParams.get('state')!
+    expect(state).toMatch(/^[0-9a-f]{48}$/)
+
+    window.history.replaceState(
+      null,
+      '',
+      `/#access_token=redirect-token&token_type=Bearer&expires_in=3599&scope=${encodeURIComponent('https://www.googleapis.com/auth/drive.appdata')}&state=${state}`,
+    )
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => account('perm-redirect'))
+    const resumed = createGoogleDriveTransport('client-id', {
+      redirectSignIn: () => true,
+      navigate: url => { navigated.push(url) },
+    })
+    expect(window.location.hash).toBe('')
+    expect(resumed.hasPendingRedirectSignIn!()).toBe(true)
+
+    const completed = await resumed.completeRedirectSignIn!()
+    expect(completed).toEqual({ intent: 'connect', newConnection: true })
+    expect(resumed.hasPendingRedirectSignIn!()).toBe(false)
+    expect(resumed.isConnected()).toBe(true)
+    expect(sessionStorage.getItem(DRIVE_SESSION_TOKEN_KEY)).toContain('redirect-token')
+    expect(localStorage.getItem(DRIVE_CONNECTION_KEY)).toContain('perm-redirect')
+  })
+
+  it('rejects a wrong account, redirect errors, and cleared state on redirect sign-in', async () => {
+    remember(false, 'acct-original')
+    const navigated: string[] = []
+    const starter = createGoogleDriveTransport('client-id', {
+      redirectSignIn: () => true,
+      navigate: url => { navigated.push(url) },
+    })
+    starter.startRedirectConnect!({ intent: 'renew', newConnection: false })
+    const authUrl = new URL(navigated[0]!)
+    expect(authUrl.searchParams.has('prompt')).toBe(false)
+    const state = authUrl.searchParams.get('state')!
+
+    window.history.replaceState(null, '', `/#access_token=wrong-token&expires_in=3599&state=${state}`)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => account('acct-other'))
+    const wrong = createGoogleDriveTransport('client-id', { redirectSignIn: () => true })
+    expect(await outcome(wrong.completeRedirectSignIn!().then(() => undefined))).toBe('account')
+    expect(wrong.isConnected()).toBe(false)
+    expect(sessionStorage.getItem(DRIVE_SESSION_TOKEN_KEY)).toBeNull()
+
+    // Explicit select_account prompt + redirect_uri_mismatch error guidance
+    starter.startRedirectConnect!({ intent: 'renew', newConnection: false, prompt: 'select_account' })
+    const retryUrl = new URL(navigated[1]!)
+    expect(retryUrl.searchParams.get('prompt')).toBe('select_account')
+    const errorState = retryUrl.searchParams.get('state')!
+    window.history.replaceState(null, '', `/#error=redirect_uri_mismatch&state=${errorState}`)
+    const errored = createGoogleDriveTransport('client-id', { redirectSignIn: () => true })
+    await expect(errored.completeRedirectSignIn!()).rejects.toThrow(/Authorized redirect URIs/)
+
+    // disconnect clears pending redirect state
+    starter.startRedirectConnect!({ intent: 'renew', newConnection: false })
+    starter.disconnect()
+    const afterDisconnect = new URL(navigated[2]!).searchParams.get('state')!
+    window.history.replaceState(null, '', `/#access_token=late&state=${afterDisconnect}`)
+    const ignored = createGoogleDriveTransport('client-id', { redirectSignIn: () => true })
+    expect(ignored.hasPendingRedirectSignIn!()).toBe(false)
+    expect(window.location.hash).toBe('')
+  })
 })

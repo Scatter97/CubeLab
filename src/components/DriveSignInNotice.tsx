@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { popupHelp } from '../lib/popupHelp'
 
 export function DriveSignInNotice({ reason, message, onSignIn, onDismiss }: {
-  reason: 'blocked' | 'account'
+  reason: 'blocked' | 'account' | 'redirect'
   message: string
   onSignIn: () => void
   onDismiss: () => void

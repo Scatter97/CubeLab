@@ -1,3 +1,15 @@
+import {
+  buildGoogleRedirectAuthUrl,
+  clearPendingDriveRedirect,
+  consumeDriveRedirectCallback,
+  createRedirectStateToken,
+  driveRedirectUri,
+  savePendingDriveRedirect,
+  type CapturedDriveRedirect,
+  type DriveRedirectIntent,
+} from './driveRedirect'
+import { prefersRedirectSignIn } from './driveSignIn'
+
 export interface DriveFile {
   id: string
   name: string
@@ -94,6 +106,16 @@ export interface DriveConnectOptions {
   onBlocked(): void
 }
 
+export interface DriveRedirectCompletion {
+  intent: DriveRedirectIntent
+  newConnection: boolean
+}
+
+export interface GoogleDriveTransportOptions {
+  redirectSignIn?: () => boolean
+  navigate?: (url: string) => void
+}
+
 export interface DriveTransport {
   configured: boolean
   accountLabel: string | null
@@ -101,6 +123,14 @@ export interface DriveTransport {
   /** Test-only inspection for the in-memory transport. */
   __peekRemote?(): Array<DriveFile & { content: string }>
   connect(automatic?: DriveConnectOptions): Promise<void>
+  usesRedirectSignIn?(): boolean
+  startRedirectConnect?(options: {
+    intent: DriveRedirectIntent
+    newConnection: boolean
+    prompt?: string
+  }): boolean
+  hasPendingRedirectSignIn?(): boolean
+  completeRedirectSignIn?(): Promise<DriveRedirectCompletion | null>
   hasRememberedConnection?(): boolean
   reconnect?(): Promise<void>
   disconnect(): void
@@ -454,7 +484,11 @@ export function isDriveBackupFileName(name: string): boolean {
  * Turn the actionable ones into guidance that names the current origin, because
  * the most common failure is a JavaScript origin missing from the OAuth client.
  */
-export function describeGoogleAuthError(raw: string, origin: string): string {
+export function describeGoogleAuthError(
+  raw: string,
+  origin: string,
+  redirectMode = false,
+): string {
   const code = raw.toLowerCase()
   if (code.includes('origin_mismatch') || code.includes('origin mismatch')) {
     return `Google rejected this page's origin (${origin}). In the Google Cloud project that owns this OAuth client, add ${origin} to the web client's Authorized JavaScript origins, wait a few minutes, then reload CubeLab and connect again.`
@@ -479,7 +513,9 @@ export function describeGoogleAuthError(raw: string, origin: string): string {
     return `This build's Google OAuth client is invalid, deleted, or not allowed for ${origin}. Check VITE_GOOGLE_CLIENT_ID and the OAuth client configuration. (Google reported: ${raw})`
   }
   if (code.includes('redirect_uri_mismatch')) {
-    return `Google rejected the redirect configuration for ${origin}. CubeLab uses the Google Identity Services token flow, so authorize the JavaScript origin rather than a redirect URI.`
+    return redirectMode
+      ? `Google rejected the redirect configuration for ${origin}. In the Google Cloud project that owns this OAuth client, add ${driveRedirectUri(origin)} to the web client's Authorized redirect URIs, wait a few minutes, then reload CubeLab and connect again.`
+      : `Google rejected the redirect configuration for ${origin}. CubeLab uses the Google Identity Services token flow, so authorize the JavaScript origin rather than a redirect URI.`
   }
   if (code.includes('disallowed_useragent')) {
     return 'Google blocks sign-in from embedded browsers. Open CubeLab in a normal browser window and try again.'
@@ -518,6 +554,7 @@ const RESET_BLOCKED_MESSAGE =
 
 export function createGoogleDriveTransport(
   clientId: string | undefined,
+  options: GoogleDriveTransportOptions = {},
 ): DriveTransport {
   let accessToken: string | null = null
   let tokenExpiresAt = 0
@@ -526,6 +563,31 @@ export function createGoogleDriveTransport(
   const inFlight = new Set<AbortController>()
 
   const configured = Boolean(clientId)
+  const shouldUseRedirect = () =>
+    options.redirectSignIn ? options.redirectSignIn() : prefersRedirectSignIn()
+  const navigateToAuth = (url: string) => {
+    if (options.navigate) options.navigate(url)
+    else window.location.assign(url)
+  }
+  let pendingRedirect: CapturedDriveRedirect | null =
+    clientId && typeof window !== 'undefined'
+      ? consumeDriveRedirectCallback({
+          hash: window.location.hash,
+          clientId,
+          requiredScope: DRIVE_BACKUP_SCOPE,
+          stripHash: () => {
+            try {
+              window.history.replaceState(
+                null,
+                '',
+                `${window.location.pathname}${window.location.search}`,
+              )
+            } catch {
+              // History replacement unavailable in restricted environments.
+            }
+          },
+        })
+      : null
   // Persistent storage contains only the non-secret account binding.
   function rememberedAccount(): string | null {
     try {
@@ -1071,6 +1133,71 @@ export function createGoogleDriveTransport(
       // The account binding uses only Drive permissionId, not email/profile scopes.
       accountLabel = 'Google Drive connected'
     },
+    usesRedirectSignIn() {
+      return configured && !blockedForReset && shouldUseRedirect()
+    },
+    startRedirectConnect(request) {
+      assertNotBlocked()
+      if (!clientId) throw new Error('Google Drive is not configured for this build.')
+      const origin = typeof window !== 'undefined' ? window.location?.origin : ''
+      if (!origin || origin === 'null') {
+        throw new Error('Google sign-in requires a valid web origin.')
+      }
+      const accountId = rememberedAccount()
+      const state = createRedirectStateToken()
+      const saved = savePendingDriveRedirect({
+        state,
+        clientId,
+        accountId,
+        intent: request.intent,
+        newConnection: request.newConnection,
+        createdAt: Date.now(),
+      })
+      if (!saved) {
+        throw new Error(
+          'Browser session storage is unavailable, so Google sign-in could not start. Check your browser privacy settings and try again.',
+        )
+      }
+      const prompt = request.prompt ?? (accountId ? '' : 'consent')
+      navigateToAuth(
+        buildGoogleRedirectAuthUrl({
+          clientId,
+          redirectUri: driveRedirectUri(origin),
+          scope: DRIVE_BACKUP_SCOPE,
+          state,
+          ...(prompt ? { prompt } : {}),
+        }),
+      )
+      return true
+    },
+    hasPendingRedirectSignIn() {
+      return !blockedForReset && pendingRedirect !== null
+    },
+    async completeRedirectSignIn() {
+      assertNotBlocked()
+      const captured = pendingRedirect
+      if (!captured) return null
+      pendingRedirect = null
+      if (captured.kind === 'error') {
+        const raw =
+          captured.error && captured.error !== 'unknown'
+            ? captured.error
+            : captured.errorDescription || captured.error || 'Google sign-in failed.'
+        throw new DriveSignInError(
+          'closed',
+          describeGoogleAuthError(raw, currentOrigin(), true),
+        )
+      }
+      const generation = authorizationGeneration
+      await acceptToken(
+        { access_token: captured.accessToken, expires_in: captured.expiresIn },
+        generation,
+        captured.accountId,
+      )
+      assertNotBlocked()
+      accountLabel = 'Google Drive connected'
+      return { intent: captured.intent, newConnection: captured.newConnection }
+    },
     hasRememberedConnection() { return !blockedForReset && Boolean(rememberedAccount()) },
     async reconnect() {
       if (!rememberedAccount()) throw new Error("No remembered Google Drive connection.")
@@ -1098,12 +1225,16 @@ export function createGoogleDriveTransport(
       accountLabel = 'Google Drive connected'
     },
     disconnect() {
+      pendingRedirect = null
+      clearPendingDriveRedirect()
       forgetConnection()
       clearAuthorization(true)
     },
     blockForReset() {
       if (blockedForReset) return
       blockedForReset = true
+      pendingRedirect = null
+      clearPendingDriveRedirect()
       forgetConnection()
       for (const controller of inFlight) controller.abort()
       inFlight.clear()

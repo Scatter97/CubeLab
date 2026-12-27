@@ -873,3 +873,80 @@ it('checks a saved sign-in again when the connection returns', async () => {
   expect(result.current.error).toBeNull()
   expect(connect).not.toHaveBeenCalled()
 })
+
+it('uses a click-to-redirect notice instead of an automatic popup in Firefox Android PWA mode', async () => {
+  const f = await fixture()
+  const startRedirectConnect = vi.fn(() => true)
+  const connect = vi.fn(f.transport.connect)
+  const reconnect = vi.fn(async () => { throw new DriveSignInError('expired', 'expired') })
+  const transport = {
+    ...f.transport,
+    hasRememberedConnection: () => true,
+    usesRedirectSignIn: () => true,
+    startRedirectConnect,
+    hasPendingRedirectSignIn: () => false,
+    reconnect,
+    connect,
+  }
+  const { result } = renderHook(() => useFullDriveBackup({
+    transport, timerStatus: 'idle', timerStatusRef: f.timerStatusRef,
+    blockedReason: () => null, onAdopted: f.onAdopted, onNotify: f.onNotify,
+  }))
+  await waitFor(() => expect(result.current.signInNotice?.reason).toBe('redirect'))
+  expect(connect).not.toHaveBeenCalled()
+  expect(startRedirectConnect).not.toHaveBeenCalled()
+
+  act(() => result.current.signInNow())
+  expect(startRedirectConnect).toHaveBeenCalledWith({
+    intent: 'renew',
+    newConnection: false,
+    prompt: undefined,
+  })
+})
+
+it('completes a new-connection redirect with a restore offer and keeps renewals offer-free', async () => {
+  const f = await fixture()
+
+  // Returning from a new connection in Settings/Onboarding offers restore
+  let pendingConnect = true
+  const connectTransport = {
+    ...f.transport,
+    hasRememberedConnection: () => true,
+    usesRedirectSignIn: () => true,
+    hasPendingRedirectSignIn: () => pendingConnect,
+    completeRedirectSignIn: vi.fn(async () => {
+      pendingConnect = false
+      await f.transport.connect()
+      return { intent: 'connect' as const, newConnection: true }
+    }),
+  }
+  const first = renderHook(() => useFullDriveBackup({
+    transport: connectTransport, timerStatus: 'idle', timerStatusRef: f.timerStatusRef,
+    blockedReason: () => null, onAdopted: f.onAdopted, onNotify: f.onNotify,
+  }))
+  await waitFor(() => expect(first.result.current.restoreRequest?.kind).toBe('connection'))
+  expect(first.result.current.connected).toBe(true)
+  first.unmount()
+
+  // Returning from a renewal connects without offering restore
+  f.transport.disconnect()
+  let pendingRenew = true
+  const renewTransport = {
+    ...f.transport,
+    hasRememberedConnection: () => true,
+    usesRedirectSignIn: () => true,
+    hasPendingRedirectSignIn: () => pendingRenew,
+    completeRedirectSignIn: vi.fn(async () => {
+      pendingRenew = false
+      await f.transport.connect()
+      return { intent: 'renew' as const, newConnection: false }
+    }),
+  }
+  const second = renderHook(() => useFullDriveBackup({
+    transport: renewTransport, timerStatus: 'idle', timerStatusRef: f.timerStatusRef,
+    blockedReason: () => null, onAdopted: f.onAdopted, onNotify: f.onNotify,
+  }))
+  await waitFor(() => expect(second.result.current.connected).toBe(true))
+  await waitFor(() => expect(second.result.current.backupListAvailable).toBe(true))
+  expect(second.result.current.restoreRequest).toBeNull()
+})

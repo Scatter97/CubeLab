@@ -113,7 +113,10 @@ export default defineConfig({
         short_name: 'CubeLab',
         description:
           'A focused, offline-first speedcubing timer with official WCA scrambles for 18 events, inspection, and local solve history.',
-        theme_color: '#ffffff',
+        // Omit manifest theme_color so Firefox for Android PWAs follow the OS
+        // light/dark system bars instead of locking them white. Chrome and
+        // Safari use the dynamic <meta name="theme-color"> in index.html/useTheme.
+        theme_color: undefined,
         background_color: '#e9edf1',
         display: 'standalone',
         orientation: 'portrait-primary',

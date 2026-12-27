@@ -1,9 +1,31 @@
 # CubeLab status
 
-**Updated:** 2026-12-27. Release `0.09.261227:2`. This is the current implementation/verification record
+**Updated:** 2026-12-27. Release `0.09.261227:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Firefox Android PWA system bars and Drive OAuth redirect — 2026-12-27 (0.09.261227:3)
+
+The web app manifest now omits `theme_color` (`theme_color: undefined` in
+`vite.config.ts`) so installed Firefox for Android PWAs follow the OS/browser
+light or dark system bars instead of locking the status and navigation bars
+white; Chrome and Safari continue using the dynamic `<meta name="theme-color">`
+tag. In Firefox for Android installed PWAs, Google Drive sign-in now skips
+automatic pop-ups (avoiding the `"Allow this site to open?"` prompt) and uses a
+full-page OAuth 2.0 `response_type=token` redirect with single-use `state`
+validation, immediate hash stripping, `permissionId` verification and intent
+resumption across renewals, Settings/Onboarding connections and Back up now.
+Desktop browsers, Chrome/Safari and regular Firefox tabs keep the existing GIS
+popup flow. No schema changed.
+
+**Verification** — `npm run typecheck`, `npm run lint` (22 existing warnings),
+149 focused Vitest cases (`driveRedirect`, `driveSignIn`, `driveTransport`,
+`DriveRestore`, `fullBackupDrive`, `Onboarding`, `siteReset`, `version`),
+6 Chromium Playwright cases in `e2e/drive-sign-in.spec.ts` (including the
+Firefox Android PWA redirect flow), the Chromium offline installed-app case in
+`e2e/timer.spec.ts`, the normal production `npm run build` and `git diff --check`.
+Firefox, WebKit, live Google OAuth and the full suites were not run.
 
 ## No focus highlight after Enter closes solve comments — 2026-12-27 (0.09.261227:2)
 

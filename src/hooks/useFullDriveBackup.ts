@@ -61,10 +61,13 @@ interface RestoreReview {
 
 type DriveConnectionResult =
   | { ok: true; backups: ListedFullBackup[] }
-  | { ok: false; error: string }
+  | { ok: false; error: string; redirecting?: boolean }
 
 const BLOCKED_MESSAGE =
   'Google Drive backup is paused. Your browser blocked the sign-in window. Allow pop-ups for this site to skip this step.'
+
+const REDIRECT_SIGN_IN_MESSAGE =
+  'Google Drive backup is paused. Sign in to resume automatic backups.'
 
 export function useFullDriveBackup(options: {
   transport: DriveTransport | null
@@ -114,9 +117,11 @@ export function useFullDriveBackup(options: {
     modalOpenRef.current = options.modalOpen === true
   }, [blockedReason, options.modalOpen])
   /** Why the page asks for a click on Sign in, if it does. */
-  const [signInNotice, setSignInNotice] = useState<{ reason: 'blocked' | 'account'; message: string } | null>(null)
+  const [signInNotice, setSignInNotice] = useState<{ reason: 'blocked' | 'account' | 'redirect'; message: string } | null>(null)
   /** A renewal finished. The unfinished upload and the list are read before any backup. */
   const [needsRecovery, setNeedsRecovery] = useState(false)
+  /** A Back up now redirect returned signed in and still needs to upload. */
+  const [pendingRedirectBackup, setPendingRedirectBackup] = useState(false)
   /** Counts retries after Google could not be reached. */
   const [retryCount, setRetryCount] = useState(0)
   const signIn = useRef({
@@ -255,35 +260,36 @@ export function useFullDriveBackup(options: {
   // Called only within a guarded connection/list operation. Finish recovery
   // before reading the choices, since it can publish a previously uploaded
   // file or prune old files.
-  const recoverInflight = useCallback(async () => {
+  const recoverInflight = useCallback(async (): Promise<'none' | 'waiting' | 'invalid' | 'error' | 'recovered' | undefined> => {
     const repository = getApplicationRepository()
-    if (!transport?.isConnected() || !repository) return
+    if (!transport?.isConnected() || !repository) return undefined
     const inspection = await runWithDriveWriteLock(() => inspectInflight(transport, repository))
     if (inspection.status === 'none') {
       setWaitingSeal(null)
       setInflightInvalid(false)
-      return
+      return inspection.status
     }
     if (inspection.status === 'waiting') {
       setWaitingSeal(inspection.sealed)
       setInflightInvalid(false)
       setMessage('A backup upload did not finish. Retry sends that prepared backup.')
       setRetryable(true)
-      return
+      return inspection.status
     }
     if (inspection.status === 'invalid') {
       setWaitingSeal(null)
       setInflightInvalid(true)
       setError('An unfinished backup record is damaged. Discard it before creating a new backup.')
       setRetryable(false)
-      return
+      return inspection.status
     }
     if (inspection.status === 'error') {
       setError(inspection.message)
       setRetryable(true)
-      return
+      return inspection.status
     }
     noteRecovered(inspection.backupId, inspection.cleanupWarning)
+    return inspection.status
   }, [noteRecovered, transport])
 
   const refresh = useCallback(async () => {
@@ -322,6 +328,28 @@ export function useFullDriveBackup(options: {
     setError(null)
     setMessage('Connecting…')
     try {
+      if (transport.usesRedirectSignIn?.() && !transport.isConnected()) {
+        if (timerStatusRef.current !== 'idle') {
+          const error = 'Wait for the timer to return to idle.'
+          setError(error)
+          setMessage(null)
+          return { ok: false, error }
+        }
+        const blocked = blockedReasonRef.current()
+        if (blocked) {
+          setError(blocked)
+          setMessage(null)
+          return { ok: false, error: blocked }
+        }
+        setMessage('Redirecting to Google…')
+        const started = transport.startRedirectConnect?.({
+          intent: offerRestore ? 'connect' : 'connect-no-offer',
+          newConnection,
+        })
+        if (started) {
+          return { ok: false, redirecting: true, error: '' }
+        }
+      }
       await transport.connect()
       if (!offerRestore) {
         // Fresh and imported setups link for future backups. A failed list
@@ -351,13 +379,14 @@ export function useFullDriveBackup(options: {
     } finally {
       endOperation()
     }
-  }, [beginOperation, deferDueAutomaticBackup, endOperation, offerFromListing, readBackups, recoverInflight, transport])
+  }, [beginOperation, deferDueAutomaticBackup, endOperation, offerFromListing, readBackups, recoverInflight, timerStatusRef, transport])
 
   const disconnect = useCallback(() => {
     if (lockRef.current || reviewRef.current) return
     transport?.disconnect()
     Object.assign(signIn.current, { expired: false, asked: false, unreachableAt: null })
     setSignInNotice(null)
+    setPendingRedirectBackup(false)
     setRemembered(false)
     reconnectAttempted.current = false
     offerAfterConnect.current = false
@@ -396,6 +425,14 @@ export function useFullDriveBackup(options: {
     const coveredBests = loadPersonalBestBackup().covered
     try {
       if (!transport.isConnected()) {
+        if (transport.usesRedirectSignIn?.()) {
+          setMessage('Redirecting to Google…')
+          const started = transport.startRedirectConnect?.({
+            intent: 'backup',
+            newConnection: !transport.hasRememberedConnection?.(),
+          })
+          if (started) return
+        }
         setMessage('Connecting…')
         await transport.connect()
         setConnected(true)
@@ -700,6 +737,12 @@ export function useFullDriveBackup(options: {
 
   const openWindowIfDue = useCallback(async () => {
     const state = signIn.current
+    if (transport?.usesRedirectSignIn?.()) {
+      if (state.asked || !state.expired || !navigator.onLine || !transport.hasRememberedConnection?.() || transport.isConnected()) return
+      state.asked = true
+      setSignInNotice({ reason: 'redirect', message: REDIRECT_SIGN_IN_MESSAGE })
+      return
+    }
     if (state.active || state.asked || !transport?.hasRememberedConnection?.() || transport.isConnected() || !mayOpenWindow()) return
     state.active = true
     const release = await tryHold(SIGN_IN_LOCK)
@@ -714,12 +757,38 @@ export function useFullDriveBackup(options: {
     if (!transport.hasRememberedConnection?.()) {
       setSignInNotice(null)
       setRemembered(false)
-    } else if (signIn.current.active) void transport.connect().catch(() => { /* The waiting request reports it. */ })
+      return
+    }
+    if (transport.usesRedirectSignIn?.()) {
+      if (timerStatusRef.current !== 'idle') {
+        setError('Wait for the timer to return to idle.')
+        return
+      }
+      const blocked = blockedReasonRef.current()
+      if (blocked) {
+        setError(blocked)
+        return
+      }
+      setError(null)
+      setMessage('Redirecting to Google…')
+      try {
+        transport.startRedirectConnect?.({
+          intent: 'renew',
+          newConnection: false,
+          prompt: signInNotice?.reason === 'account' ? 'select_account' : undefined,
+        })
+      } catch (caught) {
+        setMessage(null)
+        setError(caught instanceof Error ? caught.message : 'Google Drive could not be connected.')
+      }
+      return
+    }
+    if (signIn.current.active) void transport.connect().catch(() => { /* The waiting request reports it. */ })
     else {
       signIn.current.asked = true
       void renew(null)
     }
-  }, [renew, transport])
+  }, [renew, signInNotice, timerStatusRef, transport])
 
   const dismissSignInNotice = useCallback(() => setSignInNotice(null), [])
 
@@ -784,7 +853,98 @@ export function useFullDriveBackup(options: {
   }, [openWindowIfDue, transport])
 
   useEffect(() => {
-    if (!transport?.reconnect || !remembered || connected || busy || reconnectAttempted.current || signIn.current.active ||
+    if (
+      !transport?.hasPendingRedirectSignIn?.() ||
+      !transport.completeRedirectSignIn ||
+      busy ||
+      reviewRef.current ||
+      timerStatus !== 'idle' ||
+      !beginOperation()
+    ) {
+      return
+    }
+    reconnectAttempted.current = true
+    signIn.current.asked = true
+    setReconnecting(true)
+    setError(null)
+    setMessage('Connecting…')
+    void (async () => {
+      try {
+        const completed = await transport.completeRedirectSignIn!()
+        if (!completed) {
+          setMessage(null)
+          return
+        }
+        setRemembered(transport.hasRememberedConnection?.() ?? false)
+        setConnected(true)
+        setSignInNotice(null)
+        setMessage(null)
+        if (completed.intent === 'connect' && completed.newConnection) {
+          offerAfterConnect.current = true
+        } else {
+          offerAfterConnect.current = false
+        }
+        let recoveryStatus: Awaited<ReturnType<typeof recoverInflight>>
+        try {
+          recoveryStatus = await recoverInflight()
+        } finally {
+          if (completed.intent === 'connect-no-offer') deferDueAutomaticBackup()
+        }
+        const listed = await readBackups()
+        if (completed.intent === 'connect') offerFromListing(listed)
+        if (
+          completed.intent === 'backup' &&
+          recoveryStatus !== 'invalid' &&
+          recoveryStatus !== 'error'
+        ) {
+          setPendingRedirectBackup(true)
+        }
+      } catch (caught) {
+        setConnected(transport.isConnected())
+        setRemembered(transport.hasRememberedConnection?.() ?? false)
+        setBackups([])
+        setBackupListAvailable(false)
+        const errorMessage = caught instanceof Error ? caught.message : 'Google Drive could not be connected.'
+        const reason = driveSignInReason(caught)
+        if (reason === 'account') {
+          setSignInNotice({ reason: 'account', message: errorMessage })
+        } else {
+          setSignInNotice(null)
+          if (reason === 'unreachable') {
+            signIn.current.unreachableAt = performance.now()
+            signIn.current.expired = false
+            signIn.current.asked = false
+          } else if (reason === 'skipped') {
+            signIn.current.asked = false
+          }
+          if (reason !== 'skipped') setError(errorMessage)
+        }
+        setMessage(null)
+      } finally {
+        setReconnecting(false)
+        endOperation()
+      }
+    })()
+  }, [
+    beginOperation,
+    busy,
+    deferDueAutomaticBackup,
+    endOperation,
+    offerFromListing,
+    readBackups,
+    recoverInflight,
+    timerStatus,
+    transport,
+  ])
+
+  useEffect(() => {
+    if (!pendingRedirectBackup || !connected || busy || reviewRef.current || timerStatus !== 'idle' || idleBlocked) return
+    setPendingRedirectBackup(false)
+    void backupNow()
+  }, [backupNow, busy, connected, idleBlocked, pendingRedirectBackup, timerStatus])
+
+  useEffect(() => {
+    if (!transport?.reconnect || transport.hasPendingRedirectSignIn?.() || !remembered || connected || busy || reconnectAttempted.current || signIn.current.active ||
         timerStatus !== 'idle' || idleBlocked || reviewRef.current || offerAfterConnect.current || !beginOperation()) return
     reconnectAttempted.current = true
     setReconnecting(true)

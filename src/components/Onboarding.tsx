@@ -477,6 +477,9 @@ export function Onboarding({
       const result = await drive.connect({
         offerRestore: draftRef.current?.path === 'returning',
       })
+      if ('redirecting' in result && result.redirecting) {
+        return
+      }
       if (!result.ok) {
         setSyncOutcome('failed')
         setSyncError(result.error)

@@ -142,3 +142,59 @@ test('How? shows and hides the pop-up steps, and Space still starts the timer', 
   await page.keyboard.press('Space')
   await expect(help).toBeVisible()
 })
+
+test('Firefox Android installed PWA skips auto-popups and completes full-page OAuth redirect', async ({ page }) => {
+  const google = await prepare(page)
+  let authRedirects = 0
+  await page.route('https://accounts.google.com/o/oauth2/v2/auth**', route => {
+    authRedirects += 1
+    const requestUrl = new URL(route.request().url())
+    const redirectUri = requestUrl.searchParams.get('redirect_uri')!
+    const state = requestUrl.searchParams.get('state')!
+    const scope = requestUrl.searchParams.get('scope')!
+    const location = `${redirectUri}#access_token=redirect-token&token_type=Bearer&expires_in=3599&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`
+    return route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: `<!doctype html><script>window.location.replace(${JSON.stringify(location)})</script>`,
+    })
+  })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      value: 'Mozilla/5.0 (Android 14; Mobile; rv:132.0) Gecko/132.0 Firefox/132.0',
+    })
+    const originalMatchMedia = window.matchMedia.bind(window)
+    window.matchMedia = (query: string) => {
+      if (query === '(display-mode: standalone)') {
+        return {
+          matches: true,
+          media: query,
+          onchange: null,
+          addListener() {},
+          removeListener() {},
+          addEventListener() {},
+          removeEventListener() {},
+          dispatchEvent: () => false,
+        } as MediaQueryList
+      }
+      return originalMatchMedia(query)
+    }
+  })
+
+  await page.goto('/')
+  await expect(page.locator(NOTICE)).toContainText('Sign in to resume automatic backups', { timeout: 30_000 })
+  await expect(page.locator(NOTICE).getByRole('button', { name: 'How to allow pop-ups' })).toHaveCount(0)
+  expect(google.scripts).toBe(0)
+  expect(await windows(page)).toBe(0)
+
+  await page.locator(NOTICE).getByRole('button', { name: 'Sign in' }).click()
+  await expect.poll(() => authRedirects, { timeout: 30_000 }).toBe(1)
+  await page.waitForURL(url => url.origin === 'http://127.0.0.1:4173', { timeout: 30_000 })
+  await expect(page.getByTestId('settings-button')).toBeVisible({ timeout: 30_000 })
+  await expect.poll(() => savedToken(page), { timeout: 30_000 }).toContain('redirect-token')
+  expect(await page.evaluate(() => window.location.hash)).toBe('')
+  await expect(page.locator(NOTICE)).toHaveCount(0)
+  await expectConnected(page)
+  expect(google.scripts).toBe(0)
+})

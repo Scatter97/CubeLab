@@ -35,3 +35,26 @@ export function isSignInInput(event: Event): boolean {
   const { key, repeat } = event as KeyboardEvent
   return !repeat && !['Control', 'Shift', 'Alt', 'AltGraph', 'Meta'].includes(key)
 }
+
+export interface RedirectSignInEnvironment {
+  userAgent?: string
+  standalone?: boolean
+}
+
+/**
+ * Firefox for Android runs installed PWAs inside its Custom Tab shell, where
+ * `window.open()` opens a Custom Tab whose `window.opener` / `window.close()`
+ * handoff breaks Google Identity Services popups. Use full-page OAuth redirect
+ * there instead of popups.
+ */
+export function prefersRedirectSignIn(env?: RedirectSignInEnvironment): boolean {
+  const userAgent = env?.userAgent ?? (typeof navigator !== 'undefined' ? navigator.userAgent : '')
+  if (!/Android/i.test(userAgent) || !/Firefox\//i.test(userAgent)) return false
+  if (env?.standalone !== undefined) return env.standalone
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    window.matchMedia('(display-mode: minimal-ui)').matches
+  )
+}
