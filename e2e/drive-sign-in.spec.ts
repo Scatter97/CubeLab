@@ -143,22 +143,7 @@ test('How? shows and hides the pop-up steps, and Space still starts the timer', 
   await expect(help).toBeVisible()
 })
 
-test('Firefox Android installed PWA skips auto-popups and completes full-page OAuth redirect', async ({ page }) => {
-  const google = await prepare(page)
-  let authRedirects = 0
-  await page.route('https://accounts.google.com/o/oauth2/v2/auth**', route => {
-    authRedirects += 1
-    const requestUrl = new URL(route.request().url())
-    const redirectUri = requestUrl.searchParams.get('redirect_uri')!
-    const state = requestUrl.searchParams.get('state')!
-    const scope = requestUrl.searchParams.get('scope')!
-    const location = `${redirectUri}#access_token=redirect-token&token_type=Bearer&expires_in=3599&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`
-    return route.fulfill({
-      status: 200,
-      contentType: 'text/html',
-      body: `<!doctype html><script>window.location.replace(${JSON.stringify(location)})</script>`,
-    })
-  })
+async function emulateFirefoxAndroidPwa(page: Page) {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'userAgent', {
       configurable: true,
@@ -181,14 +166,27 @@ test('Firefox Android installed PWA skips auto-popups and completes full-page OA
       return originalMatchMedia(query)
     }
   })
+}
+
+test('Firefox Android installed PWA auto-redirects on launch and completes full-page OAuth sign-in', async ({ page }) => {
+  const google = await prepare(page)
+  let authRedirects = 0
+  await page.route('https://accounts.google.com/o/oauth2/v2/auth**', route => {
+    authRedirects += 1
+    const requestUrl = new URL(route.request().url())
+    const redirectUri = requestUrl.searchParams.get('redirect_uri')!
+    const state = requestUrl.searchParams.get('state')!
+    const scope = requestUrl.searchParams.get('scope')!
+    const location = `${redirectUri}#access_token=redirect-token&token_type=Bearer&expires_in=3599&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`
+    return route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: `<!doctype html><script>window.location.replace(${JSON.stringify(location)})</script>`,
+    })
+  })
+  await emulateFirefoxAndroidPwa(page)
 
   await page.goto('/')
-  await expect(page.locator(NOTICE)).toContainText('Sign in to resume automatic backups', { timeout: 30_000 })
-  await expect(page.locator(NOTICE).getByRole('button', { name: 'How to allow pop-ups' })).toHaveCount(0)
-  expect(google.scripts).toBe(0)
-  expect(await windows(page)).toBe(0)
-
-  await page.locator(NOTICE).getByRole('button', { name: 'Sign in' }).click()
   await expect.poll(() => authRedirects, { timeout: 30_000 }).toBe(1)
   await page.waitForURL(url => url.origin === 'http://127.0.0.1:4173', { timeout: 30_000 })
   await expect(page.getByTestId('settings-button')).toBeVisible({ timeout: 30_000 })
@@ -197,4 +195,51 @@ test('Firefox Android installed PWA skips auto-popups and completes full-page OA
   await expect(page.locator(NOTICE)).toHaveCount(0)
   await expectConnected(page)
   expect(google.scripts).toBe(0)
+  expect(await windows(page)).toBe(0)
+})
+
+test('Firefox Android installed PWA does not loop after a cancelled auto-redirect and lets Sign in finish manually', async ({ page }) => {
+  const google = await prepare(page)
+  let authRedirects = 0
+  await page.route('https://accounts.google.com/o/oauth2/v2/auth**', route => {
+    authRedirects += 1
+    const requestUrl = new URL(route.request().url())
+    const redirectUri = requestUrl.searchParams.get('redirect_uri')!
+    const state = requestUrl.searchParams.get('state')!
+    const scope = requestUrl.searchParams.get('scope')!
+    const location = authRedirects === 1
+      ? `${redirectUri}#error=access_denied&state=${encodeURIComponent(state)}`
+      : `${redirectUri}#access_token=manual-redirect-token&token_type=Bearer&expires_in=3599&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`
+    return route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: `<!doctype html><script>window.location.replace(${JSON.stringify(location)})</script>`,
+    })
+  })
+  await emulateFirefoxAndroidPwa(page)
+
+  // First load auto-redirects once; Google returns access_denied (user cancelled).
+  await page.goto('/')
+  await expect.poll(() => authRedirects, { timeout: 30_000 }).toBe(1)
+  await page.waitForURL(url => url.origin === 'http://127.0.0.1:4173', { timeout: 30_000 })
+  await expect(page.getByTestId('settings-button')).toBeVisible({ timeout: 30_000 })
+  expect(await page.evaluate(() => window.location.hash)).toBe('')
+  expect(await savedToken(page)).toBeNull()
+
+  // Reloading in the same tab session must not auto-redirect again; it shows the manual Sign in banner.
+  await page.reload()
+  await expect(page.locator(NOTICE)).toContainText('Sign in to resume automatic backups', { timeout: 30_000 })
+  await expect(page.locator(NOTICE).getByRole('button', { name: 'How to allow pop-ups' })).toHaveCount(0)
+  expect(authRedirects).toBe(1)
+
+  // Clicking Sign in manually completes sign-in.
+  await page.locator(NOTICE).getByRole('button', { name: 'Sign in' }).click()
+  await expect.poll(() => authRedirects, { timeout: 30_000 }).toBe(2)
+  await page.waitForURL(url => url.origin === 'http://127.0.0.1:4173', { timeout: 30_000 })
+  await expect(page.getByTestId('settings-button')).toBeVisible({ timeout: 30_000 })
+  await expect.poll(() => savedToken(page), { timeout: 30_000 }).toContain('manual-redirect-token')
+  await expect(page.locator(NOTICE)).toHaveCount(0)
+  await expectConnected(page)
+  expect(google.scripts).toBe(0)
+  expect(await windows(page)).toBe(0)
 })

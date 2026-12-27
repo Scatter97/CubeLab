@@ -2,7 +2,12 @@ import { BUSY_MESSAGE, exclusiveActivity, sharedActivity, holdShared, outsideRev
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { MutableRefObject } from 'react'
 import { driveSignInReason, type DriveTransport } from '../lib/driveTransport'
-import { isSignInInput, maySignInNow, SIGN_IN_LOCK } from '../lib/driveSignIn'
+import { isSignInInput, maySignInNow, SIGN_IN_LOAD_MS, SIGN_IN_LOCK } from '../lib/driveSignIn'
+import {
+  clearAutoRedirectAttempted,
+  hasAttemptedAutoRedirect,
+  markAutoRedirectAttempted,
+} from '../lib/driveRedirect'
 import {
   automaticBackupDue,
   BACKUP_SCHEDULE_EVENT,
@@ -738,9 +743,52 @@ export function useFullDriveBackup(options: {
   const openWindowIfDue = useCallback(async () => {
     const state = signIn.current
     if (transport?.usesRedirectSignIn?.()) {
-      if (state.asked || !state.expired || !navigator.onLine || !transport.hasRememberedConnection?.() || transport.isConnected()) return
-      state.asked = true
-      setSignInNotice({ reason: 'redirect', message: REDIRECT_SIGN_IN_MESSAGE })
+      if (
+        state.active ||
+        state.asked ||
+        !state.expired ||
+        !navigator.onLine ||
+        document.visibilityState !== 'visible' ||
+        !transport.hasRememberedConnection?.() ||
+        transport.isConnected()
+      ) {
+        return
+      }
+      if (!hasAttemptedAutoRedirect() && mayOpenWindow()) {
+        state.active = true
+        const release = await tryHold(SIGN_IN_LOCK)
+        if (!release) {
+          state.active = false
+          return
+        }
+        try {
+          if (transport.isConnected() || !transport.hasRememberedConnection?.()) return
+          if (mayOpenWindow() && markAutoRedirectAttempted()) {
+            state.asked = true
+            setError(null)
+            setMessage('Redirecting to Google…')
+            try {
+              transport.startRedirectConnect?.({
+                intent: 'renew',
+                newConnection: false,
+              })
+            } catch (caught) {
+              setMessage(null)
+              setError(caught instanceof Error ? caught.message : 'Google Drive could not be connected.')
+              setSignInNotice({ reason: 'redirect', message: REDIRECT_SIGN_IN_MESSAGE })
+            }
+            return
+          }
+        } finally {
+          state.active = false
+          release()
+        }
+      }
+      const pastLoadWindow = performance.now() - (state.loadedAt ?? -Infinity) >= SIGN_IN_LOAD_MS
+      if (hasAttemptedAutoRedirect() || state.used || state.signedIn || pastLoadWindow) {
+        state.asked = true
+        setSignInNotice({ reason: 'redirect', message: REDIRECT_SIGN_IN_MESSAGE })
+      }
       return
     }
     if (state.active || state.asked || !transport?.hasRememberedConnection?.() || transport.isConnected() || !mayOpenWindow()) return
@@ -807,6 +855,7 @@ export function useFullDriveBackup(options: {
   // Other tabs do not open Google's window while this one is signed in.
   useEffect(() => {
     if (!connected) return
+    clearAutoRedirectAttempted()
     Object.assign(signIn.current, { expired: false, asked: false, unreachableAt: null, signedIn: true })
     setSignInNotice(null)
     return holdShared(SIGN_IN_LOCK)
@@ -841,14 +890,26 @@ export function useFullDriveBackup(options: {
       const { unreachableAt } = signIn.current
       if (unreachableAt !== null && performance.now() - unreachableAt >= 60_000) retry()
     }
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return
+      if (transport?.usesRedirectSignIn?.() && !transport.isConnected() && transport.hasRememberedConnection?.()) {
+        setMessage(null)
+        if (hasAttemptedAutoRedirect()) {
+          setSignInNotice(previous => previous ?? { reason: 'redirect', message: REDIRECT_SIGN_IN_MESSAGE })
+        }
+      }
+      check()
+    }
     check()
     const timer = window.setInterval(check, 5000)
     window.addEventListener('focus', focus)
     window.addEventListener('online', retry)
+    window.addEventListener('pageshow', onPageShow)
     return () => {
       window.clearInterval(timer)
       window.removeEventListener('focus', focus)
       window.removeEventListener('online', retry)
+      window.removeEventListener('pageshow', onPageShow)
     }
   }, [openWindowIfDue, transport])
 

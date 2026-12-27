@@ -8,6 +8,7 @@
  */
 
 export const DRIVE_REDIRECT_STATE_KEY = 'cubelab:drive-oauth-redirect:v1'
+export const DRIVE_AUTO_REDIRECT_ATTEMPTED_KEY = 'cubelab:drive-auto-redirect-attempted:v1'
 export const DRIVE_REDIRECT_TTL_MS = 15 * 60 * 1000
 
 export type DriveRedirectIntent =
@@ -170,6 +171,45 @@ export function clearPendingDriveRedirect(
   if (!storage) return
   try {
     storage.removeItem(DRIVE_REDIRECT_STATE_KEY)
+  } catch {
+    // Unavailable storage.
+  }
+}
+
+/**
+ * Prevents automatic redirect sign-in from looping if the user presses Back,
+ * cancels Google's screen, picks the wrong account, or sessionStorage is
+ * unavailable. Fails closed (returns true) when storage cannot be read.
+ */
+export function hasAttemptedAutoRedirect(
+  storage: Storage | null = defaultSessionStorage(),
+): boolean {
+  if (!storage) return true
+  try {
+    return storage.getItem(DRIVE_AUTO_REDIRECT_ATTEMPTED_KEY) === '1'
+  } catch {
+    return true
+  }
+}
+
+export function markAutoRedirectAttempted(
+  storage: Storage | null = defaultSessionStorage(),
+): boolean {
+  if (!storage) return false
+  try {
+    storage.setItem(DRIVE_AUTO_REDIRECT_ATTEMPTED_KEY, '1')
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function clearAutoRedirectAttempted(
+  storage: Storage | null = defaultSessionStorage(),
+): void {
+  if (!storage) return
+  try {
+    storage.removeItem(DRIVE_AUTO_REDIRECT_ATTEMPTED_KEY)
   } catch {
     // Unavailable storage.
   }

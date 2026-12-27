@@ -1,9 +1,29 @@
 # CubeLab status
 
-**Updated:** 2026-12-27. Release `0.09.261227:3`. This is the current implementation/verification record
+**Updated:** 2026-12-27. Release `0.09.261227:4`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Automatic Drive OAuth redirect on launch in Firefox Android PWA — 2026-12-27 (0.09.261227:4)
+
+In Firefox for Android installed PWAs, when a remembered Google Drive sign-in
+has expired on page load, CubeLab now automatically redirects once to Google's
+OAuth 2.0 sign-in page (`intent: 'renew'`, offer-free) under the same
+`maySignInNow()` and `SIGN_IN_LOCK` guards as desktop. A tab-only
+`sessionStorage` attempt guard (`cubelab:drive-auto-redirect-attempted:v1`,
+cleared on successful sign-in, disconnect, or site reset; failing closed when
+`sessionStorage` is unavailable) prevents redirect loops after Back, Cancel, or
+account-mismatch returns and falls back to the manual **Sign in / Dismiss**
+banner (including on bfcache `pageshow` restores). No schema changed.
+
+**Verification** — `npm run typecheck`, `npm run lint` (22 existing warnings),
+124 focused Vitest cases (`driveRedirect`, `driveSignIn`, `driveTransport`,
+`DriveRestore`, `siteReset`, `version`), 7 Chromium Playwright cases in
+`e2e/drive-sign-in.spec.ts` (including Firefox Android PWA auto-redirect on
+launch and non-looping fallback after a cancelled redirect), the normal
+production `npm run build` and `git diff --check`. Firefox, WebKit, live Google
+OAuth and the full suites were not run.
 
 ## Firefox Android PWA system bars and Drive OAuth redirect — 2026-12-27 (0.09.261227:3)
 

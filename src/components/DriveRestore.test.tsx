@@ -7,6 +7,7 @@ import { BACKUP_SCHEDULE_KEY, beginBackupSeal, loadBackupSchedule } from '../lib
 import { loadPersonalBestBackup, notePersonalBests, personalBestBackupDue } from '../lib/personalBestBackup'
 import { createMemoryDriveTransport, DriveSignInError, type DriveConnectOptions, type DriveSignInReason } from '../lib/driveTransport'
 import { SIGN_IN_LOCK, SIGN_IN_LOAD_MS } from '../lib/driveSignIn'
+import { DRIVE_AUTO_REDIRECT_ATTEMPTED_KEY, markAutoRedirectAttempted } from '../lib/driveRedirect'
 import { createSealedBackup, publishSealedBackup } from '../lib/fullBackupDrive'
 import { getApplicationRepository, installApplicationRepository } from '../lib/repository/authority'
 import { createMemoryIdb } from '../lib/repository/memoryIdb'
@@ -20,6 +21,7 @@ import { Onboarding } from './Onboarding'
 
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
     configurable: true,
     value: function (this: HTMLDialogElement) { this.open = true },
@@ -35,6 +37,7 @@ afterEach(() => {
   getApplicationRepository()?.close()
   installApplicationRepository(null)
   localStorage.clear()
+  sessionStorage.clear()
   vi.restoreAllMocks()
 })
 
@@ -874,7 +877,7 @@ it('checks a saved sign-in again when the connection returns', async () => {
   expect(connect).not.toHaveBeenCalled()
 })
 
-it('uses a click-to-redirect notice instead of an automatic popup in Firefox Android PWA mode', async () => {
+it('auto-redirects once on load in Firefox Android PWA mode and falls back to a click notice after Back/reload or user input', async () => {
   const f = await fixture()
   const startRedirectConnect = vi.fn(() => true)
   const connect = vi.fn(f.transport.connect)
@@ -888,20 +891,63 @@ it('uses a click-to-redirect notice instead of an automatic popup in Firefox And
     reconnect,
     connect,
   }
-  const { result } = renderHook(() => useFullDriveBackup({
+  const first = renderHook(() => useFullDriveBackup({
     transport, timerStatus: 'idle', timerStatusRef: f.timerStatusRef,
     blockedReason: () => null, onAdopted: f.onAdopted, onNotify: f.onNotify,
   }))
-  await waitFor(() => expect(result.current.signInNotice?.reason).toBe('redirect'))
+  await waitFor(() => expect(startRedirectConnect).toHaveBeenCalledOnce())
+  expect(startRedirectConnect).toHaveBeenCalledWith({
+    intent: 'renew',
+    newConnection: false,
+  })
   expect(connect).not.toHaveBeenCalled()
+  expect(sessionStorage.getItem(DRIVE_AUTO_REDIRECT_ATTEMPTED_KEY)).toBe('1')
+
+  // Restoring from bfcache after pressing Back clears the redirecting message and shows the fallback banner.
+  act(() => {
+    const event = new Event('pageshow') as PageTransitionEvent
+    Object.defineProperty(event, 'persisted', { value: true })
+    window.dispatchEvent(event)
+  })
+  expect(first.result.current.message).toBeNull()
+  expect(first.result.current.signInNotice?.reason).toBe('redirect')
+  first.unmount()
+
+  // A subsequent load in the same tab session does not loop; it shows the manual Sign in banner instead.
+  startRedirectConnect.mockClear()
+  const second = renderHook(() => useFullDriveBackup({
+    transport, timerStatus: 'idle', timerStatusRef: f.timerStatusRef,
+    blockedReason: () => null, onAdopted: f.onAdopted, onNotify: f.onNotify,
+  }))
+  await waitFor(() => expect(second.result.current.signInNotice?.reason).toBe('redirect'))
   expect(startRedirectConnect).not.toHaveBeenCalled()
 
-  act(() => result.current.signInNow())
+  act(() => second.result.current.signInNow())
   expect(startRedirectConnect).toHaveBeenCalledWith({
     intent: 'renew',
     newConnection: false,
     prompt: undefined,
   })
+  second.unmount()
+
+  // If the user interacts before auto-redirect can run, show the banner instead of yanking them away.
+  sessionStorage.clear()
+  startRedirectConnect.mockClear()
+  const third = renderHook(
+    ({ modalOpen }: { modalOpen: boolean }) => useFullDriveBackup({
+      transport, timerStatus: 'idle', timerStatusRef: f.timerStatusRef, modalOpen,
+      blockedReason: () => null, onAdopted: f.onAdopted, onNotify: f.onNotify,
+    }),
+    { initialProps: { modalOpen: true } },
+  )
+  await waitFor(() => expect(third.result.current.error).toMatch(/needs authorization/))
+  expect(startRedirectConnect).not.toHaveBeenCalled()
+  fireEvent.pointerDown(window)
+  third.rerender({ modalOpen: false })
+  await act(async () => { window.dispatchEvent(new Event('focus')) })
+  await waitFor(() => expect(third.result.current.signInNotice?.reason).toBe('redirect'))
+  expect(startRedirectConnect).not.toHaveBeenCalled()
+  third.unmount()
 })
 
 it('completes a new-connection redirect with a restore offer and keeps renewals offer-free', async () => {
@@ -928,8 +974,9 @@ it('completes a new-connection redirect with a restore offer and keeps renewals 
   expect(first.result.current.connected).toBe(true)
   first.unmount()
 
-  // Returning from a renewal connects without offering restore
+  // Returning from a renewal connects without offering restore and clears the auto-redirect attempt guard
   f.transport.disconnect()
+  markAutoRedirectAttempted()
   let pendingRenew = true
   const renewTransport = {
     ...f.transport,
@@ -949,4 +996,5 @@ it('completes a new-connection redirect with a restore offer and keeps renewals 
   await waitFor(() => expect(second.result.current.connected).toBe(true))
   await waitFor(() => expect(second.result.current.backupListAvailable).toBe(true))
   expect(second.result.current.restoreRequest).toBeNull()
+  expect(sessionStorage.getItem(DRIVE_AUTO_REDIRECT_ATTEMPTED_KEY)).toBeNull()
 })

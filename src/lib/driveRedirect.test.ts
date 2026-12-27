@@ -1,11 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   buildGoogleRedirectAuthUrl,
+  clearAutoRedirectAttempted,
   consumeDriveRedirectCallback,
   createRedirectStateToken,
+  DRIVE_AUTO_REDIRECT_ATTEMPTED_KEY,
   DRIVE_REDIRECT_STATE_KEY,
   DRIVE_REDIRECT_TTL_MS,
   driveRedirectUri,
+  hasAttemptedAutoRedirect,
+  markAutoRedirectAttempted,
   parseDriveRedirectHash,
   savePendingDriveRedirect,
 } from './driveRedirect'
@@ -230,5 +234,28 @@ describe('driveRedirect', () => {
       accountId: null,
       intent: 'renew',
     })
+  })
+
+  it('tracks the tab-only auto-redirect attempt guard and fails closed when storage is unavailable', () => {
+    expect(hasAttemptedAutoRedirect()).toBe(false)
+    expect(markAutoRedirectAttempted()).toBe(true)
+    expect(sessionStorage.getItem(DRIVE_AUTO_REDIRECT_ATTEMPTED_KEY)).toBe('1')
+    expect(hasAttemptedAutoRedirect()).toBe(true)
+
+    clearAutoRedirectAttempted()
+    expect(sessionStorage.getItem(DRIVE_AUTO_REDIRECT_ATTEMPTED_KEY)).toBeNull()
+    expect(hasAttemptedAutoRedirect()).toBe(false)
+
+    expect(hasAttemptedAutoRedirect(null)).toBe(true)
+    expect(markAutoRedirectAttempted(null)).toBe(false)
+
+    const brokenStorage = {
+      getItem: () => { throw new Error('denied') },
+      setItem: () => { throw new Error('denied') },
+      removeItem: () => { throw new Error('denied') },
+    } as unknown as Storage
+    expect(hasAttemptedAutoRedirect(brokenStorage)).toBe(true)
+    expect(markAutoRedirectAttempted(brokenStorage)).toBe(false)
+    expect(() => clearAutoRedirectAttempted(brokenStorage)).not.toThrow()
   })
 })

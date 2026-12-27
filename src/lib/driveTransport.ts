@@ -1,5 +1,6 @@
 import {
   buildGoogleRedirectAuthUrl,
+  clearAutoRedirectAttempted,
   clearPendingDriveRedirect,
   consumeDriveRedirectCallback,
   createRedirectStateToken,
@@ -1227,6 +1228,7 @@ export function createGoogleDriveTransport(
     disconnect() {
       pendingRedirect = null
       clearPendingDriveRedirect()
+      clearAutoRedirectAttempted()
       forgetConnection()
       clearAuthorization(true)
     },
@@ -1235,6 +1237,7 @@ export function createGoogleDriveTransport(
       blockedForReset = true
       pendingRedirect = null
       clearPendingDriveRedirect()
+      clearAutoRedirectAttempted()
       forgetConnection()
       for (const controller of inFlight) controller.abort()
       inFlight.clear()
