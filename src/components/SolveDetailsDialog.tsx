@@ -55,8 +55,27 @@ function reportText({ solves, index, size, trimming, precision }: Props) {
 
 export function SolveDetailsDialog(props: Props) {
   const [busy, setBusy] = useState(false)
+  const skipFocusRestore = useRef(false)
   const solve = props.solves[props.index]
-  const { dialogRef, handleKeyDown } = useModalDialog(!!solve)
+  const open = !!solve
+  const { dialogRef, handleKeyDown } = useModalDialog(open)
+
+  useEffect(() => {
+    if (open) {
+      skipFocusRestore.current = false
+    } else if (skipFocusRestore.current) {
+      skipFocusRestore.current = false
+      if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+        document.activeElement.blur()
+      }
+    }
+  }, [open])
+
+  const closeFromComment = () => {
+    skipFocusRestore.current = true
+    props.onClose()
+  }
+
   return (
     <dialog ref={dialogRef} className="confirm-dialog solve-details" aria-labelledby="solve-details-title"
       onKeyDown={handleKeyDown}
@@ -67,17 +86,33 @@ export function SolveDetailsDialog(props: Props) {
       onClick={event => {
         if (event.target === event.currentTarget && !busy) props.onClose()
       }}>
-      {solve && <SolveDetails key={solve.id} {...props} solve={solve} busy={busy} setBusy={setBusy} />}
+      {solve && (
+        <SolveDetails
+          key={solve.id}
+          {...props}
+          solve={solve}
+          busy={busy}
+          setBusy={setBusy}
+          onCloseFromComment={closeFromComment}
+        />
+      )}
       {props.notification}
     </dialog>
   )
 }
 
-function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (value: boolean) => void }) {
+function SolveDetails(
+  props: Props & {
+    solve: Solve
+    busy: boolean
+    setBusy: (value: boolean) => void
+    onCloseFromComment: () => void
+  },
+) {
   const { busy, setBusy } = props
   const content = useRef<HTMLDivElement>(null)
   const commentRef = useRef<HTMLTextAreaElement>(null)
-  const { solves, solve, size, index, onSetPenalty, onSetComment, onDelete, onClose, onReplay } = props
+  const { solves, solve, size, index, onSetPenalty, onSetComment, onDelete, onClose, onCloseFromComment, onReplay } = props
   const { draft, setDraft, flush, failed } = useCommentAutosave(solve, onSetComment, props.onNotify)
   const [report, setReport] = useState(size > 1)
   const [deleting, setDeleting] = useState(false)
@@ -184,7 +219,7 @@ function SolveDetails(props: Props & { solve: Solve; busy: boolean; setBusy: (va
                   event.metaKey
                 ) return
                 event.preventDefault()
-                if (!busy) finish(onClose)
+                if (!busy) finish(onCloseFromComment)
               }} />
           </label>
           <div className="solve-details-field">Scramble

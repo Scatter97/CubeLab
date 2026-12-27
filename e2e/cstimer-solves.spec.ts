@@ -343,7 +343,8 @@ test('clicking a time lets typing focus the comment box and Enter saves and clos
   await expect(commentBox).toHaveValue('good cross')
   await page.keyboard.press('Enter')
   await expect(menu).toBeHidden()
-  await expect(first).toBeFocused()
+  await expect(first).not.toBeFocused()
+  expect(await first.evaluate(el => el.matches(':focus-visible'))).toBe(false)
   await expect(first).toContainText('good cross')
 
   // Reopening and typing appends at the end; Shift+Enter keeps the menu open.
@@ -355,12 +356,26 @@ test('clicking a time lets typing focus the comment box and Enter saves and clos
   await expect(menu).toBeVisible()
   await page.keyboard.press('Enter')
   await expect(menu).toBeHidden()
+  await expect(first).not.toBeFocused()
   await expect(first).toContainText('good cross!')
 
-  // Averages one-line solve card: typing focuses its comment box and Enter saves and closes.
+  // Averages one-line solve card (pinned latest + row): typing focuses its comment box and Enter saves and closes without highlighting the trigger.
   let dialog = await settings(page)
   await chooseSolves(dialog, 'averages')
   await dialog.getByTestId('settings-done').click()
+  const latestTrigger = page.getByTestId('latest-main')
+  await latestTrigger.click()
+  const latestCard = page.getByRole('menu', { name: 'Solve 5 actions' })
+  await expect(latestCard).toBeVisible()
+  await page.keyboard.type('!')
+  await expect(latestCard.getByRole('textbox', { name: 'Solve comment' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(latestCard).toBeHidden()
+  await expect(latestTrigger).not.toBeFocused()
+  expect(await latestTrigger.evaluate(el => el.matches(':focus-visible'))).toBe(false)
+  await page.keyboard.press('Enter')
+  await expect(latestCard).toBeHidden()
+
   const row = page.getByRole('button', { name: 'Solve 4, 4.00. Open solve actions.' })
   await row.click()
   const card = page.getByRole('menu', { name: 'Solve 4 actions' })
@@ -370,9 +385,11 @@ test('clicking a time lets typing focus the comment box and Enter saves and clos
   await expect(card.getByRole('textbox', { name: 'Solve comment' })).toHaveValue('oll skip')
   await page.keyboard.press('Enter')
   await expect(card).toBeHidden()
-  await expect(page.getByRole('button', { name: 'Solve 4, 4.00, has a comment. Open solve actions.' })).toBeFocused()
+  const row4 = page.getByRole('button', { name: 'Solve 4, 4.00, has a comment. Open solve actions.' })
+  await expect(row4).not.toBeFocused()
+  expect(await row4.evaluate(el => el.matches(':focus-visible'))).toBe(false)
 
-  // csTimer solve dialog: typing focuses Comment and Enter saves and closes.
+  // csTimer solve dialog: typing focuses Comment and Enter saves and closes without highlighting the trigger.
   dialog = await settings(page)
   await dialog.locator('#cstimer-solve-menu').check()
   await dialog.getByTestId('settings-done').click()
@@ -386,7 +403,9 @@ test('clicking a time lets typing focus the comment box and Enter saves and clos
   await expect(dialogComment).toHaveValue('pll skip')
   await page.keyboard.press('Enter')
   await expect(details).toBeHidden()
-  await expect(page.getByRole('button', { name: 'Solve 3, 3.00, has a comment. Open solve actions.' })).toBeFocused()
+  const row3After = page.getByRole('button', { name: 'Solve 3, 3.00, has a comment. Open solve actions.' })
+  await expect(row3After).not.toBeFocused()
+  expect(await row3After.evaluate(el => el.matches(':focus-visible'))).toBe(false)
 
   await page.reload()
   await expect(page.getByRole('button', { name: 'Solve 3, 3.00, has a comment. Open solve actions.' })).toBeVisible()

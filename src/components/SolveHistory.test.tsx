@@ -107,7 +107,7 @@ describe('SolveHistory comment editing', () => {
     fireEvent.keyDown(input, { key: 'Enter' })
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
     expect(onSetComment).toHaveBeenCalledExactlyOnceWith('solve-a', 'F2L skip')
-    expect(trigger).toHaveFocus()
+    expect(trigger).not.toHaveFocus()
   })
 
   it('keeps the menu open with the draft when Enter cannot save', () => {
@@ -144,7 +144,7 @@ describe('SolveHistory comment editing', () => {
 
     expect(screen.queryByRole('menu')).toBeNull()
     expect(onSetComment).toHaveBeenCalledExactlyOnceWith('solve-a', 'good cross')
-    expect(trigger).toHaveFocus()
+    expect(trigger).not.toHaveFocus()
   })
 
   it('does not steal typing into the comment box while the timer is active', () => {

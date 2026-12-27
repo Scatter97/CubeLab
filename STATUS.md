@@ -1,9 +1,23 @@
 # CubeLab status
 
-**Updated:** 2026-12-27. Release `0.09.261227:1`. This is the current implementation/verification record
+**Updated:** 2026-12-27. Release `0.09.261227:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## No focus highlight after Enter closes solve comments — 2026-12-27 (0.09.261227:2)
+
+Pressing Enter in the comment box of the anchored solve menu, one-line solve
+card or csTimer solve dialog now closes without restoring focus to the solve
+button, so no `:focus-visible` ring stays highlighted on the row and a follow-up
+Enter does not reopen the menu. Pressing Escape or closing the dialog with its
+buttons still restores focus. No schema changed.
+
+**Verification** — `npm run typecheck`, `npm run lint` (22 existing warnings),
+25 focused Vitest cases (`SolveHistory`, `SolveDetailsDialog`, `version`),
+10 focused Chromium Playwright cases (`cstimer-solves`), the normal production
+`npm run build` and `git diff --check`. Firefox, WebKit and the full suites
+were not run.
 
 ## Type-to-comment and Enter-to-close in solve menus — 2026-12-27 (0.09.261227:1)
 

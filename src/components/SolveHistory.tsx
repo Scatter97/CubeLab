@@ -434,7 +434,8 @@ export const SolveHistory = memo(function SolveHistory({
   const useDialog = csTimerSolveMenu && !!onOpenDetails
   const { openMenu, menuRef, toggleMenu, hoverMenu, closeMenu } =
     useHistoryMenu(solves, scrollRef, captureAnchor, useDialog, closeEditor)
-  const handleCloseMenu = useCallback(() => closeMenu(), [closeMenu])
+  // Pressing Enter in the comment box returns to the timer without leaving a focus ring on the row.
+  const handleCloseMenu = useCallback(() => closeMenu(false), [closeMenu])
   const openMenuId = openMenu?.id
 
   useEffect(() => {

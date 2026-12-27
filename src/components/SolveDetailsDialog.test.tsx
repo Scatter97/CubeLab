@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import * as clipboard from '../lib/clipboard'
@@ -118,4 +119,57 @@ it('focuses the comment box on typing and saves and closes on Enter', async () =
   fireEvent.keyDown(comment, { key: 'Enter' })
   await waitFor(() => expect(close).toHaveBeenCalledOnce())
   expect(save).toHaveBeenLastCalledWith('a', 'OLL skip')
+})
+
+it('does not leave focus on the trigger after closing via Enter in the comment box', async () => {
+  let previouslyFocused: HTMLElement | null = null
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      this.open = true
+    },
+  })
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.open = false
+      previouslyFocused?.focus()
+      previouslyFocused = null
+    },
+  })
+
+  function Harness() {
+    const [open, setOpen] = useState(false)
+    return (
+      <>
+        <button type="button" onClick={event => { event.currentTarget.focus(); setOpen(true) }}>
+          Open solve
+        </button>
+        <SolveDetailsDialog
+          solves={[{ id: 'a', event: '333', rawMs: 12340, scramble: 'R U', penalty: 'none', comment: '', createdAt: 100 }]}
+          index={open ? 0 : -1} size={1} event="333" trimming={DEFAULT_AVERAGE_TRIMMING} precision="centiseconds"
+          onNotify={vi.fn()} onSetPenalty={vi.fn()} onSetComment={vi.fn().mockResolvedValue(true)}
+          onDelete={vi.fn()} onReplay={vi.fn()} onClose={() => setOpen(false)}
+        />
+      </>
+    )
+  }
+
+  render(<Harness />)
+  const trigger = screen.getByRole('button', { name: 'Open solve' })
+  fireEvent.click(trigger)
+  fireEvent.keyDown(document, { key: 'g' })
+  const comment = screen.getByRole('textbox', { name: 'Comment' })
+  expect(comment).toHaveFocus()
+  fireEvent.change(comment, { target: { value: 'good' } })
+  fireEvent.keyDown(comment, { key: 'Enter' })
+  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Comment' })).toBeNull())
+  expect(trigger).not.toHaveFocus()
+
+  // Closing via the Close button still restores focus to the trigger.
+  fireEvent.click(trigger)
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Comment' })).toBeNull())
+  expect(trigger).toHaveFocus()
 })
