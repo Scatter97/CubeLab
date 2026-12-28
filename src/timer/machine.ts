@@ -9,6 +9,8 @@ export const HOLD_TO_ARM_MS = 300
 export const RESTART_GUARD_MS = 250
 
 export type TimerInput = 'keyboard' | 'pointer'
+/** `external` is a timer outside CubeLab, which decides its own start, stop and time. */
+export type RunningInput = TimerInput | 'external'
 export type TimerPhase = 'idle' | 'inspection' | 'holding' | 'ready' | 'running'
 
 export interface IdleState {
@@ -39,7 +41,7 @@ export interface RunningState {
   readonly status: 'running'
   readonly startedAt: number
   readonly inspectionStartedAt: number | null
-  readonly input: TimerInput
+  readonly input: RunningInput
 }
 
 export type TimerState =
@@ -60,6 +62,9 @@ export type TimerEvent =
   | { type: 'release'; at: number; input: TimerInput }
   | { type: 'tick'; at: number }
   | { type: 'cancel' }
+  | { type: 'external-start'; at: number }
+  | { type: 'external-stop'; at: number; rawMs: number }
+  | { type: 'external-abort' }
 
 export interface TimerCompletion {
   rawMs: number
@@ -138,6 +143,8 @@ export function transitionTimer(
             },
           }
         case 'running': {
+          // Only the outside timer can end its own solve.
+          if (state.input === 'external') return { state }
           const rawMs = Math.max(0, event.at - state.startedAt)
           return {
             state: { status: 'idle', restartAt: event.at + RESTART_GUARD_MS },
@@ -219,6 +226,37 @@ export function transitionTimer(
 
     case 'cancel': {
       if (state.status === 'running' || state.status === 'idle') return { state }
+      return { state: initialTimerState }
+    }
+
+    case 'external-start': {
+      if (state.status === 'running') return { state }
+      return {
+        state: {
+          status: 'running',
+          startedAt: event.at,
+          inspectionStartedAt:
+            state.status === 'idle' ? null : state.inspectionStartedAt,
+          input: 'external',
+        },
+      }
+    }
+
+    case 'external-stop': {
+      // A stop whose start was never accepted must not record a solve.
+      if (state.status !== 'running' || state.input !== 'external') return { state }
+      if (!Number.isFinite(event.rawMs) || event.rawMs <= 0) return { state }
+      return {
+        state: { status: 'idle', restartAt: event.at + RESTART_GUARD_MS },
+        completed: {
+          rawMs: event.rawMs,
+          penalty: inspectionPenaltyAt(state.startedAt, state.inspectionStartedAt),
+        },
+      }
+    }
+
+    case 'external-abort': {
+      if (state.status !== 'running' || state.input !== 'external') return { state }
       return { state: initialTimerState }
     }
   }

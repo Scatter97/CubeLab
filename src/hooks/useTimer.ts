@@ -8,6 +8,7 @@ import {
   type TimerInput,
   type TimerState,
 } from '../timer/machine'
+import type { ExternalTimerEvent } from '../timer/external'
 
 export interface UseTimerOptions {
   inspectionEnabled: boolean
@@ -15,6 +16,11 @@ export interface UseTimerOptions {
   onSolve: (completion: TimerCompletion) => void
   /** Optional destination gate/capture, invoked exactly at the running transition. */
   onStart?: () => boolean
+  /**
+   * An outside timer started but CubeLab could not take the solve: `onStart`
+   * refused it or another tab holds the activity lock. Its stop is ignored.
+   */
+  onExternalRefused?: () => void
   /** Injectable for deterministic tests; defaults to performance.now. */
   now?: () => number
 }
@@ -27,6 +33,11 @@ export interface TimerController {
   release: (input: TimerInput) => void
   /** True only when an explicit cancellation ended inspection. */
   cancel: () => boolean
+  /**
+   * Feeds in an outside timer's event. The caller must drop a `start` while the
+   * timer may not start (no scramble, or a dialog is open).
+   */
+  external: (event: ExternalTimerEvent) => void
 }
 
 /**
@@ -44,10 +55,12 @@ export function useTimer(options: UseTimerOptions): TimerController {
 
   const onSolveRef = useRef(options.onSolve)
   const onStartRef = useRef(options.onStart)
+  const onExternalRefusedRef = useRef(options.onExternalRefused)
   useLayoutEffect(() => {
     onSolveRef.current = options.onSolve
     onStartRef.current = options.onStart
-  }, [options.onSolve, options.onStart])
+    onExternalRefusedRef.current = options.onExternalRefused
+  }, [options.onSolve, options.onStart, options.onExternalRefused])
 
   const unlock = useRef<(() => void) | null>(null)
   const buffered = useRef<TimerEvent[] | null>(null)
@@ -67,6 +80,7 @@ export function useTimer(options: UseTimerOptions): TimerController {
       stateRef.current = { status: 'idle' }
       setState(stateRef.current)
       releaseActivity()
+      if (event.type === 'external-start') onExternalRefusedRef.current?.()
       return
     }
 
@@ -91,7 +105,8 @@ export function useTimer(options: UseTimerOptions): TimerController {
     // Avoid taking a cross-tab activity lock for an ignored press. The
     // machine also checks the captured timestamp when replaying a queued tap.
     if (event.type === 'press' && restartBlocked(stateRef.current, event.at)) return
-    if (event.type !== 'press' || stateRef.current.status !== 'idle' || !navigator.locks) {
+    const begins = event.type === 'press' || event.type === 'external-start'
+    if (!begins || stateRef.current.status !== 'idle' || !navigator.locks) {
       dispatch(event)
       return
     }
@@ -101,7 +116,11 @@ export function useTimer(options: UseTimerOptions): TimerController {
     setTimingActive(true)
     void navigator.locks.request(ACTIVITY_LOCK, { mode: 'shared', ifAvailable: true }, lock => {
       if (buffered.current !== queue) return
-      if (!lock) { releaseActivity(); return }
+      if (!lock) {
+        releaseActivity()
+        if (queue.some(pending => pending.type === 'external-start')) onExternalRefusedRef.current?.()
+        return
+      }
       buffered.current = null
       const held = new Promise<void>(resolve => { unlock.current = resolve })
       for (const pending of queue) dispatch(pending)
@@ -135,6 +154,12 @@ export function useTimer(options: UseTimerOptions): TimerController {
     applyEvent({ type: 'cancel' })
     return previous.status !== 'idle' && previous.inspectionStartedAt !== null &&
       stateRef.current.status === 'idle'
+  }, [applyEvent])
+
+  const external = useCallback((event: ExternalTimerEvent) => {
+    if (event.type === 'start') applyEvent({ type: 'external-start', at: event.at })
+    else if (event.type === 'stop') applyEvent({ type: 'external-stop', at: event.at, rawMs: event.rawMs })
+    else if (event.type === 'reset') applyEvent({ type: 'external-abort' })
   }, [applyEvent])
 
   useEffect(() => {
@@ -174,6 +199,8 @@ export function useTimer(options: UseTimerOptions): TimerController {
   useEffect(() => {
     const handleBlur = () => {
       const current = stateRef.current
+      // An outside timer keeps running whether or not this page has focus.
+      if (buffered.current?.some(event => event.type === 'external-start')) return
       if (buffered.current || current.status === 'holding' || current.status === 'ready') {
         applyEvent({ type: 'cancel' })
       }
@@ -219,5 +246,6 @@ export function useTimer(options: UseTimerOptions): TimerController {
     press,
     release,
     cancel,
+    external,
   }
 }

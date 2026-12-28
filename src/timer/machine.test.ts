@@ -370,3 +370,51 @@ describe('timer state machine', () => {
     expect(send(running, { type: 'cancel' })).toBe(running)
   })
 })
+
+describe('outside timer', () => {
+  const start = (state: TimerState, at: number) => transitionTimer(state, { type: 'external-start', at })
+  const stop = (state: TimerState, rawMs: number, at = 99_000) => transitionTimer(state, { type: 'external-stop', at, rawMs })
+
+  it('starts from idle without a hold and records the device time', () => {
+    const { state } = start(initialTimerState, 500)
+    expect(state).toEqual({ status: 'running', startedAt: 500, inspectionStartedAt: null, input: 'external' })
+    const result = stop(state, 9_876)
+    expect(result.completed).toEqual({ rawMs: 9_876, penalty: 'none' })
+    expect(result.state).toMatchObject({ status: 'idle' })
+    expect(stop(result.state, 9_876).completed).toBeUndefined()
+  })
+
+  it.each([[15_000, 'none'], [15_001, '+2'], [17_000, '+2'], [17_001, 'dnf']] as const)(
+    'ends a %i ms inspection with penalty %s, also from a half-finished hold',
+    (elapsed, penalty) => {
+      const inspection: TimerState = { status: 'inspection', inspectionStartedAt: 1_000 }
+      const holding = send(inspection, { type: 'press', at: 2_000, input: 'keyboard', inspectionEnabled: true })
+      for (const from of [inspection, holding]) {
+        expect(stop(start(from, 1_000 + elapsed).state, 5_000).completed).toEqual({ rawMs: 5_000, penalty })
+      }
+    },
+  )
+
+  it('cannot be stopped, released or cancelled from the keyboard or screen', () => {
+    const { state } = start(initialTimerState, 500)
+    for (const input of ['keyboard', 'pointer'] as const) {
+      expect(send(state, { type: 'press', at: 900, input, inspectionEnabled: false })).toBe(state)
+      expect(send(state, { type: 'release', at: 900, input })).toBe(state)
+    }
+    expect(send(state, { type: 'cancel' })).toBe(state)
+    expect(start(state, 700).state).toBe(state)
+  })
+
+  it('discards the solve on abort', () => {
+    const result = transitionTimer(start(initialTimerState, 500).state, { type: 'external-abort' })
+    expect(result).toEqual({ state: initialTimerState })
+  })
+
+  it('never ends a solve timed by CubeLab, or records an impossible time', () => {
+    const own = armAndStart(initialTimerState, 0, HOLD_TO_ARM_MS)
+    expect(stop(own, 5_000)).toEqual({ state: own })
+    expect(send(own, { type: 'external-abort' })).toBe(own)
+    const { state } = start(initialTimerState, 500)
+    for (const rawMs of [0, -1, NaN, Infinity]) expect(stop(state, rawMs)).toEqual({ state })
+  })
+})

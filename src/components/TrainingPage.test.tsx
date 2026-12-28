@@ -28,7 +28,7 @@ function fixtureWithData(data: TrainingData, sessionFlow = false, generate?: (da
   const c = new TrainingController({ storage: { getItem: () => raw, setItem: (_k,v) => { raw = v } }, now: () => NOW,
     generate: generate ?? (async (_data, category) => setup(category.startsWith('oll') ? 'oll' : 'pll', category.endsWith('recognition') ? 'recognition' : 'execution')) })
   const onPress = vi.fn(), modal = vi.fn()
-  const timer: TimerController = { state: { status: 'idle' }, holdProgress: 0, inspectionElapsedMs: null, press: onPress, release: vi.fn(), cancel: vi.fn() }
+  const timer: TimerController = { state: { status: 'idle' }, holdProgress: 0, inspectionElapsedMs: null, press: onPress, release: vi.fn(), cancel: vi.fn(), external: vi.fn() }
   function View() { const state = useSyncExternalStore(c.subscribe, c.getSnapshot); return <TrainingPage controller={c} state={state} timer={timer} settings={DEFAULT_SETTINGS} onPress={onPress} onCancel={vi.fn()} onModalChange={modal} onNotify={vi.fn()} onDeleteAttempt={vi.fn()} sessionFlow={sessionFlow} /> }
   return { c, View, timer, modal }
 }
