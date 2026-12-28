@@ -80,10 +80,12 @@ These are current boundaries; dated repair details are in the
   emergency package and in the complete backup. A verified pre-upgrade archive
   restores the archived local sources and the next open rebuilds IndexedDB from
   them. Old `cubelab-training-*` Drive files are not read or deleted.
-- **There is no top-level React error boundary.** An unexpected render-time
-  exception can leave a blank page until reload. Stored records remain in the
-  browser and startup validation still gates them, but the current build has no
-  in-app crash panel or reset action for that state.
+- **The crash screen covers display errors only.** An unexpected error while
+  React draws the page, or a view that fails to load, replaces the whole app
+  with a reload screen. Errors in event handlers and background work do not
+  open it, and neither does a failure before React starts. An error that
+  returns on every load shows the screen again; it has no export or reset
+  action. A solve still being timed when the page fails can be lost.
 
 ## Layout and performance
 

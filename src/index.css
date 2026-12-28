@@ -223,6 +223,24 @@ body {
   margin-top: 18px;
 }
 
+.crash-details {
+  margin-top: 14px;
+  font-size: var(--type-body);
+  color: var(--text-muted);
+}
+
+.crash-details summary {
+  cursor: pointer;
+}
+
+.startup-recovery-card .crash-details p {
+  max-height: 30vh;
+  margin-top: 6px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: var(--type-body);
+}
+
 .startup-checking-status {
   margin: 0;
   font-size: var(--type-body-lg);

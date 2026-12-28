@@ -1055,6 +1055,11 @@ copy. Retry never repairs or invents data automatically. A nonempty legacy
 history with no usable solves stays in Recovery Center instead of being replaced
 by a fresh empty collection.
 
+If an unexpected error stops the page from being displayed, a crash screen
+replaces the app. It says that saved solves are kept, shows the error under
+**Error details** and offers **Reload CubeLab**. The screen itself never reads,
+writes or clears stored data.
+
 Before a legacy/older schema is normalized, the exact source strings are stored
 in a verified local archive (IndexedDB when available, otherwise a CubeLab
 localStorage fallback). The archive is re-read and checksum-verified before any

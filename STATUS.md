@@ -5,6 +5,21 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Crash screen for display errors — 2026-12-28 (unreleased)
+
+- An unexpected error while the page is drawn, or a view that fails to load, no
+  longer leaves a blank page. `CrashBoundary` wraps the whole app and shows what
+  happened, that saved solves are kept, the error text and a reload button. It
+  does not touch stored data, and no schema or stored format changed.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors, 23 warnings),
+`CrashBoundary`, bootstrap, `SingleTabGate`, `RecoveryCenter` and `StartupShell`
+Vitest (23), Chromium Playwright `e2e/crash-screen.spec.ts` and
+`e2e/single-tab.spec.ts` (6; the crash case fails without the boundary),
+mock-Drive production build and `git diff --check`. The screen was inspected in
+light and dark themes and at 360 px. The browser checks ran on a Linux copy of
+the working tree. Firefox, WebKit, offline use and the full suites were not run.
+
 ## Session and settings storage conflict guard — 2026-12-28 (0.09.261228:4)
 
 - Session and settings saves now refuse to replace stored records that changed

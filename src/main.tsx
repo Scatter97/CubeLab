@@ -4,6 +4,7 @@ import '@fontsource-variable/jetbrains-mono'
 import './shadcn.css'
 import './index.css'
 import Bootstrap from './bootstrap'
+import { CrashBoundary } from './components/CrashBoundary'
 import { SingleTabGate } from './components/SingleTabGate'
 import { StartupShell } from './components/StartupShell'
 import { loadStartupShellHint } from './lib/startupShell'
@@ -16,8 +17,10 @@ const shell = shellHint ? <StartupShell hint={shellHint} /> : undefined
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <SingleTabGate checking={shell}>
-      <Bootstrap shell={shell} />
-    </SingleTabGate>
+    <CrashBoundary>
+      <SingleTabGate checking={shell}>
+        <Bootstrap shell={shell} />
+      </SingleTabGate>
+    </CrashBoundary>
   </StrictMode>,
 )

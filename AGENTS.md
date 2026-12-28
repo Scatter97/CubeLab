@@ -55,7 +55,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 
 | Area | Owner |
 | --- | --- |
-| Application wiring, tab coordination, startup, input and modals | `src/App.tsx`, `src/components/SingleTabGate.tsx`, `src/bootstrap.tsx`, `src/main.tsx` |
+| Application wiring, tab coordination, startup, input and modals | `src/App.tsx`, `src/components/SingleTabGate.tsx`, `src/components/CrashBoundary.tsx`, `src/bootstrap.tsx`, `src/main.tsx` |
 | First-run onboarding, setup drafts and setup/sync coordination | `src/components/Onboarding.tsx`, `src/lib/onboarding.ts`, `src/lib/onboardingCloud.ts`, `e2e/onboarding.spec.ts` |
 | Timer transitions and inspection penalties | `src/timer/machine.ts`, `src/hooks/useTimer.ts` |
 | Typed solve entry (Add solves by → Typing) | `src/lib/timeEntry.ts`, `src/components/TimeEntry.tsx`, `e2e/typed-entry.spec.ts` |
