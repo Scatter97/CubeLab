@@ -19,8 +19,7 @@ import {
 import { createPortal } from 'react-dom'
 import { DriveSignInNotice } from './components/DriveSignInNotice'
 import { AboutDialog } from './components/AboutDialog'
-import { exportStoredBackup } from './lib/exportStoredBackup'
-import { backupProgressLabel, transferPercent, type TransferProgress } from './lib/transferProgress'
+import { backupProgressLabel, transferPercent } from './lib/transferProgress'
 import { AppHeader, type AppView } from './components/AppHeader'
 import { PhoneNav, type PhoneDestination, type PhonePane } from './components/PhoneNav'
 import { PhoneSolveStrip } from './components/PhoneSolveStrip'
@@ -58,6 +57,7 @@ import { TimeEntry } from './components/TimeEntry'
 import { TimerAverages, type TimerAverage } from './components/TimerAverages'
 import { TimerStage } from './components/TimerStage'
 import { Toast } from './components/Toast'
+import { useBackupFiles } from './hooks/useBackupFiles'
 import { useOnboardingActions, type OnboardingState } from './hooks/useOnboardingActions'
 import { useScramble } from './hooks/useScramble'
 import { useSessions } from './hooks/useSessions'
@@ -94,16 +94,11 @@ import { SiteResetStatus } from './components/SiteResetStatus'
 import { useSolveBeeps } from './hooks/useSolveBeeps'
 import { getMetronomePrefs } from './lib/metronome'
 import { primeAlertAudio } from './lib/alerts'
-import {
-  createBackup,
-  type Backup,
-} from './lib/backup'
-import { preparePortableBackupExport } from './lib/portableBackup'
 import { getApplicationRepository } from './lib/repository/authority'
 import { stageTrainingSnapshot } from './lib/training/storage'
 import { getEventLabel, isUnscrambledEvent } from './lib/events'
 import { formatStatValue, formatTime } from './lib/format'
-import { countSolves, getSessionSummary, appendSessionsInOrder } from './lib/sessions'
+import { countSolves, getSessionSummary } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
 import { calculateAverage, getSessionStats } from './lib/stats'
 import {
@@ -118,9 +113,7 @@ import { requestStoragePersistence } from './lib/storagePersistence'
 import { loadLocalDeletionsChecked } from './lib/localDeletions'
 import {
   addPendingSolveRestore,
-  applyPendingSolveRestores,
   createPendingSolveRestore,
-  loadSolveRecoveryChecked,
   removePendingSolveRestore,
 } from './lib/solveRecovery'
 import {
@@ -175,19 +168,6 @@ function DialogLoadingFallback() {
       <span>Loading dialog…</span>
     </div>
   )
-}
-
-function downloadFile(contents: BlobPart, fileName: string, type: string): void {
-  const blob = new Blob([contents], { type })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = fileName
-  anchor.rel = 'noopener'
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1_000)
 }
 
 export default function App({ initialSessions, initialSettings, initialOnboarding }: { initialSessions?: SessionsSnapshot; initialSettings?: SettingsSnapshot; initialOnboarding?: OnboardingBootstrap } = {}) {
@@ -355,8 +335,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const seenRoundCompletionRef = useRef(
     new Map<string, { id: string; complete: boolean }>(),
   )
-  const [pendingImport, setPendingImport] = useState<Backup | null>(null)
-  const [importProgress, setImportProgress] = useState<TransferProgress | null>(null)
   const [solveDetails, setSolveDetails] = useState<{
     sessionId: string
     id: string
@@ -643,6 +621,40 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     onCollectionReplaced: deletions.noteReplacedCollection,
     trainingBlockedReason: trainingImportBlockedReason,
     onNotify: handleNotify,
+  })
+
+  const restoreHeaderSettingsFocus = useCallback(() => {
+    // Wait for the dialog to unmount and close before moving focus back to the
+    // visible header control; an open modal would otherwise keep focus inside
+    // or restore it to a removed element.
+    const selector = backupFromHomeRef.current ? '[data-testid="home-backups-button"]' : '[data-testid="settings-button"]'
+    backupFromHomeRef.current = false
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        document
+          .querySelector<HTMLElement>(selector)
+          ?.focus()
+      }, 0)
+    })
+  }, [])
+
+  const {
+    pendingImport,
+    importProgress,
+    exportBackup,
+    requestImport,
+    confirmImport,
+    cancelImport,
+  } = useBackupFiles({
+    sessionsData: syncSessionsData,
+    settings,
+    trainingController: training.controller,
+    timerStatus: timer.state.status,
+    commitDurableReplacement,
+    restoreHeaderSettingsFocus,
+    setSettingsOpen,
+    setDriveOpen,
+    showToast,
   })
 
   const onboardingActions = useOnboardingActions({
@@ -1140,21 +1152,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     [setSessionEvent, timer.state.status],
   )
 
-  const restoreHeaderSettingsFocus = useCallback(() => {
-    // Wait for the dialog to unmount and close before moving focus back to the
-    // visible header control; an open modal would otherwise keep focus inside
-    // or restore it to a removed element.
-    const selector = backupFromHomeRef.current ? '[data-testid="home-backups-button"]' : '[data-testid="settings-button"]'
-    backupFromHomeRef.current = false
-    window.requestAnimationFrame(() => {
-      window.setTimeout(() => {
-        document
-          .querySelector<HTMLElement>(selector)
-          ?.focus()
-      }, 0)
-    })
-  }, [])
-
   const handleCloseDrive = useCallback(() => {
     setDriveOpen(false)
     restoreHeaderSettingsFocus()
@@ -1212,171 +1209,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     onNotify: handleNotify,
   })
 
-  const handleExport = useCallback(async (): Promise<
-    { ok: true } | { ok: false; error: string }
-  > => {
-    if (timer.state.status !== 'idle') {
-      return {
-        ok: false,
-        error: 'Wait for the timer to return to idle before exporting.',
-      }
-    }
-
-    try {
-      const trainingSnapshot = training.controller.getBackupSnapshot()
-      if (trainingSnapshot.status === 'blocked') {
-        return {
-          ok: false,
-          error: `Backup not exported: ${trainingSnapshot.reason}`,
-        }
-      }
-
-      const localData = {
-        activeSessionId,
-        sessions,
-        ...(customEvents.length > 0 ? { customEvents } : {}),
-        ...(sessionOrder ? { sessionOrder } : {}),
-        ...(sessionTransfers ? { sessionTransfers } : {}),
-      }
-      const pendingRecovery = loadSolveRecoveryChecked()
-      if (!pendingRecovery.ok) {
-        return {
-          ok: false,
-          error: `Backup not exported: ${pendingRecovery.message}`,
-        }
-      }
-      let exportData = localData
-      if (pendingRecovery.data.operations.length > 0) {
-        const deletionRead = loadLocalDeletionsChecked()
-        if (!deletionRead.ok) {
-          return {
-            ok: false,
-            error: `Backup not exported: ${deletionRead.message}`,
-          }
-        }
-        const materialized = applyPendingSolveRestores({
-          data: localData,
-          tombstones: deletionRead.data.tombstones,
-          operations: pendingRecovery.data.operations,
-        })
-        if (materialized.remaining.length > 0) {
-          return {
-            ok: false,
-            error:
-              'Backup not exported: a pending Undo could not be materialized safely.',
-          }
-        }
-        exportData = materialized.data
-      }
-      const trainingData = trainingSnapshot.status === 'ready' ? trainingSnapshot.data : undefined
-      const serialized = (exportData === localData
-        ? await exportStoredBackup({ sessions: exportData, settings, training: trainingData })
-        : null) ?? await preparePortableBackupExport(createBackup(exportData, settings, new Date(), trainingData))
-      if (!serialized.ok) {
-        return { ok: false, error: `Backup not exported: ${serialized.error}` }
-      }
-      downloadFile(
-        serialized.bytes as BlobPart,
-        serialized.fileName,
-        serialized.compressed ? 'application/gzip' : 'application/json',
-      )
-      setSettingsOpen(false)
-      const trainingLabel =
-        trainingSnapshot.status === 'ready' ? ' with Training history' : ''
-      const formatLabel = serialized.compressed
-        ? ' as a compressed .json.gz file'
-        : serialized.compact
-          ? ' in compact form to stay under the size limit'
-          : ''
-      showToast({ message: `Backup exported${trainingLabel}${formatLabel}` })
-      restoreHeaderSettingsFocus()
-      return { ok: true }
-    } catch {
-      return {
-        ok: false,
-        error: 'Backup not exported: the backup could not be built safely.',
-      }
-    }
-  }, [activeSessionId, sessions, customEvents, sessionOrder, sessionTransfers, settings, showToast, timer.state.status, restoreHeaderSettingsFocus, training.controller])
-
-  const handleImportRequested = useCallback((backup: Backup) => {
-    setSettingsOpen(false)
-    setDriveOpen(false)
-    setPendingImport(backup)
-  }, [])
-
-  const confirmImport = useCallback(async () => {
-    if (!pendingImport) return
-    const onProgress = (loaded: number) => setImportProgress({ step: 'replace', loaded, total: 1 })
-    onProgress(0)
-    try {
-
-    if (pendingImport.importMode === 'add') {
-      const imported = pendingImport.sessions.sessions
-      const merged = appendSessionsInOrder(
-        {
-          activeSessionId: activeSessionId ?? imported[0]?.id ?? '',
-          sessions: [...sessions],
-          ...(syncSessionsData.sessionOrder
-            ? { sessionOrder: syncSessionsData.sessionOrder }
-            : {}),
-          ...(syncSessionsData.sessionTransfers
-            ? { sessionTransfers: syncSessionsData.sessionTransfers }
-            : {}),
-        },
-        imported,
-        undefined,
-        'local-import',
-      )
-      await commitDurableReplacement({
-        kind: 'additive-import',
-        onProgress,
-        sessionsData: merged,
-        successMessage: 'Backup imported',
-        failurePrefix: 'Backup import blocked',
-        onSuccess: () => {
-          setPendingImport(null)
-          restoreHeaderSettingsFocus()
-        },
-      })
-      return
-    }
-
-    await commitDurableReplacement({
-      kind: 'native-import',
-      onProgress,
-      sessionsData: pendingImport.sessions,
-      settingsData: pendingImport.settings,
-      clearLocalDeletions: true,
-      trainingData: pendingImport.training?.data,
-      ...(pendingImport.training ? { clearTrainingDeletions: true } : {}),
-      successMessage: 'Backup imported',
-      failurePrefix: 'Backup import blocked',
-      onSuccess: () => {
-        setPendingImport(null)
-        restoreHeaderSettingsFocus()
-      },
-    })
-    } finally {
-      setImportProgress(null)
-    }
-  }, [
-    commitDurableReplacement,
-    pendingImport,
-    activeSessionId,
-    sessions,
-    syncSessionsData.sessionOrder,
-    syncSessionsData.sessionTransfers,
-    restoreHeaderSettingsFocus,
-  ])
-
   const cancelConfirm = useCallback(() => {
     const cancelledImport = pendingImport !== null
     cancelRemoval()
     setSiteResetOpen(false)
-    setPendingImport(null)
+    cancelImport()
     if (cancelledImport) restoreHeaderSettingsFocus()
-  }, [cancelRemoval, pendingImport, restoreHeaderSettingsFocus, setSiteResetOpen])
+  }, [cancelImport, cancelRemoval, pendingImport, restoreHeaderSettingsFocus, setSiteResetOpen])
 
   const confirmContent = useMemo<ConfirmContent | null>(() => {
     if (siteReset.open) return confirmSiteResetContent(siteReset.confirm)
@@ -1538,11 +1377,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       trainingImportBlockedReason={trainingImportBlockedReason()}
       onClose={handleCloseDrive}
       onExport={async () => {
-        const result = await handleExport()
+        const result = await exportBackup()
         if (result.ok) setDriveOpen(false)
         return result
       }}
-      onImport={handleImportRequested}
+      onImport={requestImport}
     >
       {settingsOpen && (
         <FullDriveBackupDialog
