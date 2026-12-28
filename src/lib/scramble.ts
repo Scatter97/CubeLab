@@ -1,5 +1,4 @@
 import searchWorkerFile from './searchWorkerFile'
-import seededSearchWorkerUrl from './seededSearchWorker?worker&url'
 import {
   DEFAULT_CUSTOM_EVENT_PLACEHOLDER,
   getCustomEventDefinition,
@@ -115,6 +114,7 @@ const KEEP_SEEDED_WORKER = new Set([
   '333', '333oh', '333bf', '333mbf', '444', '444bf', 'fto', 'kilominx',
 ])
 let seededWorker: Worker | null = null
+let seededSearchWorkerUrl = ''
 
 function releaseSeededWorker(): void {
   const worker = seededWorker
@@ -384,6 +384,11 @@ async function generateScrambleForRequest(
   // unchanged.
   if (request.seeded && typeof window === 'undefined') {
     throw new Error('Seeded scrambles need a browser worker.')
+  }
+  if (request.seeded) {
+    // Loaded here because Playwright imports this file without Vite.
+    seededSearchWorkerUrl = (await import('./seededSearchWorker?worker&url')).default
+    ensureRunning()
   }
   const { randomScrambleForEvent } = await import('cubing/scramble')
   ensureRunning()

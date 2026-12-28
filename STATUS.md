@@ -22,7 +22,8 @@ and immediate work queue. [README.md](README.md) describes the product;
 and its file passes), and `scramble-seed.spec.ts` in Chromium (27), which covers
 every cubing.js event, offline use, reload and the version messages. The related
 layout, accessibility, drawing and timer cases passed, except the desktop csTimer
-Training skeleton case in `phone-layout`, which also fails on 0.09.261228:8.
+Training skeleton case in `phone-layout`, which also fails on 0.09.261228:8. Only the scramble
+recovery, offline and Scramble panel cases of the timer specs were run.
 Firefox and WebKit were not run.
 
 ## Deprecated code updated — 2026-12-28 (0.09.261228:8)
