@@ -1,5 +1,5 @@
 import { Checkbox, Slider, SwitchControl, Toggle } from '@/components/ui/controls'
-import { Alert, Button, ButtonGroup, Input, Label, Table } from '@/components/ui/elements'
+import { Alert, Button, ButtonGroup, Input, Table } from '@/components/ui/elements'
 import { HoldPresets } from './HoldPresets'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { usePhoneLayout } from '../hooks/usePhoneLayout'
@@ -27,7 +27,7 @@ import {
 } from './Icons'
 import { AppearanceControls } from './AppearanceControls'
 import { BetaBadge } from './BetaBadge'
-import { Select } from './Select'
+import { SettingRow, SettingSelect, SettingToggle } from './SettingRow'
 import { StorageHealthPanel } from './StorageHealthPanel'
 import type { CustomAverageSetting, Settings } from '../types'
 import type { TrainingData, TrainingSetId } from '../lib/training/types'
@@ -113,6 +113,16 @@ const DRAW_SCRAMBLE_OPTIONS = [
   { value: 'net', label: '2D net' },
   { value: '3d', label: '3D puzzle' },
 ] as const
+
+type SettingsWith<Value> = {
+  [Key in keyof Settings]: Settings[Key] extends Value ? Key : never
+}[keyof Settings]
+type SwitchSetting = SettingsWith<boolean>
+type ChoiceSetting = SettingsWith<string>
+
+function optionLabels(options: readonly { label: string }[]) {
+  return options.map(option => option.label).join(' ')
+}
 
 const CATEGORIES = [
   ['timer', 'Timer'], ['appearance', 'Appearance'], ['statistics', 'Statistics'],
@@ -376,6 +386,14 @@ function SettingsContent({
   onCategoryChange: (category: SettingsCategory) => void
 }) {
   const solvesView = settings.csTimerSolves ? 'cstimer' : settings.solvesView
+  const toggle = (key: SwitchSetting) => ({
+    checked: settings[key],
+    onChange: (next: boolean) => onChange({ [key]: next }),
+  })
+  const choice = <Key extends ChoiceSetting>(key: Key) => ({
+    value: settings[key],
+    onChange: (next: Settings[Key]) => onChange({ [key]: next }),
+  })
   const bodyRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
@@ -577,192 +595,83 @@ function SettingsContent({
         <SettingsGroup id="timer">
           <section className="settings-section" aria-labelledby="settings-inspection-title">
             <h4 className="settings-subheading" id="settings-inspection-title">Inspection and display</h4>
-            <div className="settings-row">
-              <div className="settings-row-copy">
-                <Label className="settings-row-label" htmlFor="inspection-setting">
-                  Inspection
-                </Label>
-                <span className="settings-row-description">
-                  WCA inspection for sessions without an override.
-                </span>
-              </div>
+            <SettingRow id="inspection-setting" spaced={false} label="Inspection"
+              description="WCA inspection for sessions without an override.">
               <SwitchControl
                 id="inspection-setting"
                 checked={settings.inspectionEnabled}
                 className="settings-switch"
                 data-testid="inspection-setting"
                 onCheckedChange={() => onChange({ inspectionEnabled: !settings.inspectionEnabled })} />
-            </div>
+            </SettingRow>
 
-            <label className="settings-field">
-              <span className="settings-field-label" data-keywords={INSPECTION_DIRECTION_OPTIONS.map(option => option.label).join(' ')}>Inspection timer</span>
-              <Select
-                testId="inspection-direction"
-                value={settings.inspectionCountDirection}
-                options={INSPECTION_DIRECTION_OPTIONS}
-                onChange={(value) =>
-                  onChange({
-                    inspectionCountDirection:
-                      value as Settings['inspectionCountDirection'],
-                  })
-                }
-              />
-            </label>
+            <SettingSelect testId="inspection-direction" label="Inspection timer"
+              keywords={optionLabels(INSPECTION_DIRECTION_OPTIONS)}
+              options={INSPECTION_DIRECTION_OPTIONS}
+              {...choice('inspectionCountDirection')} />
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label className="settings-row-label" htmlFor="fullscreen-timer">
-                  Fullscreen timer
-                </Label>
-                <span className="settings-row-description" id="fullscreen-timer-description">
-                  Hide the scramble, sidebar and tools during inspection and solving.
-                </span>
-              </div>
-              <Checkbox
-                id="fullscreen-timer" switchStyle
-                aria-describedby="fullscreen-timer-description"
-                checked={settings.fullscreenTimer}
-                onCheckedChange={next => onChange({ fullscreenTimer: next })}
-              />
-            </div>
+            <SettingToggle id="fullscreen-timer" label="Fullscreen timer"
+              description="Hide the scramble, sidebar and tools during inspection and solving."
+              {...toggle('fullscreenTimer')} />
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label className="settings-row-label" htmlFor="inspection-colors">csTimer inspection colors</Label>
-                <span className="settings-row-description" id="inspection-colors-help">
-                  Red while inspecting, yellow while holding and green when ready. Works in both count directions.
-                </span>
-              </div>
-              <Checkbox id="inspection-colors" switchStyle aria-describedby="inspection-colors-help"
-                checked={settings.csTimerInspectionColors}
-                onCheckedChange={next => onChange({ csTimerInspectionColors: next })} />
-            </div>
+            <SettingToggle id="inspection-colors" label="csTimer inspection colors"
+              description="Red while inspecting, yellow while holding and green when ready. Works in both count directions."
+              {...toggle('csTimerInspectionColors')} />
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label className="settings-row-label" htmlFor="inspection-cues">csTimer inspection cues</Label>
-                <span className="settings-row-description" id="inspection-cues-help">
-                  Show 8s! on the right after 8 seconds and Go! after 12 seconds.
-                </span>
-              </div>
-              <Checkbox id="inspection-cues" switchStyle aria-describedby="inspection-cues-help"
-                checked={settings.csTimerInspectionCues}
-                onCheckedChange={next => onChange({ csTimerInspectionCues: next })} />
-            </div>
+            <SettingToggle id="inspection-cues" label="csTimer inspection cues"
+              description="Show 8s! on the right after 8 seconds and Go! after 12 seconds."
+              {...toggle('csTimerInspectionCues')} />
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label className="settings-row-label" htmlFor="hold-progress-bar">Hold progress bar</Label>
-                <span className="settings-row-description" id="hold-progress-help">
-                  Show how long to hold before releasing to start.
-                </span>
-              </div>
-              <Checkbox id="hold-progress-bar" switchStyle aria-describedby="hold-progress-help"
-                checked={settings.showHoldProgressBar}
-                onCheckedChange={next => onChange({ showHoldProgressBar: next })} />
-            </div>
+            <SettingToggle id="hold-progress-bar" label="Hold progress bar"
+              description="Show how long to hold before releasing to start."
+              {...toggle('showHoldProgressBar')} />
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label className="settings-row-label" htmlFor="inspection-progress-bar">Inspection progress bar</Label>
-                <span className="settings-row-description" id="inspection-progress-help">
-                  Show the bar and the 15s and 17s markers during inspection.
-                </span>
-              </div>
-              <Checkbox id="inspection-progress-bar" switchStyle aria-describedby="inspection-progress-help"
-                checked={settings.showInspectionProgressBar}
-                onCheckedChange={next => onChange({ showInspectionProgressBar: next })} />
-            </div>
+            <SettingToggle id="inspection-progress-bar" label="Inspection progress bar"
+              description="Show the bar and the 15s and 17s markers during inspection."
+              {...toggle('showInspectionProgressBar')} />
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label className="settings-row-label" htmlFor="solve-delta"
-                  data-keywords="delta compare faster slower change last previous solve">Difference from previous solve</Label>
-                <span className="settings-row-description" id="solve-delta-help">
-                  After a solve, show how much faster (green) or slower (red) it was than the one before, beside the time. Applies to every layout.
-                </span>
-              </div>
-              <Checkbox id="solve-delta" switchStyle aria-describedby="solve-delta-help"
-                checked={settings.showSolveDelta}
-                onCheckedChange={next => onChange({ showSolveDelta: next })} />
-            </div>
+            <SettingToggle id="solve-delta" label="Difference from previous solve"
+              keywords="delta compare faster slower change last previous solve"
+              description="After a solve, show how much faster (green) or slower (red) it was than the one before, beside the time. Applies to every layout."
+              {...toggle('showSolveDelta')} />
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label className="settings-row-label" htmlFor="timer-ao5"
-                  data-keywords="ao5 average of 5 under below time readout current">ao5 below the timer</Label>
-                <span className="settings-row-description" id="timer-ao5-help">
-                  Show the current average of 5 below the time. A dash holds its place until you have 5 solves.
-                </span>
-              </div>
-              <Checkbox id="timer-ao5" switchStyle aria-describedby="timer-ao5-help"
-                checked={settings.showTimerAo5}
-                onCheckedChange={next => onChange({ showTimerAo5: next })} />
-            </div>
+            <SettingToggle id="timer-ao5" label="ao5 below the timer"
+              keywords="ao5 average of 5 under below time readout current"
+              description="Show the current average of 5 below the time. A dash holds its place until you have 5 solves."
+              {...toggle('showTimerAo5')} />
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label className="settings-row-label" htmlFor="timer-ao12"
-                  data-keywords="ao12 average of 12 under below time readout current">ao12 below the timer</Label>
-                <span className="settings-row-description" id="timer-ao12-help">
-                  Show the current average of 12 below the time. A dash holds its place until you have 12 solves.
-                </span>
-              </div>
-              <Checkbox id="timer-ao12" switchStyle aria-describedby="timer-ao12-help"
-                checked={settings.showTimerAo12}
-                onCheckedChange={next => onChange({ showTimerAo12: next })} />
-            </div>
+            <SettingToggle id="timer-ao12" label="ao12 below the timer"
+              keywords="ao12 average of 12 under below time readout current"
+              description="Show the current average of 12 below the time. A dash holds its place until you have 12 solves."
+              {...toggle('showTimerAo12')} />
 
-            <label className="settings-field">
-              <span className="settings-field-label" data-keywords="ao5 ao12 averages below timer style layout csTimer stacked rows one line small">ao5/ao12 style</span>
-              <Select testId="timer-average-style" ariaLabel="ao5/ao12 style" value={settings.timerAverageStyle}
-                options={[
-                  { value: 'stacked', label: 'csTimer (two large rows)' },
-                  { value: 'inline', label: 'CubeLab (one small line)' },
-                ]}
-                onChange={value => onChange({ timerAverageStyle: value as Settings['timerAverageStyle'] })} />
-            </label>
+            <SettingSelect testId="timer-average-style" ariaLabel="ao5/ao12 style" label="ao5/ao12 style"
+              keywords="ao5 ao12 averages below timer style layout csTimer stacked rows one line small"
+              options={[
+                { value: 'stacked', label: 'csTimer (two large rows)' },
+                { value: 'inline', label: 'CubeLab (one small line)' },
+              ]}
+              {...choice('timerAverageStyle')} />
 
-            <label className="settings-field">
-              <span className="settings-field-label" data-keywords="time font digits JetBrains Mono csTimer seven segment digital sans serif">Timer font</span>
-              <Select testId="timer-font" ariaLabel="Timer font" value={settings.timerFont}
-                options={[
-                  { value: 'cubelab', label: 'CubeLab (JetBrains Mono)' },
-                  { value: 'segmented', label: 'csTimer (seven-segment)' },
-                  { value: 'sans', label: 'System sans' },
-                  { value: 'serif', label: 'Serif' },
-                ]}
-                onChange={value => onChange({ timerFont: value as Settings['timerFont'] })} />
-            </label>
+            <SettingSelect testId="timer-font" ariaLabel="Timer font" label="Timer font"
+              keywords="time font digits JetBrains Mono csTimer seven segment digital sans serif"
+              options={[
+                { value: 'cubelab', label: 'CubeLab (JetBrains Mono)' },
+                { value: 'segmented', label: 'csTimer (seven-segment)' },
+                { value: 'sans', label: 'System sans' },
+                { value: 'serif', label: 'Serif' },
+              ]}
+              {...choice('timerFont')} />
 
-            <label className="settings-field">
-              <span className="settings-field-label" data-keywords={`running timer display hide hidden time ${TIMER_UPDATE_OPTIONS.map(option => option.label).join(' ')}`}>Timer update is:</span>
-              <Select
-                testId="timer-update-mode"
-                value={settings.timerUpdateMode}
-                options={TIMER_UPDATE_OPTIONS}
-                onChange={(value) =>
-                  onChange({
-                    timerUpdateMode: value as Settings['timerUpdateMode'],
-                  })
-                }
-              />
-            </label>
+            <SettingSelect testId="timer-update-mode" label="Timer update is:"
+              keywords={`running timer display hide hidden time ${optionLabels(TIMER_UPDATE_OPTIONS)}`}
+              options={TIMER_UPDATE_OPTIONS}
+              {...choice('timerUpdateMode')} />
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label className="settings-row-label" data-keywords="precision centiseconds hundredths thousandths" htmlFor="use-milliseconds">Use milliseconds</Label>
-                <span className="settings-row-description" id="final-time-description">
-                  Show three decimal places for final times in Timer and Training (12.349 instead of 12.34).
-                </span>
-              </div>
-              <Checkbox
-                id="use-milliseconds" switchStyle
-                aria-describedby="final-time-description"
-                checked={settings.useMilliseconds}
-                onCheckedChange={next => onChange({ useMilliseconds: next })}
-              />
-            </div>
+            <SettingToggle id="use-milliseconds" label="Use milliseconds"
+              keywords="precision centiseconds hundredths thousandths"
+              description="Show three decimal places for final times in Timer and Training (12.349 instead of 12.34)."
+              {...toggle('useMilliseconds')} />
 
             <label className="settings-field" htmlFor="decimal-small">
               <span className="settings-field-label">Small decimal point</span>
@@ -776,35 +685,17 @@ function SettingsContent({
 
           <section className="settings-section" aria-labelledby="settings-controls-title">
             <h4 className="settings-subheading" id="settings-controls-title">Timer controls</h4>
-            <label className="settings-field">
-              <span className="settings-row-copy">
-                <span className="settings-field-label" data-keywords="timer typing typed type input inputted inputed manual enter entering times text box keyboard csTimer">Add solves by</span>
-                <span className="settings-row-description">
-                  Typing swaps the timer for a text box: type a time and press Enter. Training always uses the timer.
-                </span>
-              </span>
-              <Select
-                ariaLabel="Add solves by"
-                testId="solve-entry-mode"
-                value={settings.solveEntryMode}
-                options={SOLVE_ENTRY_OPTIONS}
-                onChange={(value) => onChange({ solveEntryMode: value as Settings['solveEntryMode'] })}
-              />
-            </label>
+            <SettingSelect testId="solve-entry-mode" ariaLabel="Add solves by" label="Add solves by"
+              keywords="timer typing typed type input inputted inputed manual enter entering times text box keyboard csTimer"
+              description="Typing swaps the timer for a text box: type a time and press Enter. Training always uses the timer."
+              options={SOLVE_ENTRY_OPTIONS}
+              {...choice('solveEntryMode')} />
 
-            <label className="settings-field">
-              <span className="settings-row-copy">
-                <span className="settings-field-label" data-keywords={TIMER_INPUT_OPTIONS.map(option => option.label).join(' ')}>Timer input</span>
-                <span className="settings-row-description">Touch works in all modes.</span>
-              </span>
-              <Select
-                ariaLabel="Timer input"
-                testId="timer-input-mode"
-                value={settings.timerInputMode}
-                options={TIMER_INPUT_OPTIONS}
-                onChange={(value) => onChange({ timerInputMode: value as Settings['timerInputMode'] })}
-              />
-            </label>
+            <SettingSelect testId="timer-input-mode" ariaLabel="Timer input" label="Timer input"
+              keywords={optionLabels(TIMER_INPUT_OPTIONS)}
+              description="Touch works in all modes."
+              options={TIMER_INPUT_OPTIONS}
+              {...choice('timerInputMode')} />
 
             <fieldset className="settings-fieldset settings-hold">
               <legend className="settings-field-label" data-keywords="hold time presets">Hold to start</legend>
@@ -834,99 +725,34 @@ function SettingsContent({
               />
             </label>
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label
-                  className="settings-row-label"
-                  htmlFor="stop-with-any-key"
-                >
-                  Stop with any key
-                </Label>
-                <span className="settings-row-description">
-                  {settings.timerInputMode === 'mouse'
-                    ? 'Choose Keyboard or Both to use this option.'
-                    : 'Any non-modifier key stops a running solve.'}
-                </span>
-              </div>
-              <Checkbox
-                id="stop-with-any-key"
-                data-testid="stop-with-any-key" switchStyle
-                disabled={settings.timerInputMode === 'mouse'}
-                checked={settings.stopWithAnyKey}
-                onCheckedChange={next =>
-                  onChange({ stopWithAnyKey: next })
-                }
-              />
-            </div>
+            <SettingToggle id="stop-with-any-key" testId="stop-with-any-key" label="Stop with any key"
+              description={settings.timerInputMode === 'mouse'
+                ? 'Choose Keyboard or Both to use this option.'
+                : 'Any non-modifier key stops a running solve.'}
+              disabled={settings.timerInputMode === 'mouse'}
+              {...toggle('stopWithAnyKey')} />
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label
-                  className="settings-row-label"
-                  htmlFor="show-confirm-time-comment"
-                  data-keywords="confirm time comment box note latest solve hide remove"
-                >
-                  Confirm Time comment box
-                </Label>
-                <span className="settings-row-description" id="show-confirm-time-comment-help">
-                  Shows a comment box for the latest solve in the Confirm Time tool. Turn it off to leave only OK, +2 and DNF.
-                </span>
-              </div>
-              <Checkbox
-                id="show-confirm-time-comment"
-                data-testid="show-confirm-time-comment" switchStyle
-                aria-describedby="show-confirm-time-comment-help"
-                checked={settings.showConfirmTimeComment}
-                onCheckedChange={next =>
-                  onChange({ showConfirmTimeComment: next })
-                }
-              />
-            </div>
+            <SettingToggle id="show-confirm-time-comment" testId="show-confirm-time-comment" label="Confirm Time comment box"
+              keywords="confirm time comment box note latest solve hide remove"
+              description="Shows a comment box for the latest solve in the Confirm Time tool. Turn it off to leave only OK, +2 and DNF."
+              {...toggle('showConfirmTimeComment')} />
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label
-                  className="settings-row-label"
-                  htmlFor="timer-type-to-comment"
-                  data-keywords="type typing comment note modal popup floating quick latest solve timer"
-                >
-                  Type to comment
-                </Label>
-                <span className="settings-row-description" id="timer-type-to-comment-help">
-                  {settings.solveEntryMode === 'typing'
-                    ? 'Unavailable while Add solves by is set to Typing.'
-                    : 'Typing on the Timer page opens a floating comment modal for the latest solve. Press Enter to save and close, or click outside to dismiss.'}
-                </span>
-              </div>
-              <Checkbox
-                id="timer-type-to-comment"
-                data-testid="timer-type-to-comment" switchStyle
-                aria-describedby="timer-type-to-comment-help"
-                disabled={settings.solveEntryMode === 'typing'}
-                checked={settings.timerTypeToComment}
-                onCheckedChange={next =>
-                  onChange({ timerTypeToComment: next })
-                }
-              />
-            </div>
+            <SettingToggle id="timer-type-to-comment" testId="timer-type-to-comment" label="Type to comment"
+              keywords="type typing comment note modal popup floating quick latest solve timer"
+              description={settings.solveEntryMode === 'typing'
+                ? 'Unavailable while Add solves by is set to Typing.'
+                : 'Typing on the Timer page opens a floating comment modal for the latest solve. Press Enter to save and close, or click outside to dismiss.'}
+              disabled={settings.solveEntryMode === 'typing'}
+              {...toggle('timerTypeToComment')} />
           </section>
 
           <section className="settings-section" aria-labelledby="settings-alerts-title">
             <h4 className="settings-subheading" id="settings-alerts-title">Feedback and warnings</h4>
 
-            <label className="settings-field">
-              <span className="settings-field-label" data-keywords={ALERT_CHANNEL_OPTIONS.map(option => option.label).join(' ')}>Solve feedback</span>
-              <Select
-                testId="alert-channel"
-                value={settings.alertChannel}
-                options={ALERT_CHANNEL_OPTIONS}
-                onChange={(value) =>
-                  onChange({
-                    alertChannel: value as Settings['alertChannel'],
-                  })
-                }
-              />
-            </label>
+            <SettingSelect testId="alert-channel" label="Solve feedback"
+              keywords={optionLabels(ALERT_CHANNEL_OPTIONS)}
+              options={ALERT_CHANNEL_OPTIONS}
+              {...choice('alertChannel')} />
 
             <div hidden={!settings.alertChannel.includes('sound')} className="settings-field">
               <span className="settings-field-label">Alert volume</span>
@@ -947,34 +773,20 @@ function SettingsContent({
               </span>
             </div>
 
-            <label className="settings-field">
-              <span className="settings-field-label" data-keywords={WARNING_DISPLAY_OPTIONS.map(option => option.label).join(' ')}>Inspection warning display</span>
-              <Select
-                testId="inspection-warning-display"
-                value={settings.inspectionWarningVisualScope}
-                options={WARNING_DISPLAY_OPTIONS}
-                onChange={(value) =>
-                  onChange({
-                    inspectionWarningVisualScope:
-                      value as Settings['inspectionWarningVisualScope'],
-                  })
-                }
-              />
-            </label>
+            <SettingSelect testId="inspection-warning-display" label="Inspection warning display"
+              keywords={optionLabels(WARNING_DISPLAY_OPTIONS)}
+              options={WARNING_DISPLAY_OPTIONS}
+              {...choice('inspectionWarningVisualScope')} />
 
-            <label className="settings-field">
-              <span className="settings-field-label">Inspection warnings</span>
-              <Select testId="inspection-warnings"
-                value={settings.inspectionWarning8s ? (settings.inspectionWarning12s ? 'both' : '8') : (settings.inspectionWarning12s ? '12' : 'off')}
-                options={[
-                  { value: 'off', label: 'Off' },
-                  { value: '8', label: settings.inspectionCountDirection === 'up' ? '8 seconds elapsed' : '7 seconds remaining' },
-                  { value: '12', label: settings.inspectionCountDirection === 'up' ? '12 seconds elapsed' : '3 seconds remaining' },
-                  { value: 'both', label: 'Both warnings' },
-                ]}
-                onChange={value => onChange({ inspectionWarning8s: value === '8' || value === 'both', inspectionWarning12s: value === '12' || value === 'both' })}
-              />
-            </label>
+            <SettingSelect testId="inspection-warnings" label="Inspection warnings"
+              value={settings.inspectionWarning8s ? (settings.inspectionWarning12s ? 'both' : '8') : (settings.inspectionWarning12s ? '12' : 'off')}
+              options={[
+                { value: 'off', label: 'Off' },
+                { value: '8', label: settings.inspectionCountDirection === 'up' ? '8 seconds elapsed' : '7 seconds remaining' },
+                { value: '12', label: settings.inspectionCountDirection === 'up' ? '12 seconds elapsed' : '3 seconds remaining' },
+                { value: 'both', label: 'Both warnings' },
+              ]}
+              onChange={value => onChange({ inspectionWarning8s: value === '8' || value === 'both', inspectionWarning12s: value === '12' || value === 'both' })} />
           </section>
         </SettingsGroup>
 
@@ -995,54 +807,29 @@ function SettingsContent({
           <section className="settings-section" aria-labelledby="settings-scramble-title">
             <h4 className="settings-subheading" id="settings-scramble-title">Scramble preferences</h4>
 
-            <label className="settings-field">
-              <span className="settings-field-label" data-keywords={SCRAMBLE_ALIGNMENT_OPTIONS.map(option => option.label).join(' ')}>Alignment</span>
-              <Select
-                testId="scramble-alignment"
-                value={settings.scrambleAlignment}
-                options={SCRAMBLE_ALIGNMENT_OPTIONS}
-                onChange={(value) =>
-                  onChange({
-                    scrambleAlignment: value as Settings['scrambleAlignment'],
-                  })
-                }
-              />
-            </label>
+            <SettingSelect testId="scramble-alignment" label="Alignment"
+              keywords={optionLabels(SCRAMBLE_ALIGNMENT_OPTIONS)}
+              options={SCRAMBLE_ALIGNMENT_OPTIONS}
+              {...choice('scrambleAlignment')} />
 
-            <label className="settings-field">
-              <span className="settings-field-label" data-keywords={DRAW_SCRAMBLE_OPTIONS.map(option => option.label).join(' ')}>Draw Scramble visualization</span>
-              <Select
-                testId="scramble-draw-mode"
-                value={drawScrambleMode}
-                options={DRAW_SCRAMBLE_OPTIONS}
-                onChange={(value) =>
-                  onDrawScrambleModeChange(value as DrawScrambleMode)
-                }
-              />
-            </label>
+            <SettingSelect testId="scramble-draw-mode" label="Draw Scramble visualization"
+              keywords={optionLabels(DRAW_SCRAMBLE_OPTIONS)}
+              options={DRAW_SCRAMBLE_OPTIONS}
+              value={drawScrambleMode}
+              onChange={onDrawScrambleModeChange} />
           </section>
 
           <section className="settings-section" aria-labelledby="settings-display-title">
             <h4 className="settings-subheading" id="settings-display-title">Interface and timer footer</h4>
 
-            <label className="settings-field">
-              <span className="settings-field-label" data-keywords="layout panels merged cstimer experimental overlay">Timer layout</span>
-              <Select
-                testId="timer-layout"
-                ariaLabel="Timer layout"
-                value={settings.timerLayout}
-                options={[
-                  { value: 'separate', label: 'Separate panels' },
-                  { value: 'merged', label: 'Merged workspace (experimental)' },
-                  { value: 'cstimer', label: 'csTimer layout (experimental)' },
-                ]}
-                onChange={(value) =>
-                  onChange({
-                    timerLayout: value as Settings['timerLayout'],
-                  })
-                }
-              />
-            </label>
+            <SettingSelect testId="timer-layout" ariaLabel="Timer layout" label="Timer layout"
+              keywords="layout panels merged cstimer experimental overlay"
+              options={[
+                { value: 'separate', label: 'Separate panels' },
+                { value: 'merged', label: 'Merged workspace (experimental)' },
+                { value: 'cstimer', label: 'csTimer layout (experimental)' },
+              ]}
+              {...choice('timerLayout')} />
             <div className="settings-row-description" id="timer-layout-description">
               Separate panels is the original Timer. Merged workspace draws the scramble, timer, session, statistics, and solve list as one panel. csTimer layout puts the clock behind those panels and uses a button square instead of the header. Desktop only; phones always use the phone layout.
             </div>
@@ -1053,101 +840,32 @@ function SettingsContent({
                 <div className="settings-row-description">Select the csTimer layout to use logo messages.</div>
               )}
               {LOGO_MESSAGES.map(([field, label, description]) => (
-                <div key={field} className="settings-row">
-                  <div className="settings-row-copy">
-                    <Label className="settings-row-label" htmlFor={field} data-keywords="cstimer logo messages personal best">
-                      {label}
-                    </Label>
-                    <span className="settings-row-description" id={field + '-help'}>{description}</span>
-                  </div>
-                  <Checkbox switchStyle
-                    id={field}
-                    data-testid={field}
-                    aria-describedby={field + '-help'}
-                    disabled={settings.timerLayout !== 'cstimer'}
-                    checked={settings.timerLayout === 'cstimer' && settings[field]}
-                    onCheckedChange={next => onChange({ [field]: next })}
-                  />
-                </div>
+                <SettingToggle key={field} id={field} testId={field} spaced={false} label={label}
+                  keywords="cstimer logo messages personal best"
+                  description={description}
+                  disabled={settings.timerLayout !== 'cstimer'}
+                  {...toggle(field)}
+                  checked={settings.timerLayout === 'cstimer' && settings[field]} />
               ))}
             </div>
 
-            <label className="settings-field">
-              <span className="settings-field-label">Interface zoom</span>
-              <Select
-                testId="ui-zoom"
-                value={String(settings.uiZoomPercent)}
-                options={[70, 80, 90, 100, 110, 125, 150].map((value) => ({
-                  value: String(value),
-                  label: `${value}%`,
-                }))}
-                onChange={(value) =>
-                  onChange({ uiZoomPercent: Number(value) })
-                }
-              />
-            </label>
+            <SettingSelect testId="ui-zoom" label="Interface zoom"
+              options={[70, 80, 90, 100, 110, 125, 150].map(value => ({ value: String(value), label: `${value}%` }))}
+              value={String(settings.uiZoomPercent)}
+              onChange={value => onChange({ uiZoomPercent: Number(value) })} />
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label className="settings-row-label" htmlFor="show-timer-footer" data-keywords="hide bottom bar version expand larger timer area">
-                  Show timer footer
-                </Label>
-                <span className="settings-row-description" id="show-timer-footer-help">
-                  Shows the version footer at the bottom of Timer, Analytics, and Training. Turn it off to hide it everywhere and give the timer that space. The version stays in About.
-                </span>
-              </div>
-              <Checkbox
-                id="show-timer-footer"
-                data-testid="show-timer-footer-setting" switchStyle
-                aria-describedby="show-timer-footer-help"
-                checked={settings.showTimerFooter}
-                onCheckedChange={next => onChange({ showTimerFooter: next })}
-              />
-            </div>
+            <SettingToggle id="show-timer-footer" testId="show-timer-footer-setting" label="Show timer footer"
+              keywords="hide bottom bar version expand larger timer area"
+              description="Shows the version footer at the bottom of Timer, Analytics, and Training. Turn it off to hide it everywhere and give the timer that space. The version stays in About."
+              {...toggle('showTimerFooter')} />
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label
-                  className="settings-row-label"
-                  htmlFor="session-solve-progress"
-                >
-                  Session solve progress
-                </Label>
-                <span className="settings-row-description">
-                  Shows completed and total solves in the Solves heading.
-                </span>
-              </div>
-              <Checkbox
-                id="session-solve-progress"
-                data-testid="session-solve-progress-setting" switchStyle
-                checked={settings.showSessionSolveProgress}
-                onCheckedChange={next =>
-                  onChange({ showSessionSolveProgress: next })
-                }
-              />
-            </div>
+            <SettingToggle id="session-solve-progress" testId="session-solve-progress-setting" label="Session solve progress"
+              description="Shows completed and total solves in the Solves heading."
+              {...toggle('showSessionSolveProgress')} />
 
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label
-                  className="settings-row-label"
-                  htmlFor="session-total-time"
-                >
-                  Session total time
-                </Label>
-                <span className="settings-row-description">
-                  Shows total solve time in the Statistics heading.
-                </span>
-              </div>
-              <Checkbox
-                id="session-total-time"
-                data-testid="session-total-time-setting" switchStyle
-                checked={settings.showSessionTotalTime}
-                onCheckedChange={next =>
-                  onChange({ showSessionTotalTime: next })
-                }
-              />
-            </div>
+            <SettingToggle id="session-total-time" testId="session-total-time-setting" label="Session total time"
+              description="Shows total solve time in the Statistics heading."
+              {...toggle('showSessionTotalTime')} />
           </section>
 
           <section className="settings-section" aria-labelledby="settings-experimental-title">
@@ -1156,30 +874,18 @@ function SettingsContent({
               <BetaBadge />
             </div>
 
-            <div className="settings-row">
-              <div className="settings-row-copy">
-                <Label
-                  className="settings-row-label"
-                  htmlFor="experimental-ui-components"
-                  data-keywords="shadcn ui components preview dropdown menu select combobox popover"
-                >
-                  Experimental UI components
-                </Label>
-                <span className="settings-row-description" id="experimental-ui-components-help">
-                  Try shadcn controls across CubeLab, including switches, checkboxes, sliders, buttons, searchable event pickers and menus.
-                </span>
-              </div>
+            <SettingRow id="experimental-ui-components" spaced={false} label="Experimental UI components"
+              keywords="shadcn ui components preview dropdown menu select combobox popover"
+              description="Try shadcn controls across CubeLab, including switches, checkboxes, sliders, buttons, searchable event pickers and menus.">
               <input
                 id="experimental-ui-components"
                 data-testid="experimental-ui-components"
                 type="checkbox"
                 aria-describedby="experimental-ui-components-help"
                 checked={settings.experimentalUiComponents}
-                onChange={(event) =>
-                  onChange({ experimentalUiComponents: event.target.checked })
-                }
+                onChange={event => onChange({ experimentalUiComponents: event.target.checked })}
               />
-            </div>
+            </SettingRow>
           </section>
         </SettingsGroup>
 
@@ -1193,59 +899,21 @@ function SettingsContent({
                 <Toggle type="button" className="button button-secondary" aria-pressed={settings.averageTrimBetter === 'p5' && ['auto', 'p5'].includes(settings.averageTrimWorse)} onClick={() => onChange({ averageTrimBetter: 'p5', averageTrimWorse: 'auto' })}>Standard (5%)</Toggle>
                 <Toggle type="button" className="button button-secondary" aria-pressed={settings.averageTrimBetter === '0' && ['auto', '0'].includes(settings.averageTrimWorse)} onClick={() => onChange({ averageTrimBetter: '0', averageTrimWorse: 'auto' })}>Untrimmed</Toggle>
               </ButtonGroup>
-              <label className="settings-field">
-                <span className="settings-field-label">Better side (fastest)</span>
-                <Select
-                  testId="average-trim-better"
-                  value={settings.averageTrimBetter}
-                  options={AVERAGE_TRIM_OPTIONS.map((option) => ({
-                    value: option.value,
-                    label: option.label,
-                  }))}
-                  onChange={(value) =>
-                    onChange({
-                      averageTrimBetter: value as Settings['averageTrimBetter'],
-                    })
-                  }
-                />
-              </label>
-              <label className="settings-field">
-                <span className="settings-field-label">Worse side (slowest)</span>
-                <Select
-                  testId="average-trim-worse"
-                  value={settings.averageTrimWorse}
-                  options={[
-                    { value: 'auto', label: 'Auto (match better side)' },
-                    ...AVERAGE_TRIM_OPTIONS.map((option) => ({
-                      value: option.value,
-                      label: option.label,
-                    })),
-                  ]}
-                  onChange={(value) =>
-                    onChange({
-                      averageTrimWorse: value as Settings['averageTrimWorse'],
-                    })
-                  }
-                />
-              </label>
+              <SettingSelect testId="average-trim-better" label="Better side (fastest)"
+                options={AVERAGE_TRIM_OPTIONS}
+                {...choice('averageTrimBetter')} />
+              <SettingSelect testId="average-trim-worse" label="Worse side (slowest)"
+                options={[{ value: 'auto', label: 'Auto (match better side)' }, ...AVERAGE_TRIM_OPTIONS]}
+                {...choice('averageTrimWorse')} />
               <p className="settings-note">
                 Removes the fastest and slowest results before averaging.
               </p>
             </fieldset>
 
-            <label className="settings-field">
-              <span className="settings-field-label" data-keywords={PRECISION_OPTIONS.map(option => option.label).join(' ')}>Stat precision</span>
-              <Select
-                testId="stat-precision"
-                value={settings.statPrecision}
-                options={PRECISION_OPTIONS}
-                onChange={(value) =>
-                  onChange({
-                    statPrecision: value as Settings['statPrecision'],
-                  })
-                }
-              />
-            </label>
+            <SettingSelect testId="stat-precision" label="Stat precision"
+              keywords={optionLabels(PRECISION_OPTIONS)}
+              options={PRECISION_OPTIONS}
+              {...choice('statPrecision')} />
 
             <p className="settings-note">
               Display only. Recorded times keep their original precision.
@@ -1254,22 +922,10 @@ function SettingsContent({
 
           <section className="settings-section" aria-labelledby="settings-panel-title">
             <h4 className="settings-subheading" id="settings-panel-title">Customize statistics panel</h4>
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label className="settings-row-label" htmlFor="cstimer-stats" data-keywords="compact layout BPA WPA target">
-                  csTimer statistics table (experimental)
-                </Label>
-                <span className="settings-row-description" id="cstimer-stats-description">
-                  Show one row per statistic. Both layouts use the same metrics and averages. Desktop only; phones use the standard cards.
-                </span>
-              </div>
-              <Checkbox
-                id="cstimer-stats" switchStyle
-                aria-describedby="cstimer-stats-description"
-                checked={settings.csTimerStats}
-                onCheckedChange={next => onChange({ csTimerStats: next })}
-              />
-            </div>
+            <SettingToggle id="cstimer-stats" label="csTimer statistics table (experimental)"
+              keywords="compact layout BPA WPA target"
+              description="Show one row per statistic. Both layouts use the same metrics and averages. Desktop only; phones use the standard cards."
+              {...toggle('csTimerStats')} />
             <fieldset className="settings-fieldset">
               <legend className="settings-field-label">Row metrics</legend>
               <div className="settings-checkbox-grid">
@@ -1380,23 +1036,17 @@ function SettingsContent({
 
           <section className="settings-section" aria-labelledby="settings-solves-title">
             <h4 className="settings-subheading" id="settings-solves-title">Solves panel</h4>
-            <label className="settings-field">
-              <span className="settings-row-copy">
-                <span className="settings-field-label" data-keywords="history solves panel view compact table ao5 ao12 averages pace mean faster slower bars csTimer list">Panel style</span>
-                <span className="settings-row-description" id="solves-view-help">
-                  {SOLVES_VIEW_HELP[solvesView]} Desktop only; phones use the detailed list.
-                </span>
-              </span>
-              <Select testId="solves-view" ariaLabel="Solves panel style" ariaDescribedBy="solves-view-help" value={solvesView}
-                options={[
-                  { value: 'list', label: 'Detailed list' },
-                  { value: 'averages', label: 'Averages' },
-                  { value: 'pace', label: 'Pace' },
-                  { value: 'cstimer', label: 'csTimer table' },
-                ]}
-                onChange={value => onChange(value === 'cstimer' ? { csTimerSolves: true }
-                  : { csTimerSolves: false, solvesView: value as Settings['solvesView'] })} />
-            </label>
+            <SettingSelect testId="solves-view" ariaLabel="Solves panel style" label="Panel style"
+              keywords="history solves panel view compact table ao5 ao12 averages pace mean faster slower bars csTimer list"
+              description={`${SOLVES_VIEW_HELP[solvesView]} Desktop only; phones use the detailed list.`} descriptionId="solves-view-help"
+              options={[
+                { value: 'list', label: 'Detailed list' },
+                { value: 'averages', label: 'Averages' },
+                { value: 'pace', label: 'Pace' },
+                { value: 'cstimer', label: 'csTimer table' },
+              ]}
+              value={solvesView}
+              onChange={value => onChange(value === 'cstimer' ? { csTimerSolves: true } : { csTimerSolves: false, solvesView: value })} />
             {(solvesView === 'averages' || solvesView === 'cstimer') && (
               <fieldset className="settings-fieldset">
                 <legend className="settings-field-label">Solves columns</legend>
@@ -1411,58 +1061,30 @@ function SettingsContent({
                 </div>
               </fieldset>
             )}
-            <div className="settings-row settings-row-spaced">
-              <div className="settings-row-copy">
-                <Label className="settings-row-label" htmlFor="cstimer-solve-menu" data-keywords="history click dialog penalty comment">
-                  csTimer solve menu (experimental)
-                </Label>
-                <span className="settings-row-description" id="cstimer-solve-menu-help">
-                  Open the csTimer dialog when you click a solve in any panel style. Turn this off to use CubeLab’s usual menu. Desktop only.
-                </span>
-              </div>
-              <Checkbox id="cstimer-solve-menu" switchStyle aria-describedby="cstimer-solve-menu-help"
-                checked={settings.csTimerSolveMenu} onCheckedChange={next => onChange({ csTimerSolveMenu: next })} />
-            </div>
+            <SettingToggle id="cstimer-solve-menu" label="csTimer solve menu (experimental)"
+              keywords="history click dialog penalty comment"
+              description="Open the csTimer dialog when you click a solve in any panel style. Turn this off to use CubeLab’s usual menu. Desktop only."
+              {...toggle('csTimerSolveMenu')} />
           </section>
 
           <section className="settings-section" aria-labelledby="settings-trend-title">
             <h4 className="settings-subheading" id="settings-trend-title">Time Trend preferences</h4>
             <fieldset className="settings-fieldset" data-testid="time-trend-settings">
               <legend className="sr-only">Time Trend</legend>
-              <label className="settings-field">
-                <span className="settings-field-label">Y scale</span>
-                <Select
-                  testId="time-trend-scale"
-                  value={settings.timeTrendScale}
-                  options={[
-                    { value: 'auto', label: 'Auto' },
-                    { value: 'full', label: 'Full range' },
-                  ]}
-                  onChange={(value) =>
-                    onChange({
-                      timeTrendScale: value as Settings['timeTrendScale'],
-                    })
-                  }
-                />
-              </label>
-              <label className="settings-field">
-                <span className="settings-field-label">Auto Y cutoff</span>
-                <Select
-                  testId="time-trend-cutoff"
-                  value={settings.timeTrendCutoff}
-                  disabled={settings.timeTrendScale === 'full'}
-                  options={[
-                    { value: 'gentle', label: 'Gentle' },
-                    { value: 'balanced', label: 'Standard' },
-                    { value: 'strong', label: 'Strong' },
-                  ]}
-                  onChange={(value) =>
-                    onChange({
-                      timeTrendCutoff: value as Settings['timeTrendCutoff'],
-                    })
-                  }
-                />
-              </label>
+              <SettingSelect testId="time-trend-scale" label="Y scale"
+                options={[
+                  { value: 'auto', label: 'Auto' },
+                  { value: 'full', label: 'Full range' },
+                ]}
+                {...choice('timeTrendScale')} />
+              <SettingSelect testId="time-trend-cutoff" label="Auto Y cutoff"
+                options={[
+                  { value: 'gentle', label: 'Gentle' },
+                  { value: 'balanced', label: 'Standard' },
+                  { value: 'strong', label: 'Strong' },
+                ]}
+                disabled={settings.timeTrendScale === 'full'}
+                {...choice('timeTrendCutoff')} />
               <p className="settings-note">
                 Gentle shows more slow solves. Strong focuses on the main trend.
                 Full range shows every result and ignores the cutoff.
@@ -1922,13 +1544,8 @@ function TrainingSettingsSection({
       </div>
 
       {onShowUpcomingCaseChange ? (
-        <div className="settings-row">
-          <div className="settings-row-copy">
-            <span className="settings-row-label">Show upcoming case</span>
-            <span className="settings-row-description">
-              Shows the case name and diagram before an execution attempt.
-            </span>
-          </div>
+        <SettingRow spaced={false} label="Show upcoming case"
+          description="Shows the case name and diagram before an execution attempt.">
           <Checkbox switchStyle
             checked={showUpcomingCase}
             aria-label="Show upcoming case"
@@ -1938,7 +1555,7 @@ function TrainingSettingsSection({
               else setError('Could not save the display preference.')
             }}
           />
-        </div>
+        </SettingRow>
       ) : null}
 
       <label className="settings-field">
@@ -1956,23 +1573,13 @@ function TrainingSettingsSection({
         />
       </label>
 
-      <label className="settings-field">
-        <span className="settings-field-label">Historical baseline</span>
-        <Select
-          testId="settings-training-baseline"
-          value={domain.baseline.kind}
-          options={[
-            { value: 'days', label: 'Previous days' },
-            { value: 'attempts', label: 'Previous attempts per case' },
-          ]}
-          onChange={(value) =>
-            changeDomain({
-              ...domain,
-              baseline: { ...domain.baseline, kind: value as 'days' | 'attempts' },
-            })
-          }
-        />
-      </label>
+      <SettingSelect testId="settings-training-baseline" label="Historical baseline"
+        options={[
+          { value: 'days', label: 'Previous days' },
+          { value: 'attempts', label: 'Previous attempts per case' },
+        ]}
+        value={domain.baseline.kind}
+        onChange={kind => changeDomain({ ...domain, baseline: { ...domain.baseline, kind } })} />
 
       <label className="settings-field">
         <span className="settings-field-label">Baseline count</span>
