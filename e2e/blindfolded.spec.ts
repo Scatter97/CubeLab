@@ -21,6 +21,26 @@ async function open(page: Page, event: string, settings: Record<string, unknown>
 
 const status = (page: Page) => page.getByTestId('timer-surface')
 
+test('3×3 BLD scrambles turn the whole cube and the drawing follows', async ({ page }) => {
+  await open(page, '333bf', {})
+  if (await page.getByTestId('tool-panel').count() === 0) await page.getByTestId('current-tool-button').click()
+  const centre = page.getByTestId('scramble-net').locator('[data-face="F"] [data-sticker]').nth(4)
+  const scramble = page.locator('.scramble-text')
+  // One orientation in 24 needs no wide move, so look at a few scrambles.
+  const seen: string[] = []
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const text = await scramble.innerText()
+    seen.push(text)
+    if (/[UDFBRL]w/.test(text)) {
+      expect(text.trim()).toMatch(/w[2']?$/)
+      if (await centre.getAttribute('data-sticker') !== 'F') return
+    }
+    await page.getByRole('button', { name: /next scramble/i }).first().click()
+    await expect(scramble).not.toHaveText(text)
+  }
+  throw new Error(`No reoriented cube in: ${seen.join(' | ')}`)
+})
+
 test('skips inspection for blindfolded events only', async ({ page }) => {
   await open(page, '333bf', { skipBlindInspection: true })
   await page.keyboard.press('Space')
