@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import type { MutableRefObject } from 'react'
 import type { SessionsData, Settings } from '../types'
@@ -24,6 +24,10 @@ import {
   serializeTrainingData,
   TRAINING_STORAGE_KEY,
 } from '../lib/training/storage'
+import { getApplicationRepository, installApplicationRepository } from '../lib/repository/authority'
+import { createMemoryIdb } from '../lib/repository/memoryIdb'
+import { migrateLocalStorageInto, openLocalRepository } from '../lib/repository/repository'
+import { BACKUP_SCHEDULE_KEY, loadBackupSchedule } from '../lib/backupSchedule'
 import { closedTrainingHistory } from '../lib/training/persistenceFixtures.test-support'
 
 function sessions(name: string): SessionsData {
@@ -498,5 +502,105 @@ describe('useDurableReplacement provenance guard', () => {
     expect(localStorage.getItem('cubelab:sessions:v1')).toBe(beforeSessions)
     expect(localStorage.getItem(LOCAL_DELETIONS_KEY)).toBe(corrupt)
     expect(localStorage.getItem('cubelab:replacement:v1')).toBeNull()
+  })
+})
+
+describe('useDurableReplacement with the local database', () => {
+  let idb: IDBFactory
+  beforeEach(async () => {
+    localStorage.clear()
+    saveSessions(sessions('Previous'))
+    saveSettings({ ...DEFAULT_SETTINGS, theme: 'light' })
+    saveLocalDeletions({ version: 1, deviceId: 'device-test', tombstones: [] })
+    expect(stageTrainingSnapshot(closedTrainingHistory()).ok).toBe(true)
+    idb = createMemoryIdb()
+    const opened = await openLocalRepository(idb)
+    if (opened.status !== 'needs-migration') throw new Error('expected migration')
+    expect(await migrateLocalStorageInto(opened.database, localStorage)).toEqual({ ok: true })
+  })
+  afterEach(() => installApplicationRepository(null))
+
+  function history(name: string, count: number): SessionsData {
+    const base = sessions(name)
+    return {
+      ...base,
+      sessions: [{
+        ...base.sessions[0]!,
+        solves: Array.from({ length: count }, (_, index) => ({
+          id: `solve-${index}`, event: '333' as const, rawMs: 10_000 + index, penalty: 'none' as const,
+          scramble: "R U R' U' F2 L2 D B2 U' R2 F' D2 L U2 B R' F2 D' L2 U", comment: '',
+          createdAt: 1_700_000_000_000 + index,
+        })).reverse(),
+      }],
+    }
+  }
+  const plan = (sessionsData: SessionsData) => ({
+    sessionsData, successMessage: 'Imported', failurePrefix: 'Import blocked', onSuccess: vi.fn(),
+  })
+  async function reopen() {
+    installApplicationRepository(null)
+    expect((await openLocalRepository(idb)).status).toBe('active')
+    return getApplicationRepository()!
+  }
+
+  it('replaces a history too large for the localStorage journal', async () => {
+    const repository = getApplicationRepository()!
+    expect(await repository.saveSessions(history('Large', 24_000))).toBe(true)
+    const { result, onNotify } = setup({ replaceTraining: vi.fn() })
+    await act(async () => {
+      expect(await result.current({ ...plan(history('Restored', 24_000)), kind: 'native-import', settingsData: DEFAULT_SETTINGS })).toBe(true)
+    })
+    expect(onNotify).toHaveBeenCalledWith('Imported')
+    expect(localStorage.getItem('cubelab:replacement:v1')).toBeNull()
+    const saved = (await reopen()).getSessionsData()
+    expect(saved.sessions[0]?.name).toBe('Restored')
+    expect(saved.sessions[0]?.solves).toHaveLength(24_000)
+  }, 60_000)
+
+  it('keeps settings, Training and the backup count when a csTimer import adds sessions', async () => {
+    const repository = getApplicationRepository()!
+    const training = repository.getCommittedTrainingRaw()
+    await repository.changeSchedule(store => store.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(store), mode: '25', pending: 7 })))
+    const replaceTraining = vi.fn()
+    const { result } = setup({ replaceTraining })
+    const added = history('Added', 3)
+    const previous = repository.getSessionsData()
+    await act(async () => {
+      expect(await result.current({
+        ...plan({ ...previous, sessions: [...previous.sessions, { ...added.sessions[0]!, id: 'added' }] }),
+        kind: 'additive-import',
+      })).toBe(true)
+    })
+    const reopened = await reopen()
+    expect(reopened.getSessionsData().sessions.map(session => session.name)).toEqual(['Previous', 'Added'])
+    expect(reopened.getCommittedTrainingRaw()).toBe(training)
+    expect(replaceTraining).not.toHaveBeenCalled()
+    const settings = reopened.settingsSnapshot()
+    expect(settings.ok && settings.settings.theme).toBe('light')
+    expect((await reopened.readSchedule()).pending).toBe(7)
+  })
+
+  it('keeps the previous data when the import is interrupted', async () => {
+    const { result, onNotify } = setup()
+    const repository = getApplicationRepository()!
+    const replace = repository.replacePortableData.bind(repository)
+    vi.spyOn(repository, 'replacePortableData').mockImplementation((data, revision, options) =>
+      replace(data, revision, { ...options, interruptAtChunk: 0 }))
+    await act(async () => {
+      expect(await result.current({ ...plan(sessions('Imported')), kind: 'native-import', settingsData: DEFAULT_SETTINGS })).toBe(false)
+    })
+    expect(onNotify).toHaveBeenCalledWith(expect.stringContaining('Local data was not changed'))
+    expect((await reopen()).getSessionsData().sessions[0]?.name).toBe('Previous')
+  })
+
+  it('includes a buffered completion and clears it', async () => {
+    const previous = getApplicationRepository()!.getSessionsData()
+    expect(recordPendingCompletion(previous, followerSessions('Previous'))).toBe(true)
+    const { result } = setup()
+    await act(async () => {
+      expect(await result.current({ ...plan(sessions('Imported')), kind: 'native-import', settingsData: DEFAULT_SETTINGS })).toBe(true)
+    })
+    expect((await reopen()).getSessionsData().sessions[0]?.solves.map(solve => solve.id)).toEqual(['buffered-A'])
+    expect(loadPendingCompletion().status).toBe('none')
   })
 })

@@ -28,6 +28,8 @@ import {
 import { createPortal, flushSync } from 'react-dom'
 import { DriveSignInNotice } from './components/DriveSignInNotice'
 import { AboutDialog } from './components/AboutDialog'
+import { exportStoredBackup } from './lib/exportStoredBackup'
+import { backupProgressLabel, transferPercent, type TransferProgress } from './lib/transferProgress'
 import { AppHeader, type AppView } from './components/AppHeader'
 import { PhoneNav, type PhoneDestination, type PhonePane } from './components/PhoneNav'
 import { PhoneSolveStrip } from './components/PhoneSolveStrip'
@@ -471,6 +473,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     new Map<string, { id: string; complete: boolean }>(),
   )
   const [pendingImport, setPendingImport] = useState<Backup | null>(null)
+  const [importProgress, setImportProgress] = useState<TransferProgress | null>(null)
   const [solveDetails, setSolveDetails] = useState<{
     sessionId: string
     id: string
@@ -1958,13 +1961,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         }
         exportData = materialized.data
       }
-      const backup = createBackup(
-        exportData,
-        settings,
-        new Date(),
-        trainingSnapshot.status === 'ready' ? trainingSnapshot.data : undefined,
-      )
-      const serialized = await preparePortableBackupExport(backup)
+      const trainingData = trainingSnapshot.status === 'ready' ? trainingSnapshot.data : undefined
+      const serialized = (exportData === localData
+        ? await exportStoredBackup({ sessions: exportData, settings, training: trainingData })
+        : null) ?? await preparePortableBackupExport(createBackup(exportData, settings, new Date(), trainingData))
       if (!serialized.ok) {
         return { ok: false, error: `Backup not exported: ${serialized.error}` }
       }
@@ -2000,6 +2000,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   const confirmImport = useCallback(async () => {
     if (!pendingImport) return
+    const onProgress = (loaded: number) => setImportProgress({ step: 'replace', loaded, total: 1 })
+    onProgress(0)
+    try {
 
     if (pendingImport.importMode === 'add') {
       const imported = pendingImport.sessions.sessions
@@ -2020,6 +2023,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       )
       await commitDurableReplacement({
         kind: 'additive-import',
+        onProgress,
         sessionsData: merged,
         successMessage: 'Backup imported',
         failurePrefix: 'Backup import blocked',
@@ -2033,6 +2037,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
     await commitDurableReplacement({
       kind: 'native-import',
+      onProgress,
       sessionsData: pendingImport.sessions,
       settingsData: pendingImport.settings,
       clearLocalDeletions: true,
@@ -2045,6 +2050,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         restoreHeaderSettingsFocus()
       },
     })
+    } finally {
+      setImportProgress(null)
+    }
   }, [
     commitDurableReplacement,
     pendingImport,
@@ -3101,7 +3109,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         inspectionEnabled={activeInspectionEnabled}
         onOpenSettings={handleOpenSettings}
         onOpenBackups={handleOpenHomeBackups}
-        backupState={{ connected: driveBackup.connected, backingUp: driveBackup.backingUp, reconnecting: driveBackup.reconnecting, error: Boolean(driveBackup.error || driveBackup.cleanupFileId || (driveBackup.remembered && !driveBackup.connected)), lastBackupAt: driveBackup.status.lastBackupAt }}
+        backupState={{ connected: driveBackup.connected, backingUp: driveBackup.backingUp, percent: transferPercent(driveBackup.progress), reconnecting: driveBackup.reconnecting, error: Boolean(driveBackup.error || driveBackup.cleanupFileId || (driveBackup.remembered && !driveBackup.connected)), lastBackupAt: driveBackup.status.lastBackupAt }}
         settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
         storageOk={storageHealthy}
         view={view}
@@ -3143,7 +3151,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             toolsDisabled={view !== 'timer'}
             settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
             storageOk={storageHealthy}
-            backupLabel={driveBackup.reconnecting ? 'Reconnecting Google Drive' : driveBackup.backingUp ? 'Backup in progress' : driveBackup.error || driveBackup.cleanupFileId || (driveBackup.remembered && !driveBackup.connected) ? 'Backup needs attention' : driveBackup.connected ? 'Google Drive connected' : 'Google Drive not connected'}
+            backupLabel={driveBackup.reconnecting ? 'Reconnecting Google Drive' : driveBackup.backingUp ? backupProgressLabel(transferPercent(driveBackup.progress)) : driveBackup.error || driveBackup.cleanupFileId || (driveBackup.remembered && !driveBackup.connected) ? 'Backup needs attention' : driveBackup.connected ? 'Google Drive connected' : 'Google Drive not connected'}
             timerActive={timerActive}
             view={view}
             onOpenSettings={handleOpenSettings}
@@ -3214,6 +3222,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onChange={updateSettings}
         backupContent={<Suspense fallback={<p role="status">Loading backup controls…</p>}>{localFiles}</Suspense>}
         backupBusy={localBackupBusy || driveBusy}
+        closeLocked={localBackupBusy || (driveBusy && !driveBackup.backingUp)}
         onOpenOnboarding={handleOpenOnboardingFromSettings}
         onRequestResetAllSolveData={handleOpenResetAll}
         resetAllDisabledReason={resetAllDisabledReason}
@@ -3279,6 +3288,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         cancelLabel={confirmContent?.cancelLabel ?? 'Cancel'}
         confirmLabel={confirmContent?.confirmLabel ?? 'Confirm'}
         holdToConfirm={confirmContent?.holdToConfirm}
+        progress={pendingImport ? importProgress : null}
         onCancel={cancelConfirm}
         onConfirm={handleConfirm}
       />

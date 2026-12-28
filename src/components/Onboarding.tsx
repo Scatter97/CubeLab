@@ -41,6 +41,7 @@ import type { DriveRestoreRequest, useFullDriveBackup } from '../hooks/useFullDr
 import type { DrawScrambleMode } from '../hooks/useDrawScrambleMode'
 import { DriveBackupList } from './DriveBackupList'
 import { DriveRestoreDialog } from './DriveRestoreDialog'
+import { TransferProgressBar } from './TransferProgressBar'
 import type { SessionsData, Settings } from '../types'
 import { CheckIcon, ChevronRightIcon, CubeMark } from './Icons'
 import { LegalLinks } from './LegalLinks'
@@ -1546,6 +1547,7 @@ export function Onboarding({
                 )}
                 {!drive.configured && <p className="onboarding-note">Google Drive is not configured for this build. You can still finish setup.</p>}
                 {drive.message && drive.busy && <div className="onboarding-status" role="status"><span className="onboarding-spinner" aria-hidden="true" />{drive.message}</div>}
+                {drive.busy && <TransferProgressBar progress={drive.progress} cancellable={drive.cancellable} onCancel={drive.cancelTransfer} />}
                 {(drive.error || syncError) && <Alert className="onboarding-error" role="alert">{drive.error || syncError}</Alert>}
                 {drive.connected && (
                   <>
@@ -1708,6 +1710,7 @@ export function Onboarding({
                   {drive.message}
                 </div>
               ) : null}
+              {drive.busy ? <TransferProgressBar progress={drive.progress} cancellable={drive.cancellable} onCancel={drive.cancelTransfer} /> : null}
               {syncOutcome === 'failed' ? (
                 <div className="onboarding-sync-error" role="alert">
                   <h2>Restore did not complete</h2>

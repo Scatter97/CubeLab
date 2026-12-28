@@ -2377,61 +2377,60 @@ test('backup export and import restore sessions, comments, and settings', async 
   await expect(persistedSettings).toBeHidden()
 })
 
-test('blocks an oversized export before creating a file and recovers after the limit clears', async ({
-  page,
-}) => {
-  await page.goto('/')
-  await waitForApp(page)
-  await recordSolve(page, 100)
+test.describe('an oversized export', () => {
+  test.use({ serviceWorkers: 'block' })
 
-  const dialog = await openBackup(page)
-  let downloaded = false
-  page.on('download', () => {
-    downloaded = true
+  test('is blocked before creating a file and recovers after the limit clears', async ({ page }) => {
+    // Exports are built in a worker, so the inflated encoder has to run there.
+    let inflated = 0
+    await page.route('**/backupWorker*', async (route) => {
+      const response = await route.fetch()
+      inflated += 1
+      await route.fulfill({
+        response,
+        body: `{
+          const Original = self.TextEncoder
+          self.TextEncoder = class extends Original {
+            encode(input) {
+              const bytes = new Uint8Array(11 * 1024 * 1024)
+              bytes.set(super.encode(input))
+              return bytes
+            }
+          }
+        }
+        ${await response.text()}`,
+      })
+    })
+    await page.goto('/')
+    await waitForApp(page)
+    await recordSolve(page, 100)
+
+    const dialog = await openBackup(page)
+    let downloaded = false
+    page.on('download', () => {
+      downloaded = true
+    })
+
+    await dialog.getByTestId('export-backup').click()
+    await expect(page.getByTestId('backup-error')).toContainText(
+      'Backup not exported',
+    )
+    // The inflated encoder can trip either the portable size guard or the
+    // mandatory decompressed read-back validation. Both must block the file.
+    await expect(page.getByTestId('backup-error')).toContainText(
+      /backup limit was exceeded|could not be read back safely/,
+    )
+    expect(inflated).toBe(1)
+    expect(downloaded).toBe(false)
+    await expect(dialog).toBeVisible()
+
+    await page.unroute('**/backupWorker*')
+    const downloadPromise = page.waitForEvent('download')
+    await dialog.getByTestId('export-backup').click()
+    const download = await downloadPromise
+    expect(await download.path()).not.toBeNull()
+    await expect(page.getByTestId('backup-error')).toHaveCount(0)
   })
-
-  await page.evaluate(() => {
-    const Original = window.TextEncoder
-    ;(
-      window as typeof window & { __originalTextEncoder?: typeof TextEncoder }
-    ).__originalTextEncoder = Original
-    class InflatedTextEncoder extends Original {
-      encode(input?: string): Uint8Array {
-        const encoded = super.encode(input)
-        const inflated = new Uint8Array(11 * 1024 * 1024)
-        inflated.set(encoded)
-        return inflated
-      }
-    }
-    window.TextEncoder = InflatedTextEncoder as typeof TextEncoder
-  })
-
-  await dialog.getByTestId('export-backup').click()
-  await expect(page.getByTestId('backup-error')).toContainText(
-    'Backup not exported',
-  )
-  // The inflated encoder can trip either the portable size guard or the
-  // mandatory decompressed read-back validation. Both must block the file.
-  await expect(page.getByTestId('backup-error')).toContainText(
-    /backup limit was exceeded|could not be read back safely/,
-  )
-  expect(downloaded).toBe(false)
-  await expect(dialog).toBeVisible()
-
-  await page.evaluate(() => {
-    const target = window as typeof window & {
-      __originalTextEncoder?: typeof TextEncoder
-    }
-    if (target.__originalTextEncoder) {
-      window.TextEncoder = target.__originalTextEncoder
-    }
-  })
-
-  const downloadPromise = page.waitForEvent('download')
-  await dialog.getByTestId('export-backup').click()
-  const download = await downloadPromise
-  expect(await download.path()).not.toBeNull()
-  await expect(page.getByTestId('backup-error')).toHaveCount(0)
 })
 
 test('scramble failure disables timing and offers retry', async ({ page }) => {

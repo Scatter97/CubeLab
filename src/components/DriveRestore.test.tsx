@@ -5,7 +5,7 @@ import { DataDialog } from './DataDialog'
 import { useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import { BACKUP_SCHEDULE_KEY, beginBackupSeal, loadBackupSchedule } from '../lib/backupSchedule'
 import { loadPersonalBestBackup, notePersonalBests, personalBestBackupDue } from '../lib/personalBestBackup'
-import { createMemoryDriveTransport, DriveSignInError, type DriveConnectOptions, type DriveSignInReason } from '../lib/driveTransport'
+import { createMemoryDriveTransport, DriveSignInError, DriveTransferError, type DriveConnectOptions, type DriveSignInReason, type DriveTransferOptions } from '../lib/driveTransport'
 import { SIGN_IN_LOCK, SIGN_IN_LOAD_MS } from '../lib/driveSignIn'
 import { DRIVE_AUTO_REDIRECT_ATTEMPTED_KEY, markAutoRedirectAttempted } from '../lib/driveRedirect'
 import { createSealedBackup, publishSealedBackup } from '../lib/fullBackupDrive'
@@ -18,6 +18,10 @@ import { SESSIONS_STORAGE_KEY } from '../lib/storage'
 import { TRAINING_STORAGE_KEY } from '../lib/training/storage'
 import { FullDriveBackupDialog } from './FullDriveBackupDialog'
 import { Onboarding } from './Onboarding'
+
+vi.mock('../lib/backupSchedule', async original => ({ ...await original<object>(), AUTOMATIC_BACKUP_IDLE_MS: 50 }))
+/** Longer than the shortened idle wait, so a backup that is due would have started. */
+const pastIdle = () => act(() => new Promise<void>(resolve => { setTimeout(resolve, 200) }))
 
 beforeEach(() => {
   localStorage.clear()
@@ -259,7 +263,8 @@ it.each(['Settings', 'Onboarding'])('%s manual Restore requires confirmation, ch
   fireEvent.click(manual.confirm)
   if (entry === 'Settings') expect(await screen.findByText('Backup restored.')).toBeVisible()
   else expect(await screen.findByTestId('onboarding-device-finish')).toBeVisible()
-  expect(f.download).toHaveBeenCalledTimes(3)
+  // The interrupted attempt had already checked its download, so it is used again.
+  expect(f.download).toHaveBeenCalledTimes(2)
   expect(f.download.mock.calls.every(([fileId]) => fileId === f.olderFileId)).toBe(true)
   expect(f.onAdopted).toHaveBeenCalledOnce()
   expect(f.repository.getSessionsData()).toEqual(f.original)
@@ -275,6 +280,7 @@ it.each(['Settings', 'Onboarding'])('%s Restore later preserves local data, the 
   expect(f.download).not.toHaveBeenCalled()
   expect(f.upload).not.toHaveBeenCalled()
   await act(async () => { fireEvent.click(within(offer).getByRole('button', { name: 'Restore later' })) })
+  await pastIdle()
   expect(screen.queryByRole('dialog', { name: 'Restore your CubeLab data?' })).not.toBeInTheDocument()
   expect(f.transport.isConnected()).toBe(true)
   expect(f.repository.getSessionsData()).toEqual(f.local)
@@ -557,15 +563,18 @@ it('backs up once after a personal best, not after a slower solve, and not when 
   fireEvent.click(toggle)
   expect(toggle).toHaveAttribute('aria-checked', 'false')
   await act(() => savePersonalBest(f, 'off', 900))
+  await pastIdle()
   expect(f.upload).not.toHaveBeenCalled()
   fireEvent.click(toggle)
   expect(toggle).toHaveAttribute('aria-checked', 'true')
   await act(() => savePersonalBest(f, 'slow', 90_000))
+  await pastIdle()
   expect(f.upload).not.toHaveBeenCalled()
   await act(() => savePersonalBest(f, 'best', 800))
   await waitFor(() => expect(f.onNotify).toHaveBeenCalledWith('Google Drive backup saved'))
   expect(personalBestBackupDue()).toBe(false)
   await act(() => savePersonalBest(f, 'slow-again', 90_000))
+  await pastIdle()
   expect(f.upload).toHaveBeenCalledOnce()
   expect(loadBackupSchedule().mode).toBe('off')
 })
@@ -591,6 +600,7 @@ it('does not upload a waiting personal best when the restore offer is dismissed'
   const offer = await connectionOffer(f)
   fireEvent.click(within(offer).getByRole('button', { name: 'Restore later' }))
   await waitFor(() => expect(screen.getByTestId('settings-backup-after-pb-single')).toBeEnabled())
+  await pastIdle()
   expect(personalBestBackupDue()).toBe(true)
   expect(f.upload).not.toHaveBeenCalled()
 })
@@ -662,6 +672,7 @@ it('uploads nothing after a fresh setup when recovery returns solves to the coun
   await f.repository.changeSchedule(store => store.setItem(BACKUP_SCHEDULE_KEY, JSON.stringify({ ...loadBackupSchedule(store), duringSeal: 2 })))
   const { result } = renderBackup(f)
   await act(async () => { await result.current.connect({ offerRestore: false }) })
+  await pastIdle()
   expect(loadBackupSchedule()).toMatchObject({ pending: 27, sealing: false })
   expect(result.current.busy).toBe(false)
   expect(f.upload).not.toHaveBeenCalled()
@@ -997,4 +1008,116 @@ it('completes a new-connection redirect with a restore offer and keeps renewals 
   await waitFor(() => expect(second.result.current.backupListAvailable).toBe(true))
   expect(second.result.current.restoreRequest).toBeNull()
   expect(sessionStorage.getItem(DRIVE_AUTO_REDIRECT_ATTEMPTED_KEY)).toBeNull()
+})
+
+/** Never answers. Only Cancel, or the transport's own time limit, ends it. */
+function frozen(options?: DriveTransferOptions): Promise<never> {
+  options?.onProgress?.(1_258_291, 2_726_298)
+  return new Promise((_resolve, reject) => {
+    options?.signal?.addEventListener('abort', () => reject(new DriveTransferError('cancelled')))
+  })
+}
+
+it.each(['Settings', 'Homepage'])('%s shows upload progress, cancels, and retries the prepared copy', async entry => {
+  const f = await fixture()
+  await f.transport.connect()
+  renderScreen(entry, f)
+  const start = await screen.findByTestId('drive-backup-now')
+  await waitFor(() => expect(start).toBeEnabled())
+  const sent: string[] = []
+  f.upload.mockImplementationOnce((request, options) => { sent.push(request.name); return frozen(options) })
+  fireEvent.click(start)
+  const bar = await screen.findByText('1.2 of 2.6 MB · 46%')
+  expect(bar).toBeVisible()
+  expect(screen.getByTestId('drive-backup-status')).toHaveTextContent('Uploading the backup…')
+  if (entry === 'Homepage') expect(screen.getByRole('button', { name: 'Close' })).toBeEnabled()
+  fireEvent.click(screen.getByTestId('transfer-cancel'))
+  expect(await screen.findByText(/Backup cancelled/)).toBeVisible()
+  expect(screen.queryByTestId('drive-backup-error')).toBeNull()
+  expect(screen.queryByTestId('transfer-progress')).toBeNull()
+  await waitFor(() => expect(start).toHaveTextContent('Retry backup'))
+  f.upload.mockClear()
+  fireEvent.click(start)
+  await waitFor(() => expect(screen.getByTestId('drive-backup-status')).toHaveTextContent('Backup saved.'))
+  expect(f.upload.mock.calls.map(([request]) => request.name)).toEqual(sent)
+})
+
+it('recovers from a restore that stopped responding, after the same confirmation', async () => {
+  const f = await fixture()
+  await f.transport.connect()
+  renderScreen('Settings', f)
+  await waitFor(() => expect(screen.getByTestId('drive-restore-latest')).toBeEnabled())
+  let manual = await requestManualRestore(f)
+  f.download.mockRejectedValueOnce(new DriveTransferError('stalled'))
+  fireEvent.click(manual.confirm)
+  expect(await screen.findByRole('alert')).toHaveTextContent('stopped responding')
+  expect(f.repository.getSessionsData()).toEqual(f.local)
+  fireEvent.click(await screen.findByTestId('drive-retry-restore'))
+  const dialog = await screen.findByRole('dialog', { name: 'Restore backup?' })
+  expect(f.download).toHaveBeenCalledOnce()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Restore backup' }))
+  expect(await screen.findByText('Backup restored.')).toBeVisible()
+  expect(f.repository.getSessionsData()).toEqual(f.original)
+  expect(screen.queryByTestId('drive-retry-restore')).toBeNull()
+  manual = await requestManualRestore(f)
+  expect(f.download).toHaveBeenCalledTimes(2)
+})
+
+it('cancels a restore while downloading and just before the switch, without a change', async () => {
+  const f = await fixture()
+  await f.transport.connect()
+  renderScreen('Settings', f)
+  await waitFor(() => expect(screen.getByTestId('drive-restore-latest')).toBeEnabled())
+  let manual = await requestManualRestore(f)
+  f.download.mockImplementationOnce((_id, _max, options) => frozen(options))
+  fireEvent.click(manual.confirm)
+  expect(await screen.findByText('Downloading the backup…')).toBeVisible()
+  fireEvent.click(await screen.findByTestId('transfer-cancel'))
+  expect(await screen.findByText('Restore cancelled. Local data was not changed.')).toBeVisible()
+  expect(screen.queryByRole('alert')).toBeNull()
+
+  const replace = f.repository.replacePortableData.bind(f.repository)
+  vi.spyOn(f.repository, 'replacePortableData').mockImplementationOnce((incoming, revision, options) =>
+    replace(incoming, revision, { ...options, chunkSize: 1, onProgress: () => { fireEvent.click(screen.getByTestId('transfer-cancel')) } }))
+  manual = await requestManualRestore(f)
+  fireEvent.click(manual.confirm)
+  await waitFor(() => expect(f.repository.replacePortableData).toHaveBeenCalled())
+  expect(await screen.findByText('Restore cancelled. Local data was not changed.')).toBeVisible()
+  expect(f.onAdopted).not.toHaveBeenCalled()
+  expect(f.repository.getSessionsData()).toEqual(f.local)
+  expect(await f.repository.storedDataIntact()).toBe(true)
+})
+
+it('unlocks at Backup saved and removes older backups afterwards', async () => {
+  const f = await fixture()
+  await f.transport.connect()
+  const { result } = renderBackup(f)
+  await waitFor(() => expect(result.current.backupListAvailable || result.current.connected).toBe(true))
+  await act(() => result.current.refresh())
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  const list = f.transport.listAppData!.bind(f.transport)
+  vi.spyOn(f.transport, 'listAppData').mockImplementation(async () => { await held; return list() })
+  await act(() => result.current.backupNow())
+  expect(result.current.message).toBe('Backup saved.')
+  expect(result.current.busy).toBe(false)
+  expect(result.current.backups).toHaveLength(3)
+  expect(result.current.backups[0]!.backupId).toBe(result.current.status.lastBackupId)
+  await act(async () => { release() })
+  expect(result.current.backups).toHaveLength(3)
+})
+
+it('starts an automatic backup only after an idle pause', async () => {
+  const f = await fixture()
+  await f.transport.connect()
+  await due(f)
+  const view = renderHook((props: { timerStatus: 'idle' | 'running' }) => useFullDriveBackup({
+    transport: f.transport, timerStatus: props.timerStatus, timerStatusRef: f.timerStatusRef,
+    blockedReason: () => null, onAdopted: f.onAdopted, onNotify: f.onNotify,
+  }), { initialProps: { timerStatus: 'idle' } })
+  view.rerender({ timerStatus: 'running' })
+  await pastIdle()
+  expect(f.upload).not.toHaveBeenCalled()
+  view.rerender({ timerStatus: 'idle' })
+  await waitFor(() => expect(f.upload).toHaveBeenCalledOnce())
 })

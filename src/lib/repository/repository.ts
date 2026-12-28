@@ -55,11 +55,12 @@ import {
 } from './blocks'
 import {
   isNewerDatabaseError,
-  listRepositoryKeys,
+  deleteRepositoryRecords,
   openRepositoryDatabase,
   readRepositoryRecords,
   readStoreValue,
   StoredDataChangedError,
+  storedRecordsMatch,
   writeRepositoryRecords,
   type RepositoryWrite,
   type StoredExpectation,
@@ -126,6 +127,7 @@ export interface LoadedRepository {
   /** The records exactly as stored, before migration fills in defaults. */
   storedCollection: unknown
   storedSettings: unknown
+  storedTraining: unknown
 }
 
 export interface PortableRepositoryData {
@@ -134,7 +136,16 @@ export interface PortableRepositoryData {
   training: TrainingData
 }
 
+/** A part left out keeps the data this browser already has, byte for byte. */
+export type ReplacementData = Pick<PortableRepositoryData, 'sessions'> & Partial<PortableRepositoryData>
+
 export interface ReplacePortableOptions {
+  /** Keeps the count of solves waiting for an automatic Drive backup. A file import is not one. */
+  keepSchedule?: boolean
+  /** Aborting before the pointer flips keeps the previous generation. */
+  signal?: AbortSignal
+  /** Share of the new copy written so far, from 0 to 1. */
+  onProgress?: (fraction: number) => void
   /** Runs after the inactive generation validates and before the pointer flips. */
   beforeActivate?: () => void | Promise<void>
   /** Test hook. Writes every chunk before this index, then keeps the previous generation. */
@@ -161,6 +172,10 @@ export type OpenRepositoryResult =
   | { status: 'active' }
   | { status: 'needs-migration'; database: IDBDatabase }
   | { status: 'blocked'; message: string }
+
+export const CANCELLED_REPLACEMENT = 'Cancelled. Local data was not changed.'
+const CHANGED_REPLACEMENT =
+  'The saved data changed outside this page, so nothing was replaced. Reload CubeLab, then try again.'
 
 const UNAVAILABLE =
   'CubeLab could not open its local database. Saved history was not replaced with an empty copy. Retry after the browser allows IndexedDB.'
@@ -252,6 +267,7 @@ export class ApplicationRepository {
     private activeGeneration: string | null,
     private storedCollection: unknown,
     private storedSettings: unknown,
+    private storedTraining: unknown,
     private dataRevision = 0,
   ) {}
 
@@ -275,6 +291,7 @@ export class ApplicationRepository {
       loaded.activeGeneration,
       loaded.storedCollection,
       loaded.storedSettings,
+      loaded.storedTraining,
       revision,
     )
   }
@@ -336,6 +353,63 @@ export class ApplicationRepository {
     })
   }
 
+  /**
+   * Reads for a Drive backup outside this object, normally in a worker. The
+   * stored records are first proven equal to the ones on screen, and the writer
+   * lock is held until `read` has its copy, so it cannot see anything else.
+   */
+  captureStored<T>(
+    read: (generation: string | null) => Promise<T>,
+    seal = false,
+  ): Promise<{ ok: true; value: T; sealToken?: number } | { ok: false; error: string }> {
+    return this.enqueue(async () => {
+      if (!(await this.storedMatches())) {
+        return {
+          ok: false as const,
+          error:
+            'Local data did not match the saved database. Reload CubeLab before backing up. No backup was uploaded.',
+        }
+      }
+      const value = await read(this.activeGeneration)
+      return {
+        ok: true as const,
+        value,
+        ...(seal ? { sealToken: await changeScheduleRecord(this.database, beginBackupSeal) } : {}),
+      }
+    })
+  }
+
+  /** False when something other than CubeLab's own saves changed the stored data. */
+  storedDataIntact(): Promise<boolean> {
+    return this.enqueue(() => this.storedMatches())
+  }
+
+  private storedMatches(): Promise<boolean> {
+    const generation = this.activeGeneration
+    return storedRecordsMatch(this.database, this.currentRecords(), (key) => generation === null
+      ? !(typeof key === 'string' && key.startsWith('g:'))
+      : typeof key === 'string' && key.startsWith(`${generationRecordKey(generation)}:`))
+  }
+
+  /** Every record of the active data, as this object last read or wrote it. */
+  private currentRecords(): StoredExpectation[] {
+    const key = this.recordKey()
+    const records: StoredExpectation[] = [
+      { store: 'collection', key, value: this.storedCollection },
+      { store: 'settings', key, value: this.storedSettings },
+      { store: 'trainingMeta', key, value: this.storedTraining },
+    ]
+    for (const [sessionId, blocks] of this.solveBlocks) {
+      for (const block of blocks) {
+        records.push({ store: 'solveBlocks', key: this.solveStorageKey(sessionId, block.blockIndex), value: this.stampSolve(block) })
+      }
+    }
+    for (const block of this.attemptBlocks) {
+      records.push({ store: 'trainingBlocks', key: this.attemptStorageKey(block.blockIndex), value: this.stampAttempt(block) })
+    }
+    return records
+  }
+
   sessionsChangedOutside(): boolean {
     return this.sessionsRefused
   }
@@ -383,10 +457,11 @@ export class ApplicationRepository {
   /**
    * Stages a complete sessions/settings/Training copy, validates it, then
    * points the database at that generation in one transaction. A failure
-   * before the pointer leaves the previous data in place.
+   * before the pointer leaves the previous data in place. The same transaction
+   * refuses if any record of the previous data is not the one on screen.
    */
   replacePortableData(
-    incoming: PortableRepositoryData,
+    incoming: ReplacementData,
     expectedRevision: number,
     options: ReplacePortableOptions = {},
   ): Promise<ReplacePortableResult> {
@@ -573,6 +648,7 @@ export class ApplicationRepository {
     this.attemptBlocks = loaded.attemptBlocks
     this.storedCollection = loaded.storedCollection
     this.storedSettings = loaded.storedSettings
+    this.storedTraining = loaded.storedTraining
     this.dataRevision = latest
     return true
   }
@@ -746,12 +822,13 @@ export class ApplicationRepository {
       return false
     }
     const plan = planAttemptBlocks(this.attemptBlocks, attempts)
+    const meta = trainingMeta(next, raw)
     const writes: RepositoryWrite[] = [
       {
         store: 'trainingMeta',
         type: 'put',
         key: this.recordKey(),
-        value: trainingMeta(next, raw),
+        value: meta,
       },
     ]
     for (const blockIndex of plan.deleteIndexes) {
@@ -776,6 +853,7 @@ export class ApplicationRepository {
     }
     this.training = next
     this.trainingRaw = raw
+    this.storedTraining = meta
     this.attemptBlocks = applyAttemptPlan(this.attemptBlocks, plan)
     this.dataRevision += 1
     return true
@@ -805,14 +883,7 @@ export class ApplicationRepository {
   }
 
   private async readGeneration(generation: string | null): Promise<LoadedRepository> {
-    const records = await readRepositoryRecords(this.database)
-    if (generation) {
-      const key = generationRecordKey(generation)
-      records.collection = await readStoreValue(this.database, 'collection', key)
-      records.settings = await readStoreValue(this.database, 'settings', key)
-      records.trainingMeta = await readStoreValue(this.database, 'trainingMeta', key)
-    }
-    return assembleLoaded(records, generation)
+    return readStoredGeneration(this.database, generation)
   }
 
   private async discardInactive(): Promise<void> {
@@ -820,7 +891,7 @@ export class ApplicationRepository {
   }
 
   private async replacePortableNow(
-    incoming: PortableRepositoryData,
+    incoming: ReplacementData,
     expectedRevision: number,
     options: ReplacePortableOptions,
   ): Promise<ReplacePortableResult> {
@@ -841,8 +912,14 @@ export class ApplicationRepository {
             : 'Another replacement is still being committed. Local data was not changed.',
       }
     }
-    const normalized = normalizePortable(incoming)
+    const normalized = normalizePortable({
+      sessions: incoming.sessions,
+      settings: incoming.settings ?? this.settings,
+      ...(incoming.training ? { training: incoming.training } : {}),
+    }, this.training)
     if (!normalized.ok) return normalized
+    const trainingRaw = incoming.training ? serializeTrainingData(normalized.data.training) : this.trainingRaw
+    const { signal, onProgress } = options
     const generation = crypto.randomUUID().toLowerCase()
     const keptGeneration = this.activeGeneration
     const fail = async (error: string): Promise<ReplacePortableResult> => {
@@ -869,13 +946,15 @@ export class ApplicationRepository {
           },
         },
       ])
-      const writes = generationWrites(generation, normalized.data)
+      const writes = generationWrites(generation, normalized.data, trainingRaw)
       const chunkSize = Math.max(1, options.chunkSize ?? 32)
       for (let index = 0; index < writes.length; index += chunkSize) {
         if (options.interruptAtChunk === Math.floor(index / chunkSize)) {
           throw new Error('interrupted')
         }
+        signal?.throwIfAborted()
         await writeRepositoryRecords(this.database, writes.slice(index, index + chunkSize))
+        onProgress?.(Math.min(1, (index + chunkSize) / writes.length))
       }
       if (options.corruptBeforeReadback) {
         await writeRepositoryRecords(this.database, [
@@ -887,16 +966,21 @@ export class ApplicationRepository {
           },
         ])
       }
-      const loaded = await this.readGeneration(generation)
-      if (!sameContent(normalized.data.sessions, normalized.data.settings, normalized.data.training, loaded)) {
+      const stored = await readRepositoryRecords(this.database, generation)
+      if (!storedCopyMatches(stored, generation, normalized.data)) {
         return fail(
           'The restored copy did not match the backup. Local data was not changed.',
         )
       }
       const schedule = await readScheduleRecord(this.database)
-      const reset = { ...schedule, pending: 0, duringSeal: 0, awaiting: [], sealing: false,
+      const reset = options.keepSchedule ? schedule : { ...schedule, pending: 0, duringSeal: 0, awaiting: [], sealing: false,
         sealToken: schedule.sealToken + 1 }
-      await options.beforeActivate?.()
+      try {
+        await options.beforeActivate?.()
+      } catch (error) {
+        return fail(`${error instanceof Error ? error.message : 'CubeLab was busy.'} Local data was not changed.`)
+      }
+      signal?.throwIfAborted()
       await writeRepositoryRecords(this.database, [
         this.nextRevision(),
         scheduleWrite(reset),
@@ -911,25 +995,27 @@ export class ApplicationRepository {
           },
         },
         { store: 'meta', type: 'delete', key: RESTORE_STAGING_KEY },
-      ])
+      ], this.currentRecords())
       projectSchedule(reset)
     } catch (error) {
+      if (signal?.aborted) return fail(CANCELLED_REPLACEMENT)
+      if (noteRefusal(error)) return fail(CHANGED_REPLACEMENT)
       const message =
         error instanceof Error && error.message === 'interrupted'
           ? 'Restoring the backup was interrupted. Local data was not changed.'
           : error instanceof Error && /match|validated|Training|session/i.test(error.message)
             ? `${error.message} Local data was not changed.`
-            : 'The backup could not be restored. Local data was not changed.'
+            : 'The new copy could not be saved. Local data was not changed.'
       return fail(message)
     }
     this.activeGeneration = generation
     this.sessions = normalized.data.sessions
-    this.sessionsRaw = serializeSessionsData(normalized.data.sessions)
-    this.sessionsRawDirty = false
+    this.sessionsRawDirty = true
     this.settings = normalized.data.settings
     this.settingsRaw = serializeSettingsData(normalized.data.settings)
     this.training = normalized.data.training
-    this.trainingRaw = serializeTrainingData(normalized.data.training)
+    this.trainingRaw = trainingRaw
+    this.storedTraining = trainingMeta(normalized.data.training, trainingRaw)
     this.solveBlocks = solveBlocksFor(generation, normalized.data.sessions)
     this.attemptBlocks = attemptBlocksFor(normalized.data.training, generation)
     this.storedCollection = collectionFrom(normalized.data.sessions)
@@ -955,6 +1041,14 @@ export class ApplicationRepository {
       cleanupWarning,
     }
   }
+}
+
+/** Reads and validates one complete stored copy. Also runs in the backup worker. */
+export async function readStoredGeneration(
+  database: IDBDatabase,
+  generation: string | null,
+): Promise<LoadedRepository> {
+  return assembleLoaded(await readRepositoryRecords(database, generation), generation)
 }
 
 export function openLocalRepository(factory?: IDBFactory): Promise<OpenRepositoryResult> {
@@ -1229,10 +1323,12 @@ function trainingMeta(
   return { ...meta, attemptCount: attempts.length, canonicalRaw }
 }
 
-function assembleLoaded(
-  records: Awaited<ReturnType<typeof readRepositoryRecords>>,
-  generation: string | null = null,
-): LoadedRepository {
+type StoredRecords = Awaited<ReturnType<typeof readRepositoryRecords>>
+
+function assembleSessions(
+  records: StoredRecords,
+  generation: string | null,
+): { sessions: SessionsData; solveBlocks: Map<string, SolveBlock[]> } {
   const collection = records.collection as CollectionRecord | undefined
   if (!collection || !Array.isArray(collection.sessions)) {
     throw new Error('Saved history could not be validated.')
@@ -1261,7 +1357,7 @@ function assembleLoaded(
     }
     return { ...session, solves }
   })
-  const sessionsData: SessionsData = {
+  const data: SessionsData = {
     activeSessionId: collection.activeSessionId,
     sessions,
     ...(collection.customEvents && collection.customEvents.length > 0
@@ -1272,14 +1368,19 @@ function assembleLoaded(
       ? { sessionTransfers: collection.sessionTransfers }
       : {}),
   }
-  // Validate the exact bytes this repository will treat as committed, and keep
-  // them: serializing the whole history twice doubles a startup cost.
-  const sessionsRaw = serializeSessionsData(sessionsData)
-  if (!parseSessionsData(JSON.parse(sessionsRaw))) {
-    throw new Error('Saved history could not be validated.')
-  }
+  return { sessions: data, solveBlocks }
+}
+
+function assembleSettings(records: StoredRecords): Settings {
   const settings = parseSettingsData(records.settings)
   if (!settings) throw new Error('Saved settings could not be validated.')
+  return settings
+}
+
+function assembleTraining(
+  records: StoredRecords,
+  generation: string | null,
+): { training: TrainingData; attemptBlocks: AttemptBlock[]; canonicalRaw: unknown } {
   const attemptBlocks: AttemptBlock[] = []
   for (const candidate of records.trainingBlocks) {
     if (storedGeneration(candidate) !== generation) continue
@@ -1303,6 +1404,19 @@ function assembleLoaded(
   }
   const training = { ...trainingFields, attempts } as TrainingData
   assertTrainingData(training)
+  return { training, attemptBlocks, canonicalRaw }
+}
+
+function assembleLoaded(records: StoredRecords, generation: string | null = null): LoadedRepository {
+  const { sessions, solveBlocks } = assembleSessions(records, generation)
+  // Validate the exact bytes this repository will treat as committed, and keep
+  // them: serializing the whole history twice doubles a startup cost.
+  const sessionsRaw = serializeSessionsData(sessions)
+  if (!parseSessionsData(JSON.parse(sessionsRaw))) {
+    throw new Error('Saved history could not be validated.')
+  }
+  const settings = assembleSettings(records)
+  const { training, attemptBlocks, canonicalRaw } = assembleTraining(records, generation)
   const trainingRaw =
     canonicalRaw === null
       ? null
@@ -1310,7 +1424,7 @@ function assembleLoaded(
         ? canonicalRaw
         : serializeTrainingData(training)
   return {
-    sessions: sessionsData,
+    sessions,
     sessionsRaw,
     settings,
     settingsRaw: serializeSettingsData(settings),
@@ -1321,6 +1435,7 @@ function assembleLoaded(
     activeGeneration: generation,
     storedCollection: records.collection,
     storedSettings: records.settings,
+    storedTraining: records.trainingMeta,
   }
 }
 
@@ -1348,7 +1463,8 @@ function generationPointer(value: unknown): string | null | 'newer' | 'corrupt' 
 }
 
 function normalizePortable(
-  incoming: PortableRepositoryData,
+  incoming: Omit<PortableRepositoryData, 'training'> & Partial<PortableRepositoryData>,
+  currentTraining: TrainingData,
 ): { ok: true; data: PortableRepositoryData } | { ok: false; error: string } {
   try {
     const sessions = parseSessionsData(JSON.parse(serializeSessionsData(incoming.sessions)))
@@ -1361,6 +1477,7 @@ function normalizePortable(
     if (!settings) {
       return { ok: false, error: 'The backup settings could not be validated. Local data was not changed.' }
     }
+    if (!incoming.training) return { ok: true, data: { sessions, settings, training: currentTraining } }
     const training = parseTrainingBackupSection(createTrainingBackupSection(incoming.training))
     if (!training.ok) {
       return { ok: false, error: `${training.error} Local data was not changed.` }
@@ -1380,7 +1497,7 @@ function normalizePortable(
   }
 }
 
-function generationWrites(generation: string, data: PortableRepositoryData): RepositoryWrite[] {
+function generationWrites(generation: string, data: PortableRepositoryData, trainingRaw: string | null): RepositoryWrite[] {
   const key = generationRecordKey(generation)
   const writes: RepositoryWrite[] = [
     { store: 'collection', type: 'put', key, value: collectionFrom(data.sessions) },
@@ -1389,7 +1506,7 @@ function generationWrites(generation: string, data: PortableRepositoryData): Rep
       store: 'trainingMeta',
       type: 'put',
       key,
-      value: trainingMeta(data.training, serializeTrainingData(data.training)),
+      value: trainingMeta(data.training, trainingRaw),
     },
   ]
   for (const session of data.sessions.sessions) {
@@ -1447,26 +1564,29 @@ async function discardInactiveGenerations(
   database: IDBDatabase,
   active: string | null,
 ): Promise<void> {
-  const stores = [
-    'collection',
-    'solveBlocks',
-    'settings',
-    'trainingMeta',
-    'trainingBlocks',
-  ] as const
-  for (const store of stores) {
-    const keys = await listRepositoryKeys(database, store)
-    const writes: RepositoryWrite[] = keys
-      .filter((key) => isInactiveGenerationKey(key, active))
-      .map((key) => ({ store, type: 'delete', key }))
-    if (writes.length > 0) await writeRepositoryRecords(database, writes)
-  }
+  await deleteRepositoryRecords(
+    database,
+    ['collection', 'solveBlocks', 'settings', 'trainingMeta', 'trainingBlocks'],
+    (key) => isInactiveGenerationKey(key, active),
+  )
   const staging = await readStoreValue(database, 'meta', RESTORE_STAGING_KEY)
   if (staging !== undefined) {
     await writeRepositoryRecords(database, [
       { store: 'meta', type: 'delete', key: RESTORE_STAGING_KEY },
     ])
   }
+}
+
+/**
+ * True when the stored copy equals data that was already validated. Equal data
+ * needs no second validation, so the history is not serialized again.
+ */
+function storedCopyMatches(records: StoredRecords, generation: string, expected: PortableRepositoryData): boolean {
+  return (
+    sameJson(expected.sessions, assembleSessions(records, generation).sessions) &&
+    sameJson(expected.settings, assembleSettings(records)) &&
+    sameJson(expected.training, assembleTraining(records, generation).training)
+  )
 }
 
 function sameContent(

@@ -71,6 +71,12 @@ export interface OpenedFullBackup extends FullBackupPortable {
   counts: FullBackupCounts
 }
 
+export type FullBackupSummary = Pick<OpenedFullBackup, 'id' | 'createdAt' | 'deviceLabel' | 'counts'>
+
+export function backupSummary({ id, createdAt, deviceLabel, counts }: FullBackupSummary): FullBackupSummary {
+  return { id, createdAt, deviceLabel, counts }
+}
+
 export interface ListedFullBackup {
   fileId: string
   name: string

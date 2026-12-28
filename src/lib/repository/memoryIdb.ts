@@ -27,6 +27,11 @@ function keyOf(key: IDBValidKey): string {
   return typeof key === 'string' ? key : JSON.stringify(key)
 }
 
+/** Only `bound` on string keys, which is all the repository uses. */
+export const MemoryKeyRange = {
+  bound: (lower: string, upper: string) => ({ lower, upper }),
+}
+
 export function createMemoryIdb(): IDBFactory {
   const databases = new Map<string, MemoryDatabase>()
 
@@ -37,8 +42,10 @@ export function createMemoryIdb(): IDBFactory {
         queueMicrotask(() => request.onsuccess?.(new Event('success')))
         return request
       },
-      getAll() {
-        const request = createRequest([...map.values()].map((value) => clone(value)))
+      getAll(range?: IDBKeyRange) {
+        const request = createRequest([...map]
+          .filter(([key]) => !range || (key >= range.lower && key <= range.upper))
+          .map(([, value]) => clone(value)))
         queueMicrotask(() => request.onsuccess?.(new Event('success')))
         return request
       },

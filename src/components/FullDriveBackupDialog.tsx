@@ -7,6 +7,7 @@ import type { useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import type { DriveTransport } from '../lib/driveTransport'
 import { BetaBadge } from './BetaBadge'
 import { DriveBackupList, DriveBackupSummary } from './DriveBackupList'
+import { TransferProgressBar } from './TransferProgressBar'
 import { DriveRestoreDialog } from './DriveRestoreDialog'
 import { Select } from './Select'
 import type { BackupScheduleMode } from '../lib/backupSchedule'
@@ -42,6 +43,8 @@ export function FullDriveBackupDialog({
   // Drive lists newest first, with file ID as the tie breaker.
   const [latest, ...older] = drive.backups
   const busy = drive.busy || localBusy || Boolean(drive.restoreRequest)
+  // A backup continues, and the header shows it, when this window is closed.
+  const closeLocked = busy && !(drive.backingUp && !localBusy)
 
   useEffect(() => {
     if (!open) return
@@ -63,7 +66,7 @@ export function FullDriveBackupDialog({
 
   const account = transport?.accountLabel
   const close = () => {
-    if (busy) return
+    if (closeLocked) return
     dialogRef.current?.close()
     onClose()
   }
@@ -88,6 +91,7 @@ export function FullDriveBackupDialog({
           {drive.message}
         </p>
       ) : null}
+      <TransferProgressBar progress={drive.progress} cancellable={drive.cancellable} onCancel={drive.cancelTransfer} />
       {drive.error ? (
         <Alert className="data-error" role="alert" data-testid="drive-backup-error">
           {drive.error}
@@ -129,6 +133,12 @@ export function FullDriveBackupDialog({
             }}
           >
             Discard unfinished upload
+          </Button>
+        ) : null}
+        {drive.restoreRetry && drive.connected && drive.backupListAvailable ? (
+          <Button type="button" className="button button-secondary" data-testid="drive-retry-restore"
+            disabled={busy} onClick={() => { if (drive.restoreRetry) drive.requestRestore(drive.restoreRetry) }}>
+            Retry restore
           </Button>
         ) : null}
         {drive.cleanupFileId ? (
@@ -253,7 +263,7 @@ export function FullDriveBackupDialog({
             </header>
             {panel}
             {localContent}
-            <div className="dialog-actions backup-close-actions"><Button type="button" className="button button-secondary" onClick={close} disabled={busy}>Close</Button></div>
+            <div className="dialog-actions backup-close-actions"><Button type="button" className="button button-secondary" onClick={close} disabled={closeLocked}>Close</Button></div>
           </div>
         ) : null}
       </dialog>

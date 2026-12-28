@@ -10,6 +10,8 @@
 import type { StorageLike } from './storage'
 import { isSiteResetInProgress } from './siteReset'
 
+/** An automatic backup waits for this long without timing, so it never lands on the next solve. */
+export const AUTOMATIC_BACKUP_IDLE_MS = 3_000
 export const BACKUP_SCHEDULE_KEY = 'cubelab:full-backup-schedule:v1'
 export const BACKUP_SCHEDULE_EVENT = 'cubelab:backup-schedule'
 export const BACKUP_SCHEDULE_MODES = ['off', '25', '100'] as const

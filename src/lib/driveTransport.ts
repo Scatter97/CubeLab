@@ -107,6 +107,29 @@ export interface DriveConnectOptions {
   onBlocked(): void
 }
 
+/** A request is given up only after this long with no data moving. */
+export const DRIVE_STALL_MS = 30_000
+/** Once the last byte is handed over, the connection may still be draining it. */
+export const DRIVE_ANSWER_MS = 60_000
+
+export interface DriveTransferOptions {
+  signal?: AbortSignal
+  onProgress?: (loaded: number, total: number) => void
+}
+
+/** The transfer ended without an answer from Google. The file may or may not be there. */
+export class DriveTransferError extends Error {
+  readonly reason: 'stalled' | 'cancelled'
+
+  constructor(reason: 'stalled' | 'cancelled') {
+    super(reason === 'stalled'
+      ? 'Google Drive stopped responding. Check your connection, then retry.'
+      : 'The transfer was cancelled.')
+    this.name = 'DriveTransferError'
+    this.reason = reason
+  }
+}
+
 export interface DriveRedirectCompletion {
   intent: DriveRedirectIntent
   newConnection: boolean
@@ -179,8 +202,8 @@ export interface DriveTransport {
     bytes: Uint8Array
     mimeType: string
     appProperties: Record<string, string>
-  }): Promise<DriveFile>
-  downloadFileBytes?(fileId: string, maxBytes: number): Promise<Uint8Array>
+  }, options?: DriveTransferOptions): Promise<DriveFile>
+  downloadFileBytes?(fileId: string, maxBytes: number, options?: DriveTransferOptions): Promise<Uint8Array>
   updateFileAppProperties?(
     fileId: string,
     appProperties: Record<string, string>,
@@ -296,6 +319,7 @@ function parseDriveFile(value: unknown): DriveFile {
 export async function readBoundedResponseBytes(
   response: Response,
   maxBytes: number,
+  onReceived?: (loaded: number) => void,
 ): Promise<Uint8Array> {
   const declared = Number(response.headers.get('content-length'))
   if (Number.isFinite(declared) && declared > maxBytes) {
@@ -328,6 +352,7 @@ export async function readBoundedResponseBytes(
         )
       }
       chunks.push(value)
+      onReceived?.(total)
     }
   } catch (error) {
     if (error instanceof Error && error.message.includes('download limit')) throw error
@@ -872,33 +897,129 @@ export function createGoogleDriveTransport(
     return accessToken
   }
 
-  async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  function authorizedToken(): string {
     assertNotBlocked()
     if (!isTokenValid() || !accessToken) throw new Error("Google authorization expired. Connect again and retry.")
-    const token = accessToken
-    assertNotBlocked()
+    return accessToken
+  }
+
+  function rejectUnauthorized(status: number, token: string) {
+    if (status !== 401) return
+    // A late answer for an older token must not end a newer sign-in.
+    if (accessToken === token) clearAuthorization(false)
+    throw new Error('Google authorization expired. Connect again and retry.')
+  }
+
+  /**
+   * Ends a request that has gone quiet, was cancelled, or is cut off by a site
+   * reset. `moved` restarts the wait, so a slow transfer is never given up.
+   */
+  function watchRequest(cancel?: AbortSignal) {
     const controller = new AbortController()
+    let timer: number | undefined
+    let stalled = false
+    const abort = () => controller.abort()
     inFlight.add(controller)
+    cancel?.addEventListener('abort', abort)
+    if (cancel?.aborted) abort()
+    return {
+      signal: controller.signal,
+      moved(wait = DRIVE_STALL_MS) {
+        window.clearTimeout(timer)
+        timer = window.setTimeout(() => {
+          stalled = true
+          abort()
+        }, wait)
+      },
+      failure(error: unknown): unknown {
+        if (blockedForReset) return new Error(RESET_BLOCKED_MESSAGE)
+        if (stalled) return new DriveTransferError('stalled')
+        if (cancel?.aborted) return new DriveTransferError('cancelled')
+        return error
+      },
+      end() {
+        window.clearTimeout(timer)
+        cancel?.removeEventListener('abort', abort)
+        inFlight.delete(controller)
+      },
+    }
+  }
+
+  async function request<T>(
+    url: string,
+    init: RequestInit,
+    read: (response: Response, moved: () => void) => Promise<T>,
+    cancel?: AbortSignal,
+  ): Promise<T> {
+    const token = authorizedToken()
+    const watch = watchRequest(cancel)
     try {
+      // fetch cannot report upload progress, so a large body has no time limit.
+      if (typeof init.body !== 'string' || init.body.length < 64 * 1024) watch.moved()
       const response = await fetch(url, {
         ...init,
-        signal: controller.signal,
+        signal: watch.signal,
         headers: {
           ...(init.headers || {}),
           Authorization: `Bearer ${token}`,
         },
       })
-      if (response.status === 401) {
-        // A late answer for an older token must not end a newer sign-in.
-        if (accessToken === token) clearAuthorization(false)
-        throw new Error('Google authorization expired. Connect again and retry.')
-      }
-      return response
+      rejectUnauthorized(response.status, token)
+      watch.moved()
+      return await read(response, watch.moved)
     } catch (error) {
-      if (blockedForReset) throw new Error(RESET_BLOCKED_MESSAGE)
-      throw error
+      throw watch.failure(error)
     } finally {
-      inFlight.delete(controller)
+      watch.end()
+    }
+  }
+
+  /** Reads the whole answer while the time limit still applies to it. */
+  function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
+    return request(url, init, async (response) => {
+      if (!response.body) return response
+      const { status, statusText, headers } = response
+      return new Response(await response.arrayBuffer(), { status, statusText, headers })
+    })
+  }
+
+  /** XMLHttpRequest, because fetch cannot report how much has been sent. */
+  async function upload(
+    url: string,
+    contentType: string,
+    body: Blob,
+    { signal, onProgress }: DriveTransferOptions = {},
+  ): Promise<{ status: number; text: string }> {
+    const token = authorizedToken()
+    const watch = watchRequest(signal)
+    try {
+      const answer = await new Promise<{ status: number; text: string }>((resolve, reject) => {
+        const xhr = new XMLHttpRequest()
+        const abort = () => {
+          xhr.abort()
+          reject(new Error('Google Drive upload failed.'))
+        }
+        if (watch.signal.aborted) return abort()
+        watch.signal.addEventListener('abort', abort)
+        xhr.upload.onprogress = (event) => {
+          watch.moved(event.loaded >= body.size ? DRIVE_ANSWER_MS : DRIVE_STALL_MS)
+          onProgress?.(Math.min(event.loaded, body.size), body.size)
+        }
+        xhr.upload.onload = () => { watch.moved(DRIVE_ANSWER_MS) }
+        xhr.onload = () => { resolve({ status: xhr.status, text: xhr.responseText }) }
+        xhr.onerror = () => { reject(new Error('Google Drive could not be reached.')) }
+        xhr.open('POST', url)
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+        xhr.setRequestHeader('Content-Type', contentType)
+        watch.moved()
+        xhr.send(body)
+      })
+      rejectUnauthorized(answer.status, token)
+      return answer
+    } catch (error) {
+      throw watch.failure(error)
+    } finally {
+      watch.end()
     }
   }
 
@@ -1302,7 +1423,7 @@ export function createGoogleDriveTransport(
       }
     },
     listAppData: listFiles,
-    async uploadImmutableFile(request) {
+    async uploadImmutableFile(request, options) {
       const metadata = {
         name: request.name,
         parents: ['appDataFolder'],
@@ -1319,38 +1440,41 @@ export function createGoogleDriveTransport(
         payload,
         encoder.encode(`\r\n--${boundary}--`),
       ])
-      const response = await apiFetch(
+      const answer = await upload(
         'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,createdTime,modifiedTime,size,sha256Checksum,appProperties',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': `multipart/related; boundary=${boundary}`,
-          },
-          body,
-        },
+        `multipart/related; boundary=${boundary}`,
+        body,
+        options,
       )
-      if (!response.ok) {
-        const text = await response.text()
-        throw new Error(text || 'Google Drive upload failed.')
+      if (answer.status < 200 || answer.status >= 300) {
+        throw new Error(answer.text || 'Google Drive upload failed.')
       }
-      const created = parseDriveFile(await response.json())
+      const created = parseDriveFile(JSON.parse(answer.text))
       return {
         ...created,
         name: created.name || request.name,
         appProperties: created.appProperties ?? request.appProperties,
       }
     },
-    async downloadFileBytes(fileId, maxBytes) {
-      const response = await apiFetch(
+    downloadFileBytes(fileId, maxBytes, options) {
+      return request(
         `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,
+        {},
+        async (response, moved) => {
+          if (response.status === 404) {
+            throw new Error('That Google Drive backup is no longer available. Local data was not changed.')
+          }
+          if (!response.ok) {
+            throw new Error('Could not download the Google Drive backup. Local data was not changed.')
+          }
+          const total = Number(response.headers.get('content-length')) || 0
+          return readBoundedResponseBytes(response, maxBytes, (loaded) => {
+            moved()
+            options?.onProgress?.(loaded, total)
+          })
+        },
+        options?.signal,
       )
-      if (response.status === 404) {
-        throw new Error('That Google Drive backup is no longer available. Local data was not changed.')
-      }
-      if (!response.ok) {
-        throw new Error('Could not download the Google Drive backup. Local data was not changed.')
-      }
-      return readBoundedResponseBytes(response, maxBytes)
     },
     async updateFileAppProperties(fileId, appProperties) {
       const response = await apiFetch(
@@ -1607,8 +1731,9 @@ export function createMemoryDriveTransport(
       assertActive()
       return sortedFiles().map(publicFile)
     },
-    async uploadImmutableFile(request) {
+    async uploadImmutableFile(request, options) {
       assertActive()
+      if (options?.signal?.aborted) throw new DriveTransferError('cancelled')
       if ([...files.values()].some((file) => file.name === request.name)) {
         throw new Error(
           'A Google Drive backup with that name already exists. CubeLab did not overwrite it.',
@@ -1632,10 +1757,12 @@ export function createMemoryDriveTransport(
         appProperties: { ...request.appProperties },
       }
       files.set(id, next)
+      options?.onProgress?.(bytes.byteLength, bytes.byteLength)
       return publicFile(next)
     },
-    async downloadFileBytes(fileId, maxBytes) {
+    async downloadFileBytes(fileId, maxBytes, options) {
       assertActive()
+      if (options?.signal?.aborted) throw new DriveTransferError('cancelled')
       const file = files.get(fileId)
       if (!file) {
         throw new Error('That Google Drive backup is no longer available. Local data was not changed.')
@@ -1646,6 +1773,7 @@ export function createMemoryDriveTransport(
           `That Google Drive backup is larger than CubeLab's ${maxBytes} byte download limit. Local data was not changed.`,
         )
       }
+      options?.onProgress?.(bytes.byteLength, bytes.byteLength)
       return new Uint8Array(bytes)
     },
     async updateFileAppProperties(fileId, appProperties) {

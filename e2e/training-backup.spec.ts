@@ -319,9 +319,8 @@ test('a failed Training write during import rolls back every key', async ({ page
   await expect(confirm).toBeVisible()
   await confirm.getByRole('button', { name: 'Import backup' }).click()
 
-  const status = page.getByRole('status')
-  await expect(status).toContainText('Training history could not be saved')
-  await expect(status).toContainText('Nothing was replaced')
+  await expect(page.locator('.toast')).toContainText('Backup import blocked')
+  await expect(page.locator('.toast')).toContainText('Local data was not changed')
   expect(JSON.stringify(await trainingRaw(page))).toBe(trainingBefore)
   expect(await readLiveSessions(page)).toEqual(JSON.parse(sessionsBefore))
   expect(

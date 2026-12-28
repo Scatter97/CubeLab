@@ -3,6 +3,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { chooseTestOption } from './interactions'
 import { readLiveRepository, readLiveSessions } from './liveRepository'
 
+/** Longer than the pause an automatic backup waits for. */
+const PAST_IDLE_MS = 4_500
+
 const TIMER = '[data-testid="timer-surface"]'
 
 test.beforeEach(async ({ page }) => {
@@ -327,7 +330,7 @@ test('automatic backup stays off until 25 solves and then uploads once', async (
 
   for (let index = 0; index < 24; index += 1) await recordSolve(page)
   await expect(page.getByTestId('solve-count')).toHaveText('24')
-  await page.waitForTimeout(1_000)
+  await page.waitForTimeout(PAST_IDLE_MS)
   const early = await page.evaluate(async () => {
     const transport = (window as {
       __cubeLabMockDrive?: { listAppData?: () => Promise<Array<{ name: string }>> }
@@ -349,7 +352,7 @@ test('automatic backup stays off until 25 solves and then uploads once', async (
   }, { timeout: 20_000 }).toBe(1)
 
   await recordSolve(page)
-  await page.waitForTimeout(1_000)
+  await page.waitForTimeout(PAST_IDLE_MS)
   const after = await page.evaluate(async () => {
     const transport = (window as {
       __cubeLabMockDrive?: { listAppData?: () => Promise<Array<{ name: string }>> }
@@ -421,12 +424,12 @@ test('a personal best uploads one backup by default', async ({ page }) => {
   // The first solve sets the baseline; the slower second one is not a best.
   await solve(1_500)
   await solve(2_500)
-  await page.waitForTimeout(1_000)
+  await page.waitForTimeout(PAST_IDLE_MS)
   expect(await uploads()).toBe(0)
   await solve(100)
   await expect(page.getByTestId('solve-count')).toHaveText('3')
   await expect.poll(uploads, { timeout: 20_000 }).toBe(1)
   await solve(2_500)
-  await page.waitForTimeout(1_000)
+  await page.waitForTimeout(PAST_IDLE_MS)
   expect(await uploads()).toBe(1)
 })

@@ -9,6 +9,7 @@ import {
   markAutoRedirectAttempted,
 } from '../lib/driveRedirect'
 import {
+  AUTOMATIC_BACKUP_IDLE_MS,
   automaticBackupDue,
   BACKUP_SCHEDULE_EVENT,
   BACKUP_SCHEDULE_KEY,
@@ -41,7 +42,8 @@ import {
   type SealedCloudBackup,
 } from '../lib/fullBackupDrive'
 import { runWithDriveWriteLock } from '../lib/driveCoordination'
-import type { FullBackupCounts, ListedFullBackup } from '../lib/fullBackup'
+import { TRANSFER_STEP_LABEL, type TransferProgress, type TransferStep } from '../lib/transferProgress'
+import { selectFullBackupDeletions, sortFullBackups, type FullBackupCounts, type ListedFullBackup, type OpenedFullBackup } from '../lib/fullBackup'
 import type { SessionsData, Settings } from '../types'
 import type { TrainingData } from '../lib/training/types'
 import { getApplicationRepository } from '../lib/repository/authority'
@@ -74,6 +76,9 @@ const BLOCKED_MESSAGE =
 const REDIRECT_SIGN_IN_MESSAGE =
   'Google Drive backup is paused. Sign in to resume automatic backups.'
 
+/** The transfer can report many times a second. The page needs only a few. */
+const PROGRESS_INTERVAL_MS = 200
+
 export function useFullDriveBackup(options: {
   transport: DriveTransport | null
   timerStatusRef: MutableRefObject<TimerState['status']>
@@ -101,6 +106,16 @@ export function useFullDriveBackup(options: {
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [retryable, setRetryable] = useState(false)
+  const [progress, setProgress] = useState<TransferProgress | null>(null)
+  /** Set while a transfer can still be stopped without changing anything. */
+  const [cancellable, setCancellable] = useState(false)
+  const cancelRef = useRef<AbortController | null>(null)
+  /** The backup a failed restore was for. Retry opens its confirmation again. */
+  const [restoreRetry, setRestoreRetry] = useState<ListedFullBackup | null>(null)
+  /** The last checked download, so confirming again does not fetch it twice. */
+  const downloadRef = useRef<{ fileId: string; sha256: string; opened: OpenedFullBackup } | null>(null)
+  /** Counts operations, so a finished cleanup does not write over a newer one. */
+  const operationRef = useRef(0)
   const [backups, setBackups] = useState<ListedFullBackup[]>([])
   const [backupListAvailable, setBackupListAvailable] = useState(false)
   const [status, setStatus] = useState(loadFullBackupStatus)
@@ -149,13 +164,45 @@ export function useFullDriveBackup(options: {
   const beginOperation = useCallback(() => {
     if (lockRef.current) return false
     lockRef.current = true
+    operationRef.current += 1
     setFullBackupBusy(true)
     setBusy(true)
+    setRestoreRetry(null)
     return true
+  }, [])
+
+  const showStep = useCallback((step: TransferStep) => {
+    setProgress({ step, loaded: 0, total: 0 })
+    setMessage(TRANSFER_STEP_LABEL[step])
+  }, [])
+
+  /** Starts a part that Cancel can stop, and returns what the transfer needs. */
+  const startTransfer = useCallback(() => {
+    const cancel = new AbortController()
+    let shownAt = 0
+    cancelRef.current = cancel
+    setCancellable(true)
+    return {
+      signal: cancel.signal,
+      onProgress: (loaded: number, total: number) => {
+        const now = performance.now()
+        if (loaded < total && now - shownAt < PROGRESS_INTERVAL_MS) return
+        shownAt = now
+        setProgress(previous => previous && { ...previous, loaded, total })
+      },
+    }
+  }, [])
+
+  const cancelTransfer = useCallback(() => {
+    setCancellable(false)
+    cancelRef.current?.abort()
   }, [])
 
   const endOperation = useCallback(() => {
     lockRef.current = false
+    cancelRef.current = null
+    setCancellable(false)
+    setProgress(null)
     setFullBackupBusy(false)
     setBusy(false)
     setConnected(transport?.isConnected() ?? false)
@@ -389,6 +436,8 @@ export function useFullDriveBackup(options: {
   const disconnect = useCallback(() => {
     if (lockRef.current || reviewRef.current) return
     transport?.disconnect()
+    downloadRef.current = null
+    setRestoreRetry(null)
     Object.assign(signIn.current, { expired: false, asked: false, unreachableAt: null })
     setSignInNotice(null)
     setPendingRedirectBackup(false)
@@ -402,6 +451,24 @@ export function useFullDriveBackup(options: {
     setMessage(null)
     setRetryable(false)
   }, [transport])
+
+  /** Removes old files after a backup is saved, while everything stays usable. */
+  const tidy = useCallback(async (fileId: string) => {
+    if (!transport) return
+    const operation = operationRef.current
+    const pruned = await runWithDriveWriteLock(() => pruneFullBackups(transport, fileId)).catch(() => ({
+      ok: false as const,
+      error: 'The new backup is saved. Older backups could not be checked.',
+    }))
+    // A newer operation, or a disconnect, reads the list for itself.
+    if (operationRef.current !== operation || !transport.isConnected()) return
+    if (pruned.ok) showBackups(pruned.backups)
+    const warning = pruned.ok ? pruned.warning : pruned.error
+    if (!warning) return
+    setCleanupFileId(fileId)
+    setMessage(warning)
+    onNotify(warning)
+  }, [onNotify, showBackups, transport])
 
   const backupNow = useCallback(async (request: { automatic?: boolean } = {}) => {
     if (!transport || lockRef.current || reviewRef.current) return
@@ -428,6 +495,7 @@ export function useFullDriveBackup(options: {
     setRetryable(false)
     setCleanupFileId(null)
     const coveredBests = loadPersonalBestBackup().covered
+    let savedFileId: string | null = null
     try {
       if (!transport.isConnected()) {
         if (transport.usesRedirectSignIn?.()) {
@@ -449,7 +517,7 @@ export function useFullDriveBackup(options: {
         let sealed = waitingSeal && await isStoredInflight(repository, waitingSeal) ? waitingSeal : null
         const fresh = !sealed
         if (!sealed) {
-          setMessage('Preparing a complete backup…')
+          showStep('prepare')
           const created = await createSealedBackup(repository, loadOrCreateDeviceLabel())
           if (!created.ok) {
             setError(created.error)
@@ -461,9 +529,15 @@ export function useFullDriveBackup(options: {
           setWaitingSeal(sealed)
         }
         const backupId = sealed.opened.id
+        const transfer = startTransfer()
         const published = await publishSealedBackup(transport, repository, sealed, {
           fresh,
-          onProgress: setMessage,
+          transfer,
+          skipCleanup: true,
+          onStep: step => {
+            showStep(step)
+            if (step === 'check') setCancellable(false)
+          },
           onSaved: () => {
             setWaitingSeal(null)
             setInflightInvalid(false)
@@ -476,11 +550,15 @@ export function useFullDriveBackup(options: {
             autoAttemptPending.current = null
             // A best saved after this snapshot needs its own backup.
             if (loadPersonalBestBackup().covered !== coveredBests) bestAttempt.current = null
-            // Only cleanup remains; `busy` keeps other Drive operations out.
             setBackingUp(false)
           },
         })
         if (!published.ok) {
+          if (transfer.signal.aborted) {
+            setMessage('Backup cancelled. Retry sends the copy already prepared.')
+            setRetryable(true)
+            return
+          }
           setError(published.error)
           setRetryable(published.retryable)
           setMessage(null)
@@ -491,13 +569,15 @@ export function useFullDriveBackup(options: {
           }
           return
         }
-        if (published.cleanupWarning) {
-          setCleanupFileId(published.fileId)
-          setMessage(published.cleanupWarning)
-          onNotify(published.cleanupWarning)
-        }
-        if (published.backups) showBackups(published.backups)
-        else await readBackups()
+        savedFileId = published.fileId
+        const { saved } = published
+        if (!saved) return void await readBackups()
+        // Show the result of the cleanup now, so a file about to go cannot be chosen.
+        setBackups(previous => {
+          const listed = sortFullBackups([saved, ...previous.filter(entry => entry.fileId !== saved.fileId)])
+          const leaving = new Set(selectFullBackupDeletions(listed, saved.fileId))
+          return listed.filter(entry => !leaving.has(entry))
+        })
       })))
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'The backup could not be uploaded.')
@@ -512,7 +592,8 @@ export function useFullDriveBackup(options: {
       endOperation()
       setSchedule(loadBackupSchedule())
     }
-  }, [beginOperation, blockedReason, endOperation, onNotify, readBackups, showBackups, timerStatusRef, transport, waitingSeal])
+    if (savedFileId) void tidy(savedFileId)
+  }, [beginOperation, blockedReason, endOperation, onNotify, readBackups, showStep, startTransfer, tidy, timerStatusRef, transport, waitingSeal])
 
   const retryCleanup = useCallback(async () => {
     if (!transport || !cleanupFileId || reviewRef.current || !beginOperation()) return
@@ -602,7 +683,7 @@ export function useFullDriveBackup(options: {
       if (completion.status === 'ok') throw new Error('Finish saving the pending solve before restoring.')
     }
     setError(null)
-    setMessage('Downloading and checking the backup…')
+    const transfer = startTransfer()
     try {
       if (!transport?.isConnected()) {
         setConnected(false)
@@ -615,15 +696,37 @@ export function useFullDriveBackup(options: {
       if (revision !== review.revision) {
         throw new Error('Local data changed after the restore was reviewed. Review the backup again to replace it.')
       }
-      const downloaded = await downloadFullBackup(transport, backup)
-      if (!downloaded.ok) throw new Error(downloaded.error)
-      const opened = downloaded.backup
-      setMessage('Replacing local data…')
+      const kept = downloadRef.current
+      let opened = kept?.fileId === backup.fileId && kept.sha256 === backup.sha256 ? kept.opened : null
+      if (!opened) {
+        showStep('download')
+        const intact = repository.storedDataIntact().catch(() => false)
+        const downloaded = await downloadFullBackup(transport, backup, {
+          ...transfer, onDownloaded: () => showStep('open'),
+        })
+        if (!downloaded.ok) throw new Error(downloaded.error)
+        opened = downloaded.backup
+        downloadRef.current = { fileId: backup.fileId, sha256: backup.sha256, opened }
+        // The switch checks this again. Failing here saves writing a whole copy.
+        if (!(await intact)) {
+          throw new Error('The saved data changed outside this page, so nothing was replaced. Reload CubeLab, then try again.')
+        }
+      }
+      const incoming = opened
+      showStep('replace')
       const replaced = await runWithDriveWriteLock(() => exclusiveActivity(async () => {
         checkReady()
-        return repository.replacePortableData(opened, revision, { beforeActivate: checkReady })
+        return repository.replacePortableData(incoming, revision, {
+          signal: transfer.signal,
+          onProgress: fraction => transfer.onProgress(fraction, 1),
+          beforeActivate: () => {
+            checkReady()
+            setCancellable(false)
+          },
+        })
       }, () => { throw Error(BUSY_MESSAGE) }))
       if (!replaced.ok) throw new Error(replaced.error)
+      downloadRef.current = null
       const presentationSaved = applyPresentation(opened.presentation)
       setSchedule(loadBackupSchedule())
       autoAttemptPending.current = null
@@ -644,6 +747,11 @@ export function useFullDriveBackup(options: {
       onNotify(restoredMessage)
       return replaced.sessions
     } catch (caught) {
+      if (transfer.signal.aborted) {
+        setMessage('Restore cancelled. Local data was not changed.')
+        return
+      }
+      setRestoreRetry(backup)
       setError(
         caught instanceof Error
           ? caught.message
@@ -654,7 +762,7 @@ export function useFullDriveBackup(options: {
       deferDueAutomaticBackup()
       endOperation()
     }
-  }, [beginOperation, clearRestoreReview, deferDueAutomaticBackup, endOperation, onAdopted, onNotify, timerStatusRef, transport])
+  }, [beginOperation, clearRestoreReview, deferDueAutomaticBackup, endOperation, onAdopted, onNotify, showStep, startTransfer, timerStatusRef, transport])
 
   const setScheduleMode = useCallback((mode: BackupScheduleMode) => {
     const repo = getApplicationRepository()
@@ -1052,6 +1160,10 @@ export function useFullDriveBackup(options: {
     })()
   }, [needsRecovery, connected, busy, timerStatus, idleBlocked, beginOperation, endOperation, recoverInflight, readBackups])
 
+  // Read when the idle wait ends, so an unrelated render does not restart it.
+  const backupNowRef = useRef(backupNow)
+  useLayoutEffect(() => { backupNowRef.current = backupNow }, [backupNow])
+
   useEffect(() => {
     if (!schedule.sealing && schedule.pending === 0) autoAttemptPending.current = null
     if (!connected || needsRecovery || busy || lockRef.current || restoreRequest || reviewRef.current || offerAfterConnect.current || timerStatus !== 'idle' || idleBlocked) return
@@ -1059,10 +1171,13 @@ export function useFullDriveBackup(options: {
     const countDue = automaticBackupDue(schedule) && autoAttemptPending.current !== schedule.pending
     const bestDue = personalBestBackupDue(personalBests) && bestAttempt.current !== personalBests.solves
     if (!countDue && !bestDue) return
-    autoAttemptPending.current = schedule.pending
-    bestAttempt.current = personalBests.solves
-    void backupNow({ automatic: true })
-  }, [backupNow, busy, connected, idleBlocked, needsRecovery, personalBests, restoreRequest, schedule, timerStatus, transport])
+    const idle = window.setTimeout(() => {
+      autoAttemptPending.current = schedule.pending
+      bestAttempt.current = personalBests.solves
+      void backupNowRef.current({ automatic: true })
+    }, AUTOMATIC_BACKUP_IDLE_MS)
+    return () => window.clearTimeout(idle)
+  }, [busy, connected, idleBlocked, needsRecovery, personalBests, restoreRequest, schedule, timerStatus, transport])
 
   return {
     configured,
@@ -1073,6 +1188,10 @@ export function useFullDriveBackup(options: {
     remembered,
     error,
     message,
+    progress,
+    cancellable,
+    cancelTransfer,
+    restoreRetry,
     retryable,
     backups,
     backupListAvailable,

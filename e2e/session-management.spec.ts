@@ -1368,11 +1368,9 @@ test.describe('session management', () => {
       .getByRole('button', { name: 'Import backup', exact: true })
       .click()
     await expect(page.locator('.toast')).toContainText(
-      'sessions could not be saved',
+      'The new copy could not be saved. Local data was not changed.',
     )
     expect(await stored(page)).toEqual(original)
-    // The failed sessions write left the original bytes in place. Rollback now
-    // skips rewriting that key, completes immediately, and clears the journal.
     expect(
       await page.evaluate(() =>
         localStorage.getItem('cubelab:replacement:v1'),
@@ -1390,29 +1388,27 @@ test.describe('session management', () => {
 
     await openBackup(page)
     confirmation = await importBackup()
+    // The copy is complete, but the switch to it fails.
     await page.evaluate(() => {
-      const originalSetItem = Storage.prototype.setItem
+      const originalPut = IDBObjectStore.prototype.put
       const target = window as typeof window & {
-        __restoreReplacementMarker?: () => void
+        __restoreReplacementSwitch?: () => void
       }
-      target.__restoreReplacementMarker = () => {
-        Storage.prototype.setItem = originalSetItem
+      target.__restoreReplacementSwitch = () => {
+        IDBObjectStore.prototype.put = originalPut
       }
-      Storage.prototype.setItem = function setItem(key, value) {
-        if (
-          key === 'cubelab:replacement:v1' &&
-          value.includes('"phase":"committed"')
-        ) {
+      IDBObjectStore.prototype.put = function put(this: IDBObjectStore, ...args) {
+        if (this.name === 'meta' && args[1] === 'generation') {
           throw new DOMException('Quota exceeded', 'QuotaExceededError')
         }
-        return originalSetItem.call(this, key, value)
+        return originalPut.apply(this, args)
       }
     })
     await confirmation
       .getByRole('button', { name: 'Import backup', exact: true })
       .click()
     await expect(page.locator('.toast')).toContainText(
-      'durable commit marker could not be saved',
+      'The new copy could not be saved. Local data was not changed.',
     )
     expect(await stored(page)).toEqual(original)
     expect(
@@ -1422,8 +1418,8 @@ test.describe('session management', () => {
     ).toBeNull()
     await page.evaluate(() => {
       ;(
-        window as typeof window & { __restoreReplacementMarker?: () => void }
-      ).__restoreReplacementMarker?.()
+        window as typeof window & { __restoreReplacementSwitch?: () => void }
+      ).__restoreReplacementSwitch?.()
     })
 
     await confirmation
@@ -2134,14 +2130,12 @@ test.describe('session management', () => {
       .getByRole('button', { name: 'Import sessions', exact: true })
       .click()
     await expect(page.locator('.toast')).toContainText(
-      'sessions could not be saved',
+      'The new copy could not be saved. Local data was not changed.',
     )
     expect(await stored(page)).toEqual(original)
     expect(
       await page.evaluate(() => localStorage.getItem('cubelab:settings:v1')),
     ).toBe(originalSettings)
-    // The sessions key retained its original bytes, so the rollback completes
-    // without rewriting it and the prepared journal is cleaned up immediately.
     expect(
       await page.evaluate(() =>
         localStorage.getItem('cubelab:replacement:v1'),

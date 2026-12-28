@@ -1,6 +1,6 @@
 # CubeLab roadmap
 
-**Updated:** 2026-11-21. Current delivery/test evidence belongs in
+**Updated:** 2026-12-28. Current delivery/test evidence belongs in
 [STATUS.md](STATUS.md); risks belong in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 The verified primary local development environment is Arch Linux with KDE
 Plasma on Wayland; see [docs/development/ARCH_LINUX.md](docs/development/ARCH_LINUX.md).
@@ -12,14 +12,15 @@ proposals have been removed at the user's request. Keep changes scoped to the
 current request; dependency installation and external account changes still
 require their existing authorization.
 
-## Approved branch work — csTimer-style backup
+## csTimer-style backup
 
 The [approved implementation plan](docs/development/CSTIMER_STYLE_BACKUP_PLAN.md)
-is the active redesign on `feature/cstimer-sync`. M0 through M3 are
-implemented on the branch and are not merged. The old solve and Training cloud
+is merged and released. The old solve and Training cloud
 merge protocol has been removed. M4 is the qualification record in
 [STATUS.md](STATUS.md). This supersedes older incremental cloud synchronization
-proposals for this branch.
+proposals. The backup and restore speed work of 2026-12-28 is on
+`feature/backup-restore`; timing it against live Google Drive needs the owner's
+approval and has not been done.
 
 ## Delivered baseline
 
@@ -64,7 +65,7 @@ follow-ups are below.
    build dependency advisory before choosing a compatible fix.
 6. **Training history in native backup and the complete Drive snapshot** —
    native backup/restore still includes the checked Training store and replaces
-   it only after confirmation. On this branch, Training is also inside the
+   it only after confirmation. Training is also inside the
    complete `cubelab-full-backup-<uuid>.json.gz` snapshot. The separate
    `cubelab-training-*` merge protocol has been removed and those existing
    files are not read or deleted. The checked gzip bounds remain 16 MiB

@@ -5,6 +5,52 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Faster, clearer backup and restore — 2026-12-28 (unreleased, `feature/backup-restore`)
+
+- File restore and csTimer import stage a new IndexedDB generation, like a Drive
+  restore, instead of copying the old data into localStorage. That copy failed at
+  24,000 solves. Old replacement journals are still recovered at startup.
+- A transfer that moves no data for 30 seconds stops. Uploads and restores can be
+  cancelled until the final switch. Retry reuses the prepared or downloaded copy.
+  Steps and percentages are shown in the window and the header.
+- Sealing, export and checking run in `src/lib/backupWorker.ts`, with the page as
+  fallback. Automatic backups wait for three seconds without input. "Backup saved"
+  appears before old files are removed.
+- The switch to new data compares every active stored record in the same
+  transaction and refuses if any differs. Read-back loads only the new copy.
+- **Safety review:** no schema, stored record, backup or journal format changed,
+  so no migration or fixture is needed.
+
+| 50,000 synthetic solves, Chromium 159 in a Linux container | Before | After |
+| --- | --- | --- |
+| Longest page freeze, manual backup | 439–644 ms | none over 50 ms |
+| Longest page freeze, file export | 283–470 ms | none over 50 ms |
+| Replacing local data, medians of 5 (four interleaved runs) | 611–711 ms | 525–597 ms |
+
+The replacement is about 19% faster by the median of those runs, just under the
+20% goal, and now includes the full comparison. Confirming a restore still
+pauses the page up to about 0.12 s at a time. With the worker, preparing a
+backup takes longer in total (about 1.4 s, was 0.9 to 1.3 s) but does not hold
+the page.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors, 23 warnings),
+full Vitest (2,065; two `scramble.test.ts` cases failed in that run while
+typecheck and lint ran beside it, and passed when that file was run again),
+Chromium Playwright (`--workers=4`) backup-large, full-backup, training-backup,
+storage-safety, crash-screen, single-tab, cstimer-migration and drive-sign-in
+(38). `backup-large` covers 24,000 solves, offline worker use and a frozen
+connection.
+
+After merging with the browser fixes below: typecheck, lint, full Vitest
+(2,068), `npm run check:data` (329), normal production build and
+`git diff --check` passed. The full Chromium suite (545) ran once in a Linux
+container: 537 passed, 8 failed. The oversized-export case faked an encoder on
+the page, which no longer builds exports; it now fakes it in the worker and
+passes. The other seven also fail there without the backup work: 3D Draw
+Scramble for non-cube puzzles, the Training Hub loading skeleton, four
+per-event timer cases (4×4, 4×4 BLD and Kilominx twice) and continuing an
+unfinished Training session in a new tab. Live Google Drive was not run.
+
 ## Reorder columns hidden on phones — 2026-12-28 (unreleased)
 
 - Settings no longer offers **Reorder columns** at phone widths (900 px and

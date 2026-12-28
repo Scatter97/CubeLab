@@ -17032,3 +17032,14 @@ select option {
   display: block;
   max-height: 4.2em;
 }
+
+/* Progress of a backup, restore or file import. */
+.transfer-progress { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 10px; }
+.transfer-progress progress, .transfer-progress [data-slot='progress'] { flex: 1 1 120px; min-width: 0; height: 6px; accent-color: var(--accent); }
+.transfer-progress small { font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.transfer-progress .button { margin-left: auto; }
+.confirm-progress-status:empty { display: none; }
+.backup-shortcut-percent {
+  position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%);
+  font-size: 9px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-muted);
+}
