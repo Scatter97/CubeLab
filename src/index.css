@@ -3944,7 +3944,7 @@ kbd {
 /* One-line Solves views: averages and pace. The latest solve stays above the
    scroll area with its penalty buttons; older solves open the solve card. */
 .history-panel[data-view] .history-heading {
-  align-items: center;
+  align-items: baseline;
 }
 
 .history-panel[data-view] .history-scroll {

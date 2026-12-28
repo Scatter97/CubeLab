@@ -1,9 +1,21 @@
 # CubeLab status
 
-**Updated:** 2026-12-27. Release `0.09.261227:12`. This is the current implementation/verification record
+**Updated:** 2026-12-27. Release `0.09.261227:13`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Solves heading count alignment — 2026-12-27 (0.09.261227:13)
+
+- The completed/total count beside **Solves** now shares the heading baseline in
+  the averages and pace panels, matching the detailed list. The count had been
+  sitting high because those views centered the heading row.
+
+**Verification** — Headless Chromium measurements and screenshots of the Solves
+heading in list, averages and pace views at 1440×900 and averages at 1000×800.
+The count and **Solves** bottoms now match within 1 px. Typecheck, lint, Vitest
+and Playwright were skipped because this is a visual CSS alignment change.
+`git diff --check` passed.
 
 ## Confirm Time comment box setting — 2026-12-27 (0.09.261227:12)
 
