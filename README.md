@@ -1669,6 +1669,7 @@ src/
   lib/version.ts         Formats the release record for display
   lib/averageTrimming.ts Trim presets, validation, counts, and labels
   lib/storage.ts         Versioned localStorage validation and migration
+  lib/settingsDefinitions.ts  Every setting: its default and how it is read back
   lib/training/          OLL/PLL mathematics, approved static diagrams and isolated
                          v1 records/storage, calibration, statistics and pure
                          visits/reports and the checked Training controller/runtime
@@ -1695,7 +1696,15 @@ src/
   components/SolveHistory.tsx  Solve row data and floating solve action menu
   components/{StatisticsPanel,HistoryPanel,SidebarSplit}.tsx  Shared Timer/Training sidebar
   hooks/useHistoryList.ts  Measured windowing and scroll anchors for history
-  App.tsx                Integration, global input, session/backup orchestration
+  App.tsx                Integration, view layout and solve/Undo handling
+  hooks/useTimerKeyboard.ts  Global timer keys and type-to-comment
+  hooks/useTimerAlerts.ts    Timer alerts and inspection warnings
+  hooks/useSessionRemoval.ts Clear, delete, delete-all and convert confirmations
+  hooks/useSessionTransfers.ts  Merge and Split session dialogs
+  hooks/useSiteReset.ts      Site data reset
+  hooks/useBackupFiles.ts    Backup file export and confirmed import
+  hooks/useOnboardingActions.ts  First-run setup actions
+  components/confirmContent.tsx  Confirmation dialog wording
   hooks/useTheme.ts      System-theme tracking and document/meta application
   lib/theme.ts           Pure theme resolution
   lib/theme.test.ts      WCAG AA contrast audit for both palettes and accents

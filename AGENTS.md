@@ -55,12 +55,16 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 
 | Area | Owner |
 | --- | --- |
-| Application wiring, tab coordination, startup, input and modals | `src/App.tsx`, `src/components/SingleTabGate.tsx`, `src/components/CrashBoundary.tsx`, `src/bootstrap.tsx`, `src/main.tsx` |
-| First-run onboarding, setup drafts and setup/sync coordination | `src/components/Onboarding.tsx`, `src/lib/onboarding.ts`, `src/lib/onboardingCloud.ts`, `e2e/onboarding.spec.ts` |
+| Application wiring, tab coordination, startup and modals | `src/App.tsx`, `src/components/SingleTabGate.tsx`, `src/components/CrashBoundary.tsx`, `src/bootstrap.tsx`, `src/main.tsx` |
+| First-run onboarding, setup drafts and setup/sync coordination | `src/components/Onboarding.tsx`, `src/hooks/useOnboardingActions.ts`, `src/lib/onboarding.ts`, `e2e/onboarding.spec.ts` |
+| Confirmation dialogs, session clear/delete/convert, merge/split dialogs, site data reset | `src/components/confirmContent.tsx`, `src/hooks/useSessionRemoval.ts`, `src/hooks/useSessionTransfers.ts`, `src/hooks/useSiteReset.ts` |
+| Backup file export and confirmed import | `src/hooks/useBackupFiles.ts`, `src/hooks/useDurableReplacement.ts` |
+| Global timer keys, timer alerts and inspection warnings | `src/hooks/useTimerKeyboard.ts`, `src/lib/keyboardTargets.ts`, `src/hooks/useTimerAlerts.ts` |
 | Timer transitions and inspection penalties | `src/timer/machine.ts`, `src/hooks/useTimer.ts` |
 | Typed solve entry (Add solves by → Typing) | `src/lib/timeEntry.ts`, `src/components/TimeEntry.tsx`, `e2e/typed-entry.spec.ts` |
 | Live readout and delayed insight presentation | `src/hooks/useRunningElapsed.ts`, `src/hooks/usePostPaintValue.ts` |
 | Sessions, competition rounds, merge/split transfers, ordering, summaries, settings and storage validation | `src/lib/sessions.ts`, `src/lib/competition.ts`, `src/lib/sessionTransfers.ts`, `src/hooks/useSessions.ts`, `src/hooks/useSettings.ts`, `src/lib/storage.ts`, `src/lib/dates.ts` |
+| Every global setting: default and parsing | `src/lib/settingsDefinitions.ts` (types in `src/types.ts`) |
 | MISC/legacy event migration, csTimer event mapping | `src/lib/events.ts`, `src/lib/customEvents.ts` (legacy rules), `src/lib/csTimerImport.ts` |
 | Backup and csTimer parsing | `src/lib/backup.ts`, `src/lib/portableBackup.ts`, `src/lib/training/backupSection.ts`, `src/lib/csTimerImport.ts` |
 | Training deletion records | `src/lib/trainingDeletion.ts` |

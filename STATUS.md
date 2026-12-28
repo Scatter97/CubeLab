@@ -5,6 +5,48 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Code simplification — 2026-12-28 (branch `claude/simplify-code`, not merged or released)
+
+Behaviour, appearance and stored formats are meant to be unchanged. Each step is
+its own commit.
+
+- The Drive functions left from the retired sync are gone.
+- `SettingRow.tsx` draws every settings row. Three settings gained the
+  description link that screen readers use; the rest of the HTML is the same.
+- 749 lines of unused styles are deleted, and `src/index.css` is an ordered list
+  of 32 files in `src/styles/`. The built stylesheet is byte-for-byte the same
+  before and after the split.
+- `App.tsx` went from 3,416 to 1,944 lines. The new owners are in the
+  `AGENTS.md` table. Solve deletion and its Undo stay in `App.tsx`.
+- `settingsDefinitions.ts` holds each setting's default and parser. The key list,
+  the defaults and the older-backup check come from it. Settings stay v33. The old
+  and new parser and backup check gave equal results for every fixture and for
+  80,000 random inputs.
+
+Left alone because a mistake could lose solves or backups: the older
+browser-storage save path and `useFullDriveBackup.ts`. The Experimental UI still
+has two sets of controls, pending an owner choice.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors), `npm run check:data`
+and `npm run build`. Full Vitest: 2,060 of 2,061 passed. The scramble generation test timed out in
+that run and passed alone. Five tests added afterwards pass. Playwright, Chromium
+only, four workers, 27 spec files: 425 passed, 13 failed. Firefox and WebKit were not run.
+
+Eleven of the 13 failures also occur on release `0.09.261228:8` when repeated:
+
+- `session-management` 1627 and 1833 reload before the save lands. They pass
+  when the test waits 60 ms. `timer` 2173 imports a backup, switches session and
+  reloads at once, so the old session can be selected. The import is correct.
+- `cstimer-layout` 718 reads the page just after a drag, while the Statistics
+  panel is still on top at that point for a moment. This is the stacking failure
+  recorded for `:8` as line 800.
+- `timer` 966, 2136, 2460 and 3014, and the three Training loading skeleton cases
+  at `phone-layout` 278. Their causes are not known.
+
+The other two failed once in a full run and not again: `training` 440 timed out,
+then passed 40 repeats. In `single-tab` 13 a comment did not reach the second tab
+within five seconds, then the test passed 104 repeats. The cause is not known.
+
 ## Deprecated code updated — 2026-12-28 (0.09.261228:8)
 
 Each replacement follows the current official documentation or the installed
