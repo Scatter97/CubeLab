@@ -1,9 +1,22 @@
 # CubeLab status
 
-**Updated:** 2026-12-27. Release `0.09.261227:13`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Latest solve empty-space actions — 2026-12-28 (0.09.261228:1)
+
+- In the averages and pace panels, the pinned latest solve trigger now fills the
+  space between the time and the **+2** / **DNF** buttons. Pressing that empty
+  space opens the same solve card as the other rows. The penalty buttons keep
+  their own clicks.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors, 23 warnings),
+`SolveHistory` Vitest (19), Chromium Playwright (`--workers=4`)
+`e2e/cstimer-solves.spec.ts` (10), headless Chromium click in the latest-solve
+gap, normal production `npm run build` and `git diff --check`. Firefox, WebKit
+and the full suites were not run.
 
 ## Solves heading count alignment — 2026-12-27 (0.09.261227:13)
 

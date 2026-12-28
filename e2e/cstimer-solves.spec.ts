@@ -273,6 +273,18 @@ test('averages and pace panels are opt-in, pin the latest solve and move details
   await expect(page.getByTestId('latest-time')).toHaveText('22.00+2')
   await expect(page.getByTestId('solves-mean')).toHaveText('Mean 10.60')
 
+  // Empty space between the latest time and +2/DNF opens the same card as other solves.
+  const latestTime = page.getByTestId('latest-time')
+  const plusTwo = latest.getByRole('button', { name: 'Remove +2 penalty from solve 20' })
+  const timeBox = await latestTime.boundingBox()
+  const plusBox = await plusTwo.boundingBox()
+  expect(timeBox && plusBox).toBeTruthy()
+  await page.mouse.click((timeBox!.x + timeBox!.width + plusBox!.x) / 2, timeBox!.y + timeBox!.height / 2)
+  const latestCard = page.getByRole('menu', { name: 'Solve 20 actions' })
+  await expect(latestCard).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(latestCard).toBeHidden()
+
   // Older solves show the scramble and age in the card.
   const row = page.getByRole('button', { name: 'Solve 19, 19.00. Open solve actions.' })
   await row.click()
