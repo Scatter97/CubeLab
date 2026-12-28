@@ -32,7 +32,8 @@ import {
 } from './backupLimits'
 import { gunzipBytes, gzipBytes, isGzipBytes } from './portableBackup'
 import { countSolves } from './sessions'
-import { parseSessionsData, parseSettingsData } from './storage'
+import { parseSetting, parseSettingsData, SETTINGS_FIELD_KEYS } from './settingsDefinitions'
+import { parseSessionsData } from './storage'
 import {
   createTrainingBackupSection,
   parseTrainingBackupSection,
@@ -162,47 +163,57 @@ function countsFor(data: FullBackupPortable): FullBackupCounts {
   }
 }
 
-/** Match the settings parser's migration so an older boolean still compares equal. */
+/**
+ * Settings that existed when complete backups began (2026-12-09). Every backup
+ * holds them, so one missing here means a damaged file. Do not add to this list:
+ * a setting added later is absent from older backups.
+ */
+const SETTINGS_IN_EVERY_BACKUP: ReadonlySet<keyof Settings> = new Set([
+  'inspectionEnabled',
+  'inspectionCountDirection',
+  'timerUpdateMode',
+  'holdDurationMs',
+  'stopWithAnyKey',
+  'showTimerDecimalSmall',
+  'hideEvenTimerSeconds',
+  'uiZoomPercent',
+  'statsPanelHeightPercent',
+  'scrambleAlignment',
+  'scrambleLimitHeight',
+  'scrambleAction',
+  'alertChannel',
+  'alertVolume',
+  'inspectionWarning8s',
+  'inspectionWarning12s',
+  'inspectionWarningVisualScope',
+  'accentColor',
+  'theme',
+  'appearance',
+  'averageTrimBetter',
+  'averageTrimWorse',
+  'showSessionSolveProgress',
+  'showSessionTotalTime',
+  'statVisibility',
+  'customAverages',
+  'statMetricVisibility',
+  'statTargetsMs',
+  'statPrecision',
+  'timeTrendScale',
+  'timeTrendCutoff',
+  'analytics',
+])
+
+/** Fill in settings newer than the backup, as the parser does, so the rest can be compared. */
 function settingsComparable(original: Record<string, unknown>): Record<string, unknown> {
-  const filled: Record<string, unknown> = {
-    fullscreenTimer: true,
-    csTimerInspectionColors: false,
-    csTimerInspectionCues: false,
-    showHoldProgressBar: original.showTimerProgressBars !== false,
-    showInspectionProgressBar: original.showTimerProgressBars !== false,
-    timerFont: 'cubelab',
-    showSolveDelta: true,
-    showTimerAo5: !(isRecord(original.statVisibility) && original.statVisibility.ao5 === false),
-    showTimerAo12: !(isRecord(original.statVisibility) && original.statVisibility.ao12 === false),
-    timerAverageStyle: 'stacked',
-    showTimerFooter: true,
-    timerTypeToComment: false,
-    showConfirmTimeComment: true,
-    experimentalUiComponents: false,
-    timerInputMode: 'keyboard',
-    solveEntryMode: 'timer',
-    useMilliseconds: false,
-    csTimerStats: false,
-    solvesView: 'list',
-    csTimerSolves: false,
-    csTimerSolveMenu: false,
-    solvesAo5: true,
-    solvesAo12: true,
-    timerLayout: 'separate',
-    logoSessionSingle: true,
-    logoSinglePB: true,
-    logoSessionAverage: true,
-    logoAveragePB: true,
-    logoScrambleCopied: true,
-    ...original,
-  }
-  if (typeof original.showTimerProgressBars === 'boolean') delete filled.showTimerProgressBars
-  if ('mergedWorkspace' in original && typeof original.mergedWorkspace === 'boolean') {
-    if (!('timerLayout' in original)) {
-      filled.timerLayout = original.mergedWorkspace ? 'merged' : 'separate'
+  const filled: Record<string, unknown> = { ...original }
+  for (const key of SETTINGS_FIELD_KEYS) {
+    if (!(key in original) && !SETTINGS_IN_EVERY_BACKUP.has(key)) {
+      filled[key] = parseSetting(key, original)
     }
-    delete filled.mergedWorkspace
   }
+  // Two settings were replaced. The parser has already read their old values.
+  if (typeof original.showTimerProgressBars === 'boolean') delete filled.showTimerProgressBars
+  if (typeof original.mergedWorkspace === 'boolean') delete filled.mergedWorkspace
   // An event added after the backup has no Sub-X target in it; the parser
   // supplies the default. Every target the file does contain stays compared.
   if (isRecord(original.analytics) && isRecord(original.analytics.subXTargetsMs)) {

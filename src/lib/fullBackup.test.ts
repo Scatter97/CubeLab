@@ -275,6 +275,18 @@ describe('complete backup format', () => {
     expect((await reseal()).ok).toBe(false)
   })
 
+  it('rejects a backup without a setting that every backup has held', async () => {
+    const sealed = await sealedFixture()
+    if (!sealed.ok) throw new Error(sealed.error)
+    const text = new TextDecoder().decode(await gunzipBytes(sealed.bytes))
+    for (const key of ['holdDurationMs', 'theme', 'statVisibility', 'analytics']) {
+      const file = JSON.parse(text)
+      delete file.data.settings[key]
+      file.integrity.digest = await sha256Hex(new TextEncoder().encode(canonicalJson(file.data)))
+      expect((await parseFullBackup(JSON.stringify(file))).ok, key).toBe(false)
+    }
+  })
+
   it('restores a backup made before FTO and the blindfolded events had Sub-X targets', async () => {
     const sealed = await sealedFixture()
     if (!sealed.ok) throw new Error(sealed.error)

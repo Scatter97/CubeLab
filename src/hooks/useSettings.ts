@@ -11,7 +11,7 @@ import {
   SETTINGS_STORAGE_VERSION,
   type SettingsSnapshot,
 } from '../lib/storage'
-import { SETTINGS_FIELD_KEYS, type SettingsFieldKey } from '../lib/settingsFields'
+import { SETTINGS_FIELD_KEYS } from '../lib/settingsDefinitions'
 import { getApplicationRepository } from '../lib/repository/authority'
 import { isSiteResetInProgress } from '../lib/siteReset'
 import { replacementBlocksSync } from '../lib/replacement'
@@ -64,7 +64,7 @@ export interface UseSettingsResult {
    * to preserve the other tab's field timestamps instead of recording the
    * adoption as a fresh local edit.
    */
-  adoptedFieldsRef: RefObject<ReadonlySet<SettingsFieldKey> | null>
+  adoptedFieldsRef: RefObject<ReadonlySet<keyof Settings> | null>
 }
 
 export function useSettings(
@@ -84,8 +84,8 @@ export function useSettings(
   // Fields changed from this tab since the last external reconciliation. A
   // local pending edit wins over a stale external snapshot for the same field,
   // while unrelated external fields are still adopted.
-  const localEdits = useRef<Set<SettingsFieldKey>>(new Set())
-  const adoptedFieldsRef = useRef<ReadonlySet<SettingsFieldKey> | null>(null)
+  const localEdits = useRef<Set<keyof Settings>>(new Set())
+  const adoptedFieldsRef = useRef<ReadonlySet<keyof Settings> | null>(null)
   const timerActiveRef = useRef(false)
   const pendingExternalRef = useRef<Settings | null>(null)
 
@@ -148,7 +148,7 @@ export function useSettings(
   const mergeExternal = useCallback((loaded: Settings) => {
     setSettings((previous) => {
       const merged: Settings = { ...previous }
-      const adopted = new Set<SettingsFieldKey>()
+      const adopted = new Set<keyof Settings>()
       let changed = false
       for (const key of SETTINGS_FIELD_KEYS) {
         if (localEdits.current.has(key)) {
