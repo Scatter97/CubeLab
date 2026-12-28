@@ -10,7 +10,6 @@ import {
 import { migrateLocalStorageInto, openLocalRepository, type ApplicationRepository } from './repository/repository'
 import {
   createMemoryDriveTransport,
-  isDriveBackupFileName,
   type DriveTransport,
 } from './driveTransport'
 import {
@@ -88,14 +87,30 @@ function trainingOf(repository: ApplicationRepository) {
   return loaded.data
 }
 
+/** A file the retired sync left behind. Current code must neither offer nor delete it. */
+function uploadRetiredSyncFile(transport: DriveTransport, name: string) {
+  return transport.uploadImmutableFile!({
+    name,
+    bytes: new TextEncoder().encode('{"legacy":true}'),
+    mimeType: 'application/json',
+    appProperties: { app: 'CubeLab' },
+  })
+}
+
+async function retiredSyncFiles(transport: DriveTransport) {
+  return (await transport.listAppData!()).map((file) => file.name).filter((name) => /^cubelab-(backup|training)-/.test(name)).sort()
+}
+
+const RETIRED_SOLVE_FILE = 'cubelab-backup-device-a-00000000-0000-4000-8000-000000000001.json'
+const RETIRED_TRAINING_FILE = 'cubelab-training-device-a-00000000-0000-4000-8000-000000000002.json'
+
 describe('complete Drive backup', () => {
   it('uploads an immutable gzip file, verifies it, and does not restore while listing', async () => {
     const { repository } = await boot()
     const before = canonicalJson(repository.getSessionsData())
     const transport = createMemoryDriveTransport()
     await transport.connect()
-    if (!transport.uploadDeviceBackup) throw new Error('missing legacy upload')
-    await transport.uploadDeviceBackup('{"legacy":true}', 'device-a')
+    await uploadRetiredSyncFile(transport, RETIRED_SOLVE_FILE)
     const sealed = await createSealedBackup(repository, 'Browser abcd')
     expect(sealed.ok).toBe(true)
     if (!sealed.ok) return
@@ -106,8 +121,8 @@ describe('complete Drive backup', () => {
     if (!listed.ok || !published.ok) return
     expect(listed.backups).toHaveLength(1)
     expect(canonicalJson(repository.getSessionsData())).toBe(before)
-    expect(transport.listBackups ? (await transport.listBackups()).length : 0).toBe(1)
-    expect(isDriveBackupFileName(listed.backups[0]!.name)).toBe(false)
+    expect(await retiredSyncFiles(transport)).toEqual([RETIRED_SOLVE_FILE])
+    expect(listed.backups[0]!.name).toBe(fullBackupFileName(sealed.sealed.opened.id))
     const downloaded = await downloadFullBackup(transport, listed.backups[0]!)
     expect(downloaded.ok).toBe(true)
     if (!downloaded.ok) return
@@ -178,11 +193,11 @@ describe('complete Drive backup', () => {
   it('keeps the newest 10 complete backups and never selects legacy files', async () => {
     const transport = createMemoryDriveTransport()
     await transport.connect()
-    if (!transport.uploadDeviceBackup || !transport.uploadTrainingBackup || !transport.uploadImmutableFile || !transport.listAppData) {
+    if (!transport.uploadImmutableFile || !transport.listAppData) {
       throw new Error('missing Drive methods')
     }
-    await transport.uploadDeviceBackup('legacy-solve', 'device-a')
-    await transport.uploadTrainingBackup('legacy-training', 'device-a')
+    await uploadRetiredSyncFile(transport, RETIRED_SOLVE_FILE)
+    await uploadRetiredSyncFile(transport, RETIRED_TRAINING_FILE)
     const ids: string[] = []
     for (let index = 0; index < 12; index += 1) {
       const id = crypto.randomUUID()
@@ -211,22 +226,20 @@ describe('complete Drive backup', () => {
     const full = remaining.filter((file) => file.name.startsWith('cubelab-full-backup-'))
     expect(full).toHaveLength(11)
     expect(full.some((file) => file.id === protectedId)).toBe(true)
-    expect(remaining.filter((file) => isDriveBackupFileName(file.name))).toHaveLength(1)
-    expect(remaining.filter((file) => file.name.startsWith('cubelab-training-'))).toHaveLength(1)
+    expect(await retiredSyncFiles(transport)).toEqual([RETIRED_SOLVE_FILE, RETIRED_TRAINING_FILE])
   })
 
   it('does not delete anything when the file list fails', async () => {
     const transport = createMemoryDriveTransport()
     await transport.connect()
-    if (!transport.uploadDeviceBackup || !transport.listBackups) throw new Error('missing Drive methods')
-    await transport.uploadDeviceBackup('legacy', 'device-a')
-    const failing = transport as DriveTransport
+    await uploadRetiredSyncFile(transport, RETIRED_SOLVE_FILE)
+    const failing: DriveTransport = { ...transport }
     failing.listAppData = async () => {
       throw new Error('incomplete list')
     }
     const pruned = await pruneFullBackups(failing, 'missing')
     expect(pruned.ok).toBe(false)
-    expect(await transport.listBackups()).toHaveLength(1)
+    expect(await retiredSyncFiles(transport)).toHaveLength(1)
   })
 
   it('round-trips every record between two repositories and survives reload', async () => {

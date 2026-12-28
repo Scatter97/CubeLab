@@ -3,15 +3,11 @@ import {
   DRIVE_BACKUP_SCOPE,
   DRIVE_CONNECTION_KEY,
   DRIVE_SESSION_TOKEN_KEY,
-  DrivePreconditionError,
   createGoogleDriveTransport,
   createMemoryDriveTransport,
   describeGoogleAuthError,
   driveSignInReason,
-  deviceBackupFileName,
-  fetchDriveBackupFiles,
-  isDriveBackupFileName,
-  isDrivePreconditionError,
+  fetchDriveFiles,
   type DriveFile,
   type DrivePageResponse,
 } from './driveTransport'
@@ -19,7 +15,7 @@ afterEach(() => { localStorage.removeItem(DRIVE_CONNECTION_KEY); sessionStorage.
 
 function file(
   id: string,
-  name = deviceBackupFileName(id),
+  name = `cubelab-full-backup-${id}.json.gz`,
   modifiedTime: string | null = '2026-01-01T00:00:00.000Z',
 ): DriveFile {
   return { id, name, modifiedTime }
@@ -71,7 +67,7 @@ function pagedReader(pages: DrivePageResponse[]) {
 describe('Google Drive backup pagination', () => {
   it('reads one page containing fewer than 1,000 files', async () => {
     const reader = pagedReader([page([file('a'), file('b')])])
-    const files = await fetchDriveBackupFiles(reader.read)
+    const files = await fetchDriveFiles(reader.read)
     expect(files.map((item) => item.id)).toEqual(['a', 'b'])
     expect(reader.tokens).toEqual([undefined])
   })
@@ -81,7 +77,7 @@ describe('Google Drive backup pagination', () => {
       file(`file-${index}`),
     )
     const reader = pagedReader([page(pageFiles)])
-    const files = await fetchDriveBackupFiles(reader.read)
+    const files = await fetchDriveFiles(reader.read)
     expect(files).toHaveLength(1_000)
     expect(reader.tokens).toEqual([undefined])
   })
@@ -92,7 +88,7 @@ describe('Google Drive backup pagination', () => {
       page([file('page-two')], 'page-2'),
       page([file('only-on-third')]),
     ])
-    const files = await fetchDriveBackupFiles(reader.read)
+    const files = await fetchDriveFiles(reader.read)
     expect(files.map((item) => item.id).sort()).toEqual([
       'only-on-third',
       'page-one',
@@ -106,30 +102,30 @@ describe('Google Drive backup pagination', () => {
       page([], 'page-1'),
       page([file('after-empty')]),
     ])
-    const files = await fetchDriveBackupFiles(reader.read)
+    const files = await fetchDriveFiles(reader.read)
     expect(files.map((item) => item.id)).toEqual(['after-empty'])
   })
 
-  it('keeps legacy and device-owned snapshots from different pages', async () => {
+  it('lists every app-data file, including those from the retired sync', async () => {
     const reader = pagedReader([
       page([
         file('legacy', 'cubelab-backup.json', '2026-01-01T00:00:00.000Z'),
-        file('not-cubelab', 'notes.json'),
+        file('other', 'notes.json'),
       ], 'page-1'),
       page([
-        file('device-a', deviceBackupFileName('device-a'), '2026-02-01T00:00:00.000Z'),
+        file('device-a', 'cubelab-backup-device-a.json', '2026-02-01T00:00:00.000Z'),
       ]),
     ])
-    const files = await fetchDriveBackupFiles(reader.read)
-    expect(files.map((item) => item.id)).toEqual(['device-a', 'legacy'])
+    const files = await fetchDriveFiles(reader.read)
+    expect(files.map((item) => item.id)).toEqual(['device-a', 'legacy', 'other'])
   })
 
   it('rejects a malformed page token instead of treating it as the end', async () => {
     await expect(
-      fetchDriveBackupFiles(pagedReader([page([file('a')], 42)]).read),
+      fetchDriveFiles(pagedReader([page([file('a')], 42)]).read),
     ).rejects.toThrow(/malformed page token/)
     await expect(
-      fetchDriveBackupFiles(pagedReader([page([file('a')], '')]).read),
+      fetchDriveFiles(pagedReader([page([file('a')], '')]).read),
     ).rejects.toThrow(/malformed page token/)
   })
 
@@ -138,7 +134,7 @@ describe('Google Drive backup pagination', () => {
       page([file('a')], 'page-1'),
       page([file('b')], 'page-1'),
     ])
-    await expect(fetchDriveBackupFiles(reader.read)).rejects.toThrow(
+    await expect(fetchDriveFiles(reader.read)).rejects.toThrow(
       /repeated page token/,
     )
   })
@@ -146,7 +142,7 @@ describe('Google Drive backup pagination', () => {
   it('propagates a network error on a later page instead of returning a partial list', async () => {
     let calls = 0
     await expect(
-      fetchDriveBackupFiles(async () => {
+      fetchDriveFiles(async () => {
         calls += 1
         if (calls === 1) return page([file('first')], 'page-1')
         throw new Error('Network interrupted.')
@@ -163,12 +159,12 @@ describe('Google Drive backup pagination', () => {
         throw new Error('bad json')
       },
     }
-    await expect(fetchDriveBackupFiles(async () => invalidJson)).rejects.toThrow(
+    await expect(fetchDriveFiles(async () => invalidJson)).rejects.toThrow(
       /invalid file list/,
     )
 
     await expect(
-      fetchDriveBackupFiles(async () => ({
+      fetchDriveFiles(async () => ({
         ok: true,
         status: 200,
         async json() {
@@ -178,7 +174,7 @@ describe('Google Drive backup pagination', () => {
     ).rejects.toThrow(/invalid file list/)
 
     await expect(
-      fetchDriveBackupFiles(async () => ({
+      fetchDriveFiles(async () => ({
         ok: true,
         status: 200,
         async json() {
@@ -188,15 +184,15 @@ describe('Google Drive backup pagination', () => {
     ).rejects.toThrow(/invalid file list/)
 
     await expect(
-      fetchDriveBackupFiles(async () => page([{ name: 'cubelab-backup-a.json' }])),
+      fetchDriveFiles(async () => page([{ name: 'cubelab-backup-a.json' }])),
     ).rejects.toThrow(/without an ID/)
 
     await expect(
-      fetchDriveBackupFiles(async () => page([{ id: 'a' }])),
+      fetchDriveFiles(async () => page([{ id: 'a' }])),
     ).rejects.toThrow(/without a name/)
 
     await expect(
-      fetchDriveBackupFiles(async () =>
+      fetchDriveFiles(async () =>
         page([{ id: 'a', name: 'cubelab-backup-a.json', modifiedTime: 123 }]),
       ),
     ).rejects.toThrow(/invalid date/)
@@ -204,16 +200,16 @@ describe('Google Drive backup pagination', () => {
 
   it('surfaces permission, rate-limit, server, and incomplete-search failures', async () => {
     await expect(
-      fetchDriveBackupFiles(async () => failedPage(403)),
+      fetchDriveFiles(async () => failedPage(403)),
     ).rejects.toThrow(/permission denied/)
     await expect(
-      fetchDriveBackupFiles(async () => failedPage(429)),
+      fetchDriveFiles(async () => failedPage(429)),
     ).rejects.toThrow(/rate limit/)
     await expect(
-      fetchDriveBackupFiles(async () => failedPage(503)),
+      fetchDriveFiles(async () => failedPage(503)),
     ).rejects.toThrow(/temporarily unavailable/)
     await expect(
-      fetchDriveBackupFiles(async () =>
+      fetchDriveFiles(async () =>
         page([file('a')], undefined, { incompleteSearch: true }),
       ),
     ).rejects.toThrow(/incomplete file list/)
@@ -224,20 +220,20 @@ describe('Google Drive backup pagination', () => {
       page([file('a')], 'page-1'),
       page([file('a'), file('b')]),
     ])
-    const files = await fetchDriveBackupFiles(reader.read)
+    const files = await fetchDriveFiles(reader.read)
     expect(files.map((item) => item.id)).toEqual(['a', 'b'])
   })
 
   it('sorts snapshots newest first after aggregating every page', async () => {
     const reader = pagedReader([
       page([
-        file('old', deviceBackupFileName('old'), '2026-01-01T00:00:00.000Z'),
+        file('old', undefined, '2026-01-01T00:00:00.000Z'),
       ], 'page-1'),
       page([
-        file('new', deviceBackupFileName('new'), '2026-03-01T00:00:00.000Z'),
+        file('new', undefined, '2026-03-01T00:00:00.000Z'),
       ]),
     ])
-    const files = await fetchDriveBackupFiles(reader.read)
+    const files = await fetchDriveFiles(reader.read)
     expect(files.map((item) => item.id)).toEqual(['new', 'old'])
   })
 })
@@ -317,7 +313,13 @@ describe('local site reset blocks Drive access', () => {
   it('keeps the in-memory cloud files untouched while blocking reconnection', async () => {
     const memory = createMemoryDriveTransport()
     await memory.connect()
-    const uploaded = await memory.uploadBackup('precious backup', null)
+    const request = (name: string, content: string) => ({
+      name,
+      bytes: new TextEncoder().encode(content),
+      mimeType: 'application/gzip',
+      appProperties: {},
+    })
+    const uploaded = await memory.uploadImmutableFile!(request('kept.json.gz', 'precious backup'))
     const before = memory.__peekRemote?.()
 
     memory.blockForReset?.()
@@ -327,10 +329,10 @@ describe('local site reset blocks Drive access', () => {
     expect(memory.__peekRemote?.()).toEqual(before)
     expect(before?.[0]?.content).toBe('precious backup')
     await expect(memory.connect()).rejects.toThrow(/site reset/i)
-    await expect(memory.listBackups!()).rejects.toThrow(/site reset/i)
-    await expect(memory.uploadBackup('replacement', null)).rejects.toThrow(
-      /site reset/i,
-    )
+    await expect(memory.listAppData!()).rejects.toThrow(/site reset/i)
+    await expect(
+      memory.uploadImmutableFile!(request('replacement.json.gz', 'replacement')),
+    ).rejects.toThrow(/site reset/i)
     await expect(memory.deleteBackup(uploaded.id)).rejects.toThrow(/site reset/i)
   })
 
@@ -365,7 +367,7 @@ describe('local site reset blocks Drive access', () => {
         }),
     )
 
-    const pending = transport.findBackup()
+    const pending = transport.listAppData!()
     await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
     transport.blockForReset?.()
 
@@ -448,23 +450,6 @@ describe('Google authorization error guidance', () => {
   })
 })
 
-describe('backup file names', () => {
-  it('recognizes legacy and sanitized device snapshot names only', () => {
-    expect(isDriveBackupFileName('cubelab-backup.json')).toBe(true)
-    expect(isDriveBackupFileName(deviceBackupFileName('abc-123'))).toBe(true)
-    expect(isDriveBackupFileName('cubelab-backup-.json')).toBe(false)
-    expect(isDriveBackupFileName('cubelab-backup-abc.txt')).toBe(false)
-    expect(isDriveBackupFileName('notes.json')).toBe(false)
-  })
-
-  it('sanitizes unsafe device IDs without producing an empty name', () => {
-    expect(deviceBackupFileName('device/with spaces')).toBe(
-      'cubelab-backup-device-with-spaces.json',
-    )
-    expect(deviceBackupFileName('***')).toBe('cubelab-backup-unknown-device.json')
-  })
-})
-
 function fakeResponse(status: number, body: unknown): Response {
   return {
     ok: status >= 200 && status < 300,
@@ -477,205 +462,6 @@ function fakeResponse(status: number, body: unknown): Response {
     },
   } as Response
 }
-
-async function connectedGoogleTransport() {
-  const initTokenClient = vi.fn(
-    (config: {
-      callback: (response: { access_token?: string; error?: string }) => void
-    }) => {
-      config.callback({ access_token: 'access-token' })
-      return { requestAccessToken: vi.fn() }
-    },
-  )
-  ;(window as Window & { google?: unknown }).google = {
-    accounts: {
-      oauth2: {
-        initTokenClient,
-        revoke: vi.fn(),
-      },
-    },
-  }
-  const transport = createGoogleDriveTransport('client-id')
-  vi.spyOn(globalThis, 'fetch').mockResolvedValue(fakeResponse(200, { user: { permissionId: 'test-account' } }))
-  await transport.connect()
-  vi.mocked(globalThis.fetch).mockClear()
-  return transport
-}
-
-describe('legacy mutable backup conditional updates', () => {
-  afterEach(() => {
-    delete (window as Window & { google?: unknown }).google
-    vi.restoreAllMocks()
-  })
-
-  it('replaces the legacy file with a v2 ETag and If-Match', async () => {
-    const transport = await connectedGoogleTransport()
-    const calls: Array<{ url: string; init?: RequestInit }> = []
-    vi.spyOn(globalThis, 'fetch').mockImplementation(
-      async (input, init?: RequestInit) => {
-        const url = String(input)
-        calls.push({ url, init })
-        if (
-          url.includes('https://www.googleapis.com/drive/v2/files/file-1?')
-        ) {
-          return fakeResponse(200, {
-            id: 'file-1',
-            title: 'cubelab-backup.json',
-            modifiedDate: '2026-01-01T00:00:00.000Z',
-            etag: '"etag-1"',
-          })
-        }
-        if (
-          url.includes(
-            'https://www.googleapis.com/upload/drive/v2/files/file-1?uploadType=media',
-          )
-        ) {
-          return fakeResponse(200, {
-            id: 'file-1',
-            title: 'cubelab-backup.json',
-            modifiedDate: '2026-01-01T00:00:01.000Z',
-            etag: '"etag-2"',
-          })
-        }
-        throw new Error(`Unexpected fetch ${url}`)
-      },
-    )
-
-    const result = await transport.uploadBackup('{}', 'file-1', {
-      expectedEtag: '"etag-1"',
-    })
-
-    expect(calls).toHaveLength(2)
-    expect(calls[0]?.init?.method).toBeUndefined()
-    expect(calls[1]?.init?.method).toBe('PUT')
-    expect(
-      (calls[1]?.init?.headers as Record<string, string> | undefined)?.[
-        'If-Match'
-      ],
-    ).toBe('"etag-1"')
-    expect(result).toMatchObject({
-      id: 'file-1',
-      name: 'cubelab-backup.json',
-      modifiedTime: '2026-01-01T00:00:01.000Z',
-      etag: '"etag-2"',
-    })
-  })
-
-  it('refuses a stale expected ETag without sending the upload', async () => {
-    const transport = await connectedGoogleTransport()
-    const methods: Array<string | undefined> = []
-    vi.spyOn(globalThis, 'fetch').mockImplementation(
-      async (_input, init?: RequestInit) => {
-        methods.push(init?.method)
-        return fakeResponse(200, {
-          id: 'file-1',
-          title: 'cubelab-backup.json',
-          modifiedDate: '2026-01-01T00:00:00.000Z',
-          etag: '"etag-2"',
-        })
-      },
-    )
-
-    await expect(
-      transport.uploadBackup('{}', 'file-1', { expectedEtag: '"etag-1"' }),
-    ).rejects.toBeInstanceOf(DrivePreconditionError)
-    expect(methods).toEqual([undefined])
-  })
-
-  it('maps a provider 412 to a precondition failure', async () => {
-    const transport = await connectedGoogleTransport()
-    const methods: Array<string | undefined> = []
-    vi.spyOn(globalThis, 'fetch').mockImplementation(
-      async (input, init?: RequestInit) => {
-        methods.push(init?.method)
-        const url = String(input)
-        if (url.includes('/upload/drive/v2/')) {
-          return fakeResponse(412, { error: 'Precondition Failed' })
-        }
-        return fakeResponse(200, {
-          id: 'file-1',
-          title: 'cubelab-backup.json',
-          modifiedDate: '2026-01-01T00:00:00.000Z',
-          etag: '"etag-1"',
-        })
-      },
-    )
-
-    await expect(
-      transport.uploadBackup('{}', 'file-1', { expectedEtag: '"etag-1"' }),
-    ).rejects.toBeInstanceOf(DrivePreconditionError)
-    expect(methods).toEqual([undefined, 'PUT'])
-  })
-
-  it('fails closed when Drive returns no ETag for the mutable file', async () => {
-    const transport = await connectedGoogleTransport()
-    const methods: Array<string | undefined> = []
-    vi.spyOn(globalThis, 'fetch').mockImplementation(
-      async (_input, init?: RequestInit) => {
-        methods.push(init?.method)
-        return fakeResponse(200, {
-          id: 'file-1',
-          title: 'cubelab-backup.json',
-          modifiedDate: '2026-01-01T00:00:00.000Z',
-        })
-      },
-    )
-
-    await expect(
-      transport.uploadBackup('{}', 'file-1', { expectedEtag: null }),
-    ).rejects.toBeInstanceOf(DrivePreconditionError)
-    expect(methods).toEqual([undefined])
-  })
-
-  it('recognizes precondition failures across the error shape', () => {
-    expect(isDrivePreconditionError(new DrivePreconditionError())).toBe(true)
-    expect(
-      isDrivePreconditionError(
-        Object.assign(new Error('changed'), {
-          code: 'drive-precondition-failed',
-        }),
-      ),
-    ).toBe(true)
-    expect(isDrivePreconditionError(new Error('other failure'))).toBe(false)
-  })
-
-  it('enforces the expected ETag in the in-memory transport', async () => {
-    const memory = createMemoryDriveTransport()
-    await memory.connect()
-    const first = await memory.uploadBackup('one', null)
-    expect(first.etag).toBeTruthy()
-
-    await expect(
-      memory.uploadBackup('two', first.id, { expectedEtag: '"stale"' }),
-    ).rejects.toBeInstanceOf(DrivePreconditionError)
-    expect(await memory.downloadBackup(first.id)).toBe('one')
-
-    const second = await memory.uploadBackup('two', first.id, {
-      expectedEtag: first.etag,
-    })
-    expect(second.etag).not.toBe(first.etag)
-    expect(await memory.downloadBackup(first.id)).toBe('two')
-  })
-
-  it('keeps the Training file family separate from solve snapshots', async () => {
-    const memory = createMemoryDriveTransport()
-    await memory.connect()
-    const solve = await memory.uploadDeviceBackup!('solve', 'device-a')
-    const training = await memory.uploadTrainingBackup!('training', 'device-a')
-    expect(training.appProperties?.format).toBe('cubelab-training-backup')
-    expect(training.appProperties?.trainingVersion).toBe('1')
-    expect(solve.appProperties?.format).toBe('cubelab-backup')
-    expect(training.name).not.toBe(solve.name)
-    expect((await memory.listBackups!()).map((file) => file.id)).toEqual([
-      solve.id,
-    ])
-    expect((await memory.listTrainingBackups!()).map((file) => file.id)).toEqual([
-      training.id,
-    ])
-    expect((await memory.findBackup())?.id).toBe(solve.id)
-  })
-})
-
 
 describe('remembered Google Drive authorization', () => {
   afterEach(() => { delete window.google; vi.restoreAllMocks(); vi.useRealTimers() })

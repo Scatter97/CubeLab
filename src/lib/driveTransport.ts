@@ -15,12 +15,6 @@ export interface DriveFile {
   id: string
   name: string
   modifiedTime: string | null
-  /**
-   * Provider ETag for the file's metadata. Google Drive v3 no longer exposes
-   * ETags, so the legacy mutable file's ETag is read through v2. Immutable
-   * per-device snapshots do not need one.
-   */
-  etag?: string | null
   /** Provider-reported file size in bytes, when the listing exposes it. */
   size?: number | null
   /** SHA-256 of the stored bytes as computed by Google, in lowercase hex. */
@@ -33,43 +27,6 @@ export interface DriveFile {
    * downloading every file. Older snapshots fall back to their file name.
    */
   appProperties?: Record<string, string>
-}
-
-export interface DriveUploadOptions {
-  /**
-   * ETag observed before the merge. Google Drive v2 checks it server-side with
-   * `If-Match`; a stale value is rejected with HTTP 412. When the provider does
-   * not return an ETag the legacy update fails closed instead of overwriting a
-   * concurrent write.
-   */
-  expectedEtag?: string | null
-}
-
-/**
- * A conditional write was refused because the mutable backup changed, or
- * because the provider could not supply an ETag to verify it. Callers must
- * re-read and merge instead of retrying the same content blindly.
- */
-export class DrivePreconditionError extends Error {
-  readonly code = 'drive-precondition-failed'
-
-  constructor(
-    message = 'The Google Drive backup changed before this write. CubeLab did not overwrite it.',
-  ) {
-    super(message)
-    this.name = 'DrivePreconditionError'
-  }
-}
-
-export function isDrivePreconditionError(
-  value: unknown,
-): value is DrivePreconditionError {
-  return (
-    value instanceof DrivePreconditionError ||
-    (value instanceof Error &&
-      (value as Error & { code?: unknown }).code ===
-        'drive-precondition-failed')
-  )
 }
 
 export type DriveSignInReason =
@@ -165,36 +122,10 @@ export interface DriveTransport {
    */
   blockForReset?(): void
   isConnected(): boolean
-  findBackup(): Promise<DriveFile | null>
-  uploadBackup(
-    content: string,
-    existingFileId?: string | null,
-    options?: DriveUploadOptions,
-  ): Promise<DriveFile>
-  downloadBackup(fileId: string): Promise<string>
   deleteBackup(fileId: string): Promise<void>
   /**
-   * Per-device synchronization snapshots. Legacy transports may omit these;
-   * callers fall back to findBackup/uploadBackup.
-   *
-   * Each call creates a **new immutable snapshot** with a unique name. A
-   * writer never overwrites an existing file, so two writers sharing a device
-   * ID (for example a copied browser profile) cannot destroy each other's
-   * unique solves; every snapshot stays discoverable and is merged by the next
-   * synchronization run.
-   */
-  listBackups?(): Promise<DriveFile[]>
-  uploadDeviceBackup?(content: string, deviceId: string): Promise<DriveFile>
-  /**
-   * Separate Training snapshot family. Legacy transports may omit these;
-   * Training cloud features are then unavailable and callers must not fall
-   * back to the solve backup methods.
-   */
-  listTrainingBackups?(): Promise<DriveFile[]>
-  uploadTrainingBackup?(content: string, deviceId: string): Promise<DriveFile>
-  /**
    * Immutable binary files in appDataFolder. Full backups use these and never
-   * update an existing file's bytes. Legacy JSON snapshot methods stay separate.
+   * update an existing file's bytes.
    */
   listAppData?(): Promise<DriveFile[]>
   uploadImmutableFile?(request: {
@@ -211,9 +142,6 @@ export interface DriveTransport {
   readFile?(fileId: string): Promise<DriveFile | null>
 }
 
-export const DRIVE_BACKUP_FILE_NAME = 'cubelab-backup.json'
-export const DRIVE_BACKUP_FILE_PREFIX = 'cubelab-backup'
-export const DRIVE_TRAINING_FILE_PREFIX = 'cubelab-training'
 export const DRIVE_BACKUP_SCOPE = 'https://www.googleapis.com/auth/drive.appdata'
 export const DRIVE_LIST_PAGE_SIZE = 1000
 
@@ -293,19 +221,11 @@ function parseDriveFile(value: unknown): DriveFile {
   ) {
     throw new Error('Google Drive returned a file entry with an invalid creation date.')
   }
-  if (
-    value.etag !== undefined &&
-    value.etag !== null &&
-    typeof value.etag !== 'string'
-  ) {
-    throw new Error('Google Drive returned a file entry with an invalid ETag.')
-  }
   const appProperties = parseDriveAppProperties(value.appProperties)
   return {
     id: value.id,
     name: value.name,
     modifiedTime: (value.modifiedTime as string | null | undefined) ?? null,
-    etag: (value.etag as string | null | undefined) ?? null,
     size: parseDriveFileSize(value.size),
     createdTime: (value.createdTime as string | null | undefined) ?? null,
     // Only an accelerator for upload checks, so a strange value is just absent.
@@ -368,13 +288,12 @@ export async function readBoundedResponseBytes(
 }
 
 /**
- * Reads every page of the app-data file list before filtering. Returning a
- * partial list would let synchronization silently miss another device snapshot,
- * so any failed page, malformed token, or repeated token is an explicit error.
+ * Reads every page of the app-data file list. Returning a partial list would
+ * silently miss a backup, so any failed page, malformed token, or repeated
+ * token is an explicit error.
  */
-async function fetchDriveFiles(
+export async function fetchDriveFiles(
   requestPage: (pageToken?: string) => Promise<DrivePageResponse>,
-  accept: (name: string) => boolean,
 ): Promise<DriveFile[]> {
   const files: DriveFile[] = []
   const seenIds = new Set<string>()
@@ -426,83 +345,12 @@ async function fetchDriveFiles(
     pageToken = nextToken
   }
 
-  return files
-    .filter((file) => accept(file.name))
-    .sort(
-      (left, right) =>
-        (right.modifiedTime ?? '').localeCompare(left.modifiedTime ?? '') ||
-        left.name.localeCompare(right.name) ||
-        left.id.localeCompare(right.id),
-    )
-}
-
-export async function fetchDriveBackupFiles(
-  requestPage: (pageToken?: string) => Promise<DrivePageResponse>,
-): Promise<DriveFile[]> {
-  return fetchDriveFiles(requestPage, isDriveBackupFileName)
-}
-
-export async function fetchDriveTrainingFiles(
-  requestPage: (pageToken?: string) => Promise<DrivePageResponse>,
-): Promise<DriveFile[]> {
-  return fetchDriveFiles(requestPage, isDriveTrainingFileName)
-}
-
-/** Sanitizes a device ID for use in a Drive file name. */
-export function sanitizeDeviceId(deviceId: string): string {
-  return (
-    deviceId
-      .replace(/[^A-Za-z0-9_-]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 64) || 'unknown-device'
+  return files.sort(
+    (left, right) =>
+      (right.modifiedTime ?? '').localeCompare(left.modifiedTime ?? '') ||
+      left.name.localeCompare(right.name) ||
+      left.id.localeCompare(right.id),
   )
-}
-
-/**
- * The legacy mutable per-device snapshot name. Readers still discover and
- * merge files with this name, but new writes go to uniquely named immutable
- * snapshots instead of replacing it.
- */
-export function deviceBackupFileName(deviceId: string): string {
-  return `${DRIVE_BACKUP_FILE_PREFIX}-${sanitizeDeviceId(deviceId)}.json`
-}
-
-function snapshotUniqueToken(): string {
-  try {
-    return crypto.randomUUID()
-  } catch {
-    return `${Date.now()}-${Math.random().toString(36).slice(2)}`
-  }
-}
-
-/**
- * A unique, immutable snapshot name for one write from one device. Because the
- * name is never reused, two concurrent writers sharing a device ID both keep
- * their files. No conditional write is needed for an immutable create; the
- * legacy mutable fixed-name file is the only path that uses an ETag/If-Match
- * precondition.
- */
-export function deviceSnapshotFileName(deviceId: string): string {
-  return `${DRIVE_BACKUP_FILE_PREFIX}-${sanitizeDeviceId(deviceId)}-${snapshotUniqueToken()}.json`
-}
-
-/**
- * A Training snapshot uses its own immutable file family. The name never
- * overlaps the solve prefix, so older solve readers ignore it.
- */
-export function trainingSnapshotFileName(deviceId: string): string {
-  return `${DRIVE_TRAINING_FILE_PREFIX}-${sanitizeDeviceId(deviceId)}-${snapshotUniqueToken()}.json`
-}
-
-export function isDriveTrainingFileName(name: string): boolean {
-  return new RegExp(
-    `^${DRIVE_TRAINING_FILE_PREFIX}-[A-Za-z0-9_-]+-[A-Za-z0-9-]{8,}\\.json$`,
-  ).test(name)
-}
-
-export function isDriveBackupFileName(name: string): boolean {
-  if (name === DRIVE_BACKUP_FILE_NAME) return true
-  return new RegExp(`^${DRIVE_BACKUP_FILE_PREFIX}-[A-Za-z0-9_-]+\\.json$`).test(name)
 }
 
 /**
@@ -1041,209 +889,7 @@ export function createGoogleDriveTransport(
       return apiFetch(
         `https://www.googleapis.com/drive/v3/files?${params.toString()}`,
       )
-    }, () => true)
-  }
-
-  async function listBackupFiles(): Promise<DriveFile[]> {
-    const files = (await listFiles()).filter((file) =>
-      isDriveBackupFileName(file.name),
-    )
-    files.sort(
-      (left, right) =>
-        (right.modifiedTime ?? '').localeCompare(left.modifiedTime ?? '') ||
-        left.name.localeCompare(right.name) ||
-        left.id.localeCompare(right.id),
-    )
-
-    // Drive v3 does not expose ETags. The legacy fixed-name file is the only
-    // mutable file, so read its v2 ETag once per listing. A failure here must
-    // not break reads; the conditional write path re-reads the ETag and fails
-    // closed if it still cannot verify the precondition.
-    const legacy = files.find((file) => file.name === DRIVE_BACKUP_FILE_NAME)
-    if (!legacy) return files
-    try {
-      const metadata = await readV2FileMetadata(legacy.id)
-      const etag =
-        metadata && typeof metadata.etag === 'string' ? metadata.etag : null
-      return files.map((file) =>
-        file.id === legacy.id ? { ...file, etag } : file,
-      )
-    } catch {
-      return files
-    }
-  }
-
-  async function listTrainingFiles(): Promise<DriveFile[]> {
-    // Training files are immutable and never need a solve ETag lookup.
-    const files = (await listFiles()).filter((file) =>
-      isDriveTrainingFileName(file.name),
-    )
-    return files.sort(
-      (left, right) =>
-        (right.modifiedTime ?? '').localeCompare(left.modifiedTime ?? '') ||
-        left.name.localeCompare(right.name) ||
-        left.id.localeCompare(right.id),
-    )
-  }
-
-  async function readV2FileMetadata(
-    fileId: string,
-  ): Promise<Record<string, unknown> | null> {
-    const response = await apiFetch(
-      `https://www.googleapis.com/drive/v2/files/${encodeURIComponent(
-        fileId,
-      )}?fields=etag,id,title,modifiedDate`,
-    )
-    if (response.status === 404) return null
-    if (!response.ok) {
-      throw new Error(
-        `Could not read Google Drive file metadata (status ${response.status}).`,
-      )
-    }
-    const data: unknown = await response.json()
-    if (!isRecord(data)) {
-      throw new Error('Google Drive returned invalid file metadata.')
-    }
-    return data
-  }
-
-  function v2DriveFile(
-    data: Record<string, unknown>,
-    fileId: string,
-    fallbackName: string,
-    fallbackEtag: string | null,
-  ): DriveFile {
-    return {
-      id: typeof data.id === 'string' && data.id ? data.id : fileId,
-      name:
-        typeof data.title === 'string' && data.title
-          ? data.title
-          : typeof data.name === 'string' && data.name
-            ? data.name
-            : fallbackName,
-      modifiedTime:
-        typeof data.modifiedDate === 'string'
-          ? data.modifiedDate
-          : typeof data.modifiedTime === 'string'
-            ? data.modifiedTime
-            : null,
-      etag:
-        typeof data.etag === 'string' && data.etag
-          ? data.etag
-          : fallbackEtag,
-    }
-  }
-
-  async function writeFile(
-    content: string,
-    name: string,
-    existingFileId?: string | null,
-    options: DriveUploadOptions = {},
-    deviceId?: string,
-    format: 'cubelab-backup' | 'cubelab-training-backup' = 'cubelab-backup',
-  ): Promise<DriveFile> {
-    if (existingFileId) {
-      // Drive v3 dropped ETags; v2 still exposes one and honours If-Match on
-      // the media update. Read the metadata ETag, verify the caller's expected
-      // value, then send the same ETag so the provider rejects a write that
-      // raced us (HTTP 412) instead of overwriting it.
-      const metadata = await readV2FileMetadata(existingFileId)
-      if (metadata) {
-        const currentEtag =
-          typeof metadata.etag === 'string' && metadata.etag.length > 0
-            ? metadata.etag
-            : null
-        if (!currentEtag) {
-          throw new DrivePreconditionError(
-            'Google Drive did not provide an ETag for the mutable backup, so CubeLab refused to overwrite it. Try again later.',
-          )
-        }
-        if (
-          options.expectedEtag !== undefined &&
-          options.expectedEtag !== null &&
-          options.expectedEtag !== currentEtag
-        ) {
-          throw new DrivePreconditionError(
-            'Another CubeLab writer changed the Google Drive backup before this upload. CubeLab did not overwrite it.',
-          )
-        }
-        const response = await apiFetch(
-          `https://www.googleapis.com/upload/drive/v2/files/${encodeURIComponent(
-            existingFileId,
-          )}?uploadType=media`,
-          {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              'If-Match': currentEtag,
-            },
-            body: content,
-          },
-        )
-        if (response.status === 412) {
-          throw new DrivePreconditionError(
-            'The Google Drive backup changed while CubeLab was uploading. CubeLab did not overwrite the newer version.',
-          )
-        }
-        if (!response.ok) {
-          const text = await response.text()
-          throw new Error(text || 'Google Drive upload failed.')
-        }
-        const result: unknown = await response.json()
-        if (!isRecord(result)) {
-          throw new Error('Google Drive returned an invalid upload result.')
-        }
-        return v2DriveFile(result, existingFileId, name, currentEtag)
-      }
-      // A 404 means the mutable file was deleted. Creating a fresh file cannot
-      // overwrite anything, so fall through to the normal create path.
-    }
-
-    const metadata = {
-      name,
-      parents: ['appDataFolder'],
-      appProperties: {
-        app: 'CubeLab',
-        format,
-        ...(format === 'cubelab-training-backup'
-          ? { trainingVersion: '1' }
-          : { backupVersion: '1' }),
-        ...(deviceId ? { deviceId } : {}),
-      },
-    }
-    const boundary = `cubelab-${crypto.randomUUID()}`
-    const body =
-      `--${boundary}\r\n` +
-      'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
-      `${JSON.stringify(metadata)}\r\n` +
-      `--${boundary}\r\n` +
-      'Content-Type: application/json\r\n\r\n' +
-      `${content}\r\n` +
-      `--${boundary}--`
-    const response = await apiFetch(
-      'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': `multipart/related; boundary=${boundary}`,
-        },
-        body,
-      },
-    )
-    if (!response.ok) {
-      const text = await response.text()
-      throw new Error(text || 'Google Drive upload failed.')
-    }
-    const result = (await response.json()) as DriveFile
-    const refreshed = (await listFiles()).find((file) => file.id === result.id)
-    return (
-      refreshed ?? {
-        ...result,
-        name: result.name || name,
-        etag: null,
-        appProperties: metadata.appProperties,
-      }
-    )
+    })
   }
 
   return {
@@ -1370,52 +1016,6 @@ export function createGoogleDriveTransport(
     isConnected() {
       return !blockedForReset && isTokenValid()
     },
-    async findBackup() {
-      return (await listBackupFiles())[0] ?? null
-    },
-    listBackups: listBackupFiles,
-    async uploadBackup(content, existingFileId, options) {
-      // Manual/legacy callers keep the fixed compatibility name. Existing
-      // files are replaced only through the v2 ETag/If-Match check.
-      return writeFile(
-        content,
-        DRIVE_BACKUP_FILE_NAME,
-        existingFileId,
-        options,
-      )
-    },
-    async uploadDeviceBackup(content, deviceId) {
-      // Immutable snapshot: a fresh unique name per write. Never overwrite an
-      // existing file, so a concurrent writer sharing this device ID cannot
-      // lose its unique data to this upload. The owning device ID is recorded
-      // in app-private metadata for the snapshot management UI.
-      return writeFile(
-        content,
-        deviceSnapshotFileName(deviceId),
-        null,
-        {},
-        deviceId,
-      )
-    },
-    listTrainingBackups: listTrainingFiles,
-    async uploadTrainingBackup(content, deviceId) {
-      // Separate immutable Training family. This never touches solve files.
-      return writeFile(
-        content,
-        trainingSnapshotFileName(deviceId),
-        null,
-        {},
-        deviceId,
-        'cubelab-training-backup',
-      )
-    },
-    async downloadBackup(fileId) {
-      const response = await apiFetch(
-        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,
-      )
-      if (!response.ok) throw new Error('Could not download the Google Drive backup.')
-      return response.text()
-    },
     async deleteBackup(fileId) {
       const response = await apiFetch(
         `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`,
@@ -1523,43 +1123,26 @@ export function createMemoryDriveTransport(
     name: string
     createdTime: string
     modifiedTime: string
-    content: string
-    bytes?: Uint8Array
-    etag: string
+    bytes: Uint8Array
     size: number
     sha256Checksum?: string
     appProperties: Record<string, string>
   }
   const files = new Map<string, MemoryFile>()
   let nextFileNumber = 1
-  let nextEtagNumber = 1
   let lastModifiedMs = 0
 
-  const byteLength = (content: string): number => {
-    if (typeof TextEncoder !== 'undefined') {
-      return new TextEncoder().encode(content).length
-    }
-    return content.length
-  }
-
-  // Two rapid writes in the same millisecond must still look different to the
-  // optimistic write check. Real Drive also advances the modification time.
+  // Two rapid writes in the same millisecond must still sort in order. Real
+  // Drive also advances the modification time.
   const nextModifiedTime = () => {
     lastModifiedMs = Math.max(Date.now(), lastModifiedMs + 1)
     return new Date(lastModifiedMs).toISOString()
   }
-  const nextEtag = () => {
-    const etag = `"cubelab-etag-${nextEtagNumber}"`
-    nextEtagNumber += 1
-    return etag
-  }
-
   const publicFile = (file: MemoryFile): DriveFile => ({
     id: file.id,
     name: file.name,
     createdTime: file.createdTime,
     modifiedTime: file.modifiedTime,
-    etag: file.etag,
     size: file.size,
     ...(file.sha256Checksum ? { sha256Checksum: file.sha256Checksum } : {}),
     appProperties: { ...file.appProperties },
@@ -1572,79 +1155,6 @@ export function createMemoryDriveTransport(
         left.name.localeCompare(right.name) ||
         left.id.localeCompare(right.id),
     )
-
-  function writeFile(
-    content: string,
-    name: string,
-    existingFileId?: string | null,
-    options: DriveUploadOptions = {},
-    deviceId?: string,
-    format: 'cubelab-backup' | 'cubelab-training-backup' = 'cubelab-backup',
-  ): DriveFile {
-    const modifiedTime = nextModifiedTime()
-    const appProperties = {
-      app: 'CubeLab',
-      format,
-      ...(format === 'cubelab-training-backup'
-        ? { trainingVersion: '1' }
-        : { backupVersion: '1' }),
-      ...(deviceId ? { deviceId } : {}),
-    }
-    if (existingFileId) {
-      const existing = files.get(existingFileId)
-      if (existing) {
-        if (
-          options.expectedEtag !== undefined &&
-          options.expectedEtag !== null &&
-          options.expectedEtag !== existing.etag
-        ) {
-          throw new DrivePreconditionError(
-            'Another CubeLab writer changed the Google Drive backup before this upload. CubeLab did not overwrite it.',
-          )
-        }
-        const next = {
-          ...existing,
-          name,
-          modifiedTime,
-          content,
-          bytes: undefined,
-          etag: nextEtag(),
-          size: byteLength(content),
-          appProperties: { ...existing.appProperties, ...appProperties },
-        }
-        files.set(existingFileId, next)
-        return publicFile(next)
-      }
-    }
-    const byName = [...files.values()].find((file) => file.name === name)
-    if (byName) {
-      const next = {
-        ...byName,
-        modifiedTime,
-        content,
-        bytes: undefined,
-        etag: nextEtag(),
-        size: byteLength(content),
-        appProperties: { ...byName.appProperties, ...appProperties },
-      }
-      files.set(byName.id, next)
-      return publicFile(next)
-    }
-    const id = `drive-file-${nextFileNumber}`
-    nextFileNumber += 1
-    const next: MemoryFile = {
-      id,
-      name,
-      createdTime: modifiedTime,
-      modifiedTime,
-      content,
-      etag: nextEtag(),
-      size: byteLength(content),
-      appProperties,
-    }
-    files.set(id, next)
-    return publicFile(next)
-  }
 
   return {
     configured: true,
@@ -1664,67 +1174,6 @@ export function createMemoryDriveTransport(
     },
     isConnected() {
       return connected && !blockedForReset
-    },
-    async findBackup() {
-      assertActive()
-      const newest = sortedFiles().find((file) =>
-        isDriveBackupFileName(file.name),
-      )
-      return newest ? publicFile(newest) : null
-    },
-    async listBackups() {
-      assertActive()
-      return sortedFiles()
-        .filter((file) => isDriveBackupFileName(file.name))
-        .map(publicFile)
-    },
-    async uploadBackup(content, existingFileId, options) {
-      assertActive()
-      const existing = [...files.values()].find(
-        (file) => file.name === DRIVE_BACKUP_FILE_NAME,
-      )
-      return writeFile(
-        content,
-        DRIVE_BACKUP_FILE_NAME,
-        existingFileId ?? existing?.id,
-        options,
-      )
-    },
-    async uploadDeviceBackup(content, deviceId) {
-      assertActive()
-      // Immutable snapshot with a unique name: each upload adds a file instead
-      // of replacing the device's previous snapshot, so a stale or concurrent
-      // writer can never overwrite another writer's unique data.
-      return writeFile(
-        content,
-        deviceSnapshotFileName(deviceId),
-        null,
-        {},
-        deviceId,
-      )
-    },
-    async listTrainingBackups() {
-      assertActive()
-      return sortedFiles()
-        .filter((file) => isDriveTrainingFileName(file.name))
-        .map(publicFile)
-    },
-    async uploadTrainingBackup(content, deviceId) {
-      assertActive()
-      return writeFile(
-        content,
-        trainingSnapshotFileName(deviceId),
-        null,
-        {},
-        deviceId,
-        'cubelab-training-backup',
-      )
-    },
-    async downloadBackup(fileId) {
-      assertActive()
-      const file = files.get(fileId)
-      if (!file) throw new Error('No Google Drive backup was found.')
-      return file.content
     },
     async deleteBackup(fileId) {
       assertActive()
@@ -1752,9 +1201,7 @@ export function createMemoryDriveTransport(
         name: request.name,
         createdTime: modifiedTime,
         modifiedTime,
-        content: '',
         bytes,
-        etag: nextEtag(),
         size: bytes.byteLength,
         sha256Checksum: [...digest].map(byte => byte.toString(16).padStart(2, '0')).join(''),
         appProperties: { ...request.appProperties },
@@ -1770,7 +1217,7 @@ export function createMemoryDriveTransport(
       if (!file) {
         throw new Error('That Google Drive backup is no longer available. Local data was not changed.')
       }
-      const bytes = file.bytes ?? new TextEncoder().encode(file.content)
+      const bytes = file.bytes
       if (bytes.byteLength > maxBytes) {
         throw new Error(
           `That Google Drive backup is larger than CubeLab's ${maxBytes} byte download limit. Local data was not changed.`,
@@ -1798,19 +1245,17 @@ export function createMemoryDriveTransport(
     },
     __corruptRemote() {
       for (const [id, file] of files) {
-        const content = '{not valid json'
         files.set(id, {
           ...file,
-          content,
           sha256Checksum: undefined,
-          ...(file.bytes ? { bytes: new TextEncoder().encode(content) } : {}),
+          bytes: new TextEncoder().encode('{not valid json'),
         })
       }
     },
     __peekRemote() {
       return sortedFiles().map((file) => ({
         ...publicFile(file),
-        content: file.content,
+        content: new TextDecoder().decode(file.bytes),
       }))
     },
   }

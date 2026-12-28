@@ -138,18 +138,22 @@ async function seedCloudBackup(page: Page) {
         __cubeLabMockDrive?: {
           connect: () => Promise<void>
           disconnect: () => void
-          uploadDeviceBackup: (
-            content: string,
-            deviceId: string,
-          ) => Promise<unknown>
+          uploadImmutableFile: (request: {
+            name: string
+            bytes: Uint8Array
+            mimeType: string
+            appProperties: Record<string, string>
+          }) => Promise<unknown>
         }
       }
     ).__cubeLabMockDrive
     await mockDrive?.connect()
-    await mockDrive?.uploadDeviceBackup(
-      JSON.stringify(backup),
-      'remote-device',
-    )
+    await mockDrive?.uploadImmutableFile({
+      name: 'cubelab-backup-remote-device.json',
+      bytes: new TextEncoder().encode(JSON.stringify(backup)),
+      mimeType: 'application/json',
+      appProperties: { app: 'CubeLab', format: 'cubelab-backup', deviceId: 'remote-device' },
+    })
     mockDrive?.disconnect()
   }, liveSettings)
 }

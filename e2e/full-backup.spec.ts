@@ -135,11 +135,15 @@ test('a corrupt backup and an old snapshot family do not replace local solves', 
           mimeType: string
           appProperties: Record<string, string>
         }) => Promise<{ id: string }>
-        uploadDeviceBackup: (content: string, deviceId: string) => Promise<unknown>
       }
     }).__cubeLabMockDrive
     if (!transport) throw new Error('Mock Drive is not installed')
-    await transport.uploadDeviceBackup('{"app":"CubeLab","format":"cubelab-backup"}', 'legacy-device')
+    await transport.uploadImmutableFile({
+      name: 'cubelab-backup-legacy-device.json',
+      bytes: new TextEncoder().encode('{"app":"CubeLab","format":"cubelab-backup"}'),
+      mimeType: 'application/json',
+      appProperties: { app: 'CubeLab', format: 'cubelab-backup' },
+    })
     await transport.uploadImmutableFile({
       name: 'cubelab-full-backup-00000000-0000-4000-8000-000000000001.json.gz',
       bytes: new Uint8Array([1, 2, 3, 4]),

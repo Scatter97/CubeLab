@@ -282,14 +282,12 @@ test('reset clears owned storage, IDB and caches; preserves unrelated data and D
       window as typeof window & {
         __cubeLabMockDrive?: {
           connect: () => Promise<void>
-          uploadDeviceBackup: (
-            content: string,
-            deviceId: string,
-          ) => Promise<unknown>
-          uploadBackup: (
-            content: string,
-            existingFileId?: string | null,
-          ) => Promise<unknown>
+          uploadImmutableFile: (request: {
+            name: string
+            bytes: Uint8Array
+            mimeType: string
+            appProperties: Record<string, string>
+          }) => Promise<unknown>
           deleteBackup: (fileId: string) => Promise<void>
           __peekRemote?: () => Array<Record<string, unknown>>
         }
@@ -298,31 +296,27 @@ test('reset clears owned storage, IDB and caches; preserves unrelated data and D
     if (!mock) throw new Error('Mock Drive transport is unavailable')
 
     await mock.connect()
-    await mock.uploadDeviceBackup(
-      JSON.stringify({
+    await mock.uploadImmutableFile({
+      name: 'cubelab-backup-e2e-device.json',
+      bytes: new TextEncoder().encode(JSON.stringify({
         app: 'CubeLab',
         format: 'cubelab-backup',
         sentinel: 'cloud-survives-site-reset',
-      }),
-      'e2e-device',
-    )
+      })),
+      mimeType: 'application/json',
+      appProperties: { app: 'CubeLab', format: 'cubelab-backup' },
+    })
 
-    const counters = { upload: 0, deviceUpload: 0, delete: 0, connect: 0 }
+    const counters = { upload: 0, delete: 0, connect: 0 }
     const writeCounters = () =>
       sessionStorage.setItem('e2e-drive-ops', JSON.stringify(counters))
     writeCounters()
 
-    const uploadBackup = mock.uploadBackup.bind(mock)
-    mock.uploadBackup = async (...args) => {
+    const uploadImmutableFile = mock.uploadImmutableFile.bind(mock)
+    mock.uploadImmutableFile = async (...args) => {
       counters.upload += 1
       writeCounters()
-      return uploadBackup(...args)
-    }
-    const uploadDeviceBackup = mock.uploadDeviceBackup.bind(mock)
-    mock.uploadDeviceBackup = async (...args) => {
-      counters.deviceUpload += 1
-      writeCounters()
-      return uploadDeviceBackup(...args)
+      return uploadImmutableFile(...args)
     }
     const deleteBackup = mock.deleteBackup.bind(mock)
     mock.deleteBackup = async (...args) => {
@@ -366,7 +360,7 @@ test('reset clears owned storage, IDB and caches; preserves unrelated data and D
 
   expect(
     await page.evaluate(() => JSON.parse(sessionStorage.getItem('e2e-drive-ops') ?? '{}')),
-  ).toEqual({ upload: 0, deviceUpload: 0, delete: 0, connect: 0 })
+  ).toEqual({ upload: 0, delete: 0, connect: 0 })
 
   const state = await readLocalState(page)
   // The old collection, preferences, Training data, sync identity and Drive

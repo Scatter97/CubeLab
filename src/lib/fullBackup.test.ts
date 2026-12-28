@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { isDriveBackupFileName, isDriveTrainingFileName } from './driveTransport'
 import {
   FULL_BACKUP_FORMAT,
   FULL_BACKUP_KEEP,
@@ -142,9 +141,9 @@ describe('complete backup format', () => {
     const name = fullBackupFileName(sealed.opened.id)
     expect(isFullBackupFileName(name)).toBe(true)
     expect(backupIdFromFileName(name)).toBe(sealed.opened.id)
-    expect(isDriveBackupFileName(name)).toBe(false)
-    expect(isDriveTrainingFileName(name)).toBe(false)
-    expect(isDriveBackupFileName('cubelab-backup-device.json')).toBe(true)
+    expect(isFullBackupFileName('cubelab-backup.json')).toBe(false)
+    expect(isFullBackupFileName('cubelab-backup-device.json')).toBe(false)
+    expect(isFullBackupFileName(`cubelab-training-device-${sealed.opened.id}.json`)).toBe(false)
     expect(sealed.opened.sessions.sessions.map((session) => session.unofficial)).toEqual([true, undefined])
     expect(sealed.opened.settings.fullscreenTimer).toBe(false)
     expect(sealed.opened.settings.showInspectionProgressBar).toBe(true)
