@@ -1073,7 +1073,7 @@ function SettingsContent({
                   Show timer footer
                 </label>
                 <span className="settings-row-description" id="show-timer-footer-help">
-                  Shows the version below the timer. Turn it off to give the timer that space. The version stays in About.
+                  Shows the version footer at the bottom of Timer, Analytics, and Training. Turn it off to hide it everywhere and give the timer that space. The version stays in About.
                 </span>
               </div>
               <input

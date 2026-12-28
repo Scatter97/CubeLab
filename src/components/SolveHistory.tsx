@@ -542,13 +542,15 @@ export const SolveHistory = memo(function SolveHistory({
       )}
     >
       <div className="solve-card-penalties" role="none">
-        <HistoryMenuAction active={solve.penalty === '+2'}
+        <HistoryMenuAction active={solve.penalty === '+2'} dataPenalty="+2"
+          title={solve.penalty === '+2' ? 'Remove +2 penalty' : 'Add +2 penalty'}
           onClick={() => handlePenalty(solve.penalty === '+2' ? 'none' : '+2')}>
-          {solve.penalty === '+2' ? 'Remove +2' : '+2'}
+          +2
         </HistoryMenuAction>
-        <HistoryMenuAction active={solve.penalty === 'dnf'}
+        <HistoryMenuAction active={solve.penalty === 'dnf'} dataPenalty="dnf"
+          title={solve.penalty === 'dnf' ? 'Remove DNF' : 'Mark as DNF'}
           onClick={() => handlePenalty(solve.penalty === 'dnf' ? 'none' : 'dnf')}>
-          {solve.penalty === 'dnf' ? 'Remove DNF' : 'DNF'}
+          DNF
         </HistoryMenuAction>
         <HistoryMenuAction danger onClick={handleDelete}>Delete</HistoryMenuAction>
       </div>

@@ -260,7 +260,7 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
       <div className="session-caption">
         <span>{setId.toUpperCase()} · {displayedCategory.endsWith(':recognition') ? 'Recognition' : 'Execution'}</span>
         {visitCount !== null ? <span className="session-footer-summary">{visitCount} {visitCount === 1 ? 'attempt' : 'attempts'} this {sessionFlow ? 'session' : 'visit'}</span> : null}
-        <AppVersion />
+        {settings.showTimerFooter ? <AppVersion /> : null}
       </div></> : null}
     </div>
     {cstimerLayout && hasSidebar ? <TimesWidthHandle locked={locked} scope={TRAINING_PANEL_SCOPE} /> : null}

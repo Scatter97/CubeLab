@@ -200,6 +200,12 @@ test('Experimental UI components is off by default, toggles live in Settings, an
   )
   expect(headingSize).toBeGreaterThanOrEqual(12)
   await page.screenshot({ path: `${SCREENSHOT_DIR}/experimental-analytics-event-combobox.png` })
+  // Moving the cursor over another row and then outside the dropdown dehovers all rows.
+  await page.getByTestId('analytics-event-option-222').hover()
+  await expect(page.getByTestId('analytics-event-option-222')).toHaveAttribute('data-selected', 'true')
+  await page.mouse.move(700, 300)
+  await expect(page.getByTestId('analytics-event-option-222')).toHaveAttribute('data-selected', 'false')
+  await expect(page.getByTestId('analytics-event-option-333')).toHaveAttribute('data-selected', 'false')
   await search.fill('fto')
   await expect(page.getByTestId('analytics-event-option-333')).toHaveCount(0)
   await page.keyboard.press('Enter')

@@ -331,4 +331,23 @@ describe('one-line Solves views', () => {
     expect(screen.getByTestId('latest-time')).toHaveTextContent('DNF')
     expect(screen.queryAllByTestId('history-row')).toHaveLength(0)
   })
+
+  it('keeps compact solve card penalty buttons labeled +2 and DNF when active', () => {
+    const dnfSolve = { ...solve, id: '13', penalty: 'dnf' as const }
+    const { rerender } = render(<SolveHistory {...props} solves={[dnfSolve]} view="averages" />)
+    fireEvent.click(screen.getByTestId('latest-main'))
+    const card = screen.getByRole('menu', { name: 'Solve 1 actions' })
+    const dnfButton = card.querySelector<HTMLButtonElement>('[data-penalty="dnf"]')!
+    expect(dnfButton).toHaveTextContent('DNF')
+    expect(dnfButton).not.toHaveTextContent('Remove')
+    expect(dnfButton).toHaveClass('is-active')
+    expect(dnfButton).toHaveAttribute('title', 'Remove DNF')
+
+    rerender(<SolveHistory {...props} solves={[{ ...solve, id: '13', penalty: '+2' as const }]} view="averages" />)
+    const plusTwoButton = screen.getByRole('menu', { name: 'Solve 1 actions' }).querySelector<HTMLButtonElement>('[data-penalty="+2"]')!
+    expect(plusTwoButton).toHaveTextContent('+2')
+    expect(plusTwoButton).not.toHaveTextContent('Remove')
+    expect(plusTwoButton).toHaveClass('is-active')
+    expect(plusTwoButton).toHaveAttribute('title', 'Remove +2 penalty')
+  })
 })

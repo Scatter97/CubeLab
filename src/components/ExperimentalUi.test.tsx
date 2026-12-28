@@ -169,6 +169,13 @@ describe('Experimental UI components', () => {
     expect(screen.getByTestId('event-picker-option-333')).toHaveAttribute('data-selected', 'true')
     expect(screen.getByTestId('event-picker-option-222')).toHaveAttribute('data-selected', 'false')
 
+    // Moving the cursor off the dropdown dehovers everything.
+    fireEvent.pointerMove(screen.getByTestId('event-picker-option-222'))
+    expect(screen.getByTestId('event-picker-option-222')).toHaveAttribute('data-selected', 'true')
+    fireEvent.pointerLeave(screen.getByRole('listbox', { name: 'Event' }))
+    expect(screen.getByTestId('event-picker-option-222')).toHaveAttribute('data-selected', 'false')
+    expect(screen.getByTestId('event-picker-option-333')).toHaveAttribute('data-selected', 'false')
+
     const search = screen.getByPlaceholderText('Search events…')
     fireEvent.change(search, { target: { value: 'fto' } })
     expect(screen.queryByTestId('event-picker-option-333')).toBeNull()

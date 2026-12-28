@@ -2751,9 +2751,11 @@ export default function AnalyticsPage({
         </p>
       ) : null}
 
-      <footer className="analytics-footer">
-        <AppVersion />
-      </footer>
+      {settings.showTimerFooter ? (
+        <footer className="analytics-footer">
+          <AppVersion />
+        </footer>
+      ) : null}
 
       <SolveListDialog
         open={solveListOpen}

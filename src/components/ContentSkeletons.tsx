@@ -137,11 +137,12 @@ type SkeletonProps = { algorithms: true } | {
   algorithms?: false
   count: number
   sections: AnalyticsSectionSetting[]
+  showFooter?: boolean
 }
 
 export function AnalyticsSkeleton(props: SkeletonProps) {
   if (props.algorithms) return <AlgorithmsSkeleton />
-  const { count, sections } = props
+  const { count, sections, showFooter = true } = props
   const visible = normalizeAnalyticsSections(sections).filter(section => section.visible)
   return (
     <main className={'analytics-page analytics-skeleton' + (count ? '' : ' is-empty')}
@@ -167,7 +168,7 @@ export function AnalyticsSkeleton(props: SkeletonProps) {
       </section>
       {visible.some(section => section.id === 'overview') && <Overview count={count} />}
       <Analysis tabs={visible.filter(section => section.id !== 'overview')} empty={!count} />
-      <footer className="analytics-footer" aria-hidden="true"><AppVersion /></footer>
+      {showFooter ? <footer className="analytics-footer" aria-hidden="true"><AppVersion /></footer> : null}
     </main>
   )
 }
@@ -208,10 +209,10 @@ function ActivityCalendar() {
   )
 }
 
-type TrainingSkeletonViewProps = { content: TrainingSkeletonContent, cstimerLayout: boolean }
+type TrainingSkeletonViewProps = { content: TrainingSkeletonContent, cstimerLayout: boolean, showFooter?: boolean }
 
 /** Stands in for the Training Hub (no session open). */
-function TrainingHubSkeleton({ content, cstimerLayout, phone }: TrainingSkeletonViewProps & { phone: boolean }) {
+function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true }: TrainingSkeletonViewProps & { phone: boolean }) {
   const onePage = !cstimerLayout && !phone
   const header = (
     <header className="training-hub-header">
@@ -324,14 +325,14 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone }: TrainingSkeleton
           {onePage ? recentPanel : null}
         </div>
         {onePage ? null : recentPanel}
-        {cstimerLayout ? <footer className="training-hub-footer"><AppVersion /></footer> : null}
+        {cstimerLayout && showFooter ? <footer className="training-hub-footer"><AppVersion /></footer> : null}
       </div>
     </main>
   )
 }
 
 /** Stands in for the Training workspace (a session open): Setup, clock and sidebar. */
-function TrainingWorkspaceSkeleton({ content, cstimerLayout }: TrainingSkeletonViewProps) {
+function TrainingWorkspaceSkeleton({ content, cstimerLayout, showFooter = true }: TrainingSkeletonViewProps) {
   const split = content.split ?? DEFAULT_STATS_SPLIT
   return (
     <main className={'workspace training-workspace training-skeleton' + (cstimerLayout ? ' is-cstimer' : '')}
@@ -369,7 +370,7 @@ function TrainingWorkspaceSkeleton({ content, cstimerLayout }: TrainingSkeletonV
         <div className="session-caption">
           <span>{content.caption}</span>
           {content.attemptsLabel ? <span className="session-footer-summary">{content.attemptsLabel}</span> : null}
-          <AppVersion />
+          {showFooter ? <AppVersion /> : null}
         </div>
       </div>
       <aside className="side-column training-sidebar" aria-hidden="true">
@@ -452,13 +453,14 @@ function TrainingWorkspaceSkeleton({ content, cstimerLayout }: TrainingSkeletonV
  * appear (the Hub, or the workspace when a session is open) with the saved
  * labels and counts, so nothing moves when the real screen replaces it.
  */
-export function TrainingSkeleton({ data, category, workspace = false, cstimerLayout = false, phone = false }: {
+export function TrainingSkeleton({ data, category, workspace = false, cstimerLayout = false, phone = false, showFooter = true }: {
   data: TrainingData | null
   /** The open workspace category, or null on the Hub. */
   category: TrainingCategoryId | null
   workspace?: boolean
   cstimerLayout?: boolean
   phone?: boolean
+  showFooter?: boolean
 }) {
   const content = useMemo(() => trainingSkeletonContent({
     data, category: workspace ? category : null,
@@ -466,6 +468,6 @@ export function TrainingSkeleton({ data, category, workspace = false, cstimerLay
     split: readTrainingPresentation(TRAINING_SPLIT_KEY),
   }), [category, data, workspace])
   return workspace
-    ? <TrainingWorkspaceSkeleton content={content} cstimerLayout={cstimerLayout} />
-    : <TrainingHubSkeleton content={content} cstimerLayout={cstimerLayout} phone={phone} />
+    ? <TrainingWorkspaceSkeleton content={content} cstimerLayout={cstimerLayout} showFooter={showFooter} />
+    : <TrainingHubSkeleton content={content} cstimerLayout={cstimerLayout} phone={phone} showFooter={showFooter} />
 }

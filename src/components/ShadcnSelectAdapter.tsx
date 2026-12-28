@@ -352,8 +352,12 @@ export function ShadcnEventCombobox({
           <CommandList
             id={listId}
             role="listbox"
+            label={ariaLabel}
             aria-label={ariaLabel}
             className="max-h-[min(320px,55vh)] p-1"
+            onPointerLeave={() => {
+              setHighlighted('')
+            }}
           >
             <CommandEmpty className="py-5 text-center text-xs text-muted-foreground">
               No matching events.

@@ -1,9 +1,31 @@
 # CubeLab status
 
-**Updated:** 2026-12-27. Release `0.09.261227:9`. This is the current implementation/verification record
+**Updated:** 2026-12-27. Release `0.09.261227:10`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Dropdown pointer-leave, compact DNF/+2 highlight, and global version footer — 2026-12-27 (0.09.261227:10)
+
+- Cleared hover highlight on `pointerleave` in `ShadcnEventCombobox` (and fixed
+  `CommandList` to use `label={ariaLabel}` so screen readers announce the picker
+  name rather than `"Suggestions"`) and in legacy `Select`. Radix `Select` and
+  `DropdownMenu` already clear highlight on item leave.
+- Kept compact one-line solve card penalty buttons labeled **`+2`** and **`DNF`**
+  when active (with `white-space: nowrap`, amber/red active highlighting, and
+  `title` tooltips) instead of wrapping into `Remove +2` / `Remove DNF`.
+- Extended **Show timer footer** (`showTimerFooter`) to hide `<AppVersion />`
+  across Analytics, csTimer Training Hub, active Training workspace, and their
+  loading skeletons as well as Timer. Updated the Settings description copy. No
+  schema changed.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors, 23 warnings),
+`ExperimentalUi`, `SolveHistory` (19), `Select`, `SettingsDialog`,
+`ContentSkeletons`, `TrainingPage`, `AnalyticsPage`, and `version` (2) Vitest
+suites; Chromium Playwright (`--workers=4`) across `e2e/experimental-ui.spec.ts`
+(2), `e2e/timer-footer.spec.ts` (18) and `e2e/cstimer-solves.spec.ts` (10);
+normal production `npm run build` and `git diff --check`. Firefox, WebKit and
+the full suites were not run.
 
 ## Experimental combobox active state and enlarged subtitles — 2026-12-27 (0.09.261227:9)
 

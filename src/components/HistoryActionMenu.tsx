@@ -60,13 +60,15 @@ interface HistoryMenuActionProps {
   active?: boolean
   danger?: boolean
   disabled?: boolean
+  title?: string
+  dataPenalty?: string
   children: ReactNode
 }
 
-export function HistoryMenuAction({ icon, onClick, active, danger, disabled, children }: HistoryMenuActionProps) {
+export function HistoryMenuAction({ icon, onClick, active, danger, disabled, title, dataPenalty, children }: HistoryMenuActionProps) {
   return (
     <button type="button" role="menuitem" className={`solve-menu-action${danger ? ' is-danger' : ''}${active ? ' is-active' : ''}`}
-      disabled={disabled} onClick={onClick}>
+      title={title} data-penalty={dataPenalty} disabled={disabled} onClick={onClick}>
       {icon}
       {children}
     </button>

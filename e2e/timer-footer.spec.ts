@@ -71,6 +71,36 @@ for (const { name, layout, width, height } of [
   })
 }
 
+test('hiding the footer removes version footers across Analytics and Training too', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await seed(page, 'cstimer')
+  await expect(page.getByTestId('app-version')).toHaveCount(1)
+
+  await setFooter(page, false)
+  await expect(page.getByTestId('app-version')).toHaveCount(0)
+
+  // Analytics Solves footer is hidden.
+  await page.getByTestId('analytics-nav').click()
+  await expect(page.getByRole('heading', { name: 'Analytics' })).toBeVisible()
+  await expect(page.getByTestId('app-version')).toHaveCount(0)
+
+  // csTimer Training Hub footer is hidden.
+  await page.getByTestId('training-nav').click()
+  await expect(page.getByRole('heading', { name: 'Training Hub' })).toBeVisible()
+  await expect(page.getByTestId('app-version')).toHaveCount(0)
+
+  // Active Training workspace version is hidden.
+  await page.getByRole('button', { name: 'Begin training' }).click()
+  await expect(page.locator('.session-caption')).toBeVisible()
+  await expect(page.getByTestId('app-version')).toHaveCount(0)
+
+  // Turning it back on restores the version on Analytics, Training, and Timer.
+  await setFooter(page, true)
+  await expect(page.getByTestId('app-version')).toHaveCount(1)
+  await page.getByTestId('analytics-nav').click()
+  await expect(page.getByTestId('app-version')).toHaveCount(1)
+})
+
 for (const { name, width, height, settings } of [
   { name: 'separate', width: 1440, height: 900, settings: {} },
   { name: 'merged with seven-segment digits', width: 1440, height: 900, settings: { timerLayout: 'merged', timerFont: 'segmented' } },

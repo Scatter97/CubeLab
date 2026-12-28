@@ -5857,6 +5857,7 @@ button.solve-line-average:hover {
   padding: 0 4px;
   font-size: var(--type-body);
   font-weight: 600;
+  white-space: nowrap;
   background: var(--surface-soft);
   border: 1px solid var(--line);
   border-radius: 3px;
@@ -5871,6 +5872,18 @@ button.solve-line-average:hover {
   color: var(--accent-strong);
   background: var(--accent-soft);
   border-color: var(--accent-line);
+}
+
+.solve-card-penalties .solve-menu-action[data-penalty='+2'].is-active {
+  color: var(--warning);
+  background: var(--warning-soft);
+  border-color: var(--warning-line);
+}
+
+.solve-card-penalties .solve-menu-action[data-penalty='dnf'].is-active {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: var(--danger-line);
 }
 
 .solve-card-scramble {

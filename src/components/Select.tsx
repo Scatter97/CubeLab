@@ -424,6 +424,7 @@ function LegacySelect({
                 activeIndex >= 0 ? `${listboxId}-option-${activeIndex}` : undefined
               }
               className="cube-select-list"
+              onPointerLeave={() => setActiveIndex(-1)}
             >
               {options.map((option, index) => index >= begin && index < end && (
                 <div

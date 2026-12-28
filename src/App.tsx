@@ -2783,6 +2783,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         fallback={analyticsMode === 'algorithms' ? <AnalyticsSkeleton algorithms /> : (
           <AnalyticsSkeleton
             sections={settings.analytics.sections}
+            showFooter={settings.showTimerFooter}
             count={sessions.reduce((total, session) =>
               (session.event ?? session.solves[0]?.event) === activeEvent
                 ? total + session.solves.length : total, 0)}
@@ -3052,7 +3053,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       </main>
   ) : view === 'training' ? (
     <Suspense fallback={<TrainingSkeleton data={savedTrainingData ?? training.state.data} category={training.state.category}
-      workspace={trainingWorkspace} cstimerLayout={cstimerLayout} phone={phone} />}>
+      workspace={trainingWorkspace} cstimerLayout={cstimerLayout} phone={phone} showFooter={settings.showTimerFooter} />}>
       {training.state.data && (!savedTrainingSession || !trainingWorkspace) ? (
         <TrainingHub key={`training-hub-${training.state.storeEpoch}`}
           data={training.controller.getSavedData() ?? training.state.data} controller={training.controller}
@@ -3060,7 +3061,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           locked={Boolean(requiredReport || training.state.data.activeVisitId || training.state.needsContinuity || training.state.pendingSave)}
           error={training.state.error} onOpenHistory={reviewId => setTrainingArchive({ reviewId })}
           onOpenAlgorithms={() => routeTo('analytics', 'algorithms')}
-          cstimerLayout={cstimerLayout} phone={phone} />
+          cstimerLayout={cstimerLayout} phone={phone} showFooter={settings.showTimerFooter} />
       ) : null}
       {trainingWorkspace || !training.state.data ? (
         <TrainingPage controller={training.controller} state={training.state} timer={timer} sessionFlow

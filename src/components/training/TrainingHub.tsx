@@ -15,7 +15,7 @@ import { TrainingPracticeActivity } from './TrainingPracticeActivity'
 import { downloadTrainingRecovery } from './downloadTrainingRecovery'
 import { AppVersion } from '../AppVersion'
 
-export default function TrainingHub({ data, controller, locked, error, onOpenHistory, onOpenAlgorithms, hidden, pendingSave, cstimerLayout = false, phone = false }: {
+export default function TrainingHub({ data, controller, locked, error, onOpenHistory, onOpenAlgorithms, hidden, pendingSave, cstimerLayout = false, phone = false, showFooter = true }: {
   data: TrainingData
   controller: TrainingController
   locked: boolean
@@ -26,6 +26,7 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
   pendingSave: boolean
   cstimerLayout?: boolean
   phone?: boolean
+  showFooter?: boolean
 }) {
   // Desktop fits on one page with only Recent sessions scrolling. The csTimer
   // layout and phones keep their own arrangement.
@@ -156,7 +157,7 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
           {onePage ? recentPanel : null}
         </div>
         {onePage ? null : recentPanel}
-        {cstimerLayout ? <footer className="training-hub-footer"><AppVersion /></footer> : null}
+        {cstimerLayout && showFooter ? <footer className="training-hub-footer"><AppVersion /></footer> : null}
       </div>
       {dialog === 'cases' ? <CaseSelectionDialog data={data} setId={setId} controller={controller} locked={locked} onClose={() => setDialog(null)}
         draft={{ caseIds: enabledCaseIds, includeSetupMoves, onApply: applyCases }} /> : null}
