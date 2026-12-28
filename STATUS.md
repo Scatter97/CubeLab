@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:9`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:10`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Scramble seeds — 2026-12-28 (branch `claude/seeded-scrambles`, not released)
+## Scramble seeds — 2026-12-28 (0.09.261228:10)
 
 - The owner chose seeds over a copyable scramble list. The sprout button in the
   scramble bar starts, restarts, copies and stops a seed.
@@ -17,14 +17,22 @@ and immediate work queue. [README.md](README.md) describes the product;
   installed or a saved practice scramble changes; the browser test checks the rest.
 - No session, settings or backup format changed. The seed is device-local.
 
-**Verification** — `npm run typecheck`, `npm run lint` (0 errors), full Vitest
-(2,088 passed; the one failure, a wrong number on **Last scramble**, was fixed
-and its file passes), and `scramble-seed.spec.ts` in Chromium (27), which covers
-every cubing.js event, offline use, reload and the version messages. The related
-layout, accessibility, drawing and timer cases passed, except the desktop csTimer
-Training skeleton case in `phone-layout`, which also fails on 0.09.261228:8. Only the scramble
-recovery, offline and Scramble panel cases of the timer specs were run.
-Firefox and WebKit were not run.
+**Verification** — on the merge with 0.09.261228:9: `npm run typecheck`,
+`npm run lint` (0 errors), `npm run check:data` (329) and `npm run build`. Full
+Vitest passed 2,090 of 2,093 with the computer overloaded (load average up to
+38 on 8 cores); the other three timed out and passed when their two files ran alone.
+
+`scramble-seed.spec.ts`, four workers, one browser at a time, compares every
+cubing.js event with the saved scrambles:
+
+- Chromium: 27 passed.
+- Firefox: 25 passed, and Kilominx timed out, then passed alone with one worker.
+- WebKit (Ubuntu 24.04 userland): 26 passed.
+
+The offline case runs only in Chromium. Before the merge, the related layout,
+accessibility, drawing and timer cases passed in Chromium, except the desktop
+csTimer Training skeleton case in `phone-layout`, which also fails on
+0.09.261228:8. Other browser specs were not rerun after the merge.
 
 ## Column width in every desktop layout — 2026-12-28 (0.09.261228:9)
 
