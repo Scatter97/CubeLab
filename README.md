@@ -70,6 +70,10 @@ including interaction rules, settings defaults, session overrides and persistenc
   accumulate, and if repeated retries still fail, an explicit **Reload to
   recover** action appears and is disabled while a solve is active or local data
   is not saved.
+- **Scramble seeds** let people race on the same scrambles. Everyone presses the
+  sprout button, enters the same word, and gets the same scrambles in the same
+  order. Nothing is sent anywhere. Seeds work only between copies of CubeLab with the same
+  seed version, which is the number at the end of a code such as `friday.1`.
 - **[Practice events](#practice-events)** include big cubes, cuboids, relays,
   other twisty puzzles, sliding tiles and novelty scrambles.
 - **MISC event** for puzzle types CubeLab does not officially support. It is

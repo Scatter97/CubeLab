@@ -58,6 +58,7 @@ import { TimerAverages, type TimerAverage } from './components/TimerAverages'
 import { TimerStage } from './components/TimerStage'
 import { Toast } from './components/Toast'
 import { useScramble } from './hooks/useScramble'
+import { useScrambleSeed } from './hooks/useScrambleSeed'
 import { useSessions } from './hooks/useSessions'
 import { useSettings } from './hooks/useSettings'
 import { ExperimentalUiProvider } from './hooks/useExperimentalUi'
@@ -413,9 +414,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     setAnalyticsOpened(previous => previous[mode] ? previous : { ...previous, [mode]: true })
   }, [])
   const [cubeSize, setCubeSize] = useState(DEFAULT_CUBE_SIZE)
+  const scrambleSeed = useScrambleSeed()
   const {
     scramble,
     isLoading: scrambleLoading,
+    seedNumber,
     error: scrambleError,
     recoveryRequired: scrambleRecoveryRequired,
     hasPrevious,
@@ -423,7 +426,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     advance: advanceScramble,
     retry: retryScramble,
     replay: replayScramble,
-  } = useScramble(activeEvent, view === 'timer', activeEvent === 'cubennn' ? cubeSize : undefined)
+  } = useScramble(activeEvent, view === 'timer', activeEvent === 'cubennn' ? cubeSize : undefined, scrambleSeed.active)
   const { toast, showToast: showToastPopup, dismissToast } = useToast()
   const showToast = useCallback((input: { message: string; actionLabel?: string; onAction?: () => void }) => {
     if (!input.onAction && input.message === SCRAMBLE_COPIED && settings.timerLayout === 'cstimer' && !phone
@@ -2886,6 +2889,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             onPrevious={previousScramble}
             canEnter={!timerActive && !isUnscrambledEvent(activeEvent)}
             onEnter={replayScramble}
+            seed={scrambleSeed}
+            seedNumber={seedNumber}
             alignment={effectiveSettings.scrambleAlignment}
             placeholder={isUnscrambledEvent(activeEvent)}
             addToolRef={timerCsTimerLayout ? undefined : addToolRef}

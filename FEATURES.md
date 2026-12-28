@@ -263,6 +263,14 @@ Owners: [timer machine](src/timer/machine.ts), [timer hook](src/hooks/useTimer.t
   and a configured activation action: nothing, copy, or next scramble.
 - A separate next/regenerate control advances the scramble without recording a
   solve; retry controls recover from generation failure.
+- **Scramble seeds** (the sprout button) give everyone who enters the same seed the
+  same scrambles, for every event that has a generator. The scramble bar shows
+  the full code, such as `friday.1`, and the scramble's number. Each event counts
+  separately, and a seed can start at any number, so skipping or changing event
+  does not put people out of step. The place is kept after a reload. The number
+  after the dot is the seed version: a code from another version is refused with
+  the reason, and a seed that an update ends is reported. Scrambles are random
+  again after **Stop**.
 - The floating Draw Scramble tool follows the current event and scramble.
   Settings chooses 2D net or 3D puzzle.
 - 2D nets are scramble-derived for N×N cubes; colors are U white, D yellow,
@@ -278,6 +286,7 @@ Owners: [timer machine](src/timer/machine.ts), [timer hook](src/hooks/useTimer.t
 
 Owners: [events](src/lib/events.ts), [scramble queue](src/hooks/useScramble.ts),
 [scramble component](src/components/ScramblePanel.tsx),
+[scramble seeds](src/lib/scrambleSeed.ts),
 [tool panel](src/components/ToolPanel.tsx).
 
 ## Sessions and MISC events
@@ -727,6 +736,7 @@ session-summary display and Analytics preferences remain global.
 | Preference | Initial behavior | Scope |
 | --- | --- | --- |
 | Draw Scramble visualization | 2D net (`net`); alternative `3d` | Local `cubelab:drawScrambleMode:v1`, edited in Settings → Appearance → Scramble preferences; outside `Settings`, native backup and settings sync. |
+| Scramble seed | Off, random scrambles | Local `cubelab:scrambleSeed:v1`: the seed, its version and the next number for each event. Outside every backup. |
 | Floating panel visibility | Closed | Local `cubelab:toolPanelOpen:v1`. |
 | Floating panel geometry | Default position/size constrained to stage | Local `cubelab:toolPanelLayout:v1`; end-of-gesture persistence. |
 | Current tool | Draw Scramble | Local `cubelab:currentTool:v1`; missing, invalid or retired IDs fall back to Draw Scramble. |
