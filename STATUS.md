@@ -5,6 +5,32 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Phases, scramble lists and sheets, own colors — 2026-12-28 (branch, not released)
+
+Branch `claude/cstimer-tools`, on top of `claude/phased-sessions` and the timer
+features below. Sessions move to **v9** and settings to **v35**.
+
+- **Phased sessions**: a session type chosen in session setup, with 2 to 10 named
+  phases. Each press ends a phase and the last one stops the timer. csTimer solves
+  with phase times import into their own phased sessions.
+- **Scramble lists**: several scrambles pasted into the scramble box are used in order.
+  A seed keeps its place while a list is used.
+- **Scramble Sheet** tool: makes up to 200 scrambles to copy or print. They are random,
+  not from a seed.
+- **Cube colors** and a **background picture** in Appearance. The picture stays on the
+  device in its own database, at most 2 MB, outside settings and backups.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors), `npm run check:data`.
+Vitest for `src/lib`, `src/hooks` and the changed components: 1,758 of 1,759 passed on
+a loaded computer; the scramble generation test timed out and passed alone. Playwright,
+four workers, one browser at a time: `phased-sessions`, `scramble-list`,
+`appearance-extras`, `draw-scramble`, `tools`, `shortcuts`, `inspection-voice`,
+`session-csv`, `session-management`, `competition` and part of `scramble-seed` in
+Chromium: 91 passed, 2 failed. Both, `session-management` 1627 and 1833, reload right
+after a solve and also fail on `0.09.261228:8`. The first three with `tools` in Firefox
+and WebKit (Ubuntu 24.04 userland): 26 passed and one skipped in each. A real phone and
+a real printer were not used.
+
 ## Timer features from csTimer — 2026-12-28 (RELEASE)
 
 Written from scratch. Settings move to **v34** with three new switches. Sessions v8
