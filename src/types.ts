@@ -292,6 +292,8 @@ export interface Settings {
   timerUpdateMode: TimerUpdateMode
   holdDurationMs: number
   stopWithAnyKey: boolean
+  /** Typing on an idle Timer page opens a floating comment modal for the latest solve. */
+  timerTypeToComment: boolean
   showTimerDecimalSmall: boolean
   /** Mask the whole-second digits while the running second is even. */
   hideEvenTimerSeconds: boolean

@@ -21,6 +21,7 @@ export const SETTINGS_FIELD_KEYS = [
   'timerUpdateMode',
   'holdDurationMs',
   'stopWithAnyKey',
+  'timerTypeToComment',
   'showTimerDecimalSmall',
   'hideEvenTimerSeconds',
   'uiZoomPercent',

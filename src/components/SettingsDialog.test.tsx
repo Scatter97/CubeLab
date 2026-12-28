@@ -565,3 +565,20 @@ it('only enables column editing with multiple visible metrics in the table', () 
   }
   expect(onReorderColumns).toHaveBeenCalledOnce()
 })
+
+it('toggles Type to comment and disables it while Add solves by is Typing', () => {
+  const onChange = vi.fn()
+  const view = renderSettings({ onChange })
+  const toggle = screen.getByTestId('timer-type-to-comment')
+  expect(toggle).not.toBeChecked()
+  expect(toggle).toBeEnabled()
+  fireEvent.click(toggle)
+  expect(onChange).toHaveBeenCalledWith({ timerTypeToComment: true })
+  view.unmount()
+
+  renderSettings({
+    settings: { ...DEFAULT_SETTINGS, solveEntryMode: 'typing', timerTypeToComment: true },
+  })
+  expect(screen.getByTestId('timer-type-to-comment')).toBeDisabled()
+  expect(screen.getByText('Unavailable while Add solves by is set to Typing.')).toBeVisible()
+})

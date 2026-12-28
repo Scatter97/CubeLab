@@ -858,6 +858,34 @@ function SettingsContent({
                 }
               />
             </div>
+
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
+                <label
+                  className="settings-row-label"
+                  htmlFor="timer-type-to-comment"
+                  data-keywords="type typing comment note modal popup floating quick latest solve timer"
+                >
+                  Type to comment
+                </label>
+                <span className="settings-row-description" id="timer-type-to-comment-help">
+                  {settings.solveEntryMode === 'typing'
+                    ? 'Unavailable while Add solves by is set to Typing.'
+                    : 'Typing on the Timer page opens a floating comment modal for the latest solve. Press Enter to save and close, or click outside to dismiss.'}
+                </span>
+              </div>
+              <input
+                id="timer-type-to-comment"
+                data-testid="timer-type-to-comment"
+                type="checkbox"
+                aria-describedby="timer-type-to-comment-help"
+                disabled={settings.solveEntryMode === 'typing'}
+                checked={settings.timerTypeToComment}
+                onChange={(event) =>
+                  onChange({ timerTypeToComment: event.target.checked })
+                }
+              />
+            </div>
           </section>
 
           <section className="settings-section" aria-labelledby="settings-alerts-title">

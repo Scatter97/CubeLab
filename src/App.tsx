@@ -22,7 +22,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { DriveSignInNotice } from './components/DriveSignInNotice'
 import { AboutDialog } from './components/AboutDialog'
 import { AppHeader, type AppView } from './components/AppHeader'
@@ -43,6 +43,7 @@ import { SessionPanel } from './components/SessionPanel'
 import { AppVersion } from './components/AppVersion'
 import { SessionSettingsDialog } from './components/SessionSettingsDialog'
 import { SettingsDialog } from './components/SettingsDialog'
+import { QuickCommentDialog } from './components/QuickCommentDialog'
 import { SolveDetailsDialog } from './components/SolveDetailsDialog'
 import { SolveHistory } from './components/SolveHistory'
 import { StatsPanel } from './components/StatsPanel'
@@ -463,6 +464,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     sessionId: string
     id: string
     size: 1 | 5 | 12
+  } | null>(null)
+  const [quickComment, setQuickComment] = useState<{
+    sessionId: string
+    id: string
   } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
@@ -1008,9 +1013,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const typedEntry = view === 'timer' && settings.solveEntryMode === 'typing' && !timerActive
   const timeEntryRef = useRef<HTMLInputElement | null>(null)
   const confirmCommentRef = useRef<HTMLTextAreaElement | null>(null)
-  const idleSinceRef = useRef(0)
+  const idleSinceRef = useRef(-Infinity)
+  const wasTimerActiveRef = useRef(false)
   useEffect(() => {
-    if (!timerActive) idleSinceRef.current = performance.now()
+    if (wasTimerActiveRef.current && !timerActive) {
+      idleSinceRef.current = performance.now()
+    }
+    wasTimerActiveRef.current = timerActive
   }, [timerActive])
   const splitSessionSource = splitSessionId
     ? sessions.find((session) => session.id === splitSessionId) ?? null
@@ -1021,11 +1030,21 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   if (solveDetails && (detailIndex < 0 || detailIndex + solveDetails.size > solves.length)) {
     setSolveDetails(null)
   }
+  const quickCommentIndex =
+    quickComment && quickComment.sessionId === activeSession.id && view === 'timer'
+      ? solves.findIndex(solve => solve.id === quickComment.id)
+      : -1
+  const quickCommentSolve = quickCommentIndex >= 0 ? solves[quickCommentIndex] ?? null : null
+  if (quickComment && !quickCommentSolve) {
+    setQuickComment(null)
+  }
+  const latestSolveId = solves[0]?.id ?? null
   const openSolveDetails = useCallback((id: string, size: 1 | 5 | 12) => {
     if (!timerActive) setSolveDetails({ sessionId: activeSession.id, id, size })
   }, [activeSession.id, timerActive])
   const modalOpen =
     solveDetails !== null ||
+    quickComment !== null ||
     trainingArchive !== null ||
     trainingLifecycleLocked ||
     trainingModalOpen ||
@@ -2540,6 +2559,26 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         return
       }
 
+      // Optional Timer page type-to-comment opens a floating comment modal for
+      // the latest solve when Confirm Time is not open.
+      if (
+        settings.timerTypeToComment &&
+        latestSolveId &&
+        !comment &&
+        view === 'timer' && !isActive && !event.repeat && !event.isComposing &&
+        event.key.length === 1 && event.key !== ' ' &&
+        event.timeStamp - idleSinceRef.current > COMMENT_FOCUS_DELAY_MS &&
+        !isTextEntryTarget(event.target) &&
+        !isSpaceControlTarget(event.target) &&
+        !(event.target instanceof Element && event.target.closest('select, [data-sidebar-divider]')) &&
+        !document.querySelector('[role="menu"], [role="dialog"]')
+      ) {
+        flushSync(() => {
+          setQuickComment({ sessionId: activeSession.id, id: latestSolveId })
+        })
+        return
+      }
+
       if (settings.timerInputMode === 'mouse') return
       if (
         (view === 'training' ? settings.stopWithAnyKey : effectiveSettings.stopWithAnyKey) &&
@@ -2598,9 +2637,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       window.removeEventListener('keyup', handleKeyUp)
     }
   }, [
+    activeSession.id,
     canStart,
+    latestSolveId,
     modalOpen,
     settings.timerInputMode,
+    settings.timerTypeToComment,
     effectiveSettings.stopWithAnyKey,
     settings.stopWithAnyKey,
     timerCancel,
@@ -3126,6 +3168,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onNotify={handleNotify}
         notification={notifyInSolveDialog ? notification : null}
         onClose={() => setSolveDetails(null)}
+      />
+      <QuickCommentDialog
+        solve={quickCommentSolve}
+        solveNumber={quickCommentIndex >= 0 ? solves.length - quickCommentIndex : 0}
+        onSetComment={handleSetComment}
+        onNotify={handleNotify}
+        onClose={() => setQuickComment(null)}
       />
       <SettingsDialog
         open={settingsOpen}

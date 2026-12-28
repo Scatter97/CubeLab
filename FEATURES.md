@@ -652,6 +652,7 @@ storage keys to the user; keys here make the inventory auditable.
 | Timer updates / `timerUpdateMode` | Live | **Timer update is:** live animation, every 0.1 s, whole seconds, or none ("Solve" replaces the running time); saved timing remains precise. |
 | Hold duration / `holdDurationMs` | 300 ms | 0–10,000 ms, UI step 50 ms; affects readiness of a new hold. |
 | Stop with any key / `stopWithAnyKey` | Off | Running-only non-modifier stop with input boundaries described above. |
+| Type to comment / `timerTypeToComment` | Off | Typing on an idle Timer page opens a floating comment modal for the latest solve (disabled in Typing solve-entry mode). Press Enter to save and close, Shift+Enter for a newline, or click outside / press Esc to dismiss. |
 | Small decimal point / `showTimerDecimalSmall` | Off | Smaller decimal portion of timer display; no timing/data change. |
 | Interface zoom / `uiZoomPercent` | 100 | 70, 80, 90, 100, 110, 125, 150%; scales interface. |
 | Timer layout / `timerLayout` | Separate panels | `separate` keeps the original panels. `merged` joins them while leaving Tools separate. `cstimer` floats the panels over the desktop clock and provides direct navigation. Panel visibility and Times width stay in this browser. |
@@ -902,7 +903,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v8, Settings schema v30, Training schema v1, and native backup
+- Sessions schema v8, Settings schema v31, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.

@@ -1,9 +1,34 @@
 # CubeLab status
 
-**Updated:** 2026-12-27. Release `0.09.261227:5`. This is the current implementation/verification record
+**Updated:** 2026-12-27. Release `0.09.261227:6`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Optional Timer page type-to-comment modal — 2026-12-27 (0.09.261227:6)
+
+Added **Settings → Timer → Type to comment** (`timerTypeToComment`, off by
+default; disabled while **Add solves by** is **Typing**). When enabled on an
+idle Timer page with at least one solve (and Confirm Time closed), typing any
+non-space printable character synchronously opens a floating comment modal
+(`QuickCommentDialog`) for the latest solve without dropping the first key.
+Pressing Enter saves and closes without leaving a focus highlight; Shift+Enter
+inserts a newline; clicking outside the modal (ignoring drags started inside) or
+pressing Escape flushes and dismisses it; failed writes keep the modal open with
+the draft intact and a Retry action. Palm-stop protection still ignores keys for
+500 ms after a solve stops, and `idleSinceRef` now starts at `-Infinity` so
+typing works immediately after a fresh page load. Settings schema v31 adds
+`timerTypeToComment` with frozen fixture `settings-v31.json`, migration and
+[safety review](tests/fixtures/storage/README.md).
+
+**Verification** — `npm run typecheck`, `npm run lint` (22 existing warnings),
+`npm run check:data` (320 tests), 83 focused Vitest cases (`QuickCommentDialog`,
+`SettingsDialog`, `fullBackup`, `SolveHistory`, `SolveDetailsDialog`,
+`ConfirmTimeTool`, `version`), 40 focused Chromium Playwright cases across
+`e2e/quick-comment.spec.ts` (3), `e2e/tools.spec.ts` (18),
+`e2e/cstimer-solves.spec.ts` (10) and `e2e/typed-entry.spec.ts` (9), normal
+production `npm run build` and `git diff --check`. Firefox, WebKit and the full
+suites were not run.
 
 ## Quiet startup checking without the recovery card — 2026-12-27 (0.09.261227:5)
 

@@ -1757,6 +1757,26 @@ it('shows the timer footer by default and round-trips hiding it', () => {
   expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 29, settings: { showTimerFooter: true } })
 })
 
+it('disables Timer type-to-comment by default and round-trips enabling it', () => {
+  expect(DEFAULT_SETTINGS.timerTypeToComment).toBe(false)
+  const { timerTypeToComment: _typeToComment, ...older } = DEFAULT_SETTINGS
+  expect(parseSettingsData(older)).toMatchObject({ timerTypeToComment: false })
+  for (const invalid of ['true', 1, null]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, timerTypeToComment: invalid })).toMatchObject({ timerTypeToComment: false })
+  }
+  const storage = new MemoryStorage()
+  const chosen = { ...DEFAULT_SETTINGS, timerTypeToComment: true }
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(loadSettings(storage)).toEqual(chosen)
+  const write = storage.setItem
+  storage.setItem = () => { throw new Error('quota') }
+  expect(saveSettings(DEFAULT_SETTINGS, storage)).toBe(false)
+  storage.setItem = write
+  expect(loadSettings(storage).timerTypeToComment).toBe(true)
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 30, settings: older }))
+  expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 30, settings: { timerTypeToComment: false } })
+})
+
 it('migrates solve entry to the timer and keeps an explicit typing choice', () => {
   expect(DEFAULT_SETTINGS.solveEntryMode).toBe('timer')
   const { solveEntryMode: _mode, ...older } = DEFAULT_SETTINGS

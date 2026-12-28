@@ -170,6 +170,7 @@ function settingsComparable(original: Record<string, unknown>): Record<string, u
     showTimerAo12: !(isRecord(original.statVisibility) && original.statVisibility.ao12 === false),
     timerAverageStyle: 'stacked',
     showTimerFooter: true,
+    timerTypeToComment: false,
     timerInputMode: 'keyboard',
     solveEntryMode: 'timer',
     useMilliseconds: false,

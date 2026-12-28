@@ -67,7 +67,7 @@ export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
 export const SESSIONS_VERSION = 8
-export const SETTINGS_STORAGE_VERSION = 30
+export const SETTINGS_STORAGE_VERSION = 31
 
 function readTimerLayout(value: Record<string, unknown>): TimerLayout {
   if (
@@ -100,6 +100,7 @@ export const DEFAULT_SETTINGS: Settings = {
   timerUpdateMode: 'live',
   holdDurationMs: 300,
   stopWithAnyKey: false,
+  timerTypeToComment: false,
   showTimerDecimalSmall: false,
   hideEvenTimerSeconds: false,
   uiZoomPercent: 100,
@@ -799,6 +800,8 @@ export function parseSettingsData(value: unknown): Settings | null {
       typeof value.stopWithAnyKey === 'boolean'
         ? value.stopWithAnyKey
         : DEFAULT_SETTINGS.stopWithAnyKey,
+    // v1–30 did not open a floating comment modal when typing on the Timer page.
+    timerTypeToComment: value.timerTypeToComment === true,
     showTimerDecimalSmall:
       typeof value.showTimerDecimalSmall === 'boolean'
         ? value.showTimerDecimalSmall
