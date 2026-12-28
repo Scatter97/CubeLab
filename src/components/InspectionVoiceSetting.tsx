@@ -1,16 +1,13 @@
-import { useEffect, useState } from 'react'
 import { Checkbox } from '@/components/ui/controls'
 import { Label } from '@/components/ui/elements'
 import { primeAlertAudio } from '../lib/alerts'
-import { speakInspectionCall, watchVoice } from '../lib/inspectionVoice'
+import { loadInspectionCalls, playInspectionCall } from '../lib/inspectionVoice'
 
 export function InspectionVoiceSetting({ enabled, volume, onChange }: {
   enabled: boolean
   volume: number
   onChange: (enabled: boolean) => void
 }) {
-  const [voiceAvailable, setVoiceAvailable] = useState(true)
-  useEffect(() => watchVoice(setVoiceAvailable), [])
   return (
     <div className="settings-row">
       <div className="settings-row-copy">
@@ -21,10 +18,8 @@ export function InspectionVoiceSetting({ enabled, volume, onChange }: {
         >
           Say 8 and 12 seconds aloud
         </Label>
-        <span className="settings-row-description" id="inspection-voice-help" data-testid="inspection-voice-help">
-          {voiceAvailable
-            ? 'As a judge calls them. Replaces the warning tone.'
-            : 'This browser has no English voice installed, so two short beeps play at 8 and 12 seconds instead.'}
+        <span className="settings-row-description" id="inspection-voice-help">
+          As a judge calls them. Replaces the warning tone.
         </span>
       </div>
       <Checkbox
@@ -37,7 +32,7 @@ export function InspectionVoiceSetting({ enabled, volume, onChange }: {
           if (!next) return
           // The click also lets the browser play sound later without another one.
           primeAlertAudio()
-          speakInspectionCall(8, volume)
+          void loadInspectionCalls().then(() => playInspectionCall(8, volume))
         }}
       />
     </div>

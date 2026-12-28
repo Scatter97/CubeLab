@@ -1334,11 +1334,11 @@ displayed direction: count-up warns at 8 seconds and 12 seconds elapsed;
 count-down warns at 7 seconds and 3 seconds remaining, matching the same
 elapsed points. The visual warning can pulse the timer surface or the entire
 screen according to **Settings → Timer → Inspection warning display**.
-**Say 8 and 12 seconds aloud** (off by default) speaks "8 seconds" and
-"12 seconds" as a judge does, whichever way the display counts and whichever
-warnings are chosen, and leaves out the warning tone. It uses an English voice
-installed on the device. When there is none, or it does not start within 0.7
-seconds, two short beeps play instead. The
+**Say 8 and 12 seconds aloud** (off by default) plays a recorded
+"Eight seconds!" and "Twelve seconds!" as a judge calls them, whichever way the
+display counts and whichever warnings are chosen, and leaves out the warning tone.
+The recordings are part of CubeLab, so they sound the same on every device and
+work offline. The
 penalty is determined at the moment timing starts. `Esc` cancels inspection
 before the solve begins. Inspection cannot be changed while timing is active;
 the header Settings button is disabled until the timer returns to idle.
@@ -1706,7 +1706,8 @@ src/
   components/TrainingPage.tsx Shared workspace and Training presentation
   components/training/    Case selection, calibration presentation, stats and reports
   lib/alerts.ts          Web Audio, vibration, DNF gain, and inspection warnings
-  lib/inspectionVoice.ts Spoken 8 and 12 second calls with a tone fallback
+  lib/inspectionVoice.ts Recorded 8 and 12 second calls with a tone fallback
+  assets/voice/          The two recordings and how they were made
   lib/format.ts          Display formatting
   lib/fullBackup.ts      Complete Drive backup format and retention selection
   lib/fullBackupDrive.ts Upload, verification, listing and restore staging

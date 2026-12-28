@@ -608,10 +608,9 @@ it('turns inspection off for blindfolded events', () => {
   expect(onChange).toHaveBeenCalledWith({ skipBlindInspection: true })
 })
 
-it('turns on the inspection voice and says when beeps will play instead', () => {
+it('turns on the spoken inspection calls', () => {
   const onChange = vi.fn()
   renderSettings({ onChange })
-  expect(screen.getByTestId('inspection-voice-help')).toHaveTextContent('no English voice installed')
   const toggle = screen.getByTestId('inspection-voice')
   expect(toggle).not.toBeChecked()
   fireEvent.click(toggle)

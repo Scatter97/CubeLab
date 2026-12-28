@@ -96,7 +96,7 @@ import {
   withoutSound,
   type AlertTone,
 } from './lib/alerts'
-import { primeInspectionVoice } from './lib/inspectionVoice'
+import { loadInspectionCalls } from './lib/inspectionVoice'
 import {
   createBackup,
   type Backup,
@@ -1120,7 +1120,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       }
       timerPressBase(input, at)
       // Only the press that begins inspection needs it, and never before timing.
-      if (settings.inspectionVoice && timerStatusRef.current === 'idle') primeInspectionVoice()
+      if (settings.inspectionVoice && timerStatusRef.current === 'idle') void loadInspectionCalls()
     },
     [settings.alertChannel, settings.inspectionVoice, timerPressBase],
   )

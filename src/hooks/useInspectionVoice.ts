@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { INSPECTION_CALLS, speakInspectionCall, type InspectionCall } from '../lib/inspectionVoice'
+import { INSPECTION_CALLS, playInspectionCall, type InspectionCall } from '../lib/inspectionVoice'
 
 /**
  * Speaks each call once per inspection, at 8 and 12 seconds used. The calls
@@ -28,7 +28,7 @@ export function useInspectionVoice(
     const latest = due.at(-1)
     if (latest === undefined) return
     calls.current.said.push(...due)
-    calls.current.stop = speakInspectionCall(latest, volume)
+    calls.current.stop = playInspectionCall(latest, volume)
   }, [elapsedMs, enabled, startedAt, volume])
   useEffect(() => () => calls.current.stop(), [])
 }

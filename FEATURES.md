@@ -668,11 +668,11 @@ storage keys to the user; keys here make the inventory auditable.
 | Limit scramble height / `scrambleLimitHeight` | Off | Constrain long scramble presentation. |
 | Scramble action / `scrambleAction` | Copy | Nothing/copy/next on scramble activation. |
 | Solve/DNF feedback / `alertChannel` | Off | Off, visual, sound, sound+visual, haptic, sound+haptic. |
-| Alert volume / `alertVolume` | 70 | 50–150%, UI step 5; controls sound output and the inspection voice, which is loudest at 100%. |
+| Alert volume / `alertVolume` | 70 | 50–150%, UI step 5; controls sound output and the spoken inspection calls. |
 | 8-second warning / `inspectionWarning8s` | Off | Independent warning at 8 seconds elapsed. |
 | 12-second warning / `inspectionWarning12s` | Off | Independent warning at 12 seconds elapsed. |
 | Warning display / `inspectionWarningVisualScope` | Timer | Timer surface/entire screen pulse. |
-| Say 8 and 12 seconds aloud / `inspectionVoice` | Off | Speaks "8 seconds" and "12 seconds" of inspection with an English voice installed on the device, in place of the warning tone and independent of the two warnings. Two beeps play when no voice is available or it starts late. |
+| Say 8 and 12 seconds aloud / `inspectionVoice` | Off | Plays a recorded "Eight seconds!" and "Twelve seconds!" during inspection, in place of the warning tone and independent of the two warnings. Two beeps play if a recording cannot be loaded. |
 | Theme / `theme` | Light | Light/dark/system; applied before first paint, system follows OS theme. |
 | Accent / `accentColor` | Green | Green/blue/violet/amber across themed controls and surfaces. |
 | Custom colors / `appearance` | None | Optional hex accent, page background, timer surface and timer digits layered over the theme. |

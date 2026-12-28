@@ -718,10 +718,8 @@ These are current boundaries; dated repair details are in the
   values; CubeLab does not audit contrast for arbitrary custom combinations.
   Hold-to-preview shows the timer states, but low-contrast color choices remain
   the user's responsibility.
-- **Spoken inspection calls need a voice on the device.** CubeLab uses only
-  English voices the browser reports as local. Many Linux systems have none until
-  a speech engine is installed; two beeps play there instead. Speech was tested
-  with a stand-in voice, not with a real one on each platform.
+- **Spoken inspection calls are in English only.** They are two short synthetic
+  recordings.
 - **Metronome timing depends on the browser's audio clock.** Clicks and time
   cues are Web Audio oscillators queued a little ahead of time. Output latency
   of the device (Bluetooth audio in particular) delays what is heard and is not

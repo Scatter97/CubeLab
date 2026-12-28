@@ -59,7 +59,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | First-run onboarding, setup drafts and setup/sync coordination | `src/components/Onboarding.tsx`, `src/lib/onboarding.ts`, `src/lib/onboardingCloud.ts`, `e2e/onboarding.spec.ts` |
 | Timer transitions and inspection penalties | `src/timer/machine.ts`, `src/hooks/useTimer.ts` |
 | Keyboard shortcuts and undo for the last solve | `src/lib/shortcuts.ts`, `src/hooks/useSolveShortcuts.ts`, `src/hooks/useSolveUndo.ts`, `src/components/ShortcutSettings.tsx`, `e2e/shortcuts.spec.ts` |
-| Spoken inspection calls | `src/lib/inspectionVoice.ts`, `src/hooks/useInspectionVoice.ts`, `src/components/InspectionVoiceSetting.tsx`, `e2e/inspection-voice.spec.ts` |
+| Spoken inspection calls | `src/lib/inspectionVoice.ts`, `src/assets/voice/`, `src/hooks/useInspectionVoice.ts`, `src/components/InspectionVoiceSetting.tsx`, `e2e/inspection-voice.spec.ts` |
 | Typed solve entry (Add solves by → Typing) | `src/lib/timeEntry.ts`, `src/components/TimeEntry.tsx`, `e2e/typed-entry.spec.ts` |
 | Live readout and delayed insight presentation | `src/hooks/useRunningElapsed.ts`, `src/hooks/usePostPaintValue.ts` |
 | Sessions, competition rounds, merge/split transfers, ordering, summaries, settings and storage validation | `src/lib/sessions.ts`, `src/lib/competition.ts`, `src/lib/sessionTransfers.ts`, `src/hooks/useSessions.ts`, `src/hooks/useSettings.ts`, `src/lib/storage.ts`, `src/lib/dates.ts` |

@@ -4,27 +4,19 @@ declare global {
   interface Window { calls: string[] }
 }
 
-/** Test browsers have no speech engine, so this one writes down what it is asked to say. */
-async function open(page: Page, voices: { lang: string; localService: boolean; default: boolean }[]) {
-  await page.addInitScript((voices) => {
+/** Writes down each sound as it starts: a recording by its length, a tone by its pitch. */
+async function open(page: Page) {
+  await page.addInitScript(() => {
     window.calls = []
-    const speech = Object.assign(new EventTarget(), {
-      speaking: false, pending: false,
-      getVoices: () => voices,
-      speak: (utterance: { text: string; onstart?: () => void }) => {
-        if (utterance.text.trim()) window.calls.push(utterance.text)
-        utterance.onstart?.()
-      },
-      cancel: () => {},
-    })
-    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: speech })
-    window.SpeechSynthesisUtterance = class {
-      constructor(readonly text: string) {}
-    } as unknown as typeof SpeechSynthesisUtterance
-    const start = OscillatorNode.prototype.start
+    const startRecording = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...when) {
+      window.calls.push(`recording ${this.buffer?.duration.toFixed(1)}`)
+      startRecording.apply(this, when)
+    }
+    const startTone = OscillatorNode.prototype.start
     OscillatorNode.prototype.start = function (when) {
       window.calls.push(`tone ${this.frequency.value}`)
-      start.call(this, when)
+      startTone.call(this, when)
     }
     localStorage.setItem('cubelab:settings:v1', JSON.stringify({
       version: 34,
@@ -33,25 +25,34 @@ async function open(page: Page, voices: { lang: string; localService: boolean; d
         alertChannel: 'sound', inspectionWarning8s: true,
       },
     }))
-  }, voices)
+  })
   await page.goto('/')
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
 }
+const calls = (page: Page) => page.evaluate(() => window.calls)
 
-const english = { lang: 'en-US', localService: true, default: true }
-
-test('says 8 seconds instead of the warning tone and stops when the solve starts', async ({ page }) => {
-  await open(page, [english])
+test('plays both recorded calls instead of the warning tone', async ({ page }) => {
+  await open(page)
   await page.keyboard.press('Space')
-  await expect.poll(() => page.evaluate(() => window.calls), { timeout: 12_000 }).toEqual(['8 seconds'])
-  await page.keyboard.press('Space')
-  await page.waitForTimeout(4_500)
-  expect(await page.evaluate(() => window.calls)).toEqual(['8 seconds'])
+  await expect.poll(() => calls(page), { timeout: 12_000 }).toEqual([expect.stringMatching(/^recording (0\.9|1\.0)$/)])
+  await expect.poll(() => calls(page), { timeout: 8_000 }).toHaveLength(2)
+  expect((await calls(page))[1]).toMatch(/^recording 1\.[01]$/)
+  await page.keyboard.press('Escape')
 })
 
-test('plays the warning tone once when the browser has no voice', async ({ page }) => {
-  await open(page, [])
+test('makes no second call once the solve has started', async ({ page }) => {
+  await open(page)
   await page.keyboard.press('Space')
-  await expect.poll(() => page.evaluate(() => window.calls), { timeout: 12_000 }).toEqual(['tone 660', 'tone 660'])
+  await expect.poll(() => calls(page), { timeout: 12_000 }).toHaveLength(1)
+  await page.keyboard.press('Space')
+  await page.waitForTimeout(4_500)
+  expect(await calls(page)).toHaveLength(1)
+})
+
+test('plays the warning tone when a recording cannot be loaded', async ({ page }) => {
+  await page.route('**/*.mp3', (route) => route.abort())
+  await open(page)
+  await page.keyboard.press('Space')
+  await expect.poll(() => calls(page), { timeout: 12_000 }).toEqual(['tone 660', 'tone 660'])
   await page.keyboard.press('Escape')
 })

@@ -296,7 +296,7 @@ export interface Settings {
   timerTypeToComment: boolean
   /** Keys that change the last solve and the scramble while the timer is stopped. */
   keyboardShortcuts: boolean
-  /** Say "8 seconds" and "12 seconds" during inspection. */
+  /** Say "eight seconds" and "twelve seconds" during inspection. */
   inspectionVoice: boolean
   /** Start blindfolded events without inspection, whatever their session says. */
   skipBlindInspection: boolean
