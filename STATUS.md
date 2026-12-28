@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:5`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:6`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Faster, clearer backup and restore — 2026-12-28 (unreleased, `feature/backup-restore`)
+## Faster, clearer backup and restore — 2026-12-28 (0.09.261228:6)
 
 - File restore and csTimer import stage a new IndexedDB generation, like a Drive
   restore, instead of copying the old data into localStorage. That copy failed at
@@ -51,7 +51,18 @@ Scramble for non-cube puzzles, the Training Hub loading skeleton, four
 per-event timer cases (4×4, 4×4 BLD and Kilominx twice) and continuing an
 unfinished Training session in a new tab. Live Google Drive was not run.
 
-## Reorder columns hidden on phones — 2026-12-28 (unreleased)
+On the owner's Arch machine after the merge, the six backup specs
+(backup-large, full-backup, training-backup, storage-safety, cstimer-migration
+and drive-sign-in) passed in Firefox (32 of 32) and passed 31 of 32 in WebKit.
+The WebKit failure was the frozen-connection case: the test could not read the
+upload's bytes there. The page now passes them on, and `backup-large` passes in
+all three browsers (3 each). Two Chromium groups failed intermittently both
+before and after the merge: the desktop per-event cases (17 of 60 before, 24 of
+60 after) and the unfinished Training session in a new tab (2 of 6 before, 3 of
+6 after). Those tests read the page or the saved data too early. They now wait,
+and passed 120 of 120 (desktop and mobile) and 6 of 6.
+
+## Reorder columns hidden on phones — 2026-12-28 (0.09.261228:6)
 
 - Settings no longer offers **Reorder columns** at phone widths (900 px and
   below). The csTimer statistics table is desktop-only, so the button opened a
@@ -68,7 +79,7 @@ Chromium 54 passed, Firefox 54 passed, WebKit 52 passed and 2 failed. The
 reorder test passed in all three. The section below covers the two WebKit
 failures, which this change did not cause.
 
-## Full browser run and fixes — 2026-12-28 (unreleased)
+## Full browser run and fixes — 2026-12-28 (0.09.261228:6)
 
 The full suite ran once per browser, one browser at a time, four workers, no
 retries. The Chromium run was built just before the crash screen; the Firefox

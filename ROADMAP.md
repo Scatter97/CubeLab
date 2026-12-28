@@ -18,8 +18,8 @@ The [approved implementation plan](docs/development/CSTIMER_STYLE_BACKUP_PLAN.md
 is merged and released. The old solve and Training cloud
 merge protocol has been removed. M4 is the qualification record in
 [STATUS.md](STATUS.md). This supersedes older incremental cloud synchronization
-proposals. The backup and restore speed work of 2026-12-28 is on
-`feature/backup-restore`; timing it against live Google Drive needs the owner's
+proposals. The backup and restore speed work of 2026-12-28 was released in
+`0.09.261228:6`; timing it against live Google Drive needs the owner's
 approval and has not been done.
 
 ## Delivered baseline
