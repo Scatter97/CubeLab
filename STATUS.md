@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:7`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:8`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Deprecated code updated — 2026-12-28 (unreleased)
+## Deprecated code updated — 2026-12-28 (0.09.261228:8)
 
 Each replacement follows the current official documentation or the installed
 version's type definitions. No stored format changed.
@@ -31,7 +31,7 @@ API fails), and `-webkit-box-orient` (required by `-webkit-line-clamp`).
 `glob@11` is marked deprecated but comes from the latest `workbox-build`.
 
 **Verification** — `npm run typecheck`, `npm run lint` (0 errors), full
-Vitest (2,069) and `npm run build`. Playwright, Chromium only, four workers: `sidebar-resizable`,
+Vitest (2,070) and `npm run build`. Playwright, Chromium only, four workers: `sidebar-resizable`,
 `cstimer-layout`, `experimental-ui`, `drive-sign-in`, `draw-scramble`, `legal`,
 `accessibility`, `full-backup` and `backup-large`: 75 passed, 2 failed. Firefox
 and WebKit were not run.
