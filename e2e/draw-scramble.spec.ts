@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { CUBELAB_EVENTS, hasScrambleNet } from '../src/lib/events'
-import { chooseTestOption } from './interactions'
+import { chooseTestOption, dragWithinWindow } from './interactions'
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -599,7 +599,7 @@ test('the 2D/3D switch stays inside the panel at its minimum width', async ({
   const cornerCentre = { x: corner.x + corner.width / 2, y: corner.y + corner.height / 2 }
   await page.mouse.move(cornerCentre.x, cornerCentre.y)
   await page.mouse.down()
-  await page.mouse.move(cornerCentre.x + 400, cornerCentre.y + 400, { steps: 8 })
+  await dragWithinWindow(page, cornerCentre.x + 400, cornerCentre.y + 400, 8)
   await page.mouse.up()
   await expect(panel).not.toHaveAttribute('data-interaction')
 

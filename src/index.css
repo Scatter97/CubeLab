@@ -1230,6 +1230,29 @@ kbd {
   initial-value: 0px;
 }
 
+/* WebKit does not restyle elements that inherit a non-inherited property when
+   its value changes, so the width never followed the handle in Safari. There
+   the properties inherit, and the reset below keeps them off every element
+   that does not ask for them. Only WebKit supports hanging-punctuation. */
+@supports (hanging-punctuation: first) {
+  @property --tray {
+    syntax: '*';
+    inherits: true;
+    initial-value: 296px;
+  }
+
+  @property --tray-right {
+    syntax: '*';
+    inherits: true;
+    initial-value: 0px;
+  }
+
+  :where(.workspace.is-cstimer *) {
+    --tray: initial;
+    --tray-right: initial;
+  }
+}
+
 @media (min-width: 901px) {
   .cstimer-shell > .cstimer-dock {
     position: absolute;

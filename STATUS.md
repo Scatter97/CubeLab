@@ -5,6 +5,67 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Full browser run and fixes — 2026-12-28 (unreleased)
+
+The full suite ran once per browser, one browser at a time, four workers, no
+retries. The Chromium run was built just before the crash screen; the Firefox
+and WebKit runs include it.
+
+| Browser | Tests | Passed | Failed | Skipped |
+| --- | --- | --- | --- | --- |
+| Chromium | 541 | 536 | 5 | 0 |
+| Firefox | 542 | 519 | 18 | 5 |
+| WebKit | 542 | 508 | 29 | 5 |
+
+The skips are the existing engine-specific ones. Seven WebKit failures were
+downloads that the test setup could not reach; they passed once its output
+folder was moved. **These totals predate the fixes. The full suite was not
+repeated.**
+
+Application fixes:
+
+- The compact event menu keeps the visible group when the pointer leaves the
+  options. It used to jump back to the first group.
+- In WebKit, the csTimer Times column follows its resize handle again.
+- Startup recovery waits 250 ms after it gets the writer lock before it reads
+  the replacement journal again. WebKit can grant the lock before another tab's
+  last storage write is visible, and recovery then rolled back a finished
+  replacement. **Safety review:** no schema, stored record, journal or backup
+  format changed, so no migration or fixture is needed, and older builds can
+  open the same data.
+
+Test corrections: two outdated layout expectations; drags that left the window,
+where Playwright's Firefox sends no release; engine rounding and text
+measurements; and checks that ran before a theme change, focus move, refit or
+save had finished. No test was skipped or removed.
+
+**Still failing in all three browsers:** `statistics.spec.ts` "reordering from
+Analytics opens the actual Timer panel with no solves on mobile". Settings
+offers **Reorder columns** on phones, but the csTimer table is desktop-only, so
+there are no headers to drag.
+
+**Verification with the fixes**
+
+- The originally failed tests plus the crash screen: Chromium 5 of 6, Firefox 18
+  of 19, WebKit 29 of 30. The reorder test was the only failure.
+- 13 related specs: Chromium 341 passed, 2 failed; WebKit 338 passed, 3 failed,
+  2 skipped. Besides the reorder test, three intermittent test races failed once
+  each. The two in WebKit also fail on unmodified `35d11cf`. After their
+  correction, those three tests passed 20 times each in WebKit and 3 times each
+  in Chromium and Firefox. The 13 specs were not repeated.
+- A later run of five related specs found two more WebKit failures. "csTimer
+  table shares metric choices with cards across reloads" tapped the phone
+  navigation before it was drawn. The test now waits for it, and then passed 20
+  times in WebKit and 3 times each in Chromium and Firefox.
+- "mirrors the desktop csTimer Training Hub and workspace while they load" fails
+  now and then in WebKit (11 of 205 runs on unmodified `35d11cf`). The loading
+  skeleton is briefly 44 px too low, then corrects itself. **Not fixed.**
+- `npm run typecheck`, `npm run lint` (0 errors, 23 warnings), full Vitest
+  (2,046), `npm run check:data` (325), normal production `npm run build` and
+  `git diff --check` passed.
+- Not run: a second full suite, live Google Drive, Safari on Apple hardware and
+  physical devices.
+
 ## Crash screen for display errors — 2026-12-28 (0.09.261228:5)
 
 - An unexpected error while the page is drawn, or a view that fails to load, no

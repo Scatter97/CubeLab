@@ -694,8 +694,9 @@ test.describe('analytics controls', () => {
       const marker = chart.locator(`.analytics-marker.is-${kind}`)
       const label = marker.locator('..').locator('text')
       await expect(label).toHaveCSS('fill', await marker.evaluate((line) => getComputedStyle(line).stroke))
-      const bounds = await label.boundingBox()
-      const line = await marker.boundingBox()
+      // Playwright's WebKit reports the chart's own x position for SVG text.
+      const [bounds, line] = await Promise.all([label, marker].map((item) =>
+        item.evaluate((element) => element.getBoundingClientRect().toJSON() as DOMRect)))
       expect(bounds!.y + bounds!.height).toBeLessThan(line!.y)
       if (kind === 'median') expect(bounds!.x + bounds!.width).toBeLessThan(line!.x)
       else expect(bounds!.x).toBeGreaterThan(line!.x)

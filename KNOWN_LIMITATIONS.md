@@ -778,6 +778,8 @@ These are current boundaries; dated repair details are in the
   layout/touch failures reproduced on the base commit. No host-validation bypass
   or production code workaround is used. `npm run test:e2e` and `npm run check`
   select all three projects by default; use focused `--project=...` commands.
+  The 2026-12-28 full run and its corrections are in STATUS.md. The desktop
+  csTimer Training skeleton case still fails intermittently in WebKit.
   This is not official Playwright support for Arch or a full three-engine
   physical-device matrix.
 - **Build advisory needs rechecking before action.** The October 30 record found

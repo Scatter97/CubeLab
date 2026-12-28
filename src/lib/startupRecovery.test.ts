@@ -206,6 +206,23 @@ describe('startup replacement recovery gate', () => {
     expect(storage.getItem(REPLACEMENT_STORAGE_KEY)).toBeNull()
   })
 
+  it('waits for a commit that becomes visible shortly after the lock is granted', async () => {
+    const begun = beginReplacement('native-import', ['sessions'], storage)
+    expect(begun.ok).toBe(true)
+    if (!begun.ok) return
+    storage.setItem(SESSIONS_STORAGE_KEY, 'writer-candidate')
+
+    const pending = recoverReplacementAtStartup({ storage, lockManager: immediateLocks })
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(markReplacementCommitted(begun.journal, storage)).toBe(true)
+
+    await expect(pending).resolves.toEqual({
+      status: 'ready',
+      recovery: { status: 'committed' },
+    })
+    expect(storage.getItem(SESSIONS_STORAGE_KEY)).toBe('writer-candidate')
+  })
+
   it('re-reads the record after waiting and adopts a writer that committed', async () => {
     const begun = beginReplacement('native-import', ['sessions'], storage)
     expect(begun.ok).toBe(true)

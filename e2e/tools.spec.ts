@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { dragWithinWindow } from './interactions'
 
 const TIMER = '[data-testid="timer-surface"]'
 const SEEDED_AT = Date.UTC(2026, 10, 21, 13, 18)
@@ -187,7 +188,7 @@ test('metronome never scrolls and keeps every cue time reachable at any panel si
     const y = handle.y + handle.height / 2
     await page.mouse.move(x, y)
     await page.mouse.down()
-    await page.mouse.move(x + dx, y + dy, { steps: 4 })
+    await dragWithinWindow(page, x + dx, y + dy, 4)
     await page.mouse.up()
     await expect(panel).not.toHaveAttribute('data-interaction')
   }
@@ -278,7 +279,7 @@ test('every tool stays readable at its minimum size', async ({ page }) => {
   const handle = (await page.getByTestId('tool-panel-resize-handle').boundingBox())!
   await page.mouse.move(handle.x + 6, handle.y + 6)
   await page.mouse.down()
-  await page.mouse.move(handle.x + 600, handle.y + 600, { steps: 4 })
+  await dragWithinWindow(page, handle.x + 600, handle.y + 600, 4)
   await page.mouse.up()
   await expect(panel).not.toHaveAttribute('data-interaction')
   const smallest = (await panel.boundingBox())!
@@ -319,7 +320,7 @@ test('Confirm Time buttons fill the panel and grow with it', async ({ page }) =>
     const handle = (await page.getByTestId('tool-panel-resize-handle').boundingBox())!
     await page.mouse.move(handle.x + 6, handle.y + 6)
     await page.mouse.down()
-    await page.mouse.move(handle.x + 6 + dx, handle.y + 6 + dy, { steps: 4 })
+    await dragWithinWindow(page, handle.x + 6 + dx, handle.y + 6 + dy, 4)
     await page.mouse.up()
     await expect(page.getByTestId('tool-panel')).not.toHaveAttribute('data-interaction')
   }
@@ -624,7 +625,8 @@ async function expectDistributionToFit(table: import('@playwright/test').Locator
       [...el.querySelectorAll('[role="row"]')].every(row => {
         const rect = row.getBoundingClientRect()
         const [range, count, pair] = [...row.children].map(cell => cell.getBoundingClientRect())
-        return range.right <= count.left && count.right <= pair.left &&
+        // Firefox reports edges that touch with a rounding error below 0.001 px.
+        return range.right <= count.left + 0.01 && count.right <= pair.left + 0.01 &&
           Math.abs(count.top + count.height / 2 - pair.top - pair.height / 2) < 1 &&
           rect.top >= bounds.top - 0.5 && rect.bottom <= bounds.bottom + 0.5 &&
           [...row.children].every(cell => {
@@ -661,7 +663,7 @@ test('distribution drops slowest ranges first and restores them when enlarged', 
     const y = rect.y + rect.height / 2
     await page.mouse.move(x, y)
     await page.mouse.down()
-    await page.mouse.move(x + dx, y + dy, { steps: 4 })
+    await dragWithinWindow(page, x + dx, y + dy, 4)
     await expect(page.getByTestId('tool-panel')).toHaveClass(/is-live-resize/)
     await expectDistributionToFit(table)
     await page.mouse.up()

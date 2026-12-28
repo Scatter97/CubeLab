@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { chooseTestOption, metricLayout } from './interactions'
+import { chooseTestOption, dragWithinWindow, metricLayout } from './interactions'
 import { readLiveSessions, readLiveSettings, remigrateFromLocalStorage } from './liveRepository'
 
 // Also run against Vite to exercise development Strict Mode, not just production.
@@ -109,7 +109,7 @@ async function dragPanelToHeight(page: Page, height: number) {
   const y = handle.y + handle.height / 2
   await page.mouse.move(x, y)
   await page.mouse.down()
-  await page.mouse.move(x, y + height - panel.height, { steps: 8 })
+  await dragWithinWindow(page, x, y + height - panel.height, 8)
   await page.mouse.up()
 }
 
@@ -243,7 +243,8 @@ test.describe('resizable statistics panel', () => {
     await page.evaluate(() => document.fonts.ready)
     await expectEveryRowMounted(page, 4)
 
-    const wrapped = await metricLayout(page, 'stat-row-ao5')
+    // ao12 has three long values. ao5's N/A target can fit one line in some engines.
+    const wrapped = await metricLayout(page, 'stat-row-ao12')
     expect(wrapped.metrics.map((metric) => metric.label)).toEqual([
       'BPA',
       'WPA',
@@ -265,7 +266,7 @@ test.describe('resizable statistics panel', () => {
       atMinimum.measureHeight,
     )
     expect(atMinimum.failures).toEqual([])
-    const after = await metricLayout(page, 'stat-row-ao5')
+    const after = await metricLayout(page, 'stat-row-ao12')
     expect(after.lineCount).toBeGreaterThan(1)
     expect(after.overflow).toBe(false)
     for (const metric of after.metrics) {

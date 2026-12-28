@@ -1,7 +1,7 @@
 import { RESTART_GUARD_MS } from '../src/timer/machine'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { chooseTestOption, holdToConfirm } from './interactions'
+import { chooseTestOption, holdToConfirm, settleColors } from './interactions'
 import { algorithmSnapshotFor } from '../src/lib/training/algorithmSelection'
 import { builtInAlgorithmForCase } from '../src/lib/training/catalog/defaultAlgorithms'
 import { STANDARD_CASE_BY_ID } from '../src/lib/training/catalog/standardCases'
@@ -429,6 +429,7 @@ test('chart-heavy legacy and active history renders reports and Algorithms acros
 
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await settleColors(page)
   const reportAudit = await new AxeBuilder({ page }).analyze()
   expect(reportAudit.violations.filter(violation => violation.impact === 'serious' || violation.impact === 'critical')).toEqual([])
 
@@ -495,9 +496,11 @@ test('chart-heavy legacy and active history renders reports and Algorithms acros
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       const svg = (await analytics.getByTestId('algorithms-progression').getByTestId('analytics-chart-svg').boundingBox())!
       expect(svg.width).toBeGreaterThan(240)
-      expect(svg.height).toBeGreaterThan(140)
+      // These charts take 18% of the window height, and never less than 120 px.
+      expect(svg.height).toBeCloseTo(Math.max(120, height * 0.18), 0)
     }
   }
+  await settleColors(page)
   const analyticsAudit = await new AxeBuilder({ page }).analyze()
   expect(analyticsAudit.violations.filter(violation => violation.impact === 'serious' || violation.impact === 'critical')).toEqual([])
 })

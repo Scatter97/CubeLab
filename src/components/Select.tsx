@@ -187,6 +187,8 @@ function LegacySelect({
   const [compact, setCompact] = useState(false)
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
+  /** Visible group while no option is active. */
+  const [restingGroup, setRestingGroup] = useState(0)
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
   const rowsRef = useRef(options.length)
 
@@ -194,7 +196,9 @@ function LegacySelect({
   // The active option determines the visible group, including on reopen.
   const starts = compact && groups ? groups.map(({ first }, i) =>
     i === 0 ? 0 : options.findIndex(option => option.value === first)) : []
-  const group = Math.max(0, starts.findLastIndex(start => start <= activeIndex))
+  const group = activeIndex < 0
+    ? Math.min(restingGroup, Math.max(0, starts.length - 1))
+    : Math.max(0, starts.findLastIndex(start => start <= activeIndex))
   const begin = starts[group] ?? 0
   const end = starts[group + 1] ?? options.length
   const changeGroup = (direction: number) => {
@@ -424,7 +428,11 @@ function LegacySelect({
                 activeIndex >= 0 ? `${listboxId}-option-${activeIndex}` : undefined
               }
               className="cube-select-list"
-              onPointerLeave={() => setActiveIndex(-1)}
+              onPointerLeave={() => {
+                // Leaving for the group buttons must not change the group.
+                setRestingGroup(group)
+                setActiveIndex(-1)
+              }}
             >
               {options.map((option, index) => index >= begin && index < end && (
                 <div

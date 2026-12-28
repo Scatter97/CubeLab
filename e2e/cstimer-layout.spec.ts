@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { selectSessionByName } from './interactions'
+import { dragWithinWindow, selectSessionByName } from './interactions'
 
 async function openTimer(page: Page, priorBest: readonly number[], settings: Record<string, unknown> = {}) {
   await page.addInitScript(([best, settings]) => {
@@ -213,6 +213,16 @@ test('Analytics and Training share the csTimer workspace style and fixed top-lef
   const hubHeaderBox = (await page.locator('.training-hub-header').boundingBox())!
   const hubStatsBox = (await page.locator('.training-hub-stats-panel').boundingBox())!
   const hubActivityBox = (await page.locator('.training-hub-activity-panel').boundingBox())!
+  // Firefox's taller lines can make the rail's content about 1 px longer than
+  // the rail, which then scrolls. The end of its scroll still lines up.
+  const hubRailOverflow = await page.locator('.training-hub-rail').evaluate((rail) => {
+    const before = rail.scrollTop
+    rail.scrollTop = rail.scrollHeight
+    const overflow = rail.scrollTop - before
+    rail.scrollTop = before
+    return overflow
+  })
+  expect(hubRailOverflow).toBeLessThan(2)
   const hubRecentBox = (await page.locator('.training-hub-recent').boundingBox())!
   expect(hubHeaderBox.x).toBeCloseTo(timerDock.x + timerDock.width + 7, 1)
   expect(hubHeaderBox.y).toBeCloseTo(0, 1)
@@ -222,7 +232,7 @@ test('Analytics and Training share the csTimer workspace style and fixed top-lef
   expect(hubActivityBox.x).toBeCloseTo(timerDock.x, 1)
   expect(hubActivityBox.y).toBeCloseTo(hubStatsBox.y + hubStatsBox.height + 7, 1)
   expect(hubActivityBox.width).toBeCloseTo(timerDock.width, 1)
-  expect(hubActivityBox.y + hubActivityBox.height).toBeCloseTo(hubRecentBox.y + hubRecentBox.height, 1)
+  expect(Math.abs(hubActivityBox.y + hubActivityBox.height - hubRailOverflow - hubRecentBox.y - hubRecentBox.height)).toBeLessThan(0.5)
   expect(await page.locator('.training-hub-activity-panel').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
 
   // Active Training workspace
@@ -651,7 +661,8 @@ test('csTimer Scramble and Setup panels fit the whole scramble when enlarged', a
   await expect(page.getByTestId('training-scramble')).toBeVisible()
   for (let step = 0; step < 5; step += 1) {
     await handle.press('Shift+ArrowDown')
-    expect(await overflow()).toBe(0)
+    // The text is refitted on the frame after the panel resizes.
+    await expect.poll(overflow).toBe(0)
   }
 })
 
@@ -739,7 +750,7 @@ test('csTimer tools panel stays above every workspace panel and can cover the bo
     const dy = targetY - pBox.y
     await page.mouse.move(startX, startY)
     await page.mouse.down()
-    await page.mouse.move(startX + dx, startY + dy, { steps: 6 })
+    await dragWithinWindow(page, startX + dx, startY + dy, 6)
     await page.mouse.up()
     await expect(panel).not.toHaveAttribute('data-interaction')
     return (await panel.boundingBox())!

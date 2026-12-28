@@ -17,6 +17,35 @@ export async function chooseTestOption(
   await expect(trigger).toBeVisible()
 }
 
+/**
+ * Drag the held mouse toward a point, stopping at the window edge. Playwright's
+ * Firefox never delivers a release outside the window, so the drag would not end.
+ */
+export async function dragWithinWindow(page: Page, x: number, y: number, steps: number): Promise<void> {
+  const { width, height } = page.viewportSize()!
+  const inside = (value: number, size: number) => Math.min(size - 1, Math.max(0, value))
+  await page.mouse.move(inside(x, width), inside(y, height), { steps })
+}
+
+/**
+ * Wait until every element's computed colours have stopped changing. WebKit can
+ * report the previous theme's colours for a moment after a theme switch.
+ */
+export async function settleColors(page: Page): Promise<void> {
+  const read = () => page.evaluate(() => [...document.querySelectorAll('body, body *')].map((element) => {
+    const { color, backgroundColor } = getComputedStyle(element)
+    return color + backgroundColor
+  }).join())
+  let previous = ''
+  let unchanged = 0
+  await expect.poll(async () => {
+    const current = await read()
+    unchanged = current === previous ? unchanged + 1 : 0
+    previous = current
+    return unchanged
+  }, { intervals: [100], timeout: 5000 }).toBeGreaterThanOrEqual(4)
+}
+
 /** Choose an option from a CubeLab Select by visible option text. */
 export async function chooseOption(
   trigger: Locator,

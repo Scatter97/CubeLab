@@ -405,6 +405,8 @@ test.describe('session management', () => {
     await expect(rows.nth(0)).toContainText('Morning')
     await expect(rows.nth(1)).toContainText('Evening')
 
+    // Opening the list focuses the active session on the next frame.
+    await expect(page.getByTestId('session-option-a')).toBeFocused()
     const handle = page.getByTestId('session-drag-handle-b')
     await handle.focus()
     await page.keyboard.press('ArrowUp')
@@ -513,12 +515,16 @@ test.describe('session management', () => {
     await trigger.click()
     const panel = page.getByRole('group', { name: 'Session list' })
     await expect(panel).toBeVisible()
-    await panel.evaluate((element) => {
+    // Opening the list brings the active session into view on the next frame.
+    await panel.evaluate(async (element) => {
+      for (let frame = 0; frame < 2; frame += 1) {
+        await new Promise((resolve) => requestAnimationFrame(resolve))
+      }
       element.scrollTop = element.scrollHeight
     })
 
     const handle = page.getByTestId('session-drag-handle-long-23')
-    await expect(handle).toBeVisible()
+    await expect(handle).toBeInViewport()
     const handleBox = await handle.boundingBox()
     const panelBox = await panel.boundingBox()
     expect(handleBox).not.toBeNull()
@@ -656,12 +662,14 @@ test.describe('session management', () => {
     await page.mouse.move(x, startY)
     await page.mouse.down()
     await page.mouse.move(x, startY + 8, { steps: 2 })
+    // Not a multiple of the row height plus the 8 px moved: that would put the
+    // pointer on a row's midpoint, where rounding decides the drop position.
     await panel.evaluate((element) => {
-      element.scrollTop = 200
+      element.scrollTop = 220
     })
     await expect
       .poll(() => panel.evaluate((element) => element.scrollTop))
-      .toBe(200)
+      .toBe(220)
 
     const pointerY = startY + 8
     const expectedOrder = await page.evaluate(

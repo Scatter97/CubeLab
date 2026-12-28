@@ -1,7 +1,7 @@
 import { RESTART_GUARD_MS } from '../src/timer/machine'
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { chooseTestOption, holdToConfirm } from './interactions'
+import { chooseTestOption, holdToConfirm, settleColors } from './interactions'
 import { createEmptyTrainingData } from '../src/lib/training/storage'
 import { createTrainingAttempt, createTrainingVisit, finishTrainingVisit } from '../src/lib/training/records'
 import { calibration as calibrationFixture, NOW, setup } from '../src/lib/training/persistenceFixtures.test-support'
@@ -448,6 +448,7 @@ test('desktop/mobile light/dark Training and dialogs expose accessible controls 
       await page.emulateMedia({colorScheme:theme as 'light' | 'dark',reducedMotion:'reduce'})
       await expect(page.locator('html')).toHaveAttribute('data-theme',theme)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+      await settleColors(page)
       const audit = await new AxeBuilder({page}).analyze()
       expect(audit.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([])
       await page.screenshot({path:`/tmp/cubelab-training-${viewport.width}-${theme}.png`,fullPage:true})
@@ -623,7 +624,9 @@ test('recovery returns to Analytics when it was the previous view', async ({ pag
   await reopened.getByRole('button', { name: 'End session', exact: true }).click()
   await reopened.getByRole('dialog', { name: 'OLL Execution' }).getByRole('button', { name: 'Done' }).click()
   await expect(analytics).toHaveAttribute('aria-current', 'page')
-  expect((await read(reopened)).visits[0]!.lifecycle).toMatchObject({ reportDestination: 'analytics', reportPending: false })
+  // Done returns to Analytics before its save commits.
+  await expect.poll(async () => (await read(reopened)).visits[0]!.lifecycle)
+    .toMatchObject({ reportDestination: 'analytics', reportPending: false })
   await reopened.close()
 })
 

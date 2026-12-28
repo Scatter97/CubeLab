@@ -478,7 +478,13 @@ test('wraps complete metric groups for long values without separating labels and
       expect(metric.contained).toBe(true)
     }
     // The long values wrap at the narrow desktop sidebar and stay complete.
-    if (viewport.width === 1024) expect(layout.lineCount).toBeGreaterThan(1)
+    // ao5's short N/A target can still fit one line in Firefox and WebKit.
+    if (viewport.width === 1024) {
+      const long = await metricLayout(page, 'stat-row-ao12')
+      expect(long.lineCount).toBeGreaterThan(1)
+      expect(long.overflow).toBe(false)
+      for (const metric of long.metrics) expect(metric.sameLine && metric.contained).toBe(true)
+    }
     const minimumLabelSize = viewport.width <= 900 ? 12.5 : 13.5
     expect(layout.rowLabel.fontSize).toBeGreaterThanOrEqual(minimumLabelSize)
     expect(layout.rowLabel.fontWeight).toBeGreaterThanOrEqual(600)
@@ -568,11 +574,20 @@ test('csTimer table shares metric choices with cards across reloads', async ({ p
   await divider.press('Enter')
   await page.reload()
   await expect(table.getByTestId('wpa-ao5')).toHaveText(value)
-  await page.setViewportSize({ width: 320, height: 720 })
-  await showPhonePane(page, 'solves')
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  // The table is desktop only. 901 px is the narrowest width that shows it.
+  await page.setViewportSize({ width: 901, height: 720 })
+  await expect(table).toBeVisible()
   expect(await table.evaluate(node => node.scrollWidth <= node.parentElement!.clientWidth)).toBe(true)
+  await page.setViewportSize({ width: 320, height: 720 })
+  await expect(page.getByTestId('phone-nav')).toBeVisible()
+  await showPhonePane(page, 'solves')
+  await expect(table).toHaveCount(0)
+  await expect(wpa).toHaveText(value)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   await enableMetrics(page, ['current', 'bpa'])
+  await expect(wpa).toHaveCount(0)
+  await expect(page.getByTestId('bpa-ao5')).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 720 })
   await expect(table.getByRole('columnheader')).toHaveText(['', 'current', 'BPA'])
   await toggleTable(page, false)
   await expect(table).toHaveCount(0)

@@ -98,6 +98,24 @@ it('pages compact lists and keeps type-ahead and End available across groups', (
   }
 })
 
+it('keeps the visible group when the pointer leaves the options', () => {
+  const width = window.innerWidth
+  window.innerWidth = 390
+  try {
+    render(<Select value="alpha" options={options} onChange={() => {}} testId="compact"
+      groups={[{ first: 'alpha', label: 'A' }, { first: 'beta', label: 'B' }, { first: 'gamma', label: 'G' }]} />)
+    fireEvent.click(screen.getByTestId('compact'))
+    fireEvent.click(screen.getByRole('button', { name: 'Next group' }))
+    fireEvent.pointerMove(screen.getByRole('option', { name: 'Beta' }))
+    fireEvent.pointerLeave(screen.getByRole('listbox'))
+    expect(screen.getByRole('option')).toHaveTextContent('Beta')
+    fireEvent.click(screen.getByRole('button', { name: 'Next group' }))
+    expect(screen.getByRole('option')).toHaveTextContent('Gamma')
+  } finally {
+    window.innerWidth = width
+  }
+})
+
 it('keeps the trigger focused on a mouse-only press before the option click', () => {
   render(<Harness />)
   const trigger = screen.getByTestId('test-select')

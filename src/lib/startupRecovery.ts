@@ -123,6 +123,13 @@ async function rollbackArchivedReplacement(
   return { ok: true }
 }
 
+/**
+ * WebKit can grant a Web Lock before this tab sees the localStorage writes the
+ * previous holder made. Rolling back on that stale record would undo a
+ * replacement that had just committed, so let the writes arrive first.
+ */
+const STORAGE_SETTLE_MS = 250
+
 async function recoverPreparedUnderLock(
   storage: StorageLike,
   lockManager: DriveLockManager,
@@ -135,6 +142,7 @@ async function recoverPreparedUnderLock(
       async () => {
         // The writer may have committed or removed its record while this tab
         // waited for the same write boundary. Re-read before deciding.
+        await new Promise((resolve) => setTimeout(resolve, STORAGE_SETTLE_MS))
         const loaded = loadReplacementJournal(storage)
         if (loaded.status === 'none') {
           return { status: 'ready', recovery: { status: 'none' } }
