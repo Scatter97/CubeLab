@@ -18,6 +18,7 @@ import {
 } from './lib/repository/repository'
 import { recoverReplacementAtStartup } from './lib/startupRecovery'
 import { applyPendingSolveRestoresAtStartup } from './lib/solveRecovery'
+import { applyPendingTrainingAttempts } from './lib/training/pendingAttempts'
 import { runStartupMigration } from './lib/startupMigration'
 import {
   loadOnboardingBootstrap,
@@ -193,6 +194,7 @@ export default function Bootstrap({ shell }: { shell?: ReactNode } = {}) {
         setPhase({ kind: 'blocked', message, failure: { kind: 'migration', message } })
         return
       }
+      await applyPendingTrainingAttempts()
       const snapshot: SessionsSnapshot = repository.sessionsSnapshot()
       const settings = repository.settingsSnapshot()
       if (!settings.ok) {

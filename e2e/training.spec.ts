@@ -317,6 +317,45 @@ test('refresh resumes, reports update after DNF correction, and Training deletio
   expect((await read(page)).activeVisitId).not.toBe(id)
 })
 
+for (const ending of ['reload', 'closed tab'] as const) {
+  test(`an attempt survives a ${ending} before its database save finishes`, async ({ page, context }) => {
+    await seed(page)
+    await begin(page)
+    await start(page)
+    // Hold the database writer so the save cannot finish. Leaving the page releases it.
+    await page.evaluate(() => new Promise<void>((held) => {
+      void navigator.locks.request('cubelab-db-writer', () => {
+        held()
+        return new Promise(() => {})
+      })
+    }))
+    await page.keyboard.press('Space')
+    await expect(page.getByTestId('attempt-history-row')).toHaveCount(1)
+    expect((await read(page)).attempts).toHaveLength(0)
+
+    let next = page
+    if (ending === 'reload') await page.reload()
+    else {
+      await page.close()
+      next = await context.newPage()
+      await next.goto('/')
+      await next.getByTestId('training-nav').click()
+    }
+    await resumeSession(next)
+    await expect(next.getByTestId('attempt-history-row')).toHaveCount(1)
+    const saved = (await read(next)).attempts
+    expect(saved).toHaveLength(1)
+
+    // The recovered copy is used once.
+    await next.reload()
+    await resumeSession(next)
+    await expect(next.getByTestId('attempt-history-row')).toHaveCount(1)
+    expect((await read(next)).attempts).toEqual(saved)
+    expect(await next.evaluate(() => Object.keys(localStorage)
+      .filter((key) => key.startsWith('cubelab:training-pending-attempt')))).toEqual([])
+  })
+}
+
 test('storage conflicts preserve external bytes and retain unsaved completions for recovery', async ({ page }) => {
   await seed(page); await begin(page); await start(page)
   await page.evaluate(async () => {

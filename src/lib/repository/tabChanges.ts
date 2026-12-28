@@ -1,5 +1,6 @@
 import type { Session, SessionsData, Solve } from '../../types'
 import type { TrainingData } from '../training/types'
+import { trainingOutcome } from '../training/results'
 import { canonicalJson } from './blocks'
 
 export function same(a: unknown, b: unknown): boolean {
@@ -74,8 +75,15 @@ export function sessionChanges(base: SessionsData, edit: SessionsData, current: 
 
 export function trainingChanges(base: TrainingData, edit: TrainingData, current: TrainingData): TrainingData {
   if (base === current) return edit
+  // A starting tab may already have saved this edit's new attempt from its
+  // recovery copy. It is counted there, so it must not be counted again.
+  const known = new Set(base.attempts.map(a => a.id))
+  const live = new Set(current.attempts.map(a => a.id))
+  const counted = edit.attempts.filter(a => !known.has(a.id) && live.has(a.id) &&
+    a.mode === 'recognition' && trainingOutcome(a.result) !== 'unsupported')
   const counts = (set: 'oll' | 'pll') => Math.max(0, (current.recognitionCounts?.[set] ?? 0)
-    + (edit.recognitionCounts?.[set] ?? 0) - (base.recognitionCounts?.[set] ?? 0))
+    + (edit.recognitionCounts?.[set] ?? 0) - (base.recognitionCounts?.[set] ?? 0)
+    - counted.filter(a => a.setId === set).length)
   const attempts = byId([...base.attempts].reverse(), [...edit.attempts].reverse(),
     [...current.attempts].reverse()).reverse()
   const visits = byId(base.visits, edit.visits, current.visits, (old, next, live) => {

@@ -186,6 +186,11 @@ function isActiveTombstone(tombstone: TrainingTombstone): boolean {
   return tombstone.restoredAt === undefined || tombstone.restoredAt <= tombstone.deletedAt
 }
 
+export function isTrainingAttemptDeleted(state: TrainingDeletionState, attemptId: string): boolean {
+  return state.tombstones.some((tombstone) =>
+    tombstone.kind === 'attempt' && tombstone.id === attemptId && isActiveTombstone(tombstone))
+}
+
 function upsertTombstones(
   current: readonly TrainingTombstone[],
   additions: readonly TrainingTombstone[],

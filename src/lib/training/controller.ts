@@ -9,6 +9,7 @@ import { addCalibrationSample, beginCalibration, completeCalibration, decideTrai
 import { appendTrainingAttempt, correctTrainingAttribution, correctTrainingResult, createTrainingAttempt, finishTrainingVisit, removeArchivedTrainingSession } from './records'
 import { acknowledgeTrainingReport, activeTrainingSession, beginTrainingSession, continueTrainingSession, transitionTrainingVisit, type TrainingVisitEvent } from './visits'
 import { getTrainingDomainSettings } from './settings'
+import { bufferTrainingAttempt, releaseTrainingAttempts } from './pendingAttempts'
 import { trainingOutcome } from './results'
 import { algorithmSnapshot, availableAlgorithm, prepareTrainingSetup } from './runtime'
 import { preferredAlgorithmSnapshot, resolveCapturedAlgorithm } from './algorithmSelection'
@@ -286,6 +287,7 @@ export class TrainingController {
       const committed = repository.readTrainingLoad()
       this.expectedRaw = committed.ok ? committed.raw : saved.raw
       this.savedData = committed.ok ? committed.data : data
+      releaseTrainingAttempts(this.savedData)
       if (this.state.data === data && this.savedData !== data) this.patch({ data: this.savedData })
       if (this.pendingOperation === operation) this.pendingOperation = null
       this.patch({ pendingSave: false, error: null })
@@ -692,6 +694,7 @@ export class TrainingController {
     const attempt = createTrainingAttempt({ ...context, rawMs, createdAt: this.now() })
     const next = appendTrainingAttempt(this.state.data, attempt)
     const saved = this.commit(next)
+    if (typeof saved !== 'boolean') bufferTrainingAttempt(attempt)
     this.patch({ lastResultId: attempt.id, setup: null })
     if (typeof saved !== 'boolean') {
       return saved.then((ok) => {

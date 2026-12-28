@@ -15,9 +15,12 @@ These are current boundaries; dated repair details are in the
   site data.
 - **Some changes show just before they are saved.** A new solve is kept in the
   local completion buffer until its IndexedDB save commits, so a reload or closed
-  tab cannot lose it unless the browser also refuses that buffer write. Training
-  attempts, settings, and new, renamed, reordered or adjusted sessions have no
-  such copy: leaving the page within about 50 ms of the change can lose it.
+  tab cannot lose it unless the browser also refuses that buffer write. A new
+  Training attempt is kept the same way. If another tab ends its session before
+  the replay, the kept attempt cannot be added and stays in browser storage.
+  Settings, new, renamed, reordered or adjusted sessions, and other Training
+  changes (corrected results, Undo, case choices) have no such copy: leaving the
+  page within about 50 ms of the change can lose it.
   Penalties, comments, deletions, merges and splits appear only after they are
   saved. If another tab is saving a solve at the moment a Drive backup starts,
   that backup can stop with a retryable message; the solve is still saved.

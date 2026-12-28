@@ -22,6 +22,7 @@ import {
   markReplacementCommitted,
 } from './replacement'
 import { SOLVE_RECOVERY_STORAGE_KEY } from './solveRecovery'
+import { PENDING_TRAINING_ATTEMPT_PREFIX } from './training/pendingAttempts'
 import { TRAINING_STORAGE_KEY } from './training/storage'
 import { TRAINING_DELETIONS_KEY } from './trainingDeletion'
 import {
@@ -65,6 +66,7 @@ export const RECOVERY_STORAGE_KEYS = [
 
 export const RECOVERY_DYNAMIC_KEY_PREFIXES = [
   PENDING_COMPLETION_ENTRY_PREFIX,
+  PENDING_TRAINING_ATTEMPT_PREFIX,
   UPGRADE_ARCHIVE_FALLBACK_PREFIX,
 ] as const
 

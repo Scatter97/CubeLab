@@ -14,7 +14,8 @@
  *
  * Excluded as device-local or non-portable: OAuth tokens, retired sync
  * ledgers, device IDs, backup schedule counters, this file's inflight record,
- * undo/replacement journals, pending-completion buffers, the theme cache,
+ * undo/replacement journals, pending-completion and pending Training attempt
+ * copies, the theme cache,
  * onboarding drafts, and sessionStorage. The device label is display metadata
  * for the file list and is not restored as an identity.
  *

@@ -5,6 +5,40 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Training attempts lost by a reload right after stopping — 2026-12-28 (unreleased)
+
+- Training attempts had the gap fixed for solves below: they were on screen
+  before their IndexedDB save committed, and leaving the page lost them.
+- Each new attempt is now copied to `cubelab:training-pending-attempt:v1:<id>`
+  as the timer stops and removed once it is saved. Startup adds a leftover copy
+  by attempt ID, before Training opens.
+- **Safety review:**
+  - *Version:* Training stays at v1. The copy is a new device-local record,
+    version 1, holding one unchanged Training v1 attempt. No migration is needed.
+  - *Fixture:* `training-pending-attempt-v1.json`.
+  - *Never twice, never over newer data:* the replay skips saved and deleted
+    attempts, uses the ordinary Training save rules, and commits only if no other
+    tab saved since it read the history. If two tabs save one attempt, it is
+    stored and counted once.
+  - *Failures:* tests cover a save that never finishes, a refused save, a refused
+    copy, a damaged deletion record, a damaged copy and a newer version. The copy
+    is kept unless the attempt is saved or deleted. A failed replay does not block
+    startup.
+  - *Recovery, backup and Drive:* the emergency recovery package includes the
+    copies. Native and Drive backups do not, and their formats are unchanged.
+  - *Rollback:* an older release ignores the copies and leaves them in place.
+- Settings, session changes and other Training changes still have the gap. See
+  [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors),
+`npm run check:data` (340, now including the new test file) and 38 affected
+Vitest files (421) covering Training, the repository, recovery and backup. Four
+new unit cases fail with the fix disabled. The new reload and closed-tab cases in
+`training.spec.ts` fail in Chromium without the fix and pass in Chromium, Firefox
+and WebKit (Ubuntu 24.04 userland) with it. `training` and `training-backup`
+passed in Chromium, except the light/dark accessibility case, which timed out on
+the loaded computer and passed alone. The full Playwright suite was not run.
+
 ## Code simplification — 2026-12-28 (0.09.261228:13)
 
 Behaviour, appearance and stored formats are meant to be unchanged. Each step is

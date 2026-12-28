@@ -558,6 +558,15 @@ export class ApplicationRepository {
     }).catch(() => false)
   }
 
+  /** Commits only when no other tab has saved since `revision` was read. */
+  saveTrainingIfRevision(next: TrainingData, raw: string, revision: number): Promise<boolean> {
+    if (isSiteResetInProgress()) return Promise.resolve(false)
+    return this.enqueue(async () => {
+      if (this.dataRevision !== revision || !(await this.storedTrainingMatches())) return false
+      return this.writeTraining(next, raw)
+    }).catch(() => false)
+  }
+
   stageTraining(next: TrainingData): Promise<TrainingSaveResult> {
     if (isSiteResetInProgress()) {
       return Promise.resolve({

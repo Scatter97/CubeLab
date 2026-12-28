@@ -1,5 +1,10 @@
 # CubeLab Training — Current Status
 
+**2026-12-28 attempts survive a quick reload (unreleased)** — A new attempt is
+copied to its own local key when the timer stops and dropped once IndexedDB has
+it. Startup adds a leftover copy by attempt ID. Training stays at v1. See
+[E21](./PROJECT_MEMORY.md#e21-recovery-copy-of-an-unsaved-attempt--2026-12-28).
+
 **2026-12-28 storage conflict guard (0.09.261228:3)** — Training saves again refuse
 to overwrite stored bytes that changed without a database revision. The check was
 lost in the 2026-12-13 multi-tab work. Merging between tabs is unchanged.
