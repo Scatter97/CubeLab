@@ -654,20 +654,30 @@ test('csTimer columns follow dragged headers, cancel on Escape and persist only 
 })
 
 
-test('reordering from Analytics opens the actual Timer panel with no solves on mobile', async ({ page }) => {
+test('reordering from Analytics opens the actual Timer panel with no solves, and is not offered on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await page.getByTestId('analytics-nav').click()
   const settings = await openSettings(page)
   await settings.getByTestId('settings-category-statistics').click()
-  await settings.getByLabel('csTimer statistics table').check()
-  await settings.getByRole('button', { name: 'Reorder columns' }).click()
+  const tableSwitch = settings.getByLabel('csTimer statistics table')
+  await tableSwitch.check()
+  await expect(tableSwitch).toBeChecked()
+  const reorder = settings.getByRole('button', { name: 'Reorder columns' })
+  await expect(reorder).toHaveCount(0)
+  // 900 px is the widest phone layout, where the table is still replaced by cards.
+  await page.setViewportSize({ width: 900, height: 800 })
+  await expect(reorder).toHaveCount(0)
+
+  await page.setViewportSize({ width: 901, height: 800 })
+  await reorder.click()
   const panel = page.getByRole('region', { name: 'Statistics', exact: true })
+  const done = panel.getByRole('button', { name: 'Done reordering columns' })
   await expect(panel.getByRole('columnheader', { name: 'current' })).toBeInViewport()
-  await expect(panel.getByRole('button', { name: 'Done reordering columns' })).toBeInViewport()
+  await expect(done).toBeInViewport()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.keyboard.press('Escape')
-  await expect(panel.getByRole('table')).toHaveCount(0)
+  await expect(done).toHaveCount(0)
   await expect(page.getByTestId('settings-button')).toBeFocused()
 })

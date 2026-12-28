@@ -5,6 +5,23 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Reorder columns hidden on phones — 2026-12-28 (unreleased)
+
+- Settings no longer offers **Reorder columns** at phone widths (900 px and
+  below). The csTimer statistics table is desktop-only, so the button opened a
+  mode with no headers to drag. Desktop reordering is unchanged.
+- Hiding it was a default chosen while Joshua was away. The change has its own
+  commit, so it can be reverted alone. The alternative is to show the table on
+  phones while reordering.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors, 23 warnings),
+full Vitest (2,047), normal production `npm run build` and `git diff --check`.
+Playwright (`--workers=4`, one browser at a time) `statistics`,
+`settings-redesign`, `phone-layout`, `timer-averages` and `average-trimming`:
+Chromium 54 passed, Firefox 54 passed, WebKit 52 passed and 2 failed. The
+reorder test passed in all three. The section below covers the two WebKit
+failures, which this change did not cause.
+
 ## Full browser run and fixes — 2026-12-28 (unreleased)
 
 The full suite ran once per browser, one browser at a time, four workers, no
@@ -39,10 +56,8 @@ where Playwright's Firefox sends no release; engine rounding and text
 measurements; and checks that ran before a theme change, focus move, refit or
 save had finished. No test was skipped or removed.
 
-**Still failing in all three browsers:** `statistics.spec.ts` "reordering from
-Analytics opens the actual Timer panel with no solves on mobile". Settings
-offers **Reorder columns** on phones, but the csTimer table is desktop-only, so
-there are no headers to drag.
+The one remaining failure, in all three browsers, was the phone column-reorder
+test. The section above covers it.
 
 **Verification with the fixes**
 

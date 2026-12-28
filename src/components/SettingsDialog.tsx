@@ -2,6 +2,7 @@ import { Checkbox, Slider, SwitchControl, Toggle } from '@/components/ui/control
 import { Alert, Button, ButtonGroup, Input, Label, Table } from '@/components/ui/elements'
 import { HoldPresets } from './HoldPresets'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { usePhoneLayout } from '../hooks/usePhoneLayout'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { formatSolveCount } from '../lib/format'
 import { AboutInfo } from './AboutDialog'
@@ -519,6 +520,8 @@ function SettingsContent({
       ))}
     </div>
   )
+  // Phones never show the statistics table, so they have no columns to reorder.
+  const { phone } = usePhoneLayout()
   const multipleMetrics = Object.values(settings.statMetricVisibility).filter(Boolean).length >= 2
   const reorderHint = !onReorderColumns
     ? 'Open Settings from the Timer to reorder columns.'
@@ -1285,7 +1288,7 @@ function SettingsContent({
               </div>
             </fieldset>
 
-            {settings.csTimerStats && (
+            {settings.csTimerStats && !phone && (
               <Button
                 type="button"
                 className="settings-data-button"

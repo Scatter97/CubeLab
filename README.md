@@ -1399,7 +1399,8 @@ layouts keeps your choices. The table fills the height selected with the same
 divider as the cards. Wide results wrap within table cells.
 
 With at least two visible metrics, open **Settings → Statistics → Customize
-statistics panel → Reorder columns**. Settings closes and the Timer highlights
+statistics panel → Reorder columns** (hidden on phones, which keep the cards).
+Settings closes and the Timer highlights
 its Statistics panel. The rest of the page dims and timing is disabled.
 Drag a header with a mouse or touch to move the entire column. Other columns
 slide aside unless reduced motion is enabled. Drop to save or press Escape

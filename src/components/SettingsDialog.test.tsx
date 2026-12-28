@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsDialog } from './SettingsDialog'
+import { PHONE_QUERY } from '../hooks/usePhoneLayout'
 import { DEFAULT_SETTINGS } from '../lib/storage'
 import type { Settings } from '../types'
 import { createEmptyTrainingData } from '../lib/training/storage'
@@ -564,6 +565,19 @@ it('only enables column editing with multiple visible metrics in the table', () 
     view.unmount()
   }
   expect(onReorderColumns).toHaveBeenCalledOnce()
+})
+
+it('hides column editing on phones, which never show the table', () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === PHONE_QUERY, addEventListener: () => {}, removeEventListener: () => {},
+  }))
+  try {
+    renderSettings({ onReorderColumns: vi.fn(), settings: { ...DEFAULT_SETTINGS, csTimerStats: true } })
+    fireEvent.click(screen.getByTestId('settings-category-statistics'))
+    expect(screen.queryByRole('button', { name: 'Reorder columns' })).toBeNull()
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
 
 it('toggles the Confirm Time comment box', () => {
