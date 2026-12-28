@@ -93,6 +93,8 @@ import { serializeStartupShellHint, writeStartupShellHint } from './lib/startupS
 import { SessionSetupDialog } from './components/SessionSetupDialog'
 import { RoundSummaryDialog } from './components/competition/RoundSummaryDialog'
 import { useDurableReplacement } from './hooks/useDurableReplacement'
+import { useSiteReset } from './hooks/useSiteReset'
+import { SiteResetStatus } from './components/SiteResetStatus'
 import { useSolveBeeps } from './hooks/useSolveBeeps'
 import { getMetronomePrefs } from './lib/metronome'
 import {
@@ -107,7 +109,7 @@ import {
   type Backup,
 } from './lib/backup'
 import { preparePortableBackupExport } from './lib/portableBackup'
-import { closeApplicationRepository, getApplicationRepository } from './lib/repository/authority'
+import { getApplicationRepository } from './lib/repository/authority'
 import { stageTrainingSnapshot } from './lib/training/storage'
 import { getEventLabel, isUnscrambledEvent } from './lib/events'
 import { formatStatValue, formatTime } from './lib/format'
@@ -120,21 +122,9 @@ import {
   type CompetitionRound,
 } from './lib/competition'
 import { createDriveTransport } from './lib/driveTransport'
-import {
-  beginSiteResetGate,
-  createFailedSiteResetResult,
-  createSiteResetRunId,
-  isSiteResetInProgress,
-  publishSiteResetSignal,
-  resetSiteStorage,
-  subscribeToSiteReset,
-  waitForSyncIdle,
-  type SiteResetSignal,
-  type SiteResetStorageResult,
-} from './lib/siteReset'
+import { isSiteResetInProgress } from './lib/siteReset'
 import { requestStoragePersistence } from './lib/storagePersistence'
 import { loadLocalDeletionsChecked } from './lib/localDeletions'
-import { isFullBackupBusy } from './lib/fullBackupDrive'
 import {
   addPendingSolveRestore,
   applyPendingSolveRestores,
@@ -427,16 +417,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [reorderingColumns, setReorderingColumns] = useState(false)
-  const [siteResetOpen, setSiteResetOpen] = useState(false)
-  const [siteResetPhase, setSiteResetPhase] = useState<
-    'idle' | 'resetting' | 'failed'
-  >('idle')
-  const [siteResetResult, setSiteResetResult] =
-    useState<SiteResetStorageResult | null>(null)
-  const [remoteSiteReset, setRemoteSiteReset] = useState<
-    'begin' | 'failed' | null
-  >(null)
-  const siteResetRunIdRef = useRef<string | null>(null)
   const savedTrainingData = training.controller.getSavedData()
   const trainingBackupSnapshot = training.controller.getBackupSnapshot()
   const savedTrainingSession = activeTrainingSession(savedTrainingData)
@@ -708,35 +688,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const deletions = useLocalDeletions(syncSessionsData, storageOk && settingsStorageOk)
   const { recordDeletion, restoreDeletion } = deletions
 
-  useEffect(() => {
-    return subscribeToSiteReset((signal) => {
-      // Ignore our own broadcast; the initiating tab handles its phases
-      // directly and must be able to show retry/failure UI.
-      if (signal.runId === siteResetRunIdRef.current) return
-      if (signal.phase === 'begin') {
-        // Another tab owns the reset. Stop this tab's writes and Drive access
-        // before that tab clears shared storage. Gate first: persisting the
-        // disabled preference must not recreate a CubeLab key after the owner
-        // has already cleared storage.
-        beginSiteResetGate()
-        closeApplicationRepository()
-        driveTransport?.blockForReset?.()
-        setRemoteSiteReset('begin')
-        return
-      }
-      if (signal.phase === 'failed') {
-        // Keep this tab gated and hold its stale in-memory collections. The
-        // initiating tab retains the retry UI; reloading here would clear the
-        // gate and risk writing a partial state back over the reset.
-        setRemoteSiteReset('failed')
-        return
-      }
-      // Complete or explicitly abandoned: reload so this document cannot
-      // retain stale in-memory collections and write them back over the
-      // reset storage.
-      window.location.reload()
-    })
-  }, [driveTransport])
+  const siteReset = useSiteReset(driveTransport, showToast)
+  const setSiteResetOpen = siteReset.setOpen
 
   const commitDurableReplacement = useDurableReplacement({
     timerStatusRef,
@@ -1011,10 +964,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     mergeSessionsOpen ||
     splitSessionSource !== null ||
     createSessionOpen ||
-    siteResetOpen ||
-    siteResetPhase === 'resetting' ||
-    siteResetPhase === 'failed' ||
-    remoteSiteReset !== null
+    siteReset.blocking
   const cancelTimerBase = timer.cancel
   const timerCancel = useCallback(() => {
     // Escape cancels a hold/inspection, never a running solve. The machine
@@ -1488,90 +1438,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     timer.state.status,
   ])
 
-  const siteResetRunningRef = useRef(false)
-
   const handleOpenSiteReset = useCallback(() => {
     if (timer.state.status !== 'idle') return
     setSettingsOpen(false)
     setSiteResetOpen(true)
   }, [timer.state.status])
-
-  const runSiteReset = useCallback(async () => {
-    if (siteResetRunningRef.current) return
-    siteResetRunningRef.current = true
-    setSiteResetOpen(false)
-    setSiteResetResult(null)
-    setSiteResetPhase('resetting')
-
-    const runId = createSiteResetRunId()
-    siteResetRunIdRef.current = runId
-    const signal = (
-      phase: SiteResetSignal['phase'],
-    ): SiteResetSignal => ({
-      type: 'cubelab-site-reset',
-      phase,
-      runId,
-      at: Date.now(),
-    })
-
-    beginSiteResetGate()
-    publishSiteResetSignal(signal('begin'))
-    driveTransport?.blockForReset?.()
-
-    // Give other tabs a turn to receive the begin signal, gate their writes,
-    // and block Drive access before shared storage is cleared. Other tabs must not
-    // write stale data between the clear and reload.
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 100))
-
-    // Let any run that was already in flight abort and settle before local
-    // storage is cleared. If it cannot stop, keep the data and fail closed.
-    const backupStopped = await waitForSyncIdle(() => isFullBackupBusy())
-    if (!backupStopped) {
-      siteResetRunningRef.current = false
-      publishSiteResetSignal(signal('failed'))
-      setSiteResetResult(
-        createFailedSiteResetResult(
-          'A Google Drive backup did not stop. Nothing was cleared. Wait for it to finish, then retry.',
-        ),
-      )
-      setSiteResetPhase('failed')
-      return
-    }
-
-    const result = await resetSiteStorage()
-    if (!result.ok) {
-      siteResetRunningRef.current = false
-      publishSiteResetSignal(signal('failed'))
-      setSiteResetResult(result)
-      setSiteResetPhase('failed')
-      return
-    }
-
-    publishSiteResetSignal(signal('complete'))
-    // Give BroadcastChannel a turn to notify other tabs before this document
-    // reloads. The write gate remains active for every intervening task.
-    window.setTimeout(() => window.location.reload(), 50)
-  }, [driveTransport])
-
-  const confirmSiteReset = useCallback(() => {
-    void exclusiveActivity(runSiteReset, () => { showToast({ message: BUSY_MESSAGE }) })
-  }, [runSiteReset, showToast])
-
-  const retrySiteReset = useCallback(() => {
-    void exclusiveActivity(runSiteReset, () => { showToast({ message: BUSY_MESSAGE }) })
-  }, [runSiteReset, showToast])
-
-  const abandonSiteReset = useCallback(() => {
-    // The user explicitly chose to leave a partial reset. Tell gated tabs to
-    // reload too, otherwise they would stay locked with no retry UI.
-    publishSiteResetSignal({
-      type: 'cubelab-site-reset',
-      phase: 'abandoned',
-      runId: siteResetRunIdRef.current ?? createSiteResetRunId(),
-      at: Date.now(),
-    })
-    window.setTimeout(() => window.location.reload(), 50)
-  }, [])
 
   const handleOpenDeleteAllSessions = useCallback(() => {
     if (timer.state.status !== 'idle') return
@@ -2171,7 +2042,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   }, [pendingImport, restoreHeaderSettingsFocus])
 
   const confirmContent = useMemo<ConfirmContent | null>(() => {
-    if (siteResetOpen) return confirmSiteResetContent(confirmSiteReset)
+    if (siteReset.open) return confirmSiteResetContent(siteReset.confirm)
     if (deleteAllOpen) return confirmDeleteAllSessionsContent(sessions.length, totalSolveCount, confirmDeleteAllSessions)
     if (resetAllOpen) return confirmResetAllSolvesContent(sessions.length, totalSolveCount, confirmResetAll)
     if (pendingImport) {
@@ -2193,14 +2064,14 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     confirmImport,
     convertToPracticeOpen,
     confirmResetAll,
-    confirmSiteReset,
     deleteAllOpen,
     pendingImport,
     resetAllOpen,
     savedTrainingData,
     sessionToDelete,
     sessions,
-    siteResetOpen,
+    siteReset.confirm,
+    siteReset.open,
     solves.length,
     totalSolveCount,
   ])
@@ -2932,47 +2803,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         </Suspense>
       ) : null}
 
-      {siteResetPhase === 'resetting' || remoteSiteReset ? (
-        <div
-          className="dialog-loading-overlay"
-          data-testid="site-reset-progress"
-          role="status"
-          aria-live="polite"
-        >
-          {siteResetPhase === 'resetting'
-            ? 'Resetting CubeLab…'
-            : remoteSiteReset === 'failed'
-              ? 'Another CubeLab tab could not finish resetting site data. This tab is locked to prevent stale writes. Retry or close that tab.'
-              : 'Another CubeLab tab is resetting site data…'}
-        </div>
-      ) : null}
-
-      {siteResetPhase === 'failed' && siteResetResult ? (
-        <ConfirmDialog
-          open
-          eyebrow="Developer · Danger zone"
-          title="Reset could not finish"
-          description={
-            <>
-              CubeLab did not report success. Google Drive synchronization
-              remains disabled, local sign-in remains blocked, and other
-              CubeLab tabs stay locked to prevent stale writes. Close other
-              CubeLab tabs, then retry.
-            </>
-          }
-          details={
-            <ul>
-              {siteResetResult.errors.map((error, index) => (
-                <li key={`${index}-${error}`}>{error}</li>
-              ))}
-            </ul>
-          }
-          cancelLabel="Reload without finishing"
-          confirmLabel="Retry reset"
-          onCancel={abandonSiteReset}
-          onConfirm={retrySiteReset}
-        />
-      ) : null}
+      <SiteResetStatus reset={siteReset} />
 
       {!notifyInSolveDialog && (trainingToastHost ? createPortal(notification, trainingToastHost) : notification)}
     </div>
