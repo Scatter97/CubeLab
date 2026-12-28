@@ -14,6 +14,19 @@ import type { ActiveScrambleSeed } from './useScrambleSeed'
 
 type Slots = [string | null, string | null]
 
+/** Where the displayed scramble is in a list the user entered. */
+export interface ScrambleListPosition {
+  position: number
+  total: number
+}
+
+interface HistoryEntry {
+  text: string
+  /** Its place in the seed. Entered and random scrambles have none. */
+  number: number | null
+  list?: ScrambleListPosition
+}
+
 export interface ScrambleController {
   scramble: string | null
   nextScramble: string | null
@@ -23,7 +36,11 @@ export interface ScrambleController {
   error: string | null
   hasPrevious: boolean
   previous: () => void
-  replay: (text: string) => void
+  /** Shows these scrambles in order, then returns to the one displayed now. */
+  replay: (scrambles: string | readonly string[]) => void
+  list: ScrambleListPosition | null
+  /** Skips the rest of the list. Its scrambles stay available through `previous`. */
+  leaveList: () => void
   /** Promotes the queued scramble and starts generating another. */
   advance: () => void
   retry: () => void
@@ -45,7 +62,7 @@ const HISTORY_LIMIT = 100
  */
 export function useScramble(event: import('../types').PuzzleEvent = '333', enabled = true, cubeSize?: number, seed: ActiveScrambleSeed | null = null): ScrambleController {
   const [slots, setSlots] = useState<Slots>(EMPTY_SLOTS)
-  const [history, setHistory] = useState<{ text: string; number: number | null }[]>([])
+  const [history, setHistory] = useState<HistoryEntry[]>([])
   // Zero follows the live queue. Browsing earlier entries leaves prefetch intact.
   const [offset, setOffset] = useState(0)
   const slotsRef = useRef<Slots>(EMPTY_SLOTS)
@@ -185,19 +202,29 @@ export function useScramble(event: import('../types').PuzzleEvent = '333', enabl
     setFillVersion((version) => version + 1)
   }, [])
 
+  const list = (offset && history.at(-offset)?.list) || null
+
   return {
     scramble: offset ? history.at(-offset)?.text ?? null : slots[0],
     seedNumber: offset ? history.at(-offset)?.number ?? null : seed && !placeholder ? liveNumber : null,
     nextScramble: offset > 1 ? history.at(1 - offset)?.text ?? null : offset ? slots[0] : slots[1],
-    replay: (text) => {
-      if (placeholder || !text.trim()) return
+    replay: (scrambles) => {
+      const texts = (typeof scrambles === 'string' ? [scrambles] : scrambles).filter((text) => text.trim())
+      if (placeholder || !texts.length) return
+      const entries = texts.map((text, index): HistoryEntry =>
+        texts.length > 1 ? { text, number: null, list: { position: index + 1, total: texts.length } } : { text, number: null })
       // Insert immediately before the displayed scramble. Next resumes the existing queue.
       setHistory(past => {
         const index = past.length - offset
-        const next = [...past.slice(0, index), { text, number: null }, ...past.slice(index)]
-        return offset === HISTORY_LIMIT ? next.slice(0, HISTORY_LIMIT) : next.slice(-HISTORY_LIMIT)
+        const next = [...past.slice(0, index), ...entries, ...past.slice(index)]
+        // Only scrambles already passed make room, never ones still to come.
+        return next.slice(Math.max(0, Math.min(index, next.length - HISTORY_LIMIT)))
       })
-      setOffset(Math.min(HISTORY_LIMIT, offset + 1))
+      setOffset(offset + entries.length)
+    },
+    list,
+    leaveList: () => {
+      if (list) setOffset(Math.max(0, offset - (list.total - list.position + 1)))
     },
     hasPrevious: offset < history.length,
     previous: () => setOffset((value) => Math.min(value + 1, history.length)),

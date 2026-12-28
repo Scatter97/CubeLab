@@ -834,6 +834,7 @@ and wider).
 | Undo a result change or deletion | <kbd>Ctrl</kbd>+<kbd>Z</kbd> |
 | Last or next scramble | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> or <kbd>→</kbd> |
 | Enter your own scramble | Click the pencil button beside **Next scramble**, type or paste the scramble, and press <kbd>Enter</kbd>. <kbd>Esc</kbd> or the pencil again cancels. The text is used as typed (extra spaces and line breaks collapse); it is not checked against the event's notation. **Next scramble** returns to the generated queue. |
+| Solve a list of scrambles in order | Click the pencil button and paste the list, one scramble on each line, then press <kbd>Enter</kbd>. Numbers in front are ignored. <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line. The label above the scramble shows your place, such as **3 of 12**, and its **×** skips the rest. Generated scrambles return after the last one |
 | Resize the Scramble panel (desktop) | Drag its bottom edge, or focus the edge and use the arrow keys (<kbd>Shift</kbd> for larger steps); double-click or <kbd>Enter</kbd> restores automatic height. Saved for each session and layout |
 | Add a tool panel | Click the **Add tool panel** wrench above the scramble or **Tools** in the csTimer dock |
 | Close a tool panel | Click **×** in its header |

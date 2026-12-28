@@ -284,7 +284,16 @@ Owners: [timer machine](src/timer/machine.ts), [timer hook](src/hooks/useTimer.t
   generated scramble or 2D/3D visualization. Imported solves keep their original
   scramble text. Legacy custom-event IDs normalize to MISC on load.
 
-Owners: [events](src/lib/events.ts), [scramble queue](src/hooks/useScramble.ts),
+- The scramble box takes one scramble or a list of up to 500. The box says how many
+  it found before Enter. Each line is one scramble; numbers in front are dropped.
+  In a numbered list, a line without a number continues the one above. A single
+  scramble wrapped over several short lines, as megaminx is printed, stays one.
+  MBLD and relay scrambles hold several lines, so a blank line separates those.
+- A list shows its place beside the event label and moves on with each solve or
+  **Next scramble**. Skipping the rest keeps them under **Last scramble**. The list
+  ends on a reload or when the event changes.
+
+Owners: [events](src/lib/events.ts), [pasted lists](src/lib/scrambleList.ts), [scramble queue](src/hooks/useScramble.ts),
 [scramble component](src/components/ScramblePanel.tsx),
 [scramble seeds](src/lib/scrambleSeed.ts),
 [tool panel](src/components/ToolPanel.tsx).

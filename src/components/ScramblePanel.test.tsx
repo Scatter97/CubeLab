@@ -164,9 +164,33 @@ describe('ScramblePanel scramble entry', () => {
     const box = open()
     fireEvent.change(box, { target: { value: "  R U  R'\nU'  " } })
     fireEvent.keyDown(box, { key: 'Enter' })
-    expect(onEnter).toHaveBeenCalledExactlyOnceWith("R U R' U'")
+    expect(onEnter).toHaveBeenCalledExactlyOnceWith(["R U R' U'"])
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Enter scramble' })).toHaveFocus()
+  })
+
+  it('takes a pasted list, says how many it found and keeps Shift+Enter for a new line', () => {
+    const onEnter = vi.fn()
+    render(<ScramblePanel {...baseProps} event="222" onEnter={onEnter} />)
+    const box = open()
+    fireEvent.change(box, { target: { value: "1. R U F2 R' U2 F R\n2. F R2 U F' R U' F2" } })
+    expect(box).toHaveAccessibleDescription('2 scrambles, used in order')
+    fireEvent.keyDown(box, { key: 'Enter', shiftKey: true })
+    expect(onEnter).not.toHaveBeenCalled()
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(onEnter).toHaveBeenCalledExactlyOnceWith(["R U F2 R' U2 F R", "F R2 U F' R U' F2"])
+  })
+
+  it('shows the place in the list and skips the rest of it', () => {
+    const onLeaveList = vi.fn()
+    const { rerender } = render(<ScramblePanel {...baseProps} list={{ position: 3, total: 12 }} onLeaveList={onLeaveList} />)
+    expect(screen.getByTestId('scramble-list')).toHaveTextContent('3 of 12')
+    fireEvent.click(screen.getByRole('button', { name: 'Skip the rest of the list' }))
+    expect(onLeaveList).toHaveBeenCalledOnce()
+    rerender(<ScramblePanel {...baseProps} canNavigate={false} list={{ position: 3, total: 12 }} />)
+    expect(screen.getByRole('button', { name: 'Skip the rest of the list' })).toBeDisabled()
+    rerender(<ScramblePanel {...baseProps} list={null} />)
+    expect(screen.queryByTestId('scramble-list')).toBeNull()
   })
 
   it('ignores a held Enter, an empty box and Escape', () => {

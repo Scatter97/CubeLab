@@ -724,6 +724,9 @@ These are current boundaries; dated repair details are in the
   values; CubeLab does not audit contrast for arbitrary custom combinations.
   Hold-to-preview shows the timer states, but low-contrast color choices remain
   the user's responsibility.
+- **A pasted list of scrambles is not saved.** Reloading the page or changing the
+  event ends it. Scrambles are not checked against the event, so a heading in the
+  pasted text becomes a scramble. Skip it with **Next scramble**.
 - **Phases cannot be changed after a session is created**, and phase times cannot be
   edited. Phased sessions merge only with the same number of phases. A solve that
   missed a press must be deleted or marked DNF. Analytics has no phase charts.

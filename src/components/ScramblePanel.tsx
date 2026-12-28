@@ -1,16 +1,18 @@
 import { Toggle } from '@/components/ui/controls'
 import { Button, Card, Textarea } from '@/components/ui/elements'
 import { MAX_CUBE_SIZE } from '../lib/cubeNet'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
-import { ENTERED_SCRAMBLE_MAX_LENGTH, normalizeEnteredScramble } from '../lib/scramble'
-import { WrenchIcon, ArrowLeftIcon, ArrowRightIcon, PencilIcon } from './Icons'
+import type { ScrambleListPosition } from '../hooks/useScramble'
+import { parseScrambles, SCRAMBLE_LIST_MAX_LENGTH } from '../lib/scrambleList'
+import { CloseIcon, WrenchIcon, ArrowLeftIcon, ArrowRightIcon, PencilIcon } from './Icons'
 import { ScrambleMoves } from './ScrambleMoves'
 import { ScrambleSeedButton } from './ScrambleSeedButton'
 import type { ScrambleSeedController } from '../hooks/useScrambleSeed'
 import type { ScrambleAlignment, PuzzleEvent } from '../types'
 import { getEventLabel } from '../lib/events'
 import { AdaptiveSelect } from './ShadcnSelectAdapter'
+import './scramble-list.css'
 
 interface ScramblePanelProps {
   cubeSize?: number
@@ -33,8 +35,10 @@ interface ScramblePanelProps {
   onPrevious: () => void
   /** True when a hand-entered scramble may replace the displayed one. */
   canEnter: boolean
-  /** Receives a cleaned, non-empty scramble the user typed or pasted. */
-  onEnter: (scramble: string) => void
+  /** Receives the cleaned scrambles the user typed or pasted, in order. */
+  onEnter: (scrambles: string[]) => void
+  list?: ScrambleListPosition | null
+  onLeaveList?: () => void
   /** Shared seed controls. Absent where seeds are not offered. */
   seed?: ScrambleSeedController
   /** The displayed scramble's place in the seed. */
@@ -70,6 +74,8 @@ export function ScramblePanel({
   onEnter,
   seed,
   seedNumber = null,
+  list,
+  onLeaveList,
   alignment,
   limitHeight = false,
   placeholder = false,
@@ -99,9 +105,9 @@ export function ScramblePanel({
     enterButtonRef.current?.focus()
   }
 
+  const drafted = useMemo(() => entering ? parseScrambles(draft, event) : [], [draft, entering, event])
   const submitEntry = () => {
-    const entered = normalizeEnteredScramble(draft)
-    if (entered) onEnter(entered)
+    if (drafted.length) onEnter(drafted)
     closeEntry()
   }
 
@@ -132,6 +138,15 @@ export function ScramblePanel({
           </span>
         )}
         {seed?.endedCode && <span className="scramble-seed">Seed stopped</span>}
+        {list && !entering ? (
+          <span className="scramble-list" data-testid="scramble-list">
+            {list.position} of {list.total}
+            <button type="button" disabled={!canNavigate} aria-label="Skip the rest of the list"
+              title="Skip the rest of the list" onClick={onLeaveList}>
+              <CloseIcon size={11} />
+            </button>
+          </span>
+        ) : null}
       </span>
 
       {entering ? (
@@ -140,9 +155,10 @@ export function ScramblePanel({
             className="scramble-entry"
             rows={1}
             value={draft}
-            maxLength={ENTERED_SCRAMBLE_MAX_LENGTH}
+            maxLength={SCRAMBLE_LIST_MAX_LENGTH}
             aria-label="Scramble to use"
-            placeholder="Type or paste a scramble, then press Enter"
+            aria-describedby="scramble-entry-count"
+            placeholder="Type or paste one or more scrambles, then press Enter"
             autoFocus
             autoCapitalize="off"
             autoComplete="off"
@@ -155,12 +171,15 @@ export function ScramblePanel({
               if (press.key === 'Escape') {
                 press.preventDefault()
                 closeEntry()
-              } else if (press.key === 'Enter' && !press.nativeEvent.isComposing) {
+              } else if (press.key === 'Enter' && !press.shiftKey && !press.nativeEvent.isComposing) {
                 press.preventDefault()
                 if (!press.repeat) submitEntry()
               }
             }}
           />
+          <span className="scramble-entry-count" id="scramble-entry-count" aria-live="polite">
+            {drafted.length > 1 ? `${drafted.length} scrambles, used in order` : null}
+          </span>
         </div>
       ) : (
         <div

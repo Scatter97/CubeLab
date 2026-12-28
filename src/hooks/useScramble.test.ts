@@ -289,3 +289,49 @@ it('numbers seeded scrambles, remembers the place and keeps typed ones unnumbere
   rerender({ event: '333', active: null })
   await waitFor(() => expect(result.current).toMatchObject({ scramble: 'scramble random', seedNumber: null }))
 })
+
+it('uses an entered list in order, then returns to the generated scrambles', async () => {
+  vi.mocked(generateScramble).mockResolvedValueOnce('R').mockResolvedValueOnce('U').mockResolvedValue('L')
+  const { result } = renderHook(() => useScramble('333'))
+  await waitFor(() => expect(result.current.nextScramble).toBe('U'))
+  act(() => result.current.replay(['one', ' ', 'two', 'three']))
+  const seen: unknown[] = []
+  for (let step = 0; step < 4; step += 1) {
+    seen.push([result.current.scramble, result.current.nextScramble, result.current.list])
+    act(() => result.current.advance())
+  }
+  expect(seen).toEqual([
+    ['one', 'two', { position: 1, total: 3 }],
+    ['two', 'three', { position: 2, total: 3 }],
+    ['three', 'R', { position: 3, total: 3 }],
+    ['R', 'U', null],
+  ])
+})
+
+it('skips the rest of a list and keeps it for Last', async () => {
+  vi.mocked(generateScramble).mockResolvedValueOnce('R').mockResolvedValueOnce('U').mockResolvedValue('L')
+  const { result } = renderHook(() => useScramble('333'))
+  await waitFor(() => expect(result.current.nextScramble).toBe('U'))
+  act(() => result.current.replay(['one', 'two', 'three']))
+  act(() => result.current.advance())
+  // A single scramble entered mid-list goes first and the list then carries on.
+  act(() => result.current.replay('again'))
+  expect(result.current.list).toBeNull()
+  act(() => result.current.advance())
+  expect(result.current.scramble).toBe('two')
+  act(() => result.current.leaveList())
+  expect([result.current.scramble, result.current.list]).toEqual(['R', null])
+  act(() => result.current.previous())
+  expect([result.current.scramble, result.current.list]).toEqual(['three', { position: 3, total: 3 }])
+})
+
+it('never drops the scrambles still to come from a list longer than the history', async () => {
+  vi.mocked(generateScramble).mockResolvedValueOnce('R').mockResolvedValue('U')
+  const { result } = renderHook(() => useScramble('333'))
+  await waitFor(() => expect(result.current.nextScramble).toBe('U'))
+  act(() => result.current.replay(Array.from({ length: 250 }, (_, index) => `s${index + 1}`)))
+  for (let index = 0; index < 249; index += 1) act(() => result.current.advance())
+  expect(result.current.scramble).toBe('s250')
+  act(() => result.current.advance())
+  expect(result.current.scramble).toBe('R')
+})

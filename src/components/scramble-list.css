@@ -1,0 +1,43 @@
+.scramble-list {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.scramble-list::before {
+  margin-right: 2px;
+  content: '·';
+}
+
+.scramble-list button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  min-height: 18px;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 2px;
+}
+
+.scramble-list button:hover:not(:disabled) {
+  background: var(--accent-line);
+}
+
+.scramble-list button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.scramble-entry-count {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.scramble-entry-count:empty {
+  display: none;
+}

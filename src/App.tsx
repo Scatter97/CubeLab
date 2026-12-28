@@ -300,6 +300,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     advance: advanceScramble,
     retry: retryScramble,
     replay: replayScramble,
+    list: scrambleList,
+    leaveList: leaveScrambleList,
   } = useScramble(activeEvent, view === 'timer', activeEvent === 'cubennn' ? cubeSize : undefined, scrambleSeed.active)
   const { toast, showToast: showToastPopup, dismissToast } = useToast()
   const showToast = useCallback((input: { message: string; actionLabel?: string; onAction?: () => void }) => {
@@ -1552,7 +1554,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             hasPrevious={hasPrevious}
             onPrevious={previousScramble}
             canEnter={!timerActive && !isUnscrambledEvent(activeEvent)}
-            onEnter={replayScramble}
+            onEnter={(scrambles) => {
+              replayScramble(scrambles)
+              if (scrambles.length > 1) showToast({ message: `${scrambles.length} scrambles added` })
+            }}
+            list={scrambleList}
+            onLeaveList={leaveScrambleList}
             seed={scrambleSeed}
             seedNumber={seedNumber}
             alignment={effectiveSettings.scrambleAlignment}
