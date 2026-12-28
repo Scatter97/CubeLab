@@ -55,6 +55,7 @@ import { Toast } from './components/Toast'
 import { useScramble } from './hooks/useScramble'
 import { useSessions } from './hooks/useSessions'
 import { useSettings } from './hooks/useSettings'
+import { ExperimentalUiProvider } from './hooks/useExperimentalUi'
 import { useTheme } from './hooks/useTheme'
 import { useToolPanels } from './hooks/useToolPanels'
 import { readShowUpcomingCase, saveTrainingPresentation, TRAINING_UPCOMING_CASE_KEY } from './lib/training/statisticsPreferences'
@@ -2690,6 +2691,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   if (onboarding) {
     return (
+      <ExperimentalUiProvider enabled={settings.experimentalUiComponents}>
       <div
         className={`${appShellClassName} onboarding-shell`}
         data-accent={settings.appearance.accent ? 'custom' : settings.accentColor}
@@ -2724,6 +2726,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           />
         </Suspense>
       </div>
+      </ExperimentalUiProvider>
     )
   }
 
@@ -3071,6 +3074,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   ) : analyticsView
 
   return (
+    <ExperimentalUiProvider enabled={settings.experimentalUiComponents}>
     <div
       className={appShellClassName}
       data-accent={settings.appearance.accent ? 'custom' : settings.accentColor}
@@ -3385,5 +3389,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
       {!notifyInSolveDialog && (trainingToastHost ? createPortal(notification, trainingToastHost) : notification)}
     </div>
+    </ExperimentalUiProvider>
   )
 }

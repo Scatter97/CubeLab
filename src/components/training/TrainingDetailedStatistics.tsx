@@ -16,6 +16,7 @@ import type {
 } from '../../lib/training/types'
 import { CaseDiagram } from './CaseDiagram'
 import { TrainingDialog } from './TrainingDialog'
+import { AdaptiveSelect } from '../ShadcnSelectAdapter'
 
 const EMPTY_ATTEMPTS: readonly TrainingAttempt[] = []
 
@@ -128,27 +129,31 @@ export function TrainingDetailedStatistics({
           </label>
           <label>
             Filter
-            <select
+            <AdaptiveSelect
+              ariaLabel="Filter"
               value={filter}
-              onChange={(event) => setFilter(event.target.value)}
-            >
-              <option value="all">All cases</option>
-              <option value="practiced">Practiced</option>
-              <option value="unpracticed">Unpracticed</option>
-              <option value="difficult">Marked difficult</option>
-            </select>
+              options={[
+                { value: 'all', label: 'All cases' },
+                { value: 'practiced', label: 'Practiced' },
+                { value: 'unpracticed', label: 'Unpracticed' },
+                { value: 'difficult', label: 'Marked difficult' },
+              ]}
+              onChange={setFilter}
+            />
           </label>
           <label>
             Sort by
-            <select
+            <AdaptiveSelect
+              ariaLabel="Sort by"
               value={order}
-              onChange={(event) => setOrder(event.target.value)}
-            >
-              <option value="case">Case</option>
-              <option value="attempts">Most attempts</option>
-              <option value="mean">Fastest {metric} mean</option>
-              <option value="dnf">Highest DNF percentage</option>
-            </select>
+              options={[
+                { value: 'case', label: 'Case' },
+                { value: 'attempts', label: 'Most attempts' },
+                { value: 'mean', label: `Fastest ${metric} mean` },
+                { value: 'dnf', label: 'Highest DNF percentage' },
+              ]}
+              onChange={setOrder}
+            />
           </label>
         </div>
         {matching.length ? (

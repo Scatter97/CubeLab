@@ -9,6 +9,7 @@ import { AttemptDetailsDialog } from './AttemptDetailsDialog'
 import { downloadTrainingRecovery } from './downloadTrainingRecovery'
 import { TrainingArchiveRows } from './TrainingArchiveRows'
 import { TrainingDialog } from './TrainingDialog'
+import { AdaptiveSelect } from '../ShadcnSelectAdapter'
 import { TrainingReportsDialog } from './TrainingReportsDialog'
 import { TrainingSaveRecoveryProvider } from './TrainingSaveRecovery'
 
@@ -47,15 +48,36 @@ export default function TrainingArchive({ data, controller, request, error, pend
     {!request.reviewId ? <TrainingDialog title="Practice history" onClose={onClose}>
       {error && !pendingSave ? <p role="alert">{error}</p> : null}
       <div className="training-actions">
-        <label>Set <select value={set} onChange={event => { setSet(event.target.value as typeof set); setLimit(20) }}>
-          <option value="all">All sets</option><option value="oll">OLL</option><option value="pll">PLL</option>
-        </select></label>
-        <label>Practice type <select value={mode} onChange={event => { setMode(event.target.value as typeof mode); setLimit(20) }}>
-          <option value="all">All types</option><option value="execution">Execution</option><option value="recognition">Recognition (BETA)</option>
-        </select></label>
-        <label>Date range <select value={days} onChange={event => { setDays(Number(event.target.value)); setLimit(20) }}>
-          <option value={0}>All dates</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
-        </select></label>
+        <label>Set <AdaptiveSelect
+          ariaLabel="Set"
+          value={set}
+          options={[
+            { value: 'all', label: 'All sets' },
+            { value: 'oll', label: 'OLL' },
+            { value: 'pll', label: 'PLL' },
+          ]}
+          onChange={(value) => { setSet(value as typeof set); setLimit(20) }}
+        /></label>
+        <label>Practice type <AdaptiveSelect
+          ariaLabel="Practice type"
+          value={mode}
+          options={[
+            { value: 'all', label: 'All types' },
+            { value: 'execution', label: 'Execution' },
+            { value: 'recognition', label: 'Recognition (BETA)' },
+          ]}
+          onChange={(value) => { setMode(value as typeof mode); setLimit(20) }}
+        /></label>
+        <label>Date range <AdaptiveSelect
+          ariaLabel="Date range"
+          value={String(days)}
+          options={[
+            { value: '0', label: 'All dates' },
+            { value: '30', label: 'Last 30 days' },
+            { value: '90', label: 'Last 90 days' },
+          ]}
+          onChange={(value) => { setDays(Number(value)); setLimit(20) }}
+        /></label>
       </div>
       {visits.length ? <TrainingArchiveRows data={data} visits={visits.slice(0, limit)}
         onReview={setReview} onDelete={canDelete && !pendingSave ? setDeleteTarget : undefined} />

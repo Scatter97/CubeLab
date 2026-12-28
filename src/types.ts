@@ -294,6 +294,8 @@ export interface Settings {
   stopWithAnyKey: boolean
   /** Typing on an idle Timer page opens a floating comment modal for the latest solve. */
   timerTypeToComment: boolean
+  /** Opt into redesigned UI components (such as shadcn/ui dropdowns, comboboxes, and popovers). */
+  experimentalUiComponents: boolean
   showTimerDecimalSmall: boolean
   /** Mask the whole-second digits while the running second is even. */
   hideEvenTimerSeconds: boolean

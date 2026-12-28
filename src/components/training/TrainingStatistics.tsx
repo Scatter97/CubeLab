@@ -5,6 +5,7 @@ import { trainingStatistics, trainingTimingWindows, type TrainingMetric } from '
 import { TRAINING_STAT_BY_ID, type TrainingStatId, type TrainingStatisticsPreferences } from '../../lib/training/statisticsPreferences'
 import type { TrainingAttempt, TrainingCaseId, TrainingCategoryId, TrainingVisit } from '../../lib/training/types'
 import { TrainingActions } from './TrainingActions'
+import { AdaptiveSelect } from '../ShadcnSelectAdapter'
 import { StatColumns, StatisticsPanel } from '../StatisticsPanel'
 
 interface Props {
@@ -80,11 +81,19 @@ export const TrainingStatistics = memo(function TrainingStatistics({
           <button type="button" className="text-button" onClick={() => { close(); onDetails() }}>Detailed statistics</button>
           {recognition ? (
             <label className="training-preset-field">Timing series
-              <select className="training-select" value={metric}
-                onChange={event => { onChangeMetric(event.target.value as TrainingMetric); close() }}>
-                <option value="raw">Raw</option>
-                <option value="estimated">Estimated</option>
-              </select>
+              <AdaptiveSelect
+                className="training-select"
+                ariaLabel="Timing series"
+                value={metric}
+                options={[
+                  { value: 'raw', label: 'Raw' },
+                  { value: 'estimated', label: 'Estimated' },
+                ]}
+                onChange={(value) => {
+                  onChangeMetric(value as TrainingMetric)
+                  close()
+                }}
+              />
             </label>
           ) : null}
         </>}</TrainingActions>

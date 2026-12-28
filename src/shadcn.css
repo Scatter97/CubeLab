@@ -45,3 +45,205 @@
 #quick-comment-title {
   margin: 0;
 }
+
+/*
+ * Unlayered overrides for experimental shadcn/ui dropdowns, comboboxes, and
+ * popovers so CubeLab's global unlayered button, input, and :focus-visible
+ * rules do not clash with Tailwind v4 layered utilities.
+ */
+[data-slot="combobox-search-input"] {
+  border: 0;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 0.76rem;
+}
+
+[data-slot="combobox-search-input"]:focus,
+[data-slot="combobox-search-input"]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+[data-slot="select-item"]:focus-visible,
+[data-slot="dropdown-menu-radio-item"]:focus-visible,
+[data-slot="dropdown-menu-item"]:focus-visible,
+[data-slot="command-item"]:focus-visible {
+  outline: none;
+}
+
+[data-slot="select-content"],
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"] {
+  font-family: var(--font-ui);
+  color: var(--text);
+}
+
+[data-slot="select-trigger"].shadcn-select-trigger {
+  box-sizing: border-box;
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+[data-slot="select-trigger"].shadcn-select-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+[data-slot="select-item"] {
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+[data-slot="command-item"] {
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.shadcn-combobox-content [data-slot="command-item"][data-selected="true"]:not([data-checked="true"]) {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+[data-slot="command-group"] [cmdk-group-heading] {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+[data-slot="dropdown-menu-radio-item"],
+[data-slot="dropdown-menu-item"] {
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.compact-select.shadcn-select-trigger {
+  width: 160px;
+  min-width: 160px;
+  min-height: 38px;
+  padding: 0 12px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border-radius: 5px;
+}
+
+.settings-field .shadcn-select-trigger {
+  flex: 0 0 auto;
+  min-height: 30px;
+  font-size: 0.68rem;
+}
+
+.analytics-filters .shadcn-select-trigger,
+.analytics-filters .shadcn-sessions-trigger {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  font-size: 0.73rem;
+  background: var(--surface-soft);
+  border-radius: 7px;
+}
+
+@media (min-width: 901px) and (max-height: 780px) {
+  .analytics-filters .shadcn-select-trigger,
+  .analytics-filters .shadcn-sessions-trigger {
+    min-height: 30px;
+  }
+}
+
+.analytics-analysis-mobile-select .shadcn-select-trigger {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 0.8rem;
+  background: var(--surface-soft);
+  border-radius: 8px;
+}
+
+.analytics-chart-toolbar .shadcn-select-trigger {
+  min-height: 30px;
+  padding: 3px 8px;
+  font-size: 0.68rem;
+  background: var(--surface);
+}
+
+.session-settings-field .shadcn-select-trigger,
+.merge-sessions-body .settings-field .shadcn-select-trigger,
+.split-session-body .settings-field .shadcn-select-trigger {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  font-size: 0.72rem;
+}
+
+.scramble-badge .shadcn-badge-select {
+  min-height: 20px;
+  padding: 0 4px 0 6px;
+  gap: 3px;
+  border: 0;
+  border-radius: 3px;
+  font-size: 0.58rem;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: none;
+}
+
+.training-select.shadcn-select-trigger,
+.training-dialog .shadcn-select-trigger {
+  min-height: 28px;
+  padding: 3px 8px;
+  font-size: var(--type-body);
+}
+
+.shadcn-tool-trigger {
+  border-radius: 5px;
+}
+
+.shadcn-tool-menu [data-slot="dropdown-menu-radio-item"] {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.shadcn-sessions-popover .analytics-multiselect-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 34px;
+  padding: 5px 7px;
+  font-size: var(--type-body);
+  font-weight: 500;
+  color: var(--text);
+  text-transform: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.shadcn-sessions-popover .analytics-multiselect-row:hover,
+.shadcn-sessions-popover .analytics-multiselect-row:focus-within {
+  background: var(--surface-soft);
+}
+
+.shadcn-sessions-popover .analytics-note {
+  margin: 4px 6px 2px;
+}
+
+/* Radix Popover wraps Content in a positioned popper element. */
+.session-picker-panel.shadcn-session-popover {
+  position: relative;
+  top: auto;
+  left: auto;
+  z-index: auto;
+  padding: 6px;
+}
+
+@media (max-width: 520px) {
+  .compact-select.shadcn-select-trigger {
+    width: 100%;
+    min-width: 0;
+  }
+}

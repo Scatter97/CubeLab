@@ -1777,6 +1777,26 @@ it('disables Timer type-to-comment by default and round-trips enabling it', () =
   expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 30, settings: { timerTypeToComment: false } })
 })
 
+it('disables experimental UI components by default and round-trips enabling them', () => {
+  expect(DEFAULT_SETTINGS.experimentalUiComponents).toBe(false)
+  const { experimentalUiComponents: _experimentalUi, ...older } = DEFAULT_SETTINGS
+  expect(parseSettingsData(older)).toMatchObject({ experimentalUiComponents: false })
+  for (const invalid of ['true', 1, null]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, experimentalUiComponents: invalid })).toMatchObject({ experimentalUiComponents: false })
+  }
+  const storage = new MemoryStorage()
+  const chosen = { ...DEFAULT_SETTINGS, experimentalUiComponents: true }
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(loadSettings(storage)).toEqual(chosen)
+  const write = storage.setItem
+  storage.setItem = () => { throw new Error('quota') }
+  expect(saveSettings(DEFAULT_SETTINGS, storage)).toBe(false)
+  storage.setItem = write
+  expect(loadSettings(storage).experimentalUiComponents).toBe(true)
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 31, settings: older }))
+  expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 31, settings: { experimentalUiComponents: false } })
+})
+
 it('migrates solve entry to the timer and keeps an explicit typing choice', () => {
   expect(DEFAULT_SETTINGS.solveEntryMode).toBe('timer')
   const { solveEntryMode: _mode, ...older } = DEFAULT_SETTINGS

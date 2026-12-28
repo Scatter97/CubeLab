@@ -582,3 +582,13 @@ it('toggles Type to comment and disables it while Add solves by is Typing', () =
   expect(screen.getByTestId('timer-type-to-comment')).toBeDisabled()
   expect(screen.getByText('Unavailable while Add solves by is set to Typing.')).toBeVisible()
 })
+
+it('toggles Experimental UI components in Appearance', () => {
+  const onChange = vi.fn()
+  renderSettings({ onChange })
+  fireEvent.click(screen.getByTestId('settings-category-appearance'))
+  const toggle = screen.getByTestId('experimental-ui-components')
+  expect(toggle).not.toBeChecked()
+  fireEvent.click(toggle)
+  expect(onChange).toHaveBeenCalledWith({ experimentalUiComponents: true })
+})

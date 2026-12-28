@@ -6,6 +6,7 @@ import { WrenchIcon, ArrowLeftIcon, ArrowRightIcon, PencilIcon } from './Icons'
 import { ScrambleMoves } from './ScrambleMoves'
 import type { ScrambleAlignment, PuzzleEvent } from '../types'
 import { getEventLabel } from '../lib/events'
+import { AdaptiveSelect } from './ShadcnSelectAdapter'
 
 interface ScramblePanelProps {
   cubeSize?: number
@@ -100,12 +101,18 @@ export function ScramblePanel({
       <span className="scramble-badge">
         {getEventLabel(event)}
         {event === 'cubennn' && (
-          <select aria-label="Cube size" value={cubeSize} disabled={!canNavigate || entering}
-            onChange={e => onChangeCubeSize?.(Number(e.target.value))}>
-            {Array.from({ length: MAX_CUBE_SIZE - 1 }, (_, i) => (
-              <option key={i} value={i + 2}>{i + 2}×{i + 2}</option>
-            ))}
-          </select>
+          <AdaptiveSelect
+            ariaLabel="Cube size"
+            value={String(cubeSize)}
+            disabled={!canNavigate || entering}
+            size="sm"
+            shadcnClassName="shadcn-badge-select"
+            options={Array.from({ length: MAX_CUBE_SIZE - 1 }, (_, i) => ({
+              value: String(i + 2),
+              label: `${i + 2}×${i + 2}`,
+            }))}
+            onChange={(value) => onChangeCubeSize?.(Number(value))}
+          />
         )}
       </span>
 

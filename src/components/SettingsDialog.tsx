@@ -23,6 +23,7 @@ import {
   StopwatchIcon,
 } from './Icons'
 import { AppearanceControls } from './AppearanceControls'
+import { BetaBadge } from './BetaBadge'
 import { Select } from './Select'
 import { StorageHealthPanel } from './StorageHealthPanel'
 import type { CustomAverageSetting, Settings } from '../types'
@@ -1127,6 +1128,38 @@ function SettingsContent({
                 checked={settings.showSessionTotalTime}
                 onChange={(event) =>
                   onChange({ showSessionTotalTime: event.target.checked })
+                }
+              />
+            </div>
+          </section>
+
+          <section className="settings-section" aria-labelledby="settings-experimental-title">
+            <div className="settings-section-heading">
+              <h4 className="settings-subheading" id="settings-experimental-title">Experimental</h4>
+              <BetaBadge />
+            </div>
+
+            <div className="settings-row">
+              <div className="settings-row-copy">
+                <label
+                  className="settings-row-label"
+                  htmlFor="experimental-ui-components"
+                  data-keywords="shadcn ui components preview dropdown menu select combobox popover"
+                >
+                  Experimental UI components
+                </label>
+                <span className="settings-row-description" id="experimental-ui-components-help">
+                  Preview redesigned interface controls as they roll out, including dropdown menus, searchable event pickers, and popovers.
+                </span>
+              </div>
+              <input
+                id="experimental-ui-components"
+                data-testid="experimental-ui-components"
+                type="checkbox"
+                aria-describedby="experimental-ui-components-help"
+                checked={settings.experimentalUiComponents}
+                onChange={(event) =>
+                  onChange({ experimentalUiComponents: event.target.checked })
                 }
               />
             </div>

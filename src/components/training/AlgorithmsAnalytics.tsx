@@ -8,6 +8,7 @@ import type { TrainingData, TrainingMode, TrainingSetId } from '../../lib/traini
 import { useLocalDayRefresh } from '../../hooks/useLocalDayRefresh'
 import { AnalyticsLineChart } from '../AnalyticsCharts'
 import { TrainingSetSelect } from './TrainingSetup'
+import { AdaptiveSelect } from '../ShadcnSelectAdapter'
 
 const countLabel = (count: number) => count.toLocaleString()
 
@@ -44,9 +45,17 @@ export default function AlgorithmsAnalytics({ data, hidden, onStart, onHistory }
               {option === 'execution' ? 'Execution' : 'Recognition (BETA)'}</button>)}
           </div>
           <label>Algorithm set <TrainingSetSelect setId={set} onChange={setSet} /></label>
-          <label>Date range <select className="training-select" value={range} onChange={event => setRange(Number(event.target.value))}>
-            <option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={0}>All dates</option>
-          </select></label>
+          <label>Date range <AdaptiveSelect
+            className="training-select"
+            ariaLabel="Date range"
+            value={String(range)}
+            options={[
+              { value: '30', label: 'Last 30 days' },
+              { value: '90', label: 'Last 90 days' },
+              { value: '0', label: 'All dates' },
+            ]}
+            onChange={(value) => setRange(Number(value))}
+          /></label>
         </div>
         <section className="panel training-algorithms-section training-algorithms-summary" aria-label="Practice summary">
           <h2>Practice summary</h2>

@@ -53,6 +53,14 @@ import {
   normalizeAnalyticsSections,
 } from '../lib/analyticsSettings'
 import { useDismissablePopover } from '../hooks/useDismissablePopover'
+import { useExperimentalUi } from '../hooks/useExperimentalUi'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
+import { ChevronDownIcon } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { useLocalDayRefresh } from '../hooks/useLocalDayRefresh'
 import { AppVersion } from './AppVersion'
 import { ResetIcon, SlidersIcon } from './Icons'
@@ -1793,6 +1801,7 @@ export default function AnalyticsPage({
   const [selectedSolve, setSelectedSolve] = useState<AnalyticsSolve | null>(null)
   const [selectedBin, setSelectedBin] = useState<HistogramBin | null>(null)
   const [solveListOpen, setSolveListOpen] = useState(false)
+  const experimentalUi = useExperimentalUi()
   const [sessionsMenuOpen, setSessionsMenuOpen] = useState(false)
   const [histogramIntervalMs, setHistogramIntervalMs] = useState<number | null>(null)
   const [progressSeries, setProgressSeries] = useState<ReadonlySet<string>>(
@@ -1806,7 +1815,7 @@ export default function AnalyticsPage({
   const sessionsRootRef = useRef<HTMLDivElement>(null)
 
   useDismissablePopover({
-    open: sessionsMenuOpen,
+    open: sessionsMenuOpen && !experimentalUi,
     onClose: () => setSessionsMenuOpen(false),
     triggerRef: sessionsTriggerRef,
     panelRef: sessionsPanelRef,
@@ -2304,110 +2313,164 @@ export default function AnalyticsPage({
             ref={sessionsRootRef}
           >
             <span>Sessions</span>
-            <button
-              ref={sessionsTriggerRef}
-              type="button"
-              className="analytics-multiselect-trigger"
-              aria-haspopup="listbox"
-              aria-expanded={sessionsMenuOpen}
-              aria-controls="analytics-session-filter-menu"
-              data-testid="analytics-sessions-trigger"
-              onClick={() => setSessionsMenuOpen((open) => !open)}
-            >
-              <span className="analytics-multiselect-value">
-                {selectedSessionLabel}
-              </span>
-              <span
-                className="analytics-multiselect-chevron"
-                aria-hidden="true"
-              />
-            </button>
-            {sessionsMenuOpen ? (
-              <div
-                ref={sessionsPanelRef}
-                className="analytics-multiselect-menu"
-                id="analytics-session-filter-menu"
-                role="group"
-                aria-label="Session filters"
-                data-timer-space-ignore="true"
-              >
-                <label className="analytics-multiselect-row">
-                  <input
-                    type="checkbox"
-                    data-testid="analytics-sessions-all"
-                    checked={allSessionsSelected}
-                    aria-checked={
-                      partialSessionsSelected
-                        ? 'mixed'
-                        : allSessionsSelected
-                          ? 'true'
-                          : 'false'
-                    }
-                    ref={(input) => {
-                      if (input) input.indeterminate = partialSessionsSelected
-                    }}
-                    onChange={() =>
-                      setFilters((current) => ({
-                        ...current,
-                        sessionIds: allSessionsSelected ? [] : null,
-                      }))
-                    }
-                  />
-                  <span className="analytics-multiselect-name">All sessions</span>
-                  <span className="analytics-multiselect-meta">
-                    {sessionChoices.length}{' '}
-                    {sessionChoices.length === 1 ? 'session' : 'sessions'}
-                  </span>
-                </label>
-                {sessionChoices.map((session) => {
-                  const checked =
-                    filters.sessionIds === null ||
-                    filters.sessionIds.includes(session.id)
-                  return (
-                    <label
-                      key={session.id}
-                      className="analytics-multiselect-row"
-                    >
-                      <input
-                        type="checkbox"
-                        data-testid={`analytics-session-option-${session.id}`}
-                        checked={checked}
-                        onChange={() => {
-                          const base =
-                            filters.sessionIds === null
-                              ? sessionChoices.map((entry) => entry.id)
-                              : filters.sessionIds
-                          setFilters((current) => ({
-                            ...current,
-                            sessionIds: checked
-                              ? base.filter((id) => id !== session.id)
-                              : [...base, session.id],
-                          }))
-                        }}
-                      />
-                      <span
-                        className="analytics-multiselect-name"
-                        title={session.name}
+            {(() => {
+              const sessionMenuRows = (
+                <>
+                  <label className="analytics-multiselect-row">
+                    <input
+                      type="checkbox"
+                      data-testid="analytics-sessions-all"
+                      checked={allSessionsSelected}
+                      aria-checked={
+                        partialSessionsSelected
+                          ? 'mixed'
+                          : allSessionsSelected
+                            ? 'true'
+                            : 'false'
+                      }
+                      ref={(input) => {
+                        if (input) input.indeterminate = partialSessionsSelected
+                      }}
+                      onChange={() =>
+                        setFilters((current) => ({
+                          ...current,
+                          sessionIds: allSessionsSelected ? [] : null,
+                        }))
+                      }
+                    />
+                    <span className="analytics-multiselect-name">All sessions</span>
+                    <span className="analytics-multiselect-meta">
+                      {sessionChoices.length}{' '}
+                      {sessionChoices.length === 1 ? 'session' : 'sessions'}
+                    </span>
+                  </label>
+                  {experimentalUi && sessionChoices.length > 0 ? (
+                    <div className="my-1 h-px bg-border" aria-hidden="true" />
+                  ) : null}
+                  {sessionChoices.map((session) => {
+                    const checked =
+                      filters.sessionIds === null ||
+                      filters.sessionIds.includes(session.id)
+                    return (
+                      <label
+                        key={session.id}
+                        className="analytics-multiselect-row"
                       >
-                        {session.name}
-                      </span>
-                      <span className="analytics-multiselect-meta">
-                        {session.solves.length} solves
-                      </span>
-                    </label>
-                  )
-                })}
-                {sessionChoices.length === 0 ? (
-                  <p className="analytics-note">No sessions match this event.</p>
-                ) : null}
-                {unofficialCount > 0 ? (
-                  <p className="analytics-note" data-testid="analytics-unofficial-note">
-                    {unofficialCount} unofficial{' '}
-                    {unofficialCount === 1 ? 'session is' : 'sessions are'} not included.
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
+                        <input
+                          type="checkbox"
+                          data-testid={`analytics-session-option-${session.id}`}
+                          checked={checked}
+                          onChange={() => {
+                            const base =
+                              filters.sessionIds === null
+                                ? sessionChoices.map((entry) => entry.id)
+                                : filters.sessionIds
+                            setFilters((current) => ({
+                              ...current,
+                              sessionIds: checked
+                                ? base.filter((id) => id !== session.id)
+                                : [...base, session.id],
+                            }))
+                          }}
+                        />
+                        <span
+                          className="analytics-multiselect-name"
+                          title={session.name}
+                        >
+                          {session.name}
+                        </span>
+                        <span className="analytics-multiselect-meta">
+                          {session.solves.length} solves
+                        </span>
+                      </label>
+                    )
+                  })}
+                  {sessionChoices.length === 0 ? (
+                    <p className="analytics-note">No sessions match this event.</p>
+                  ) : null}
+                  {unofficialCount > 0 ? (
+                    <p className="analytics-note" data-testid="analytics-unofficial-note">
+                      {unofficialCount} unofficial{' '}
+                      {unofficialCount === 1 ? 'session is' : 'sessions are'} not included.
+                    </p>
+                  ) : null}
+                </>
+              )
+              if (experimentalUi) {
+                return (
+                  <Popover open={sessionsMenuOpen} onOpenChange={setSessionsMenuOpen}>
+                    <PopoverTrigger asChild>
+                      <button
+                        ref={sessionsTriggerRef}
+                        type="button"
+                        className="analytics-multiselect-trigger shadcn-sessions-trigger"
+                        aria-controls={sessionsMenuOpen ? 'analytics-session-filter-menu' : undefined}
+                        data-testid="analytics-sessions-trigger"
+                      >
+                        <span className="analytics-multiselect-value">
+                          {selectedSessionLabel}
+                        </span>
+                        <ChevronDownIcon
+                          className={cn(
+                            'size-3.5 shrink-0 text-muted-foreground transition-transform duration-150',
+                            sessionsMenuOpen && 'rotate-180',
+                          )}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      ref={sessionsPanelRef}
+                      id="analytics-session-filter-menu"
+                      role="group"
+                      aria-label="Session filters"
+                      align="start"
+                      sideOffset={5}
+                      className="shadcn-sessions-popover w-[min(330px,calc(100vw-28px))] max-h-[min(340px,var(--radix-popover-content-available-height))] overflow-y-auto p-1.5"
+                      onEscapeKeyDown={(event) => {
+                        event.stopPropagation()
+                      }}
+                    >
+                      {sessionMenuRows}
+                    </PopoverContent>
+                  </Popover>
+                )
+              }
+              return (
+                <>
+                  <button
+                    ref={sessionsTriggerRef}
+                    type="button"
+                    className="analytics-multiselect-trigger"
+                    aria-haspopup="listbox"
+                    aria-expanded={sessionsMenuOpen}
+                    aria-controls="analytics-session-filter-menu"
+                    data-testid="analytics-sessions-trigger"
+                    onClick={() => setSessionsMenuOpen((open) => !open)}
+                  >
+                    <span className="analytics-multiselect-value">
+                      {selectedSessionLabel}
+                    </span>
+                    <span
+                      className="analytics-multiselect-chevron"
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {sessionsMenuOpen ? (
+                    <div
+                      ref={sessionsPanelRef}
+                      className="analytics-multiselect-menu"
+                      id="analytics-session-filter-menu"
+                      role="group"
+                      aria-label="Session filters"
+                      data-timer-space-ignore="true"
+                    >
+                      {sessionMenuRows}
+                    </div>
+                  ) : null}
+                </>
+              )
+            })()}
             <span className="sr-only" role="status" aria-live="polite">
               {selectedSessionLabel}
             </span>

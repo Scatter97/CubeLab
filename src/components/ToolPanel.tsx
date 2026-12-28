@@ -47,6 +47,17 @@ import {
   StatisticsTool,
 } from './SessionTools'
 import { MetronomeTool } from './MetronomeTool'
+import { useExperimentalUi } from '../hooks/useExperimentalUi'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { ChevronUpIcon } from 'lucide-react'
 
 interface TwistyPlayerElement extends HTMLElement {
   pause?: () => void
@@ -273,6 +284,7 @@ export function ToolPanel({
   timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty, onSetComment, onNotify, commentRef,
   panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized,
 }: Props) {
+  const experimentalUi = useExperimentalUi()
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuOpensUp, setMenuOpensUp] = useState(true)
   const [alignMenuLeft, setAlignMenuLeft] = useState(false)
@@ -299,7 +311,7 @@ export function ToolPanel({
     mode === '3d'
 
   useEffect(() => {
-    if (!menuOpen) return
+    if (!menuOpen || experimentalUi) return
     const handlePointerDown = (event: MouseEvent) => {
       if (event.target instanceof Node && !menuRef.current?.contains(event.target)) setMenuOpen(false)
     }
@@ -314,7 +326,7 @@ export function ToolPanel({
       document.removeEventListener('mousedown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [menuOpen])
+  }, [experimentalUi, menuOpen])
 
   const stageSize = useCallback((): StageSize | null => {
     const stage = panelRef.current?.parentElement
@@ -721,41 +733,127 @@ export function ToolPanel({
       {!children ? <footer className="scramble-draw-footer">
         <span className="scramble-draw-footer-label">Function</span>
         <div className="scramble-tool-menu-wrap" ref={menuRef}>
-          <button ref={buttonRef} type="button" className="scramble-draw-select" onClick={toggleMenu} aria-label={`Function: ${toolLabel(activeTool)}`} aria-haspopup="menu" aria-expanded={menuOpen} data-testid="tool-select-button">
-            <span className="scramble-draw-select-value">{toolLabel(activeTool)}</span>
-            <span className="scramble-tool-caret" aria-hidden="true">▴</span>
-          </button>
-          {menuOpen ? (
-            <div
-              className={`scramble-tool-menu${menuOpensUp ? ' is-up' : ''}${alignMenuLeft ? ' align-left' : ''}`}
-              role="menu"
-              aria-label="Function"
-              data-testid="tool-select-menu"
-              style={menuMaxHeight ? { maxHeight: menuMaxHeight } : undefined}
+          {experimentalUi ? (
+            <DropdownMenu
+              open={menuOpen}
+              onOpenChange={(nextOpen) => {
+                if (nextOpen) {
+                  onActivate?.()
+                  const stage = panelRef.current?.parentElement
+                  const trigger = buttonRef.current
+                  if (stage && trigger) {
+                    const stageRect = stage.getBoundingClientRect()
+                    const triggerRect = trigger.getBoundingClientRect()
+                    setAlignMenuLeft(
+                      triggerRect.right - stageRect.left < stageRect.right - triggerRect.left,
+                    )
+                  } else {
+                    setAlignMenuLeft(false)
+                  }
+                }
+                setMenuOpen(nextOpen)
+              }}
             >
-              {TOOL_OPTIONS.map((option) => {
-                const selected = option.id === activeTool
-                const inUse = !selected && openTools.includes(option.id)
-                return (
-                  <button key={option.id} type="button" className={`scramble-tool-item${selected ? ' is-selected' : ''}`}
-                    role="menuitemradio" aria-checked={selected} disabled={inUse}
-                    title={inUse ? 'Already open in another panel' : option.description}
-                    onClick={() => {
-                      setMenuOpen(false)
-                      if (option.id === 'drawScramble' && !selected) {
-                        setModePromptOpen(Boolean(onSelectMode) && !hasChosenDrawScrambleMode())
-                      }
-                      onSelectTool(option.id)
-                      buttonRef.current?.focus()
-                    }}>
-                    <span>{option.label}</span>
-                    {inUse ? <span aria-hidden="true">Open</span> :
-                      <span className="scramble-tool-check" aria-hidden="true">{selected ? '✓' : ''}</span>}
-                  </button>
-                )
-              })}
-            </div>
-          ) : null}
+              <DropdownMenuTrigger asChild>
+                <button
+                  ref={buttonRef}
+                  type="button"
+                  className="scramble-draw-select shadcn-tool-trigger"
+                  aria-label={`Function: ${toolLabel(activeTool)}`}
+                  data-testid="tool-select-button"
+                >
+                  <span className="scramble-draw-select-value">{toolLabel(activeTool)}</span>
+                  <ChevronUpIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                side="top"
+                sideOffset={6}
+                align={alignMenuLeft ? 'start' : 'end'}
+                aria-label="Function"
+                data-testid="tool-select-menu"
+                className="shadcn-tool-menu min-w-[11rem]"
+                onEscapeKeyDown={(event) => {
+                  event.stopPropagation()
+                }}
+              >
+                <DropdownMenuLabel>Function</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuRadioGroup
+                  value={activeTool}
+                  onValueChange={(nextValue) => {
+                    const option = TOOL_OPTIONS.find((item) => item.id === nextValue)
+                    if (!option) return
+                    const selected = option.id === activeTool
+                    if (option.id === 'drawScramble' && !selected) {
+                      setModePromptOpen(Boolean(onSelectMode) && !hasChosenDrawScrambleMode())
+                    }
+                    onSelectTool(option.id)
+                  }}
+                >
+                  {TOOL_OPTIONS.map((option) => {
+                    const selected = option.id === activeTool
+                    const inUse = !selected && openTools.includes(option.id)
+                    return (
+                      <DropdownMenuRadioItem
+                        key={option.id}
+                        value={option.id}
+                        disabled={inUse}
+                        indicator={!inUse}
+                        title={inUse ? 'Already open in another panel' : option.description}
+                        className="text-xs"
+                      >
+                        <span>{option.label}</span>
+                        {inUse ? (
+                          <span className="ml-auto text-[0.65rem] text-muted-foreground" aria-hidden="true">
+                            Open
+                          </span>
+                        ) : null}
+                      </DropdownMenuRadioItem>
+                    )
+                  })}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <>
+              <button ref={buttonRef} type="button" className="scramble-draw-select" onClick={toggleMenu} aria-label={`Function: ${toolLabel(activeTool)}`} aria-haspopup="menu" aria-expanded={menuOpen} data-testid="tool-select-button">
+                <span className="scramble-draw-select-value">{toolLabel(activeTool)}</span>
+                <span className="scramble-tool-caret" aria-hidden="true">▴</span>
+              </button>
+              {menuOpen ? (
+                <div
+                  className={`scramble-tool-menu${menuOpensUp ? ' is-up' : ''}${alignMenuLeft ? ' align-left' : ''}`}
+                  role="menu"
+                  aria-label="Function"
+                  data-testid="tool-select-menu"
+                  style={menuMaxHeight ? { maxHeight: menuMaxHeight } : undefined}
+                >
+                  {TOOL_OPTIONS.map((option) => {
+                    const selected = option.id === activeTool
+                    const inUse = !selected && openTools.includes(option.id)
+                    return (
+                      <button key={option.id} type="button" className={`scramble-tool-item${selected ? ' is-selected' : ''}`}
+                        role="menuitemradio" aria-checked={selected} disabled={inUse}
+                        title={inUse ? 'Already open in another panel' : option.description}
+                        onClick={() => {
+                          setMenuOpen(false)
+                          if (option.id === 'drawScramble' && !selected) {
+                            setModePromptOpen(Boolean(onSelectMode) && !hasChosenDrawScrambleMode())
+                          }
+                          onSelectTool(option.id)
+                          buttonRef.current?.focus()
+                        }}>
+                        <span>{option.label}</span>
+                        {inUse ? <span aria-hidden="true">Open</span> :
+                          <span className="scramble-tool-check" aria-hidden="true">{selected ? '✓' : ''}</span>}
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : null}
+            </>
+          )}
         </div>
       </footer> : null}
       <span className="scramble-draw-resize" data-testid="tool-panel-resize-handle" aria-hidden="true" onPointerDown={beginInteraction('resize')} onPointerMove={moveInteraction} onPointerUp={endInteraction} onPointerCancel={cancelPointer} onLostPointerCapture={cancelPointer} />

@@ -10,6 +10,8 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useDismissablePopover } from '../hooks/useDismissablePopover'
+import { useExperimentalUi } from '../hooks/useExperimentalUi'
+import { ShadcnEventCombobox, ShadcnSelect } from './ShadcnSelectAdapter'
 
 export interface CubeSelectOption {
   value: string
@@ -120,7 +122,47 @@ function layoutMenu(trigger: HTMLElement, menu: HTMLElement, count: number): num
  * the document) so it can escape scroll containers without breaking modal
  * focus containment.
  */
-export function Select({
+export function Select(props: SelectProps) {
+  const experimentalUi = useExperimentalUi()
+  if (experimentalUi) {
+    if (props.groups) {
+      return (
+        <ShadcnEventCombobox
+          value={props.value}
+          options={props.options}
+          groups={props.groups}
+          onChange={props.onChange}
+          id={props.id}
+          ariaLabel={props.ariaLabel}
+          ariaDescribedBy={props.ariaDescribedBy}
+          className={props.className}
+          menuClassName={props.menuClassName}
+          disabled={props.disabled}
+          placeholder={props.placeholder}
+          testId={props.testId}
+        />
+      )
+    }
+    return (
+      <ShadcnSelect
+        value={props.value}
+        options={props.options}
+        onChange={props.onChange}
+        id={props.id}
+        ariaLabel={props.ariaLabel}
+        ariaDescribedBy={props.ariaDescribedBy}
+        className={props.className}
+        menuClassName={props.menuClassName}
+        disabled={props.disabled}
+        placeholder={props.placeholder}
+        testId={props.testId}
+      />
+    )
+  }
+  return <LegacySelect {...props} />
+}
+
+function LegacySelect({
   value,
   options,
   onChange,

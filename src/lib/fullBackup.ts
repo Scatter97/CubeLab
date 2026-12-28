@@ -171,6 +171,7 @@ function settingsComparable(original: Record<string, unknown>): Record<string, u
     timerAverageStyle: 'stacked',
     showTimerFooter: true,
     timerTypeToComment: false,
+    experimentalUiComponents: false,
     timerInputMode: 'keyboard',
     solveEntryMode: 'timer',
     useMilliseconds: false,

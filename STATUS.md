@@ -1,9 +1,39 @@
 # CubeLab status
 
-**Updated:** 2026-12-27. Release `0.09.261227:6`. This is the current implementation/verification record
+**Updated:** 2026-12-27. Release `0.09.261227:8`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Experimental UI components (shadcn/ui dropdowns, comboboxes, popovers, menus) — 2026-12-27 (0.09.261227:8)
+
+Added **Settings → Appearance → Experimental → Experimental UI components**
+(`experimentalUiComponents`, off by default) to opt into redesigned interface
+controls as they roll out without changing default behavior or adding npm
+dependencies. When enabled, `ExperimentalUiProvider` swaps all 35 `<Select>`
+usages (using `@shadcn/select`, or searchable `Popover` + `Command` comboboxes
+for the three grouped 61-event pickers), all 12 native `<select>` elements (via
+`AdaptiveSelect` with empty-string sentinel mapping and `<optgroup>` support),
+the Tool Panel **Function** menu (`DropdownMenuRadioGroup`), the Analytics
+**Sessions** multi-select (`Popover`, retaining indeterminate **All sessions**),
+and the Timer **Session** picker (`Popover`, retaining drag and keyboard
+reordering). Top-layer overlays portal into the nearest `<dialog>` or
+`[popover]` ancestor and carry `data-timer-space-ignore="true"`. Settings
+schema v32 adds `experimentalUiComponents` with frozen fixture
+`settings-v32.json`, migration and
+[safety review](tests/fixtures/storage/README.md).
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors, 23 warnings;
+1 new `react(only-export-components)` warning in `useExperimentalUi.tsx`),
+`npm run check:data` (322 tests), 161 focused Vitest cases across
+`ExperimentalUi`, `Select`, `SettingsDialog`, `AnalyticsPage`, `ToolPanel`,
+`SessionPanel`, `ScramblePanel`, `HeatMapTool`, `fullBackup`, `TrainingPage`,
+`SessionSetupDialog`, `SessionSettingsDialog`, `MergeSessionsDialog` and
+`SplitSessionDialog`, 83 focused Chromium Playwright cases across
+`e2e/experimental-ui.spec.ts` (2), `e2e/analytics.spec.ts`, `e2e/tools.spec.ts`,
+`e2e/settings-redesign.spec.ts` and `e2e/session-management.spec.ts`, normal
+production `npm run build` and `git diff --check`. Firefox, WebKit, the full
+suites, offline PWA and live Drive were not run.
 
 ## Optional Timer page type-to-comment modal — 2026-12-27 (0.09.261227:6)
 

@@ -21,6 +21,14 @@ import {
   getSessionDropIndex,
 } from '../lib/sessionDrag'
 import { useDismissablePopover } from '../hooks/useDismissablePopover'
+import { useExperimentalUi } from '../hooks/useExperimentalUi'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
+import { ChevronDownIcon } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import {
   CheckIcon,
   GripVerticalIcon,
@@ -83,6 +91,7 @@ export function SessionPanel({
   onOpenSessionSettings,
   onReorder,
 }: SessionPanelProps) {
+  const experimentalUi = useExperimentalUi()
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuPosition, setMenuPosition] = useState<SessionMenuPosition | null>(null)
   const [announcement, setAnnouncement] = useState('')
@@ -137,7 +146,7 @@ export function SessionPanel({
   }
 
   useDismissablePopover({
-    open: menuOpen,
+    open: menuOpen && !experimentalUi,
     onClose: closeMenu,
     triggerRef,
     panelRef,
@@ -161,7 +170,7 @@ export function SessionPanel({
   )
 
   useEffect(() => {
-    if (!menuOpen) return
+    if (!menuOpen || experimentalUi) return
     const updateLayout = () => {
       const trigger = triggerRef.current
       if (!trigger) return
@@ -200,10 +209,10 @@ export function SessionPanel({
       window.removeEventListener('resize', updateLayout)
       window.removeEventListener('scroll', updateLayout, true)
     }
-  }, [menuOpen])
+  }, [experimentalUi, menuOpen])
 
   useEffect(() => {
-    if (!menuOpen) {
+    if (!menuOpen || experimentalUi) {
       menuFocusedRef.current = false
       return
     }
@@ -213,7 +222,7 @@ export function SessionPanel({
       activeOptionRef.current?.focus()
     })
     return () => window.cancelAnimationFrame(frame)
-  }, [menuOpen, menuPosition])
+  }, [experimentalUi, menuOpen, menuPosition])
 
   const startCreate = () => {
     if (locked) return
@@ -538,6 +547,112 @@ export function SessionPanel({
     }
   }
 
+  const sessionPickerBody = (
+    <>
+      <div className="session-picker-heading">
+        <span>Sessions</span>
+        <span>{sessions.length}</span>
+      </div>
+      <ul className="session-picker-list" ref={listRef}>
+        {dragState?.line ? (
+          <li
+            className="session-picker-drop-line"
+            style={{
+              top: dragState.line.top,
+              left: dragState.line.left,
+              width: dragState.line.width,
+            }}
+            data-testid="session-drop-indicator"
+            aria-hidden="true"
+          />
+        ) : null}
+        {sessions.map((session, index) => {
+          const name = sessionName(session, displayNames[index])
+          const active = session.id === activeSessionId
+          return (
+            <li
+              key={session.id}
+              className={`session-picker-row${dragState?.sessionId === session.id ? ' is-dragging' : ''}`}
+              data-session-id={session.id}
+            >
+              <button
+                type="button"
+                className="session-drag-handle"
+                aria-label={`Reorder ${name}`}
+                aria-describedby="session-picker-hint"
+                aria-keyshortcuts="ArrowUp ArrowDown"
+                title={`Drag ${name} to reorder, or press the up and down arrow keys`}
+                data-testid={`session-drag-handle-${session.id}`}
+                onPointerDown={(event) =>
+                  beginDrag(event, session, name, index)
+                }
+                onPointerMove={moveDrag}
+                onPointerUp={(event) => finishDrag(event, true)}
+                onPointerCancel={(event) => finishDrag(event, false)}
+                onLostPointerCapture={(event) => {
+                  if (
+                    dragRef.current?.pointerId === event.pointerId
+                  ) {
+                    finishDrag(event, false)
+                  }
+                }}
+                onKeyDown={(event) =>
+                  handleDragHandleKeyDown(
+                    event,
+                    session,
+                    name,
+                    index,
+                  )
+                }
+              >
+                <GripVerticalIcon size={13} />
+              </button>
+              <button
+                ref={active ? activeOptionRef : undefined}
+                type="button"
+                className={`session-picker-option${active ? ' is-active' : ''}`}
+                aria-current={active ? 'true' : undefined}
+                aria-label={`Select session ${name}`}
+                data-session-select-button="true"
+                data-session-name={name}
+                data-testid={`session-option-${session.id}`}
+                onClick={() => chooseSession(session, name)}
+              >
+                <span className="session-picker-name">{name}</span>
+                <span className="session-picker-meta">
+                  {getEventLabel(session.event ?? '333')} ·{' '}
+                  {formatSolveCount(session.solves.length)}
+                  {isCompetitionSession(session) ? (
+                    <span
+                      className="competition-format-badge"
+                      data-testid={`session-format-${session.id}`}
+                    >
+                      {competitionFormatLabel(session.competitionFormat)}
+                    </span>
+                  ) : null}
+                </span>
+                {active ? (
+                  <CheckIcon
+                    size={13}
+                    className="session-picker-check"
+                  />
+                ) : null}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="session-picker-hint" id="session-picker-hint">
+        Choose a name to switch. Drag a row's handle, or focus the
+        handle and press the arrow keys, to reorder. The active
+        session and solves stay unchanged.
+      </p>
+      <span className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </span>
+    </>
+  )
+
   return (
     <section className="panel session-panel" aria-labelledby="session-title">
       <div className="panel-heading">
@@ -546,158 +661,135 @@ export function SessionPanel({
 
         <div className="session-controls">
           <div className="session-picker" ref={rootRef}>
-            <button
-              ref={triggerRef}
-              type="button"
-              className="cube-select session-select session-picker-trigger"
-              aria-haspopup="listbox"
-              aria-expanded={menuOpen}
-              aria-controls="session-picker-list"
-              aria-label={`Active session: ${activeName}. Choose a session or reorder the list.`}
-              disabled={locked}
-              data-testid="session-select"
-              title={
-                locked
-                  ? 'Finish or reset the current timer before switching sessions'
-                  : `${activeName} · choose or reorder sessions`
-              }
-              onClick={() => {
-                if (locked) return
-                if (menuOpen) closeMenu()
-                else openMenu()
-              }}
-              onKeyDown={handleTriggerKeyDown}
-            >
-              <span className="cube-select-value">{activeName}</span>
-              <span className="cube-select-chevron" aria-hidden="true" />
-            </button>
-
-            {menuOpen && menuPosition
-              ? createPortal(
-              <div
-                ref={panelRef}
-                className={`session-picker-panel is-fixed${dragState ? ' is-reordering' : ''}`}
-                id="session-picker-list"
-                role="group"
-                aria-label="Session list"
-                data-timer-space-ignore="true"
-                style={{
-                  left: menuPosition.left,
-                  top: menuPosition.top,
-                  width: menuPosition.width,
-                  maxHeight: menuPosition.maxHeight,
-                }}
-                onKeyDown={handleMenuKeyDown}
-                onScroll={() => {
-                  const gesture = dragRef.current
-                  if (gesture?.active) updateDragFromPointer(gesture)
+            {experimentalUi ? (
+              <Popover
+                open={menuOpen && !locked}
+                onOpenChange={(nextOpen) => {
+                  if (locked && nextOpen) return
+                  if (nextOpen) openMenu()
+                  else closeMenu()
                 }}
               >
-                <div className="session-picker-heading">
-                  <span>Sessions</span>
-                  <span>{sessions.length}</span>
-                </div>
-                <ul className="session-picker-list" ref={listRef}>
-                  {dragState?.line ? (
-                    <li
-                      className="session-picker-drop-line"
-                      style={{
-                        top: dragState.line.top,
-                        left: dragState.line.left,
-                        width: dragState.line.width,
-                      }}
-                      data-testid="session-drop-indicator"
+                <PopoverTrigger asChild>
+                  <button
+                    ref={triggerRef}
+                    type="button"
+                    className="cube-select session-select session-picker-trigger shadcn-session-trigger"
+                    aria-controls={menuOpen && !locked ? 'session-picker-list' : undefined}
+                    aria-label={`Active session: ${activeName}. Choose a session or reorder the list.`}
+                    disabled={locked}
+                    data-testid="session-select"
+                    title={
+                      locked
+                        ? 'Finish or reset the current timer before switching sessions'
+                        : `${activeName} · choose or reorder sessions`
+                    }
+                    onKeyDown={handleTriggerKeyDown}
+                  >
+                    <span className="cube-select-value">{activeName}</span>
+                    <ChevronDownIcon
+                      className={cn(
+                        'size-3.5 shrink-0 text-muted-foreground transition-transform duration-150',
+                        menuOpen && !locked && 'rotate-180',
+                      )}
                       aria-hidden="true"
                     />
-                  ) : null}
-                  {sessions.map((session, index) => {
-                    const name = sessionName(session, displayNames[index])
-                    const active = session.id === activeSessionId
-                    return (
-                      <li
-                        key={session.id}
-                        className={`session-picker-row${dragState?.sessionId === session.id ? ' is-dragging' : ''}`}
-                        data-session-id={session.id}
-                      >
-                        <button
-                          type="button"
-                          className="session-drag-handle"
-                          aria-label={`Reorder ${name}`}
-                          aria-describedby="session-picker-hint"
-                          aria-keyshortcuts="ArrowUp ArrowDown"
-                          title={`Drag ${name} to reorder, or press the up and down arrow keys`}
-                          data-testid={`session-drag-handle-${session.id}`}
-                          onPointerDown={(event) =>
-                            beginDrag(event, session, name, index)
-                          }
-                          onPointerMove={moveDrag}
-                          onPointerUp={(event) => finishDrag(event, true)}
-                          onPointerCancel={(event) => finishDrag(event, false)}
-                          onLostPointerCapture={(event) => {
-                            if (
-                              dragRef.current?.pointerId === event.pointerId
-                            ) {
-                              finishDrag(event, false)
-                            }
-                          }}
-                          onKeyDown={(event) =>
-                            handleDragHandleKeyDown(
-                              event,
-                              session,
-                              name,
-                              index,
-                            )
-                          }
-                        >
-                          <GripVerticalIcon size={13} />
-                        </button>
-                        <button
-                          ref={active ? activeOptionRef : undefined}
-                          type="button"
-                          className={`session-picker-option${active ? ' is-active' : ''}`}
-                          aria-current={active ? 'true' : undefined}
-                          aria-label={`Select session ${name}`}
-                          data-session-select-button="true"
-                          data-session-name={name}
-                          data-testid={`session-option-${session.id}`}
-                          onClick={() => chooseSession(session, name)}
-                        >
-                          <span className="session-picker-name">{name}</span>
-                          <span className="session-picker-meta">
-                            {getEventLabel(session.event ?? '333')} ·{' '}
-                            {formatSolveCount(session.solves.length)}
-                            {isCompetitionSession(session) ? (
-                              <span
-                                className="competition-format-badge"
-                                data-testid={`session-format-${session.id}`}
-                              >
-                                {competitionFormatLabel(session.competitionFormat)}
-                              </span>
-                            ) : null}
-                          </span>
-                          {active ? (
-                            <CheckIcon
-                              size={13}
-                              className="session-picker-check"
-                            />
-                          ) : null}
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-                <p className="session-picker-hint" id="session-picker-hint">
-                  Choose a name to switch. Drag a row's handle, or focus the
-                  handle and press the arrow keys, to reorder. The active
-                  session and solves stay unchanged.
-                </p>
-                <span className="sr-only" role="status" aria-live="polite">
-                  {announcement}
-                </span>
-              </div>,
-              document.body,
-            )
-            : null}
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  ref={panelRef}
+                  container={typeof document !== 'undefined' ? document.body : undefined}
+                  id="session-picker-list"
+                  role="group"
+                  aria-label="Session list"
+                  align="start"
+                  sideOffset={5}
+                  className={cn(
+                    'session-picker-panel shadcn-session-popover',
+                    dragState && 'is-reordering',
+                  )}
+                  style={{
+                    width: 'min(330px, calc(100vw - 16px))',
+                    maxHeight: 'min(430px, var(--radix-popover-content-available-height))',
+                  }}
+                  onOpenAutoFocus={(event) => {
+                    event.preventDefault()
+                    activeOptionRef.current?.focus()
+                  }}
+                  onEscapeKeyDown={(event) => {
+                    event.stopPropagation()
+                  }}
+                  onPointerDownOutside={(event) => {
+                    if (dragRef.current?.active) event.preventDefault()
+                  }}
+                  onInteractOutside={(event) => {
+                    if (dragRef.current?.active) event.preventDefault()
+                  }}
+                  onKeyDown={handleMenuKeyDown}
+                  onScroll={() => {
+                    const gesture = dragRef.current
+                    if (gesture?.active) updateDragFromPointer(gesture)
+                  }}
+                >
+                  {sessionPickerBody}
+                </PopoverContent>
+              </Popover>
+            ) : (
+              <>
+                <button
+                  ref={triggerRef}
+                  type="button"
+                  className="cube-select session-select session-picker-trigger"
+                  aria-haspopup="listbox"
+                  aria-expanded={menuOpen}
+                  aria-controls="session-picker-list"
+                  aria-label={`Active session: ${activeName}. Choose a session or reorder the list.`}
+                  disabled={locked}
+                  data-testid="session-select"
+                  title={
+                    locked
+                      ? 'Finish or reset the current timer before switching sessions'
+                      : `${activeName} · choose or reorder sessions`
+                  }
+                  onClick={() => {
+                    if (locked) return
+                    if (menuOpen) closeMenu()
+                    else openMenu()
+                  }}
+                  onKeyDown={handleTriggerKeyDown}
+                >
+                  <span className="cube-select-value">{activeName}</span>
+                  <span className="cube-select-chevron" aria-hidden="true" />
+                </button>
+
+                {menuOpen && menuPosition
+                  ? createPortal(
+                  <div
+                    ref={panelRef}
+                    className={`session-picker-panel is-fixed${dragState ? ' is-reordering' : ''}`}
+                    id="session-picker-list"
+                    role="group"
+                    aria-label="Session list"
+                    data-timer-space-ignore="true"
+                    style={{
+                      left: menuPosition.left,
+                      top: menuPosition.top,
+                      width: menuPosition.width,
+                      maxHeight: menuPosition.maxHeight,
+                    }}
+                    onKeyDown={handleMenuKeyDown}
+                    onScroll={() => {
+                      const gesture = dragRef.current
+                      if (gesture?.active) updateDragFromPointer(gesture)
+                    }}
+                  >
+                    {sessionPickerBody}
+                  </div>,
+                  document.body,
+                )
+                : null}
+              </>
+            )}
             {dragState?.ghost
               ? createPortal(
                   <div

@@ -8,6 +8,7 @@ import type {
 } from '../../lib/training/types'
 import type { TrainingController } from '../../lib/training/controller'
 import { TrainingDialog } from './TrainingDialog'
+import { AdaptiveSelect } from '../ShadcnSelectAdapter'
 import { CaseDiagram } from './CaseDiagram'
 
 interface CaseSelectionProps {
@@ -73,14 +74,18 @@ export function CaseSelectionDialog({
         </label>
         <label>
           Case family
-          <select value={family} onChange={(e) => setFamily(e.target.value)}>
-            <option value="">All families</option>
-            {[...new Set(all.map((c) => c.groupId))].map((id) => (
-              <option key={id} value={id}>
-                {id.replaceAll('-', ' ')}
-              </option>
-            ))}
-          </select>
+          <AdaptiveSelect
+            ariaLabel="Case family"
+            value={family}
+            options={[
+              { value: '', label: 'All families' },
+              ...[...new Set(all.map((c) => c.groupId))].map((id) => ({
+                value: id,
+                label: id.replaceAll('-', ' '),
+              })),
+            ]}
+            onChange={setFamily}
+          />
         </label>
         <label>
           <input
@@ -190,25 +195,23 @@ export function CaseSelectionDialog({
           <h3>My presets</h3>
           <label>
             Saved preset
-            <select
+            <AdaptiveSelect
+              ariaLabel="Saved preset"
               disabled={locked}
               value={editingPreset}
-              onChange={(e) => {
-                setEditingPreset(e.target.value)
+              options={[
+                { value: '', label: 'New preset' },
+                ...data.presets
+                  .filter((p) => p.setId === setId)
+                  .map((p) => ({ value: p.id, label: p.name })),
+              ]}
+              onChange={(nextValue) => {
+                setEditingPreset(nextValue)
                 setPresetName(
-                  data.presets.find((p) => p.id === e.target.value)?.name ?? '',
+                  data.presets.find((p) => p.id === nextValue)?.name ?? '',
                 )
               }}
-            >
-              <option value="">New preset</option>
-              {data.presets
-                .filter((p) => p.setId === setId)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-            </select>
+            />
           </label>
           <label>
             Preset name

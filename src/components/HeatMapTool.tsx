@@ -3,6 +3,7 @@ import { usePostPaintValue } from '../hooks/usePostPaintValue'
 import { getEventLabel } from '../lib/events'
 import { heatLevel, heatMonths } from '../lib/heatMap'
 import type { Session } from '../types'
+import { AdaptiveSelect } from './ShadcnSelectAdapter'
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -27,16 +28,32 @@ export const HeatMapTool = memo(function HeatMapTool({ sessions, activeSessionId
   )), [selected, activeSessionId, displayed])
   return (
     <fieldset className="daily-tool" disabled={disabled} aria-label="Heat map">
-      <select aria-label="Heat map scope" value={selected} onChange={e => setScope(e.target.value)}>
-        <option value="current">Current session</option>
-        <option value="all">All sessions</option>
-        <optgroup label="Sessions">
-          {displayed.map(s => <option key={s.id} value={'session:' + s.id}>{s.name}</option>)}
-        </optgroup>
-        <optgroup label="Events">
-          {events.map(event => <option key={event} value={'event:' + event}>{getEventLabel(event)}</option>)}
-        </optgroup>
-      </select>
+      <AdaptiveSelect
+        ariaLabel="Heat map scope"
+        value={selected}
+        onChange={setScope}
+        shadcnClassName="w-full"
+        options={[
+          { value: 'current', label: 'Current session' },
+          { value: 'all', label: 'All sessions' },
+        ]}
+        optionGroups={[
+          {
+            label: 'Sessions',
+            options: displayed.map((session) => ({
+              value: 'session:' + session.id,
+              label: session.name,
+            })),
+          },
+          {
+            label: 'Events',
+            options: events.map((event) => ({
+              value: 'event:' + event,
+              label: getEventLabel(event),
+            })),
+          },
+        ]}
+      />
       {activity.length ? <Calendar key={selected + ':' + activeSessionId} activity={activity} /> :
         <p className="tool-note">No activity since 2000 for this selection.</p>}
     </fieldset>

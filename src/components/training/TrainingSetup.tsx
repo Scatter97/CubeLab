@@ -3,6 +3,7 @@ import type { TrainingController, TrainingControllerState } from '../../lib/trai
 import type { TrainingData, TrainingSetId } from '../../lib/training/types'
 import { TrainingActions } from './TrainingActions'
 import { Select } from '../Select'
+import { AdaptiveSelect } from '../ShadcnSelectAdapter'
 import { selectedTrainingCasesLabel, trainingSelectionMessage } from './trainingSelectionPresentation'
 
 interface Props {
@@ -42,12 +43,21 @@ export function TrainingSetup({ data, state, controller, eligible, locked, openC
           </button>
           {presets.length ? (
             <label className="training-preset-field">Preset
-              <select className="training-select" value={prefs.selectedPresetId ?? ''} onChange={event => {
-                const id = event.target.value
-                if (id) { close(); void controller.applyPreset(id) }
-              }}>
-                <option value="">Choose preset</option>{presets.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
-              </select>
+              <AdaptiveSelect
+                className="training-select"
+                ariaLabel="Preset"
+                value={prefs.selectedPresetId ?? ''}
+                options={[
+                  { value: '', label: 'Choose preset' },
+                  ...presets.map((preset) => ({ value: preset.id, label: preset.name })),
+                ]}
+                onChange={(id) => {
+                  if (id) {
+                    close()
+                    void controller.applyPreset(id)
+                  }
+                }}
+              />
             </label>
           ) : null}
         </>}</TrainingActions>
