@@ -335,3 +335,18 @@ it('never drops the scrambles still to come from a list longer than the history'
   act(() => result.current.advance())
   expect(result.current.scramble).toBe('R')
 })
+
+it('leaves the place in a seed alone while a list is used', async () => {
+  vi.mocked(generateScramble).mockImplementation(async (_event, options) =>
+    `scramble ${options?.seeded?.number ?? 'random'}`)
+  const setPosition = vi.fn()
+  const seed = { seed: 'friday', run: 1, position: () => 5, setPosition }
+  const { result } = renderHook(() => useScramble('333', true, undefined, seed))
+  await waitFor(() => expect(result.current.nextScramble).toBe('scramble 6'))
+  act(() => result.current.replay(['one', 'two']))
+  expect(result.current).toMatchObject({ scramble: 'one', seedNumber: null, list: { position: 1, total: 2 } })
+  act(() => result.current.advance())
+  act(() => result.current.advance())
+  expect(result.current).toMatchObject({ scramble: 'scramble 5', seedNumber: 5, list: null })
+  expect(setPosition).not.toHaveBeenCalled()
+})
