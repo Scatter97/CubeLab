@@ -5,15 +5,7 @@ import { DEFAULT_CUBE_SIZE } from './lib/practiceScramble'
 import { STORED_DATA_CHANGED } from './lib/repository/tabLocks'
 import { useTabUpdates } from './hooks/useTabUpdates'
 import type { SessionsSnapshot, SettingsSnapshot } from './lib/storage'
-import type {
-  OnboardingBootstrap,
-  OnboardingDraft,
-  OnboardingMode,
-} from './lib/onboarding'
-import {
-  clearOnboardingDraft,
-  markOnboardingDecision,
-} from './lib/onboarding'
+import type { OnboardingBootstrap } from './lib/onboarding'
 import {
   lazy,
   Suspense,
@@ -66,6 +58,7 @@ import { TimeEntry } from './components/TimeEntry'
 import { TimerAverages, type TimerAverage } from './components/TimerAverages'
 import { TimerStage } from './components/TimerStage'
 import { Toast } from './components/Toast'
+import { useOnboardingActions, type OnboardingState } from './hooks/useOnboardingActions'
 import { useScramble } from './hooks/useScramble'
 import { useSessions } from './hooks/useSessions'
 import { useSettings } from './hooks/useSettings'
@@ -110,7 +103,7 @@ import { getApplicationRepository } from './lib/repository/authority'
 import { stageTrainingSnapshot } from './lib/training/storage'
 import { getEventLabel, isUnscrambledEvent } from './lib/events'
 import { formatStatValue, formatTime } from './lib/format'
-import { countSolves, getSessionSummary, appendSessionsInOrder, isUntouchedDefaultSession } from './lib/sessions'
+import { countSolves, getSessionSummary, appendSessionsInOrder } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
 import { calculateAverage, getSessionStats } from './lib/stats'
 import {
@@ -141,8 +134,6 @@ import type {
   Penalty,
   PuzzleEvent,
   SessionPreferences,
-  SessionsData,
-  Settings,
 } from './types'
 import { activeInspectionStartedAt, type TimerInput } from './timer/machine'
 
@@ -200,10 +191,7 @@ function downloadFile(contents: BlobPart, fileName: string, type: string): void 
 }
 
 export default function App({ initialSessions, initialSettings, initialOnboarding }: { initialSessions?: SessionsSnapshot; initialSettings?: SettingsSnapshot; initialOnboarding?: OnboardingBootstrap } = {}) {
-  const [onboarding, setOnboarding] = useState<{
-    mode: OnboardingMode
-    draft?: OnboardingDraft
-  } | null>(() =>
+  const [onboarding, setOnboarding] = useState<OnboardingState | null>(() =>
     initialOnboarding?.show
       ? {
           mode: initialOnboarding.mode,
@@ -657,135 +645,14 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     onNotify: handleNotify,
   })
 
-  const finishOnboardingOverlay = useCallback(
-    (mode: OnboardingMode) => {
-      setOnboarding(null)
-      window.requestAnimationFrame(() => {
-        window.setTimeout(() => {
-          const target =
-            mode === 'reopen'
-              ? document.querySelector<HTMLElement>(
-                  '[data-testid="settings-button"]',
-                )
-              : document.querySelector<HTMLElement>(
-                  '[data-testid="timer-surface"]',
-                )
-          ;(target ??
-            document.querySelector<HTMLElement>(
-              '[data-testid="settings-button"]',
-            ))?.focus()
-        }, 0)
-      })
-    },
-    [],
-  )
-
-  const handleOnboardingSkip = useCallback(() => {
-    const mode = onboardingRef.current?.mode ?? 'first-run'
-    if (mode === 'first-run') {
-      markOnboardingDecision('skipped')
-    } else {
-      clearOnboardingDraft()
-    }
-    finishOnboardingOverlay(mode)
-  }, [finishOnboardingOverlay])
-
-  const handleOnboardingClose = useCallback(() => {
-    const mode = onboardingRef.current?.mode ?? 'reopen'
-    if (mode === 'reopen') clearOnboardingDraft()
-    finishOnboardingOverlay(mode)
-  }, [finishOnboardingOverlay])
-
-  const handleOnboardingFinish = useCallback(() => {
-    finishOnboardingOverlay(onboardingRef.current?.mode ?? 'first-run')
-  }, [finishOnboardingOverlay])
-
-  const handleOnboardingMarkComplete = useCallback(() => {
-    markOnboardingDecision('completed')
-    void requestStoragePersistence().catch(() => undefined)
-  }, [])
-
-  const handleOpenOnboardingFromSettings = useCallback(() => {
-    if (timerStatusRef.current !== 'idle') return
-    setSettingsOpen(false)
-    setOnboarding({ mode: 'reopen' })
-  }, [])
-
-  const handleOnboardingCommitSetup = useCallback(
-    async (nextSessions: SessionsData, nextSettings: Settings) => {
-      return commitDurableReplacement({
-        kind: 'additive-import',
-        sessionsData: nextSessions,
-        settingsData: nextSettings,
-        successMessage: 'Setup saved',
-        failurePrefix: 'Setup could not be saved',
-        onSuccess: () => {},
-      })
-    },
-    [commitDurableReplacement],
-  )
-
-  const handleOnboardingImportBackup = useCallback(
-    async (
-      backup: Backup,
-    ): Promise<
-      { ok: true; importedSessionIds: string[] } | { ok: false; error: string }
-    > => {
-      const imported = backup.sessions.sessions
-      if (imported.length === 0) {
-        return { ok: false, error: 'No csTimer sessions were found.' }
-      }
-      const keptSessions = syncSessionsData.sessions.filter(
-        (session) => !isUntouchedDefaultSession(session),
-      )
-      const base: SessionsData = {
-        activeSessionId: imported[0]!.id,
-        sessions: [...keptSessions],
-        ...(syncSessionsData.sessionOrder
-          ? { sessionOrder: syncSessionsData.sessionOrder }
-          : {}),
-        ...(syncSessionsData.sessionTransfers
-          ? { sessionTransfers: syncSessionsData.sessionTransfers }
-          : {}),
-      }
-      const merged = appendSessionsInOrder(
-        base,
-        imported,
-        undefined,
-        'onboarding-import',
-      )
-      const activeSessionId = merged.sessions.some(
-        (session) => session.id === imported[0]!.id,
-      )
-        ? imported[0]!.id
-        : merged.sessions[0]?.id
-      if (!activeSessionId) {
-        return {
-          ok: false,
-          error: 'The csTimer import could not determine an active session.',
-        }
-      }
-      const nextSessions = { ...merged, activeSessionId }
-      const committed = await commitDurableReplacement({
-        kind: 'additive-import',
-        sessionsData: nextSessions,
-        successMessage: 'csTimer sessions imported',
-        failurePrefix: 'csTimer import blocked',
-        onSuccess: () => {},
-      })
-      if (!committed) {
-        return {
-          ok: false,
-          error: 'The csTimer import could not be saved. Nothing was imported.',
-        }
-      }
-      return {
-        ok: true,
-        importedSessionIds: imported.map((session) => session.id),
-      }
-    },
-    [commitDurableReplacement, syncSessionsData],
-  )
+  const onboardingActions = useOnboardingActions({
+    onboardingRef,
+    setOnboarding,
+    commitDurableReplacement,
+    sessionsData: syncSessionsData,
+    timerStatusRef,
+    setSettingsOpen,
+  })
 
   useEffect(() => {
     const journal = loadReplacementJournal()
@@ -1641,12 +1508,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             drawScrambleMode={drawScrambleMode}
             onDrawScrambleModeChange={setDrawScrambleMode}
             onChangeSettings={updateSettings}
-            onCommitSetup={handleOnboardingCommitSetup}
-            onImportBackup={handleOnboardingImportBackup}
-            onMarkComplete={handleOnboardingMarkComplete}
-            onSkip={handleOnboardingSkip}
-            onClose={handleOnboardingClose}
-            onFinish={handleOnboardingFinish}
+            onCommitSetup={onboardingActions.commitSetup}
+            onImportBackup={onboardingActions.importBackup}
+            onMarkComplete={onboardingActions.markComplete}
+            onSkip={onboardingActions.skip}
+            onClose={onboardingActions.close}
+            onFinish={onboardingActions.finish}
           />
         </Suspense>
       </div>
@@ -2131,7 +1998,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         backupContent={<Suspense fallback={<p role="status">Loading backup controls…</p>}>{localFiles}</Suspense>}
         backupBusy={localBackupBusy || driveBusy}
         closeLocked={localBackupBusy || (driveBusy && !driveBackup.backingUp)}
-        onOpenOnboarding={handleOpenOnboardingFromSettings}
+        onOpenOnboarding={onboardingActions.reopen}
         onRequestResetAllSolveData={removal.openResetAll}
         resetAllDisabledReason={removal.resetAllDisabledReason}
         onRequestDeleteAllSessions={removal.openDeleteAll}
