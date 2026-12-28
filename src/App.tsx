@@ -3109,7 +3109,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         inspectionEnabled={activeInspectionEnabled}
         onOpenSettings={handleOpenSettings}
         onOpenBackups={handleOpenHomeBackups}
-        backupState={{ connected: driveBackup.connected, backingUp: driveBackup.backingUp, percent: transferPercent(driveBackup.progress), reconnecting: driveBackup.reconnecting, error: Boolean(driveBackup.error || driveBackup.cleanupFileId || (driveBackup.remembered && !driveBackup.connected)), lastBackupAt: driveBackup.status.lastBackupAt }}
+        backupState={{ connected: driveBackup.connected, backingUp: driveBackup.backingUp, percent: transferPercent(driveBackup.progress), reconnecting: driveBackup.reconnecting, error: Boolean(driveBackup.error || (driveBackup.remembered && !driveBackup.connected)), lastBackupAt: driveBackup.status.lastBackupAt }}
         settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
         storageOk={storageHealthy}
         view={view}
@@ -3151,7 +3151,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             toolsDisabled={view !== 'timer'}
             settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
             storageOk={storageHealthy}
-            backupLabel={driveBackup.reconnecting ? 'Reconnecting Google Drive' : driveBackup.backingUp ? backupProgressLabel(transferPercent(driveBackup.progress)) : driveBackup.error || driveBackup.cleanupFileId || (driveBackup.remembered && !driveBackup.connected) ? 'Backup needs attention' : driveBackup.connected ? 'Google Drive connected' : 'Google Drive not connected'}
+            backupLabel={driveBackup.reconnecting ? 'Reconnecting Google Drive' : driveBackup.backingUp ? backupProgressLabel(transferPercent(driveBackup.progress)) : driveBackup.error || (driveBackup.remembered && !driveBackup.connected) ? 'Backup needs attention' : driveBackup.connected ? 'Google Drive connected' : 'Google Drive not connected'}
             timerActive={timerActive}
             view={view}
             onOpenSettings={handleOpenSettings}

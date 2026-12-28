@@ -5,6 +5,24 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## False "could not be removed" after a backup — 2026-12-28 (unreleased)
+
+- 0.09.261228:6 reported that an older backup could not be removed although
+  Google had deleted it. Google answers a deletion with an empty 204. Chrome
+  gives that answer a body stream, and the new buffered read could not rebuild
+  it. The owner saw this with live Google Drive. No backup or local data was lost.
+- The **Retry cleanup** button is gone, at the owner's request. An older backup
+  that really cannot be removed is tried again after the next successful backup.
+  It no longer turns the header indicator amber, since there is nothing to press.
+- No schema, stored record or backup format changed.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors, 23 warnings),
+the 12 affected backup and Drive Vitest files (330), and Chromium `backup-large`,
+`full-backup` and `drive-sign-in` (`--workers=4`). `backup-large` now replaces the
+oldest of ten backups through a 204 answer. It and a new transport case fail
+without the fix. Not run: Firefox, WebKit, the full suites and live Google Drive
+with the fix.
+
 ## Faster, clearer backup and restore — 2026-12-28 (0.09.261228:6)
 
 - File restore and csTimer import stage a new IndexedDB generation, like a Drive

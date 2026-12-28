@@ -122,7 +122,6 @@ export function useFullDriveBackup(options: {
   const [restoreRequest, setRestoreRequest] = useState<DriveRestoreRequest | null>(null)
   const [waitingSeal, setWaitingSeal] = useState<SealedCloudBackup | null>(null)
   const [inflightInvalid, setInflightInvalid] = useState(false)
-  const [cleanupFileId, setCleanupFileId] = useState<string | null>(null)
   const [schedule, setSchedule] = useState<BackupScheduleState>(loadBackupSchedule)
   const [personalBests, setPersonalBests] = useState(loadPersonalBestBackup)
   const lockRef = useRef(false)
@@ -304,7 +303,6 @@ export function useFullDriveBackup(options: {
           ? `Previous backup verified. ${cleanupWarning}`
           : 'A previous backup upload was verified.',
       )
-      if (cleanupWarning) setCleanupFileId(null)
     },
     [],
   )
@@ -465,7 +463,6 @@ export function useFullDriveBackup(options: {
     if (pruned.ok) showBackups(pruned.backups)
     const warning = pruned.ok ? pruned.warning : pruned.error
     if (!warning) return
-    setCleanupFileId(fileId)
     setMessage(warning)
     onNotify(warning)
   }, [onNotify, showBackups, transport])
@@ -493,7 +490,6 @@ export function useFullDriveBackup(options: {
     setBackingUp(true)
     setError(null)
     setRetryable(false)
-    setCleanupFileId(null)
     const coveredBests = loadPersonalBestBackup().covered
     let savedFileId: string | null = null
     try {
@@ -594,25 +590,6 @@ export function useFullDriveBackup(options: {
     }
     if (savedFileId) void tidy(savedFileId)
   }, [beginOperation, blockedReason, endOperation, onNotify, readBackups, showStep, startTransfer, tidy, timerStatusRef, transport, waitingSeal])
-
-  const retryCleanup = useCallback(async () => {
-    if (!transport || !cleanupFileId || reviewRef.current || !beginOperation()) return
-    setError(null)
-    try {
-      setMessage('Removing older backups…')
-      const pruned = await runWithDriveWriteLock(() => pruneFullBackups(transport, cleanupFileId))
-      if (!pruned.ok) {
-        setError(pruned.error)
-        setMessage(null)
-        return
-      }
-      setCleanupFileId(pruned.warning ? cleanupFileId : null)
-      setMessage(pruned.warning ?? 'Older backups were removed.')
-      await readBackups()
-    } finally {
-      endOperation()
-    }
-  }, [beginOperation, cleanupFileId, endOperation, readBackups, transport])
 
   const discardUnfinished = useCallback(async () => {
     const repository = getApplicationRepository()
@@ -1202,7 +1179,6 @@ export function useFullDriveBackup(options: {
     signInNotice,
     signInNow,
     dismissSignInNotice,
-    cleanupFileId,
     schedule,
     setScheduleMode,
     personalBestBackup: personalBests.enabled,
@@ -1210,7 +1186,6 @@ export function useFullDriveBackup(options: {
     connect,
     disconnect,
     backupNow,
-    retryCleanup,
     discardUnfinished,
     requestRestore,
     confirmRestore,

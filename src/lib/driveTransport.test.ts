@@ -973,6 +973,17 @@ describe('Google Drive sign-in renewal', () => {
     const failure = (work: Promise<unknown>) => work.then(() => null, (error: unknown) => error)
     afterEach(() => vi.unstubAllGlobals())
 
+    it('accepts the empty answer to a deletion', async () => {
+      const { transport, fetch } = await connected()
+      // Chrome gives a 204 answer an empty stream as its body.
+      fetch.mockResolvedValue({
+        ok: true, status: 204, statusText: 'No Content', headers: new Headers(), body: new ReadableStream(),
+        arrayBuffer: async () => new ArrayBuffer(0),
+      } as Response)
+      await expect(transport.deleteBackup('old')).resolves.toBeUndefined()
+      expect(fetch.mock.lastCall![1]).toMatchObject({ method: 'DELETE' })
+    })
+
     it('keeps a slow upload going, gives up a frozen one, and reports progress', async () => {
       const { transport } = await connected()
       const progress: number[] = []

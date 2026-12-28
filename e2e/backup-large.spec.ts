@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { DRIVE_CONNECTION_KEY, DRIVE_SESSION_TOKEN_KEY } from '../src/lib/driveTransport'
+import { fullBackupFileName, publicationProperties } from '../src/lib/fullBackup'
 import { readLiveRepository } from './liveRepository'
 
 /** More solves than the replaced localStorage recovery copy could hold. */
@@ -105,11 +106,25 @@ test('a backup, a restore and an export run in the worker while offline', async 
 test.describe('a frozen connection', () => {
   test.use({ serviceWorkers: 'block' })
 
-  test('ends by itself, then Retry sends the prepared copy', async ({ page }) => {
+  test('ends by itself, then Retry sends the prepared copy and replaces the oldest backup', async ({ page }) => {
     test.setTimeout(90_000)
     const uploads: Buffer[] = []
     let answer = false
     let stored: Record<string, unknown> | null = null
+    // Ten kept backups, so the next one makes the oldest go.
+    let older = Array.from({ length: 10 }, (_, index) => {
+      const id = `00000000-0000-4000-8000-00000000000${index}`
+      const createdAt = `2025-01-${10 + index}T00:00:00.000Z`
+      return {
+        id: `older-${index}`, name: fullBackupFileName(id), size: '1000', createdTime: createdAt, modifiedTime: createdAt,
+        sha256Checksum: 'ab'.repeat(32),
+        appProperties: publicationProperties({
+          id, createdAt, deviceLabel: 'Test', counts: { sessions: 1, solves: 1, trainingAttempts: 0 },
+          sha256: 'ab'.repeat(32), status: 'complete',
+        }),
+      }
+    })
+    const deleted: string[] = []
     // WebKit does not give a route the bytes of a Blob, so the page passes them on.
     const sent: Buffer[] = []
     await page.exposeFunction('__uploadSent', (base64: string) => { sent.push(Buffer.from(base64, 'base64')) })
@@ -154,7 +169,14 @@ test.describe('a frozen connection', () => {
         stored = { ...stored, ...(request.postDataJSON() as object) }
         return route.fulfill({ headers, json: stored })
       }
-      return route.fulfill({ headers, json: { incompleteSearch: false, files: stored ? [stored] : [] } })
+      const id = /\/files\/([^?]+)/.exec(request.url())?.[1]
+      if (request.method() === 'DELETE') {
+        deleted.push(id!)
+        older = older.filter(file => file.id !== id)
+        return route.fulfill({ status: 204, headers })
+      }
+      if (id) return route.fulfill({ headers, json: older.find(file => file.id === id) ?? stored })
+      return route.fulfill({ headers, json: { incompleteSearch: false, files: [...(stored ? [stored] : []), ...older] } })
     })
     await page.addInitScript(({ connectionKey, tokenKey }) => {
       ;(window as { __cubeLabTestGoogleClient?: string }).__cubeLabTestGoogleClient = 'test-client'
@@ -182,5 +204,9 @@ test.describe('a frozen connection', () => {
     expect(uploads).toHaveLength(2)
     expect(uploads[1]!.equals(uploads[0]!)).toBe(true)
     await expect(dialog.getByTestId('drive-latest')).toContainText('0 solves')
+    await expect.poll(() => deleted).toEqual(['older-0'])
+    await page.waitForTimeout(500)
+    await expect(dialog.getByTestId('drive-backup-status')).toHaveText('Backup saved.')
+    await expect(page.getByTestId('home-backups-button')).not.toHaveAttribute('data-backup-state', 'error')
   })
 })

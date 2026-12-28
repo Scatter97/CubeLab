@@ -48,7 +48,6 @@ function createDrive() {
     signInNotice: null,
     signInNow: vi.fn(),
     dismissSignInNotice: vi.fn(),
-    cleanupFileId: null,
     schedule: {
       version: 1 as const,
       mode: 'off' as const,
@@ -64,7 +63,6 @@ function createDrive() {
     connect: vi.fn<ReturnType<typeof useFullDriveBackup>['connect']>(async () => ({ ok: true, backups: [] })),
     disconnect: vi.fn(),
     backupNow: vi.fn(async () => {}),
-    retryCleanup: vi.fn(async () => {}),
     discardUnfinished: vi.fn(async () => {}),
     requestRestore: vi.fn(),
     confirmRestore: vi.fn(async () => undefined),

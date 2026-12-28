@@ -141,19 +141,6 @@ export function FullDriveBackupDialog({
             Retry restore
           </Button>
         ) : null}
-        {drive.cleanupFileId ? (
-          <Button
-            type="button"
-            className="button button-secondary"
-            data-testid="drive-retry-cleanup"
-            disabled={busy}
-            onClick={() => {
-              void drive.retryCleanup()
-            }}
-          >
-            Retry cleanup
-          </Button>
-        ) : null}
         {drive.connected && drive.backupListAvailable && !drive.inflightInvalid ? (
           <Button
             type="button"

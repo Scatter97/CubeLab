@@ -979,7 +979,10 @@ export function createGoogleDriveTransport(
     return request(url, init, async (response) => {
       if (!response.body) return response
       const { status, statusText, headers } = response
-      return new Response(await response.arrayBuffer(), { status, statusText, headers })
+      const bytes = await response.arrayBuffer()
+      // Google answers a deletion with 204. Chrome gives that answer a body,
+      // but a Response with that status refuses even an empty one.
+      return new Response(bytes.byteLength > 0 ? bytes : null, { status, statusText, headers })
     })
   }
 
