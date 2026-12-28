@@ -32,7 +32,9 @@ class FakeWorker {
   terminated = false
   private listeners = new Map<string, Set<FakeWorkerListener>>()
 
-  constructor(readonly url: string) {
+  readonly posted: unknown[] = []
+
+  constructor(readonly url: string, readonly options?: WorkerOptions) {
     FakeWorker.instances.push(this)
     FakeWorker.live += 1
     FakeWorker.maxLive = Math.max(FakeWorker.maxLive, FakeWorker.live)
@@ -60,6 +62,15 @@ class FakeWorker {
     for (const listener of [...(this.listeners.get(type) ?? [])]) {
       listener(event)
     }
+  }
+
+  postMessage(message: unknown) {
+    this.posted.push(message)
+  }
+
+  dispatchEvent(event: Event) {
+    this.emit(event.type, event)
+    return true
   }
 
   terminate() {
@@ -721,5 +732,69 @@ describe('scramble request ownership', () => {
       forceNewWorkerForEveryScramble: true,
       prioritizeEsbuildWorkaroundForWorkerInstantiation: false,
     })
+  })
+})
+
+describe('seeded scrambles', () => {
+  const seeded = (number: number) => ({ seeded: { seed: 'friday', number } })
+
+  function answerWithWorkers() {
+    mocks.randomScrambleForEvent.mockImplementation(async () => {
+      createSearchWorker()
+      return algorithm(FIRST_SCRAMBLE)
+    })
+  }
+
+  it('keeps one worker for a JavaScript event and gives it each new key', async () => {
+    answerWithWorkers()
+    await generateScramble('333', seeded(1))
+    await generateScramble('333', seeded(2))
+    expect(FakeWorker.instances).toHaveLength(1)
+    const [worker] = FakeWorker.instances
+    expect(worker?.url).toContain('seededSearchWorker')
+    expect(JSON.parse(worker?.options?.name ?? '')).toEqual({
+      entry: 'https://example.test/search-worker-entry.js',
+      key: 'cubelab/1/friday/333/1/0',
+    })
+    expect(worker?.posted).toContainEqual({ cubelabSeedKey: 'cubelab/1/friday/333/2/0' })
+    expect(mocks.setSearchDebug).toHaveBeenCalledWith(
+      expect.objectContaining({ scramblePrefetchLevel: 'none' }),
+    )
+  })
+
+  it('uses a new worker for every WebAssembly scramble', async () => {
+    answerWithWorkers()
+    await generateScramble('222', seeded(1))
+    await generateScramble('222', seeded(2))
+    expect(FakeWorker.instances).toHaveLength(2)
+    expect(FakeWorker.live).toBe(0)
+  })
+
+  it('never lets an ordinary scramble use the seeded worker', async () => {
+    answerWithWorkers()
+    await generateScramble('333', seeded(1))
+    await generateScramble('333')
+    expect(FakeWorker.instances).toHaveLength(2)
+    expect(FakeWorker.instances[0]?.terminated).toBe(true)
+    expect(FakeWorker.instances[1]?.url).toContain('search-worker-entry')
+    expect(mocks.setSearchDebug).toHaveBeenLastCalledWith(
+      expect.objectContaining({ scramblePrefetchLevel: 'auto' }),
+    )
+  })
+
+  it('replaces a seeded worker that stalls', async () => {
+    vi.useFakeTimers()
+    mocks.randomScrambleForEvent.mockImplementation(() => {
+      createSearchWorker()
+      return new Promise(() => {})
+    })
+    const stalled = generateScramble('333', { ...seeded(1), timeoutMs: 100 }).catch((error: Error) => error.message)
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(await stalled).toBe(SCRAMBLE_TIMEOUT_MESSAGE)
+    expect(FakeWorker.instances[0]?.terminated).toBe(true)
+    answerWithWorkers()
+    await generateScramble('333', seeded(1))
+    expect(FakeWorker.instances).toHaveLength(2)
   })
 })

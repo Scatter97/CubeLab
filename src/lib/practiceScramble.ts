@@ -3,9 +3,13 @@ import { MAX_CUBE_SIZE } from './cubeNet'
 
 // Random-move practice scrambles. Choose a different axis at each step so
 // adjacent moves cannot cancel or merely rotate the whole puzzle.
+// Generation is synchronous, so one shared source is enough: a seeded scramble
+// swaps it in for the length of its own call.
+let random = () => Math.random()
+
 function pick<T>(choices: readonly T[]): T {
   if (!choices.length) throw new Error('No legal moves')
-  return choices[Math.floor(Math.random() * choices.length)]!
+  return choices[Math.floor(random() * choices.length)]!
 }
 
 const quarter = ['', "'", '2']
@@ -18,7 +22,7 @@ function moves(count: number, axes: string[], suffixes = quarter): string {
   let previous = -1
   return repeat(count, () => {
     const options = previous < 0 ? groups.length : groups.length - 1
-    const index = Math.floor(Math.random() * options)
+    const index = Math.floor(random() * options)
     previous = index >= previous && previous >= 0 ? index + 1 : index
     return pick(groups[previous]!) + pick(suffixes)
   }).join(' ')
@@ -67,7 +71,7 @@ function square(event: string) {
   let inner = outer
   return repeat(event === 'bsq' ? 25 : 20, () => {
     if (event === 'sq2') {
-      const pair = 1 + Math.floor(Math.random() * 143)
+      const pair = 1 + Math.floor(random() * 143)
       const turn = (v: number) => v > 6 ? v - 12 : v
       return '(' + turn(pair % 12) + ',' + turn(Math.floor(pair / 12)) + ')/'
     }
@@ -122,7 +126,7 @@ function bicube() {
       })
     })
     while (choices.length) {
-      const step = choices.splice(Math.floor(Math.random() * choices.length), 1)[0]!
+      const step = choices.splice(Math.floor(random() * choices.length), 1)[0]!
       const rest = walk(step.next, step.face, count - 1)
       if (rest) return [step.face + step.suffix, ...rest]
     }
@@ -159,7 +163,22 @@ function minxRows(giga: boolean) {
   }).join('\n')
 }
 
-export function practiceScramble(event: CubeLabEvent, size = DEFAULT_CUBE_SIZE) {
+export function practiceScramble(
+  event: CubeLabEvent,
+  size = DEFAULT_CUBE_SIZE,
+  source?: () => number,
+): string {
+  if (!source) return generate(event, size)
+  const previous = random
+  random = source
+  try {
+    return generate(event, size)
+  } finally {
+    random = previous
+  }
+}
+
+function generate(event: CubeLabEvent, size: number): string {
   if (event.cubeSize) return bigCube(event.cubeSize)
   switch (event.id) {
     case 'cubennn': return size + '×' + size + ' ' + bigCube(size)

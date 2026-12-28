@@ -74,6 +74,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Analytics dashboard, filters and reporting | `src/lib/analytics.ts`, `src/lib/analyticsSettings.ts`, `src/components/AnalyticsPage.tsx`, `src/components/AnalyticsCharts.tsx` |
 | OLL/PLL Training workspace, calibration, reports and persistence | `src/lib/training/`, `src/hooks/useTraining.ts`, `src/components/TrainingPage.tsx`, `src/components/training/` |
 | Events, official scrambles and visualizations | `src/lib/events.ts`, `src/lib/scramble.ts`, `src/components/ToolPanel.tsx`, `src/components/ConfirmTimeTool.tsx` |
+| Repeatable (seeded) scrambles and their version | `src/lib/scrambleSeed.ts`, `src/lib/seededRandom.ts`, `src/lib/seededSearchWorker.ts`, `src/hooks/useScrambleSeed.ts`, `src/components/ScrambleSeedButton.tsx`, `e2e/scramble-seed.spec.ts` |
 | Metronome click track and timed solve beeps | `src/lib/metronome.ts`, `src/hooks/useSolveBeeps.ts`, `src/components/MetronomeTool.tsx` |
 | Theme tokens/bootstrap and PWA/worker build | `src/styles/theme.css`, `index.html`, `vite.config.ts` |
 | Styles by screen, in cascade order | `src/index.css` (import list), `src/styles/` |
@@ -177,6 +178,11 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   (`src/lib/multiScramble.ts`) and are drawn one cube at a time. Other non-cube puzzles show the honest
   2D-unavailable state and their correct 3D puzzle where available. Preserve PG3D, panel
   interception and end-of-gesture layout persistence.
+- **Keep seeds honest.** After a `cubing.js` update or any edit to the scramble
+  generators, run `src/lib/scrambleSeed.test.ts` and `e2e/scramble-seed.spec.ts`.
+  If a saved scramble differs, raise `SEED_VERSION` and save new ones by running
+  both with `SAVE_SEED_SCRAMBLES=1` (Playwright with one worker). Never save new
+  scrambles without raising the version. Then set `SEED_CUBING_VERSION`.
 - **Preserve established UI behavior.** Global preferences live in Settings;
   per-session override/clear/delete live in the session gear. Destructive
   confirmations use the shared hold-to-confirm button

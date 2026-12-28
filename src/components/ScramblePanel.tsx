@@ -6,6 +6,8 @@ import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
 import { ENTERED_SCRAMBLE_MAX_LENGTH, normalizeEnteredScramble } from '../lib/scramble'
 import { WrenchIcon, ArrowLeftIcon, ArrowRightIcon, PencilIcon } from './Icons'
 import { ScrambleMoves } from './ScrambleMoves'
+import { ScrambleSeedButton } from './ScrambleSeedButton'
+import type { ScrambleSeedController } from '../hooks/useScrambleSeed'
 import type { ScrambleAlignment, PuzzleEvent } from '../types'
 import { getEventLabel } from '../lib/events'
 import { AdaptiveSelect } from './ShadcnSelectAdapter'
@@ -33,6 +35,10 @@ interface ScramblePanelProps {
   canEnter: boolean
   /** Receives a cleaned, non-empty scramble the user typed or pasted. */
   onEnter: (scramble: string) => void
+  /** Shared seed controls. Absent where seeds are not offered. */
+  seed?: ScrambleSeedController
+  /** The displayed scramble's place in the seed. */
+  seedNumber?: number | null
   alignment?: ScrambleAlignment
   limitHeight?: boolean
   /** True when the text is a custom-event placeholder, not a real scramble. */
@@ -62,6 +68,8 @@ export function ScramblePanel({
   onPrevious,
   canEnter,
   onEnter,
+  seed,
+  seedNumber = null,
   alignment,
   limitHeight = false,
   placeholder = false,
@@ -116,6 +124,14 @@ export function ScramblePanel({
             onChange={(value) => onChangeCubeSize?.(Number(value))}
           />
         )}
+        {seed?.code && seedNumber !== null && (
+          <span className="scramble-seed" title={`Seed ${seed.code}`} data-testid="seed-marker">
+            <span className="sr-only">Seed </span>
+            <span className="scramble-seed-code">{seed.code}</span>
+            {` #${seedNumber}`}
+          </span>
+        )}
+        {seed?.endedCode && <span className="scramble-seed">Seed stopped</span>}
       </span>
 
       {entering ? (
@@ -248,6 +264,16 @@ export function ScramblePanel({
         >
           <PencilIcon size={17} />
         </Toggle>
+        {seed && (
+          <ScrambleSeedButton
+            seed={seed}
+            event={event}
+            cubeSize={cubeSize}
+            number={seedNumber}
+            disabled={!canEnter}
+            onNotify={onNotify}
+          />
+        )}
         {closeButton ?? (
           <Button
             type="button"
