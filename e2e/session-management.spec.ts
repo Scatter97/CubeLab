@@ -2014,10 +2014,10 @@ test.describe('session management', () => {
 
     const recoveryPage = await page.context().newPage()
     await recoveryPage.goto('/')
-    // A tab that has opened CubeLab before draws the locked Timer shell
-    // instead of the startup card; neither exposes the editable app.
+    // A tab that has opened CubeLab before draws the locked Timer shell;
+    // a cold tab stays on the silent checking gate. Neither exposes the editable app.
     const gate = recoveryPage.locator(
-      '[data-testid="startup-recovery"], [data-testid="startup-shell"]',
+      '[data-testid="startup-recovery"], [data-testid="startup-shell"], [data-testid="startup-checking"]',
     )
     await expect(gate).toBeVisible({ timeout: 5_000 })
     await expect(gate).not.toContainText('Writer candidate')

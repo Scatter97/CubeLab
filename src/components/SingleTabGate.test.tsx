@@ -85,3 +85,19 @@ it('shows the startup shell only while checking, never instead of the older-tab 
   expect(screen.queryByText('Locked timer shell')).toBeNull()
   expect(screen.queryByText('Editable app')).toBeNull()
 })
+
+it('stays quiet with no visible card while checking without a startup shell', async () => {
+  let grant: ((lock: Lock) => Promise<void>) | undefined
+  const request = vi.fn((_name, _options, callback) => {
+    grant = callback
+    return new Promise(() => {})
+  })
+  install(request)
+  render(<SingleTabGate><div>Editable app</div></SingleTabGate>)
+  const checking = screen.getByTestId('single-tab-checking')
+  expect(checking.querySelector('.startup-recovery-card')).toBeNull()
+  expect(screen.queryByRole('heading')).toBeNull()
+  expect(screen.queryByText('Editable app')).toBeNull()
+  act(() => { void grant!(lock) })
+  expect(screen.getByText('Editable app')).toBeInTheDocument()
+})

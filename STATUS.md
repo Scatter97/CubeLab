@@ -1,9 +1,30 @@
 # CubeLab status
 
-**Updated:** 2026-12-27. Release `0.09.261227:4`. This is the current implementation/verification record
+**Updated:** 2026-12-27. Release `0.09.261227:5`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Quiet startup checking without the recovery card — 2026-12-27 (0.09.261227:5)
+
+`Bootstrap` and `SingleTabGate` no longer display the `"Opening CubeLab"` /
+`"Checking for an interrupted replacement before opening your data."` card
+during normal startup when `StartupShell` is absent (first launch, onboarding,
+site reset, or Training/Analytics reloads). Instead they hold a quiet themed
+background matching `index.html`'s pre-paint theme and only reveal a neutral
+`"Loading your saved data…"` line if startup stalls past 600 ms. All tab-lock,
+IndexedDB, replacement-recovery, and `RecoveryCenter` gates remain unchanged.
+`App` also syncs `sessionStorage`'s `cubelab:view:v1` back to `'timer'` when a
+reload from Analytics falls back to Timer without an active Training session,
+so subsequent reloads use `StartupShell`. No schema changed.
+
+**Verification** — `npm run typecheck`, `npm run lint` (22 existing warnings),
+focused Vitest cases (`bootstrap`, `SingleTabGate`, `StartupShell`,
+`startupShell`, `startupDataSafety`, `RecoveryCenter`, `version`), 13 Chromium
+Playwright cases in `e2e/single-tab.spec.ts` and `e2e/storage-safety.spec.ts`,
+1 staged-replacement Playwright case in `e2e/session-management.spec.ts`, the
+normal production `npm run build` and `git diff --check`. Firefox, WebKit and
+the full suites were not run.
 
 ## Automatic Drive OAuth redirect on launch in Firefox Android PWA — 2026-12-27 (0.09.261227:4)
 

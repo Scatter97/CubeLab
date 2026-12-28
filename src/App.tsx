@@ -390,6 +390,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     } catch { /* use the default view */ }
     return 'timer'
   })
+  useEffect(() => {
+    try {
+      if (!isSiteResetInProgress() && view === 'timer' && sessionStorage.getItem('cubelab:view:v1') === 'analytics') {
+        sessionStorage.setItem('cubelab:view:v1', 'timer')
+      }
+    } catch { /* device-local presentation only */ }
+  }, [view])
   const { phone, landscape: phoneLandscape } = usePhoneLayout()
   const [phonePane, setPhonePane] = useState<PhonePane>('timer')
   const [analyticsMode, setAnalyticsMode] = useState<'solves' | 'algorithms'>('solves')

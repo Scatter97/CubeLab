@@ -6,8 +6,8 @@ type Ownership = 'checking' | 'active' | 'waiting' | 'unavailable'
 
 /**
  * Share access with current tabs. Legacy builds request this name exclusively.
- * `checking` replaces the brief ownership check card (for example with the
- * locked startup shell); waiting and unavailable states always explain why.
+ * `checking` renders the locked startup shell when available, or a quiet themed
+ * screen otherwise; waiting and unavailable states always explain why.
  */
 export function SingleTabGate({ children, checking }: { children: ReactNode; checking?: ReactNode }) {
   const [ownership, setOwnership] = useState<Ownership>(() => navigator.locks ? 'checking' : 'unavailable')
@@ -55,7 +55,20 @@ export function SingleTabGate({ children, checking }: { children: ReactNode; che
   }, [attempt])
 
   if (ownership === 'active') return children
-  if (ownership === 'checking' && checking) return checking
+  if (ownership === 'checking') {
+    if (checking) return checking
+    return (
+      <main
+        className="startup-recovery"
+        data-testid="single-tab-checking"
+        aria-busy="true"
+      >
+        <span className="sr-only" role="status">
+          Opening CubeLab…
+        </span>
+      </main>
+    )
+  }
   const waiting = ownership === 'waiting'
   const unavailable = ownership === 'unavailable'
   const locksAvailable = Boolean(navigator.locks)
@@ -65,18 +78,15 @@ export function SingleTabGate({ children, checking }: { children: ReactNode; che
       className="startup-recovery"
       data-testid={`single-tab-${ownership}`}
       aria-live="polite"
-      aria-busy={ownership === 'checking'}
     >
       <section className="startup-recovery-card">
-        <h1>{waiting ? 'An older CubeLab tab is open' : unavailable ? 'Unable to open CubeLab' : 'Opening CubeLab'}</h1>
+        <h1>{waiting ? 'An older CubeLab tab is open' : 'Unable to open CubeLab'}</h1>
         <p>
           {waiting
             ? 'Close the older version to open this tab safely.'
-            : unavailable
-              ? locksAvailable
-                ? 'CubeLab could not safely check for another open tab. Try again.'
-                : 'CubeLab requires the Web Locks API to coordinate tabs. This browser does not provide it.'
-              : 'Checking for another open CubeLab tab…'}
+            : locksAvailable
+              ? 'CubeLab could not safely check for another open tab. Try again.'
+              : 'CubeLab requires the Web Locks API to coordinate tabs. This browser does not provide it.'}
         </p>
         {waiting ? <p>Your saved history will load when this tab opens.</p> : null}
         {retryable ? (

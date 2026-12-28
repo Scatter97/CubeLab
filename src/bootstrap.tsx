@@ -35,52 +35,36 @@ type BootstrapPhase =
       onboarding: OnboardingBootstrap
     }
 
-function RecoveryGate({
-  phase,
-  busy,
-  onRetry,
-}: {
-  phase: BootstrapPhase
-  busy: boolean
-  onRetry: () => void
-}) {
-  const blocked = phase.kind === 'blocked'
+const SLOW_STARTUP_STATUS_MS = 600
+
+function StartupChecking() {
+  const [slow, setSlow] = useState(false)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), SLOW_STARTUP_STATUS_MS)
+    return () => window.clearTimeout(timer)
+  }, [])
+
   return (
     <main
       className="startup-recovery"
-      data-testid="startup-recovery"
-      aria-busy={busy}
+      data-testid="startup-checking"
+      aria-busy="true"
     >
-      <section className="startup-recovery-card">
-        <h1>{blocked ? 'Recovery required' : 'Opening CubeLab'}</h1>
-        <p>
-          {blocked
-            ? phase.message
-            : 'Checking for an interrupted replacement before opening your data.'}
+      {slow ? (
+        <p className="startup-checking-status" role="status">
+          Loading your saved data…
         </p>
-        {blocked ? (
-          <>
-            <p className="startup-recovery-note">
-              Sessions, imports and timing controls stay closed until the
-              recovery record is resolved.
-            </p>
-            <button
-              type="button"
-              className="primary-button"
-              data-testid="startup-recovery-retry"
-              onClick={onRetry}
-              disabled={busy}
-            >
-              {busy ? 'Retrying…' : 'Retry recovery'}
-            </button>
-          </>
-        ) : null}
-      </section>
+      ) : (
+        <span className="sr-only" role="status">
+          Opening CubeLab…
+        </span>
+      )}
     </main>
   )
 }
 
-/** `shell` replaces the checking card while startup reads saved data. */
+/** `shell` renders the locked Timer layout while startup reads saved data. */
 export default function Bootstrap({ shell }: { shell?: ReactNode } = {}) {
   const [phase, setPhase] = useState<BootstrapPhase>({ kind: 'checking' })
   const [busy, setBusy] = useState(false)
@@ -272,11 +256,5 @@ export default function Bootstrap({ shell }: { shell?: ReactNode } = {}) {
     )
   }
   if (shell) return shell
-  return (
-    <RecoveryGate
-      phase={phase}
-      busy={busy}
-      onRetry={() => void runRecovery()}
-    />
-  )
+  return <StartupChecking />
 }

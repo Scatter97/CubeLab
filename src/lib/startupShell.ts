@@ -8,7 +8,7 @@ import { parseSettingsData } from './storage'
  * startup reads and checks saved data. IndexedDB remains the only authority:
  * this copy is read only before the repository opens, never by editable code,
  * is excluded from backups and is removed by site reset (`cubelab:` prefix).
- * A missing, unreadable or newer copy falls back to the startup card.
+ * A missing, unreadable or newer copy falls back to the plain themed startup background.
  */
 export const STARTUP_SHELL_STORAGE_KEY = 'cubelab:startup-shell:v1'
 const STARTUP_SHELL_VERSION = 1
@@ -65,7 +65,7 @@ export function parseStartupShellHint(raw: string | null): StartupShellHint | nu
   }
 }
 
-/** The shell mirrors the Timer view only; other restored views keep the card. */
+/** The shell mirrors the Timer view only; other restored views keep the plain startup background. */
 function restoresTimerView(): boolean {
   try {
     const view = sessionStorage.getItem('cubelab:view:v1')

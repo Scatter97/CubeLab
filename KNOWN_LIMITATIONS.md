@@ -93,7 +93,7 @@ These are current boundaries; dated repair details are in the
   (for example an interrupted replacement that startup rolls forward), the
   locked shell shows the previous layout or session name until the checked data
   opens. It never shows solves or statistics. Reloads into Analytics or
-  Training keep the startup card.
+  Training keep a plain themed background until saved data opens.
 
 - **The phone layout follows width only.** It applies at 900 px and narrower,
   including a narrow desktop window, and replaces the csTimer dock, floating
