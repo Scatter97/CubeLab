@@ -2,7 +2,7 @@ import { Card } from '@/components/ui/elements'
 import { Toggle } from '@/components/ui/controls'
 import { Button } from '@/components/ui/elements'
 import { DEFAULT_CUBE_SIZE } from './lib/practiceScramble'
-import { STORED_DATA_CHANGED, exclusiveActivity, BUSY_MESSAGE } from './lib/repository/tabLocks'
+import { STORED_DATA_CHANGED } from './lib/repository/tabLocks'
 import { useTabUpdates } from './hooks/useTabUpdates'
 import type { SessionsSnapshot, SettingsSnapshot } from './lib/storage'
 import type {
@@ -94,6 +94,7 @@ import { serializeStartupShellHint, writeStartupShellHint } from './lib/startupS
 import { SessionSetupDialog } from './components/SessionSetupDialog'
 import { RoundSummaryDialog } from './components/competition/RoundSummaryDialog'
 import { useDurableReplacement } from './hooks/useDurableReplacement'
+import { useSessionTransfers } from './hooks/useSessionTransfers'
 import { useSessionRemoval } from './hooks/useSessionRemoval'
 import { useSiteReset } from './hooks/useSiteReset'
 import { SiteResetStatus } from './components/SiteResetStatus'
@@ -109,7 +110,7 @@ import { getApplicationRepository } from './lib/repository/authority'
 import { stageTrainingSnapshot } from './lib/training/storage'
 import { getEventLabel, isUnscrambledEvent } from './lib/events'
 import { formatStatValue, formatTime } from './lib/format'
-import { countSolves, getSessionMergeError, getSessionSummary, appendSessionsInOrder, isUntouchedDefaultSession } from './lib/sessions'
+import { countSolves, getSessionSummary, appendSessionsInOrder, isUntouchedDefaultSession } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
 import { calculateAverage, getSessionStats } from './lib/stats'
 import {
@@ -395,13 +396,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const [drawScrambleMode, setDrawScrambleMode] = useDrawScrambleMode()
   const [sessionSettingsOpen, setSessionSettingsOpen] = useState(false)
 
-  const [mergeSessionsOpen, setMergeSessionsOpen] = useState(false)
-  const [mergeInitialTargetId, setMergeInitialTargetId] = useState<
-    string | null
-  >(null)
-  const [mergeOpenedFromSettings, setMergeOpenedFromSettings] =
-    useState(false)
-  const [splitSessionId, setSplitSessionId] = useState<string | null>(null)
   const [createSessionOpen, setCreateSessionOpen] = useState(false)
   const createSessionOpenPrev = useRef(false)
 
@@ -605,6 +599,16 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   const siteReset = useSiteReset(driveTransport, showToast)
   const setSiteResetOpen = siteReset.setOpen
+  const transfers = useSessionTransfers({
+    activeSession,
+    mergeSessions,
+    splitSession,
+    sessionsData: syncSessionsData,
+    storageHealthy,
+    timerStatus: timer.state.status,
+    setSessionSettingsOpen,
+    showToast,
+  })
   const removal = useSessionRemoval({
     activeSession,
     sessions,
@@ -822,9 +826,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const typedEntry = view === 'timer' && settings.solveEntryMode === 'typing' && !timerActive
   const timeEntryRef = useRef<HTMLInputElement | null>(null)
   const confirmCommentRef = useRef<HTMLTextAreaElement | null>(null)
-  const splitSessionSource = splitSessionId
-    ? sessions.find((session) => session.id === splitSessionId) ?? null
-    : null
   const detailIndex = solveDetails && solveDetails.sessionId === activeSession.id && view === 'timer'
     ? solves.findIndex(solve => solve.id === solveDetails.id) : -1
   // A replacement, deletion or session switch must never retarget an open editor.
@@ -858,8 +859,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     roundSummary !== null ||
     pendingImport !== null ||
     driveOpen ||
-    mergeSessionsOpen ||
-    splitSessionSource !== null ||
+    transfers.mergeOpen ||
+    transfers.splitSource !== null ||
     createSessionOpen ||
     siteReset.blocking
   const cancelTimerBase = timer.cancel
@@ -1502,168 +1503,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     restoreHeaderSettingsFocus,
   ])
 
-  const splitFromSettingsRef = useRef(false)
-  const restoreSessionSelectorFocus = useCallback(() => {
-    const focusSelector = () => {
-      document
-        .querySelector<HTMLElement>('[data-testid="session-select"]')
-        ?.focus()
-    }
-    // IndexedDB publish and dialog removal are separate turns. WebKit applies
-    // the modal dialog's own focus restoration in a task after close(). Wait
-    // until that modal is gone, then focus on the next frame so the session
-    // button wins. The target is unchanged.
-    const restore = (attempt: number) => {
-      if (document.querySelector('dialog[open]') && attempt < 30) {
-        window.setTimeout(() => restore(attempt + 1), 0)
-        return
-      }
-      window.requestAnimationFrame(focusSelector)
-    }
-    window.setTimeout(() => restore(0), 0)
-  }, [])
-
-  const closeMergeSessions = useCallback(() => {
-    const fromSettings = mergeOpenedFromSettings
-    setMergeOpenedFromSettings(false)
-    setMergeSessionsOpen(false)
-    setMergeInitialTargetId(null)
-    if (fromSettings) restoreSessionSelectorFocus()
-  }, [mergeOpenedFromSettings, restoreSessionSelectorFocus])
-
-  const closeSplitSession = useCallback(() => {
-    const fromSettings = splitFromSettingsRef.current
-    splitFromSettingsRef.current = false
-    setSplitSessionId(null)
-    if (fromSettings) restoreSessionSelectorFocus()
-  }, [restoreSessionSelectorFocus])
-
-  const handleOpenMergeSessions = useCallback(() => {
-    if (timer.state.status !== 'idle') return
-    setSessionSettingsOpen(false)
-    setMergeInitialTargetId(activeSession.id)
-    setMergeOpenedFromSettings(true)
-    setMergeSessionsOpen(true)
-  }, [activeSession.id, timer.state.status])
-
-  const handleOpenSplitSession = useCallback(() => {
-    if (timer.state.status !== 'idle' || activeSession.solves.length === 0) return
-    setSessionSettingsOpen(false)
-    splitFromSettingsRef.current = true
-    setSplitSessionId(activeSession.id)
-  }, [activeSession.id, activeSession.solves.length, timer.state.status])
-
-  const handleMergeSessions = useCallback(
-    (sourceIds: readonly string[], targetId: string): boolean | Promise<boolean> => {
-      if (timer.state.status !== 'idle') {
-        showToast({
-          message:
-            'Merge blocked: finish or cancel the current timer attempt first.',
-        })
-        return false
-      }
-      if (!storageHealthy) {
-        showToast({
-          message:
-            'Merge blocked: browser storage is unavailable. Nothing was changed.',
-        })
-        return false
-      }
-      const current = {
-        activeSessionId,
-        sessions,
-        ...(customEvents.length > 0 ? { customEvents } : {}),
-        ...(sessionOrder ? { sessionOrder } : {}),
-        ...(sessionTransfers ? { sessionTransfers } : {}),
-      }
-      const validationError = getSessionMergeError(
-        current,
-        targetId,
-        sourceIds,
-      )
-      if (validationError) {
-        showToast({ message: `Merge blocked: ${validationError}` })
-        return false
-      }
-
-      const targetName =
-        sessions.find((session) => session.id === targetId)?.name ?? 'session'
-      const uniqueSources = [...new Set(sourceIds)]
-      const merged = exclusiveActivity(async () => mergeSessions(targetId, uniqueSources), () => {
-        showToast({ message: BUSY_MESSAGE })
-        return false
-      })
-      return merged.then((ok) => {
-        if (!ok) {
-          showToast({ message: 'Merge could not be saved. Nothing was removed.' })
-          return false
-        }
-        showToast({
-          message: `Merged ${uniqueSources.length === 1 ? '1 session' : `${uniqueSources.length} sessions`} into “${targetName}”`,
-        })
-        return true
-      })
-    },
-    [
-      activeSessionId,
-      customEvents,
-      mergeSessions,
-      sessionOrder,
-      sessionTransfers,
-      sessions,
-      showToast,
-      storageHealthy,
-      timer.state.status,
-    ],
-  )
-
-  const handleSplitSession = useCallback(
-    (
-      sessionId: string,
-      name: string,
-      solveIds: readonly string[],
-      competitionFormat?: CompetitionFormat,
-    ): string | null | Promise<string | null> => {
-      if (timer.state.status !== 'idle') {
-        showToast({
-          message:
-            'Split blocked: finish or cancel the current timer attempt first.',
-        })
-        return null
-      }
-      if (!storageHealthy) {
-        showToast({
-          message:
-            'Split blocked: browser storage is unavailable. Nothing was changed.',
-        })
-        return null
-      }
-      const newSessionId = exclusiveActivity(async () => splitSession(
-        sessionId,
-        name,
-        solveIds,
-        competitionFormat,
-      ), () => {
-        showToast({ message: BUSY_MESSAGE })
-        return null
-      })
-      const finishSplit = (createdId: string | null) => {
-        if (!createdId) {
-          showToast({
-            message: 'Split could not be saved. Nothing was moved.',
-          })
-          return null
-        }
-        showToast({
-          message: `Moved ${solveIds.length === 1 ? '1 solve' : `${solveIds.length} solves`} to “${name.trim()}”`,
-        })
-        return createdId
-      }
-      return newSessionId.then(finishSplit)
-    },
-    [showToast, splitSession, storageHealthy, timer.state.status],
-  )
-
   const cancelConfirm = useCallback(() => {
     const cancelledImport = pendingImport !== null
     cancelRemoval()
@@ -1887,6 +1726,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       </Suspense>
     </>
   )
+
+  const { splitSource } = transfers
 
   // Portrait phones show the session picker in the header, above both panes.
   const phoneSessionInHeader = phone && !phoneLandscape
@@ -2317,8 +2158,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onSetUnofficial={handleSetSessionUnofficial}
         onRequestClear={removal.requestClear}
         onRequestDelete={removal.requestDeleteSession}
-        onRequestMerge={handleOpenMergeSessions}
-        onRequestSplit={handleOpenSplitSession}
+        onRequestMerge={transfers.openMerge}
+        onRequestSplit={transfers.openSplit}
         onRequestConvertToPractice={removal.requestConvertToPractice}
         onClose={() => setSessionSettingsOpen(false)}
       />
@@ -2360,41 +2201,27 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onConfirm={handleConfirm}
       />
 
-      {mergeSessionsOpen ? (
+      {transfers.mergeOpen ? (
         <Suspense fallback={<DialogLoadingFallback />}>
           <MergeSessionsDialog
             open
-            sessions={{
-              activeSessionId,
-              sessions,
-              ...(customEvents.length > 0 ? { customEvents } : {}),
-              ...(sessionOrder ? { sessionOrder } : {}),
-              ...(sessionTransfers ? { sessionTransfers } : {}),
-            }}
-            initialTargetId={mergeInitialTargetId ?? undefined}
-            onClose={closeMergeSessions}
-            onMerge={handleMergeSessions}
+            sessions={syncSessionsData}
+            initialTargetId={transfers.mergeInitialTargetId ?? undefined}
+            onClose={transfers.closeMerge}
+            onMerge={transfers.merge}
           />
         </Suspense>
       ) : null}
 
-      {splitSessionSource !== null ? (
+      {splitSource !== null ? (
         <Suspense fallback={<DialogLoadingFallback />}>
           <SplitSessionDialog
             open
-            session={splitSessionSource}
+            session={splitSource}
             sessions={sessions}
-            onClose={closeSplitSession}
+            onClose={transfers.closeSplit}
             onSplit={(name, solveIds, competitionFormat) =>
-              splitSessionSource
-                ? handleSplitSession(
-                    splitSessionSource.id,
-                    name,
-                    solveIds,
-                    competitionFormat,
-                  )
-                : null
-            }
+              transfers.split(splitSource.id, name, solveIds, competitionFormat)}
           />
         </Suspense>
       ) : null}
