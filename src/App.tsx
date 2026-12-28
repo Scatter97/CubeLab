@@ -23,7 +23,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { DriveSignInNotice } from './components/DriveSignInNotice'
@@ -40,6 +39,16 @@ import { TimesWidthHandle } from './components/TimesWidthHandle'
 import { ScrambleHeightHandle } from './components/ScrambleHeightHandle'
 import { CsTimerDock } from './components/CsTimerDock'
 import { ConfirmDialog } from './components/ConfirmDialog'
+import {
+  confirmClearSessionContent,
+  confirmConvertToPracticeContent,
+  confirmDeleteAllSessionsContent,
+  confirmDeleteSessionContent,
+  confirmImportContent,
+  confirmResetAllSolvesContent,
+  confirmSiteResetContent,
+  type ConfirmContent,
+} from './components/confirmContent'
 import { ScramblePanel } from './components/ScramblePanel'
 import { ToolPanel } from './components/ToolPanel'
 import { AnalyticsSkeleton, TrainingSkeleton } from './components/ContentSkeletons'
@@ -97,11 +106,10 @@ import {
   type Backup,
 } from './lib/backup'
 import { preparePortableBackupExport } from './lib/portableBackup'
-import { summarizeTrainingData } from './lib/training/backupSection'
 import { closeApplicationRepository, getApplicationRepository } from './lib/repository/authority'
 import { stageTrainingSnapshot } from './lib/training/storage'
 import { getEventLabel, isUnscrambledEvent } from './lib/events'
-import { formatSolveCount, formatStatValue, formatTime } from './lib/format'
+import { formatStatValue, formatTime } from './lib/format'
 import { countSolves, getSessionMergeError, getSessionSummary, appendSessionsInOrder, isUntouchedDefaultSession } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
 import { calculateAverage, getSessionStats } from './lib/stats'
@@ -150,17 +158,6 @@ import type {
   Settings,
 } from './types'
 import type { TimerInput, TimerState } from './timer/machine'
-
-interface ConfirmContent {
-  eyebrow: string
-  title: string
-  description: ReactNode
-  details?: ReactNode
-  cancelLabel: string
-  confirmLabel: string
-  holdToConfirm?: boolean
-  onConfirm: () => void
-}
 
 const TrainingPage = lazy(() => import('./components/TrainingPage'))
 const TrainingHub = lazy(() => import('./components/training/TrainingHub'))
@@ -278,25 +275,6 @@ function downloadFile(contents: BlobPart, fileName: string, type: string): void 
   anchor.click()
   anchor.remove()
   window.setTimeout(() => URL.revokeObjectURL(url), 1_000)
-}
-
-const trainingDateFormatter = new Intl.DateTimeFormat('en-US', {
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-})
-
-const trainingCountFormatter = new Intl.NumberFormat('en-US')
-
-function formatTrainingCount(count: number): string {
-  return trainingCountFormatter.format(count)
-}
-
-function formatTrainingAttemptRange(first: number | null, last: number | null): string {
-  if (first === null || last === null) return ''
-  const from = trainingDateFormatter.format(new Date(first))
-  const to = trainingDateFormatter.format(new Date(last))
-  return from === to ? ` on ${from}` : ` from ${from} to ${to}`
 }
 
 export default function App({ initialSessions, initialSettings, initialOnboarding }: { initialSessions?: SessionsSnapshot; initialSettings?: SettingsSnapshot; initialOnboarding?: OnboardingBootstrap } = {}) {
@@ -2238,260 +2216,17 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   }, [pendingImport, restoreHeaderSettingsFocus])
 
   const confirmContent = useMemo<ConfirmContent | null>(() => {
-    if (siteResetOpen) {
-      return {
-        eyebrow: 'Developer · Danger zone',
-        title: 'Reset all site data?',
-        description: (
-          <>
-            Permanently delete all local CubeLab data, caches, settings, and
-            authentication state. CubeLab will restart as a new user.{' '}
-            <strong>
-              This action cannot be undone. Google Drive cloud data will not be
-              deleted.
-            </strong>
-          </>
-        ),
-        details: (
-          <ul>
-            <li>All locally stored solves and sessions</li>
-            <li>All Training attempts, calibration, and practice history</li>
-            <li>All settings and preferences</li>
-            <li>All onboarding and first-visit flags</li>
-            <li>All IndexedDB databases owned by CubeLab</li>
-            <li>All CubeLab localStorage and sessionStorage</li>
-            <li>
-              All CubeLab application caches and offline data the page can
-              access
-            </li>
-            <li>
-              All locally stored Google authentication and synchronization
-              state
-            </li>
-          </ul>
-        ),
-        cancelLabel: 'Cancel',
-        confirmLabel: 'Reset All Data',
-        holdToConfirm: true,
-        onConfirm: confirmSiteReset,
-      }
-    }
-
-    if (deleteAllOpen) {
-      return {
-        eyebrow: 'Developer · Danger zone',
-        title: 'Delete all sessions and solves?',
-        description: (
-          <>
-            This permanently removes <strong>{sessions.length}</strong>{' '}
-            {sessions.length === 1 ? 'session' : 'sessions'} and{' '}
-            <strong>{totalSolveCount}</strong>{' '}
-            {totalSolveCount === 1 ? 'solve' : 'solves'} from this browser. A
-            new empty <strong>Session 1</strong> becomes active. Custom-event
-            definitions and all application settings are kept. Statistics, PBs,
-            averages, Analytics, and solve history reset because their solves
-            are gone. Durable session and solve deletion records prevent
-            synchronization from restoring the deleted data; Google Drive
-            historical snapshots are not deleted. This cannot be undone without
-            a previous backup.
-          </>
-        ),
-        cancelLabel: 'Cancel deletion',
-        confirmLabel: 'Delete all sessions',
-        holdToConfirm: true,
-        onConfirm: confirmDeleteAllSessions,
-      }
-    }
-
-    if (resetAllOpen) {
-      return {
-        eyebrow: 'Developer · Danger zone',
-        title: 'Reset all solve data?',
-        description: (
-          <>
-            This will permanently remove <strong>{totalSolveCount}</strong>{' '}
-            {totalSolveCount === 1 ? 'solve' : 'solves'} from{' '}
-            <strong>{sessions.length}</strong>{' '}
-            {sessions.length === 1 ? 'session' : 'sessions'} across every event,
-            Session names, event assignments,
-            inspection and timer preferences, and all
-            application settings stay intact. Statistics, PBs, averages,
-            Analytics, and solve history reset because their solves are gone.
-            This cannot be undone without a previous backup. Google Drive
-            historical snapshots are not deleted by this reset; deletion records
-            for recorded solves use the existing tombstone system so they cannot
-            reappear after synchronization.
-          </>
-        ),
-        cancelLabel: 'Cancel reset',
-        confirmLabel: 'Reset all solve data',
-        holdToConfirm: true,
-        onConfirm: confirmResetAll,
-      }
-    }
-
+    if (siteResetOpen) return confirmSiteResetContent(confirmSiteReset)
+    if (deleteAllOpen) return confirmDeleteAllSessionsContent(sessions.length, totalSolveCount, confirmDeleteAllSessions)
+    if (resetAllOpen) return confirmResetAllSolvesContent(sessions.length, totalSolveCount, confirmResetAll)
     if (pendingImport) {
-      const importedSolveCount = countSolves(pendingImport.sessions.sessions)
-      const importedSessionCount = pendingImport.sessions.sessions.length
-      const isAdd = pendingImport.importMode === 'add'
-
-      if (isAdd) {
-        return {
-          eyebrow: 'Import backup',
-          title: 'Add imported sessions?',
-          description: (
-            <>
-              Add <strong>{importedSessionCount}</strong>{' '}
-              {importedSessionCount === 1 ? 'new session' : 'new sessions'} with{' '}
-              <strong>{formatSolveCount(importedSolveCount)}</strong> to your
-              existing local data. Existing sessions and solves remain untouched.
-              Settings are not changed.
-            </>
-          ),
-          confirmLabel: 'Import sessions',
-          cancelLabel: 'Cancel import',
-          onConfirm: () => {
-            void confirmImport()
-          },
-        }
-      }
-
-      const currentSolveCount = countSolves(sessions)
-      const backupTraining = pendingImport.training
-        ? summarizeTrainingData(pendingImport.training.data)
-        : null
-      const localTraining = savedTrainingData
-        ? summarizeTrainingData(savedTrainingData)
-        : null
-
-      return {
-        eyebrow: 'Import backup',
-        title: backupTraining
-          ? 'Replace local sessions and Training?'
-          : 'Replace local sessions?',
-        description: (
-          <>
-            Replace <strong>{formatSolveCount(currentSolveCount)}</strong> across{' '}
-            <strong>
-              {sessions.length === 1
-                ? '1 session'
-                : `${sessions.length} sessions`}
-            </strong>{' '}
-            with <strong>{formatSolveCount(importedSolveCount)}</strong> across{' '}
-            <strong>
-              {importedSessionCount === 1
-                ? '1 session'
-                : `${importedSessionCount} sessions`}
-            </strong>
-            . Settings will also be restored.{' '}
-            {backupTraining ? (
-              <>
-                Training history will be replaced: the backup contains{' '}
-                <strong>{formatTrainingCount(backupTraining.attempts)}</strong>{' '}
-                {backupTraining.attempts === 1 ? 'attempt' : 'attempts'},{' '}
-                <strong>{formatTrainingCount(backupTraining.sessions)}</strong>{' '}
-                {backupTraining.sessions === 1 ? 'saved session' : 'saved sessions'}{' '}
-                and <strong>{formatTrainingCount(backupTraining.calibrations)}</strong>{' '}
-                {backupTraining.calibrations === 1
-                  ? 'calibration'
-                  : 'calibrations'}
-                {formatTrainingAttemptRange(
-                  backupTraining.firstAttemptAt,
-                  backupTraining.lastAttemptAt,
-                )}
-                .{' '}
-                {localTraining ? (
-                  <>
-                    This replaces the local store ({formatTrainingCount(localTraining.attempts)}{' '}
-                    {localTraining.attempts === 1 ? 'attempt' : 'attempts'},{' '}
-                    {formatTrainingCount(localTraining.sessions)}{' '}
-                    {localTraining.sessions === 1 ? 'saved session' : 'saved sessions'}
-                    , {formatTrainingCount(localTraining.calibrations)}{' '}
-                    {localTraining.calibrations === 1
-                      ? 'calibration'
-                      : 'calibrations'}
-                    ).{' '}
-                  </>
-                ) : (
-                  <>
-                    Local Training history is unreadable, so the backup will
-                    replace it.{' '}
-                  </>
-                )}
-                Imported Training sessions stay ended and are not resumed.
-              </>
-            ) : (
-              <>This backup has no Training section, so local Training stays unchanged.</>
-            )}{' '}
-            Export first if you need a copy.
-          </>
-        ),
-        cancelLabel: 'Cancel import',
-        confirmLabel: 'Import backup',
-        onConfirm: () => {
-          void confirmImport()
-        },
-      }
+      return confirmImportContent(pendingImport, sessions, savedTrainingData, () => {
+        void confirmImport()
+      })
     }
-
-    if (convertToPracticeOpen) {
-      return {
-        eyebrow: 'Convert session',
-        title: `Convert “${activeSession.name}” to practice?`,
-        description: (
-          <>
-            This removes the competition format and flattens every round in this
-            session. Solves, times, penalties, scrambles, comments, dates,
-            personal bests and Analytics history stay intact. Practice sessions
-            cannot be converted back into competition sessions because their
-            rounds never existed. This cannot be undone without a previous
-            backup.
-          </>
-        ),
-        cancelLabel: 'Keep competition',
-        confirmLabel: 'Convert to practice',
-        holdToConfirm: true,
-        onConfirm: confirmConvertToPractice,
-      }
-    }
-
-    if (sessionToDelete) {
-      return {
-        eyebrow: 'Delete session',
-        title: `Delete “${sessionToDelete.name}”?`,
-        description: (
-          <>
-            This will permanently remove{' '}
-            <strong>{formatSolveCount(sessionToDelete.solves.length)}</strong>{' '}
-            from this browser. The other sessions stay intact.
-          </>
-        ),
-        cancelLabel: 'Keep session',
-        confirmLabel: 'Delete session',
-        holdToConfirm: true,
-        onConfirm: confirmDeleteSession,
-      }
-    }
-
-    if (clearOpen) {
-      return {
-        eyebrow: 'Clear session',
-        title: 'Delete every solve?',
-        description: (
-          <>
-            This will permanently remove{' '}
-            <strong>{formatSolveCount(solves.length)}</strong> from{' '}
-            <strong>{activeSession.name}</strong>. Your other sessions and
-            settings stay intact.
-          </>
-        ),
-        cancelLabel: 'Keep solves',
-        confirmLabel: 'Clear session',
-        holdToConfirm: true,
-        onConfirm: confirmClear,
-      }
-    }
-
+    if (convertToPracticeOpen) return confirmConvertToPracticeContent(activeSession.name, confirmConvertToPractice)
+    if (sessionToDelete) return confirmDeleteSessionContent(sessionToDelete, confirmDeleteSession)
+    if (clearOpen) return confirmClearSessionContent(activeSession.name, solves.length, confirmClear)
     return null
   }, [
     activeSession.name,
