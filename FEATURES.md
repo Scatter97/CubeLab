@@ -341,6 +341,9 @@ Owners: [events](src/lib/events.ts), [scramble queue](src/hooks/useScramble.ts),
   confirmation and have no Undo. Merge preserves round membership for the
   destination: incoming solves are assigned to competition rounds or flattened
   into practice.
+- **Export CSV** saves the session with one row per solve, oldest first: seconds
+  with penalties applied, penalty, raw seconds, scramble, local date, comment and
+  the round in competition sessions. It is not a backup and cannot be imported.
 - Event correction on a populated session requires confirmation showing the
   session, previous/new events and affected count. It changes the session and
   every solve together, retaining IDs, times, penalties, scrambles, dates,
@@ -657,12 +660,14 @@ storage keys to the user; keys here make the inventory auditable.
 | Control / stored key | Default | Choices and behavior |
 | --- | --- | --- |
 | Inspection / `inspectionEnabled` | On | Enable first-press inspection before timing. |
+| No inspection for blindfolded events / `skipBlindInspection` | Off | Turns inspection off for 3×3, 4×4, 5×5 and multi blindfolded, ahead of the global and session choices. Session settings show it as off and locked there. |
 | Inspection timer / `inspectionCountDirection` | Down | Down/up; changes readout and warning wording, not elapsed limits. |
 | Add solves by / `solveEntryMode` | Timer | `timer` times solves. `typing` replaces the Timer view's timer with a text box that records one typed time per Enter (csTimer formats, `+` for +2, `DNF(…)`), without inspection. Training always uses the timer. |
 | Timer updates / `timerUpdateMode` | Live | **Timer update is:** live animation, every 0.1 s, whole seconds, or none ("Solve" replaces the running time); saved timing remains precise. |
 | Hold duration / `holdDurationMs` | 300 ms | 0–10,000 ms, UI step 50 ms; affects readiness of a new hold. |
 | Stop with any key / `stopWithAnyKey` | Off | Running-only non-modifier stop with input boundaries described above. |
 | Type to comment / `timerTypeToComment` | Off | Typing on an idle Timer page opens a floating comment modal for the latest solve (disabled in Typing solve-entry mode). Press Enter to save and close, Shift+Enter for a newline, or click outside / press Esc to dismiss. |
+| Keyboard shortcuts / `keyboardShortcuts` | On | On an idle Timer page: Ctrl+Shift+1/2/3 set the last solve to OK/+2/DNF, Ctrl+Shift+Backspace deletes it, Ctrl+Z undoes the last result change or deletion made in this visit to the session, and Ctrl+Shift+←/→ change the scramble. Text fields, menus and dialogs keep their own keys. Hidden on phones. |
 | Small decimal point / `showTimerDecimalSmall` | Off | Smaller decimal portion of timer display; no timing/data change. |
 | Interface zoom / `uiZoomPercent` | 100 | 70, 80, 90, 100, 110, 125, 150%; scales interface. |
 | Timer layout / `timerLayout` | Separate panels | `separate` keeps the original panels. `merged` joins them while leaving Tools separate. `cstimer` floats the panels over the desktop clock and provides direct navigation. Panel visibility and Times width stay in this browser. |
@@ -672,10 +677,11 @@ storage keys to the user; keys here make the inventory auditable.
 | Limit scramble height / `scrambleLimitHeight` | Off | Constrain long scramble presentation. |
 | Scramble action / `scrambleAction` | Copy | Nothing/copy/next on scramble activation. |
 | Solve/DNF feedback / `alertChannel` | Off | Off, visual, sound, sound+visual, haptic, sound+haptic. |
-| Alert volume / `alertVolume` | 70 | 50–150%, UI step 5; controls sound output. |
+| Alert volume / `alertVolume` | 70 | 50–150%, UI step 5; controls sound output and the spoken inspection calls. |
 | 8-second warning / `inspectionWarning8s` | Off | Independent warning at 8 seconds elapsed. |
 | 12-second warning / `inspectionWarning12s` | Off | Independent warning at 12 seconds elapsed. |
 | Warning display / `inspectionWarningVisualScope` | Timer | Timer surface/entire screen pulse. |
+| Say 8 and 12 seconds aloud / `inspectionVoice` | Off | Plays a recorded "Eight seconds!" and "Twelve seconds!" during inspection, in place of the warning tone and independent of the two warnings. Two beeps play if a recording cannot be loaded. |
 | Theme / `theme` | Light | Light/dark/system; applied before first paint, system follows OS theme. |
 | Accent / `accentColor` | Green | Green/blue/violet/amber across themed controls and surfaces. |
 | Custom colors / `appearance` | None | Optional hex accent, page background, timer surface and timer digits layered over the theme. |
@@ -914,7 +920,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v8, Settings schema v33, Training schema v1, and native backup
+- Sessions schema v8, Settings schema v34, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.

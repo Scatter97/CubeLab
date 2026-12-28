@@ -53,6 +53,8 @@ function renderDialog(
     onSetSessionEvent?: (id: string, event: string) => boolean
     onRenameSession?: (id: string, name: string) => boolean
     onSetUnofficial?: (unofficial: boolean) => void
+    inspectionSkipped?: boolean
+    onExportCsv?: () => void
   } = {},
 ) {
   const current = overrides.session ?? session()
@@ -62,6 +64,7 @@ function renderDialog(
       sessions={[current]}
       session={current}
       effectiveInspectionEnabled={false}
+      inspectionSkipped={overrides.inspectionSkipped}
       canDelete={false}
       onRenameSession={overrides.onRenameSession ?? (() => true)}
       onSetSessionEvent={(id, event) =>
@@ -73,6 +76,7 @@ function renderDialog(
       onRequestDelete={vi.fn()}
       onRequestMerge={vi.fn()}
       onRequestSplit={vi.fn()}
+      onExportCsv={overrides.onExportCsv ?? vi.fn()}
       onRequestConvertToPractice={vi.fn()}
       onClose={vi.fn()}
     />,
@@ -80,6 +84,27 @@ function renderDialog(
 }
 
 describe('SessionSettingsDialog layout', () => {
+  it('exports a CSV file only when the session has solves', () => {
+    const onExportCsv = vi.fn()
+    const { unmount } = renderDialog({ onExportCsv })
+    fireEvent.click(screen.getByTestId('session-export-csv'))
+    expect(onExportCsv).toHaveBeenCalledOnce()
+    unmount()
+    renderDialog({ session: session({ solves: [] }) })
+    expect(screen.getByTestId('session-export-csv')).toBeDisabled()
+  })
+
+  it('locks inspection off when settings skip it for a blindfolded event', () => {
+    const { unmount } = renderDialog({ session: session({ event: '333bf', inspectionEnabled: true }) })
+    expect(screen.getByTestId('session-inspection-setting')).toBeEnabled()
+    expect(screen.getByTestId('session-inspection-use-global')).toBeInTheDocument()
+    unmount()
+    renderDialog({ session: session({ event: '333bf', inspectionEnabled: true }), inspectionSkipped: true })
+    expect(screen.getByTestId('session-inspection-setting')).toBeDisabled()
+    expect(screen.getByText('Off for blindfolded events in Settings → Timer.')).toBeInTheDocument()
+    expect(screen.queryByTestId('session-inspection-use-global')).not.toBeInTheDocument()
+  })
+
   it('keeps concise state text and leaves destructive actions distinct', () => {
     renderDialog()
     const dialog = screen.getByRole('dialog', { name: 'Session settings' })
@@ -136,6 +161,7 @@ describe('SessionSettingsDialog competition conversion', () => {
         onRequestDelete={vi.fn()}
         onRequestMerge={vi.fn()}
         onRequestSplit={vi.fn()}
+        onExportCsv={vi.fn()}
         onRequestConvertToPractice={onRequestConvertToPractice}
         onClose={vi.fn()}
       />,

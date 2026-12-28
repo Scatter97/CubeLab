@@ -1797,6 +1797,53 @@ it('shows the Confirm Time comment box by default and round-trips hiding it', ()
   expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 32, settings: { showConfirmTimeComment: true } })
 })
 
+it('turns keyboard shortcuts on by default and round-trips turning them off', () => {
+  expect(DEFAULT_SETTINGS.keyboardShortcuts).toBe(true)
+  const { keyboardShortcuts: _shortcuts, ...older } = DEFAULT_SETTINGS
+  for (const invalid of ['false', 0, null]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, keyboardShortcuts: invalid })).toMatchObject({ keyboardShortcuts: true })
+  }
+  const storage = new MemoryStorage()
+  const chosen = { ...DEFAULT_SETTINGS, keyboardShortcuts: false }
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(loadSettings(storage)).toEqual(chosen)
+  const write = storage.setItem
+  storage.setItem = () => { throw new Error('quota') }
+  expect(saveSettings(DEFAULT_SETTINGS, storage)).toBe(false)
+  storage.setItem = write
+  expect(loadSettings(storage).keyboardShortcuts).toBe(false)
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 33, settings: older }))
+  expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 33, settings: { keyboardShortcuts: true } })
+})
+
+it('keeps the inspection voice off by default and round-trips turning it on', () => {
+  expect(DEFAULT_SETTINGS.inspectionVoice).toBe(false)
+  const { inspectionVoice: _voice, ...older } = DEFAULT_SETTINGS
+  for (const invalid of ['true', 1, null]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, inspectionVoice: invalid })).toMatchObject({ inspectionVoice: false })
+  }
+  const storage = new MemoryStorage()
+  const chosen = { ...DEFAULT_SETTINGS, inspectionVoice: true }
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(loadSettings(storage)).toEqual(chosen)
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 33, settings: older }))
+  expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 33, settings: { inspectionVoice: false } })
+})
+
+it('keeps blindfolded inspection as it was by default and round-trips skipping it', () => {
+  expect(DEFAULT_SETTINGS.skipBlindInspection).toBe(false)
+  const { skipBlindInspection: _skip, ...older } = DEFAULT_SETTINGS
+  for (const invalid of ['true', 1, null]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, skipBlindInspection: invalid })).toMatchObject({ skipBlindInspection: false })
+  }
+  const storage = new MemoryStorage()
+  const chosen = { ...DEFAULT_SETTINGS, skipBlindInspection: true }
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(loadSettings(storage)).toEqual(chosen)
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 33, settings: older }))
+  expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 33, settings: { skipBlindInspection: false } })
+})
+
 it('disables experimental UI components by default and round-trips enabling them', () => {
   expect(DEFAULT_SETTINGS.experimentalUiComponents).toBe(false)
   const { experimentalUiComponents: _experimentalUi, ...older } = DEFAULT_SETTINGS

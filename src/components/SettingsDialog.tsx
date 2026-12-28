@@ -27,7 +27,9 @@ import {
 } from './Icons'
 import { AppearanceControls } from './AppearanceControls'
 import { BetaBadge } from './BetaBadge'
+import { InspectionVoiceSetting } from './InspectionVoiceSetting'
 import { SettingRow, SettingSelect, SettingToggle } from './SettingRow'
+import { ShortcutSettings } from './ShortcutSettings'
 import { StorageHealthPanel } from './StorageHealthPanel'
 import type { CustomAverageSetting, Settings } from '../types'
 import type { TrainingData, TrainingSetId } from '../lib/training/types'
@@ -605,6 +607,12 @@ function SettingsContent({
                 onCheckedChange={() => onChange({ inspectionEnabled: !settings.inspectionEnabled })} />
             </SettingRow>
 
+            <SettingToggle id="skip-blind-inspection" testId="skip-blind-inspection" spaced={false}
+              label="No inspection for blindfolded events"
+              description="Applies to 3×3, 4×4, 5×5 and multi blindfolded, even in sessions with inspection on."
+              keywords="blind bld mbld multi-blind"
+              {...toggle('skipBlindInspection')} />
+
             <SettingSelect testId="inspection-direction" label="Inspection timer"
               keywords={optionLabels(INSPECTION_DIRECTION_OPTIONS)}
               options={INSPECTION_DIRECTION_OPTIONS}
@@ -746,6 +754,13 @@ function SettingsContent({
               {...toggle('timerTypeToComment')} />
           </section>
 
+          {phone ? null : (
+            <ShortcutSettings
+              enabled={settings.keyboardShortcuts}
+              onChange={next => onChange({ keyboardShortcuts: next })}
+            />
+          )}
+
           <section className="settings-section" aria-labelledby="settings-alerts-title">
             <h4 className="settings-subheading" id="settings-alerts-title">Feedback and warnings</h4>
 
@@ -754,7 +769,7 @@ function SettingsContent({
               options={ALERT_CHANNEL_OPTIONS}
               {...choice('alertChannel')} />
 
-            <div hidden={!settings.alertChannel.includes('sound')} className="settings-field">
+            <div hidden={!settings.alertChannel.includes('sound') && !settings.inspectionVoice} className="settings-field">
               <span className="settings-field-label">Alert volume</span>
               <span className="settings-volume">
                 <Slider
@@ -787,6 +802,12 @@ function SettingsContent({
                 { value: 'both', label: 'Both warnings' },
               ]}
               onChange={value => onChange({ inspectionWarning8s: value === '8' || value === 'both', inspectionWarning12s: value === '12' || value === 'both' })} />
+
+            <InspectionVoiceSetting
+              enabled={settings.inspectionVoice}
+              volume={settings.alertVolume}
+              onChange={next => onChange({ inspectionVoice: next })}
+            />
           </section>
         </SettingsGroup>
 

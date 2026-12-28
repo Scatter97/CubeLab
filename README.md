@@ -345,6 +345,13 @@ including interaction rules, settings defaults, session overrides and persistenc
   for a new line, or click outside the modal (or press <kbd>Esc</kbd>) to
   dismiss. Space still starts the timer and keys struck right after stopping a
   solve are ignored.
+- **Settings → Timer → Keyboard shortcuts** (on by default) act on the last solve
+  and the scramble while the timer is stopped. Browsers use Ctrl or Alt with a
+  digit to switch tabs, so results need <kbd>Shift</kbd> as well. They do nothing
+  in a text field, menu or dialog. The box for typed times counts as a text field
+  only while it holds text. Undo covers result changes and deletions, newest
+  first, until you switch session or reload. On a Mac, Cmd also works for undo and the
+  arrows.
 - **Settings → Timer → Add solves by** chooses how the Timer view records
   solves. **Timer** (default) times them. **Typing** puts a text box where the
   timer is, as in csTimer: type a time and press Enter. `12.34`, `1:23.45` and
@@ -813,6 +820,10 @@ and wider).
 | Browse scrambles | Use **← Last scramble** and **Next scramble →**. Next generates a new scramble at the end. The tab keeps up to 100 previous scrambles until reload or an event change. |
 | Add a solve by typing its time | Set **Settings → Timer → Add solves by** to **Typing**, type the time in the box that replaces the timer (`1234` or `12.34`, `12.34+` for a +2, `DNF(12.34)` for a DNF) and press <kbd>Enter</kbd> |
 | Comment on the latest solve from the Timer page | Enable **Settings → Timer → Type to comment** and start typing while the timer is idle; press <kbd>Enter</kbd> to save and close, or click outside / press <kbd>Esc</kbd> to dismiss |
+| Set the last solve to OK, +2 or DNF | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> |
+| Delete the last solve | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Backspace</kbd> |
+| Undo a result change or deletion | <kbd>Ctrl</kbd>+<kbd>Z</kbd> |
+| Last or next scramble | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> or <kbd>→</kbd> |
 | Enter your own scramble | Click the pencil button beside **Next scramble**, type or paste the scramble, and press <kbd>Enter</kbd>. <kbd>Esc</kbd> or the pencil again cancels. The text is used as typed (extra spaces and line breaks collapse); it is not checked against the event's notation. **Next scramble** returns to the generated queue. |
 | Resize the Scramble panel (desktop) | Drag its bottom edge, or focus the edge and use the arrow keys (<kbd>Shift</kbd> for larger steps); double-click or <kbd>Enter</kbd> restores automatic height. Saved for each session and layout |
 | Add a tool panel | Click the **Add tool panel** wrench above the scramble or **Tools** in the csTimer dock |
@@ -847,6 +858,8 @@ and wider).
 | Override inspection for one session | Open the session settings gear, then toggle **Inspection for this session** |
 | Choose count-down or count-up inspection | Open **Settings → Timer → Inspection timer** |
 | Show 8-second or 12-second warnings | Open **Settings → Timer → Inspection warnings** |
+| Save a session as a spreadsheet file | Open the session gear and choose **Export CSV** |
+| Hear "8 seconds" and "12 seconds" | Turn on **Settings → Timer → Say 8 and 12 seconds aloud** |
 | Tune timer updates, hold time, scramble layout, and display scaling | Open **Settings**, then adjust **Timer**, **Display**, or **Scramble** |
 | Choose solve/DNF and inspection feedback | Open **Settings → Timer** and choose visual, sound, haptic, or a combination |
 | Adjust alert volume | Open **Settings → Timer** and move the **Alert volume** slider |
@@ -987,6 +1000,14 @@ format; moved solves then re-enter through the destination's grouping rule.
 Merging into a competition destination assigns incoming solves to its rounds,
 while merging into practice drops round membership. Both actions require a held
 confirmation and state that they cannot be undone without a previous backup.
+
+**Export CSV** in **Session settings** saves the session for a spreadsheet, one
+row per solve and oldest first: time in seconds with any +2 added (or `DNF`),
+penalty, time without the penalty, scramble, local date and comment, plus the
+round number in a competition session. A comment that starts like a formula gets
+a leading apostrophe so the spreadsheet shows it as text. The file is for
+reading and calculating. CubeLab cannot import it, so keep using a backup to
+move or restore data.
 
 Deleting always leaves at least one session. The
 original single-session data from earlier CubeLab versions is migrated
@@ -1324,13 +1345,21 @@ the key remains held. The optional **8 seconds** and **12 seconds** warnings are
 displayed direction: count-up warns at 8 seconds and 12 seconds elapsed;
 count-down warns at 7 seconds and 3 seconds remaining, matching the same
 elapsed points. The visual warning can pulse the timer surface or the entire
-screen according to **Settings → Timer → Inspection warning display**. The
+screen according to **Settings → Timer → Inspection warning display**.
+**Say 8 and 12 seconds aloud** (off by default) plays a recorded
+"Eight seconds!" and "Twelve seconds!" as a judge calls them, whichever way the
+display counts and whichever warnings are chosen, and leaves out the warning tone.
+The recordings are part of CubeLab, so they sound the same on every device and
+work offline. The
 penalty is determined at the moment timing starts. `Esc` cancels inspection
 before the solve begins. Inspection cannot be changed while timing is active;
 the header Settings button is disabled until the timer returns to idle.
 
 All events, including practice events, use the same
-15-second inspection and `+2`/DNF boundaries.
+15-second inspection and `+2`/DNF boundaries. **Settings → Timer → No inspection
+for blindfolded events** (off by default) starts 3×3, 4×4, 5×5 and multi
+blindfolded solves without it, even in a session that has inspection on. The
+session keeps its own choice, which applies again when the setting is off.
 CubeLab does not implement competition-specific time limits or cutoffs, because
 those are set per competition rather than by the WCA solve regulations. The
 timer machine has no event input, so an event cannot change timing or penalty
@@ -1620,6 +1649,7 @@ src/
   lib/sessions.ts        Pure session, merge/split, conversion, ordering, summary, solve and comment logic
   lib/competition.ts     Competition format registry, round assignment/grouping/results and normalization
   components/competition/ Round lists and post-round attempt summary presentation
+  lib/sessionCsv.ts      CSV export of one session
   lib/sessionTransfers.ts Durable partial-split ownership and redirect-aware resolution
   components/MergeSessionsDialog.tsx  Multi-source same-event merge preview and confirmation
   components/SplitSessionDialog.tsx   Solve/range selection, large-list windowing and split preview
@@ -1689,6 +1719,8 @@ src/
   components/TrainingPage.tsx Shared workspace and Training presentation
   components/training/    Case selection, calibration presentation, stats and reports
   lib/alerts.ts          Web Audio, vibration, DNF gain, and inspection warnings
+  lib/inspectionVoice.ts Recorded 8 and 12 second calls with a tone fallback
+  assets/voice/          The two recordings and how they were made
   lib/format.ts          Display formatting
   lib/fullBackup.ts      Complete Drive backup format and retention selection
   lib/fullBackupDrive.ts Upload, verification, listing and restore staging

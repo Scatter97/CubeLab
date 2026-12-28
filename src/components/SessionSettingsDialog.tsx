@@ -23,6 +23,8 @@ interface SessionSettingsDialogProps {
   sessions: Session[]
   session: Session
   effectiveInspectionEnabled: boolean
+  /** Settings turn inspection off for this event, whatever the session says. */
+  inspectionSkipped?: boolean
   canDelete: boolean
   onRenameSession: (id: string, name: string) => boolean
   onSetSessionEvent: (id: string, event: PuzzleEvent) => boolean
@@ -32,6 +34,7 @@ interface SessionSettingsDialogProps {
   onRequestDelete: () => void
   onRequestMerge: () => void
   onRequestSplit: () => void
+  onExportCsv: () => void
   onRequestConvertToPractice: () => void
   onClose: () => void
 }
@@ -82,6 +85,7 @@ function SessionSettingsContent({
   sessions: allSessions,
   session,
   effectiveInspectionEnabled,
+  inspectionSkipped = false,
   canDelete,
   onRenameSession,
   onSetSessionEvent,
@@ -91,6 +95,7 @@ function SessionSettingsContent({
   onRequestDelete,
   onRequestMerge,
   onRequestSplit,
+  onExportCsv,
   onRequestConvertToPractice,
   onClose,
 }: SessionSettingsContentProps) {
@@ -316,10 +321,11 @@ function SessionSettingsContent({
           <div className="settings-row-copy">
             <span className="settings-row-label">Inspection</span>
             <span className="settings-row-description">
-              {hasOverride ? 'Session override' : 'Global default'} ·{' '}
-              {effectiveInspectionEnabled ? 'On' : 'Off'}
+              {inspectionSkipped
+                ? 'Off for blindfolded events in Settings → Timer.'
+                : `${hasOverride ? 'Session override' : 'Global default'} · ${effectiveInspectionEnabled ? 'On' : 'Off'}`}
             </span>
-            {hasOverride ? (
+            {hasOverride && !inspectionSkipped ? (
               <Button
                 type="button"
                 className="text-button"
@@ -332,6 +338,7 @@ function SessionSettingsContent({
           </div>
           <SwitchControl
             checked={effectiveInspectionEnabled}
+            disabled={inspectionSkipped}
             aria-label="Inspection for this session"
             className="settings-switch"
             data-testid="session-inspection-setting"
@@ -397,6 +404,25 @@ function SessionSettingsContent({
               Split selected solves…
             </Button>
           </div>
+        </div>
+
+        <div className="settings-row">
+          <div className="settings-row-copy">
+            <span className="settings-row-label">Spreadsheet</span>
+            <span className="settings-row-description">
+              Save times, scrambles, dates and comments as a CSV file.
+            </span>
+          </div>
+          <Button
+            type="button"
+            className="button button-secondary"
+            data-testid="session-export-csv"
+            disabled={session.solves.length === 0}
+            title={session.solves.length === 0 ? 'Add solves before exporting this session' : undefined}
+            onClick={onExportCsv}
+          >
+            Export CSV
+          </Button>
         </div>
 
         <div

@@ -1,0 +1,85 @@
+import { expect, it } from 'vitest'
+import type { Session, Solve } from '../types'
+import { sessionCsv, sessionCsvFileName } from './sessionCsv'
+
+const at = (second: number) => new Date(2026, 0, 2, 13, 4, second).getTime()
+
+function solve(id: string, overrides: Partial<Solve> = {}): Solve {
+  return { id, event: '333', rawMs: 12_345, penalty: 'none', scramble: "R U R' U'", comment: '', createdAt: at(1), ...overrides }
+}
+
+function session(solves: Solve[], overrides: Partial<Session> = {}): Session {
+  return { id: 's', name: 'Main', event: '333', createdAt: 1, updatedAt: 1, solves, ...overrides }
+}
+
+/** Reads the file back as a spreadsheet would, so the quoting is checked too. */
+function parse(csv: string): string[][] {
+  expect(csv.startsWith('\uFEFF')).toBe(true)
+  expect(csv.endsWith('\r\n')).toBe(true)
+  const rows: string[][] = [[]]
+  let quoted = false
+  let value = ''
+  const text = csv.slice(1)
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i]!
+    if (quoted) {
+      if (char !== '"') value += char
+      else if (text[i + 1] === '"') { value += '"'; i++ }
+      else quoted = false
+    } else if (char === '"') quoted = true
+    else if (char === ',') { rows.at(-1)!.push(value); value = '' }
+    else if (char === '\r') { rows.at(-1)!.push(value); value = ''; rows.push([]); i++ }
+    else value += char
+  }
+  return rows.slice(0, -1)
+}
+
+it('writes one row for each solve, oldest first, with numeric times', () => {
+  const rows = parse(sessionCsv(session([
+    solve('3', { penalty: 'dnf', rawMs: 9_000, createdAt: at(30) }),
+    solve('2', { penalty: '+2', rawMs: 75_456, createdAt: at(20) }),
+    solve('1', { rawMs: 12_349.7, createdAt: at(5) }),
+  ])))
+  expect(rows).toEqual([
+    ['No.', 'Time (s)', 'Penalty', 'Time without penalty (s)', 'Scramble', 'Date', 'Comment'],
+    ['1', '12.34', '', '12.349', "R U R' U'", '2026-01-02 13:04:05', ''],
+    ['2', '77.45', '+2', '75.456', "R U R' U'", '2026-01-02 13:04:20', ''],
+    ['3', 'DNF', 'DNF', '9.000', "R U R' U'", '2026-01-02 13:04:30', ''],
+  ])
+})
+
+it('keeps commas, quotes, line breaks and other alphabets intact', () => {
+  const comment = 'Pop, "again"\nÜber gut 魔方'
+  const scramble = '1) R U\n2) F B'
+  const [, row] = parse(sessionCsv(session([solve('1', { comment, scramble })])))
+  expect(row?.[6]).toBe(comment)
+  expect(row?.[4]).toBe(scramble)
+})
+
+it.each(['=HYPERLINK("http://x")', '+1', '-2', '@SUM(A1)'])('marks %s as text so it cannot run as a formula', (comment) => {
+  const [, row] = parse(sessionCsv(session([solve('1', { comment })])))
+  expect(row?.[6]).toBe(`'${comment}`)
+})
+
+it('adds the round number for competition sessions only', () => {
+  const solves = [
+    solve('3', { roundId: 'b', roundIndex: 0, createdAt: at(3) }),
+    solve('2', { roundId: 'a', roundIndex: 1, createdAt: at(2) }),
+    solve('1', { roundId: 'a', roundIndex: 0, createdAt: at(1) }),
+  ]
+  const rows = parse(sessionCsv(session(solves, { kind: 'competition', competitionFormat: { type: 'mo', size: 3 } })))
+  expect(rows.map((row) => row[7])).toEqual(['Round', '1', '1', '2'])
+  expect(parse(sessionCsv(session(solves)))[0]).toHaveLength(7)
+})
+
+it('leaves an unreadable date empty', () => {
+  const [, row] = parse(sessionCsv(session([solve('1', { createdAt: Number.NaN })])))
+  expect(row?.[5]).toBe('')
+})
+
+it('names the file after the session without characters that systems reject', () => {
+  const now = new Date(2026, 11, 28)
+  expect(sessionCsvFileName('3×3 / main: "best"?', now)).toBe('CubeLab 3×3 main best 2026-12-28.csv')
+  expect(sessionCsvFileName('???', now)).toBe('CubeLab session 2026-12-28.csv')
+  expect(sessionCsvFileName('x'.repeat(200), now).length).toBeLessThan(90)
+})

@@ -236,6 +236,12 @@ const SETTING_DEFINITIONS: SettingDefinitions = {
   timerTypeToComment: toggle(false),
   // v1–32 always showed the Confirm Time comment box.
   showConfirmTimeComment: toggle(true),
+  // v1–33 had no shortcuts. Absent means on, as nothing else used these keys.
+  keyboardShortcuts: toggle(true),
+  // v1–33 never spoke during inspection.
+  inspectionVoice: toggle(false),
+  // v1–33 used the session or global inspection choice for every event.
+  skipBlindInspection: toggle(false),
   // v1–31 always used the original custom dropdown and popover controls.
   experimentalUiComponents: toggle(false),
   showTimerDecimalSmall: toggle(false),

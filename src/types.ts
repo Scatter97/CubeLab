@@ -294,6 +294,12 @@ export interface Settings {
   stopWithAnyKey: boolean
   /** Typing on an idle Timer page opens a floating comment modal for the latest solve. */
   timerTypeToComment: boolean
+  /** Keys that change the last solve and the scramble while the timer is stopped. */
+  keyboardShortcuts: boolean
+  /** Say "eight seconds" and "twelve seconds" during inspection. */
+  inspectionVoice: boolean
+  /** Start blindfolded events without inspection, whatever their session says. */
+  skipBlindInspection: boolean
   /** Show the latest-solve comment box in the Confirm Time tool. */
   showConfirmTimeComment: boolean
   /** Opt into redesigned UI components (such as shadcn/ui dropdowns, comboboxes, and popovers). */

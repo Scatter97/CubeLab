@@ -74,6 +74,9 @@ import { useFullDriveBackup } from './hooks/useFullDriveBackup'
 import { activeTrainingSession } from './lib/training/visits'
 import { TrainingNotices } from './components/training/TrainingNotices'
 import type { TrainingArchiveRequest } from './components/training/TrainingArchive'
+import { useInspectionVoice } from './hooks/useInspectionVoice'
+import { useSolveShortcuts } from './hooks/useSolveShortcuts'
+import { useSolveUndo } from './hooks/useSolveUndo'
 import { useTimer } from './hooks/useTimer'
 import { useInspectionWarnings, useTimerAlerts } from './hooks/useTimerAlerts'
 import { useTimerKeyboard } from './hooks/useTimerKeyboard'
@@ -93,13 +96,17 @@ import { useSiteReset } from './hooks/useSiteReset'
 import { SiteResetStatus } from './components/SiteResetStatus'
 import { useSolveBeeps } from './hooks/useSolveBeeps'
 import { getMetronomePrefs } from './lib/metronome'
-import { primeAlertAudio } from './lib/alerts'
+import { primeAlertAudio, withoutSound } from './lib/alerts'
+import { loadInspectionCalls } from './lib/inspectionVoice'
+import { sessionCsv, sessionCsvFileName } from './lib/sessionCsv'
+import { downloadFile } from './lib/downloadFile'
 import { getApplicationRepository } from './lib/repository/authority'
 import { stageTrainingSnapshot } from './lib/training/storage'
-import { getEventLabel, isUnscrambledEvent } from './lib/events'
-import { formatStatValue, formatTime } from './lib/format'
+import { getEventLabel, isBlindfoldedEvent, isUnscrambledEvent } from './lib/events'
+import { formatSolveCount, formatStatValue, formatTime } from './lib/format'
 import { countSolves, getSessionSummary } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
+import { resultLabel, type ShortcutAction } from './lib/shortcuts'
 import { calculateAverage, getSessionStats } from './lib/stats'
 import {
   getCompetitionRounds,
@@ -425,10 +432,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     ],
   )
 
-  const activeInspectionEnabled =
+  const sessionInspectionEnabled =
     activeSession.inspectionEnabled ??
     activeSession.preferences?.inspectionEnabled ??
     settings.inspectionEnabled
+  const blindInspectionSkipped = settings.skipBlindInspection && isBlindfoldedEvent(activeEvent)
+  const activeInspectionEnabled = sessionInspectionEnabled && !blindInspectionSkipped
   const effectiveSettings = {
     ...settings,
     inspectionEnabled: activeInspectionEnabled,
@@ -693,11 +702,17 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     direction: effectiveSettings.inspectionCountDirection,
     warnAt8s: effectiveSettings.inspectionWarning8s,
     warnAt12s: effectiveSettings.inspectionWarning12s,
-    channel: settings.alertChannel,
+    channel: settings.inspectionVoice ? withoutSound(settings.alertChannel) : settings.alertChannel,
     volume: settings.alertVolume,
     announce: setAnnouncement,
     triggerAlert,
   })
+  useInspectionVoice(
+    settings.inspectionVoice,
+    activeInspectionStartedAt(timer.state),
+    timer.inspectionElapsedMs,
+    settings.alertVolume,
+  )
 
   const timerActive = timer.state.status !== 'idle'
   // Typed entry replaces the Timer view's timer. Training always uses the
@@ -757,13 +772,16 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       const at = performance.now()
       if (
         settings.alertChannel.includes('sound') ||
+        settings.inspectionVoice ||
         getMetronomePrefs().beepEnabled
       ) {
         primeAlertAudio()
       }
       timerPressBase(input, at)
+      // Only the press that begins inspection needs it, and never before timing.
+      if (settings.inspectionVoice && timerStatusRef.current === 'idle') void loadInspectionCalls()
     },
-    [settings.alertChannel, timerPressBase],
+    [settings.alertChannel, settings.inspectionVoice, timerPressBase],
   )
   const timerRelease = timer.release
   const canStart = view === 'training'
@@ -941,6 +959,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     if (timer.state.status !== 'idle') setPhonePane('timer')
   }, [timer.state.status])
 
+  const canChangeScramble = !timerActive && !isUnscrambledEvent(activeEvent) &&
+    !scrambleLoading && scramble !== null
   const handleRegenerate = useCallback(() => {
     if (timer.state.status !== 'idle' || scrambleLoading) return
     advanceScramble()
@@ -955,17 +975,24 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     timerCancel()
   }, [timerCancel])
 
+  const { undoStack, setPenaltyWithUndo } = useSolveUndo(
+    activeSessionId, solves, setPenalty, handleNotify,
+  )
+
   const handleSetPenalty = useCallback(
-    (id: string, penalty: Penalty) => {
-      whenSettled(setPenalty(id, penalty), (saved) => {
-        if (saved) return
+    (id: string, penalty: Penalty, savedMessage?: string) => {
+      whenSettled(setPenaltyWithUndo(id, penalty), (saved) => {
+        if (saved) {
+          if (savedMessage) showToast({ message: savedMessage })
+          return
+        }
         showToast({
           message:
             'The result change was not saved. Try again when browser storage is available.',
         })
       })
     },
-    [setPenalty, showToast],
+    [setPenaltyWithUndo, showToast],
   )
 
   const handleSetComment = useCallback(
@@ -980,6 +1007,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     },
     [activeSession.id, setInspection, timer.state.status],
   )
+
+  const handleExportSessionCsv = () => {
+    downloadFile(sessionCsv(activeSession), sessionCsvFileName(activeSession.name), 'text/csv;charset=utf-8')
+    setSessionSettingsOpen(false)
+    showToast({ message: `Exported ${formatSolveCount(activeSession.solves.length)} as a CSV file` })
+  }
 
   const handleSetSessionUnofficial = useCallback(
     (unofficial: boolean) => {
@@ -1015,7 +1048,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       showToast({
         message: 'Solve deleted',
         actionLabel: 'Undo',
-        onAction: () => {
+        onAction: undoStack.push(() => {
           const deletionRead = loadLocalDeletionsChecked()
           const deletedTombstone = deletionRead.ok
             ? deletionRead.data.tombstones.find(
@@ -1063,7 +1096,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               removePendingSolveRestore(recovery.operationId)
             },
           )
-        },
+        }),
       })
       })
     },
@@ -1076,7 +1109,37 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       restoreDeletion,
       restoreSolve,
       showToast,
+      undoStack,
     ],
+  )
+
+  const handleShortcut = useCallback((action: ShortcutAction) => {
+    if (action.type === 'undo') {
+      // The toast for a deletion offers the same undo, so it goes with it.
+      dismissToast()
+      if (!undoStack.undo()) showToast({ message: 'Nothing to undo' })
+      return
+    }
+    if (action.type === 'scramble') {
+      // Going back needs no new scramble, so it need not wait for the next one.
+      if (action.direction === 'next') { if (canChangeScramble) handleRegenerate() }
+      else if (hasPrevious) previousScramble()
+      return
+    }
+    if (!latestSolveId) {
+      showToast({ message: 'No solves in this session yet' })
+      return
+    }
+    if (action.type === 'delete') {
+      handleDelete(latestSolveId)
+      return
+    }
+    handleSetPenalty(latestSolveId, action.penalty, `Last solve: ${resultLabel(action.penalty)}`)
+  }, [canChangeScramble, dismissToast, handleDelete, handleRegenerate, handleSetPenalty, hasPrevious, latestSolveId, previousScramble, showToast, undoStack])
+  useSolveShortcuts(
+    settings.keyboardShortcuts && view === 'timer' && !timerActive && !modalOpen,
+    timeEntryRef,
+    handleShortcut,
   )
 
   const handleOpenSiteReset = useCallback(() => {
@@ -1096,7 +1159,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       if (timer.state.status !== 'idle') return false
       const id = createSession(
         name,
-        preferences?.inspectionEnabled ?? activeInspectionEnabled,
+        preferences?.inspectionEnabled ?? sessionInspectionEnabled,
         event,
         preferences,
         competitionFormat,
@@ -1108,7 +1171,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       return Boolean(id)
     },
     [
-      activeInspectionEnabled,
+      sessionInspectionEnabled,
       createSession,
       selectSession,
       timer.state.status,
@@ -1467,12 +1530,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             scramble={scramble}
             isLoading={scrambleLoading}
             error={scrambleError}
-            canNavigate={
-              !timerActive &&
-              !isUnscrambledEvent(activeEvent) &&
-              !scrambleLoading &&
-              scramble !== null
-            }
+            canNavigate={canChangeScramble}
             onNext={handleRegenerate}
             onRetry={retryScramble}
             showReload={scrambleRecoveryRequired}
@@ -1773,7 +1831,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         event={activeEvent}
         trimming={averageTrimming}
         precision={settings.statPrecision}
-        onSetPenalty={setPenalty}
+        onSetPenalty={setPenaltyWithUndo}
         onSetComment={handleSetComment}
         onDelete={handleDelete}
         onReplay={replayScramble}
@@ -1831,6 +1889,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         sessions={sessions}
         session={activeSession}
         effectiveInspectionEnabled={activeInspectionEnabled}
+        inspectionSkipped={blindInspectionSkipped}
         canDelete={sessions.length > 1}
         onRenameSession={(id, name) => handleRenameSession(id, name)}
         onSetSessionEvent={(id, event) => handleSetSessionEvent(id, event)}
@@ -1840,6 +1899,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onRequestDelete={removal.requestDeleteSession}
         onRequestMerge={transfers.openMerge}
         onRequestSplit={transfers.openSplit}
+        onExportCsv={handleExportSessionCsv}
         onRequestConvertToPractice={removal.requestConvertToPractice}
         onClose={() => setSessionSettingsOpen(false)}
       />
@@ -1910,7 +1970,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         open={createSessionOpen}
         sessions={sessions}
         defaultEvent={activeEvent}
-        defaultInspectionEnabled={activeInspectionEnabled}
+        defaultInspectionEnabled={sessionInspectionEnabled}
+        skipBlindInspection={settings.skipBlindInspection}
         onClose={() => setCreateSessionOpen(false)}
         onCreate={(name, event, preferences, competitionFormat, unofficial) =>
           Boolean(

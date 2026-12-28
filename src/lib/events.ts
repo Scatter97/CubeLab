@@ -222,6 +222,13 @@ export function getEventDefinition(id: string): CubeLabEvent | undefined {
 }
 
 /** Whether Draw Scramble has a correct 2D net: every cube, plus the FTO. */
+const BLINDFOLDED_EVENTS: ReadonlySet<string> = new Set(['333bf', '444bf', '555bf', '333mbf'])
+
+/** Events where memorising is part of the time, so inspection has no use. */
+export function isBlindfoldedEvent(event: string | undefined): boolean {
+  return event !== undefined && BLINDFOLDED_EVENTS.has(event)
+}
+
 export function hasScrambleNet(event: CubeLabEvent | undefined): boolean {
   return event !== undefined && (event.cubeSize !== null || event.id === 'cubennn' || event.puzzleId === 'fto')
 }

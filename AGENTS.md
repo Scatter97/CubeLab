@@ -50,7 +50,7 @@ configurable trimmed statistics, the compact Time Trend/PB cards, the lazy
 Analytics dashboard, the OLL/PLL Training workspace, floating scramble/chart
 tools, native JSON/checked-gzip backup, additive csTimer import, optional solve
 and Training Drive sync, light/dark/system themes and an offline-capable PWA.
-Sessions use schema **v8**; settings use **v33**; Training remains **v1**. Storage-key
+Sessions use schema **v8**; settings use **v34**; Training remains **v1**. Storage-key
 suffixes remain `v1`; do not confuse key names with payload schema versions.
 
 | Area | Owner |
@@ -61,11 +61,14 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Backup file export and confirmed import | `src/hooks/useBackupFiles.ts`, `src/hooks/useDurableReplacement.ts` |
 | Global timer keys, timer alerts and inspection warnings | `src/hooks/useTimerKeyboard.ts`, `src/lib/keyboardTargets.ts`, `src/hooks/useTimerAlerts.ts` |
 | Timer transitions and inspection penalties | `src/timer/machine.ts`, `src/hooks/useTimer.ts` |
+| Keyboard shortcuts and undo for the last solve | `src/lib/shortcuts.ts`, `src/hooks/useSolveShortcuts.ts`, `src/hooks/useSolveUndo.ts`, `src/components/ShortcutSettings.tsx`, `e2e/shortcuts.spec.ts` |
+| Spoken inspection calls | `src/lib/inspectionVoice.ts`, `src/assets/voice/`, `src/hooks/useInspectionVoice.ts`, `src/components/InspectionVoiceSetting.tsx`, `e2e/inspection-voice.spec.ts` |
 | Typed solve entry (Add solves by → Typing) | `src/lib/timeEntry.ts`, `src/components/TimeEntry.tsx`, `e2e/typed-entry.spec.ts` |
 | Live readout and delayed insight presentation | `src/hooks/useRunningElapsed.ts`, `src/hooks/usePostPaintValue.ts` |
 | Sessions, competition rounds, merge/split transfers, ordering, summaries, settings and storage validation | `src/lib/sessions.ts`, `src/lib/competition.ts`, `src/lib/sessionTransfers.ts`, `src/hooks/useSessions.ts`, `src/hooks/useSettings.ts`, `src/lib/storage.ts`, `src/lib/dates.ts` |
 | Every global setting: default and parsing | `src/lib/settingsDefinitions.ts` (types in `src/types.ts`) |
 | MISC/legacy event migration, csTimer event mapping | `src/lib/events.ts`, `src/lib/customEvents.ts` (legacy rules), `src/lib/csTimerImport.ts` |
+| Session CSV export | `src/lib/sessionCsv.ts` |
 | Backup and csTimer parsing | `src/lib/backup.ts`, `src/lib/portableBackup.ts`, `src/lib/training/backupSection.ts`, `src/lib/csTimerImport.ts` |
 | Training deletion records | `src/lib/trainingDeletion.ts` |
 | Complete Drive backup, schedule, replacement recovery and local deletions | `src/lib/fullBackup.ts`, `src/lib/fullBackupDrive.ts`, `src/lib/backupSchedule.ts`, `src/lib/personalBestBackup.ts`, `src/hooks/useFullDriveBackup.ts`, `src/lib/driveTransport.ts`, `src/lib/driveSignIn.ts`, `src/lib/replacement.ts`, `src/lib/localDeletions.ts`, `src/lib/startupRecovery.ts`, `src/lib/pendingCompletion.ts` |

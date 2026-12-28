@@ -7,6 +7,7 @@ import {
   getEventLabel,
   getEventOptions,
   hasScrambleNet,
+  isBlindfoldedEvent,
   normalizeStoredEvent,
   isPuzzleEventValue,
   resetCustomEventDefinitionsForTests,
@@ -160,4 +161,9 @@ it('adds the selected practice events to the timer, preserving the WCA order and
   ]
   expect(getEventOptions().slice(18).map(option => option.id)).toEqual([...additions, 'misc'])
   for (const id of additions) expect(normalizeStoredEvent(id)).toBe(id)
+})
+
+it('treats exactly the four WCA blindfolded events as blindfolded', () => {
+  expect(getEventOptions().map(({ id }) => id).filter(isBlindfoldedEvent)).toEqual(['333bf', '444bf', '555bf', '333mbf'])
+  expect(isBlindfoldedEvent(undefined)).toBe(false)
 })

@@ -49,7 +49,7 @@ async function sealedFixture(sessionFile = 'sessions-v8.json') {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
     [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, sessionFile), 'utf8'),
-    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v33.json'), 'utf8'),
+    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v34.json'), 'utf8'),
     [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
   })
   const opened = await openLocalRepository(idb)
@@ -115,6 +115,12 @@ describe('complete backup format', () => {
     delete resealed.data.settings.timerTypeToComment
     expect(resealed.data.settings.showConfirmTimeComment).toBe(true)
     delete resealed.data.settings.showConfirmTimeComment
+    expect(resealed.data.settings.keyboardShortcuts).toBe(true)
+    delete resealed.data.settings.keyboardShortcuts
+    expect(resealed.data.settings.inspectionVoice).toBe(false)
+    delete resealed.data.settings.inspectionVoice
+    expect(resealed.data.settings.skipBlindInspection).toBe(false)
+    delete resealed.data.settings.skipBlindInspection
     expect(resealed.data.settings.experimentalUiComponents).toBe(false)
     delete resealed.data.settings.experimentalUiComponents
     expect(resealed.data).toEqual(file.data)
@@ -158,6 +164,9 @@ describe('complete backup format', () => {
       showTimerAo5: false, showTimerAo12: true, timerAverageStyle: 'inline', showTimerFooter: false,
       timerTypeToComment: true,
       showConfirmTimeComment: false,
+      keyboardShortcuts: false,
+      inspectionVoice: true,
+      skipBlindInspection: true,
       experimentalUiComponents: true,
       solvesView: 'averages', csTimerSolves: false, csTimerSolveMenu: true, solvesAo5: false, solvesAo12: false,
     })
@@ -220,6 +229,9 @@ describe('complete backup format', () => {
       showTimerAo5: true, showTimerAo12: true, timerAverageStyle: 'stacked', showTimerFooter: true,
       timerTypeToComment: false,
       showConfirmTimeComment: true,
+      keyboardShortcuts: true,
+      inspectionVoice: false,
+      skipBlindInspection: false,
       experimentalUiComponents: false,
       solvesView: 'list', csTimerSolves: false, csTimerSolveMenu: false, solvesAo5: true, solvesAo12: true,
     })) {
