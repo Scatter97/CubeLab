@@ -1016,7 +1016,7 @@ counts and states that local Training will be replaced. A file without a
 Training section leaves local Training exactly as it is. An active Training
 session, continuity decision, or pending Training save blocks a Training restore
 until it is resolved. A valid backup may replace an unreadable local Training
-key through the same rollback journal. Imported Training sessions are never
+key through the same staged replacement. Imported Training sessions are never
 resumed automatically. Backups containing only empty sessions are valid.
 csTimer imports instead add new sessions while
 leaving existing sessions and settings intact, after preview and confirmation;
@@ -1024,6 +1024,8 @@ they never read or write Training.
 Additive imports preserve existing deletion records, session redirects, pending
 reviews, approvals and field metadata while marking the expanded collection for
 synchronization. Cancelling the confirmation leaves local data untouched.
+Native and csTimer imports write a complete new copy beside the current data and
+switch to it in one database transaction, so an interruption keeps the old data.
 Uncompressed imports are limited to 10 MB; invalid or oversized files produce an
 inline error and are not applied. Imports also reject sessions whose solves
 belong to a different puzzle event instead of storing data that would later
@@ -1145,6 +1147,14 @@ Cancelling or failing a restore keeps any already-due count, but waits for
 another committed timer solve (or a manual backup) before uploading. A
 successful restore resets the count without uploading.
 
+An automatic backup starts after three seconds without input or timing. Every
+backup shows its step, and the percentage once data moves. The window can close
+while it runs; the header then shows the progress. A transfer that moves no data
+for 30 seconds stops by itself. A stopped or cancelled upload keeps its prepared
+copy, and **Retry backup** sends that copy. "Backup saved" appears as soon as the
+upload is verified. Older files are removed afterwards. Preparing, compressing
+and checking run in a background worker, or on the page if a worker cannot start.
+
 A backup contains sessions, every solve, settings, the complete Training store,
 the first tool panel’s selection, visibility and position, the scramble view,
 and Training display preferences. Extra tool panels stay on this browser.
@@ -1168,7 +1178,9 @@ warning. Only **Restore backup** in that popup begins the download. There is no
 typed confirmation, and the login offer needs no second dialog. Restoring
 replaces this browser’s sessions, solves, settings and Training history; it
 does not merge them. Connecting, listing, selecting or cancelling leaves local
-data in place. CubeLab checks the reviewed local revision, verifies the
+data in place. **Cancel** stops the download or the copy until the new data is
+switched on. A failed or cancelled restore keeps the review and the downloaded
+file in memory, so **Retry restore** does not download it again. CubeLab checks the reviewed local revision, verifies the
 downloaded bytes and listed counts, stages the replacement in IndexedDB, and
 reports success once the new generation commits. A changed revision or a
 validation or staging failure leaves the previous generation active.
@@ -1606,6 +1618,8 @@ src/
   lib/fullBackup.ts      Complete cloud-backup format and retention selection
   lib/driveSignIn.ts     When Google's sign-in window may open by itself (page loads only)
   lib/fullBackupDrive.ts Upload, verification, listing and restore of those files
+  lib/backupWorker.ts    Seals, exports, opens and inspects backups off the page
+  lib/backupWorkerClient.ts  Starts one backup worker per job, with a page fallback
   lib/backupSchedule.ts  Device-local Off / 25 / 100 automatic backup counter
   lib/personalBestBackup.ts  Device-local backup-after-PB switches and PB check
   lib/localDeletions.ts  Local Undo deletion records

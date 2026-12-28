@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/elements'
 import { useEffect, useState, type ReactNode } from 'react'
+import { backupProgressLabel } from '../lib/transferProgress'
 import { BetaBadge } from './BetaBadge'
 import { CubeMark, SettingsIcon } from './Icons'
 export type AppView = 'timer' | 'analytics' | 'training'
@@ -8,7 +9,7 @@ interface AppHeaderProps {
   inspectionEnabled: boolean
   onOpenSettings: () => void
   onOpenBackups?: () => void
-  backupState?: { connected: boolean; backingUp: boolean; reconnecting?: boolean; error: boolean; lastBackupAt: number | string | null }
+  backupState?: { connected: boolean; backingUp: boolean; reconnecting?: boolean; percent?: number | null; error: boolean; lastBackupAt: number | string | null }
   settingsLocked: boolean
   storageOk: boolean
   view: AppView
@@ -44,7 +45,7 @@ export function AppHeader({
     return () => window.clearTimeout(timeout)
   }, [lastBackup, backingUp])
   const backupIndicator = backingUp ? 'backing' : backupState?.error ? 'error' : backupState?.connected ? recentSuccess ? 'success' : 'connected' : 'offline'
-  const backupLabel = { backing: backupState?.reconnecting ? 'Reconnecting Google Drive' : 'Backup in progress', error: 'Backup needs attention', success: 'Backup saved', connected: 'Google Drive connected', offline: 'Google Drive not connected' }[backupIndicator]
+  const backupLabel = { backing: backupState?.reconnecting ? 'Reconnecting Google Drive' : backupProgressLabel(backupState?.percent), error: 'Backup needs attention', success: 'Backup saved', connected: 'Google Drive connected', offline: 'Google Drive not connected' }[backupIndicator]
   const inspectionLabel = inspectionEnabled ? 'on' : 'off'
 
   return (
@@ -105,6 +106,7 @@ export function AppHeader({
         {view === 'timer' && onOpenBackups ? <button type="button" className="settings-button backup-shortcut" aria-label="Backup & restore" aria-haspopup="dialog" title={`Backup & restore — ${backupLabel}`} aria-description={backupLabel} data-backup-state={backupIndicator} disabled={settingsLocked} onClick={onOpenBackups} data-testid="home-backups-button">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16v13H4zM3 3h18v4H3zM10 11h4"/></svg>
           <span className="backup-shortcut-indicator" aria-hidden="true">{backupIndicator === 'success' ? '✓' : backupIndicator === 'error' ? '!' : null}</span>
+          {backupIndicator === 'backing' && backupState?.percent != null ? <span className="backup-shortcut-percent" aria-hidden="true">{backupState.percent}%</span> : null}
         </button> : null}
         <button
           type="button"

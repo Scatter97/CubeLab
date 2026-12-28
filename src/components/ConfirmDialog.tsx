@@ -2,6 +2,8 @@ import { Button, ButtonGroup } from '@/components/ui/elements'
 import { useId, type ReactNode } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { HoldToConfirmButton } from './HoldToConfirmButton'
+import { TRANSFER_STEP_LABEL, type TransferProgress } from '../lib/transferProgress'
+import { TransferProgressBar } from './TransferProgressBar'
 import { AlertIcon } from './Icons'
 
 interface ConfirmDialogProps {
@@ -15,6 +17,8 @@ interface ConfirmDialogProps {
   confirmLabel: string
   /** Destructive actions run only after the confirm button is held. */
   holdToConfirm?: boolean
+  /** The confirmed action is running. The dialog stays, locked, until it ends. */
+  progress?: TransferProgress | null
   onCancel: () => void
   onConfirm: () => void
 }
@@ -28,6 +32,7 @@ export function ConfirmDialog({
   cancelLabel,
   confirmLabel,
   holdToConfirm = false,
+  progress = null,
   onCancel,
   onConfirm,
 }: ConfirmDialogProps) {
@@ -48,10 +53,10 @@ export function ConfirmDialog({
       onKeyDown={handleKeyDown}
       onCancel={(event) => {
         event.preventDefault()
-        onCancel()
+        if (!progress) onCancel()
       }}
       onClick={(event) => {
-        if (event.target === dialogRef.current) onCancel()
+        if (!progress && event.target === dialogRef.current) onCancel()
       }}
     >
       {open ? <div className="dialog-content">
@@ -66,11 +71,14 @@ export function ConfirmDialog({
             {details}
           </div>
         ) : null}
+        <p className="confirm-progress-status" aria-live="polite">{progress ? TRANSFER_STEP_LABEL[progress.step] : null}</p>
+        <TransferProgressBar progress={progress} />
         <ButtonGroup className="dialog-actions">
           <Button
             type="button"
             className="button button-secondary"
             onClick={onCancel}
+            disabled={progress !== null}
             autoFocus
           >
             {cancelLabel}
@@ -84,6 +92,7 @@ export function ConfirmDialog({
               type="button"
               className="button button-danger"
               onClick={onConfirm}
+              disabled={progress !== null}
             >
               {confirmLabel}
             </Button>

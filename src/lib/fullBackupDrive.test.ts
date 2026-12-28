@@ -369,7 +369,7 @@ describe('publishing a new backup', () => {
     const progress: string[] = []
     const result = await publishSealedBackup(p.transport, p.repository, p.sealed, {
       fresh: true,
-      onProgress: message => progress.push(message),
+      onStep: step => progress.push(step),
       onSaved: () => {
         p.calls.push('saved')
         progress.push('saved')
@@ -378,7 +378,7 @@ describe('publishing a new backup', () => {
       },
     })
     expect(p.calls).toEqual(['uploadImmutableFile', 'updateFileAppProperties', 'saved', 'listAppData', 'readFile', 'deleteBackup'])
-    expect(progress.at(-1)).toBe('saved')
+    expect(progress).toEqual(['upload', 'check', 'saved'])
     const listed = await listFullBackups(p.transport)
     expect(result).toMatchObject({ ok: true, cleanupWarning: null })
     if (!result.ok || !listed.ok) return

@@ -1,5 +1,6 @@
 import { sameJson } from './blocks'
 import {
+  generationRecordKey,
   REPOSITORY_DB_NAME,
   REPOSITORY_DB_VERSION,
   REPOSITORY_STORES,
@@ -82,8 +83,14 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
  * Reads every record the application assembles. The archived localStorage
  * source (`archive` store) is written once at migration and kept for manual
  * recovery; no reader needs it, so startup does not decode that full copy.
+ *
+ * With `generation`, only that generation's blocks are read. During a restore
+ * the database holds two complete histories, and reading both doubles the wait.
  */
-export async function readRepositoryRecords(database: IDBDatabase): Promise<{
+export async function readRepositoryRecords(
+  database: IDBDatabase,
+  generation: string | null = null,
+): Promise<{
   migration: unknown
   generation: unknown
   collection: unknown
@@ -96,13 +103,17 @@ export async function readRepositoryRecords(database: IDBDatabase): Promise<{
     REPOSITORY_STORES.filter((store) => store !== 'archive'),
     'readonly',
   )
+  const blocks = generation === null
+    ? undefined
+    : IDBKeyRange.bound(`${generationRecordKey(generation)}:`, `${generationRecordKey(generation)}:\uffff`)
+  const recordKey = generation === null ? 'current' : generationRecordKey(generation)
   const migrationRequest = transaction.objectStore('meta').get('migration')
   const generationRequest = transaction.objectStore('meta').get('generation')
-  const collectionRequest = transaction.objectStore('collection').get('current')
-  const solveRequest = transaction.objectStore('solveBlocks').getAll()
-  const settingsRequest = transaction.objectStore('settings').get('current')
-  const trainingRequest = transaction.objectStore('trainingMeta').get('current')
-  const attemptRequest = transaction.objectStore('trainingBlocks').getAll()
+  const collectionRequest = transaction.objectStore('collection').get(recordKey)
+  const solveRequest = transaction.objectStore('solveBlocks').getAll(blocks)
+  const settingsRequest = transaction.objectStore('settings').get(recordKey)
+  const trainingRequest = transaction.objectStore('trainingMeta').get(recordKey)
+  const attemptRequest = transaction.objectStore('trainingBlocks').getAll(blocks)
   const records = {
     migration: undefined as unknown,
     generation: undefined as unknown,
@@ -155,21 +166,52 @@ export async function readStoreValue(
   return value
 }
 
-export async function listRepositoryKeys(
+/** Deletes every record whose key `drop` selects, in one transaction. */
+export async function deleteRepositoryRecords(
   database: IDBDatabase,
-  store: RepositoryStoreName,
-): Promise<IDBValidKey[]> {
-  const transaction = database.transaction(store, 'readonly')
-  const request = transaction.objectStore(store).getAllKeys()
+  stores: readonly RepositoryStoreName[],
+  drop: (key: IDBValidKey) => boolean,
+): Promise<void> {
+  const transaction = database.transaction([...stores], 'readwrite')
   const done = transactionDone(transaction)
-  const keys = await new Promise<IDBValidKey[]>((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => {
-      reject(request.error ?? new Error('The database read failed.'))
+  for (const name of stores) {
+    const store = transaction.objectStore(name)
+    const request = store.getAllKeys()
+    request.onsuccess = () => {
+      for (const key of request.result) if (drop(key)) store.delete(key)
     }
-  })
+  }
   await done
-  return keys
+}
+
+/**
+ * True when every stored record still equals the one this tab last read or
+ * wrote, and no block was added. Each record arrives in its own task, so a
+ * long history never holds the page for the whole comparison.
+ */
+export async function storedRecordsMatch(
+  database: IDBDatabase,
+  expected: readonly StoredExpectation[],
+  belongs: (key: IDBValidKey) => boolean,
+): Promise<boolean> {
+  const transaction = database.transaction([...new Set(expected.map((record) => record.store)), 'solveBlocks', 'trainingBlocks'], 'readonly')
+  const done = transactionDone(transaction)
+  let same = true
+  for (const store of ['solveBlocks', 'trainingBlocks'] as const) {
+    const known = new Set(expected.filter((record) => record.store === store).map((record) => String(record.key)))
+    const request = transaction.objectStore(store).getAllKeys()
+    request.onsuccess = () => {
+      if (request.result.some((key) => belongs(key) && !known.has(String(key)))) same = false
+    }
+  }
+  for (const record of expected) {
+    const request = transaction.objectStore(record.store).get(record.key)
+    request.onsuccess = () => {
+      if (same && !sameJson(request.result, record.value)) same = false
+    }
+  }
+  await done
+  return same
 }
 
 /**

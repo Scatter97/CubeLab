@@ -151,6 +151,13 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   restoration. Check for an unfinished upload before an automatic backup. Suspend
   automatic backup during the review; dismissal or failure keeps the pending
   count but does not itself start an upload.
+  An automatic backup also waits for three seconds without input. A transfer that
+  moves no data for 30 seconds stops. Cancel is allowed until the generation
+  switch; a stopped upload keeps its sealed copy for Retry. That switch compares
+  every stored record of the active generation in the same transaction and
+  refuses if any differs. File restore and csTimer import use the same staged
+  switch. `src/lib/backupWorker.ts` seals, exports and opens backups, with the
+  page as fallback; both run the same checks.
   A restore must never start an upload. A failure before that pointer leaves
   the previous data in place. Retention keeps the newest 10 verified files in
   that namespace and never selects `cubelab-backup-*` or `cubelab-training-*`.

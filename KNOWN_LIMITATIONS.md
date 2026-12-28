@@ -49,6 +49,10 @@ These are current boundaries; dated repair details are in the
   returning-user route or the optional guided Backup step. Automatic backups wait
   during the review; cancelling or failing a restore defers an already-due
   upload until another committed timer solve or a manual backup.
+  A stopped or cancelled upload may still have reached Google. A later retry
+  can then leave an unfinished file there, which is never listed as a backup.
+  Backups are prepared in a worker, but confirming a restore of 50,000 solves
+  still pauses the page a few times, for up to about 0.12 s each.
   The previous solve and Training merge protocol has been removed from this
   branch. Existing `cubelab-backup-*` and `cubelab-training-*` files are not
   read or deleted. A backup that exceeds the existing 16 MiB compressed or
@@ -599,10 +603,12 @@ These are current boundaries; dated repair details are in the
   full-backup path until it is reduced; solves, settings and Training records are
   never silently omitted.
 - **Replacement recovery uses separate local-storage keys, not a transaction.**
-  Native import, additive csTimer import and Drive restore capture previous
-  sessions/settings/sync/drive values in a local journal; a native import that
-  contains Training also captures and stages that key. CubeLab records a commit
-  marker before showing success. A prepared journal is rolled back at startup
+  Since 2026-12-28, native import, additive csTimer import and Drive restore
+  stage a new IndexedDB generation and switch to it in one transaction. They no
+  longer copy the previous data into localStorage, which failed near 24,000
+  solves. The journal remains for startup upgrades, for a browser without the
+  database, and to recover one left by an earlier build. A replacement needs
+  room for both copies until it finishes. A prepared journal is rolled back at startup
   only while this tab owns the same origin-wide Web Lock used by the writer; a
   browser without Web Locks keeps the editable app closed rather than guessing
   that the other writer is dead. A committed journal only needs journal cleanup

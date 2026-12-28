@@ -227,6 +227,8 @@ interface SettingsDialogProps {
   onChange: (next: Partial<Settings>) => void
   backupContent: ReactNode
   backupBusy?: boolean
+  /** False lets this window close although a backup is running. */
+  closeLocked?: boolean
   onOpenOnboarding: () => void
   onRequestResetAllSolveData: () => void
   /** Why the destructive reset is unavailable, if it is. */
@@ -259,6 +261,7 @@ export function SettingsDialog({
   onChange,
   backupContent,
   backupBusy = false,
+  closeLocked = backupBusy,
   onOpenOnboarding,
   onRequestResetAllSolveData,
   resetAllDisabledReason,
@@ -298,10 +301,10 @@ export function SettingsDialog({
       }}
       onCancel={(event) => {
         event.preventDefault()
-        if (!backupBusy) onClose()
+        if (!closeLocked) onClose()
       }}
       onClick={(event) => {
-        if (!backupBusy && event.target === dialogRef.current) onClose()
+        if (!closeLocked && event.target === dialogRef.current) onClose()
       }}
     >
       {open ? (
@@ -322,6 +325,7 @@ export function SettingsDialog({
           onChange={onChange}
           backupContent={backupContent}
           backupBusy={backupBusy}
+          closeLocked={closeLocked}
           onOpenOnboarding={onOpenOnboarding}
           onRequestResetAllSolveData={onRequestResetAllSolveData}
           resetAllDisabledReason={resetAllDisabledReason}
@@ -353,6 +357,7 @@ function SettingsContent({
   onChange,
   backupContent,
   backupBusy = false,
+  closeLocked = backupBusy,
   onOpenOnboarding,
   onRequestResetAllSolveData,
   resetAllDisabledReason,
@@ -1663,7 +1668,7 @@ function SettingsContent({
             className="icon-button settings-close"
             aria-label="Close settings"
             title="Close settings"
-            disabled={backupBusy}
+            disabled={closeLocked}
             onClick={onClose}
           >
             <CloseIcon size={16} />
@@ -1721,7 +1726,7 @@ function SettingsContent({
           <Button
             type="button"
             className="button button-secondary"
-            disabled={backupBusy}
+            disabled={closeLocked}
             onClick={onClose}
             data-testid="settings-done"
           >

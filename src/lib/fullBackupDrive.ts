@@ -2,9 +2,11 @@
  * Complete-backup upload, listing, verification and retention.
  * Legacy solve and Training snapshot names are never selected or deleted.
  */
-import type { DriveFile, DriveTransport } from './driveTransport'
+import { BackupWorkerUnavailableError, runBackupJob } from './backupWorkerClient'
+import { DriveTransferError, type DriveFile, type DriveTransferOptions, type DriveTransport } from './driveTransport'
 import { MAX_PORTABLE_BACKUP_BYTES } from './backupLimits'
 import {
+  backupSummary,
   fullBackupFileName,
   openSealedFullBackup,
   publicationProperties,
@@ -14,10 +16,12 @@ import {
   selectFullBackupDeletions,
   sha256Hex,
   sortFullBackups,
+  type FullBackupSummary,
   type ListedFullBackup,
   type OpenedFullBackup,
 } from './fullBackup'
 import { applyPendingCompletion, acknowledgePendingCompletionForData, loadPendingCompletion } from './pendingCompletion'
+import { capturePresentation } from './presentationBackup'
 import { loadReplacementJournal } from './replacement'
 import type { ApplicationRepository } from './repository/repository'
 import { FULL_BACKUP_INFLIGHT_KEY } from './repository/schema'
@@ -51,7 +55,7 @@ export interface FullBackupStatus {
 
 export interface SealedCloudBackup {
   bytes: Uint8Array
-  opened: OpenedFullBackup
+  opened: FullBackupSummary
   sha256: string
 }
 
@@ -211,6 +215,58 @@ async function rememberInflight(
   return repository.writeMeta(FULL_BACKUP_INFLIGHT_KEY, record)
 }
 
+/**
+ * Prepares the backup in a worker so the page keeps running. Null means the
+ * page has to do it. The writer lock is held only while the worker reads.
+ */
+async function sealInWorker(
+  repository: ApplicationRepository,
+  deviceLabel: string,
+): Promise<Awaited<ReturnType<typeof createSealedBackup>> | null> {
+  const captured = capturePresentation()
+  if (!captured.ok) return { ok: false, error: captured.error, retryable: false }
+  let sealToken: number | undefined
+  const release = () => repository.changeSchedule(store => abortOpenBackupSeal(sealToken, store))
+  try {
+    const job = await repository.captureStored(async (generation) => {
+      const running = runBackupJob('seal', { generation, presentation: captured.presentation, deviceLabel })
+      await running.read
+      return running
+    }, true)
+    if (!job.ok) return { ok: false, error: job.error, retryable: false }
+    sealToken = job.sealToken
+    const sealed = await job.value.result
+    if (sealed.ok) return sealed
+    await release()
+    return { ok: false, error: sealed.error, retryable: !sealed.error.includes('too large') }
+  } catch (error) {
+    if (sealToken !== undefined) await release()
+    if (error instanceof BackupWorkerUnavailableError) return null
+    return {
+      ok: false,
+      error: `${error instanceof Error ? error.message : 'Saved history could not be read for backup.'} No backup was uploaded.`,
+      retryable: false,
+    }
+  }
+}
+
+/** Reads a backup in a worker, or on the page when there is none. */
+async function openBackup(bytes: Uint8Array): ReturnType<typeof openSealedFullBackup> {
+  try {
+    return await runBackupJob('open', { bytes }).result
+  } catch {
+    return openSealedFullBackup(bytes)
+  }
+}
+
+async function inspectBackup(bytes: Uint8Array) {
+  try {
+    return await runBackupJob('inspect', { bytes }).result
+  } catch {
+    return openSealedFullBackup(bytes)
+  }
+}
+
 export async function createSealedBackup(
   repository: ApplicationRepository,
   deviceLabel: string,
@@ -249,6 +305,10 @@ export async function createSealedBackup(
     return { ok: false, error: `${deletions.message} No backup was uploaded.`, retryable: false }
   }
   sealPersonalBests()
+  if (pending.status !== 'ok') {
+    const sealed = await sealInWorker(repository, deviceLabel)
+    if (sealed) return sealed
+  }
   let captured = await repository.captureCommitted(true)
   if (!captured.ok) {
     return { ok: false, error: captured.error, retryable: false }
@@ -288,7 +348,7 @@ export async function createSealedBackup(
     await repository.changeSchedule(store => abortOpenBackupSeal(sealToken, store))
     return { ok: false, error: sealed.error, retryable: !sealed.error.includes('too large') }
   }
-  return { ok: true, sealed }
+  return { ok: true, sealed: { ...sealed, opened: backupSummary(sealed.opened) } }
 }
 
 async function findSealedFile(
@@ -334,9 +394,13 @@ export async function isStoredInflight(
 export interface PublishOptions {
   /** Sealed in this same call, so no uploaded file can carry its ID yet. */
   fresh?: boolean
-  onProgress?: (message: string) => void
+  onStep?: (step: 'upload' | 'check') => void
+  /** Cancels and measures the upload only. */
+  transfer?: DriveTransferOptions
   /** The backup is complete on Google Drive. Only the cleanup of older files remains. */
   onSaved?: () => void
+  /** Leaves the cleanup to the caller, so it can happen after the locks are free. */
+  skipCleanup?: boolean
 }
 
 export type PublishResult =
@@ -346,6 +410,7 @@ export type PublishResult =
       cleanupWarning: string | null
       /** The complete backups left after cleanup, or null when they could not be listed. */
       backups: ListedFullBackup[] | null
+      saved: ListedFullBackup | null
     }
   | { ok: false; error: string; retryable: boolean }
 
@@ -353,9 +418,8 @@ async function publishVerified(
   transport: BinaryTransport,
   repository: ApplicationRepository,
   sealed: SealedCloudBackup,
-  { fresh = false, onProgress, onSaved }: PublishOptions = {},
+  { fresh = false, onStep, transfer, onSaved, skipCleanup = false }: PublishOptions = {},
 ): Promise<PublishResult> {
-  onProgress?.('Saving the backup so it can be retried…')
   if (!(await rememberInflight(repository, sealed))) {
     return {
       ok: false,
@@ -383,15 +447,17 @@ async function publishVerified(
     }
   }
   if (!file) {
-    onProgress?.('Uploading the backup…')
+    onStep?.('upload')
     try {
       file = await transport.uploadImmutableFile({
         name: fullBackupFileName(sealed.opened.id),
         bytes: sealed.bytes,
         mimeType: 'application/gzip',
         appProperties: properties('pending'),
-      })
+      }, transfer)
     } catch (error) {
+      // Nothing is reachable, or nothing more is wanted. A retry lists first.
+      if (error instanceof DriveTransferError) return { ok: false, error: error.message, retryable: true }
       try {
         file = await findSealedFile(transport, sealed)
       } catch {
@@ -406,7 +472,7 @@ async function publishVerified(
       }
     }
   }
-  onProgress?.('Verifying the uploaded backup…')
+  onStep?.('check')
   // Google's checksum of the stored bytes proves the upload. Without a match,
   // the downloaded bytes decide.
   if (file.sha256Checksum !== sealed.sha256 || file.size !== sealed.bytes.byteLength) {
@@ -458,6 +524,8 @@ async function publishVerified(
     // The solves stay counted, which only makes the next backup earlier.
   }
   onSaved?.()
+  const saved = readPublication(file)
+  if (skipCleanup) return { ok: true, fileId: file.id, cleanupWarning: null, backups: null, saved }
   const pruned = await pruneFullBackups(transport, file.id).catch(() => ({
     ok: false as const,
     error: 'The new backup is saved. Older backups could not be checked.',
@@ -467,6 +535,7 @@ async function publishVerified(
     fileId: file.id,
     cleanupWarning: pruned.ok ? pruned.warning : pruned.error,
     backups: pruned.ok ? pruned.backups : null,
+    saved,
   }
 }
 
@@ -513,19 +582,26 @@ export async function listFullBackups(
 export async function downloadFullBackup(
   transport: DriveTransport,
   backup: ListedFullBackup,
+  options: DriveTransferOptions & { onDownloaded?: () => void } = {},
 ): Promise<{ ok: true; backup: OpenedFullBackup } | { ok: false; error: string }> {
   try {
     const bytes = await binaryTransport(transport).downloadFileBytes(
       backup.fileId,
       MAX_PORTABLE_BACKUP_BYTES,
+      {
+        signal: options.signal,
+        // The listing knows the size even when the answer does not state it.
+        onProgress: (loaded, total) => options.onProgress?.(loaded, total || backup.byteSize || 0),
+      },
     )
+    options.onDownloaded?.()
     if ((await sha256Hex(bytes)) !== backup.sha256) {
       return {
         ok: false,
         error: 'The downloaded backup does not match its integrity record. Local data was not changed.',
       }
     }
-    const opened = await openSealedFullBackup(bytes)
+    const opened = await openBackup(bytes)
     if (!opened.ok) return opened
     if (opened.backup.id !== backup.backupId) {
       return {
@@ -631,13 +707,13 @@ async function inspectStored(
   const stored = readInflight(await repository.readMeta(FULL_BACKUP_INFLIGHT_KEY))
   if (stored === null) return { status: 'none' }
   if (stored === 'invalid') return { status: 'invalid' }
-  const opened = await openSealedFullBackup(stored.bytes)
+  const opened = await inspectBackup(stored.bytes)
   if (!opened.ok || opened.backup.id !== stored.backupId || (await sha256Hex(stored.bytes)) !== stored.sha256) {
     return { status: 'invalid' }
   }
   const sealed: SealedCloudBackup = {
     bytes: stored.bytes,
-    opened: opened.backup,
+    opened: backupSummary(opened.backup),
     sha256: stored.sha256,
   }
   try {

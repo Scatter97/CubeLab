@@ -44,6 +44,8 @@ export interface DurableReplacementPlan {
   successMessage: string
   failurePrefix: string
   onSuccess: () => void
+  /** Share of the new copy written so far, from 0 to 1. */
+  onProgress?: (fraction: number) => void
 }
 
 export interface UseDurableReplacementOptions {
@@ -60,11 +62,14 @@ export interface UseDurableReplacementOptions {
 }
 
 /**
- * Durable coordinator for native import, complete-backup restore and additive import.
+ * Durable coordinator for native import and additive import.
  *
- * Validate the guards, capture the previous values, write the candidate, record
- * the commit marker, then publish React state. A prepared journal rolls back.
- * A committed journal rolls forward.
+ * Validate the guards, then stage the candidate beside the current data and
+ * switch to it in one database transaction. An interruption at any point
+ * leaves the previous data active, and no copy of it has to fit in
+ * localStorage. Without a database, the localStorage journal below captures
+ * the previous values first: prepared rolls back, committed rolls forward.
+ * Startup still recovers a journal left by an earlier version.
  */
 export function useDurableReplacement(
   options: UseDurableReplacementOptions,
@@ -170,6 +175,48 @@ export function useDurableReplacement(
         const sessionsData = completion
           ? applyPendingCompletion(plan.sessionsData, completion, tombstones)
           : plan.sessionsData
+
+        if (repository) {
+          const replaced = await repository.replacePortableData(
+            {
+              sessions: sessionsData,
+              ...(plan.settingsData ? { settings: plan.settingsData } : {}),
+              ...(plan.trainingData ? { training: plan.trainingData } : {}),
+            },
+            await repository.noteRevision(),
+            {
+              keepSchedule: true,
+              onProgress: plan.onProgress,
+              beforeActivate: () => {
+                if (timerStatusRef.current !== 'idle') throw new Error('The timer started first.')
+              },
+            },
+          )
+          if (!replaced.ok) {
+            onNotify(`${plan.failurePrefix}: ${replaced.error}`)
+            return false
+          }
+          // The new data is active. These records only stop a buffered solve
+          // that was deleted before the replacement from coming back.
+          const recordsCleared = [
+            !plan.clearLocalDeletions || clearLocalDeletionTombstones(),
+            !plan.clearTrainingDeletions || clearTrainingDeletionTombstones(),
+          ].every(Boolean)
+          onCollectionReplaced?.(replaced.sessions)
+          replaceSessions(replaced.sessions)
+          if (plan.settingsData) replaceSettings(replaced.settings)
+          if (plan.trainingData) replaceTraining!(replaced.training, replaced.trainingRaw)
+          plan.onSuccess()
+          const acknowledged = completion
+            ? acknowledgePendingCompletion(completion, { data: sessionsData, tombstones })
+            : true
+          onNotify(
+            recordsCleared && acknowledged && !replaced.cleanupWarning
+              ? plan.successMessage
+              : `${plan.successMessage}. Recovery cleanup is pending and will finish after reload.`,
+          )
+          return true
+        }
 
         const keys: ReplacementKey[] = ['sessions', 'localDeletions']
         if (plan.settingsData) keys.push('settings')

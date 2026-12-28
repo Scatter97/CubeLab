@@ -944,6 +944,103 @@ describe('Google Drive sign-in renewal', () => {
     expect(String(fetch.mock.lastCall![0])).toContain('sha256Checksum')
   })
 
+  describe('transfers', () => {
+    const file = { id: 'a', name: 'file', modifiedTime: null }
+    const request = { name: 'file', bytes: new Uint8Array(1_000), mimeType: 'application/gzip', appProperties: {} }
+    class FakeXhr {
+      static last: FakeXhr
+      upload = {} as { onprogress(event: { loaded: number }): void; onload(): void }
+      onload!: () => void
+      onerror!: () => void
+      status = 0
+      responseText = ''
+      aborted = false
+      size = 0
+      constructor() { FakeXhr.last = this }
+      open() {}
+      setRequestHeader() {}
+      send(body: Blob) { this.size = body.size }
+      abort() { this.aborted = true }
+    }
+    async function connected() {
+      remember()
+      vi.stubGlobal('XMLHttpRequest', FakeXhr)
+      const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => account())
+      const transport = createGoogleDriveTransport('client-id')
+      await transport.reconnect!()
+      return { transport, fetch }
+    }
+    const failure = (work: Promise<unknown>) => work.then(() => null, (error: unknown) => error)
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('keeps a slow upload going, gives up a frozen one, and reports progress', async () => {
+      const { transport } = await connected()
+      const progress: number[] = []
+      const failed = failure(transport.uploadImmutableFile!(request, { onProgress: loaded => progress.push(loaded) }))
+      for (const loaded of [100, 200, 300]) {
+        await vi.advanceTimersByTimeAsync(29_000)
+        FakeXhr.last.upload.onprogress({ loaded })
+      }
+      expect(FakeXhr.last.aborted).toBe(false)
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(await failed).toMatchObject({ reason: 'stalled' })
+      expect(FakeXhr.last.aborted).toBe(true)
+      expect(progress).toEqual([100, 200, 300])
+    })
+
+    it('waits longer for the answer once every byte is sent', async () => {
+      const { transport } = await connected()
+      const uploaded = transport.uploadImmutableFile!(request)
+      FakeXhr.last.upload.onprogress({ loaded: FakeXhr.last.size })
+      FakeXhr.last.upload.onload()
+      await vi.advanceTimersByTimeAsync(59_000)
+      Object.assign(FakeXhr.last, { status: 200, responseText: JSON.stringify(file) })
+      FakeXhr.last.onload()
+      expect(await uploaded).toMatchObject({ id: 'a' })
+    })
+
+    it('cancels an upload at once and never starts one already cancelled', async () => {
+      const { transport } = await connected()
+      const cancel = new AbortController()
+      const failed = failure(transport.uploadImmutableFile!(request, { signal: cancel.signal }))
+      cancel.abort()
+      expect(await failed).toMatchObject({ reason: 'cancelled' })
+      expect(FakeXhr.last.aborted).toBe(true)
+      expect(await failure(transport.uploadImmutableFile!(request, { signal: cancel.signal }))).toMatchObject({ reason: 'cancelled' })
+    })
+
+    it('drops the sign-in when an upload is refused', async () => {
+      const { transport } = await connected()
+      const failed = failure(transport.uploadImmutableFile!(request))
+      FakeXhr.last.status = 401
+      FakeXhr.last.onload()
+      expect(String(await failed)).toContain('authorization expired')
+      expect(transport.isConnected()).toBe(false)
+    })
+
+    it('gives up a download that freezes part way, and a list that never answers', async () => {
+      const { transport, fetch } = await connected()
+      let send!: ReadableStreamDefaultController<Uint8Array>
+      fetch.mockImplementation(async (_url, init) => {
+        const body = new ReadableStream<Uint8Array>({ start(controller) { send = controller } })
+        init?.signal?.addEventListener('abort', () => send.error(new DOMException('Aborted', 'AbortError')))
+        return new Response(body, { headers: { 'content-length': '10' } })
+      })
+      const progress: number[][] = []
+      const download = failure(transport.downloadFileBytes!('a', 100, { onProgress: (...at) => progress.push(at) }))
+      await vi.advanceTimersByTimeAsync(29_000)
+      send.enqueue(new Uint8Array(4))
+      await vi.advanceTimersByTimeAsync(29_000)
+      expect(progress).toEqual([[4, 10]])
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(await download).toMatchObject({ reason: 'stalled' })
+
+      const list = failure(transport.listAppData!())
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(await list).toMatchObject({ reason: 'stalled' })
+    })
+  })
+
   it('starts and completes a full-page OAuth redirect, strips the hash, and verifies the account', async () => {
     const navigated: string[] = []
     const first = createGoogleDriveTransport('client-id', {

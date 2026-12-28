@@ -305,6 +305,18 @@ describe('IndexedDB repository migration', () => {
   })
 })
 
+async function bootForReplacement() {
+  const idb = createMemoryIdb()
+  const opened = await openLocalRepository(idb)
+  if (opened.status !== 'needs-migration') throw new Error('expected migration')
+  expect(await migrateLocalStorageInto(opened.database, seededStorage())).toEqual({ ok: true })
+  const repository = getApplicationRepository()!
+  const settings = repository.settingsSnapshot()
+  const training = repository.readTrainingLoad()
+  if (!settings.ok || !training.ok) throw new Error('fixture did not load')
+  return { idb, repository, sessions: repository.getSessionsData(), settings: settings.settings, training: training.data }
+}
+
 describe('IndexedDB generation restore', () => {
   async function migratedRepository() {
     const idb = createMemoryIdb()
@@ -485,5 +497,44 @@ describe('IndexedDB generation restore', () => {
     expect((await openLocalRepository(idb)).status).toBe('active')
     const restoredSettings = getApplicationRepository()?.settingsSnapshot()
     expect(restoredSettings?.ok && restoredSettings.settings.theme).toBe('dark')
+  })
+
+  it('refuses the switch when a stored record changed behind this tab', async () => {
+    const { idb, repository, sessions, settings, training } = await bootForReplacement()
+    const database = await openDatabase(idb)
+    const keys = await request<IDBValidKey[]>(database.transaction('solveBlocks').objectStore('solveBlocks').getAllKeys())
+    const block = (await readValue(idb, 'solveBlocks', keys[0]!)) as { solves: { comment: string }[] }
+    expect(await repository.storedDataIntact()).toBe(true)
+    block.solves[0]!.comment = 'changed elsewhere'
+    await request(database.transaction('solveBlocks', 'readwrite').objectStore('solveBlocks').put(block, keys[0]!))
+    expect(await repository.storedDataIntact()).toBe(false)
+    const result = await repository.replacePortableData({ sessions, settings, training }, await repository.noteRevision())
+    expect(result).toMatchObject({ ok: false, error: expect.stringContaining('changed outside this page') })
+    installApplicationRepository(null)
+    expect((await openLocalRepository(idb)).status).toBe('active')
+    expect(canonicalJson(getApplicationRepository()!.getSessionsData())).toContain('changed elsewhere')
+  })
+
+  it('notices a block added behind this tab', async () => {
+    const { idb, repository } = await bootForReplacement()
+    const database = await openDatabase(idb)
+    await request(database.transaction('solveBlocks', 'readwrite').objectStore('solveBlocks')
+      .put({ sessionId: 'stray', blockIndex: 0, solves: [] }, 'stray\u00000'))
+    expect(await repository.storedDataIntact()).toBe(false)
+  })
+
+  it('keeps the previous generation when cancelled while the copy is written', async () => {
+    const { idb, repository, sessions } = await bootForReplacement()
+    const cancel = new AbortController()
+    const before = canonicalJson(repository.getSessionsData())
+    const result = await repository.replacePortableData(
+      { sessions: { ...sessions, sessions: sessions.sessions.map(session => ({ ...session, name: 'New' })) } },
+      await repository.noteRevision(),
+      { chunkSize: 1, signal: cancel.signal, onProgress: () => cancel.abort() },
+    )
+    expect(result).toMatchObject({ ok: false, error: expect.stringContaining('Cancelled') })
+    installApplicationRepository(null)
+    expect((await openLocalRepository(idb)).status).toBe('active')
+    expect(canonicalJson(getApplicationRepository()!.getSessionsData())).toBe(before)
   })
 })
