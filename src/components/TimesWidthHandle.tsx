@@ -27,7 +27,7 @@ function applyWidth(handle: HTMLElement | null, value: number) {
 
 // The Times column's query containers and their container-scaled text, by the
 // pin each size is held in. Keep in step with the
-// `.side-column[data-text-pinned]` rules in index.css.
+// `.side-column[data-text-pinned]` rules in styles/cstimer-layout.css.
 const PINNED_TEXT = [
   ['.stats-table-scroll', [['--pin-stats-font', '.stats-table']]],
   ['.history-panel[data-compact=true]', [
@@ -39,7 +39,7 @@ const PINNED_TEXT = [
 interface Pin { column: HTMLElement; containers: HTMLElement[] }
 
 // A drag holds the text at its drag-start size, so the resized panels need no
-// container queries until release (see index.css). Each container keeps its
+// container queries until release (see styles/cstimer-layout.css). Each container keeps its
 // own sizes: StatisticsPanel's hidden measuring copy is narrower than the
 // visible table. Read before pinning: these are the browser's values at rest.
 function pinText(handle: HTMLElement): Pin | null {

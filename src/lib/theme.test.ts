@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import css from '../index.css?raw'
+import css from '../styles/theme.css?raw'
 import { CUBE_FACE_COLORS, FTO_FACE_COLORS } from './cubeColors'
 import { FTO_FACES } from './ftoNet'
 import { CUBE_FACES } from './cubeNet'

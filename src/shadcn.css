@@ -5,7 +5,7 @@
 
 /*
  * Bridge shadcn/ui semantic color tokens to CubeLab's live theme palette in
- * src/index.css so light/dark mode and user accent choices apply everywhere.
+ * src/styles/theme.css so light/dark mode and user accent choices apply everywhere.
  * Preflight is intentionally omitted so existing custom CSS is unaffected.
  */
 @theme inline {

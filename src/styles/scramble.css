@@ -1,0 +1,233 @@
+/* Scramble */
+
+.scramble-panel {
+  flex-shrink: 0;
+  padding: 10px 10px 0;
+}
+
+.scramble-panel.timer-scramble {
+  display: grid;
+  grid-template-areas: "badge moves tools";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 14px 10px;
+}
+
+.timer-scramble .scramble-badge {
+  grid-area: badge;
+  justify-self: start;
+  white-space: nowrap;
+}
+
+.timer-scramble .scramble-body {
+  grid-area: moves;
+  min-height: 0;
+  padding: 0;
+}
+
+.timer-scramble .scramble-tools {
+  grid-area: tools;
+  justify-self: end;
+}
+
+.timer-scramble .scramble-footer {
+  grid-column: 1 / -1;
+  padding-bottom: 0;
+}
+
+.scramble-header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.section-heading h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.scramble-badge {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 2px 6px;
+  font-size: 0.55rem;
+  font-weight: 600;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border: 0;
+  border-radius: 2px;
+}
+
+.scramble-badge select {
+  border: 0;
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.scramble-tools {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.icon-button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  color: var(--text-soft);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  place-items: center;
+  transition:
+    color 120ms ease,
+    background 120ms ease,
+    border-color 120ms ease;
+}
+
+.icon-button:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+.icon-button:disabled {
+  opacity: 0.4;
+}
+
+.scramble-body {
+  display: grid;
+  min-height: 0;
+  padding: 9px 0 7px;
+  text-align: center;
+  place-items: center;
+  border-radius: 2px;
+}
+
+.scramble-body[role='button'] {
+  cursor: pointer;
+}
+
+.scramble-body[role='button']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.scramble-body.is-entering {
+  align-self: center;
+}
+
+.scramble-entry {
+  display: block;
+  width: 100%;
+  max-height: 6.6em;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  /* 16px keeps iOS from zooming the page when the box takes focus. */
+  font-size: max(16px, clamp(1rem, 1.2vw, 1.15rem));
+  line-height: 1.5;
+  color: var(--text);
+  field-sizing: content;
+  resize: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.scramble-entry:focus-visible {
+  border-color: var(--accent-line);
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.scramble-tools .icon-button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+.scramble-text {
+  max-width: 100%;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: clamp(1.02rem, 1.45vw, 1.4rem);
+  font-weight: 500;
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+  word-spacing: 0.12em;
+  color: var(--text);
+  /* 3×3 MBLD scrambles hold one numbered cube per line. */
+  white-space: pre-line;
+}
+
+/* Browsers may break a Megaminx move between its hyphens or plus signs. */
+.scramble-move {
+  white-space: nowrap;
+  /* Each move would otherwise lag behind the text size under reduced motion. */
+  transition-property: none;
+}
+
+/* Five cubes share the panel, so each should fit on one line where it can. */
+.scramble-text.is-multi-cube {
+  font-size: clamp(0.84rem, 1.12vw, 1.2rem);
+  line-height: 1.5;
+}
+
+.scramble-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.76rem;
+  color: var(--danger);
+}
+
+.scramble-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(720px, 82%);
+}
+
+.scramble-skeleton span {
+  height: 11px;
+  background: var(--surface-muted);
+  border-radius: 2px;
+  animation: pulse 1.1s infinite ease-in-out;
+}
+
+.scramble-skeleton span:last-child {
+  width: 72%;
+  margin: 0 auto;
+}
+
+.scramble-footer {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0 8px;
+  font-size: 0.57rem;
+  color: var(--text-faint);
+  border-top: 1px solid var(--line-soft);
+}

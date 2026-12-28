@@ -1,0 +1,460 @@
+.scramble-tool-menu-wrap {
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.scramble-tool-caret {
+  color: var(--text-faint);
+  font-size: 0.65rem;
+}
+
+.scramble-tool-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  min-width: 168px;
+  max-height: 260px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  box-shadow: var(--shadow-menu);
+}
+
+/* The tool panel sits against the bottom of the timer stage, so its Function
+   menu opens upward into the panel instead of off-screen. */
+.scramble-tool-menu.is-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.scramble-tool-menu.align-left {
+  right: auto;
+  left: 0;
+}
+
+.scramble-tool-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 7px 8px;
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.scramble-tool-item:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.scramble-tool-item:disabled > :last-child {
+  font-size: var(--type-xs);
+}
+
+.scramble-tool-item:enabled:hover,
+.scramble-tool-item:focus-visible {
+  color: var(--accent);
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.scramble-tool-item.is-selected {
+  font-weight: 650;
+  color: var(--accent-strong);
+}
+
+.scramble-tool-check {
+  width: 1em;
+  color: var(--accent);
+  text-align: center;
+}
+
+/* Floating tools start in the two bottom corners. Dragging or resizing
+   replaces the anchor with a persisted, clamped layout. */
+
+.timer-stage {
+  --draw-panel-width: 220px;
+  --draw-panel-gap: 12px;
+}
+
+.scramble-draw-panel {
+  position: absolute;
+  right: var(--draw-panel-gap);
+  bottom: var(--draw-panel-gap);
+  z-index: 3;
+  display: flex;
+  transition: opacity 180ms ease;
+  flex-direction: column;
+  width: var(--draw-panel-width);
+  height: 250px;
+  padding: 6px;
+  overflow: visible;
+  /* The whole panel owns pointer input so a press on the diagram can never
+     fall through and arm the timer underneath. */
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  background: color-mix(in srgb, var(--surface) 95%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow-toast);
+}
+
+.timer-stage .tool-panel[data-anchor] {
+  --tool-base: calc(var(--footer-space, 0px) + var(--draw-panel-gap));
+  --tool-space: calc(100% - var(--tool-base) - var(--draw-panel-gap));
+  /* Fit complete rows before staggering them on a crowded stage. */
+  --tool-height: clamp(200px, (100% - var(--tool-base)) / var(--tool-rows) - var(--draw-panel-gap), 250px);
+  --tool-step: min(
+    var(--tool-height) + var(--draw-panel-gap),
+    max(0px, (var(--tool-space) - var(--tool-height)) / max(1, var(--tool-rows) - 1))
+  );
+  height: min(var(--tool-height), var(--tool-space));
+  bottom: min(100% - var(--tool-min-height), var(--tool-base) + var(--tool-row) * var(--tool-step));
+  /* Paint lower rows over the footers above, leaving header handles exposed. */
+  z-index: calc(11 - var(--tool-row));
+}
+
+.timer-stage:has(> .tool-panel ~ .tool-panel) > .tool-panel {
+  background: var(--surface);
+}
+
+.workspace.is-phone .tool-panel[data-anchor] {
+  --tool-height: clamp(200px, 38%, 250px);
+  width: min(25%, 220px);
+}
+
+.tool-panel[data-anchor='left'] {
+  right: auto;
+  left: min(
+    var(--tray-right) + var(--draw-panel-gap),
+    max(0px, 100% - 2 * (var(--draw-panel-width) + var(--draw-panel-gap)))
+  );
+}
+
+/* The PG3D canvas lives just above its panel at 13. A different panel
+   brought forward must cover the canvas too. */
+.timer-stage .tool-panel[data-tool='drawScramble'][data-mode='3d'] {
+  z-index: 12;
+}
+
+.timer-stage .tool-panel[data-front]:not([data-tool='drawScramble'][data-mode='3d']) {
+  z-index: 14;
+}
+
+.scramble-draw-header {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 3px 6px;
+  font-size: 0.55rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+/* At narrow panel widths the title yields space (with an ellipsis) so the
+   2D/3D switch and minimize control always stay inside the panel. */
+.scramble-draw-header > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scramble-draw-header > :is(button, .tool-mode-buttons) {
+  flex: 0 0 auto;
+}
+
+.tool-panel:not(.training-floating) .scramble-draw-header {
+  gap: 4px;
+  padding-right: 0;
+}
+
+/* Leave the entire close button clear of the 18px corner grip. */
+.tool-panel[data-resize-edge='right'] .scramble-draw-header {
+  margin-right: 12px;
+}
+
+.tool-panel-close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  /* Keep the full hit target without taking room from compact tool bodies. */
+  margin-block: -7px;
+  padding: 0;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.tool-panel-close:hover {
+  color: var(--text);
+  background: var(--surface-muted);
+}
+
+.tool-panel-close:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.tool-panel.is-drag,
+.tool-panel.is-drag .scramble-draw-header {
+  cursor: grabbing;
+}
+
+.tool-panel.is-resize {
+  opacity: 0.35;
+}
+
+/* Non-3D tools show their live reflow while the handle is dragged. The ghost
+   outline remains reserved for the frozen 3D renderer path. */
+.tool-panel.is-live-resize {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scramble-draw-panel {
+    transition: none;
+  }
+}
+
+.scramble-draw-mode {
+  padding: 1px 4px;
+  font-size: 0.5rem;
+  font-weight: 700;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-radius: 3px;
+}
+
+.scramble-draw-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 60px;
+  padding: 2px;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+}
+
+.scramble-net {
+  display: block;
+  align-self: center;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: visible;
+}
+
+.scramble-draw-3d {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--frozen-w, 100%);
+  height: var(--frozen-h, 100%);
+  /* Do not constrain the frozen rendering surface with percentage maxima;
+     the parent stage contains the *displayed* (transformed) result. */
+  overflow: visible;
+}
+
+.scramble-draw-3d-host {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.scramble-draw-3d-host twisty-player {
+  /* cubing.js' shadow `:host` rule needs a grid display; `block` collapses
+     the contained visualization wrapper to zero height. */
+  display: grid;
+  width: 100%;
+  height: 100%;
+}
+
+.scramble-draw-3d-floating-host {
+  position: fixed;
+  z-index: 13;
+  display: none;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+body:has(.is-timer-fullscreen) .scramble-draw-3d-floating-host {
+  visibility: hidden;
+}
+
+body:has(.tool-panel[data-tool='drawScramble'] .scramble-tool-menu) .scramble-draw-3d-floating-host {
+  display: none !important;
+}
+
+.scramble-draw-3d-floating-host twisty-player {
+  display: grid;
+  width: 100%;
+  height: 100%;
+}
+
+.scramble-draw-status {
+  margin: 0;
+  padding: 10px 4px;
+  font-size: 0.58rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.scramble-draw-3d .scramble-draw-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  padding: 4px;
+  place-items: center;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+/* Footer tool selector. */
+.scramble-draw-footer {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 5px;
+  align-items: center;
+  min-width: 0;
+  margin-top: 2px;
+  padding: 6px 2px 1px;
+  border-top: 1px solid var(--line);
+}
+
+.scramble-draw-footer-label {
+  flex: 0 0 auto;
+  font-size: 0.5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+
+.scramble-draw-select {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  padding: 0 5px;
+  font-family: var(--font-ui);
+  font-size: 0.56rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+  text-align: left;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  cursor: pointer;
+  transition:
+    color 120ms ease,
+    background 120ms ease,
+    border-color 120ms ease;
+}
+
+.scramble-draw-select:hover,
+.scramble-draw-select[aria-expanded='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+.scramble-draw-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.scramble-draw-select-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Preview outline for the frozen 3D renderer. */
+.scramble-draw-ghost {
+  position: absolute;
+  z-index: 15;
+  display: none;
+  pointer-events: none;
+  border: 2px dashed var(--accent);
+  border-radius: 10px;
+  background: transparent;
+  box-sizing: border-box;
+}
+
+.scramble-draw-resize {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  touch-action: none;
+  border-top-left-radius: 10px;
+  opacity: 0.7;
+  background: linear-gradient(
+    315deg,
+    transparent 0 58%,
+    var(--line-strong) 58% 64%,
+    transparent 64% 72%,
+    var(--line-strong) 72% 78%,
+    transparent 78% 100%
+  );
+}
+
+.tool-panel[data-resize-edge='right'] .scramble-draw-resize {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+  cursor: nesw-resize;
+}
+
+.scramble-draw-resize:hover,
+.tool-panel.is-resize .scramble-draw-resize {
+  opacity: 1;
+}
+
+@media (max-width: 680px) {
+  .timer-stage {
+    --draw-panel-width: 128px;
+    --draw-panel-gap: 8px;
+  }
+
+}

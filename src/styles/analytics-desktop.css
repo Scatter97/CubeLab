@@ -1,0 +1,382 @@
+/* Desktop Analytics is a single-screen workspace: the shell never scrolls as a
+   whole, while the overview and the selected analysis own their internal
+   scrolling. Narrow layouts keep the normal page scroll for readable controls. */
+@media (min-width: 901px) {
+  .analytics-page {
+    height: 100%;
+    min-height: 0;
+    gap: 8px;
+    padding: 12px 16px 10px;
+    overflow: hidden;
+  }
+
+  .analytics-page > .analytics-heading,
+  .analytics-page > .analytics-filters,
+  .analytics-page > .analytics-empty-selection,
+  .analytics-page > .analytics-footer {
+    flex: 0 0 auto;
+  }
+
+  .analytics-heading {
+    align-items: center;
+  }
+
+  .analytics-heading h1 {
+    font-size: 1.3rem;
+  }
+
+  .analytics-filters {
+    padding: 7px 2px 8px;
+  }
+
+  .analytics-page > :is(#analytics-overview, .skeleton-overview) {
+    flex: 0 0 auto;
+    min-height: 0;
+    padding: 10px 12px 11px;
+    overflow: visible;
+  }
+
+  :is(#analytics-overview, .skeleton-overview) .analytics-section-header {
+    padding-bottom: 7px;
+    margin-bottom: 9px;
+  }
+
+  :is(#analytics-overview, .skeleton-overview) .analytics-stat.is-hero strong {
+    font-size: clamp(1.25rem, 1.7vw, 1.55rem);
+  }
+
+  .analytics-analysis-layout {
+    flex: 1 1 auto;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    height: auto;
+    min-height: 215px;
+    overflow: hidden;
+  }
+
+  .analytics-analysis-nav {
+    /* The bounded desktop grid already fixes the rail. Sticky offsets here
+       shift the heading when an empty analysis changes the grid alignment. */
+    position: static;
+    min-height: 0;
+    max-height: 100%;
+    overflow: visible;
+  }
+
+  .analytics-analysis-nav-heading {
+    flex: 0 0 auto;
+  }
+
+  /* Only the tab list scrolls when the rail is shorter than its entries. The
+     heading stays outside that scroll container so switching sections cannot
+     move it. */
+  .analytics-analysis-tabs {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
+  }
+
+  .analytics-analysis-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .analytics-analysis-content > .analytics-section {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    padding: 11px 13px 13px;
+    overflow: hidden;
+  }
+
+  .analytics-analysis-content > .analytics-section > .analytics-section-header {
+    flex: 0 0 auto;
+  }
+
+  .analytics-analysis-content > .analytics-section > .analytics-chart-stack {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-right: 2px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
+  }
+
+  .analytics-analysis-content .analytics-chart {
+    display: flex;
+    flex: 1 1 220px;
+    flex-direction: column;
+    min-height: 200px;
+  }
+
+  .analytics-analysis-content .analytics-chart-plot {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 150px;
+  }
+
+  .analytics-analysis-content .analytics-subx-chart-pane .analytics-chart {
+    min-height: 0;
+  }
+
+  .analytics-analysis-content
+    .analytics-subx-chart-pane
+    .analytics-chart-plot {
+    min-height: 115px;
+  }
+
+  .analytics-subx-stack {
+    overflow-y: auto;
+  }
+
+  .analytics-subx-split {
+    flex: 1 1 205px;
+  }
+
+  /* Empty scopes should not reserve a full chart-height panel. */
+  .analytics-page.is-empty .analytics-analysis-layout,
+  .analytics-page.is-analysis-empty .analytics-analysis-layout {
+    flex: 0 0 auto;
+    align-items: start;
+    min-height: 0;
+  }
+
+  .analytics-page.is-empty .analytics-analysis-content,
+  .analytics-page.is-analysis-empty .analytics-analysis-content {
+    align-self: start;
+    height: auto;
+  }
+
+  .analytics-page.is-empty
+    .analytics-analysis-content
+    > .analytics-section,
+  .analytics-page.is-analysis-empty
+    .analytics-analysis-content
+    > .analytics-section {
+    flex: 0 0 auto;
+    align-self: start;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .analytics-page.is-empty .analytics-analysis-content .analytics-chart,
+  .analytics-page.is-analysis-empty
+    .analytics-analysis-content
+    .analytics-chart {
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+
+  .analytics-page.is-empty
+    .analytics-analysis-content
+    > .analytics-section
+    > .analytics-chart-stack,
+  .analytics-page.is-analysis-empty
+    .analytics-analysis-content
+    > .analytics-section
+    > .analytics-chart-stack {
+    overflow: visible;
+  }
+
+  /* Editing the layout can legitimately need more vertical space than the
+     dashboard. Keep the normal dashboard single-screen; while Customize is open
+     let the page scroll so every visibility/order control stays reachable. */
+  .analytics-page.is-customizing {
+    overflow-y: auto;
+  }
+
+  .analytics-page.is-customizing .analytics-analysis-layout {
+    grid-template-columns: minmax(260px, 19rem) minmax(0, 1fr);
+    grid-template-rows: auto;
+    flex: 0 0 auto;
+    min-height: 400px;
+  }
+
+  .analytics-page.is-customizing
+    .analytics-analysis-content
+    > .analytics-section {
+    min-height: 400px;
+  }
+}
+
+/* Laptop-height layouts trade breathing room for a complete single-screen
+   overview and a fully visible analysis rail. */
+@media (min-width: 901px) and (max-height: 780px) {
+  .analytics-page {
+    gap: 6px;
+    padding: 8px 12px 8px;
+  }
+
+  .analytics-heading h1 {
+    font-size: 1.2rem;
+  }
+
+  .analytics-heading-actions .analytics-action {
+    min-height: 28px;
+  }
+
+  .analytics-filters {
+    padding: 6px 0 7px;
+  }
+
+  .analytics-filters input[type='date'],
+  .analytics-filters input[type='text'],
+  .analytics-filters input[type='number'],
+  .analytics-filters .cube-select,
+  .analytics-filters .range-calendar-trigger,
+  .analytics-filters .analytics-multiselect-trigger,
+  .analytics-reset-filters {
+    min-height: 30px;
+  }
+
+  .analytics-filter-controls {
+    gap: 4px 8px;
+  }
+
+  .analytics-filter-controls > label,
+  .analytics-filter-field {
+    gap: 2px;
+  }
+
+  .analytics-page > :is(#analytics-overview, .skeleton-overview) {
+    padding: 8px 10px 9px;
+  }
+
+  :is(#analytics-overview, .skeleton-overview) .analytics-section-header {
+    padding-bottom: 5px;
+    margin-bottom: 6px;
+  }
+
+  :is(#analytics-overview, .skeleton-overview) .analytics-section-header h2 {
+    font-size: 0.86rem;
+  }
+
+  :is(#analytics-overview, .skeleton-overview) .analytics-stat.is-hero strong {
+    margin-top: 2px;
+    font-size: 1.18rem;
+  }
+
+  :is(#analytics-overview, .skeleton-overview) .analytics-stat.is-detail {
+    padding: 6px 0 7px;
+  }
+
+  :is(#analytics-overview, .skeleton-overview) .analytics-stat.is-detail strong {
+    font-size: 0.8rem;
+  }
+
+  /* Between the page-scroll fallback (620px) and roughly 672px the fixed
+     header, filters and overview leave less than the 215px floor. Holding the
+     floor pushed the panel's last rows and the footer past the clipped page,
+     and focusing or revealing a lower rail tab then scrolled that hidden
+     overflow, moving the whole workspace. Let the panel shrink to the space
+     that is left; its rail and chart stack already scroll internally. */
+  .analytics-analysis-layout {
+    min-height: 0;
+  }
+
+  .analytics-analysis-nav {
+    gap: 4px;
+  }
+
+  .analytics-analysis-nav-heading {
+    padding: 0 4px 2px;
+  }
+
+  .analytics-analysis-tab {
+    min-height: 26px;
+    padding: 4px 6px 4px 8px;
+    font-size: 0.65rem;
+  }
+
+  .analytics-analysis-content > .analytics-section {
+    padding: 9px 11px 11px;
+  }
+
+  .analytics-analysis-content
+    > .analytics-section
+    > .analytics-section-header {
+    padding-bottom: 6px;
+    margin-bottom: 7px;
+  }
+
+  .analytics-analysis-content .analytics-chart {
+    min-height: 180px;
+  }
+
+  .analytics-analysis-content .analytics-chart-plot {
+    min-height: 124px;
+  }
+
+  .analytics-chart-toolbar {
+    padding-bottom: 5px;
+  }
+
+  .analytics-chart-toolbar .time-trend-chip {
+    min-height: 24px;
+  }
+
+  .analytics-analysis-content .analytics-legend {
+    margin-top: 3px;
+  }
+
+  .analytics-footer {
+    padding-top: 0;
+  }
+}
+
+/* Interface zoom scales the shell with CSS zoom, so viewport media queries do
+   not see the reduced effective height. Larger zoom levels keep whole-page
+   scrolling instead of clipping the analytics workspace. */
+.app-shell[data-ui-zoom='125'] .analytics-page,
+.app-shell[data-ui-zoom='150'] .analytics-page {
+  overflow-y: auto;
+}
+
+.app-shell[data-ui-zoom='125'] .analytics-analysis-layout,
+.app-shell[data-ui-zoom='150'] .analytics-analysis-layout {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 420px;
+}
+
+.app-shell[data-ui-zoom='125']
+  .analytics-analysis-content
+  > .analytics-section,
+.app-shell[data-ui-zoom='150']
+  .analytics-analysis-content
+  > .analytics-section {
+  min-height: 420px;
+}
+
+/* Very short desktop viewports (including strong browser zoom) may not have
+   enough vertical room for the fixed overview plus a legible analysis panel.
+   Fall back to whole-page scrolling instead of clipping controls. */
+@media (min-width: 901px) and (max-height: 620px) {
+  .analytics-page {
+    overflow-y: auto;
+  }
+
+  .analytics-analysis-layout {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 420px;
+  }
+
+  .analytics-analysis-content > .analytics-section {
+    min-height: 420px;
+  }
+}
+
+/* Keep the statistics rows legible on the narrowest supported screens. */
+@media (max-width: 420px) {
+  .stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -71,7 +71,8 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | OLL/PLL Training workspace, calibration, reports and persistence | `src/lib/training/`, `src/hooks/useTraining.ts`, `src/components/TrainingPage.tsx`, `src/components/training/` |
 | Events, official scrambles and visualizations | `src/lib/events.ts`, `src/lib/scramble.ts`, `src/components/ToolPanel.tsx`, `src/components/ConfirmTimeTool.tsx` |
 | Metronome click track and timed solve beeps | `src/lib/metronome.ts`, `src/hooks/useSolveBeeps.ts`, `src/components/MetronomeTool.tsx` |
-| Theme tokens/bootstrap and PWA/worker build | `src/index.css`, `index.html`, `vite.config.ts` |
+| Theme tokens/bootstrap and PWA/worker build | `src/styles/theme.css`, `index.html`, `vite.config.ts` |
+| Styles by screen, in cascade order | `src/index.css` (import list), `src/styles/` |
 | Public legal pages, links and Vercel clean URLs | `public/privacy.html`, `public/terms.html`, `public/legal.css`, `src/components/LegalLinks.tsx`, `vercel.json` |
 
 Keep calculations/transitions in pure modules, side effects in hooks, and input

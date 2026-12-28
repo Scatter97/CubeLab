@@ -203,7 +203,7 @@ export default defineConfig({
     },
   },
   test: {
-    // theme.test.ts reads index.css through a `?raw` import. Vitest stubs CSS
+    // theme.test.ts reads styles/theme.css through a `?raw` import. Vitest stubs CSS
     // imports to an empty string unless CSS processing is enabled.
     css: true,
     environment: 'jsdom',

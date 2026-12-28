@@ -1,0 +1,118 @@
+/* Lazy-route skeletons (Analytics and Training). */
+.skeleton-block {
+  display: block;
+  background: linear-gradient(
+    100deg,
+    var(--surface-soft) 20%,
+    var(--surface-muted) 38%,
+    var(--surface-soft) 56%
+  );
+  background-size: 220% 100%;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  animation: skeletonSweep 1.4s ease-in-out infinite;
+}
+
+@keyframes skeletonSweep {
+  from { background-position: 120% 0; }
+  to { background-position: -40% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block { animation: none; }
+}
+
+:is(.analytics-skeleton, .training-skeleton) {
+  pointer-events: none;
+  --placeholder: color-mix(in srgb, var(--text-muted) 16%, transparent);
+}
+
+:is(.analytics-skeleton, .training-skeleton) .skeleton-block {
+  max-width: 100%;
+  border: none;
+  border-radius: 4px;
+  background: var(--placeholder);
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.analytics-skeleton, .training-skeleton) .skeleton-block {
+    animation: analyticsPulse 1.8s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes analyticsPulse {
+  from { opacity: 0.62; }
+  to { opacity: 1; }
+}
+
+.analytics-skeleton .is-count { width: 8rem; height: 0.65rem; }
+.analytics-skeleton .is-action { width: 6.75rem; height: 30px; border-radius: 6px; }
+.analytics-skeleton .analytics-heading-actions .is-action:first-child {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.analytics-skeleton .is-kind { flex: 0 1 126px; }
+.analytics-skeleton .is-control { width: 100%; height: 38px; border-radius: 6px; }
+.analytics-skeleton .is-scope { width: 14rem; height: 0.55rem; }
+.analytics-skeleton .is-value { width: 3.15em; height: 0.78em; margin-block: 0.21em; }
+.analytics-skeleton .analytics-stat:nth-child(even) .is-value { width: 2.6em; }
+.analytics-skeleton .is-hero:first-child .is-value {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.analytics-skeleton .is-note { width: 5.5em; height: 0.66em; margin-block: 0.37em; }
+.analytics-skeleton .is-chip { width: 2.15rem; height: 0.55rem; }
+.analytics-skeleton .is-row { width: 84%; height: 0.8rem; margin: 0.35rem 0; }
+.analytics-skeleton .is-row:nth-child(odd) { width: 68%; }
+
+.analytics-skeleton .skeleton-plot {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 8px 25px 0;
+}
+
+.analytics-skeleton .skeleton-plot .skeleton-block {
+  height: 0.45rem;
+  background:
+    linear-gradient(var(--placeholder), var(--placeholder)) left center / 1.8rem 100% no-repeat,
+    linear-gradient(var(--line-soft), var(--line-soft)) right center / calc(100% - 2.4rem) 1px no-repeat;
+}
+
+@media (min-width: 901px) and (max-height: 780px) {
+  .analytics-skeleton .is-control { height: 30px; }
+  .analytics-skeleton .analytics-heading-actions .is-action { height: 28px; }
+}
+
+@media (max-width: 680px) {
+  .analytics-skeleton .is-action { height: 34px; }
+}
+
+/* Training skeletons reuse the Hub and workspace markup and classes (static
+   labels included), so they take the same room as the screen that replaces
+   them; only the placeholders for computed values are sized here. */
+.training-skeleton .is-input { width: 100%; height: 36px; border-radius: 6px; }
+.training-skeleton .is-value { width: 2.5rem; height: 0.8rem; margin-inline-start: auto; }
+.training-skeleton .is-cadence { width: 9rem; height: 1rem; margin-block: 0.2rem; }
+.training-skeleton .is-date { width: 4.75rem; height: 0.8rem; }
+.training-skeleton .is-scramble { width: min(72%, 34rem); height: 1.5rem; }
+.training-skeleton .is-precursor { width: 5rem; height: 1rem; }
+.training-skeleton .is-case { width: 48px; height: 48px; }
+.training-skeleton .is-case-name { width: 3.5rem; height: 0.85rem; }
+.training-skeleton .is-timer-readout { width: min(58%, 420px); height: clamp(64px, 16vh, 140px); }
+.training-skeleton .is-name { width: 9rem; height: 1em; }
+.training-skeleton .is-note { width: 80%; height: 0.8em; }
+.training-skeleton .is-stat { display: inline-block; width: 2.25rem; height: 0.75em; vertical-align: middle; }
+@media (min-width: 901px) {
+  /* SidebarSplit's saved Statistics share and clamps, without its measuring
+     code: never below the rows, and at least 120px left for Attempts. */
+  .training-skeleton .sidebar-split > .stats-panel {
+    flex: 0 0 calc(var(--skeleton-split) * 1%);
+    max-height: calc(100% - 140px);
+    min-height: min-content;
+  }
+}
+
+@media (max-width: 900px) {
+  /* SidebarSplit has no divider on phones. */
+  .training-skeleton .sidebar-divider { display: none; }
+}

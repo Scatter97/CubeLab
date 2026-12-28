@@ -1699,7 +1699,9 @@ src/
   hooks/useTheme.ts      System-theme tracking and document/meta application
   lib/theme.ts           Pure theme resolution
   lib/theme.test.ts      WCAG AA contrast audit for both palettes and accents
-  index.css              Tokenized light/dark palettes and responsive layout
+  index.css              Ordered list of the style files
+  styles/theme.css       Tokenized light/dark palettes and page defaults
+  styles/                Styles by screen, plus responsive and phone layouts
 e2e/timer.spec.ts        Production browser and offline tests
 e2e/analytics.spec.ts    Analytics filtering, drill-down, large history, responsive layout
 e2e/responsive-timer.spec.ts  Small portrait/landscape timer layout and touch actions

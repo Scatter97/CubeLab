@@ -1,0 +1,722 @@
+/* Timer */
+
+.timer-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--timer-bg);
+  border: 1px solid var(--timer-border);
+  border-radius: 3px;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease;
+}
+
+/* Keep the workspace and tools mounted so pointer capture, panel state and
+   keyboard controls survive the transition back to the recorded result. */
+.is-timer-fullscreen :is(.app-header, .training-notice, .scramble-panel,
+  .session-caption, .side-column, .cstimer-dock, .scramble-draw-panel, .scramble-draw-ghost, .toast) {
+  visibility: hidden;
+}
+
+.is-timer-fullscreen .timer-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  min-height: 0;
+  border-width: 0;
+  border-radius: 0;
+  container-type: size;
+}
+
+.is-timer-fullscreen .timer-surface {
+  min-width: 0;
+  padding: 0;
+}
+
+.is-timer-fullscreen .timer-display {
+  font-size: min(20cqw, 43cqh);
+}
+
+.is-timer-fullscreen .timer-suffix {
+  font-size: 0.17em;
+}
+
+.is-timer-fullscreen .stage-bottom,
+.is-timer-fullscreen .phase-running .meter-zone {
+  display: none;
+}
+
+.is-timer-fullscreen .meter-zone {
+  position: absolute;
+  bottom: max(12%, 46px);
+  inset-inline: 0;
+}
+
+.is-timer-fullscreen .stage-reset {
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  min-height: 32px;
+  padding-inline: 12px;
+  font-size: 0.75rem;
+}
+
+.timer-stage.phase-holding {
+  background: var(--timer-holding-bg);
+  border-color: var(--accent-line);
+}
+
+.timer-stage.phase-ready {
+  background: var(--timer-ready-bg);
+  border-color: var(--accent);
+}
+
+.timer-stage.is-penalty .timer-display {
+  color: var(--warning);
+}
+
+.timer-stage.is-dnf .timer-display {
+  color: var(--danger);
+}
+
+/* Never interpolate digit positions or phase colors, including when the
+   reduced-motion rule gives all elements a nonzero transition duration. */
+.timer-display, .timer-display *, .inspection-cue {
+  transition-property: none;
+}
+
+.timer-stage.is-inspecting .timer-display { letter-spacing: normal; }
+
+/* csTimer signals the current input state independently of elapsed time. */
+.is-inspection-colored { --inspection-color: #ff0000; }
+.is-inspection-colored.phase-holding { --inspection-color: #dddd00; }
+.is-inspection-colored.phase-ready { --inspection-color: #00dd00; }
+.timer-stage.is-inspection-colored :is(.timer-display, .inspection-cue) {
+  color: var(--inspection-color);
+}
+
+.inspection-cue {
+  position: absolute;
+  top: 50%;
+  right: .75rem;
+  transform: translateY(-50%);
+  color: var(--timer-display);
+  font: 400 min(5vw, 8vh) Arial, sans-serif;
+  pointer-events: none;
+}
+
+.timer-surface {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 100%;
+  padding: 14px 22px 13px;
+  color: inherit;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+  outline-offset: -4px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.timer-surface:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+.timer-surface:disabled {
+  cursor: wait;
+}
+
+/* Typed solve entry (Settings → Timer → Add solves by → Typing). The box is
+   centered exactly where the timer's digits are and scales with them in every
+   layout. Its hint hangs below without shifting it. */
+.timer-surface.is-entry {
+  touch-action: auto;
+  user-select: auto;
+  -webkit-user-select: auto;
+}
+
+.timer-display.time-entry {
+  align-items: center;
+  width: 100%;
+  line-height: 1;
+}
+
+/* csTimer sizes its readout for five digits across the free width. */
+.workspace.is-cstimer .timer-display.time-entry {
+  width: max-content;
+  max-width: calc(var(--digit-width) * 1.1);
+}
+
+.workspace.is-cstimer .time-entry-input {
+  width: 8em;
+  max-width: 100%;
+  font-size: max(16px, 0.38em);
+}
+
+.time-entry-input {
+  width: min(100%, 9.5em);
+  min-width: 0;
+  padding: 0.12em 0.25em;
+  font-family: inherit;
+  /* Never below 16px, which keeps iOS from zooming the page on focus. */
+  font-size: max(16px, 0.5em);
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  color: var(--timer-display);
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.time-entry-input:focus-visible {
+  border-color: var(--accent-line);
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.time-entry-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.time-entry-input:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.time-entry-hint {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  width: max-content;
+  max-width: 100%;
+  transform: translateX(-50%);
+  min-height: 1.45em;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 400;
+  line-height: 1.45;
+  /* The readout's tight tracking is a length, so it would be inherited as is. */
+  letter-spacing: normal;
+  color: var(--text-muted);
+  white-space: normal;
+}
+
+.time-entry-hint.is-error {
+  color: var(--danger);
+}
+
+.timer-alert {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  pointer-events: none;
+  border-radius: inherit;
+  place-items: center;
+  animation: timerAlertFade 650ms ease-out forwards;
+}
+
+.timer-alert-message {
+  padding: 6px 12px;
+  font-family: var(--font-mono);
+  font-size: clamp(0.9rem, 2.4vw, 1.35rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--warning);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  border: 1px solid var(--warning-line);
+  border-radius: 3px;
+}
+
+.timer-alert.is-success {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.timer-alert.is-danger {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  box-shadow: inset 0 0 0 3px var(--danger);
+}
+
+.timer-alert.is-warning {
+  background: color-mix(in srgb, var(--warning) 10%, transparent);
+  box-shadow: inset 0 0 0 3px var(--warning);
+  animation-duration: 900ms;
+}
+
+.timer-alert.is-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
+.readout-zone {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 12px 0;
+}
+
+:is(.timer-display, .stage-averages) {
+  font-size: clamp(5rem, 13vw, 10.5rem);
+}
+
+.timer-display {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  max-width: 100%;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+  letter-spacing: -0.09em;
+  color: var(--timer-display);
+}
+
+.timer-display[data-font="sans"] {
+  font-family: var(--font-ui);
+  letter-spacing: -.045em;
+}
+
+.timer-display[data-font="serif"] {
+  font-family: Georgia, 'Times New Roman', serif;
+  letter-spacing: -.025em;
+}
+
+.timer-display .segment-clock {
+  max-width: 100%;
+  height: auto;
+}
+
+.timer-display {
+  --digit-width: 3em;
+}
+
+/* ao5 and ao12 below the digits in every layout but csTimer's, which places
+   them itself. The digits stay centered whether the averages show or not: this
+   box spans from the digits' lower edge (half their .9 line height) to the end
+   of the readout, and shares their font size at every breakpoint. In a short
+   stage the gap shrinks first, so they never reach the progress bar. */
+.readout-zone:has(> .stage-averages) {
+  position: relative;
+}
+
+.stage-averages {
+  position: absolute;
+  top: calc(50% + 0.45em);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+  /* Two rows size themselves to the room below the digits. */
+  container-type: size;
+}
+
+/* Seven-segment digits are taller than their line. */
+.timer-display[data-font='segmented'] ~ .stage-averages {
+  top: calc(50% + 0.54em);
+}
+
+.stage-averages::before {
+  flex: 0 1 max(10px, 0.1em);
+  content: '';
+}
+
+.stage-averages::after {
+  flex: 1 1 0;
+  content: '';
+}
+
+/* Typed entry keeps its one-line help between the box and the averages. Its
+   progress bar row is empty, so a short stage lets them reach into it. */
+.is-entry .stage-averages {
+  justify-content: flex-start;
+  padding-top: max(34px - 0.1em, 0.1em);
+}
+
+.is-entry .stage-averages::before {
+  display: none;
+}
+
+@media (max-width: 680px) {
+  /* The help wraps to two lines here. */
+  .is-entry .stage-averages {
+    padding-top: calc(51px - 0.1em);
+  }
+}
+
+/* The box and its help fill a landscape phone's stage, and the panel beside it
+   shows both averages. */
+@media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
+  .is-entry .stage-averages {
+    display: none;
+  }
+}
+
+.stage-averages .quick-stats {
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0 1.1em;
+  justify-content: center;
+  max-width: 100%;
+  font-size: clamp(0.9rem, 0.17em, 1.75rem);
+  line-height: 1.3;
+}
+
+.stage-averages .quick-stats > span {
+  gap: 0.45em;
+}
+
+/* The csTimer layout's two rows, right-aligned in the accent color. */
+.workspace[data-average-style='stacked'] .stage-averages .quick-stats {
+  flex-flow: column nowrap;
+  gap: 3px;
+  font-size: max(0.9rem, min(clamp(24px, min(3vw, 5vh), 55px), 0.26em, (100cqh - 13px) / (1.32 * var(--avg-rows, 2))));
+  line-height: 1.32;
+  letter-spacing: -0.045em;
+}
+
+.workspace[data-average-style='stacked'] .stage-averages .quick-stats > span {
+  justify-content: flex-end;
+}
+
+.workspace[data-average-style='stacked'] .stage-averages .quick-stats :is(span, strong) {
+  font-weight: 500;
+  color: var(--accent-strong);
+}
+
+/* No room for two readable rows: keep them side by side. */
+@container (max-height: 44px) {
+  .workspace[data-average-style='stacked'] .stage-averages .quick-stats {
+    flex-flow: row wrap;
+    gap: 0 1.1em;
+    justify-content: center;
+    font-size: clamp(0.9rem, 0.17em, 1.75rem);
+  }
+}
+
+.is-timer-fullscreen .stage-averages {
+  display: none;
+}
+
+/* With the footer hidden, the time and its averages are centered in the stage
+   as one group. The averages join the flow at the height their rows need, and
+   the spacer stands in for the progress bar and hint rows under the readout. A
+   short stage gives up the spacer first, then the averages shrink. */
+.workspace[data-footer='hidden']:not(.is-cstimer) {
+  --avg-rows: 2;
+}
+
+.workspace[data-footer='hidden']:not(.is-cstimer)[data-averages='1'] {
+  --avg-rows: 1;
+}
+
+.workspace[data-footer='hidden']:not(.is-cstimer) .readout-zone {
+  gap: 0;
+}
+
+.workspace[data-footer='hidden']:not(.is-cstimer) .readout-zone::before {
+  flex: 0 1000 26px;
+  content: '';
+}
+
+.workspace[data-footer='hidden']:not(.is-cstimer) .readout-zone:has(~ .meter-zone)::before {
+  flex-basis: 48px;
+}
+
+.is-timer-fullscreen .workspace[data-footer='hidden']:not(.is-cstimer) .readout-zone::before {
+  display: none;
+}
+
+.workspace[data-footer='hidden']:not(.is-cstimer) .timer-display {
+  flex: none;
+}
+
+.workspace[data-footer='hidden']:not(.is-cstimer) .stage-averages {
+  position: relative;
+  inset: auto;
+  flex: 0 1 calc(max(10px, 0.1em) + 1.3 * clamp(0.9rem, 0.17em, 1.75rem));
+  align-self: stretch;
+  min-height: 0;
+}
+
+/* At least 45px, so one row never falls under the side-by-side fallback. */
+.workspace[data-footer='hidden']:not(.is-cstimer)[data-average-style='stacked'] .stage-averages {
+  flex-basis: max(45px, calc(max(10px, 0.1em) + 3px + 1.32 * var(--avg-rows) * max(0.9rem, min(clamp(24px, min(3vw, 5vh), 55px), 0.26em))));
+}
+
+/* Typed entry keeps its box where the digits are. The averages move below its
+   help without changing the group's height. */
+.workspace[data-footer='hidden']:not(.is-cstimer) .timer-display.time-entry {
+  height: 0.9em;
+}
+
+.workspace[data-footer='hidden']:not(.is-cstimer) .timer-display.time-entry[data-font='segmented'] {
+  height: 1.08em;
+}
+
+.workspace[data-footer='hidden']:not(.is-cstimer) .is-entry .stage-averages {
+  top: 34px;
+  padding-top: 0;
+}
+
+@media (max-width: 680px) {
+  .workspace[data-footer='hidden']:not(.is-cstimer) .is-entry .stage-averages {
+    top: 51px;
+  }
+}
+
+@media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
+  .workspace[data-footer='hidden']:not(.is-cstimer) .is-entry .stage-averages {
+    display: flex;
+    visibility: hidden;
+  }
+}
+
+@media (min-width: 901px) {
+  .workspace.is-cstimer .timer-display {
+    --digit-width: inherit;
+  }
+}
+
+.timer-suffix {
+  margin-left: 0.12em;
+  font-family: var(--font-ui);
+  font-size: clamp(0.9rem, 1.3vw, 1.3rem);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--warning);
+}
+
+.is-dnf .timer-suffix {
+  color: var(--danger);
+}
+
+.meter-zone {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-height: 22px;
+  padding: 0 2px;
+}
+
+.arm-track {
+  display: block;
+  width: min(340px, 52%);
+  height: 3px;
+  overflow: hidden;
+  background: var(--track);
+  border-radius: 2px;
+}
+
+.arm-track > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 60ms linear;
+}
+
+.arm-track.is-armed > span {
+  background: var(--accent);
+}
+
+.inspection-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(420px, 72%);
+}
+
+.inspection-track {
+  position: relative;
+  height: 4px;
+  background: var(--track);
+  border-radius: 2px;
+}
+
+.inspection-track > span:first-child {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 80ms linear;
+}
+
+.inspection-marker {
+  position: absolute;
+  top: -2px;
+  left: 88.24%;
+  width: 1px;
+  height: 8px;
+  background: var(--marker);
+}
+
+.inspection-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.54rem;
+  color: var(--text-faint);
+}
+
+.inspection-meter.is-warning .inspection-track > span:first-child {
+  background: var(--warning);
+}
+
+.inspection-meter.is-danger .inspection-track > span:first-child {
+  background: var(--danger);
+}
+
+.stage-bottom {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 26px;
+}
+
+.timer-hint {
+  max-width: 84%;
+  font-size: 0.65rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.timer-hint kbd {
+  margin: 0 2px;
+}
+
+.stage-reset {
+  position: absolute;
+  right: 11px;
+  bottom: 10px;
+  z-index: 3;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 3px 7px;
+  font-size: 0.58rem;
+  color: var(--text-soft);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.stage-reset:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+.timer-stage.is-disabled {
+  opacity: 0.82;
+}
+
+/* Session caption */
+
+.session-caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: "summary . version";
+  flex-shrink: 0;
+  gap: 12px;
+  align-items: center;
+  min-height: 18px;
+  padding: 0 2px;
+  font-size: 0.62rem;
+  color: var(--text-muted);
+}
+
+.session-footer-summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  align-items: baseline;
+  font-family: var(--font-mono);
+}
+
+.app-version {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.01em;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.session-caption > .app-version {
+  grid-area: version;
+  justify-self: end;
+}
+
+.legal-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  align-items: baseline;
+}
+
+.legal-links a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.legal-links a:hover {
+  color: var(--text);
+}
+
+.legal-links a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.legal-links-separator {
+  color: var(--text-faint);
+}
+
+.quick-stats {
+  display: flex;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.quick-stats > span {
+  display: flex;
+  gap: 5px;
+  align-items: baseline;
+}
+
+.quick-stats span span {
+  color: var(--text-faint);
+}
+
+.quick-stats strong {
+  font-weight: 600;
+  color: var(--text-soft);
+}

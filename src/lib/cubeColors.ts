@@ -5,7 +5,7 @@ import { FTO_FACES, type FtoFace } from './ftoNet'
  * Standard six-face colour scheme.
  *
  * The Draw Scramble 2D net reads the matching `--cube-face-*` tokens from
- * `src/index.css` (theme tests keep the two definitions identical), while the
+ * `src/styles/theme.css` (theme tests keep the two definitions identical), while the
  * 3D twisty-player can only accept concrete values. Keeping one canonical
  * table here means a sticker never changes colour between the two views.
  */

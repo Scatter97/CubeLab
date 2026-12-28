@@ -1,0 +1,888 @@
+/* Experimental csTimer workspace layout. The button square replaces the app
+   header across Timer, Analytics and Training while keeping the top-left 6
+   buttons and logo fixed in the same spot. On Timer and active Training, the
+   clock fills the workspace behind the setup/scramble and sidebar panels. */
+.cstimer-shell {
+  --workspace-gutter: 10px;
+  --dock: clamp(190px, min(17vw, 27vh), 272px);
+  --dock-gap: 7px;
+  --dock-bottom: calc(var(--dock) + var(--dock-gap));
+  --scramble-left: calc(var(--workspace-gutter) + var(--dock) + var(--dock-gap));
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--timer-bg);
+}
+
+.cstimer-dock {
+  display: grid;
+  grid-template-areas: "settings backup tools"
+    "logo logo logo"
+    "timer analytics training";
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  width: 296px;
+  height: 296px;
+  overflow: visible;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.cstimer-dock-button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 4px;
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text);
+  cursor: pointer;
+  background: var(--surface);
+  border: 0;
+}
+
+.cstimer-dock-button:hover {
+  background: var(--surface-muted);
+}
+
+.cstimer-dock-button:disabled {
+  cursor: not-allowed;
+  background: var(--surface);
+}
+
+.cstimer-dock-button:disabled svg,
+.cstimer-dock-button:disabled span {
+  opacity: 0.36;
+}
+
+.cstimer-dock-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.cstimer-storage-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  background: var(--danger);
+  border-radius: 999px;
+}
+
+.cstimer-logo {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  font: inherit;
+  color: var(--bg);
+  text-align: left;
+  background: var(--text);
+  border: 0;
+  appearance: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  container-type: inline-size;
+}
+
+.cstimer-logo:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.cstimer-logo:disabled .cstimer-logo-brand {
+  opacity: 0.52;
+}
+
+/* The trailing brand sits just outside the track. Moving one track width
+   replaces the leading brand exactly, including after a zoom or resize. */
+.cstimer-logo-track {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: max-content;
+  height: 100%;
+  animation: cstimer-logo-hint 1 ease-in-out forwards;
+}
+
+.cstimer-logo-track .cstimer-logo-brand {
+  flex: 0 0 100cqw;
+  width: 100cqw;
+}
+
+.cstimer-logo-track .cstimer-logo-brand:last-child {
+  margin-right: -100cqw;
+}
+
+.cstimer-logo-brand,
+.cstimer-logo-about,
+.cstimer-logo-track {
+  pointer-events: none;
+}
+
+.cstimer-logo-brand {
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.cstimer-logo-brand span {
+  color: var(--accent);
+}
+
+.cstimer-logo-about {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.cstimer-logo-message {
+  flex: none;
+  margin: 0 1em;
+  font-size: clamp(1rem, 10cqw, 1.65rem);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.cstimer-logo-static {
+  width: 100%;
+  text-align: center;
+  font-weight: 650;
+  font-size: clamp(10px, 7cqw, 1rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+@keyframes cstimer-logo-hint {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+.logo-message-options {
+  margin: 14px 0;
+}
+
+.logo-message-options .settings-row:has(input:disabled) {
+  opacity: 0.52;
+}
+
+/* The csTimer Times width changes on every drag step. Registered as
+   non-inherited, it restyles only the elements that inherit it explicitly
+   below. An inherited custom property makes Firefox restyle the whole
+   workspace each step, even under a reset. The syntax stays universal:
+   Firefox stores a registered <length> already multiplied by the interface
+   zoom, so every use would scale it again. */
+@property --tray {
+  syntax: '*';
+  inherits: false;
+  initial-value: 296px;
+}
+
+@property --tray-right {
+  syntax: '*';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* WebKit does not restyle elements that inherit a non-inherited property when
+   its value changes, so the width never followed the handle in Safari. There
+   the properties inherit, and the reset below keeps them off every element
+   that does not ask for them. Only WebKit supports hanging-punctuation. */
+@supports (hanging-punctuation: first) {
+  @property --tray {
+    syntax: '*';
+    inherits: true;
+    initial-value: 296px;
+  }
+
+  @property --tray-right {
+    syntax: '*';
+    inherits: true;
+    initial-value: 0px;
+  }
+
+  :where(.workspace.is-cstimer *) {
+    --tray: initial;
+    --tray-right: initial;
+  }
+}
+
+@media (min-width: 901px) {
+  .cstimer-shell > .cstimer-dock {
+    position: absolute;
+    top: 0;
+    left: var(--workspace-gutter);
+    z-index: 6;
+    width: var(--dock);
+    height: var(--dock);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 3px 10px #0f223310;
+  }
+
+  .workspace.is-cstimer {
+    display: block;
+    padding: 0;
+    --dock: clamp(190px, min(17vw, 27vh), 272px);
+    --tray: 296px;
+    --tray-right: calc(var(--workspace-gutter) + var(--tray));
+    --scramble-left: calc(var(--workspace-gutter) + var(--dock) + 7px);
+    --mid: 52%;
+    --digit-width: min(53vw, 85vh);
+    --footer-space: 28px;
+    position: relative;
+  }
+
+  .workspace.is-cstimer[data-footer='hidden'] {
+    --footer-space: 0px;
+  }
+
+  /* Only these consumers of the Times width inherit it from the workspace
+     (see @property --tray): the Times column, its handle, the resized scramble
+     that keeps clear of it, and the Training session caption, which follows
+     the width. */
+  .workspace.is-cstimer > :is(.side-column, .times-width-handle, .primary-column),
+  .workspace.is-cstimer > .primary-column > .scramble-panel[data-scramble-resized='true'],
+  .workspace.is-cstimer > .primary-column > .session-caption {
+    --tray: inherit;
+    --tray-right: inherit;
+  }
+
+  /* During a Times width drag the handle pins the container-scaled text sizes
+     it read at drag start, and these panels stop being query containers.
+     Firefox restyles a query container's whole subtree and lays it out again
+     on every size change. Inline-size containment is kept, so nothing moves
+     when the pin starts. Release restores container units. */
+  .side-column[data-text-pinned] :is(.stats-table-scroll, .history-panel[data-compact=true]) {
+    container-type: normal;
+    contain: inline-size style;
+  }
+
+  .side-column[data-text-pinned] :is(.solve-table-head, .solve-table-row, .solve-table-search) {
+    font-size: var(--pin-solve-font);
+  }
+
+  .side-column[data-text-pinned] .solve-table-summary {
+    font-size: var(--pin-solve-summary-font);
+  }
+
+  .side-column[data-text-pinned] .stats-table {
+    font-size: var(--pin-stats-font);
+  }
+
+  /* Omit z-index here so primary-column does not create a stacking context
+     that traps the floating tools panel (or fullscreen timer stage) beneath
+     sibling workspace panels like the Times sidebar, dock, or restore tabs. */
+  .workspace.is-cstimer .primary-column {
+    position: absolute;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+    background: var(--timer-bg);
+    transition: background 140ms ease;
+  }
+
+  .workspace.is-cstimer .primary-column:has(> .timer-stage.phase-holding) {
+    background: var(--timer-holding-bg);
+  }
+
+  .workspace.is-cstimer .primary-column:has(> .timer-stage.phase-ready) {
+    background: var(--timer-ready-bg);
+  }
+
+  .workspace.is-cstimer .timer-stage {
+    height: 100%;
+    pointer-events: auto;
+    border-width: 0;
+    border-radius: 0;
+  }
+
+  .workspace.is-cstimer .scramble-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: var(--scramble-left);
+    z-index: 4;
+    pointer-events: auto;
+    grid-template-areas: "badge tools" "moves moves";
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 10px 18px 16px;
+    transition-property: none;
+  }
+
+  .workspace.is-cstimer .session-caption {
+    position: absolute;
+    inset: 0;
+    display: block;
+    z-index: 2;
+    padding: 0;
+    pointer-events: none;
+  }
+
+  .workspace.is-cstimer .session-caption > .app-version {
+    position: absolute;
+    bottom: 0;
+    height: var(--footer-space);
+    display: flex;
+    align-items: center;
+  }
+
+  .workspace.is-cstimer .session-caption > .app-version {
+    right: 10px;
+  }
+
+  /* The time, ao5/ao12 rows and progress bar are laid out for both rows.
+     Each row turned off frees --avg-row: the time and rows drop by half of it
+     and the bar rises by half, so the remaining gaps stay the same.
+     data-averages counts rows, so the one-line style is a single row. */
+  .workspace.is-cstimer {
+    --avg-font: clamp(24px, min(3vw, 5vh), 55px);
+    --avg-row: calc(var(--avg-font) * 1.32 + 3px);
+    --avg-shift: 0px;
+  }
+
+  .workspace.is-cstimer[data-averages='1'] {
+    --avg-shift: calc(var(--avg-row) / 2);
+  }
+
+  .workspace.is-cstimer[data-averages='0'] {
+    --avg-shift: var(--avg-row);
+  }
+
+  /* With no rows the bar takes their place, the same gap below the time. */
+  .workspace.is-cstimer[data-averages='0'] .meter-zone {
+    top: calc(64% + var(--avg-shift));
+    bottom: auto;
+  }
+
+  .workspace.is-cstimer .quick-stats {
+    position: absolute;
+    top: calc(64% + var(--avg-shift));
+    left: var(--mid);
+    transform: translateX(-50%);
+    flex-direction: column;
+    gap: 3px;
+    font-size: var(--avg-font);
+    line-height: 1.32;
+    letter-spacing: -.045em;
+  }
+
+  .workspace.is-cstimer .meter-zone {
+    position: absolute;
+    bottom: calc(var(--footer-space) + max(4%, 20px) + var(--avg-shift));
+    left: var(--mid);
+    transform: translateX(-50%);
+    width: min(340px, 25%);
+    padding: 0;
+  }
+
+  .workspace.is-cstimer .stage-reset {
+    bottom: calc(var(--footer-space) + max(10px, env(safe-area-inset-bottom)));
+  }
+
+  /* Only a default left tool needs the computed inset. Keep the resize
+     variable itself off the timer and its descendants. */
+  .workspace.is-cstimer[data-times='open'] .timer-stage:has(> [data-anchor='left']),
+  .workspace.is-cstimer[data-times='open'] .tool-panel[data-anchor='left'] {
+    --tray-right: inherit;
+  }
+
+  .workspace.is-cstimer .scramble-draw-panel {
+    z-index: 11;
+    background: var(--surface);
+  }
+
+  .workspace.is-cstimer .arm-track {
+    width: 100%;
+  }
+
+  .workspace.is-cstimer .inspection-meter {
+    width: 100%;
+  }
+
+  .workspace.is-cstimer .times-width-handle {
+    position: absolute;
+    top: calc(var(--dock) + 7px);
+    bottom: var(--footer-space);
+    left: var(--tray-right);
+    width: 18px;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+  }
+
+  .times-width-handle::before {
+    content: '';
+    width: 3px;
+    height: 44px;
+    border-radius: 4px;
+    background: var(--line-strong);
+    opacity: 0;
+    transition: opacity 140ms ease, background 120ms ease;
+  }
+
+  @media (hover: none) {
+    .times-width-handle::before {
+      opacity: .42;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .times-width-handle::before {
+      transition: none;
+    }
+  }
+
+  .times-width-handle:hover::before {
+    opacity: .85;
+  }
+
+  .times-width-handle:is(:focus-visible,.resizing)::before {
+    opacity: 1;
+    background: var(--accent);
+  }
+
+  .times-width-handle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .times-width-handle[aria-disabled=true] {
+    visibility: hidden;
+  }
+
+  .scramble-height-handle {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: 18px;
+    cursor: row-resize;
+    touch-action: none;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+  }
+
+  .scramble-height-handle::before {
+    content: '';
+    width: 44px;
+    height: 3px;
+    border-radius: 4px;
+    background: var(--line-strong);
+    opacity: 0;
+    transition: opacity 140ms ease, background 120ms ease;
+  }
+
+  @media (hover: none) {
+    .scramble-height-handle::before {
+      opacity: .42;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scramble-height-handle::before {
+      transition: none;
+    }
+  }
+
+  .scramble-height-handle:hover::before {
+    opacity: .85;
+  }
+
+  .scramble-height-handle:is(:focus-visible, .resizing)::before {
+    opacity: 1;
+    background: var(--accent);
+  }
+
+  .scramble-height-handle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .scramble-height-handle[aria-disabled='true'] {
+    visibility: hidden;
+  }
+
+  .workspace.is-cstimer .timer-scramble[data-scramble-resized='true'] {
+    height: var(--scramble-height);
+    grid-template-rows: auto minmax(0, 1fr);
+    transition-property: none;
+  }
+
+  .timer-scramble[data-scramble-resized='true'] .scramble-body {
+    align-self: stretch;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: safe center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .workspace.is-cstimer .timer-scramble[data-scramble-resized='true'] .scramble-text {
+    flex: 0 0 auto;
+    max-height: none;
+    overflow-y: visible;
+    transition-property: none;
+  }
+
+  /* Below the button square, the Times column covers the panel's left edge. Once
+     the text reaches that far down, move it clear of the column. */
+  .workspace.is-cstimer:is([data-times='open'], [data-sidebar='open']) .scramble-panel[data-scramble-resized='true'] .scramble-body {
+    padding-inline-start: var(--times-cover);
+  }
+
+  .workspace.is-cstimer .scramble-panel[data-scramble-resized='true'] {
+    --times-cover: clamp(
+      0px,
+      (var(--scramble-height) - var(--dock) - 24px) * 999,
+      max(0px, var(--tray-right) - var(--scramble-left) - 8px)
+    );
+  }
+
+  /* Separate and Merged keep the panel in the column, so its handle straddles
+     the gap or shared border instead of covering the timer. */
+  .workspace:not(.is-cstimer) .scramble-height-handle {
+    top: calc(100% - 3px);
+    height: 14px;
+  }
+
+  .workspace.is-merged .scramble-height-handle {
+    top: calc(100% - 7px);
+  }
+
+  .workspace:not(.is-cstimer) .timer-scramble[data-scramble-resized='true'] {
+    height: var(--scramble-height);
+    grid-template-rows: minmax(0, 1fr);
+    transition-property: none;
+  }
+
+  .workspace:not(.is-cstimer) .timer-scramble[data-scramble-resized='true'] .scramble-text {
+    flex: 0 0 auto;
+    font-size: clamp(12px, calc(clamp(1.02rem, 1.45vw, 1.4rem) * var(--scramble-scale, 1)), 96px);
+    /* Large text needs less leading; ease into it so a drag starts unchanged. */
+    line-height: clamp(1.4, 2.65 - var(--scramble-scale, 1), 1.65);
+    /* Reduced motion gives every property a brief transition, which would hide
+       the new size from the fit measurement. */
+    transition-property: none;
+  }
+
+  .workspace:not(.is-cstimer) .timer-scramble[data-scramble-resized='true'] .scramble-text.is-multi-cube {
+    font-size: clamp(12px, calc(clamp(0.84rem, 1.12vw, 1.2rem) * var(--scramble-scale, 1)), 96px);
+    line-height: 1.5;
+  }
+
+  .workspace.is-cstimer .side-column {
+    position: absolute;
+    top: calc(var(--dock) + 7px);
+    bottom: 0;
+    left: var(--workspace-gutter);
+    z-index: 4;
+    width: var(--tray);
+    gap: 7px;
+  }
+
+  .workspace.is-cstimer[data-scramble='closed'] .scramble-panel,
+  .workspace.is-cstimer[data-times='closed'] .side-column {
+    display: none;
+  }
+
+  .cstimer-shell .cstimer-dock-button {
+    font-size: clamp(10px, .85vw, 13px);
+    gap: 5px;
+  }
+
+  .cstimer-shell .cstimer-dock-button svg {
+    width: clamp(19px, 1.85vw, 27px);
+    height: auto;
+  }
+
+  .cstimer-shell .cstimer-logo-brand {
+    font-size: calc(.142 * var(--dock));
+    letter-spacing: -.04em;
+    gap: 0;
+  }
+
+  .cstimer-shell .cstimer-logo-about {
+    font-size: calc(.142 * var(--dock));
+    letter-spacing: 0.04em;
+  }
+
+  .cstimer-shell .brand-beta {
+    margin-left: 8px;
+  }
+
+  .workspace.is-cstimer .scramble-badge {
+    font-size: 14px;
+    padding: 4px 9px;
+  }
+
+  /* ScrambleHeightHandle lowers the scale when a long scramble would overflow.
+     Automatic height also stops above the Times column. */
+  .workspace.is-cstimer .scramble-text {
+    font-size: clamp(12px, calc(clamp(21px, min(2.4vw, 3.9vh), 44px) * var(--scramble-scale, 1)), 96px);
+    word-spacing: .22em;
+    line-height: 1.35;
+    text-wrap: balance;
+    max-height: min(max(3em, 23vh), var(--dock) - 36px);
+    overflow-y: auto;
+    transition-property: none;
+  }
+
+  .workspace.is-cstimer .scramble-text.is-multi-cube {
+    font-size: clamp(12px, calc(clamp(14px, min(1.35vw, 2.4vh), 28px) * var(--scramble-scale, 1)), 96px);
+  }
+
+  .workspace.is-cstimer .scramble-panel {
+    box-shadow: 0 3px 10px #0f223310;
+  }
+
+  .is-timer-fullscreen .workspace.is-cstimer {
+    --footer-space: 0px;
+    --mid: 50%;
+  }
+
+  .is-timer-fullscreen .workspace.is-cstimer .timer-display {
+    top: 50%;
+  }
+
+  .workspace.is-cstimer .quick-stats > span {
+    justify-content: flex-end;
+    gap: .45em;
+  }
+
+  .workspace.is-cstimer[data-average-style='stacked'] .quick-stats :is(span,strong) {
+    color: var(--accent-strong);
+    font-weight: 500;
+  }
+
+  .workspace.is-cstimer[data-average-style='inline'] .quick-stats {
+    flex-direction: row;
+    gap: 1.1em;
+    font-size: min(var(--avg-font), 1.75rem);
+    letter-spacing: normal;
+    white-space: nowrap;
+  }
+
+  .workspace.is-cstimer .timer-display {
+    position: absolute;
+    left: var(--mid);
+    top: calc(44% + var(--avg-shift));
+    transform: translate(-50%, -50%);
+    font-size: min(25vh, calc(var(--digit-width) * 1.65 / var(--digits)));
+    white-space: nowrap;
+    width: max-content;
+  }
+
+  .workspace.is-cstimer .cl-restore {
+    position: absolute;
+    z-index: 8;
+  }
+
+  .restore-scramble {
+    top: 0;
+    left: var(--scramble-left);
+  }
+
+  .restore-times {
+    top: calc(var(--dock) + 7px);
+    left: var(--workspace-gutter);
+  }
+
+  .workspace.is-cstimer .timer-surface {
+    position: relative;
+  }
+
+}
+
+@media (max-width: 900px) {
+  .cstimer-shell > .cstimer-dock {
+    width: calc(100% - 14px);
+    height: 48px;
+    margin: 7px 7px 0;
+    grid-template-areas: "settings backup tools logo timer analytics training";
+    grid-template-columns: repeat(3, min(11vw, 46px)) minmax(0, 1fr) repeat(3, min(11vw, 46px));
+    grid-template-rows: 1fr;
+    flex-shrink: 0;
+  }
+
+  .cstimer-dock-button span,
+  .cstimer-logo-brand .brand-beta {
+    display: none;
+  }
+
+  .cstimer-logo-brand,
+  .cstimer-logo-about,
+  .cstimer-logo-message {
+    font-size: 0.82rem;
+  }
+
+  .workspace.is-cstimer[data-scramble='closed'] .scramble-panel,
+  .workspace.is-cstimer[data-times='closed'] .side-column {
+    display: none;
+  }
+
+  .times-width-handle,
+  .scramble-height-handle {
+    display: none;
+  }
+
+  .workspace.is-cstimer .cl-restore {
+    flex: none;
+  }
+
+  .cstimer-shell .cstimer-dock-button {
+    min-width: 0;
+    padding: 2px;
+  }
+}
+
+.cstimer-dock-button[aria-current=page] {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  box-shadow: inset 0 -3px var(--accent);
+}
+
+.is-cstimer .cl-close {
+  font-size: 21px;
+  line-height: 1;
+  font-weight: 400;
+}
+
+.is-cstimer .session-panel .panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.is-cstimer .session-panel .session-controls {
+  margin-top: 3px;
+}
+
+.cl-restore {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font: 600 13px var(--font-ui);
+  color: var(--accent-strong);
+  cursor: pointer;
+  padding: 9px 14px;
+  box-shadow: 0 3px 9px #06172c14;
+}
+
+.cl-restore:hover {
+  background: var(--accent-soft);
+}
+
+.is-timer-fullscreen .cl-restore {
+  visibility: hidden;
+}
+
+.cstimer-shell .cstimer-logo-brand span:first-child {
+  color: color-mix(in srgb, var(--accent) 50%, var(--bg));
+}
+
+.cl-diff {
+  position: absolute;
+  right: auto;
+  left: calc(100% + .3em);
+  bottom: .15em;
+  /* The floor keeps it readable beside the smaller phone timer. */
+  font: 500 max(.8rem, min(2.6vw, 4.2vh)) var(--font-ui);
+  letter-spacing: -.04em;
+  color: #148158;
+  white-space: nowrap;
+}
+
+@media (min-width: 901px) and (max-width: 1199px) {
+  .workspace.is-cstimer {
+    --mid: 54%;
+    --digit-width: min(46vw, 80vh);
+    --avg-font: 2.5vw;
+  }
+
+  .workspace.is-cstimer .meter-zone {
+    width: 22%;
+  }
+}
+
+.cl-diff[data-slower=true] {
+  color: var(--danger);
+}
+
+.panel {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+.eyebrow {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 0.56rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.panel-heading {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.panel-heading h2 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 3px 0 0;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}

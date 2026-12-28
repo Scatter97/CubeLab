@@ -1,0 +1,229 @@
+/* Layout */
+
+.workspace {
+  --workspace-gutter: 10px;
+  display: grid;
+  flex: 1;
+  grid-template-areas: 'side main';
+  grid-template-columns: 296px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+  min-height: 0;
+  overflow: hidden;
+  padding: 8px var(--workspace-gutter);
+}
+
+@media (min-width: 901px) {
+  .side-column {
+    /* Size inherited from the workspace; internal scrollers handle overflow. */
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+.primary-column {
+  display: flex;
+  grid-area: main;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.side-column {
+  display: flex;
+  grid-area: side;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Resizable sidebar split (desktop) */
+.sidebar-split {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  /* SidebarSplit reserves room for all statistics and the history minimum. */
+  gap: 0;
+}
+
+@media (max-width: 900px) {
+  .sidebar-split {
+    display: contents;
+  }
+
+  .sidebar-split > .stats-panel {
+    height: auto !important;
+  }
+}
+
+.sidebar-split > .stats-panel {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.stats-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.stats-scroll > .panel-heading,
+.stats-footer {
+  flex: none;
+}
+
+.stats-footer {
+  display: flow-root;
+}
+
+.sidebar-split .stats-scroll > .stats-grid {
+  flex: 1 1 auto;
+  min-height: min-content;
+}
+
+.sidebar-split .stats-scroll .stat-entry {
+  flex: 1 1 0;
+  min-height: min-content;
+}
+
+/* An offscreen intrinsic sample measures compact content without depending on
+   the resized height. The real header and footer are measured separately. */
+.stats-panel-measure {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: inherit;
+  visibility: hidden;
+  pointer-events: none;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  box-sizing: border-box;
+}
+
+.stats-panel-measure .stats-grid,
+.stats-panel-measure .stat-entry {
+  flex: 0 0 auto;
+}
+
+.sidebar-split > .history-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sidebar-divider {
+  flex: 0 0 auto;
+  height: 12px;
+  margin: 4px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: row-resize;
+  user-select: none;
+  touch-action: none;
+  border-radius: 2px;
+}
+
+.sidebar-divider::before {
+  content: '';
+  width: 44px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition: background 120ms ease, width 120ms ease;
+}
+
+.sidebar-divider:hover::before,
+.sidebar-divider:focus-visible::before,
+.sidebar-divider.is-dragging::before {
+  background: var(--accent);
+  width: 60px;
+}
+
+.sidebar-divider:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.sidebar-divider.is-dragging {
+  cursor: grabbing;
+}
+
+/* Experimental merged Timer workspace. The scramble, timer, session,
+   statistics and solve list share one frame. The floating tool panel keeps
+   its own frame. */
+.workspace.is-merged {
+  gap: 0;
+}
+
+.workspace.is-merged .primary-column,
+.workspace.is-merged .side-column {
+  gap: 0;
+  background: var(--surface);
+}
+
+.workspace.is-merged :is(.scramble-panel, .session-panel, .stats-panel, .history-panel) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.workspace.is-merged .scramble-panel,
+.workspace.is-merged .session-panel {
+  border-bottom: 1px solid var(--line);
+}
+
+.workspace.is-merged .timer-stage {
+  border-width: 0;
+  border-radius: 0;
+}
+
+.workspace.is-merged .session-caption {
+  padding: 8px 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.workspace.is-merged .stats-panel:has(.stats-reorder-done) {
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  box-shadow: var(--shadow-dialog);
+}
+
+@media (min-width: 901px) {
+  .workspace.is-merged .side-column {
+    border: 1px solid var(--line);
+    border-right: 0;
+    border-radius: 3px 0 0 3px;
+  }
+
+  .workspace.is-merged .primary-column {
+    border: 1px solid var(--line);
+    border-radius: 0 3px 3px 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .workspace.is-merged .primary-column {
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 3px 3px 0 0;
+  }
+
+  .workspace.is-merged .side-column {
+    border: 1px solid var(--line);
+    border-radius: 0 0 3px 3px;
+  }
+
+  .workspace.is-merged .stats-panel {
+    border-bottom: 1px solid var(--line);
+  }
+}

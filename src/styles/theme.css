@@ -1,0 +1,400 @@
+:root {
+  color-scheme: light;
+  --bg: #e9edf1;
+  --trend-single: #5f6b78;
+  --trend-ao5: #e03131;
+  --trend-ao12: #1c4a9e;
+  --trend-ao25: #7740a0;
+  --trend-ao50: #a02d73;
+  --trend-ao100: #916000;
+  --trend-ao200: #00776e;
+  --trend-ao500: #22764d;
+  --trend-ao1000: #5550ac;
+  --trend-custom: #53606c;
+  --trend-pb: #916000;
+  --solve-record: #c33e0d;
+  --surface: #ffffff;
+  --surface-soft: #f7f9fb;
+  --surface-muted: #f1f4f7;
+  --line: #d5dbe2;
+  --line-soft: #e9edf1;
+  --line-strong: #b9c3ce;
+  --text: #1b2430;
+  --text-soft: #4b5866;
+  --text-muted: #53606c;
+  --text-faint: #5f6b78;
+  --accent: #377632;
+  --accent-strong: #2c6128;
+  --accent-soft: #edf6ea;
+  --accent-line: #b9d6b4;
+  --timer-bg: #f5faf2;
+  --timer-border: #d2e2ce;
+  --timer-holding-bg: #f1f8ed;
+  --timer-ready-bg: #e9f4e4;
+  --danger: #c62828;
+  --danger-soft: #fdecec;
+  --danger-line: #efc3c3;
+  --warning: #a15c00;
+  --warning-soft: #fff3df;
+  --warning-line: #efd4a8;
+  --danger-strong: #a91f1f;
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
+  --timer-display: #111820;
+  --switch-track: #dfe5eb;
+  --switch-thumb: #ffffff;
+  --dot: #a4aeb9;
+  --track: #e4e9ee;
+  --marker: #6d7985;
+  --scrollbar: #b8c2cc;
+  --history-scrollbar: #c3ccd5;
+  --shadow-thumb: 0 1px 2px rgba(25, 35, 45, 0.22);
+  --shadow-dialog: 0 18px 60px rgba(25, 35, 45, 0.22);
+  --shadow-toast: 0 8px 30px rgba(25, 35, 45, 0.16);
+  --shadow-menu: 0 16px 40px rgb(0 0 0 / 35%);
+  --backdrop: rgba(25, 35, 45, 0.35);
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none' stroke='%235f6762' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5L10 12.5L15 7.5'/%3E%3C/svg%3E");
+  --cube-face-u: #ffffff;
+  --cube-face-d: #ffff00;
+  --cube-face-f: #00ff00;
+  --cube-face-b: #0000ff;
+  --cube-face-r: #ff0000;
+  --cube-face-l: #ff8000;
+  --fto-face-l: #8800dd;
+  --fto-face-br: #aaaaaa;
+  --fto-face-bl: #ff8000;
+  --cube-net-line: rgba(20, 29, 38, 0.38);
+  --font-ui: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial,
+    sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', 'SFMono-Regular',
+    Consolas, 'Liberation Mono', monospace;
+  /* Compact type scale. Reserve --type-xs for non-essential metadata; body
+     copy and instructions stay legible at 12–13px. */
+  --type-xs: 0.625rem;
+  --type-sm: 0.6875rem;
+  --type-body: 0.75rem;
+  --type-body-lg: 0.8125rem;
+  font-family: var(--font-ui);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/*
+ * Dark palette. Every semantic token is redefined here rather than derived
+ * with filters or opacity, and the contrast pairs are checked by
+ * src/lib/theme.test.ts. Accent overrides live below the light accent blocks.
+ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0d1218;
+  --trend-single: #a9b5c2;
+  --trend-ao5: #e74c51;
+  --trend-ao12: #86b7ff;
+  --trend-ao25: #cda2ff;
+  --trend-ao50: #f29bcb;
+  --trend-ao100: #f3ba63;
+  --trend-ao200: #62d2c4;
+  --trend-ao500: #82d4a5;
+  --trend-ao1000: #b0a9ff;
+  --trend-custom: #c3ceda;
+  --trend-pb: #f3ba63;
+  --solve-record: #ff9569;
+  --surface: #151b23;
+  --surface-soft: #1a222c;
+  --surface-muted: #202a35;
+  --line: #2c3743;
+  --line-soft: #222b35;
+  --line-strong: #3e4b59;
+  --text: #e9eef5;
+  --text-soft: #c3ceda;
+  --text-muted: #a9b5c2;
+  --text-faint: #94a2b0;
+  --accent: #82d97d;
+  --accent-strong: #a9e9a4;
+  --accent-soft: #1c2c1f;
+  --accent-line: #3a583d;
+  --timer-bg: #121a14;
+  --timer-border: #2b4230;
+  --timer-holding-bg: #151f17;
+  --timer-ready-bg: #192a1d;
+  --danger: #ff9a9a;
+  --danger-soft: #351b1e;
+  --danger-line: #6b3438;
+  --danger-strong: #ffb3b3;
+  --warning: #f3ba63;
+  --warning-soft: #33270f;
+  --warning-line: #6b5524;
+  --on-accent: #10161c;
+  --on-danger: #1c0f10;
+  --timer-display: #f4f7fb;
+  --switch-track: #2b3642;
+  --switch-thumb: #dbe2ea;
+  --dot: #677483;
+  --track: #2a3541;
+  --marker: #8d9aa8;
+  --scrollbar: #46525f;
+  --history-scrollbar: #4b5865;
+  --shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.55);
+  --shadow-dialog: 0 18px 60px rgba(0, 0, 0, 0.6);
+  --shadow-toast: 0 8px 30px rgba(0, 0, 0, 0.5);
+  --shadow-menu: 0 16px 40px rgb(0 0 0 / 65%);
+  --backdrop: rgba(0, 0, 0, 0.65);
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none' stroke='%23a9b5c2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5L10 12.5L15 7.5'/%3E%3C/svg%3E");
+  --cube-face-u: #ffffff;
+  --cube-face-d: #ffff00;
+  --cube-face-f: #00ff00;
+  --cube-face-b: #0000ff;
+  --cube-face-r: #ff0000;
+  --cube-face-l: #ff8000;
+  --fto-face-l: #8800dd;
+  --fto-face-br: #aaaaaa;
+  --fto-face-bl: #ff8000;
+  --cube-net-line: rgba(4, 8, 12, 0.62);
+  --type-xs: 0.625rem;
+  --type-sm: 0.6875rem;
+  --type-body: 0.75rem;
+  --type-body-lg: 0.8125rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  scrollbar-color: var(--scrollbar) var(--bg);
+}
+
+body {
+  min-width: 320px;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+}
+
+#root {
+  height: 100%;
+  min-height: 100%;
+}
+
+.startup-recovery {
+  display: grid;
+  min-height: 100%;
+  padding: 24px;
+  background: var(--bg);
+  place-items: center;
+}
+
+.startup-recovery-card {
+  width: min(440px, 100%);
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.startup-recovery-card h1 {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.startup-recovery-card p {
+  margin: 0;
+  font-size: var(--type-body-lg);
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+
+.startup-recovery-note {
+  margin-top: 10px !important;
+  color: var(--text-muted) !important;
+}
+
+.startup-recovery-card button {
+  margin-top: 18px;
+}
+
+.crash-details {
+  margin-top: 14px;
+  font-size: var(--type-body);
+  color: var(--text-muted);
+}
+
+.crash-details summary {
+  cursor: pointer;
+}
+
+.startup-recovery-card .crash-details p {
+  max-height: 30vh;
+  margin-top: 6px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: var(--type-body);
+}
+
+.startup-checking-status {
+  margin: 0;
+  font-size: var(--type-body-lg);
+  color: var(--text-muted);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+kbd {
+  display: inline-block;
+  padding: 1px 4px;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  line-height: 1.35;
+  color: var(--text-soft);
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 2px;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.app-shell {
+  --ui-dialog-scale: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100svh;
+  overflow: hidden;
+  margin: 0 auto;
+  background: var(--bg);
+}
+
+@supports (zoom: 1) {
+  .app-shell {
+    --ui-dialog-scale: var(--ui-scale, 1);
+    width: calc(100vw / var(--ui-scale, 1));
+    max-width: calc(1920px / var(--ui-scale, 1));
+    height: calc(100svh / var(--ui-scale, 1));
+    min-height: calc(100svh / var(--ui-scale, 1));
+    zoom: var(--ui-scale, 1);
+  }
+}
+
+:root[data-accent='blue'] {
+  --accent: #1f5f99;
+  --accent-strong: #174c7a;
+  --accent-soft: #eaf3fb;
+  --accent-line: #b9d2e8;
+  --timer-bg: #f2f8fd;
+  --timer-border: #c9ddec;
+  --timer-holding-bg: #edf6fc;
+  --timer-ready-bg: #e4f1fa;
+}
+
+:root[data-accent='violet'] {
+  --accent: #6b3fa0;
+  --accent-strong: #55307f;
+  --accent-soft: #f3edfb;
+  --accent-line: #d7c6eb;
+  --timer-bg: #f8f4fd;
+  --timer-border: #ddd0ee;
+  --timer-holding-bg: #f4eefc;
+  --timer-ready-bg: #ece2fa;
+}
+
+:root[data-accent='amber'] {
+  --accent: #8a4b00;
+  --accent-strong: #6e3c00;
+  --accent-soft: #fff4e5;
+  --accent-line: #ecd0a8;
+  --timer-bg: #fdf9f1;
+  --timer-border: #ebdcc2;
+  --timer-holding-bg: #fcf4e6;
+  --timer-ready-bg: #f9ecd7;
+}
+
+/* Dark accent variants are selected by the root theme attribute, not by
+   inverting the light palette, so each pair is explicitly contrast-checked.
+   Accents live on the document root (useTheme) so menus and dialogs portalled
+   to the body inherit them. Each dark block must redefine every token of its
+   light block: both outrank the plain dark root. */
+:root[data-theme='dark'][data-accent='blue'] {
+  --accent: #84c0ea;
+  --accent-strong: #aad6f3;
+  --accent-soft: #172837;
+  --accent-line: #31506a;
+  --timer-bg: #111a23;
+  --timer-border: #2a4257;
+  --timer-holding-bg: #14202b;
+  --timer-ready-bg: #172734;
+}
+
+:root[data-theme='dark'][data-accent='violet'] {
+  --accent: #c8a7f1;
+  --accent-strong: #dcbffb;
+  --accent-soft: #291f38;
+  --accent-line: #4d3967;
+  --timer-bg: #181322;
+  --timer-border: #3e3054;
+  --timer-holding-bg: #1e172b;
+  --timer-ready-bg: #251c35;
+}
+
+:root[data-theme='dark'][data-accent='amber'] {
+  --accent: #eab96d;
+  --accent-strong: #f2d197;
+  --accent-soft: #332711;
+  --accent-line: #6a5225;
+  --timer-bg: #1b1711;
+  --timer-border: #4a3b22;
+  --timer-holding-bg: #221c13;
+  --timer-ready-bg: #2b2316;
+}

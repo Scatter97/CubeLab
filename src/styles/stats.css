@@ -1,0 +1,318 @@
+/* Stats */
+
+.stats-panel {
+  flex-shrink: 0;
+  overflow: clip;
+  padding: 11px 13px 10px;
+}
+
+.stats-panel .panel-heading:has(.stats-total-time) {
+  align-items: baseline;
+}
+
+.stats-total-time {
+  line-height: 1.1;
+}
+
+.count-pill {
+  display: inline-grid;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 5px;
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  background: var(--surface-muted);
+  border: 1px solid var(--line-soft);
+  border-radius: 2px;
+  place-items: center;
+}
+
+.stats-grid {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.stats-grid:has(> .stats-table-scroll) {
+  border-top: none;
+}
+
+.stats-table-scroll {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-column: 1 / -1;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.stats-table {
+  width: 100%;
+  height: 100%;
+  border-spacing: 0;
+  color: var(--text);
+  font-size: clamp(0.6875rem, 4.5cqi, 0.875rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.stats-table :is(th, td) {
+  padding: 0.25em 0.2em;
+}
+
+.stats-table th:first-child {
+  background: var(--surface);
+}
+
+.app-shell:has(.stats-reorder-done)::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  background: rgb(20 24 30 / 54%);
+  backdrop-filter: grayscale(1);
+}
+
+.stats-panel:has(.stats-reorder-done) {
+  z-index: 1601;
+  border-color: var(--accent);
+  box-shadow: var(--shadow-dialog);
+}
+
+.stats-panel:has(.stats-reorder-done) .stats-table {
+  table-layout: fixed;
+  font-size: clamp(0.625rem, 3.7cqi, 0.875rem);
+}
+
+.stats-panel:has(.stats-reorder-done) .stats-table thead th:first-child {
+  width: 13%;
+}
+
+.stats-drag-hint {
+  font-size: var(--type-sm);
+  color: var(--text-muted);
+}
+
+.stats-panel .stats-reorder-done {
+  min-height: 28px;
+  padding: 4px 9px;
+  font-size: var(--type-sm);
+}
+
+.stats-panel .stats-table .stats-drag-handle {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  padding-inline: 0;
+  letter-spacing: -0.025em;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-inline: 1px solid var(--surface);
+  border-radius: 4px;
+}
+
+.stats-drag-handle svg {
+  display: block;
+  margin: 0 auto 2px;
+  transform: rotate(90deg);
+}
+
+.stats-panel .stats-table [data-lifted] {
+  position: relative;
+  z-index: 1;
+  transform: translateX(var(--column-offset, 0));
+  background: var(--accent-soft);
+  box-shadow: 0 4px 10px rgb(0 0 0 / 14%);
+  cursor: grabbing;
+}
+
+.stats-panel .stats-table th[data-lifted] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.stats-panel .stats-table td[data-lifted] {
+  box-shadow: inset 1px 0 var(--accent-line), inset -1px 0 var(--accent-line);
+}
+
+.stats-panel .stats-table tr:last-child td[data-lifted] {
+  border-radius: 0 0 4px 4px;
+}
+
+.stats-panel:not(:has(.stats-reorder-done)) .stats-table tbody tr:hover > * {
+  background: var(--surface-soft);
+}
+
+.stats-table .stat-result {
+  color: var(--trend-ao12);
+}
+
+.stats-table .is-dnf {
+  color: var(--danger);
+}
+
+.stats-table .is-empty {
+  color: var(--text-muted);
+}
+
+.stat-entry {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  justify-content: center;
+  min-height: min-content;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.stat-entry:last-child {
+  border-bottom: 0;
+}
+
+.stat-main {
+  display: grid;
+  gap: 1px 8px;
+  align-items: center;
+  width: 100%;
+}
+
+.stat-main.has-current.has-best {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.stat-main.has-current:not(.has-best),
+.stat-main.has-best:not(.has-current) {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.stat-main:not(.has-current):not(.has-best) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stat-label {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stat-current,
+.stat-best {
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+  justify-content: flex-end;
+  min-width: 0;
+  font-size: 0.57rem;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.stat-current > span,
+.stat-best > span {
+  flex-shrink: 0;
+}
+
+.stat-current strong,
+.stat-best strong {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+
+.stat-current strong {
+  color: var(--text-soft);
+}
+
+.stat-current.is-dnf strong,
+.stat-best.is-dnf strong {
+  color: var(--danger);
+}
+
+.stat-current.is-empty strong,
+.stat-best.is-empty strong {
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.stat-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.stat-metric {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 5px;
+  align-items: baseline;
+  justify-content: flex-start;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 0.57rem;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.stat-metric-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stat-metric-label abbr {
+  text-decoration: none;
+}
+
+.stat-metric strong {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-soft);
+  text-align: right;
+  text-overflow: ellipsis;
+}
+
+.stat-metric.is-dnf strong {
+  color: var(--danger);
+}
+
+.stat-metric.is-empty strong {
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.stat-target.is-reachable strong {
+  color: var(--accent-strong);
+}
+
+.stats-empty,
+.stats-empty-measure {
+  margin: 9px 0 0;
+  font-size: 0.64rem;
+  line-height: 1.45;
+  color: var(--text-faint);
+}

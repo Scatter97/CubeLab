@@ -1,0 +1,580 @@
+.button-small {
+  padding: 5px 9px;
+  font-size: 0.62rem;
+}
+
+@media (max-width: 1120px) {
+  .workspace {
+    grid-template-columns: 270px minmax(0, 1fr);
+  }
+
+  :is(.timer-display, .stage-averages) {
+    font-size: clamp(4.7rem, 12.5vw, 9rem);
+  }
+}
+
+@media (max-width: 900px) {
+  .app-header {
+    gap: 12px;
+    padding: 8px 12px;
+  }
+
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    align-items: stretch;
+    padding: 7px;
+    overflow-y: auto;
+  }
+
+  .primary-column,
+  .side-column {
+    flex: 0 0 auto;
+  }
+
+  .side-column {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  .timer-stage {
+    flex: 0 0 auto;
+    min-height: clamp(220px, 46svh, 380px);
+  }
+
+  :is(.timer-display, .stage-averages) {
+    font-size: clamp(4.7rem, 15vw, 8rem);
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 14px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .stat-entry {
+    min-width: 0;
+    padding: 8px 0;
+  }
+
+  .history-panel {
+    min-height: 0;
+    max-height: 420px;
+  }
+}
+
+@media (max-width: 680px) {
+  .session-settings-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .session-settings-actions {
+    flex-direction: column;
+  }
+
+  .session-settings-actions .button {
+    width: 100%;
+  }
+
+  .settings-custom-average {
+    flex-wrap: wrap;
+  }
+
+  .app-header {
+    gap: 8px;
+    min-height: 48px;
+    padding: 7px 9px;
+  }
+
+  .brand {
+    gap: 6px;
+  }
+
+  .brand-mark,
+  .brand-mark svg {
+    width: 27px;
+    height: 27px;
+  }
+
+  .brand-name {
+    font-size: 1rem;
+  }
+
+  .header-actions {
+    gap: 7px;
+  }
+
+  .storage-state.is-error {
+    max-width: 90px;
+    font-size: 0.55rem;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .settings-button {
+    width: 30px;
+    height: 30px;
+    gap: 0;
+    padding: 0;
+  }
+
+  .workspace {
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .primary-column,
+  .side-column {
+    gap: 6px;
+  }
+
+  .scramble-panel {
+    padding: 9px 8px 0;
+  }
+
+  .scramble-panel.timer-scramble {
+    grid-template-areas:
+      "badge tools"
+      "moves moves";
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 10px 8px;
+  }
+
+  .scramble-header {
+    gap: 8px;
+  }
+
+  .scramble-body {
+    min-height: 82px;
+    padding: 8px 0 6px;
+  }
+
+  .scramble-text {
+    font-size: 0.92rem;
+    line-height: 1.55;
+    word-spacing: 0.1em;
+  }
+
+  .timer-stage {
+    min-height: clamp(220px, 52svh, 340px);
+  }
+
+  .timer-surface {
+    padding: 11px 12px 10px;
+  }
+
+  :is(.timer-display, .stage-averages) {
+    font-size: clamp(4.4rem, 20vw, 6.2rem);
+  }
+
+  .readout-zone {
+    gap: 8px;
+  }
+
+  .stage-bottom {
+    gap: 8px;
+    min-height: 22px;
+  }
+
+  .timer-hint {
+    max-width: 88%;
+    font-size: 0.58rem;
+    line-height: 1.4;
+  }
+
+  .stage-reset {
+    right: 9px;
+    bottom: 8px;
+  }
+
+  .session-caption {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "summary version";
+    gap: 3px 10px;
+    font-size: 0.58rem;
+  }
+
+  .stats-panel {
+    padding: 9px 11px;
+  }
+
+  .session-panel {
+    padding: 9px 11px;
+  }
+
+  .session-controls {
+    gap: 3px;
+    margin-top: 7px;
+  }
+
+  .session-select,
+  .session-name-input {
+    height: 30px;
+  }
+
+  .session-action {
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+  }
+
+  .data-summary {
+    font-size: 0.64rem;
+  }
+
+  .settings-dialog {
+    width: calc(100vw - 16px);
+    max-height: calc((100vh - 16px) / var(--ui-dialog-scale, 1));
+    max-height: calc((100svh - 16px) / var(--ui-dialog-scale, 1));
+  }
+
+  .settings-content {
+    max-height: calc((100vh - 16px) / var(--ui-dialog-scale, 1));
+    max-height: calc((100svh - 16px) / var(--ui-dialog-scale, 1));
+  }
+
+  .settings-header {
+    padding: 14px 16px 10px;
+  }
+
+  .dialog-content .settings-intro {
+    padding: 10px 16px 0;
+  }
+
+  .settings-body {
+    padding: 0 16px;
+  }
+
+  .settings-section {
+    padding: 12px 0;
+  }
+
+  .settings-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-row {
+    align-items: flex-start;
+  }
+
+  .settings-row-description {
+    font-size: var(--type-body);
+  }
+
+  .settings-about div {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .settings-footer {
+    justify-content: space-between;
+    padding: 10px 16px;
+  }
+
+  .settings-footer-note {
+    display: block;
+    font-size: var(--type-sm);
+  }
+
+  .panel-heading h2 {
+    font-size: 0.95rem;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+  }
+
+  .stat-label {
+    font-size: 0.8125rem;
+  }
+
+  .stat-current strong,
+  .stat-best strong {
+    font-size: 0.74rem;
+  }
+
+  .stat-metric strong {
+    font-size: 0.64rem;
+  }
+
+  .history-panel {
+    max-height: 390px;
+    padding-top: 9px;
+  }
+
+  .history-heading {
+    padding: 0 11px 8px;
+  }
+
+  .history-scroll {
+    padding-left: 5px;
+    scrollbar-width: none;
+  }
+
+  .history-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    padding: 7px 4px;
+  }
+
+  .history-main {
+    grid-template-columns: minmax(46px, auto) minmax(0, 1fr);
+    gap: 5px;
+  }
+
+  /* Penalty actions stay in the row menu on touch layouts; the inline
+     shortcuts remain available on wider screens. */
+  .history-actions {
+    display: none;
+  }
+
+  .history-time {
+    font-size: 0.84rem;
+  }
+
+  .effective-time {
+    display: none;
+  }
+
+  .toast {
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+    max-width: none;
+  }
+
+  .dialog-content {
+    padding: 18px;
+  }
+
+  .dialog-actions {
+    flex-direction: column-reverse;
+  }
+
+  .dialog-actions .button {
+    width: 100%;
+  }
+}
+
+/* Short mobile viewports (landscape phones, compact tablets) cannot afford the
+   full scramble stack above the timer. Keep the timer and its state visible;
+   secondary scramble and hint chrome yields space and the workspace scrolls
+   only when the remaining panels need it. */
+@media (max-width: 900px) and (max-height: 520px) {
+  .workspace {
+    gap: 4px;
+    padding: 4px 6px;
+  }
+
+  .primary-column,
+  .side-column {
+    gap: 4px;
+  }
+
+  .scramble-panel {
+    padding: 6px 8px 0;
+  }
+
+  .scramble-panel.timer-scramble {
+    gap: 5px 8px;
+    padding: 7px 8px;
+  }
+
+  .scramble-header {
+    padding-bottom: 4px;
+  }
+
+  .scramble-body {
+    min-height: 0;
+    padding: 4px 0 3px;
+  }
+
+  .scramble-text {
+    font-size: 0.84rem;
+    line-height: 1.35;
+    word-spacing: 0.08em;
+  }
+
+  .scramble-footer {
+    padding: 3px 0 4px;
+  }
+
+  .timer-stage {
+    min-height: 170px;
+  }
+
+  .timer-surface {
+    padding: 6px 10px 5px;
+  }
+
+  .readout-zone {
+    gap: 3px;
+    padding: 4px 0;
+  }
+
+  :is(.timer-display, .stage-averages) {
+    font-size: clamp(3rem, 16vw, 5rem);
+  }
+
+  .meter-zone {
+    min-height: 14px;
+  }
+
+  .stage-bottom {
+    display: none;
+  }
+
+  .stage-reset {
+    right: 6px;
+    bottom: 4px;
+  }
+}
+
+@media (max-width: 380px) {
+  .brand-name {
+    font-size: 0.93rem;
+  }
+
+  .settings-button {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+  }
+
+  :is(.timer-display, .stage-averages) {
+    font-size: clamp(4rem, 19vw, 5.6rem);
+  }
+
+  .timer-surface {
+    padding-right: 9px;
+    padding-left: 9px;
+  }
+}
+
+@media (hover: none) {
+  .icon-button {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.scramble-text.is-aligned-left {
+  text-align: left;
+}
+
+.scramble-text.is-aligned-center {
+  text-align: center;
+}
+
+.scramble-text.is-aligned-right {
+  text-align: right;
+}
+
+.scramble-text.is-height-limited {
+  display: -webkit-box;
+  max-height: 4.2em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.scramble-text {
+  width: 100%;
+  text-align: center;
+}
+
+.scramble-text {
+  width: 100%;
+  max-width: 100%;
+}
+
+.app-shell.is-decimal-small .timer-decimal {
+  font-size: 0.6em;
+  vertical-align: 0.08em;
+  line-height: 1;
+}
+
+.compact-select {
+  flex: 0 0 auto;
+  height: 28px;
+  min-width: 96px;
+  padding: 0 7px;
+  font-size: 0.66rem;
+  color: var(--text);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.compact-select {
+  width: 160px;
+  max-width: 100%;
+}
+
+@media (max-width: 520px) {
+  .compact-select {
+    width: 100%;
+  }
+}
+
+.compact-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  width: 160px;
+  min-width: 160px;
+  height: 38px;
+  padding: 0 34px 0 12px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  background-color: var(--surface-soft);
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.compact-select:hover:not(:disabled) {
+  border-color: var(--accent-line);
+  background-color: var(--surface);
+}
+
+.compact-select:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.compact-select:disabled {
+  color: var(--text-muted);
+  background-color: var(--surface-soft);
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+@media (max-width: 520px) {
+  .compact-select {
+    width: 100%;
+  }
+}

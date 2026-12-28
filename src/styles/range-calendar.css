@@ -1,0 +1,132 @@
+/* Analytics floating range calendar. */
+.range-calendar {
+  position: relative;
+  min-width: 0;
+}
+
+.range-calendar-trigger {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 9px;
+  font-size: 0.66rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.range-calendar-trigger:hover,
+.range-calendar-trigger:focus-visible {
+  border-color: var(--line-strong);
+}
+
+.range-calendar-caret {
+  color: var(--text-muted);
+}
+
+.range-calendar-panel {
+  position: absolute;
+  z-index: 120;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 286px;
+  max-width: calc(100vw - 20px);
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  box-shadow: var(--shadow-menu);
+}
+
+.range-calendar-heading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.range-calendar-heading strong {
+  font-size: 0.72rem;
+}
+
+.range-calendar-heading .icon-button {
+  width: 28px;
+  min-width: 28px;
+  min-height: 28px;
+}
+
+.range-calendar-weekdays,
+.range-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.range-calendar-weekdays {
+  margin-bottom: 3px;
+  font-size: 0.52rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.range-calendar-day {
+  display: grid;
+  min-height: 30px;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  place-items: center;
+}
+
+.range-calendar-day:hover {
+  background: var(--surface-soft);
+}
+
+.range-calendar-day:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.range-calendar-day.is-in-range {
+  background: var(--accent-soft);
+}
+
+.range-calendar-day.is-edge {
+  font-weight: 700;
+  color: var(--accent-strong);
+  background: var(--accent-line);
+}
+
+.range-calendar-day.is-today:not(.is-edge) {
+  border-color: var(--accent-line);
+}
+
+.range-calendar-footer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-top: 9px;
+  margin-top: 9px;
+  border-top: 1px solid var(--line);
+}
+
+.range-calendar-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.58rem;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
