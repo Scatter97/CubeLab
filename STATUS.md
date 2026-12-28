@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:6`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:7`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## False "could not be removed" after a backup — 2026-12-28 (unreleased)
+## False "could not be removed" after a backup — 2026-12-28 (0.09.261228:7)
 
 - 0.09.261228:6 reported that an older backup could not be removed although
   Google had deleted it. Google answers a deletion with an empty 204. Chrome
@@ -20,8 +20,11 @@ and immediate work queue. [README.md](README.md) describes the product;
 the 12 affected backup and Drive Vitest files (330), and Chromium `backup-large`,
 `full-backup` and `drive-sign-in` (`--workers=4`). `backup-large` now replaces the
 oldest of ten backups through a 204 answer. It and a new transport case fail
-without the fix. Not run: Firefox, WebKit, the full suites and live Google Drive
-with the fix.
+without the fix. For the release: typecheck, lint, `npm run check:data` (329), the
+three Drive transport, backup and restore Vitest files (125), and `backup-large`
+in WebKit (Ubuntu 24.04 userland), Firefox and Chromium (3 of 3 each) passed. Not
+run: the other browser specs in Firefox and WebKit, the full suites, and live
+Google Drive with the fix.
 
 ## Faster, clearer backup and restore — 2026-12-28 (0.09.261228:6)
 
