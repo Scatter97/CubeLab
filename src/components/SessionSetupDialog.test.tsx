@@ -22,13 +22,17 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function renderDialog(sessions: { id: string; name: string }[] = []) {
+function renderDialog(
+  sessions: { id: string; name: string }[] = [],
+  inspection: { defaultInspectionEnabled?: boolean; skipBlindInspection?: boolean } = {},
+) {
   const onClose = vi.fn()
   const onCreate = vi.fn(() => true)
   const props = {
     sessions,
     defaultEvent: '333',
     defaultInspectionEnabled: false,
+    ...inspection,
     onClose,
     onCreate,
   }
@@ -55,6 +59,20 @@ function chooseFormat(format: string) {
   fireEvent.click(screen.getByTestId('session-setup-format'))
   fireEvent.click(screen.getByTestId(`session-setup-format-option-${format}`))
 }
+
+describe('SessionSetupDialog inspection', () => {
+  it('shows inspection off for blindfolded events and keeps the underlying choice', () => {
+    const { onCreate } = renderDialog([], { defaultInspectionEnabled: true, skipBlindInspection: true })
+    const inspection = screen.getByRole('switch', { name: 'Enable inspection' })
+    expect(inspection).toBeChecked()
+    selectEvent('333bf')
+    expect(inspection).not.toBeChecked()
+    expect(inspection).toBeDisabled()
+    expect(screen.getByText('Off for blindfolded events in Settings → Timer.')).toBeInTheDocument()
+    createSession()
+    expect(onCreate).toHaveBeenCalledWith('3×3 BLD', '333bf', { inspectionEnabled: true }, undefined, false)
+  })
+})
 
 describe('SessionSetupDialog naming', () => {
   it('updates a blank suggestion and keeps a typed name equal to a prior suggestion', () => {

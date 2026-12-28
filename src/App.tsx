@@ -105,7 +105,7 @@ import { preparePortableBackupExport } from './lib/portableBackup'
 import { summarizeTrainingData } from './lib/training/backupSection'
 import { closeApplicationRepository, getApplicationRepository } from './lib/repository/authority'
 import { stageTrainingSnapshot } from './lib/training/storage'
-import { getEventLabel, isUnscrambledEvent } from './lib/events'
+import { getEventLabel, isBlindfoldedEvent, isUnscrambledEvent } from './lib/events'
 import { formatSolveCount, formatStatValue, formatTime } from './lib/format'
 import { countSolves, getSessionMergeError, getSessionSummary, appendSessionsInOrder, isUntouchedDefaultSession } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
@@ -635,10 +635,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     ],
   )
 
-  const activeInspectionEnabled =
+  const sessionInspectionEnabled =
     activeSession.inspectionEnabled ??
     activeSession.preferences?.inspectionEnabled ??
     settings.inspectionEnabled
+  const blindInspectionSkipped = settings.skipBlindInspection && isBlindfoldedEvent(activeEvent)
+  const activeInspectionEnabled = sessionInspectionEnabled && !blindInspectionSkipped
   const effectiveSettings = {
     ...settings,
     inspectionEnabled: activeInspectionEnabled,
@@ -1769,7 +1771,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       if (timer.state.status !== 'idle') return false
       const id = createSession(
         name,
-        preferences?.inspectionEnabled ?? activeInspectionEnabled,
+        preferences?.inspectionEnabled ?? sessionInspectionEnabled,
         event,
         preferences,
         competitionFormat,
@@ -1781,7 +1783,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       return Boolean(id)
     },
     [
-      activeInspectionEnabled,
+      sessionInspectionEnabled,
       createSession,
       selectSession,
       timer.state.status,
@@ -3293,6 +3295,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         sessions={sessions}
         session={activeSession}
         effectiveInspectionEnabled={activeInspectionEnabled}
+        inspectionSkipped={blindInspectionSkipped}
         canDelete={sessions.length > 1}
         onRenameSession={(id, name) => handleRenameSession(id, name)}
         onSetSessionEvent={(id, event) => handleSetSessionEvent(id, event)}
@@ -3386,7 +3389,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         open={createSessionOpen}
         sessions={sessions}
         defaultEvent={activeEvent}
-        defaultInspectionEnabled={activeInspectionEnabled}
+        defaultInspectionEnabled={sessionInspectionEnabled}
+        skipBlindInspection={settings.skipBlindInspection}
         onClose={() => setCreateSessionOpen(false)}
         onCreate={(name, event, preferences, competitionFormat, unofficial) =>
           Boolean(

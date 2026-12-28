@@ -298,6 +298,8 @@ export interface Settings {
   keyboardShortcuts: boolean
   /** Say "8 seconds" and "12 seconds" during inspection. */
   inspectionVoice: boolean
+  /** Start blindfolded events without inspection, whatever their session says. */
+  skipBlindInspection: boolean
   /** Show the latest-solve comment box in the Confirm Time tool. */
   showConfirmTimeComment: boolean
   /** Opt into redesigned UI components (such as shadcn/ui dropdowns, comboboxes, and popovers). */

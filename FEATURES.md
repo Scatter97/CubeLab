@@ -648,6 +648,7 @@ storage keys to the user; keys here make the inventory auditable.
 | Control / stored key | Default | Choices and behavior |
 | --- | --- | --- |
 | Inspection / `inspectionEnabled` | On | Enable first-press inspection before timing. |
+| No inspection for blindfolded events / `skipBlindInspection` | Off | Turns inspection off for 3×3, 4×4, 5×5 and multi blindfolded, ahead of the global and session choices. Session settings show it as off and locked there. |
 | Inspection timer / `inspectionCountDirection` | Down | Down/up; changes readout and warning wording, not elapsed limits. |
 | Add solves by / `solveEntryMode` | Timer | `timer` times solves. `typing` replaces the Timer view's timer with a text box that records one typed time per Enter (csTimer formats, `+` for +2, `DNF(…)`), without inspection. Training always uses the timer. |
 | Timer updates / `timerUpdateMode` | Live | **Timer update is:** live animation, every 0.1 s, whole seconds, or none ("Solve" replaces the running time); saved timing remains precise. |

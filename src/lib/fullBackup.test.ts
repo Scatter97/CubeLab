@@ -120,6 +120,8 @@ describe('complete backup format', () => {
     delete resealed.data.settings.keyboardShortcuts
     expect(resealed.data.settings.inspectionVoice).toBe(false)
     delete resealed.data.settings.inspectionVoice
+    expect(resealed.data.settings.skipBlindInspection).toBe(false)
+    delete resealed.data.settings.skipBlindInspection
     expect(resealed.data.settings.experimentalUiComponents).toBe(false)
     delete resealed.data.settings.experimentalUiComponents
     expect(resealed.data).toEqual(file.data)
@@ -165,6 +167,7 @@ describe('complete backup format', () => {
       showConfirmTimeComment: false,
       keyboardShortcuts: false,
       inspectionVoice: true,
+      skipBlindInspection: true,
       experimentalUiComponents: true,
       solvesView: 'averages', csTimerSolves: false, csTimerSolveMenu: true, solvesAo5: false, solvesAo12: false,
     })
@@ -229,6 +232,7 @@ describe('complete backup format', () => {
       showConfirmTimeComment: true,
       keyboardShortcuts: true,
       inspectionVoice: false,
+      skipBlindInspection: false,
       experimentalUiComponents: false,
       solvesView: 'list', csTimerSolves: false, csTimerSolveMenu: false, solvesAo5: true, solvesAo12: true,
     })) {

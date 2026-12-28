@@ -53,6 +53,7 @@ function renderDialog(
     onSetSessionEvent?: (id: string, event: string) => boolean
     onRenameSession?: (id: string, name: string) => boolean
     onSetUnofficial?: (unofficial: boolean) => void
+    inspectionSkipped?: boolean
   } = {},
 ) {
   const current = overrides.session ?? session()
@@ -62,6 +63,7 @@ function renderDialog(
       sessions={[current]}
       session={current}
       effectiveInspectionEnabled={false}
+      inspectionSkipped={overrides.inspectionSkipped}
       canDelete={false}
       onRenameSession={overrides.onRenameSession ?? (() => true)}
       onSetSessionEvent={(id, event) =>
@@ -80,6 +82,17 @@ function renderDialog(
 }
 
 describe('SessionSettingsDialog layout', () => {
+  it('locks inspection off when settings skip it for a blindfolded event', () => {
+    const { unmount } = renderDialog({ session: session({ event: '333bf', inspectionEnabled: true }) })
+    expect(screen.getByTestId('session-inspection-setting')).toBeEnabled()
+    expect(screen.getByTestId('session-inspection-use-global')).toBeInTheDocument()
+    unmount()
+    renderDialog({ session: session({ event: '333bf', inspectionEnabled: true }), inspectionSkipped: true })
+    expect(screen.getByTestId('session-inspection-setting')).toBeDisabled()
+    expect(screen.getByText('Off for blindfolded events in Settings → Timer.')).toBeInTheDocument()
+    expect(screen.queryByTestId('session-inspection-use-global')).not.toBeInTheDocument()
+  })
+
   it('keeps concise state text and leaves destructive actions distinct', () => {
     renderDialog()
     const dialog = screen.getByRole('dialog', { name: 'Session settings' })

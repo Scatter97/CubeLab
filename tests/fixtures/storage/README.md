@@ -461,7 +461,7 @@ compatibility, migration, recovery and checked-adoption suites.
   complete backups, and drop the field from native backups. Use a v33-aware
   build to recover.
 
-## Settings v34 safety review — keyboard shortcuts and inspection voice
+## Settings v34 safety review — shortcuts, inspection voice and blindfolded inspection
 
 - Add `keyboardShortcuts`, a boolean that defaults to `true`. Missing and invalid
   values read as `true`: nothing else used these key combinations, and every
@@ -469,11 +469,14 @@ compatibility, migration, recovery and checked-adoption suites.
 - Add `inspectionVoice`, a boolean that defaults to `false`, so an update never
   starts speaking. Missing and invalid values read as `false`. Freeze a v34 `true`
   choice. It only changes sound.
+- Add `skipBlindInspection`, a boolean that defaults to `false`, so an update keeps
+  each session's inspection. Missing and invalid values read as `false`. Freeze a
+  v34 `true` choice. It never rewrites a session's own inspection choice.
 - Cover a failed settings write, future-version rejection and startup migration
   with the existing gates. Storage keys, recovery archives, IndexedDB, sessions v8
   and Training v1 do not change. The keys use the same checked result change,
   deletion record and Undo paths as the buttons.
-- Native and complete Drive v1 backups carry both values. After digest verification,
+- Native and complete Drive v1 backups carry the values. After digest verification,
   a missing value takes its default and an invalid one is rejected.
 - Export before downgrading. Older builds reject v34 envelopes, may reject newer
   complete backups, and drop the new fields from native backups. Use a v34-aware

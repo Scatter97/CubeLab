@@ -599,6 +599,15 @@ it('lists the keyboard shortcuts and turns them off', () => {
   expect(onChange).toHaveBeenCalledWith({ keyboardShortcuts: false })
 })
 
+it('turns inspection off for blindfolded events', () => {
+  const onChange = vi.fn()
+  renderSettings({ onChange })
+  const toggle = screen.getByTestId('skip-blind-inspection')
+  expect(toggle).not.toBeChecked()
+  fireEvent.click(toggle)
+  expect(onChange).toHaveBeenCalledWith({ skipBlindInspection: true })
+})
+
 it('turns on the inspection voice and says when beeps will play instead', () => {
   const onChange = vi.fn()
   renderSettings({ onChange })

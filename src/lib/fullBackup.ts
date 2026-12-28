@@ -180,6 +180,7 @@ function settingsComparable(original: Record<string, unknown>): Record<string, u
     showConfirmTimeComment: true,
     keyboardShortcuts: true,
     inspectionVoice: false,
+    skipBlindInspection: false,
     experimentalUiComponents: false,
     timerInputMode: 'keyboard',
     solveEntryMode: 'timer',

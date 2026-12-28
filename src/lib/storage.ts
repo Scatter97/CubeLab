@@ -104,6 +104,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showConfirmTimeComment: true,
   keyboardShortcuts: true,
   inspectionVoice: false,
+  skipBlindInspection: false,
   experimentalUiComponents: false,
   showTimerDecimalSmall: false,
   hideEvenTimerSeconds: false,
@@ -812,6 +813,8 @@ export function parseSettingsData(value: unknown): Settings | null {
     keyboardShortcuts: value.keyboardShortcuts !== false,
     // v1–33 never spoke during inspection.
     inspectionVoice: value.inspectionVoice === true,
+    // v1–33 used the session or global inspection choice for every event.
+    skipBlindInspection: value.skipBlindInspection === true,
     // v1–31 always used the original custom dropdown and popover controls.
     experimentalUiComponents: value.experimentalUiComponents === true,
     showTimerDecimalSmall:

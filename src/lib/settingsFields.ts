@@ -25,6 +25,7 @@ export const SETTINGS_FIELD_KEYS = [
   'showConfirmTimeComment',
   'keyboardShortcuts',
   'inspectionVoice',
+  'skipBlindInspection',
   'experimentalUiComponents',
   'showTimerDecimalSmall',
   'hideEvenTimerSeconds',

@@ -1830,6 +1830,20 @@ it('keeps the inspection voice off by default and round-trips turning it on', ()
   expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 33, settings: { inspectionVoice: false } })
 })
 
+it('keeps blindfolded inspection as it was by default and round-trips skipping it', () => {
+  expect(DEFAULT_SETTINGS.skipBlindInspection).toBe(false)
+  const { skipBlindInspection: _skip, ...older } = DEFAULT_SETTINGS
+  for (const invalid of ['true', 1, null]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, skipBlindInspection: invalid })).toMatchObject({ skipBlindInspection: false })
+  }
+  const storage = new MemoryStorage()
+  const chosen = { ...DEFAULT_SETTINGS, skipBlindInspection: true }
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(loadSettings(storage)).toEqual(chosen)
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 33, settings: older }))
+  expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 33, settings: { skipBlindInspection: false } })
+})
+
 it('disables experimental UI components by default and round-trips enabling them', () => {
   expect(DEFAULT_SETTINGS.experimentalUiComponents).toBe(false)
   const { experimentalUiComponents: _experimentalUi, ...older } = DEFAULT_SETTINGS

@@ -21,6 +21,7 @@
     "showConfirmTimeComment": false,
     "keyboardShortcuts": false,
     "inspectionVoice": true,
+    "skipBlindInspection": true,
     "experimentalUiComponents": true,
     "timerInputMode": "both",
     "solveEntryMode": "typing",

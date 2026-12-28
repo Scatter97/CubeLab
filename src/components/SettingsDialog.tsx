@@ -596,6 +596,24 @@ function SettingsContent({
                 onCheckedChange={() => onChange({ inspectionEnabled: !settings.inspectionEnabled })} />
             </div>
 
+            <div className="settings-row">
+              <div className="settings-row-copy">
+                <Label className="settings-row-label" htmlFor="skip-blind-inspection" data-keywords="blind bld mbld multi-blind">
+                  No inspection for blindfolded events
+                </Label>
+                <span className="settings-row-description" id="skip-blind-inspection-help">
+                  Applies to 3×3, 4×4, 5×5 and multi blindfolded, even in sessions with inspection on.
+                </span>
+              </div>
+              <SwitchControl
+                id="skip-blind-inspection"
+                checked={settings.skipBlindInspection}
+                className="settings-switch"
+                aria-describedby="skip-blind-inspection-help"
+                data-testid="skip-blind-inspection"
+                onCheckedChange={() => onChange({ skipBlindInspection: !settings.skipBlindInspection })} />
+            </div>
+
             <label className="settings-field">
               <span className="settings-field-label" data-keywords={INSPECTION_DIRECTION_OPTIONS.map(option => option.label).join(' ')}>Inspection timer</span>
               <Select

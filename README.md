@@ -1335,7 +1335,10 @@ before the solve begins. Inspection cannot be changed while timing is active;
 the header Settings button is disabled until the timer returns to idle.
 
 All events, including practice events, use the same
-15-second inspection and `+2`/DNF boundaries.
+15-second inspection and `+2`/DNF boundaries. **Settings → Timer → No inspection
+for blindfolded events** (off by default) starts 3×3, 4×4, 5×5 and multi
+blindfolded solves without it, even in a session that has inspection on. The
+session keeps its own choice, which applies again when the setting is off.
 CubeLab does not implement competition-specific time limits or cutoffs, because
 those are set per competition rather than by the WCA solve regulations. The
 timer machine has no event input, so an event cannot change timing or penalty

@@ -14,6 +14,7 @@ import {
   getEventLabel,
   EVENT_MENU_GROUPS,
   getEventOptions,
+  isBlindfoldedEvent,
 } from '../lib/events'
 import type {
   CompetitionFormat,
@@ -35,6 +36,7 @@ interface SessionSetupDialogProps {
   sessions: readonly SessionNameCandidate[]
   defaultEvent: PuzzleEvent
   defaultInspectionEnabled: boolean
+  skipBlindInspection?: boolean
   defaultPreferences?: SessionPreferences
   onClose: () => void
   onCreate: (
@@ -83,6 +85,7 @@ function SessionSetupContent({
   sessions,
   defaultEvent,
   defaultInspectionEnabled,
+  skipBlindInspection = false,
   defaultPreferences,
   onClose,
   onCreate,
@@ -102,6 +105,8 @@ function SessionSetupContent({
   const [inspectionEnabled, setInspectionEnabled] = useState(
     defaultPreferences?.inspectionEnabled ?? defaultInspectionEnabled,
   )
+  // The choice is still saved, so it applies again if the setting is turned off.
+  const inspectionSkipped = skipBlindInspection && isBlindfoldedEvent(event)
   const [unofficial, setUnofficial] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [nameTouched, setNameTouched] = useState(false)
@@ -332,11 +337,14 @@ function SessionSetupContent({
           <div className="settings-row-copy">
             <span className="settings-row-label">Enable inspection</span>
             <span className="settings-row-description">
-              Use this session’s inspection override.
+              {inspectionSkipped
+                ? 'Off for blindfolded events in Settings → Timer.'
+                : 'Use this session’s inspection override.'}
             </span>
           </div>
           <SwitchControl
-            checked={inspectionEnabled}
+            checked={inspectionEnabled && !inspectionSkipped}
+            disabled={inspectionSkipped}
             aria-label="Enable inspection"
             className="settings-switch"
             onCheckedChange={() => setInspectionEnabled(!inspectionEnabled)} />
