@@ -28,7 +28,7 @@ export const TrainingAttempts = memo(function TrainingAttempts({
   attempts, selectedId, locked, showEstimated, onOpen, onCorrectResult, onDelete, onNotify,
 }: Props) {
   const history = useHistoryList(attempts)
-  const { openMenu, menuRef, toggleMenu, hoverMenu, closeMenu } =
+  const { openMenu, menuRef, toggleMenu, closeMenu } =
     useHistoryMenu(attempts, history.scrollRef, history.captureAnchor, locked)
   const attempt = openMenu?.item
   const outcome = attempt ? trainingOutcome(attempt.result) : null
@@ -61,7 +61,6 @@ export const TrainingAttempts = memo(function TrainingAttempts({
             main={{
               'aria-haspopup': 'menu', 'aria-expanded': menuOpen, disabled: locked,
               onClick: event => toggleMenu(attempt, event.currentTarget),
-              onMouseEnter: event => hoverMenu(attempt, event.currentTarget),
             }}>
             <span className="history-meta">
               <span>#{number}</span><span aria-hidden="true">·</span>

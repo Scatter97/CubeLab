@@ -1,9 +1,22 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:1`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Solve menu stays on the clicked solve — 2026-12-28 (0.09.261228:2)
+
+- Hovering another row no longer moves an open solve menu to that row, in every
+  Solves layout and in Training attempts. Clicking another row still switches.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors, 23 warnings),
+`SolveHistory` Vitest (23; the four new hover cases fail without the fix),
+normal production `npm run build` and `git diff --check`. Chromium Playwright
+(`--workers=4`) `e2e/training.spec.ts` and `e2e/cstimer-solves.spec.ts`: 45
+passed, 1 failed. The failure, "storage conflicts preserve external bytes and
+retain unsaved completions for recovery", also fails 3/3 on unmodified
+`98364d2`. Firefox, WebKit and the full suites were not run.
 
 ## Latest solve empty-space actions — 2026-12-28 (0.09.261228:1)
 

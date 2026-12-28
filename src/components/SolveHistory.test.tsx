@@ -298,6 +298,24 @@ describe('one-line Solves views', () => {
     expect(props.onOpenDetails).toHaveBeenCalledWith('12', 5)
   })
 
+  it.each([
+    ['list', {}],
+    ['averages', { view: 'averages' as const }],
+    ['pace', { view: 'pace' as const }],
+    ['csTimer table', { compact: true }],
+  ])('keeps the open menu on the clicked solve while hovering others in the %s', (_, layout) => {
+    render(<SolveHistory {...props} {...layout} />)
+    const rows = screen.getAllByTestId('history-main')
+    fireEvent.click(rows[1]!)
+    const name = screen.getByRole('menu').getAttribute('aria-label')
+    fireEvent.mouseEnter(rows[2]!)
+    expect(screen.getByRole('menu')).toHaveAttribute('aria-label', name)
+    fireEvent.pointerDown(rows[2]!)
+    expect(screen.queryByRole('menu')).toBeNull()
+    fireEvent.click(rows[2]!)
+    expect(screen.getByRole('menu')).not.toHaveAttribute('aria-label', name)
+  })
+
   it('opens the solve card or the csTimer dialog from the pinned solve', () => {
     const { rerender } = render(<SolveHistory {...props} view="pace" />)
     fireEvent.click(screen.getByTestId('latest-main'))

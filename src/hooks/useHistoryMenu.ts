@@ -54,11 +54,6 @@ export function useHistoryMenu<T extends { id: string }>(
     else showMenu(item, trigger)
   }, [closeMenu, locked, showMenu])
 
-  const hoverMenu = useCallback((item: T, trigger: HTMLElement) => {
-    const current = anchorRef.current
-    if (current && current.id !== item.id) showMenu(item, trigger)
-  }, [showMenu])
-
   const trigger = anchor?.trigger
   useEffect(() => {
     if (trigger) menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus({ preventScroll: true })
@@ -107,5 +102,5 @@ export function useHistoryMenu<T extends { id: string }>(
     }
   }, [anchor, closeMenu, scrollRef])
 
-  return { openMenu, menuRef, toggleMenu, hoverMenu, closeMenu }
+  return { openMenu, menuRef, toggleMenu, closeMenu }
 }

@@ -83,7 +83,6 @@ interface SolveRowProps {
   dialog: boolean
   menuOpen: boolean
   onOpenMenu: (solve: Solve, trigger: HTMLElement) => void
-  onHoverMenu: (solve: Solve, trigger: HTMLElement) => void
   onSetPenalty: (id: string, penalty: Penalty) => void
 }
 
@@ -152,7 +151,6 @@ const SolveRow = memo(function SolveRow({
   dialog,
   menuOpen,
   onOpenMenu,
-  onHoverMenu,
   onSetPenalty,
 }: SolveRowProps) {
   const time = formatSolveTime(solve.rawMs, solve.penalty)
@@ -179,8 +177,6 @@ const SolveRow = memo(function SolveRow({
         'aria-label': `Solve ${number}, ${time.display}${time.suffix ?? ''}. Open solve actions.`,
         'data-testid': 'history-main',
         onClick: event => onOpenMenu(solve, event.currentTarget),
-        // While a row menu is open, hovering another solve promotes it.
-        onMouseEnter: event => onHoverMenu(solve, event.currentTarget),
       }}
       actions={<PenaltyActions solve={solve} number={number} onSetPenalty={onSetPenalty} />}
     >
@@ -433,7 +429,7 @@ export const SolveHistory = memo(function SolveHistory({
   const [commentEditing, setCommentEditing] = useState(false)
   const closeEditor = useCallback(() => setCommentEditing(false), [])
   const useDialog = csTimerSolveMenu && !!onOpenDetails
-  const { openMenu, menuRef, toggleMenu, hoverMenu, closeMenu } =
+  const { openMenu, menuRef, toggleMenu, closeMenu } =
     useHistoryMenu(solves, scrollRef, captureAnchor, useDialog, closeEditor)
   // Pressing Enter in the comment box returns to the timer without leaving a focus ring on the row.
   const handleCloseMenu = useCallback(() => closeMenu(false), [closeMenu])
@@ -625,7 +621,6 @@ export const SolveHistory = memo(function SolveHistory({
         aria-label={`Solve ${number}, ${time}${solve.penalty === '+2' ? ' with +2' : ''}${solve.comment ? ', has a comment' : ''}. Open solve actions.`}
         aria-haspopup={useDialog ? 'dialog' : 'menu'}
         aria-expanded={useDialog ? undefined : openMenu?.id === solve.id}
-        onMouseEnter={event => hoverMenu(solve, event.currentTarget)}
         onClick={event => openActions(solve, event.currentTarget)}>
         <span className="solve-line-number" style={{ minWidth: numberWidth }}>{number}</span>
         <span className="solve-line-time" title={solve.comment || undefined}>
@@ -824,7 +819,6 @@ export const SolveHistory = memo(function SolveHistory({
                 aria-label={`Solve ${number}, ${time}. Open solve actions.`}
                 aria-haspopup={useDialog ? 'dialog' : 'menu'}
                 aria-expanded={useDialog ? undefined : openMenu?.id === solve.id}
-                onMouseEnter={event => hoverMenu(solve, event.currentTarget)}
                 onClick={event => openActions(solve, event.currentTarget)}>
                 <span className="solve-table-number" title={solve.comment || undefined}>
                   {number}{solve.comment && '*'}
@@ -859,7 +853,6 @@ export const SolveHistory = memo(function SolveHistory({
             menuOpen={openMenu?.id === item.solve.id}
             dialog={useDialog}
             onOpenMenu={openActions}
-            onHoverMenu={hoverMenu}
             onSetPenalty={handleRowPenalty}
           />
         )
