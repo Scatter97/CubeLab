@@ -1,3 +1,5 @@
+import { Toggle } from '@/components/ui/controls'
+import { Alert, Button, Card } from '@/components/ui/elements'
 import { downloadTrainingRecovery } from './training/downloadTrainingRecovery'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type RefCallback } from 'react'
 import type { Settings } from '../types'
@@ -159,10 +161,10 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
 
   if (!data || !prefs) return (
     <main className="training-unavailable">
-      <h1>Training unavailable</h1><p role="alert">{state.error}</p>
+      <h1>Training unavailable</h1><Alert role="alert">{state.error}</Alert>
       <p>You can still use Timer.</p>
-      <button type="button" className="button button-secondary" onClick={controller.retrySave}>Retry</button>
-      <button type="button" className="button button-secondary" onClick={() => downloadTrainingRecovery(controller)}>Download recovery copy</button>
+      <Button type="button" className="button button-secondary" onClick={controller.retrySave}>Retry</Button>
+      <Button type="button" className="button button-secondary" onClick={() => downloadTrainingRecovery(controller)}>Download recovery copy</Button>
     </main>
   )
   const result = sample !== null ? { rawMs: sample, penalty: 'none' as const }
@@ -242,16 +244,16 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
                 </p>
               </div>
               <div className="training-actions">
-                {!sessionFlow || last.mode === 'execution' ? <button type="button" className="button button-secondary button-small" disabled={locked || !canRetry}
+                {!sessionFlow || last.mode === 'execution' ? <Button type="button" className="button button-secondary button-small" disabled={locked || !canRetry}
                   title={canRetry ? undefined : 'Enable this case in Edit cases to retry it.'}
                   onClick={() => { setMinimizedResultId(null); void controller.retryCase(last.caseId) }}>
                   {displayedCategory === retryCategory ? 'Retry case' : `Retry in ${last.setId.toUpperCase()} execution`}
-                </button> : null}
-                <button type="button" className="button button-secondary button-small" disabled={locked}
+                </Button> : null}
+                <Toggle type="button" className="button button-secondary button-small" disabled={locked}
                   aria-pressed={data.preferences.sets[last.setId].difficultCaseIds.includes(last.caseId)}
-                  onClick={() => controller.toggleDifficult(last.caseId)}>Mark difficult</button>
-                <button type="button" className="button button-secondary button-small" disabled={locked}
-                  onClick={() => setDetailId(last.id)}>Attempt details</button>
+                  onClick={() => controller.toggleDifficult(last.caseId)}>Mark difficult</Toggle>
+                <Button type="button" className="button button-secondary button-small" disabled={locked}
+                  onClick={() => setDetailId(last.id)}>Attempt details</Button>
               </div>
             </div>
           </ToolPanel>
@@ -265,20 +267,20 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
     </div>
     {cstimerLayout && hasSidebar ? <TimesWidthHandle locked={locked} scope={TRAINING_PANEL_SCOPE} /> : null}
     {hasSidebar ? <aside className="side-column training-sidebar" aria-label="Training controls and insights">
-      {session ? <section className="panel session-panel training-controls" aria-label="Current session">
+      {session ? <Card className="panel session-panel training-controls" aria-label="Current session">
         <div className="panel-heading"><h2>Current session</h2></div>
         <p><strong>{session.name}</strong></p>
         <p className="training-muted">{trainingCategoryName(displayedCategory)} · {session.cases.length} {session.cases.length === 1 ? 'case' : 'cases'}</p>
         <div className="training-actions">
           {!sessionFlow && category?.endsWith(':recognition') && !calibration && !locked ? (
-            <button type="button" className="text-button" onClick={() => controller.startCalibration()}>
+            <Button type="button" className="text-button" onClick={() => controller.startCalibration()}>
               {latestTrainingCalibration(data, setId) ? 'Recalibrate' : 'Calibrate'} {setId.toUpperCase()}
-            </button>
+            </Button>
           ) : null}
-          <button type="button" className="button button-secondary button-small" disabled={locked}
-            onClick={onRequestEnd}>End session</button>
+          <Button type="button" className="button button-secondary button-small" disabled={locked}
+            onClick={onRequestEnd}>End session</Button>
         </div>
-      </section> : <TrainingSetup data={data} state={state} controller={controller} eligible={eligible} locked={locked}
+      </Card> : <TrainingSetup data={data} state={state} controller={controller} eligible={eligible} locked={locked}
         openCases={() => setDialog('cases')} openReports={() => setDialog('reports')} />}
       <SidebarSplit historyLabel="Attempts" percent={split} onPercentChange={resizeSidebar}
         statistics={layout => (

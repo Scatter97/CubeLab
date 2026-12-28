@@ -1,3 +1,5 @@
+import { Checkbox } from '@/components/ui/controls'
+import { Button, Card } from '@/components/ui/elements'
 import { pendingTrainingReports } from '../../lib/training/visits'
 import type { TrainingController, TrainingControllerState } from '../../lib/training/controller'
 import type { TrainingData, TrainingSetId } from '../../lib/training/types'
@@ -33,14 +35,14 @@ export function TrainingSetup({ data, state, controller, eligible, locked, openC
   const eligibility = trainingSelectionMessage(count, eligible, prefs.includeSetupMoves)
 
   return (
-    <section className="panel session-panel training-controls" aria-label="Training Setup">
+    <Card className="panel session-panel training-controls" aria-label="Training Setup">
       <div className="panel-heading">
         <h2>Training Setup</h2>
         <TrainingActions label={reports ? `Training options, ${reports} new reports` : 'Training options'}
           disabled={locked} indicator={reports} focusFallback>{close => <>
-          <button type="button" className="text-button" onClick={() => { close(); openReports() }}>
+          <Button type="button" className="text-button" onClick={() => { close(); openReports() }}>
             Practice history{reports ? ` (${reports} new)` : ''}
-          </button>
+          </Button>
           {presets.length ? (
             <label className="training-preset-field">Preset
               <AdaptiveSelect
@@ -72,17 +74,17 @@ export function TrainingSetup({ data, state, controller, eligible, locked, openC
             }} />
           </label>
           <label className="settings-checkbox">
-            <input type="checkbox" checked={prefs.includeSetupMoves} onChange={event => {
-              void controller.selectCategory(`${setId}:${event.target.checked ? 'recognition' : 'execution'}`)
+            <Checkbox checked={prefs.includeSetupMoves} onCheckedChange={next => {
+              void controller.selectCategory(`${setId}:${next ? 'recognition' : 'execution'}`)
             }} /> Include setup moves
           </label>
         </div>
-        <button type="button" className="text-button training-selected-cases" aria-label={`${selectedCases}, edit cases`} onClick={openCases}>
+        <Button type="button" className="text-button training-selected-cases" aria-label={`${selectedCases}, edit cases`} onClick={openCases}>
           {selectedCases}
-        </button>
+        </Button>
       </fieldset>
       {eligibility ? <p className="training-muted" role="status">{eligibility}</p> : null}
       {state.renewalRecommended && !state.calibration ? <p className="training-muted" role="status">Recalibration recommended.</p> : null}
-    </section>
+    </Card>
   )
 }

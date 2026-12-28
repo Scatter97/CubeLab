@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/elements'
 import { memo, useMemo } from 'react'
 import { archivedTrainingChange } from '../../lib/training/archive'
 import { trainingChangeLabel } from '../../lib/training/format'
@@ -22,8 +23,8 @@ const RecentSession = memo(function RecentSession({ data, visit, onReview, onCon
     <time dateTime={new Date(visit.startedAt).toISOString()}>{new Date(visit.startedAt).toLocaleDateString()}</time>
     <div className="training-actions">
       {onContinue && !visit.lifecycle?.reportPending &&
-        <button type="button" className="button button-primary button-small" onClick={() => onContinue(visit.id)}>Continue</button>}
-      <button type="button" className="button button-secondary button-small" aria-label={`Review ${name}`} onClick={() => onReview(visit.id)}>Review</button>
+        <Button type="button" className="button button-primary button-small" onClick={() => onContinue(visit.id)}>Continue</Button>}
+      <Button type="button" className="button button-secondary button-small" aria-label={`Review ${name}`} onClick={() => onReview(visit.id)}>Review</Button>
     </div>
   </li>
 })
@@ -46,6 +47,6 @@ export function TrainingRecentSessions({ data, visits, onReview, onContinue, onS
       {visits.map((visit, index) => <RecentSession key={visit.id} data={data} visit={visit}
         onReview={onReview} onContinue={index === 0 ? onContinue : undefined} />)}
     </ul>
-    {onShowMore ? <button type="button" className="button button-secondary training-recent-more" onClick={onShowMore}>Show more</button> : null}
+    {onShowMore ? <Button type="button" className="button button-secondary training-recent-more" onClick={onShowMore}>Show more</Button> : null}
   </div>
 }

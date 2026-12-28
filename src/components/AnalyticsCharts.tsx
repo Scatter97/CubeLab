@@ -1,3 +1,4 @@
+import { Table } from '@/components/ui/elements'
 import {
   memo,
   useEffect,
@@ -849,7 +850,7 @@ export const ActivityHeatmap = memo(function ActivityHeatmap({
         role="region"
         aria-label={`Daily solve activity, ${rangeDescription}. Scroll horizontally for the full range.`}
       >
-        <table className="analytics-heatmap">
+        <Table className="analytics-heatmap">
           <caption className="sr-only">
             Daily solve activity from {rangeDescription}. {activeDays} active
             days.
@@ -912,7 +913,7 @@ export const ActivityHeatmap = memo(function ActivityHeatmap({
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
       <div className="analytics-heatmap-legend" aria-hidden="true">
         <span>Less</span>

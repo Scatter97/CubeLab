@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/elements'
 import type { ListedFullBackup } from '../lib/fullBackup'
 
 function countLabel(count: number, singular: string, plural: string): string {
@@ -49,7 +50,7 @@ export function DriveBackupList({ backups, busy, onRequestRestore, showWarning =
           backups.map((backup) => (
             <li key={backup.fileId}>
               <DriveBackupSummary backup={backup} />
-              <button
+              <Button
                 type="button"
                 className="button button-secondary"
                 disabled={busy}
@@ -57,7 +58,7 @@ export function DriveBackupList({ backups, busy, onRequestRestore, showWarning =
                 onClick={() => onRequestRestore(backup)}
               >
                 Restore
-              </button>
+              </Button>
             </li>
           ))
         )}

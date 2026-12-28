@@ -349,6 +349,15 @@ including interaction rules, settings defaults, session overrides and persistenc
   automatic `+2` and DNF penalties, a count-down or count-up display, and
   independent optional warnings when the **8 or 12 seconds have elapsed** (7 or
   3 seconds remaining in count-down mode).
+- **Settings → Appearance → Experimental → Experimental UI components** is
+  off by default. Turn it on to use compact shadcn/ui controls in the current
+  theme. This includes searchable event pickers, menus, session popovers,
+  switches, checkboxes, segmented radio choices, sliders, inputs, buttons,
+  Analytics tabs, Training disclosures and backup progress. Cards, tables,
+  loading placeholders, alerts, badges and keyboard hints use the same palette.
+  Turn it off to return to the original controls without resetting preferences.
+  Native modal dialogs, hold confirmations, the timer surface, drag handles,
+  puzzle drawings, charts and calendar grids keep their specialized behavior.
 - **Categorized Settings dialog** with Timer, Appearance, Statistics, Training,
   Data & backups, and About. Timer includes inspection, controls, feedback and
   warnings. Appearance includes theme, accent, custom colors, scramble preferences,

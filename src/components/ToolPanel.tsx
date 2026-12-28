@@ -1,3 +1,5 @@
+import { Toggle } from '@/components/ui/controls'
+import { Alert, Button } from '@/components/ui/elements'
 import { variableCube } from '../lib/practiceScramble'
 import {
   useCallback,
@@ -617,23 +619,23 @@ export function ToolPanel({
 
       <div className="scramble-draw-header" data-testid="tool-panel-drag-handle" title={panelId ? undefined : 'Drag to move'} onPointerDown={beginInteraction('drag')} onPointerMove={moveInteraction} onPointerUp={endInteraction} onPointerCancel={cancelPointer} onLostPointerCapture={cancelPointer}>
         <span>{title ?? toolLabel(activeTool)}</span>
-        {onToggleMinimized ? <button type="button" disabled={timerActive} onClick={onToggleMinimized} aria-label={`${minimized ? 'Expand' : 'Minimize'} ${title}`}>{minimized ? '+' : '−'}</button> : null}
+        {onToggleMinimized ? <Button type="button" disabled={timerActive} onClick={onToggleMinimized} aria-label={`${minimized ? 'Expand' : 'Minimize'} ${title}`}>{minimized ? '+' : '−'}</Button> : null}
         {!children && activeTool === 'drawScramble' && !modePromptOpen && onSelectMode ? <div className="tool-mode-buttons" onPointerDown={event => event.stopPropagation()}>
-          {(['net', '3d'] as const).map(option => <button key={option} type="button" disabled={timerActive} aria-pressed={mode === option} onClick={() => chooseDrawMode(option)}>{option === 'net' ? '2D' : '3D'}</button>)}
+          {(['net', '3d'] as const).map(option => <Toggle key={option} type="button" disabled={timerActive} aria-pressed={mode === option} onClick={() => chooseDrawMode(option)}>{option === 'net' ? '2D' : '3D'}</Toggle>)}
         </div> : null}
         {onClose ? (
-          <button type="button" className="tool-panel-close" data-testid="tool-panel-close"
+          <Button type="button" className="tool-panel-close" data-testid="tool-panel-close"
             aria-label={`Close ${toolLabel(activeTool)} tool panel`} title="Close tool panel"
             onClick={onClose}>
             <CloseIcon size={15} />
-          </button>
+          </Button>
         ) : null}
       </div>
       {!minimized ? <>{!children && activeTool === 'drawScramble' && !modePromptOpen && cubes && cubes.length > 1 ? (
         <div className="tool-cube-picker" role="group" aria-label="Cube to draw">
-          <button type="button" disabled={timerActive || cubeIndex === 0} aria-label="Previous cube" title="Previous cube" onClick={() => setPickedCube({ scramble, index: cubeIndex - 1 })}><ArrowLeftIcon size={13} /></button>
+          <Button type="button" disabled={timerActive || cubeIndex === 0} aria-label="Previous cube" title="Previous cube" onClick={() => setPickedCube({ scramble, index: cubeIndex - 1 })}><ArrowLeftIcon size={13} /></Button>
           <span aria-live="polite">{leg ? label : 'Cube'} {cubeIndex + 1} of {cubes.length}</span>
-          <button type="button" disabled={timerActive || cubeIndex === cubes.length - 1} aria-label="Next cube" title="Next cube" onClick={() => setPickedCube({ scramble, index: cubeIndex + 1 })}><ArrowRightIcon size={13} /></button>
+          <Button type="button" disabled={timerActive || cubeIndex === cubes.length - 1} aria-label="Next cube" title="Next cube" onClick={() => setPickedCube({ scramble, index: cubeIndex + 1 })}><ArrowRightIcon size={13} /></Button>
         </div>
       ) : null}<div className="scramble-draw-stage" style={{ position: 'relative' }}>
         {children ?? (activeTool === 'drawScramble' ? (
@@ -646,28 +648,28 @@ export function ToolPanel({
                 aria-label="Scramble drawing style"
                 data-selected-index={promptMode === 'net' ? 0 : 1}
               >
-                <button
+                <Toggle
                   type="button"
                   aria-pressed={promptMode === 'net'}
                   onClick={() => setPromptMode('net')}
                 >
                   2D net
-                </button>
-                <button
+                </Toggle>
+                <Toggle
                   type="button"
                   aria-pressed={promptMode === '3d'}
                   onClick={() => setPromptMode('3d')}
                 >
                   3D cube
-                </button>
+                </Toggle>
               </div>
-              <button
+              <Button
                 type="button"
                 className="button button-primary button-small"
                 onClick={() => chooseDrawMode(promptMode)}
               >
                 Confirm
-              </button>
+              </Button>
               <span>You can change this later in the tool header.</span>
             </div>
           ) : customEvent ? (
@@ -686,9 +688,9 @@ export function ToolPanel({
             <p className="scramble-draw-status">Preparing scramble…</p>
           ) : mode === 'net' ? (
             net ? <ScrambleNet net={net} /> : ftoNet ? <FtoScrambleNet net={ftoNet} /> : (
-              <p className="scramble-draw-status" role="alert">
+              <Alert className="scramble-draw-status" role="alert">
                 This scramble cannot be drawn.
-              </p>
+              </Alert>
             )
           ) : !puzzle ? (
             <p className="scramble-draw-status" role="status" data-testid="draw-scramble-unavailable">
@@ -755,7 +757,7 @@ export function ToolPanel({
               }}
             >
               <DropdownMenuTrigger asChild>
-                <button
+                <Button
                   ref={buttonRef}
                   type="button"
                   className="scramble-draw-select shadcn-tool-trigger"
@@ -764,7 +766,7 @@ export function ToolPanel({
                 >
                   <span className="scramble-draw-select-value">{toolLabel(activeTool)}</span>
                   <ChevronUpIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-                </button>
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 side="top"

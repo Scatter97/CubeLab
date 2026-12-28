@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/elements'
 import { CheckIcon } from './Icons'
 
 export interface ToastData {
@@ -23,18 +24,18 @@ export function Toast({ toast, onAction, onDismiss }: ToastProps) {
       </span>
       <span className="toast-message">{toast.message}</span>
       {toast.actionLabel ? (
-        <button type="button" className="toast-action" onClick={onAction}>
+        <Button type="button" className="toast-action" onClick={onAction}>
           {toast.actionLabel}
-        </button>
+        </Button>
       ) : null}
-      <button
+      <Button
         type="button"
         className="toast-dismiss"
         onClick={onDismiss}
         aria-label="Dismiss notification"
       >
         ×
-      </button>
+      </Button>
     </div>
   )
 }

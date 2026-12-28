@@ -1,3 +1,4 @@
+import { Button, Table } from '@/components/ui/elements'
 import { memo, useMemo } from 'react'
 import { StatColumns, StatisticsPanel } from './StatisticsPanel'
 import type { CSSProperties } from 'react'
@@ -392,7 +393,7 @@ export const StatsPanel = memo(function StatsPanel({
     const interactive = editing && !measurement
     return (
       <div className="stats-table-scroll" aria-hidden={measurement || undefined}>
-        <table ref={interactive ? tableRef : undefined} className="stats-table" aria-label="Session statistics">
+        <Table ref={interactive ? tableRef : undefined} className="stats-table" aria-label="Session statistics">
           <thead>
             <tr {...(interactive ? rowHandlers : {})}>
               <th scope="col" aria-label="Statistic" />
@@ -422,7 +423,7 @@ export const StatsPanel = memo(function StatsPanel({
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
     )
   }
@@ -432,8 +433,8 @@ export const StatsPanel = memo(function StatsPanel({
       headingAction={onFinishReorder ? (
         <>
           <span className="stats-drag-hint">Drag headers</span>
-          <button ref={doneRef} type="button" className="button button-secondary stats-reorder-done"
-            aria-label="Done reordering columns" onClick={onFinishReorder}>Done</button>
+          <Button ref={doneRef} type="button" className="button button-secondary stats-reorder-done"
+            aria-label="Done reordering columns" onClick={onFinishReorder}>Done</Button>
         </>
       ) : totalHours && (
         <span className="stats-total-time" data-testid="session-total-time"

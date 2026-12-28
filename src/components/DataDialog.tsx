@@ -1,3 +1,4 @@
+import { Alert, Button, ButtonGroup, Table } from '@/components/ui/elements'
 import { BackupActionIcon } from './BackupActionIcon'
 import {
   useEffect,
@@ -269,7 +270,7 @@ export function DataDialog({
   }
 
   const feedback = isReading ? <p role="status">Reading…</p> :
-    error && <p className="data-error" role="alert" data-testid="backup-error">{error}</p>
+    error && <Alert className="data-error" role="alert" data-testid="backup-error">{error}</Alert>
 
   const fileInput = (
     <input
@@ -290,17 +291,17 @@ export function DataDialog({
       <section className="backup-panel-group backup-local-panel" aria-label="Local files">
         <h4 className="settings-subheading">Local files</h4>
         <div className="backup-action-grid">
-          <button type="button" className="button button-secondary" data-search-action
+          <Button type="button" className="button button-secondary" data-search-action
             data-testid="export-backup" disabled={busy || externallyDisabled}
             aria-busy={isExporting} onClick={() => void handleExport()}>
             <BackupActionIcon kind="file-download"/>{isExporting ? 'Exporting…' : 'Export backup'}
-          </button>
-          <button ref={importBackupRef} type="button" className="button button-secondary"
+          </Button>
+          <Button ref={importBackupRef} type="button" className="button button-secondary"
             data-testid="import-backup" data-search-action data-keywords="import native CubeLab"
             disabled={busy || externallyDisabled}
             onClick={() => chooseFile('native')}>
             <BackupActionIcon kind="file-upload"/>Restore from file
-          </button>
+          </Button>
         </div>
         <p className="settings-note">Restoring a CubeLab file replaces local sessions and settings after confirmation.</p>
         {localTraining && (
@@ -321,11 +322,11 @@ export function DataDialog({
           <h4 className="settings-subheading">Import from another timer</h4>
           <p className="settings-note">Preview and add sessions without replacing your solves or settings.</p>
         </div>
-        <button type="button" ref={csButton} className="button button-secondary" data-search-action
+        <Button type="button" ref={csButton} className="button button-secondary" data-search-action
           data-testid="import-cstimer" disabled={busy || externallyDisabled}
           onClick={() => chooseFile('cstimer')}>
           <BackupActionIcon kind="import"/>Import from csTimer
-        </button>
+        </Button>
         {importKind === 'cstimer' && feedback}
       </section>
     </div>
@@ -358,7 +359,7 @@ export function DataDialog({
                 aria-label="Sessions in this csTimer backup"
                 tabIndex={0}
               >
-                <table className="cs-preview-table">
+                <Table className="cs-preview-table">
                   <caption className="sr-only">
                     Session names and solve counts in this csTimer backup
                   </caption>
@@ -387,7 +388,7 @@ export function DataDialog({
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </Table>
               </div>
 
               {previewNotice ? (
@@ -401,15 +402,15 @@ export function DataDialog({
               ) : null}
 
               <div className="dialog-actions cs-preview-actions">
-                <button
+                <Button
                   type="button"
                   className="button button-secondary"
                   onClick={handleCancelPreview}
                   data-testid="cs-preview-cancel"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   className="button button-primary"
                   onClick={handleConfirmCsImport}
@@ -418,7 +419,7 @@ export function DataDialog({
                 >
                   Import {formatCount(csPreview.totalSessions)}{' '}
                   {plural(csPreview.totalSessions, 'session', 'sessions')}
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
@@ -476,13 +477,13 @@ export function DataDialog({
               </div>
 
               {error ? (
-                <p className="data-error" role="alert" data-testid="backup-error">
+                <Alert className="data-error" role="alert" data-testid="backup-error">
                   {error}
-                </p>
+                </Alert>
               ) : null}
 
-              <div className="dialog-actions">
-                <button
+              <ButtonGroup className="dialog-actions">
+                <Button
                   type="button"
                   className="button button-secondary"
                   onClick={handleClose}
@@ -490,8 +491,8 @@ export function DataDialog({
                   autoFocus
                 >
                   Close
-                </button>
-                <button
+                </Button>
+                <Button
                   ref={importBackupRef}
                   type="button"
                   className="button button-secondary"
@@ -500,8 +501,8 @@ export function DataDialog({
                   data-testid="import-backup"
                 >
                   {isReading ? 'Reading…' : 'Import backup'}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   className="button button-primary"
                   onClick={() => {
@@ -512,8 +513,8 @@ export function DataDialog({
                   data-testid="export-backup"
                 >
                   {isExporting ? 'Exporting…' : 'Export backup'}
-                </button>
-              </div>
+                </Button>
+              </ButtonGroup>
 
               <p className="dialog-note" data-testid="training-backup-note">
                 {trainingUnreadable && !localTraining

@@ -378,7 +378,7 @@ it('keeps csTimer imports on the additive preview path from the direct action', 
   fireEvent.click(screen.getByTestId('import-cstimer'))
   await chooseFile(JSON.stringify({ session1: [[[0, 1000], 'R U', '', 1700000000]], properties: { sessionData: { '1': { name: 'Practice', opt: {} } } } }))
   expect(onImport).not.toHaveBeenCalled()
-  expect(screen.getByTestId('cs-preview')).toBeVisible()
+  await waitFor(() => expect(screen.getByTestId('cs-preview')).toBeVisible())
   fireEvent.click(screen.getByTestId('cs-preview-cancel'))
   expect(screen.getByTestId('import-cstimer')).toBeEnabled()
 })

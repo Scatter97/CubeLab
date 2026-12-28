@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/elements'
 import { useEffect, useState, type ReactNode } from 'react'
 import { BetaBadge } from './BetaBadge'
 import { CubeMark, SettingsIcon } from './Icons'
@@ -62,7 +63,7 @@ export function AppHeader({
       </div>}
 
       {phone ? null : <nav className="app-nav" aria-label="Main views">
-        <button
+        <Button
           type="button"
           className="app-nav-button"
           aria-current={view === 'timer' ? 'page' : undefined}
@@ -70,8 +71,8 @@ export function AppHeader({
           onClick={event => onNavigate('timer', event.currentTarget)}
         >
           Timer
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="app-nav-button"
           aria-current={view === 'analytics' ? 'page' : undefined}
@@ -85,9 +86,9 @@ export function AppHeader({
           data-testid="analytics-nav"
         >
           Analytics
-        </button>
-        <button type="button" className="app-nav-button" aria-current={view === 'training' ? 'page' : undefined}
-          disabled={settingsLocked} onClick={event => onNavigate('training', event.currentTarget)} data-testid="training-nav">Training</button>
+        </Button>
+        <Button type="button" className="app-nav-button" aria-current={view === 'training' ? 'page' : undefined}
+          disabled={settingsLocked} onClick={event => onNavigate('training', event.currentTarget)} data-testid="training-nav">Training</Button>
       </nav>}
 
       <div className="header-actions">

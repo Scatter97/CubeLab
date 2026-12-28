@@ -1,3 +1,4 @@
+import { Input, Table } from '@/components/ui/elements'
 import { useId, useMemo, useState } from 'react'
 import { STANDARD_CASES } from '../../lib/training/catalog/standardCases'
 import { trainingStatistics, type TrainingMetric } from '../../lib/training/stats'
@@ -121,7 +122,7 @@ export function TrainingDetailedStatistics({
         <div className="training-stat-filters">
           <label>
             Search
-            <input
+            <Input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -163,7 +164,7 @@ export function TrainingDetailedStatistics({
             role="region"
             aria-label="Statistics by case"
           >
-            <table>
+            <Table>
               <thead>
                 <tr>
                   <th scope="col">Case</th>
@@ -205,7 +206,7 @@ export function TrainingDetailedStatistics({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           </div>
         ) : (
           <p role="status">

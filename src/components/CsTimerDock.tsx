@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/elements'
 import { useEffect, useRef, useState } from 'react'
 import { BetaBadge } from './BetaBadge'
 import { SettingsIcon, StopwatchIcon, BarChartIcon, CubeIcon } from './Icons'
@@ -77,13 +78,13 @@ export function CsTimerDock({
         onOpenAbout={onOpenAbout}
       />
       {([['timer','Timer',StopwatchIcon], ['analytics','Analytics',BarChartIcon], ['training','Training',CubeIcon]] as const).map(([page,label,Icon]) => (
-        <button type="button" key={page} style={{ gridArea: page }} className="cstimer-dock-button"
+        <Button type="button" key={page} style={{ gridArea: page }} className="cstimer-dock-button"
           aria-label={label} data-testid={page + '-nav'} aria-current={page === view ? 'page' : undefined}
           disabled={settingsLocked} onClick={event=>onNavigate(page,event.currentTarget)}>
           <Icon size={19} /><span>{label}</span>
-        </button>
+        </Button>
       ))}
-      <button
+      <Button
         type="button"
         className="cstimer-dock-button"
         style={{ gridArea: 'tools' }}
@@ -104,7 +105,7 @@ export function CsTimerDock({
       >
         <ToolsGlyph />
         <span>Tools</span>
-      </button>
+      </Button>
     </div>
   )
 }

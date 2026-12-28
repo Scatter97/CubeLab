@@ -1,3 +1,5 @@
+import { Segments } from './ui/controls'
+
 const HOLD_OPTIONS = [
   { value: 150, label: 'Quick · 0.15 s' },
   { value: 300, label: 'Standard · 0.30 s' },
@@ -11,19 +13,6 @@ interface HoldPresetsProps {
 }
 
 export function HoldPresets({ name, value, onChange }: HoldPresetsProps) {
-  return (
-    <div className="onboarding-segments hold-presets">
-      {HOLD_OPTIONS.map(option => (
-        <label key={option.value} className="onboarding-segment">
-          <input
-            type="radio"
-            name={name}
-            checked={value === option.value}
-            onChange={() => onChange(option.value)}
-          />
-          <span>{option.label}</span>
-        </label>
-      ))}
-    </div>
-  )
+  return <Segments className="hold-presets" label="Hold to start" options={HOLD_OPTIONS}
+    name={name} value={value} onChange={onChange} />
 }

@@ -252,3 +252,46 @@
     min-width: 0;
   }
 }
+
+/* Match existing dense rows and tap targets without enabling Preflight. */
+[data-slot="checkbox"][role="checkbox"] {
+  display: inline-grid;
+  place-content: center;
+  vertical-align: middle;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+
+[data-slot="checkbox"][role="checkbox"]:is([data-state="checked"], [data-state="indeterminate"]) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+[data-slot="switch"] .switch-track {
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+}
+
+[data-slot="switch"] [data-slot="switch-thumb"] {
+  width: 12px;
+  height: 12px;
+}
+
+[data-slot="switch"][aria-checked="true"] [data-slot="switch-thumb"] {
+  transform: translateX(14px);
+}
+
+.settings-volume [data-slot="slider"] {
+  width: 108px;
+  height: 20px;
+}
+
+[data-slot="slider-thumb"] {
+  cursor: grab;
+  border: 1px solid var(--surface);
+}

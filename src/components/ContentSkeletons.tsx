@@ -1,3 +1,4 @@
+import { Card, Skeleton } from '@/components/ui/elements'
 import { useMemo, type CSSProperties } from 'react'
 import { ANALYTICS_SECTION_LABELS, normalizeAnalyticsSections } from '../lib/analyticsSettings'
 import { RECENT_SESSION_SHORT } from '../lib/training/recentSessions'
@@ -28,19 +29,19 @@ function Overview({ count }: { count: number }) {
       <header className="analytics-section-header">
         <div className="analytics-section-heading">
           <h2>{ANALYTICS_SECTION_LABELS.overview}</h2>
-          {count > 0 && <span className="skeleton-block is-scope" />}
+          {count > 0 && <Skeleton className="skeleton-block is-scope" />}
         </div>
       </header>
-      {count === 0 ? <div className="analytics-overview-empty"><span className="skeleton-block is-scope" /></div> : (
+      {count === 0 ? <div className="analytics-overview-empty"><Skeleton className="skeleton-block is-scope" /></div> : (
         <div className="analytics-overview">
           {([['hero', hero], ['detail', detail]] as const).map(([variant, labels]) => (
             <div key={variant} className={'analytics-overview-' + variant} data-count={labels.length}>
               {labels.map(label => (
                 <div className={'analytics-stat is-' + variant} key={label}>
                   <span className="analytics-stat-label">{label}</span>
-                  <strong><span className="skeleton-block is-value" /></strong>
+                  <strong><Skeleton className="skeleton-block is-value" /></strong>
                   {(label.startsWith('Current') || label === 'Total solves') && (
-                    <span className="analytics-stat-detail"><span className="skeleton-block is-note" /></span>
+                    <span className="analytics-stat-detail"><Skeleton className="skeleton-block is-note" /></span>
                   )}
                 </div>
               ))}
@@ -56,7 +57,7 @@ function Plot() {
   return (
     <div className="analytics-chart">
       <div className="analytics-chart-plot skeleton-plot">
-        {Array.from({ length: 5 }, (_, i) => <span key={i} className="skeleton-block" />)}
+        {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="skeleton-block" />)}
       </div>
     </div>
   )
@@ -78,7 +79,7 @@ function Analysis({ tabs, empty }: { tabs: AnalyticsSectionSetting[], empty: boo
           ))}
         </div>
         <div className="analytics-analysis-mobile-select">
-          Analysis<span className="skeleton-block is-control" />
+          Analysis<Skeleton className="skeleton-block is-control" />
         </div>
       </div>
       <div className="analytics-analysis-content">
@@ -89,12 +90,12 @@ function Analysis({ tabs, empty }: { tabs: AnalyticsSectionSetting[], empty: boo
               <div className="analytics-chart-toolbar">
                 <span>Series</span>
                 {['Single', 'ao5', 'ao12', 'ao50', 'ao100', 'ao1000', 'Solve #', 'Date'].map(label => (
-                  <span className="time-trend-chip" key={label}><span className="skeleton-block is-chip" /></span>
+                  <span className="time-trend-chip" key={label}><Skeleton className="skeleton-block is-chip" /></span>
                 ))}
               </div>
             )}
             {empty || table ? Array.from({ length: empty ? 1 : 5 }, (_, i) => (
-              <span key={i} className="skeleton-block is-row" />
+              <Skeleton key={i} className="skeleton-block is-row" />
             )) : <Plot />}
           </div>
         </section>
@@ -109,24 +110,24 @@ function AlgorithmsSkeleton() {
       <header className="analytics-heading" aria-hidden="true">
         <h1>Algorithms</h1>
         <div className="analytics-heading-actions">
-          <span className="skeleton-block is-action" /><span className="skeleton-block is-action" />
+          <Skeleton className="skeleton-block is-action" /><Skeleton className="skeleton-block is-action" />
         </div>
       </header>
       <div className="panel training-algorithms-filters" aria-hidden="true">
-        <span className="skeleton-block is-action" /><span className="skeleton-block is-action" />
-        <span className="skeleton-block is-action" />
+        <Skeleton className="skeleton-block is-action" /><Skeleton className="skeleton-block is-action" />
+        <Skeleton className="skeleton-block is-action" />
       </div>
-      <section className="panel training-algorithms-section training-algorithms-summary" aria-hidden="true">
+      <Card className="panel training-algorithms-section training-algorithms-summary" aria-hidden="true">
         <h2>Practice summary</h2>
         <dl className="training-stat-grid">
           {['Attempts', 'Successes', 'DNF rate', 'Best measured', 'Mean measured'].map(label => (
-            <div key={label}><dt>{label}</dt><dd><span className="skeleton-block is-value" /></dd></div>
+            <div key={label}><dt>{label}</dt><dd><Skeleton className="skeleton-block is-value" /></dd></div>
           ))}
         </dl>
-      </section>
+      </Card>
       <div className="training-algorithms-charts" aria-hidden="true">
         {['Time progression', 'Practice volume'].map(title => (
-          <section key={title} className="panel training-algorithms-section"><h2>{title}</h2><Plot /></section>
+          <Card key={title} className="panel training-algorithms-section"><h2>{title}</h2><Plot /></Card>
         ))}
       </div>
     </main>
@@ -149,10 +150,10 @@ export function AnalyticsSkeleton(props: SkeletonProps) {
       role="status" aria-label="Loading analytics">
       <header className="analytics-heading" aria-hidden="true">
         <div className="analytics-heading-copy">
-          <h1>Analytics</h1><span className="skeleton-block is-count" />
+          <h1>Analytics</h1><Skeleton className="skeleton-block is-count" />
         </div>
         <div className="analytics-heading-actions">
-          <span className="skeleton-block is-action" />
+          <Skeleton className="skeleton-block is-action" />
         </div>
       </header>
       <span className="analytics-action analytics-filters-toggle" aria-hidden="true">Filters</span>
@@ -160,10 +161,10 @@ export function AnalyticsSkeleton(props: SkeletonProps) {
         <div className="analytics-filter-controls">
           {filters.map(([label, field]) => (
             <span className={'analytics-filter-field ' + field} key={field}>
-              {label}<span className="skeleton-block is-control" />
+              {label}<Skeleton className="skeleton-block is-control" />
             </span>
           ))}
-          <span className="skeleton-block is-action" />
+          <Skeleton className="skeleton-block is-action" />
         </div>
       </section>
       {visible.some(section => section.id === 'overview') && <Overview count={count} />}
@@ -178,7 +179,7 @@ function HubRows({ labels, className = '' }: { labels: readonly string[], classN
   return (
     <dl className={'training-hub-stats ' + className}>
       {labels.map(label => (
-        <div key={label}><dt>{label}</dt><dd><span className="skeleton-block is-value" /></dd></div>
+        <div key={label}><dt>{label}</dt><dd><Skeleton className="skeleton-block is-value" /></dd></div>
       ))}
     </dl>
   )
@@ -222,11 +223,11 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true 
   )
   const headline = content.hasAttempts ? (
     <div className="training-activity-headline">
-      <p className="training-activity-cadence"><span className="skeleton-block is-cadence" /></p>
+      <p className="training-activity-cadence"><Skeleton className="skeleton-block is-cadence" /></p>
     </div>
   ) : null
   const recentPanel = (
-    <section className="panel training-hub-panel training-hub-recent">
+    <Card className="panel training-hub-panel training-hub-recent">
       <div className="training-hub-cases">
         <h2>Recent sessions</h2><span className="text-button">View all</span>
       </div>
@@ -241,8 +242,8 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true 
                 <strong>{row.name}</strong>
                 <span>{row.type}</span>
                 <span className="training-recent-attempts">{row.attempts}<span> {row.attempts === 1 ? 'attempt' : 'attempts'}</span></span>
-                <span className="skeleton-block is-date" />
-                <span className="skeleton-block is-date" />
+                <Skeleton className="skeleton-block is-date" />
+                <Skeleton className="skeleton-block is-date" />
                 <div className="training-actions"><span className="button button-secondary button-small">Review</span></div>
               </li>
             ))}
@@ -253,13 +254,13 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true 
           {content.recent.slice(0, RECENT_SESSION_SHORT).map((row, i) => (
             <li key={i}>
               <div className="training-archive-row-copy"><strong>{row.name}</strong><span>{row.detail}</span></div>
-              <span className="skeleton-block is-date" />
+              <Skeleton className="skeleton-block is-date" />
               <div className="training-actions"><span className="button button-secondary button-small">Review</span></div>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   )
   return (
     <main className={'training-hub training-skeleton' + (cstimerLayout ? ' is-cstimer' : '') + (onePage ? ' is-one-page' : '')}
@@ -267,9 +268,9 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true 
       <div className="training-hub-content" aria-hidden="true">
         {onePage ? null : header}
         <div className="training-hub-grid">
-          <section className="panel training-hub-panel training-hub-setup">
+          <Card className="panel training-hub-panel training-hub-setup">
             {onePage ? header : <h2>Session setup</h2>}
-            <div className="training-hub-field">Session name<span className="skeleton-block is-input" /></div>
+            <div className="training-hub-field">Session name<Skeleton className="skeleton-block is-input" /></div>
             <div className="training-hub-category">
               {([
                 ['Algorithm set', [['OLL', content.setId === 'oll'], ['PLL', content.setId === 'pll']]],
@@ -298,16 +299,16 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true 
                 <span className="button button-primary">Begin training</span>
               </div>
             )}
-          </section>
+          </Card>
           <div className="training-hub-rail">
-            <section className="panel training-hub-panel training-hub-stats-panel">
+            <Card className="panel training-hub-panel training-hub-stats-panel">
               <div className="training-hub-cases">
                 <h2>{content.categoryName} statistics</h2>
                 <span className="text-button">Algorithms</span>
               </div>
               <HubRows labels={['Attempts', 'Best raw time', 'Mean raw time', 'DNF rate']} />
-            </section>
-            <section className="panel training-hub-panel training-hub-activity-panel">
+            </Card>
+            <Card className="panel training-hub-panel training-hub-activity-panel">
               <div className="training-hub-cases">
                 <h2>Practice activity</h2>
                 {onePage ? headline : null}
@@ -320,7 +321,7 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true 
               <ActivityCalendar />
               <HubRows className="training-activity-rows"
                 labels={['Current streak', 'Longest streak', 'Attempts (7 days)', 'Last practiced']} />
-            </section>
+            </Card>
           </div>
           {onePage ? recentPanel : null}
         </div>
@@ -339,7 +340,7 @@ function TrainingWorkspaceSkeleton({ content, cstimerLayout, showFooter = true }
       data-layout={cstimerLayout ? 'cstimer' : undefined} data-sidebar="open"
       role="status" aria-label="Loading training">
       <div className="primary-column" aria-hidden="true">
-        <section className="panel scramble-panel training-scramble">
+        <Card className="panel scramble-panel training-scramble">
           <div className="scramble-header">
             <div className="section-heading"><h2>Setup</h2></div>
             <div className="training-setup-toolbar">
@@ -349,22 +350,22 @@ function TrainingWorkspaceSkeleton({ content, cstimerLayout, showFooter = true }
           </div>
           <div className="scramble-body training-setup-body">
             <div className={'training-preparation' + (content.recognition ? ' is-recognition' : '')}>
-              <span className="skeleton-block is-scramble" />
+              <Skeleton className="skeleton-block is-scramble" />
               {content.recognition ? (
                 <div className="training-precursor">
-                  <span>Precursor after start</span><span className="skeleton-block is-precursor" />
+                  <span>Precursor after start</span><Skeleton className="skeleton-block is-precursor" />
                 </div>
               ) : (
                 <div className="training-current-case">
-                  <span className="skeleton-block is-case" /><span className="skeleton-block is-case-name" />
+                  <Skeleton className="skeleton-block is-case" /><Skeleton className="skeleton-block is-case-name" />
                 </div>
               )}
             </div>
           </div>
-        </section>
+        </Card>
         <div className="timer-stage phase-idle is-disabled">
           <div className="timer-surface">
-            <span className="readout-zone"><span className="skeleton-block is-timer-readout" /></span>
+            <span className="readout-zone"><Skeleton className="skeleton-block is-timer-readout" /></span>
           </div>
         </div>
         <div className="session-caption">
@@ -374,19 +375,19 @@ function TrainingWorkspaceSkeleton({ content, cstimerLayout, showFooter = true }
         </div>
       </div>
       <aside className="side-column training-sidebar" aria-hidden="true">
-        <section className="panel session-panel training-controls">
+        <Card className="panel session-panel training-controls">
           <div className="panel-heading"><h2>Current session</h2></div>
           {content.session ? <>
             <p><strong>{content.session.name}</strong></p>
             <p className="training-muted">{content.session.detail}</p>
           </> : <>
-            <p><span className="skeleton-block is-name" /></p>
-            <p className="training-muted"><span className="skeleton-block is-note" /></p>
+            <p><Skeleton className="skeleton-block is-name" /></p>
+            <p className="training-muted"><Skeleton className="skeleton-block is-note" /></p>
           </>}
           <div className="training-actions"><span className="button button-secondary button-small">End session</span></div>
-        </section>
+        </Card>
         <div className="sidebar-split" style={{ '--skeleton-split': split } as CSSProperties}>
-          <section className="panel stats-panel">
+          <Card className="panel stats-panel">
             <div className="stats-scroll">
               <div className="panel-heading">
                 <h2>Statistics</h2>
@@ -402,12 +403,12 @@ function TrainingWorkspaceSkeleton({ content, cstimerLayout, showFooter = true }
                       {row.window ? (
                         <span className={'stat-main' + (content.current ? ' has-current' : '') + (content.best ? ' has-best' : '')}>
                           <span className="stat-label">{row.label}</span>
-                          {content.current ? <span className="stat-current"><span>Current</span><strong><span className="skeleton-block is-stat" /></strong></span> : null}
-                          {content.best ? <span className="stat-best"><span>Best</span><strong><span className="skeleton-block is-stat" /></strong></span> : null}
+                          {content.current ? <span className="stat-current"><span>Current</span><strong><Skeleton className="skeleton-block is-stat" /></strong></span> : null}
+                          {content.best ? <span className="stat-best"><span>Best</span><strong><Skeleton className="skeleton-block is-stat" /></strong></span> : null}
                         </span>
                       ) : (
                         <div className="training-stat-metric">
-                          <span className="stat-label">{row.label}</span><strong><span className="skeleton-block is-stat" /></strong>
+                          <span className="stat-label">{row.label}</span><strong><Skeleton className="skeleton-block is-stat" /></strong>
                         </div>
                       )}
                     </div>
@@ -416,9 +417,9 @@ function TrainingWorkspaceSkeleton({ content, cstimerLayout, showFooter = true }
               ) : <p className="stats-empty">No statistics shown. Choose rows in Customize.</p>}
               <div className="stats-footer" />
             </div>
-          </section>
+          </Card>
           <div className="sidebar-divider" />
-          <section className="panel history-panel">
+          <Card className="panel history-panel">
             <div className="panel-heading history-heading">
               <h2>Attempts<span className="heading-count">{content.sessionAttempts}</span></h2>
             </div>
@@ -428,8 +429,8 @@ function TrainingWorkspaceSkeleton({ content, cstimerLayout, showFooter = true }
                   {Array.from({ length: Math.min(content.sessionAttempts, 12) }, (_, i) => (
                     <li key={i} className="history-row">
                       <span className="history-main">
-                        <span className="history-time"><span className="skeleton-block is-stat" /></span>
-                        <span className="history-copy"><span className="skeleton-block is-note" /></span>
+                        <span className="history-time"><Skeleton className="skeleton-block is-stat" /></span>
+                        <span className="history-copy"><Skeleton className="skeleton-block is-note" /></span>
                       </span>
                     </li>
                   ))}
@@ -441,7 +442,7 @@ function TrainingWorkspaceSkeleton({ content, cstimerLayout, showFooter = true }
                 </div>
               )}
             </div>
-          </section>
+          </Card>
         </div>
       </aside>
     </main>

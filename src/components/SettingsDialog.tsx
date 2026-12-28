@@ -1,3 +1,5 @@
+import { Checkbox, Slider, SwitchControl, Toggle } from '@/components/ui/controls'
+import { Alert, Button, ButtonGroup, Input, Label, Table } from '@/components/ui/elements'
 import { HoldPresets } from './HoldPresets'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
@@ -184,7 +186,7 @@ function inlineSetting(target: HTMLElement) {
   if (!row || row.closest('.settings-custom-average')) return null
   const controls = row.querySelectorAll('input, button, select')
   return controls.length === 1 && controls[0]?.matches(
-    'input[type="checkbox"], [role="switch"], [role="combobox"], select',
+    'input[type="checkbox"], [role="checkbox"], [role="switch"], [role="combobox"], select',
   ) ? row : null
 }
 
@@ -198,7 +200,7 @@ function findSettings(body: HTMLElement, query: string): SearchMatch[] {
     const group = target.closest<HTMLElement>('[data-settings-group]')
     const category = group?.dataset.settingsGroup as SettingsCategory
     if (!category || target.closest('[hidden].settings-field')) continue
-    const label = target.closest('.settings-custom-average')?.querySelector('input[type="checkbox"]')?.getAttribute('aria-label')
+    const label = target.closest('.settings-custom-average')?.querySelector('input[type="checkbox"], [role="checkbox"]')?.getAttribute('aria-label')
       ?? target.textContent?.trim().replace(/\s+/g, ' ')
     if (!label) continue
     const row = target.closest('.settings-row, .settings-field, .settings-data-button, .appearance-color-row')
@@ -509,11 +511,11 @@ function SettingsContent({
   const jumpResults = (
     <div className="settings-results">
       {orderedJumps.map((match, index) => (
-        <button type="button" className="settings-nav-button" key={index}
+        <Button type="button" className="settings-nav-button" key={index}
           onClick={() => navigate(match.category, match.target)}>
           {match.label}
           <small>{CATEGORY_NAMES[match.category]} <span aria-hidden="true">↗</span></small>
-        </button>
+        </Button>
       ))}
     </div>
   )
@@ -569,26 +571,19 @@ function SettingsContent({
             <h4 className="settings-subheading" id="settings-inspection-title">Inspection and display</h4>
             <div className="settings-row">
               <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="inspection-setting">
+                <Label className="settings-row-label" htmlFor="inspection-setting">
                   Inspection
-                </label>
+                </Label>
                 <span className="settings-row-description">
                   WCA inspection for sessions without an override.
                 </span>
               </div>
-              <button
-                type="button"
-                role="switch"
+              <SwitchControl
                 id="inspection-setting"
-                aria-checked={settings.inspectionEnabled}
+                checked={settings.inspectionEnabled}
                 className="settings-switch"
                 data-testid="inspection-setting"
-                onClick={() => onChange({ inspectionEnabled: !settings.inspectionEnabled })}
-              >
-                <span className="switch-track" aria-hidden="true">
-                  <span className="switch-thumb" />
-                </span>
-              </button>
+                onCheckedChange={() => onChange({ inspectionEnabled: !settings.inspectionEnabled })} />
             </div>
 
             <label className="settings-field">
@@ -608,107 +603,106 @@ function SettingsContent({
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="fullscreen-timer">
+                <Label className="settings-row-label" htmlFor="fullscreen-timer">
                   Fullscreen timer
-                </label>
+                </Label>
                 <span className="settings-row-description" id="fullscreen-timer-description">
                   Hide the scramble, sidebar and tools during inspection and solving.
                 </span>
               </div>
-              <input
-                id="fullscreen-timer"
-                type="checkbox"
+              <Checkbox
+                id="fullscreen-timer" switchStyle
                 aria-describedby="fullscreen-timer-description"
                 checked={settings.fullscreenTimer}
-                onChange={(event) => onChange({ fullscreenTimer: event.target.checked })}
+                onCheckedChange={next => onChange({ fullscreenTimer: next })}
               />
             </div>
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="inspection-colors">csTimer inspection colors</label>
+                <Label className="settings-row-label" htmlFor="inspection-colors">csTimer inspection colors</Label>
                 <span className="settings-row-description" id="inspection-colors-help">
                   Red while inspecting, yellow while holding and green when ready. Works in both count directions.
                 </span>
               </div>
-              <input id="inspection-colors" type="checkbox" aria-describedby="inspection-colors-help"
+              <Checkbox id="inspection-colors" switchStyle aria-describedby="inspection-colors-help"
                 checked={settings.csTimerInspectionColors}
-                onChange={event => onChange({ csTimerInspectionColors: event.target.checked })} />
+                onCheckedChange={next => onChange({ csTimerInspectionColors: next })} />
             </div>
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="inspection-cues">csTimer inspection cues</label>
+                <Label className="settings-row-label" htmlFor="inspection-cues">csTimer inspection cues</Label>
                 <span className="settings-row-description" id="inspection-cues-help">
                   Show 8s! on the right after 8 seconds and Go! after 12 seconds.
                 </span>
               </div>
-              <input id="inspection-cues" type="checkbox" aria-describedby="inspection-cues-help"
+              <Checkbox id="inspection-cues" switchStyle aria-describedby="inspection-cues-help"
                 checked={settings.csTimerInspectionCues}
-                onChange={event => onChange({ csTimerInspectionCues: event.target.checked })} />
+                onCheckedChange={next => onChange({ csTimerInspectionCues: next })} />
             </div>
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="hold-progress-bar">Hold progress bar</label>
+                <Label className="settings-row-label" htmlFor="hold-progress-bar">Hold progress bar</Label>
                 <span className="settings-row-description" id="hold-progress-help">
                   Show how long to hold before releasing to start.
                 </span>
               </div>
-              <input id="hold-progress-bar" type="checkbox" aria-describedby="hold-progress-help"
+              <Checkbox id="hold-progress-bar" switchStyle aria-describedby="hold-progress-help"
                 checked={settings.showHoldProgressBar}
-                onChange={event => onChange({ showHoldProgressBar: event.target.checked })} />
+                onCheckedChange={next => onChange({ showHoldProgressBar: next })} />
             </div>
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="inspection-progress-bar">Inspection progress bar</label>
+                <Label className="settings-row-label" htmlFor="inspection-progress-bar">Inspection progress bar</Label>
                 <span className="settings-row-description" id="inspection-progress-help">
                   Show the bar and the 15s and 17s markers during inspection.
                 </span>
               </div>
-              <input id="inspection-progress-bar" type="checkbox" aria-describedby="inspection-progress-help"
+              <Checkbox id="inspection-progress-bar" switchStyle aria-describedby="inspection-progress-help"
                 checked={settings.showInspectionProgressBar}
-                onChange={event => onChange({ showInspectionProgressBar: event.target.checked })} />
+                onCheckedChange={next => onChange({ showInspectionProgressBar: next })} />
             </div>
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="solve-delta"
-                  data-keywords="delta compare faster slower change last previous solve">Difference from previous solve</label>
+                <Label className="settings-row-label" htmlFor="solve-delta"
+                  data-keywords="delta compare faster slower change last previous solve">Difference from previous solve</Label>
                 <span className="settings-row-description" id="solve-delta-help">
                   After a solve, show how much faster (green) or slower (red) it was than the one before, beside the time. Applies to every layout.
                 </span>
               </div>
-              <input id="solve-delta" type="checkbox" aria-describedby="solve-delta-help"
+              <Checkbox id="solve-delta" switchStyle aria-describedby="solve-delta-help"
                 checked={settings.showSolveDelta}
-                onChange={event => onChange({ showSolveDelta: event.target.checked })} />
+                onCheckedChange={next => onChange({ showSolveDelta: next })} />
             </div>
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="timer-ao5"
-                  data-keywords="ao5 average of 5 under below time readout current">ao5 below the timer</label>
+                <Label className="settings-row-label" htmlFor="timer-ao5"
+                  data-keywords="ao5 average of 5 under below time readout current">ao5 below the timer</Label>
                 <span className="settings-row-description" id="timer-ao5-help">
                   Show the current average of 5 below the time. A dash holds its place until you have 5 solves.
                 </span>
               </div>
-              <input id="timer-ao5" type="checkbox" aria-describedby="timer-ao5-help"
+              <Checkbox id="timer-ao5" switchStyle aria-describedby="timer-ao5-help"
                 checked={settings.showTimerAo5}
-                onChange={event => onChange({ showTimerAo5: event.target.checked })} />
+                onCheckedChange={next => onChange({ showTimerAo5: next })} />
             </div>
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="timer-ao12"
-                  data-keywords="ao12 average of 12 under below time readout current">ao12 below the timer</label>
+                <Label className="settings-row-label" htmlFor="timer-ao12"
+                  data-keywords="ao12 average of 12 under below time readout current">ao12 below the timer</Label>
                 <span className="settings-row-description" id="timer-ao12-help">
                   Show the current average of 12 below the time. A dash holds its place until you have 12 solves.
                 </span>
               </div>
-              <input id="timer-ao12" type="checkbox" aria-describedby="timer-ao12-help"
+              <Checkbox id="timer-ao12" switchStyle aria-describedby="timer-ao12-help"
                 checked={settings.showTimerAo12}
-                onChange={event => onChange({ showTimerAo12: event.target.checked })} />
+                onCheckedChange={next => onChange({ showTimerAo12: next })} />
             </div>
 
             <label className="settings-field">
@@ -749,27 +743,25 @@ function SettingsContent({
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label className="settings-row-label" data-keywords="precision centiseconds hundredths thousandths" htmlFor="use-milliseconds">Use milliseconds</label>
+                <Label className="settings-row-label" data-keywords="precision centiseconds hundredths thousandths" htmlFor="use-milliseconds">Use milliseconds</Label>
                 <span className="settings-row-description" id="final-time-description">
                   Show three decimal places for final times in Timer and Training (12.349 instead of 12.34).
                 </span>
               </div>
-              <input
-                id="use-milliseconds"
-                type="checkbox"
+              <Checkbox
+                id="use-milliseconds" switchStyle
                 aria-describedby="final-time-description"
                 checked={settings.useMilliseconds}
-                onChange={event => onChange({ useMilliseconds: event.target.checked })}
+                onCheckedChange={next => onChange({ useMilliseconds: next })}
               />
             </div>
 
             <label className="settings-field" htmlFor="decimal-small">
               <span className="settings-field-label">Small decimal point</span>
-              <input
-                id="decimal-small"
-                type="checkbox"
+              <Checkbox
+                id="decimal-small" switchStyle
                 checked={settings.showTimerDecimalSmall}
-                onChange={(event) => onChange({ showTimerDecimalSmall: event.target.checked })}
+                onCheckedChange={next => onChange({ showTimerDecimalSmall: next })}
               />
             </label>
           </section>
@@ -816,7 +808,7 @@ function SettingsContent({
             </fieldset>
             <label className="settings-field">
               <span className="settings-field-label">Hold time (ms)</span>
-              <input
+              <Input
                 data-testid="hold-duration"
                 type="number"
                 min={0}
@@ -836,54 +828,52 @@ function SettingsContent({
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label
+                <Label
                   className="settings-row-label"
                   htmlFor="stop-with-any-key"
                 >
                   Stop with any key
-                </label>
+                </Label>
                 <span className="settings-row-description">
                   {settings.timerInputMode === 'mouse'
                     ? 'Choose Keyboard or Both to use this option.'
                     : 'Any non-modifier key stops a running solve.'}
                 </span>
               </div>
-              <input
+              <Checkbox
                 id="stop-with-any-key"
-                data-testid="stop-with-any-key"
-                type="checkbox"
+                data-testid="stop-with-any-key" switchStyle
                 disabled={settings.timerInputMode === 'mouse'}
                 checked={settings.stopWithAnyKey}
-                onChange={(event) =>
-                  onChange({ stopWithAnyKey: event.target.checked })
+                onCheckedChange={next =>
+                  onChange({ stopWithAnyKey: next })
                 }
               />
             </div>
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label
+                <Label
                   className="settings-row-label"
                   htmlFor="timer-type-to-comment"
                   data-keywords="type typing comment note modal popup floating quick latest solve timer"
                 >
                   Type to comment
-                </label>
+                </Label>
                 <span className="settings-row-description" id="timer-type-to-comment-help">
                   {settings.solveEntryMode === 'typing'
                     ? 'Unavailable while Add solves by is set to Typing.'
                     : 'Typing on the Timer page opens a floating comment modal for the latest solve. Press Enter to save and close, or click outside to dismiss.'}
                 </span>
               </div>
-              <input
+              <Checkbox
                 id="timer-type-to-comment"
-                data-testid="timer-type-to-comment"
-                type="checkbox"
+                data-testid="timer-type-to-comment" switchStyle
                 aria-describedby="timer-type-to-comment-help"
                 disabled={settings.solveEntryMode === 'typing'}
                 checked={settings.timerTypeToComment}
-                onChange={(event) =>
-                  onChange({ timerTypeToComment: event.target.checked })
+                onCheckedChange={next =>
+                  onChange({ timerTypeToComment: next })
                 }
               />
             </div>
@@ -909,17 +899,16 @@ function SettingsContent({
             <div hidden={!settings.alertChannel.includes('sound')} className="settings-field">
               <span className="settings-field-label">Alert volume</span>
               <span className="settings-volume">
-                <input
+                <Slider
                   id="alert-volume"
                   data-testid="alert-volume"
-                  type="range"
                   min={50}
                   max={150}
                   step={5}
                   value={settings.alertVolume}
                   aria-label="Alert volume"
-                  onChange={(event) =>
-                    onChange({ alertVolume: Number(event.target.value) })
+                  onValueChange={next =>
+                    onChange({ alertVolume: next })
                   }
                 />
                 <output htmlFor="alert-volume">{settings.alertVolume}%</output>
@@ -1034,19 +1023,18 @@ function SettingsContent({
               {LOGO_MESSAGES.map(([field, label, description]) => (
                 <div key={field} className="settings-row">
                   <div className="settings-row-copy">
-                    <label className="settings-row-label" htmlFor={field} data-keywords="cstimer logo messages personal best">
+                    <Label className="settings-row-label" htmlFor={field} data-keywords="cstimer logo messages personal best">
                       {label}
-                    </label>
+                    </Label>
                     <span className="settings-row-description" id={field + '-help'}>{description}</span>
                   </div>
-                  <input
-                    type="checkbox"
+                  <Checkbox switchStyle
                     id={field}
                     data-testid={field}
                     aria-describedby={field + '-help'}
                     disabled={settings.timerLayout !== 'cstimer'}
                     checked={settings.timerLayout === 'cstimer' && settings[field]}
-                    onChange={event => onChange({ [field]: event.target.checked })}
+                    onCheckedChange={next => onChange({ [field]: next })}
                   />
                 </div>
               ))}
@@ -1069,65 +1057,62 @@ function SettingsContent({
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="show-timer-footer" data-keywords="hide bottom bar version expand larger timer area">
+                <Label className="settings-row-label" htmlFor="show-timer-footer" data-keywords="hide bottom bar version expand larger timer area">
                   Show timer footer
-                </label>
+                </Label>
                 <span className="settings-row-description" id="show-timer-footer-help">
                   Shows the version footer at the bottom of Timer, Analytics, and Training. Turn it off to hide it everywhere and give the timer that space. The version stays in About.
                 </span>
               </div>
-              <input
+              <Checkbox
                 id="show-timer-footer"
-                data-testid="show-timer-footer-setting"
-                type="checkbox"
+                data-testid="show-timer-footer-setting" switchStyle
                 aria-describedby="show-timer-footer-help"
                 checked={settings.showTimerFooter}
-                onChange={(event) => onChange({ showTimerFooter: event.target.checked })}
+                onCheckedChange={next => onChange({ showTimerFooter: next })}
               />
             </div>
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label
+                <Label
                   className="settings-row-label"
                   htmlFor="session-solve-progress"
                 >
                   Session solve progress
-                </label>
+                </Label>
                 <span className="settings-row-description">
                   Shows completed and total solves in the Solves heading.
                 </span>
               </div>
-              <input
+              <Checkbox
                 id="session-solve-progress"
-                data-testid="session-solve-progress-setting"
-                type="checkbox"
+                data-testid="session-solve-progress-setting" switchStyle
                 checked={settings.showSessionSolveProgress}
-                onChange={(event) =>
-                  onChange({ showSessionSolveProgress: event.target.checked })
+                onCheckedChange={next =>
+                  onChange({ showSessionSolveProgress: next })
                 }
               />
             </div>
 
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label
+                <Label
                   className="settings-row-label"
                   htmlFor="session-total-time"
                 >
                   Session total time
-                </label>
+                </Label>
                 <span className="settings-row-description">
                   Shows total solve time in the Statistics heading.
                 </span>
               </div>
-              <input
+              <Checkbox
                 id="session-total-time"
-                data-testid="session-total-time-setting"
-                type="checkbox"
+                data-testid="session-total-time-setting" switchStyle
                 checked={settings.showSessionTotalTime}
-                onChange={(event) =>
-                  onChange({ showSessionTotalTime: event.target.checked })
+                onCheckedChange={next =>
+                  onChange({ showSessionTotalTime: next })
                 }
               />
             </div>
@@ -1141,15 +1126,15 @@ function SettingsContent({
 
             <div className="settings-row">
               <div className="settings-row-copy">
-                <label
+                <Label
                   className="settings-row-label"
                   htmlFor="experimental-ui-components"
                   data-keywords="shadcn ui components preview dropdown menu select combobox popover"
                 >
                   Experimental UI components
-                </label>
+                </Label>
                 <span className="settings-row-description" id="experimental-ui-components-help">
-                  Preview redesigned interface controls as they roll out, including dropdown menus, searchable event pickers, and popovers.
+                  Try shadcn controls across CubeLab, including switches, checkboxes, sliders, buttons, searchable event pickers and menus.
                 </span>
               </div>
               <input
@@ -1172,10 +1157,10 @@ function SettingsContent({
 
             <fieldset className="settings-fieldset" data-testid="average-trimming-settings">
               <legend className="settings-field-label">Average trimming</legend>
-              <div className="settings-preset-actions">
-                <button type="button" className="button button-secondary" aria-pressed={settings.averageTrimBetter === 'p5' && ['auto', 'p5'].includes(settings.averageTrimWorse)} onClick={() => onChange({ averageTrimBetter: 'p5', averageTrimWorse: 'auto' })}>Standard (5%)</button>
-                <button type="button" className="button button-secondary" aria-pressed={settings.averageTrimBetter === '0' && ['auto', '0'].includes(settings.averageTrimWorse)} onClick={() => onChange({ averageTrimBetter: '0', averageTrimWorse: 'auto' })}>Untrimmed</button>
-              </div>
+              <ButtonGroup className="settings-preset-actions">
+                <Toggle type="button" className="button button-secondary" aria-pressed={settings.averageTrimBetter === 'p5' && ['auto', 'p5'].includes(settings.averageTrimWorse)} onClick={() => onChange({ averageTrimBetter: 'p5', averageTrimWorse: 'auto' })}>Standard (5%)</Toggle>
+                <Toggle type="button" className="button button-secondary" aria-pressed={settings.averageTrimBetter === '0' && ['auto', '0'].includes(settings.averageTrimWorse)} onClick={() => onChange({ averageTrimBetter: '0', averageTrimWorse: 'auto' })}>Untrimmed</Toggle>
+              </ButtonGroup>
               <label className="settings-field">
                 <span className="settings-field-label">Better side (fastest)</span>
                 <Select
@@ -1239,19 +1224,18 @@ function SettingsContent({
             <h4 className="settings-subheading" id="settings-panel-title">Customize statistics panel</h4>
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="cstimer-stats" data-keywords="compact layout BPA WPA target">
+                <Label className="settings-row-label" htmlFor="cstimer-stats" data-keywords="compact layout BPA WPA target">
                   csTimer statistics table (experimental)
-                </label>
+                </Label>
                 <span className="settings-row-description" id="cstimer-stats-description">
                   Show one row per statistic. Both layouts use the same metrics and averages. Desktop only; phones use the standard cards.
                 </span>
               </div>
-              <input
-                id="cstimer-stats"
-                type="checkbox"
+              <Checkbox
+                id="cstimer-stats" switchStyle
                 aria-describedby="cstimer-stats-description"
                 checked={settings.csTimerStats}
-                onChange={event => onChange({ csTimerStats: event.target.checked })}
+                onCheckedChange={next => onChange({ csTimerStats: next })}
               />
             </div>
             <fieldset className="settings-fieldset">
@@ -1259,15 +1243,14 @@ function SettingsContent({
               <div className="settings-checkbox-grid">
                 {STAT_METRIC_OPTIONS.map(({ key, label }) => (
                   <label key={key} className="settings-checkbox">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       data-testid={`stat-metric-${key}`}
                       checked={settings.statMetricVisibility[key]}
-                      onChange={(event) =>
+                      onCheckedChange={next =>
                         onChange({
                           statMetricVisibility: {
                             ...settings.statMetricVisibility,
-                            [key]: event.target.checked,
+                            [key]: next,
                           },
                         })
                       }
@@ -1279,7 +1262,7 @@ function SettingsContent({
             </fieldset>
 
             {settings.csTimerStats && (
-              <button
+              <Button
                 type="button"
                 className="settings-data-button"
                 aria-label="Reorder columns"
@@ -1292,7 +1275,7 @@ function SettingsContent({
                   <span className="settings-data-description" id="reorder-hint">{reorderHint}</span>
                 </span>
                 <span className="settings-action" aria-hidden="true">Edit</span>
-              </button>
+              </Button>
             )}
 
             <fieldset className="settings-fieldset">
@@ -1300,15 +1283,14 @@ function SettingsContent({
               <div className="settings-checkbox-grid">
                 {BUILT_IN_STAT_DEFINITIONS.map(({ key, label }) => (
                   <label key={key} className="settings-checkbox">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       data-testid={`stat-visible-${key}`}
                       checked={settings.statVisibility[key]}
-                      onChange={(event) =>
+                      onCheckedChange={next =>
                         onChange({
                           statVisibility: {
                             ...settings.statVisibility,
-                            [key]: event.target.checked,
+                            [key]: next,
                           },
                         })
                       }
@@ -1347,7 +1329,7 @@ function SettingsContent({
                   />
                 ))}
               </div>
-              <button
+              <Button
                 type="button"
                 className="text-button settings-add-average"
                 data-testid="add-custom-average"
@@ -1355,7 +1337,7 @@ function SettingsContent({
                 onClick={addCustomAverage}
               >
                 Add custom average
-              </button>
+              </Button>
               <p className="settings-note settings-custom-note">
                 Up to {MAX_CUSTOM_AVERAGES} averages, from ao
                 {MIN_CUSTOM_AVERAGE_SIZE} to ao{MAX_CUSTOM_AVERAGE_SIZE}.
@@ -1389,8 +1371,8 @@ function SettingsContent({
                 <div className="settings-checkbox-grid">
                   {(['solvesAo5', 'solvesAo12'] as const).map(key => (
                     <label key={key} className="settings-checkbox">
-                      <input type="checkbox" checked={settings[key]} data-testid={key}
-                        onChange={event => onChange({ [key]: event.target.checked })} />
+                      <Checkbox checked={settings[key]} data-testid={key}
+                        onCheckedChange={next => onChange({ [key]: next })} />
                       <span>{key === 'solvesAo5' ? 'ao5' : 'ao12'} column</span>
                     </label>
                   ))}
@@ -1399,15 +1381,15 @@ function SettingsContent({
             )}
             <div className="settings-row settings-row-spaced">
               <div className="settings-row-copy">
-                <label className="settings-row-label" htmlFor="cstimer-solve-menu" data-keywords="history click dialog penalty comment">
+                <Label className="settings-row-label" htmlFor="cstimer-solve-menu" data-keywords="history click dialog penalty comment">
                   csTimer solve menu (experimental)
-                </label>
+                </Label>
                 <span className="settings-row-description" id="cstimer-solve-menu-help">
                   Open the csTimer dialog when you click a solve in any panel style. Turn this off to use CubeLab’s usual menu. Desktop only.
                 </span>
               </div>
-              <input id="cstimer-solve-menu" type="checkbox" aria-describedby="cstimer-solve-menu-help"
-                checked={settings.csTimerSolveMenu} onChange={event => onChange({ csTimerSolveMenu: event.target.checked })} />
+              <Checkbox id="cstimer-solve-menu" switchStyle aria-describedby="cstimer-solve-menu-help"
+                checked={settings.csTimerSolveMenu} onCheckedChange={next => onChange({ csTimerSolveMenu: next })} />
             </div>
           </section>
 
@@ -1494,7 +1476,7 @@ function SettingsContent({
 
           <section aria-label="Advanced data management" data-testid="settings-developer">
             <div className="settings-developer-body">
-              <button
+              <Button
                 type="button"
                 className="settings-data-button"
                 disabled={backupBusy}
@@ -1508,7 +1490,7 @@ function SettingsContent({
                   </span>
                 </span>
                 <span className="settings-action" aria-hidden="true">Run setup</span>
-              </button>
+              </Button>
 
               <details className="settings-danger-details" data-testid="settings-danger-details">
                 <summary>
@@ -1527,7 +1509,7 @@ function SettingsContent({
                     assignments, preferences, and settings remain.
                     Cannot be undone without a backup.
                   </p>
-                  <button
+                  <Button
                     type="button"
                     className="button button-danger"
                     data-testid="settings-reset-all-solves"
@@ -1540,11 +1522,11 @@ function SettingsContent({
                     onClick={onRequestResetAllSolveData}
                   >
                     Reset All Solve Data
-                  </button>
+                  </Button>
                   {resetAllDisabledReason ? (
-                    <p className="settings-inline-error" role="alert">
+                    <Alert className="settings-inline-error" role="alert">
                       {resetAllDisabledReason}
-                    </p>
+                    </Alert>
                   ) : null}
                   <p className="settings-note" data-testid="settings-reset-sync-status">
                     Deleted solves stay deleted on this browser. A later restore replaces
@@ -1565,7 +1547,7 @@ function SettingsContent({
                     <strong>Session 1</strong>. Settings remain.
                     Google Drive files are left in place. Cannot be undone without a backup.
                   </p>
-                  <button
+                  <Button
                     type="button"
                     className="button button-danger"
                     data-testid="settings-delete-all-sessions"
@@ -1574,11 +1556,11 @@ function SettingsContent({
                     onClick={onRequestDeleteAllSessions}
                   >
                     Delete All Sessions
-                  </button>
+                  </Button>
                   {deleteAllSessionsDisabledReason ? (
-                    <p className="settings-inline-error" role="alert">
+                    <Alert className="settings-inline-error" role="alert">
                       {deleteAllSessionsDisabledReason}
-                    </p>
+                    </Alert>
                   ) : null}
                 </div>
 
@@ -1593,7 +1575,7 @@ function SettingsContent({
                     Permanently delete all local CubeLab data, caches, settings,
                     and authentication state. Restart as a new user.
                   </p>
-                  <button
+                  <Button
                     type="button"
                     className="button button-danger"
                     data-testid="settings-reset-all-site-data"
@@ -1602,11 +1584,11 @@ function SettingsContent({
                     onClick={onRequestResetAllSiteData}
                   >
                     Reset All Site Data
-                  </button>
+                  </Button>
                   {resetAllDisabledReason ? (
-                    <p className="settings-inline-error" role="alert">
+                    <Alert className="settings-inline-error" role="alert">
                       {resetAllDisabledReason}
-                    </p>
+                    </Alert>
                   ) : null}
                   <p className="settings-note">
                     Google Drive cloud backups are not deleted.
@@ -1629,7 +1611,7 @@ function SettingsContent({
           <div>
             <h2 id="settings-title">Settings</h2>
           </div>
-          <input
+          <Input
             ref={searchRef}
             type="search"
             className="settings-search"
@@ -1652,7 +1634,7 @@ function SettingsContent({
               }
             }}
           />
-          <button
+          <Button
             type="button"
             className="icon-button settings-close"
             aria-label="Close settings"
@@ -1661,7 +1643,7 @@ function SettingsContent({
             onClick={onClose}
           >
             <CloseIcon size={16} />
-          </button>
+          </Button>
         </header>
 
         <p id="settings-description" className="sr-only">
@@ -1673,7 +1655,7 @@ function SettingsContent({
             {CATEGORIES.map(([id, label]) => {
               const Icon = CATEGORY_ICONS[id]
               return (
-                <button
+                <Button
                   key={id}
                   type="button"
                   className="settings-nav-button"
@@ -1683,7 +1665,7 @@ function SettingsContent({
                 >
                   <Icon size={18} />
                   {label}
-                </button>
+                </Button>
               )
             })}
           </nav>
@@ -1712,7 +1694,7 @@ function SettingsContent({
         </div>
 
         <footer className="settings-footer">
-          <button
+          <Button
             type="button"
             className="button button-secondary"
             disabled={backupBusy}
@@ -1720,7 +1702,7 @@ function SettingsContent({
             data-testid="settings-done"
           >
             Done
-          </button>
+          </Button>
         </footer>
       </div>
   )
@@ -1766,18 +1748,17 @@ function CustomAverageRow({
   return (
     <div className="settings-custom-average">
       <label className="settings-checkbox">
-        <input
-          type="checkbox"
+        <Checkbox
           aria-label={`Show custom ao${average.size}`}
           data-testid={`custom-average-visible-${index}`}
           checked={average.visible}
-          onChange={(event) =>
-            onVisibleChange(average.id, event.target.checked)
+          onCheckedChange={next =>
+            onVisibleChange(average.id, next)
           }
         />
         <span>ao</span>
       </label>
-      <input
+      <Input
         type="number"
         className="settings-custom-size"
         aria-label={`Custom average size ${index + 1}`}
@@ -1800,7 +1781,7 @@ function CustomAverageRow({
           }
         }}
       />
-      <button
+      <Button
         type="button"
         className="text-button danger-text"
         aria-label={`Remove custom ao${average.size}`}
@@ -1808,11 +1789,11 @@ function CustomAverageRow({
         onClick={() => onRemove(average.id)}
       >
         Remove
-      </button>
+      </Button>
       {error ? (
-        <p className="settings-error" role="alert">
+        <Alert className="settings-error" role="alert">
           {error}
-        </p>
+        </Alert>
       ) : null}
     </div>
   )
@@ -1916,13 +1897,12 @@ function TrainingSettingsSection({
               Shows the case name and diagram before an execution attempt.
             </span>
           </div>
-          <input
-            type="checkbox"
+          <Checkbox switchStyle
             checked={showUpcomingCase}
             aria-label="Show upcoming case"
             data-testid="settings-training-upcoming-case"
-            onChange={(event) => {
-              if (onShowUpcomingCaseChange(event.target.checked)) setError('')
+            onCheckedChange={next => {
+              if (onShowUpcomingCaseChange(next)) setError('')
               else setError('Could not save the display preference.')
             }}
           />
@@ -1931,7 +1911,7 @@ function TrainingSettingsSection({
 
       <label className="settings-field">
         <span className="settings-field-label">Inactivity timeout (minutes)</span>
-        <input
+        <Input
           type="number"
           min={1}
           value={domain.inactivityMinutes}
@@ -1964,7 +1944,7 @@ function TrainingSettingsSection({
 
       <label className="settings-field">
         <span className="settings-field-label">Baseline count</span>
-        <input
+        <Input
           type="number"
           min={1}
           value={domain.baseline.count}
@@ -1980,7 +1960,7 @@ function TrainingSettingsSection({
       <h4 className="settings-subheading">Advanced statistics and recalibration</h4>
       <label className="settings-field">
         <span className="settings-field-label">Rolling average trim per side (%)</span>
-        <input
+        <Input
           type="number"
           min={0}
           max={49.99}
@@ -1995,21 +1975,21 @@ function TrainingSettingsSection({
         />
       </label>
 
-      <table className="training-renewal-table">
+      <Table className="training-renewal-table">
         <caption>Recognition recalibration thresholds</caption>
         <thead><tr><th scope="col">Renew after</th><th scope="col">OLL</th><th scope="col">PLL</th></tr></thead>
         <tbody>{([{ key: 'renewalDays', label: 'Days' }, { key: 'renewalAttempts', label: 'Attempts' }] as const).map(({ key, label }) => (
           <tr key={key}><th scope="row">{label}</th>{(['oll', 'pll'] as const).map(setId => (
-            <td key={setId}><input type="number" min={1} aria-label={`${setId.toUpperCase()} recalibration after ${label.toLowerCase()}`} value={renewals[setId][key]}
+            <td key={setId}><Input type="number" min={1} aria-label={`${setId.toUpperCase()} recalibration after ${label.toLowerCase()}`} value={renewals[setId][key]}
               onChange={event => changeRenewals({ ...renewals, [setId]: { ...renewals[setId], [key]: Number(event.target.value) } })}/></td>
           ))}</tr>
         ))}</tbody>
-      </table>
+      </Table>
 
       <p className="settings-note">
         Training history is included in complete CubeLab backups. Recalibration is available from the Training workspace.
       </p>
-      {error ? <p className="settings-inline-error" role="alert">{error}</p> : null}
+      {error ? <Alert className="settings-inline-error" role="alert">{error}</Alert> : null}
     </section>
   )
 }

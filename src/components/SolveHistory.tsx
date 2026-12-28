@@ -1,3 +1,4 @@
+import { Input, Label, Textarea } from '@/components/ui/elements'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { AverageTrimming, CompetitionFormat, Penalty, Solve, SolvesView, StatPrecision } from '../types'
@@ -234,8 +235,8 @@ function SolveCommentEditor({
 
   return (
     <div className="solve-menu-comment">
-      <label className="sr-only" htmlFor="solve-comment-input">Solve comment</label>
-      <textarea
+      <Label className="sr-only" htmlFor="solve-comment-input">Solve comment</Label>
+      <Textarea
         id="solve-comment-input"
         value={draft}
         maxLength={MAX_SOLVE_COMMENT_LENGTH}
@@ -717,7 +718,7 @@ export const SolveHistory = memo(function SolveHistory({
         </div>
       ) : (
         <div className="solve-table-search">
-          <input type="search" aria-label="Find a solve" placeholder="Find a time, # or comment" autoFocus
+          <Input type="search" aria-label="Find a solve" placeholder="Find a time, # or comment" autoFocus
             value={search} onChange={event => {
               setSearch(event.target.value)
               scrollRef.current?.scrollTo?.({ top: 0 })

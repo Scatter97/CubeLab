@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/elements'
 import { useCallback, useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 
 interface Props {
@@ -42,7 +43,7 @@ export function StatisticsPanel({ count, empty, hasRows, renderRows, headingActi
   )
 
   return (
-    <section className="panel stats-panel" aria-labelledby={titleId} style={style}>
+    <Card className="panel stats-panel" aria-labelledby={titleId} style={style}>
       <div className="stats-panel-measure" ref={measure} aria-hidden="true" inert>
         {content(true)}
       </div>
@@ -57,7 +58,7 @@ export function StatisticsPanel({ count, empty, hasRows, renderRows, headingActi
         {content(false)}
         <div className="stats-footer" ref={footerBox}>{footer}</div>
       </div>
-    </section>
+    </Card>
   )
 }
 

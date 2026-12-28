@@ -1,3 +1,5 @@
+import { Slider, SwitchControl, Toggle } from '@/components/ui/controls'
+import { Alert, Button, ButtonGroup, Input } from '@/components/ui/elements'
 import {
   useEffect,
   useLayoutEffect,
@@ -295,13 +297,13 @@ export function MetronomeTool() {
   const chip = (time: number, inPopover: boolean, clipped = false) => (
     <li key={time} className={clipped ? 'is-clipped' : undefined}>
       <span>{formatBeepTime(time)}</span>
-      <button
+      <Button
         type="button"
         aria-label={`Remove ${formatBeepTime(time)}`}
         onClick={() => removeCueTime(time, inPopover)}
       >
         ×
-      </button>
+      </Button>
     </li>
   )
 
@@ -311,7 +313,7 @@ export function MetronomeTool() {
    */
   const addField = (inPopover: boolean) => (
     <div className="metronome-add">
-      <input
+      <Input
         ref={inPopover ? popoverAddRef : inlineAddRef}
         type="text"
         inputMode="decimal"
@@ -330,7 +332,7 @@ export function MetronomeTool() {
           }
         }}
       />
-      <button
+      <Button
         type="button"
         aria-label="Add"
         title="Add cue time"
@@ -342,7 +344,7 @@ export function MetronomeTool() {
         }}
       >
         +
-      </button>
+      </Button>
     </div>
   )
 
@@ -358,13 +360,13 @@ export function MetronomeTool() {
     >
       <div className="metronome-cue-popover-head">
         <span className="tool-label">Time cues</span>
-        <button
+        <Button
           type="button"
           className="button button-secondary button-small"
           onClick={() => setCuePopover(null)}
         >
           Done
-        </button>
+        </Button>
       </div>
       {cueCount > 0 ? (
         <ul className="metronome-chips is-wrapping" aria-label="All cue times">
@@ -389,7 +391,7 @@ export function MetronomeTool() {
     >
       <div className="metronome-body">
         <div className="metronome-tempo">
-          <button
+          <Button
             type="button"
             className="metronome-step"
             aria-label={`Shorten interval by ${STEP_MS} ms`}
@@ -397,9 +399,9 @@ export function MetronomeTool() {
             {...stepHandlers(-STEP_MS)}
           >
             −
-          </button>
+          </Button>
           <label className="metronome-value">
-            <input
+            <Input
               type="number"
               inputMode="numeric"
               aria-label="Interval (ms)"
@@ -433,7 +435,7 @@ export function MetronomeTool() {
               ms
             </span>
           </label>
-          <button
+          <Button
             type="button"
             className="metronome-step"
             aria-label={`Lengthen interval by ${STEP_MS} ms`}
@@ -441,18 +443,18 @@ export function MetronomeTool() {
             {...stepHandlers(STEP_MS)}
           >
             +
-          </button>
+          </Button>
         </div>
 
         <div className="metronome-status">
           {audioUnavailable ? (
-            <p
+            <Alert
               className="tool-note metronome-readout is-error"
               role="alert"
               title="This browser did not provide audio output."
             >
               No audio output available.
-            </p>
+            </Alert>
           ) : (
             <p className="tool-note metronome-readout" data-testid="metronome-readout">
               <span>Every {seconds}</span> <span>{rate}</span>
@@ -470,8 +472,7 @@ export function MetronomeTool() {
           </span>
         </div>
 
-        <input
-          type="range"
+        <Slider
           className="metronome-range metronome-interval-range"
           aria-label="Interval"
           aria-valuetext={describeInterval(prefs.intervalMs)}
@@ -479,22 +480,22 @@ export function MetronomeTool() {
           max={METRONOME_SLIDER_MAX}
           step={1}
           value={sliderFromInterval(prefs.intervalMs)}
-          onChange={(event) => {
+          onValueChange={next => {
             setIntervalDraft(null)
-            applyInterval(intervalFromSlider(Number(event.target.value)))
+            applyInterval(intervalFromSlider(next))
           }}
         />
 
-        <div className="metronome-actions">
-          <button
+        <ButtonGroup className="metronome-actions">
+          <Toggle
             type="button"
             className="button button-primary metronome-toggle"
             aria-pressed={engine.running}
             onClick={toggle}
           >
             {engine.running ? 'Stop' : 'Start'}
-          </button>
-          <button
+          </Toggle>
+          <Button
             type="button"
             className="button button-secondary metronome-tap"
             aria-label="Tap tempo"
@@ -502,8 +503,8 @@ export function MetronomeTool() {
             onClick={tap}
           >
             Tap<span className="metronome-tap-long"> tempo</span>
-          </button>
-        </div>
+          </Button>
+        </ButtonGroup>
 
         <div className="metronome-volume">
           <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -516,8 +517,7 @@ export function MetronomeTool() {
               strokeLinecap="round"
             />
           </svg>
-          <input
-            type="range"
+          <Slider
             className="metronome-range"
             aria-label="Volume"
             min={0}
@@ -525,26 +525,19 @@ export function MetronomeTool() {
             step={5}
             value={prefs.volume}
             aria-valuetext={`${prefs.volume}%`}
-            onChange={(event) => changeVolume(Number(event.target.value))}
+            onValueChange={next => changeVolume(next)}
           />
           <output>{prefs.volume}%</output>
         </div>
 
         <div className="metronome-cue-head">
-          <button
+          <SwitchControl
             ref={switchRef}
-            type="button"
-            role="switch"
             className="metronome-switch"
-            aria-checked={prefs.beepEnabled}
+            checked={prefs.beepEnabled}
             title={CUE_HELP}
-            onClick={() => setMetronomePrefs({ beepEnabled: !prefs.beepEnabled })}
-          >
-            <span className="switch-track" aria-hidden="true">
-              <span className="switch-thumb" />
-            </span>
-            <span>Time cues</span>
-          </button>
+            onCheckedChange={() => setMetronomePrefs({ beepEnabled: !prefs.beepEnabled })}
+          ><span>Time cues</span></SwitchControl>
           <button
             type="button"
             className="metronome-cue-count"

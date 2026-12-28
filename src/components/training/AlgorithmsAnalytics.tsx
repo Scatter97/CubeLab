@@ -1,3 +1,5 @@
+import { Toggle } from '@/components/ui/controls'
+import { Button, Card, Table } from '@/components/ui/elements'
 import { useMemo, useState } from 'react'
 import { addLocalDays, analyticsSpansMultipleYears, formatAnalyticsAxisDate } from '../../lib/analytics'
 import { buildTrainingAnalytics } from '../../lib/training/analytics'
@@ -32,17 +34,17 @@ export default function AlgorithmsAnalytics({ data, hidden, onStart, onHistory }
     <header className="analytics-heading">
       <div className="analytics-heading-copy"><h1 id="algorithms-analytics-title">Algorithms</h1></div>
       <div className="analytics-heading-actions">
-        <button type="button" className="analytics-action" disabled={!data} onClick={() => onHistory({ filters: { set, mode }, dateRange: range })}>Practice history</button>
-        <button type="button" className="analytics-action is-primary" onClick={onStart}>Start new session</button>
+        <Button type="button" className="analytics-action" disabled={!data} onClick={() => onHistory({ filters: { set, mode }, dateRange: range })}>Practice history</Button>
+        <Button type="button" className="analytics-action is-primary" onClick={onStart}>Start new session</Button>
       </div>
     </header>
     {analytics ? <>
       <div className="training-algorithms-overview">
         <div className="panel training-algorithms-filters">
           <div role="group" aria-label="Practice type" className="training-actions">
-            {(['execution', 'recognition'] as const).map(option => <button type="button" key={option}
+            {(['execution', 'recognition'] as const).map(option => <Toggle type="button" key={option}
               className="button button-secondary button-small" aria-pressed={mode === option} onClick={() => setMode(option)}>
-              {option === 'execution' ? 'Execution' : 'Recognition (BETA)'}</button>)}
+              {option === 'execution' ? 'Execution' : 'Recognition (BETA)'}</Toggle>)}
           </div>
           <label>Algorithm set <TrainingSetSelect setId={set} onChange={setSet} /></label>
           <label>Date range <AdaptiveSelect
@@ -57,7 +59,7 @@ export default function AlgorithmsAnalytics({ data, hidden, onStart, onHistory }
             onChange={(value) => setRange(Number(value))}
           /></label>
         </div>
-        <section className="panel training-algorithms-section training-algorithms-summary" aria-label="Practice summary">
+        <Card className="panel training-algorithms-section training-algorithms-summary" aria-label="Practice summary">
           <h2>Practice summary</h2>
           {mode === 'recognition' ? <p className="training-muted">Measured times include setup moves.</p> : null}
           <dl className="training-stat-grid">
@@ -68,26 +70,26 @@ export default function AlgorithmsAnalytics({ data, hidden, onStart, onHistory }
             <div><dt>Mean measured</dt><dd>{trainingTime(analytics.statistics.raw.meanMs)}</dd></div>
             {analytics.statistics.unsupportedAttempts ? <div><dt>Unsupported legacy</dt><dd>{analytics.statistics.unsupportedAttempts}</dd></div> : null}
           </dl>
-        </section>
+        </Card>
         <div className="training-algorithms-charts">
-          <section className="panel training-algorithms-section">
+          <Card className="panel training-algorithms-section">
             <AnalyticsLineChart key={category} title="Time progression" ariaLabel="Daily mean measured time"
               series={[{ key: 'time', label: 'Mean measured time', color: 'var(--accent-strong)', values: analytics.days.map(point => point.meanMs) }]}
               xLabel={dateLabel} formatValue={trainingTime} formatTick={trainingTime}
               emptyMessage="No successful attempts in this range." testId="algorithms-progression" />
-          </section>
-          <section className="panel training-algorithms-section">
+          </Card>
+          <Card className="panel training-algorithms-section">
             <AnalyticsLineChart key={category} title="Practice volume" ariaLabel="Attempts per practice day"
               series={[{ key: 'volume', label: 'Attempts', color: 'var(--trend-pb)', values: analytics.days.map(point => point.count) }]}
               xLabel={dateLabel} formatValue={countLabel} formatTick={countLabel}
               emptyMessage="No attempts in this range." testId="algorithms-volume" />
-          </section>
+          </Card>
         </div>
       </div>
-      <section className="panel training-algorithms-section training-algorithms-cases" aria-labelledby="algorithms-case-title">
+      <Card className="panel training-algorithms-section training-algorithms-cases" aria-labelledby="algorithms-case-title">
         <h2 id="algorithms-case-title">Case performance</h2>
         <div key={category} className="training-table-wrap" tabIndex={0} role="region" aria-label="Case performance table">
-          <table><thead><tr><th>Case</th><th>Attempts</th><th>DNF rate</th><th>Mean measured</th><th>Best measured</th></tr></thead>
+          <Table><thead><tr><th>Case</th><th>Attempts</th><th>DNF rate</th><th>Mean measured</th><th>Best measured</th></tr></thead>
             <tbody>{analytics.cases.map(row => {
               const { caseId, name, statistics } = row
               return <tr key={caseId}>
@@ -95,9 +97,9 @@ export default function AlgorithmsAnalytics({ data, hidden, onStart, onHistory }
                 <td>{statistics.recordedAttempts}</td><td>{trainingPercentage(statistics.dnfPercentage)}</td>
                 <td>{trainingTime(statistics.raw.meanMs)}</td><td>{trainingTime(statistics.raw.bestMs)}</td>
               </tr>
-            })}</tbody></table>
+            })}</tbody></Table>
         </div>
-      </section>
+      </Card>
     </> : <p>Training history is unavailable.</p>}
   </main>
 }

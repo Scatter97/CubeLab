@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/elements'
 import { useState } from 'react'
 import type { TrainingAttempt } from '../../lib/training/types'
 import type { TrainingController } from '../../lib/training/controller'
@@ -85,7 +86,7 @@ export function AttemptDetailsDialog({
         <h3>Setup</h3>
         <div className="training-attempt-setup">
           <p className="training-notation">{setup}</p>
-          <button
+          <Button
             type="button"
             className="button button-secondary button-small"
             aria-label="Copy setup"
@@ -99,7 +100,7 @@ export function AttemptDetailsDialog({
             }}
           >
             Copy
-          </button>
+          </Button>
         </div>
         <span
           className={copyStatus ? 'training-attempt-copy-status' : 'sr-only'}
@@ -117,7 +118,7 @@ export function AttemptDetailsDialog({
         ) : null}
       </section>
       <footer className="training-attempt-footer">
-        <button
+        <Button
           type="button"
           className="button button-secondary button-small"
           disabled={locked || outcome === 'unsupported'}
@@ -129,8 +130,8 @@ export function AttemptDetailsDialog({
           }
         >
           {outcome === 'dnf' ? 'Mark successful' : 'Mark as DNF'}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="button button-small training-attempt-delete"
           disabled={locked}
@@ -139,7 +140,7 @@ export function AttemptDetailsDialog({
           }}
         >
           Delete attempt
-        </button>
+        </Button>
       </footer>
     </TrainingDialog>
   )

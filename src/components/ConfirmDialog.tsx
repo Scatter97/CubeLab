@@ -1,3 +1,4 @@
+import { Button, ButtonGroup } from '@/components/ui/elements'
 import { useId, type ReactNode } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { HoldToConfirmButton } from './HoldToConfirmButton'
@@ -65,29 +66,29 @@ export function ConfirmDialog({
             {details}
           </div>
         ) : null}
-        <div className="dialog-actions">
-          <button
+        <ButtonGroup className="dialog-actions">
+          <Button
             type="button"
             className="button button-secondary"
             onClick={onCancel}
             autoFocus
           >
             {cancelLabel}
-          </button>
+          </Button>
           {holdToConfirm ? (
             <HoldToConfirmButton onConfirm={onConfirm}>
               {confirmLabel}
             </HoldToConfirmButton>
           ) : (
-            <button
+            <Button
               type="button"
               className="button button-danger"
               onClick={onConfirm}
             >
               {confirmLabel}
-            </button>
+            </Button>
           )}
-        </div>
+        </ButtonGroup>
       </div> : null}
     </dialog>
   )

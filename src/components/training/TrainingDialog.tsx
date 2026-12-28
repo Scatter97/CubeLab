@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/elements'
 import { useId, useLayoutEffect, type ReactNode, type RefCallback } from 'react'
 import { TrainingSaveRecovery } from './TrainingSaveRecovery'
 import { useModalDialog } from '../../hooks/useModalDialog'
@@ -45,7 +46,7 @@ export function TrainingDialog({ title, onClose, children, className, toastHostR
       }}>
       <header className="settings-header">
         <h2 id={titleId}>{title}</h2>
-        {dismissible ? <button type="button" className="button button-secondary settings-close" onClick={onClose} disabled={closeDisabled} autoFocus>{closeLabel}</button> : null}
+        {dismissible ? <Button type="button" className="button button-secondary settings-close" onClick={onClose} disabled={closeDisabled} autoFocus>{closeLabel}</Button> : null}
       </header>
       <div className="dialog-content"><TrainingSaveRecovery />{children}</div>
       {toastHostRef ? <div ref={toastHostRef} /> : null}

@@ -1,3 +1,5 @@
+import { Segments, SwitchControl } from '@/components/ui/controls'
+import { Alert, Button, Input, Table } from '@/components/ui/elements'
 import { HoldPresets } from './HoldPresets'
 import {
   useCallback,
@@ -949,14 +951,14 @@ export function Onboarding({
           <span>CubeLab</span>
         </div>
         {mode === 'reopen' ? (
-          <button
+          <Button
             type="button"
             className="onboarding-text-button"
             onClick={onClose}
             disabled={backupBusy}
           >
             Close setup
-          </button>
+          </Button>
         ) : null}
       </div>
 
@@ -1027,15 +1029,15 @@ export function Onboarding({
           ) : null}
 
           {actionError ? (
-            <p className="onboarding-error" role="alert" data-testid="onboarding-error">
+            <Alert className="onboarding-error" role="alert" data-testid="onboarding-error">
               {actionError}
-            </p>
+            </Alert>
           ) : null}
 
           {stage === 'welcome' ? (
             <div className="onboarding-welcome">
               <div className="onboarding-paths">
-                <button
+                <Button
                   type="button"
                   className="onboarding-path"
                   onClick={handleWelcomeFresh}
@@ -1048,8 +1050,8 @@ export function Onboarding({
                     </span>
                   </span>
                   <ChevronRightIcon size={16} />
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   className="onboarding-path"
                   onClick={handleWelcomeImport}
@@ -1064,8 +1066,8 @@ export function Onboarding({
                     </span>
                   </span>
                   <ChevronRightIcon size={16} />
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   className="onboarding-path"
                   onClick={handleWelcomeReturning}
@@ -1080,25 +1082,25 @@ export function Onboarding({
                     </span>
                   </span>
                   <ChevronRightIcon size={16} />
-                </button>
+                </Button>
               </div>
               {mode === 'first-run' ? (
-                <button
+                <Button
                   type="button"
                   className="onboarding-skip"
                   onClick={onSkip}
                   data-testid="onboarding-skip"
                 >
                   Skip Setup
-                </button>
+                </Button>
               ) : (
-                <button
+                <Button
                   type="button"
                   className="onboarding-skip"
                   onClick={onClose}
                 >
                   Return to CubeLab
-                </button>
+                </Button>
               )}
               <LegalLinks className="onboarding-legal-links" />
             </div>
@@ -1142,21 +1144,21 @@ export function Onboarding({
                 </p>
               )}
               <div className="onboarding-actions">
-                <button
+                <Button
                   type="button"
                   className="button button-secondary"
                   onClick={goToWelcome}
                 >
                   Back
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   className="button button-primary"
                   onClick={handleEventsContinue}
                   data-testid="onboarding-events-continue"
                 >
                   Continue
-                </button>
+                </Button>
               </div>
             </div>
           ) : null}
@@ -1177,14 +1179,14 @@ export function Onboarding({
                     {importPreview.hasUnknown && (
                       <span className="settings-hint onboarding-misc-hint">
                         MISC
-                        <button
+                        <Button
                           type="button"
                           className="settings-hint-trigger"
                           aria-label="About MISC"
                           aria-describedby="onboarding-misc-tip"
                         >
                           ?
-                        </button>
+                        </Button>
                         <span id="onboarding-misc-tip" className="settings-hint-bubble" role="tooltip">
                           Unsupported scramble types go into MISC. When CubeLab adds
                           support, it automatically moves eligible sessions to the
@@ -1199,7 +1201,7 @@ export function Onboarding({
                     aria-label="Sessions in this csTimer backup"
                     tabIndex={0}
                   >
-                    <table className="onboarding-import-table">
+                    <Table className="onboarding-import-table">
                       <caption className="sr-only">
                         Session names, events and solve counts in this csTimer
                         backup
@@ -1224,7 +1226,7 @@ export function Onboarding({
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </Table>
                   </div>
                   {importNotice ? (
                     <p className="onboarding-note" role="status">
@@ -1232,15 +1234,15 @@ export function Onboarding({
                     </p>
                   ) : null}
                   <div className="onboarding-actions">
-                    <button
+                    <Button
                       type="button"
                       className="button button-secondary"
                       onClick={handleCancelImportPreview}
                       disabled={busy}
                     >
                       Choose another file
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       className="button button-primary"
                       onClick={handleConfirmImport}
@@ -1256,7 +1258,7 @@ export function Onboarding({
                             'session',
                             'sessions',
                           )}`}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : (
@@ -1281,7 +1283,7 @@ export function Onboarding({
                     <p>
                       Drop a csTimer <code>.txt</code> file here, or choose one.
                     </p>
-                    <button
+                    <Button
                       type="button"
                       className="button button-primary"
                       onClick={() => fileInputRef.current?.click()}
@@ -1289,7 +1291,7 @@ export function Onboarding({
                       data-testid="onboarding-choose-file"
                     >
                       {busy ? 'Reading…' : 'Choose csTimer file'}
-                    </button>
+                    </Button>
                   </div>
                   {importNotice ? (
                     <p className="onboarding-note" role="status">
@@ -1297,13 +1299,13 @@ export function Onboarding({
                     </p>
                   ) : null}
                   <div className="onboarding-actions">
-                    <button
+                    <Button
                       type="button"
                       className="button button-secondary"
                       onClick={goToWelcome}
                     >
                       Back
-                    </button>
+                    </Button>
                   </div>
                 </>
               )}
@@ -1324,13 +1326,13 @@ export function Onboarding({
                     )}
                     .
                   </p>
-                  <button
+                  <Button
                     type="button"
                     className="button button-primary"
                     onClick={() => setStage('settings')}
                   >
                     Continue to settings
-                  </button>
+                  </Button>
                 </div>
               ) : null}
             </div>
@@ -1348,22 +1350,15 @@ export function Onboarding({
                       15 seconds before each solve.
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.inspectionEnabled}
+                  <SwitchControl
+                    checked={settings.inspectionEnabled}
                     aria-label="WCA inspection"
                     className="settings-switch"
-                    onClick={() =>
+                    onCheckedChange={() =>
                       onChangeSettings({
                         inspectionEnabled: !settings.inspectionEnabled,
                       })
-                    }
-                  >
-                    <span className="switch-track">
-                      <span className="switch-thumb" />
-                    </span>
-                  </button>
+                    } />
                 </div>
 
                 <fieldset className="onboarding-choice-group">
@@ -1375,7 +1370,7 @@ export function Onboarding({
                   />
                   <label className="onboarding-custom-hold">
                     <span>Custom hold time</span>
-                    <input
+                    <Input
                       type="number"
                       min={0}
                       max={10000}
@@ -1399,24 +1394,8 @@ export function Onboarding({
 
                 <fieldset className="onboarding-choice-group">
                   <legend>Timer update is:</legend>
-                  <div className="onboarding-segments">
-                    {TIMER_UPDATE_OPTIONS.map((option) => (
-                      <label
-                        key={option.value}
-                        className="onboarding-segment"
-                      >
-                        <input
-                          type="radio"
-                          name="onboarding-timer-update"
-                          checked={settings.timerUpdateMode === option.value}
-                          onChange={() =>
-                            onChangeSettings({ timerUpdateMode: option.value })
-                          }
-                        />
-                        <span>{option.label}</span>
-                      </label>
-                    ))}
-                  </div>
+                  <Segments name="onboarding-timer-update" label="Timer update" options={TIMER_UPDATE_OPTIONS}
+                    value={settings.timerUpdateMode} onChange={timerUpdateMode => onChangeSettings({ timerUpdateMode })} />
                 </fieldset>
 
               </div>
@@ -1448,15 +1427,15 @@ export function Onboarding({
               )}
 
               <div className="onboarding-actions">
-                <button
+                <Button
                   type="button"
                   className="button button-secondary"
                   onClick={handleBackFromSettings}
                   disabled={busy}
                 >
                   Back
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   className="button button-primary"
                   onClick={() => void handleSettingsContinue()}
@@ -1464,7 +1443,7 @@ export function Onboarding({
                   data-testid="onboarding-settings-continue"
                 >
                   Continue
-                </button>
+                </Button>
               </div>
             </div>
           ) : null}
@@ -1521,15 +1500,15 @@ export function Onboarding({
                 <p className="onboarding-note">More customization is available in Settings → Appearance.</p>
               </fieldset>
               <div className="onboarding-actions">
-                <button
+                <Button
                   type="button"
                   className="button button-secondary"
                   onClick={handleBackFromAppearance}
                   disabled={busy}
                 >
                   Back
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   className="button button-primary"
                   onClick={() => void handleAppearanceContinue()}
@@ -1537,7 +1516,7 @@ export function Onboarding({
                   data-testid="onboarding-appearance-continue"
                 >
                   {busy ? 'Saving…' : 'Continue'}
-                </button>
+                </Button>
               </div>
             </div>
           ) : null}
@@ -1559,58 +1538,50 @@ export function Onboarding({
                 </header>
                 <p>Back up your solves, sessions, settings and Training history.</p>
                 {!drive.connected && drive.configured && (
-                  <button type="button" className="button button-secondary onboarding-backup-connect"
+                  <Button type="button" className="button button-secondary onboarding-backup-connect"
                     data-testid="onboarding-backup-connect" disabled={backupBusy}
                     onClick={() => void handleConnectForSync()}>
                     {drive.busy || syncOutcome === 'connecting' ? 'Connecting…' : drive.remembered ? 'Reconnect Google Drive' : 'Connect Google Drive'}
-                  </button>
+                  </Button>
                 )}
                 {!drive.configured && <p className="onboarding-note">Google Drive is not configured for this build. You can still finish setup.</p>}
                 {drive.message && drive.busy && <div className="onboarding-status" role="status"><span className="onboarding-spinner" aria-hidden="true" />{drive.message}</div>}
-                {(drive.error || syncError) && <p className="onboarding-error" role="alert">{drive.error || syncError}</p>}
+                {(drive.error || syncError) && <Alert className="onboarding-error" role="alert">{drive.error || syncError}</Alert>}
                 {drive.connected && (
                   <>
                     <fieldset className="onboarding-choice-group onboarding-automatic-backup" disabled={backupBusy}>
                       <legend>Automatic backups</legend>
-                      <div className="onboarding-segments">
-                        {BACKUP_SCHEDULE_CHOICES.map(({ value, label }) => (
-                          <label key={value} className="onboarding-segment" data-testid={`onboarding-schedule-${value}`}>
-                            <input type="radio" name="onboarding-backup-schedule"
-                              checked={drive.schedule.mode === value} onChange={() => drive.setScheduleMode(value)} />
-                            <span>{label}</span>
-                          </label>
-                        ))}
-                      </div>
+                      <Segments name="onboarding-backup-schedule" label="Automatic backups" options={BACKUP_SCHEDULE_CHOICES}
+                        testPrefix="onboarding-schedule-" value={drive.schedule.mode} disabled={backupBusy}
+                        onChange={value => drive.setScheduleMode(value)} />
                       {PERSONAL_BEST_KINDS.map(kind => (
                         <div key={kind} className="onboarding-pb-backup">
                           <span id={`onboarding-backup-after-pb-${kind}-label`}>Back up after a PB {kind}</span>
-                          <button type="button" role="switch" className="settings-switch" data-testid={`onboarding-backup-after-pb-${kind}`}
-                            aria-labelledby={`onboarding-backup-after-pb-${kind}-label`} aria-checked={drive.personalBestBackup[kind]}
-                            onClick={() => drive.setPersonalBestBackup(kind, !drive.personalBestBackup[kind])}>
-                            <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
-                          </button>
+                          <SwitchControl className="settings-switch" data-testid={`onboarding-backup-after-pb-${kind}`}
+                            aria-labelledby={`onboarding-backup-after-pb-${kind}-label`} checked={drive.personalBestBackup[kind]}
+                            onCheckedChange={() => drive.setPersonalBestBackup(kind, !drive.personalBestBackup[kind])} />
                         </div>
                       ))}
                     </fieldset>
                     {drive.backupListAvailable ? (
                       drive.backups.length > 0 ? (
                         <>
-                          <button type="button" className="onboarding-text-button" data-testid="onboarding-backup-list-toggle"
+                          <Button type="button" className="onboarding-text-button" data-testid="onboarding-backup-list-toggle"
                             aria-expanded={showBackupList} disabled={backupBusy}
                             onClick={() => setShowBackupList((shown) => !shown)}>
                             {showBackupList ? 'Hide backups' : 'View existing backups'}
-                          </button>
+                          </Button>
                           {showBackupList && <DriveBackupList backups={drive.backups} busy={backupBusy} onRequestRestore={drive.requestRestore} />}
                         </>
                       ) : <p className="onboarding-note">No complete backups yet.</p>
                     ) : !backupBusy && (
-                      <button type="button" className="button button-secondary" onClick={() => { setSyncError(null); void drive.refresh() }}>Retry backup list</button>
+                      <Button type="button" className="button button-secondary" onClick={() => { setSyncError(null); void drive.refresh() }}>Retry backup list</Button>
                     )}
                   </>
                 )}
               </section>
               <div className="onboarding-actions">
-                <button type="button" className="button button-secondary"
+                <Button type="button" className="button button-secondary"
                   onClick={() => {
                     setSyncError(null)
                     setSyncOutcome('idle')
@@ -1619,8 +1590,8 @@ export function Onboarding({
                   }}
                   disabled={backupBusy || (draft?.path === 'fresh' && Boolean(draft.localCommitted))}>
                   Back
-                </button>
-                <button type="button" className="button button-primary" data-testid="onboarding-maybe-later"
+                </Button>
+                <Button type="button" className="button button-primary" data-testid="onboarding-maybe-later"
                   disabled={backupBusy} onClick={() => void handleFinishSetup()}>
                   {busy
                     ? 'Saving…'
@@ -1629,7 +1600,7 @@ export function Onboarding({
                       : drive.connected
                         ? 'Finish setup'
                         : 'Continue without Google Drive'}
-                </button>
+                </Button>
               </div>
               <p className="onboarding-note onboarding-backup-note">
                 {drive.connected ? 'You can change your backup preferences anytime.' : 'You can connect later using the backup button on the timer page.'}
@@ -1644,26 +1615,26 @@ export function Onboarding({
                 device.
               </p>
               <div className="onboarding-actions is-start">
-                <button
+                <Button
                   type="button"
                   className="button button-primary"
                   onClick={() => void handleReturningConnect()}
                   data-testid="onboarding-returning-connect"
                 >
                   Connect with Google
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   className="button button-secondary"
                   onClick={goToWelcome}
                 >
                   Back
-                </button>
+                </Button>
               </div>
               {syncOutcome === 'failed' && syncError ? (
-                <p className="onboarding-error" role="alert">
+                <Alert className="onboarding-error" role="alert">
                   {syncError}
-                </p>
+                </Alert>
               ) : null}
               {!transport ? (
                 <p className="onboarding-note is-warning">
@@ -1687,14 +1658,14 @@ export function Onboarding({
                   <h2>Choose a complete backup</h2>
                   <DriveBackupList backups={drive.backups} busy={drive.busy} onRequestRestore={drive.requestRestore} />
                   <div className="onboarding-actions is-start">
-                    <button
+                    <Button
                       type="button"
                       className="button button-secondary"
                       onClick={onSkip}
                       disabled={drive.busy}
                     >
                       Continue without restoring
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : null}
@@ -1706,30 +1677,30 @@ export function Onboarding({
                     files are left in place and are not restored automatically.
                   </p>
                   <div className="onboarding-actions is-start">
-                    <button type="button" className="button button-secondary" onClick={() => void handleReturningConnect(true)}>
+                    <Button type="button" className="button button-secondary" onClick={() => void handleReturningConnect(true)}>
                       Try another Google account
-                    </button>
-                    <button type="button" className="button button-secondary" onClick={handleStartFreshFromNoCloud}>
+                    </Button>
+                    <Button type="button" className="button button-secondary" onClick={handleStartFreshFromNoCloud}>
                       Start Fresh
-                    </button>
-                    <button type="button" className="button button-secondary" onClick={handleImportFromNoCloud}>
+                    </Button>
+                    <Button type="button" className="button button-secondary" onClick={handleImportFromNoCloud}>
                       Import from csTimer
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : null}
               {drive.error && syncOutcome !== 'failed' ? (
-                <p className="onboarding-error" role="alert">{drive.error}</p>
+                <Alert className="onboarding-error" role="alert">{drive.error}</Alert>
               ) : null}
               {!drive.busy && syncOutcome !== 'connecting' && syncOutcome !== 'failed' && !drive.connected ? (
-                <button
+                <Button
                   type="button"
                   className="button button-primary"
                   onClick={() => void handleReturningConnect()}
                   data-testid="onboarding-returning-connect"
                 >
                   Connect with Google
-                </button>
+                </Button>
               ) : null}
               {drive.busy && syncOutcome !== 'connecting' ? (
                 <div className="onboarding-status" role="status">
@@ -1742,22 +1713,22 @@ export function Onboarding({
                   <h2>Restore did not complete</h2>
                   <p>{syncError || 'Google Drive could not be reached.'}</p>
                   <div className="onboarding-actions is-start">
-                    <button
+                    <Button
                       type="button"
                       className="button button-primary"
                       onClick={() => void handleReturningConnect()}
                       disabled={drive.busy}
                     >
                       Retry
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       className="button button-secondary"
                       onClick={onSkip}
                     disabled={drive.busy}
                     >
                       Continue without restoring
-                    </button>
+                    </Button>
                   </div>
                   <p className="onboarding-note">
                     Your cloud data is unchanged. Start fresh or import a
@@ -1766,14 +1737,14 @@ export function Onboarding({
                 </div>
               ) : null}
               <div className="onboarding-actions">
-                <button
+                <Button
                   type="button"
                   className="button button-secondary"
                   onClick={goToWelcome}
                   disabled={drive.busy}
                 >
                   Back
-                </button>
+                </Button>
               </div>
             </div>
           ) : null}
@@ -1782,34 +1753,21 @@ export function Onboarding({
             <div className="onboarding-step">
               <fieldset className="onboarding-choice-group">
                 <legend>Scramble view</legend>
-                <div className="onboarding-segments">
-                  {DRAW_SCRAMBLE_OPTIONS.map((option) => (
-                    <label key={option.value} className="onboarding-segment">
-                      <input
-                        type="radio"
-                        name="onboarding-draw-scramble"
-                        checked={drawScrambleMode === option.value}
-                        onChange={() =>
-                          onDrawScrambleModeChange(option.value as DrawScrambleMode)
-                        }
-                      />
-                      <span>{option.label}</span>
-                    </label>
-                  ))}
-                </div>
+                <Segments name="onboarding-draw-scramble" label="Scramble view" options={DRAW_SCRAMBLE_OPTIONS}
+                  value={drawScrambleMode} onChange={onDrawScrambleModeChange} />
                 <p className="onboarding-note">
                   Choose your preferred scramble view after restoring your backup.
                 </p>
               </fieldset>
               <div className="onboarding-actions">
-                <button
+                <Button
                   type="button"
                   className="button button-primary"
                   onClick={handleDeviceFinish}
                   data-testid="onboarding-device-finish"
                 >
                   Finish setup
-                </button>
+                </Button>
               </div>
             </div>
           ) : null}
@@ -1875,14 +1833,14 @@ export function Onboarding({
                   </dd>
                 </div>
               </dl>
-              <button
+              <Button
                 type="button"
                 className="button button-primary onboarding-complete-dismiss"
                 data-testid="onboarding-complete-dismiss"
                 onClick={finishNow}
               >
                 Skip to timer
-              </button>
+              </Button>
             </div>
           ) : null}
         </section>

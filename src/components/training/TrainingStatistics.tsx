@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/elements'
 import { memo, useMemo, type CSSProperties } from 'react'
 import { trainingTime, trainingWindowCell } from '../../lib/training/format'
 import { compareTrainingVisit, trainingPercentage } from '../../lib/training/statisticsView'
@@ -77,8 +78,8 @@ export const TrainingStatistics = memo(function TrainingStatistics({
       style={style}
       headingAction={
         <TrainingActions label="Statistics options" disabled={locked}>{close => <>
-          <button type="button" className="text-button" onClick={() => { close(); onConfigure() }}>Customize</button>
-          <button type="button" className="text-button" onClick={() => { close(); onDetails() }}>Detailed statistics</button>
+          <Button type="button" className="text-button" onClick={() => { close(); onConfigure() }}>Customize</Button>
+          <Button type="button" className="text-button" onClick={() => { close(); onDetails() }}>Detailed statistics</Button>
           {recognition ? (
             <label className="training-preset-field">Timing series
               <AdaptiveSelect

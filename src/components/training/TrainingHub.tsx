@@ -1,3 +1,5 @@
+import { Toggle } from '@/components/ui/controls'
+import { Alert, Button, ButtonGroup, Card, Input } from '@/components/ui/elements'
 import { useMemo, useState } from 'react'
 import { MAX_SESSION_NAME_LENGTH, suggestSessionName } from '../../lib/sessionNames'
 import { availableAlgorithm } from '../../lib/training/algorithmSelection'
@@ -64,24 +66,24 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
       {cstimerLayout ? <span className="training-hub-mode-tag">{setId.toUpperCase()} · {mode === 'recognition' ? 'Recognition' : 'Execution'}</span> : null}
     </header>
   )
-  const alert = error && !pendingSave ? <p role="alert">{error}</p> : null
+  const alert = error && !pendingSave ? <Alert role="alert">{error}</Alert> : null
   const begin = (
-    <button type="button" className="button button-primary" disabled={locked || usableCount < (includeSetupMoves ? 2 : 1)}
-      onClick={() => { void controller.beginSession({ name, categoryId, caseIds: enabledCaseIds }) }}>Begin training</button>
+    <Button type="button" className="button button-primary" disabled={locked || usableCount < (includeSetupMoves ? 2 : 1)}
+      onClick={() => { void controller.beginSession({ name, categoryId, caseIds: enabledCaseIds }) }}>Begin training</Button>
   )
   const onContinue = locked ? undefined : controller.continueSession
   const recentPanel = (
-    <section className="panel training-hub-panel training-hub-recent" aria-labelledby="training-hub-recent-title">
+    <Card className="panel training-hub-panel training-hub-recent" aria-labelledby="training-hub-recent-title">
       <div className="training-hub-cases">
         <h2 id="training-hub-recent-title">Recent sessions</h2>
-        <button type="button" className="text-button" aria-label="View all practice history" disabled={pendingSave}
-          onClick={() => onOpenHistory()} data-training-focus-fallback>View all</button>
+        <Button type="button" className="text-button" aria-label="View all practice history" disabled={pendingSave}
+          onClick={() => onOpenHistory()} data-training-focus-fallback>View all</Button>
       </div>
       {!recent.length ? <p className="training-muted">Completed sessions appear here.</p>
         : onePage ? <TrainingRecentSessions data={data} visits={shown} onReview={onOpenHistory} onContinue={onContinue}
           onShowMore={recent.length > limit ? () => setLimit(limit + RECENT_SESSION_PAGE) : undefined} />
           : <TrainingArchiveRows data={data} visits={shown} onReview={onOpenHistory} onContinue={onContinue} />}
-    </section>
+    </Card>
   )
   const recovery = pendingSave ? { error, retry: controller.retrySave, download: () => downloadTrainingRecovery(controller) } : null
   return <TrainingSaveRecoveryProvider recovery={recovery}>
@@ -90,11 +92,11 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
         {onePage ? null : header}
         {!dialog && !hidden ? <TrainingSaveRecovery /> : null}
         <div className="training-hub-grid">
-          <section className="panel training-hub-panel training-hub-setup" aria-label="Session setup">
+          <Card className="panel training-hub-panel training-hub-setup" aria-label="Session setup">
             {onePage ? header : <h2>Session setup</h2>}
             <label className="training-hub-field">
               Session name
-              <input className="session-name-input training-select" value={name} placeholder={suggestion}
+              <Input className="session-name-input training-select" value={name} placeholder={suggestion}
                 maxLength={MAX_SESSION_NAME_LENGTH} onChange={event => {
                   const value = event.target.value
                   setName(value.trim() ? value : '')
@@ -103,20 +105,20 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
             <div className="training-hub-category">
               <fieldset className="training-hub-switch">
                 <legend>Algorithm set</legend>
-                <div className="competition-kind-toggle">
+                <ButtonGroup className="competition-kind-toggle">
                   {(['oll', 'pll'] as const).map(option => (
-                    <button type="button" key={option} className={`button button-secondary button-small${setId === option ? ' is-active' : ''}`}
+                    <Toggle type="button" key={option} className={`button button-secondary button-small${setId === option ? ' is-active' : ''}`}
                       aria-pressed={setId === option} onClick={() => setSetId(option)}>
                       {option.toUpperCase()}
-                    </button>
+                    </Toggle>
                   ))}
-                </div>
+                </ButtonGroup>
               </fieldset>
               <fieldset className="training-hub-switch">
                 <legend>Practice type</legend>
-                <div className="competition-kind-toggle">
+                <ButtonGroup className="competition-kind-toggle">
                   {(['execution', 'recognition'] as const).map(option => (
-                    <button type="button" key={option} className={`button button-secondary button-small${mode === option ? ' is-active' : ''}`}
+                    <Toggle type="button" key={option} className={`button button-secondary button-small${mode === option ? ' is-active' : ''}`}
                       aria-pressed={mode === option}
                       aria-describedby="training-hub-mode-description"
                       onClick={() => {
@@ -125,25 +127,25 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
                         }))
                       }}>
                       {option === 'execution' ? 'Execution' : 'Recognition (BETA)'}
-                    </button>
+                    </Toggle>
                   ))}
-                </div>
+                </ButtonGroup>
               </fieldset>
             </div>
             <p className={onePage ? 'sr-only' : 'training-muted'} id="training-hub-mode-description">Recognition includes setup moves.</p>
             <div className={onePage ? 'training-hub-start' : 'training-hub-cases'}>
               <span>{selectedTrainingCasesLabel(enabledCaseIds.length)}</span>
-              <button type="button" className="button button-secondary" disabled={locked} onClick={() => setDialog('cases')}>Edit cases</button>
+              <Button type="button" className="button button-secondary" disabled={locked} onClick={() => setDialog('cases')}>Edit cases</Button>
               {onePage ? begin : null}
             </div>
             {selectionMessage ? <p className="training-muted" role="status">{selectionMessage}</p> : null}
             {onePage ? alert : <div className="training-hub-workspace">{alert}{begin}</div>}
-          </section>
+          </Card>
           <div className="training-hub-rail">
-            <section className="panel training-hub-panel training-hub-stats-panel" aria-labelledby="training-hub-stats-title">
+            <Card className="panel training-hub-panel training-hub-stats-panel" aria-labelledby="training-hub-stats-title">
               <div className="training-hub-cases">
                 <h2 id="training-hub-stats-title">{categoryName} statistics</h2>
-                <button type="button" className="text-button" onClick={onOpenAlgorithms}>Algorithms</button>
+                <Button type="button" className="text-button" onClick={onOpenAlgorithms}>Algorithms</Button>
               </div>
               <dl className="training-hub-stats">
                 <div><dt>Attempts</dt><dd>{stats.recordedAttempts}</dd></div>
@@ -151,7 +153,7 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
                 <div><dt>Mean raw time</dt><dd>{trainingTime(stats.raw.meanMs)}</dd></div>
                 <div><dt>DNF rate</dt><dd>{stats.dnfPercentage === null ? '—' : `${stats.dnfPercentage.toFixed(1)}%`}</dd></div>
               </dl>
-            </section>
+            </Card>
             <TrainingPracticeActivity attempts={data.attempts} inlineHeadline={onePage} />
           </div>
           {onePage ? recentPanel : null}

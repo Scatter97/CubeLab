@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/elements'
 import { useState } from 'react'
 import type { TrainingController } from '../../lib/training/controller'
 import type { TrainingData } from '../../lib/training/types'
@@ -31,8 +32,8 @@ export default function TrainingLifecycleDialog(props: Props) {
     </> : <TrainingDialog title="Are you still there?" onClose={() => {}} dismissible={false} className="training-idle-dialog">
       <p>Your Training session is paused. End it when you’re done, or keep practicing.</p>
       <div className="training-actions">
-        <button type="button" className="button button-primary" disabled={pendingSave} onClick={props.onEnd}>End session</button>
-        <button type="button" className="button button-secondary" disabled={pendingSave} onClick={controller.keepPracticing} autoFocus>Keep practicing</button>
+        <Button type="button" className="button button-primary" disabled={pendingSave} onClick={props.onEnd}>End session</Button>
+        <Button type="button" className="button button-secondary" disabled={pendingSave} onClick={controller.keepPracticing} autoFocus>Keep practicing</Button>
       </div>
     </TrainingDialog>}
   </TrainingSaveRecoveryProvider>

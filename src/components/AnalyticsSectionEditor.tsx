@@ -1,3 +1,4 @@
+import { Checkbox, Toggle } from '@/components/ui/controls'
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { ANALYTICS_SECTION_LABELS } from '../lib/analyticsSettings'
 import type { AnalyticsSectionId, AnalyticsSectionSetting } from '../types'
@@ -131,9 +132,9 @@ export function AnalyticsSectionEditor({ sections, selected, onSelect, onToggle,
                 </svg>
               </button>
               <label className="analytics-checkbox">
-                <input type="checkbox" aria-label={label} checked={visible} onChange={() => onToggle(id)} />
+                <Checkbox aria-label={label} checked={visible} onCheckedChange={() => onToggle(id)} />
               </label>
-              <button
+              <Toggle
                 type="button"
                 id={`analytics-analysis-tab-${id}`}
                 className={`analytics-analysis-tab${selected === id ? ' is-selected' : ''}`}
@@ -142,7 +143,7 @@ export function AnalyticsSectionEditor({ sections, selected, onSelect, onToggle,
                 onClick={() => onSelect(id)}
               >
                 {label}
-              </button>
+              </Toggle>
             </div>
           )
         })}

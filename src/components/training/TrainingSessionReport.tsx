@@ -1,3 +1,4 @@
+import { Disclosure, Button, Table } from '@/components/ui/elements'
 import type { calculateTrainingReport } from '../../lib/training/reports'
 import type { TrainingVisit } from '../../lib/training/types'
 import { STANDARD_CASE_BY_ID } from '../../lib/training/catalog/standardCases'
@@ -50,23 +51,23 @@ export function TrainingSessionReport({ visit, report, onOpenAttempt }: {
           emptyMessage="No successful measured times. Open attempt details below for individual results."
           testId="training-report-chart" /> : null}
         {category.cases.length ? <div className="training-table-wrap" tabIndex={0} role="region" aria-label="Practice results by case">
-          <table><thead><tr><th>Case</th><th>Attempts</th><th>Successes</th><th>DNF</th><th>Mean</th><th>Best</th><th>Comparison</th></tr></thead>
+          <Table><thead><tr><th>Case</th><th>Attempts</th><th>Successes</th><th>DNF</th><th>Mean</th><th>Best</th><th>Comparison</th></tr></thead>
             <tbody>{category.cases.map(({ caseId, statistics: row }) => {
               const match = comparison?.cases.find(item => item.caseId === caseId)
               return <tr key={caseId}><th scope="row">{STANDARD_CASE_BY_ID.get(caseId)?.name}</th><td>{row.recordedAttempts}</td>
                 <td>{row.successfulAttempts}</td><td>{trainingPercentage(row.dnfPercentage)}</td>
                 <td>{trainingTime(row.raw.meanMs)}</td><td>{trainingTime(row.raw.bestMs)}</td>
                 <td>{match ? `${match.changePercent === null ? '—' : trainingChangeLabel(match.changePercent)} (${match.currentSuccesses}/${match.historicalSuccesses})` : '—'}</td></tr>
-            })}</tbody></table>
+            })}</tbody></Table>
         </div> : null}
       </section>
     })}
-    <details><summary>Visit attempts</summary><div className="training-report-list">
-      {report.categories?.flatMap(category => category.points).map(point => <button key={point.id} type="button" className="button button-secondary"
+    <Disclosure title="Visit attempts"><div className="training-report-list">
+      {report.categories?.flatMap(category => category.points).map(point => <Button key={point.id} type="button" className="button button-secondary"
         onClick={() => onOpenAttempt(point.id)}>{STANDARD_CASE_BY_ID.get(point.caseId)?.name} · {point.outcome === 'dnf' ? 'DNF' : point.outcome === 'unsupported' ? 'Unavailable' : trainingTime(point.measuredMs)}
         {point.combinedMs !== null ? ` · Combined ${trainingTime(point.combinedMs)}` : ''}
         {point.recognitionMs !== null ? ` · Recognition ${trainingTime(point.recognitionMs)} · Execution ${trainingTime(point.executionMs)}` : ''}
-      </button>)}
-    </div></details>
+      </Button>)}
+    </div></Disclosure>
   </section>
 }

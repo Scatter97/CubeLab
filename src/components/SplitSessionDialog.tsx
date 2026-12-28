@@ -1,3 +1,5 @@
+import { Toggle } from '@/components/ui/controls'
+import { Alert, Button, ButtonGroup, Input, Label } from '@/components/ui/elements'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import type {
@@ -276,14 +278,14 @@ function SplitSessionContent({
         <div>
           <h2 id="split-session-title">Move solves to a new session</h2>
         </div>
-        <button
+        <Button
           type="button"
           className="icon-button settings-close"
           aria-label="Close split session"
           onClick={onClose}
         >
           <CloseIcon size={16} />
-        </button>
+        </Button>
       </header>
 
       <p id="split-session-description" className="settings-intro">
@@ -294,12 +296,12 @@ function SplitSessionContent({
 
       <div className="settings-body split-session-body">
         <div className="settings-field">
-          <label htmlFor="split-session-name">New session name</label>
+          <Label htmlFor="split-session-name">New session name</Label>
           <p className="settings-row-description">
             Unique within this browser, up to {MAX_SESSION_NAME_LENGTH}{' '}
             characters.
           </p>
-          <input
+          <Input
             id="split-session-name"
             type="text"
             autoFocus
@@ -325,24 +327,24 @@ function SplitSessionContent({
             }}
           />
           {nameError ? (
-            <p
+            <Alert
               id="split-name-error"
               className="settings-error"
               role="alert"
             >
               {nameError}
-            </p>
+            </Alert>
           ) : null}
         </div>
 
         <div className="settings-field">
           <span>New session type</span>
-          <div
+          <ButtonGroup
             className="competition-kind-toggle"
             role="group"
             aria-label="New session type"
           >
-            <button
+            <Toggle
               type="button"
               className="button button-secondary"
               aria-pressed={kind === 'practice'}
@@ -350,8 +352,8 @@ function SplitSessionContent({
               onClick={() => setKind('practice')}
             >
               Practice
-            </button>
-            <button
+            </Toggle>
+            <Toggle
               type="button"
               className="button button-secondary"
               aria-pressed={kind === 'competition'}
@@ -368,8 +370,8 @@ function SplitSessionContent({
               }}
             >
               Competition
-            </button>
-          </div>
+            </Toggle>
+          </ButtonGroup>
           <p className="settings-row-description">
             {sourceIsCompetition
               ? kind === 'competition'
@@ -419,7 +421,7 @@ function SplitSessionContent({
           </div>
 
           <div className="split-selection-actions">
-            <button
+            <Button
               type="button"
               className="button button-secondary button-small"
               data-testid="split-select-all"
@@ -429,8 +431,8 @@ function SplitSessionContent({
               }
             >
               Select all
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               className="button button-secondary button-small"
               data-testid="split-select-none"
@@ -438,13 +440,13 @@ function SplitSessionContent({
               onClick={() => updateSelection(new Set())}
             >
               Select none
-            </button>
+            </Button>
           </div>
 
           <div className="split-range-controls">
             <label>
               <span>From position</span>
-              <input
+              <Input
                 type="number"
                 min={1}
                 max={solves.length}
@@ -456,7 +458,7 @@ function SplitSessionContent({
             </label>
             <label>
               <span>To position</span>
-              <input
+              <Input
                 type="number"
                 min={1}
                 max={solves.length}
@@ -466,14 +468,14 @@ function SplitSessionContent({
                 onChange={(event) => setRangeEnd(event.target.value)}
               />
             </label>
-            <button
+            <Button
               type="button"
               className="button button-secondary button-small"
               data-testid="split-select-range"
               onClick={selectRange}
             >
               Add range
-            </button>
+            </Button>
           </div>
 
           <div
@@ -603,9 +605,9 @@ function SplitSessionContent({
         </p>
 
         {error ? (
-          <p className="settings-error" role="alert" data-testid="split-error">
+          <Alert className="settings-error" role="alert" data-testid="split-error">
             {error}
-          </p>
+          </Alert>
         ) : null}
       </div>
 
@@ -613,14 +615,14 @@ function SplitSessionContent({
         <span className="settings-footer-note">
           Cancel leaves {selectedCount > 0 ? 'the source and selection' : 'this session'} unchanged.
         </span>
-        <button
+        <Button
           type="button"
           className="button button-secondary"
           aria-label="Cancel split"
           onClick={onClose}
         >
           Cancel
-        </button>
+        </Button>
         <HoldToConfirmButton
           className="button button-primary"
           aria-label="Confirm split"

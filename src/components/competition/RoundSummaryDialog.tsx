@@ -1,3 +1,4 @@
+import { Button, Table } from '@/components/ui/elements'
 import type {
   CompetitionFormat,
   StatPrecision,
@@ -83,7 +84,7 @@ export function RoundSummaryDialog({
                   : ''}
               </p>
             </div>
-            <button
+            <Button
               type="button"
               className="icon-button settings-close"
               aria-label="Close round summary"
@@ -91,11 +92,11 @@ export function RoundSummaryDialog({
               onClick={onClose}
             >
               <CloseIcon size={16} />
-            </button>
+            </Button>
           </header>
 
           <div className="competition-round-summary-body">
-            <table className="competition-attempt-table">
+            <Table className="competition-attempt-table">
               <caption className="sr-only">
                 Attempts in Round {round.number}
               </caption>
@@ -157,7 +158,7 @@ export function RoundSummaryDialog({
                   )
                 })}
               </tbody>
-            </table>
+            </Table>
 
             <div className="competition-round-comparison" role="status">
               <span>This round</span>
@@ -175,14 +176,14 @@ export function RoundSummaryDialog({
           </div>
 
           <footer className="session-settings-footer">
-            <button
+            <Button
               type="button"
               className="button button-primary"
               autoFocus
               onClick={onClose}
             >
               Done
-            </button>
+            </Button>
           </footer>
         </div>
       ) : null}

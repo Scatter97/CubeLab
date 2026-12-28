@@ -1,3 +1,5 @@
+import { Toggle } from '@/components/ui/controls'
+import { Button, Card, Textarea } from '@/components/ui/elements'
 import { MAX_CUBE_SIZE } from '../lib/cubeNet'
 import { useRef, useState } from 'react'
 import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
@@ -96,7 +98,7 @@ export function ScramblePanel({
   }
 
   return (
-    <section className="panel scramble-panel timer-scramble" aria-labelledby="scramble-title">
+    <Card className="panel scramble-panel timer-scramble" aria-labelledby="scramble-title">
       <h2 id="scramble-title" className="sr-only">Scramble</h2>
       <span className="scramble-badge">
         {getEventLabel(event)}
@@ -118,7 +120,7 @@ export function ScramblePanel({
 
       {entering ? (
         <div className="scramble-body is-entering">
-          <textarea
+          <Textarea
             className="scramble-entry"
             rows={1}
             value={draft}
@@ -178,11 +180,11 @@ export function ScramblePanel({
           ) : error ? (
             <div className="scramble-error" role="alert">
               <span>{error}</span>
-              <button type="button" className="text-button" onClick={onRetry}>
+              <Button type="button" className="text-button" onClick={onRetry}>
                 Retry
-              </button>
+              </Button>
               {showReload ? (
-                <button
+                <Button
                   type="button"
                   className="text-button"
                   onClick={onReload}
@@ -194,7 +196,7 @@ export function ScramblePanel({
                   }
                 >
                   Reload to recover
-                </button>
+                </Button>
               ) : null}
             </div>
           ) : (
@@ -207,7 +209,7 @@ export function ScramblePanel({
       )}
 
       <div className="scramble-tools">
-        <button
+        <Button
           type="button"
           className="icon-button"
           onClick={onPrevious}
@@ -216,8 +218,8 @@ export function ScramblePanel({
           title="Last scramble"
         >
           <ArrowLeftIcon size={17} />
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="icon-button"
           onClick={onNext}
@@ -226,8 +228,8 @@ export function ScramblePanel({
           title="Next scramble"
         >
           <ArrowRightIcon size={17} />
-        </button>
-        <button
+        </Button>
+        <Toggle
           ref={enterButtonRef}
           type="button"
           className="icon-button"
@@ -245,9 +247,9 @@ export function ScramblePanel({
           title={entering ? 'Cancel scramble entry' : 'Enter a scramble'}
         >
           <PencilIcon size={17} />
-        </button>
+        </Toggle>
         {closeButton ?? (
-          <button
+          <Button
             type="button"
             className="icon-button"
             ref={addToolRef}
@@ -258,7 +260,7 @@ export function ScramblePanel({
             data-testid="current-tool-button"
           >
             <WrenchIcon size={17} />
-          </button>
+          </Button>
         )}
       </div>
 
@@ -267,11 +269,11 @@ export function ScramblePanel({
           <span className="scramble-footer-error" role="alert">
             {error}
           </span>
-          <button type="button" className="text-button" onClick={onRetry}>
+          <Button type="button" className="text-button" onClick={onRetry}>
             Retry
-          </button>
+          </Button>
           {showReload ? (
-            <button
+            <Button
               type="button"
               className="text-button"
               onClick={onReload}
@@ -283,11 +285,11 @@ export function ScramblePanel({
               }
             >
               Reload to recover
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}
       {resizeHandle}
-    </section>
+    </Card>
   )
 }

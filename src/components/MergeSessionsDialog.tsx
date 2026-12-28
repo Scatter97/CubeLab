@@ -1,3 +1,5 @@
+import { Checkbox } from '@/components/ui/controls'
+import { Alert, Button, Label } from '@/components/ui/elements'
 import { useMemo, useState } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import type { Session, SessionsData } from '../types'
@@ -214,14 +216,14 @@ function MergeSessionsContent({
         <div>
           <h2 id="merge-sessions-title">Merge sessions</h2>
         </div>
-        <button
+        <Button
           type="button"
           className="icon-button settings-close"
           aria-label="Close merge sessions"
           onClick={onClose}
         >
           <CloseIcon size={16} />
-        </button>
+        </Button>
       </header>
 
       <p id="merge-sessions-description" className="settings-intro">
@@ -249,7 +251,7 @@ function MergeSessionsContent({
         {target ? (
           <>
             <div className="settings-field">
-              <label htmlFor="merge-destination-select">Destination session</label>
+              <Label htmlFor="merge-destination-select">Destination session</Label>
               <Select
                 id="merge-destination-select"
                 ariaLabel="Destination session"
@@ -273,7 +275,7 @@ function MergeSessionsContent({
                 would mix statistics, personal bests, and scramble histories.
               </p>
               <div className="merge-source-actions">
-                <button
+                <Button
                   type="button"
                   className="button button-secondary button-small"
                   data-testid="merge-select-all"
@@ -286,8 +288,8 @@ function MergeSessionsContent({
                   }}
                 >
                   Select all compatible
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   className="button button-secondary button-small"
                   data-testid="merge-select-none"
@@ -298,7 +300,7 @@ function MergeSessionsContent({
                   }}
                 >
                   Select none
-                </button>
+                </Button>
               </div>
               <div
                 className="merge-source-list"
@@ -314,13 +316,12 @@ function MergeSessionsContent({
                         key={session.id}
                         className={`merge-source-row${compatible ? '' : ' is-disabled'}${selected ? ' is-selected' : ''}`}
                       >
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={selected}
                           disabled={!compatible}
                           data-testid={`merge-source-${session.id}`}
-                          onChange={(event) =>
-                            toggleSource(session.id, event.target.checked)
+                          onCheckedChange={next =>
+                            toggleSource(session.id, next)
                           }
                         />
                         <span className="merge-source-copy">
@@ -414,9 +415,9 @@ function MergeSessionsContent({
         )}
 
         {error ? (
-          <p className="settings-error" role="alert" data-testid="merge-error">
+          <Alert className="settings-error" role="alert" data-testid="merge-error">
             {error}
-          </p>
+          </Alert>
         ) : null}
       </div>
 
@@ -424,14 +425,14 @@ function MergeSessionsContent({
         <span className="settings-footer-note">
           Cancel leaves every session unchanged.
         </span>
-        <button
+        <Button
           type="button"
           className="button button-secondary"
           aria-label="Cancel merge"
           onClick={onClose}
         >
           Cancel
-        </button>
+        </Button>
         <HoldToConfirmButton
           className="button button-primary"
           aria-label="Confirm merge"

@@ -1,3 +1,4 @@
+import { Button, ButtonGroup, Table } from '@/components/ui/elements'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import type { DriveRestoreRequest } from '../hooks/useFullDriveBackup'
@@ -72,7 +73,7 @@ function RestoreReview({
       ) : null}
       {selected ? (
         <div className="confirm-details">
-          <table className="drive-restore-counts" aria-label="Local and backup record counts">
+          <Table className="drive-restore-counts" aria-label="Local and backup record counts">
             <thead>
               <tr><th scope="col">Data</th><th scope="col">Current</th><th scope="col">Backup</th></tr>
             </thead>
@@ -85,12 +86,12 @@ function RestoreReview({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
           <p className="drive-restore-metadata-note">Backup counts are checked against the downloaded data before restoring.</p>
         </div>
       ) : null}
-      <div className="dialog-actions">
-        <button
+      <ButtonGroup className="dialog-actions">
+        <Button
           type="button"
           className="button button-secondary"
           onClick={onCancel}
@@ -98,8 +99,8 @@ function RestoreReview({
           data-testid="drive-restore-cancel"
         >
           {choosing ? 'Restore later' : 'Cancel'}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="button button-danger"
           disabled={!selected}
@@ -107,8 +108,8 @@ function RestoreReview({
           data-testid="drive-restore-confirm"
         >
           Restore backup
-        </button>
-      </div>
+        </Button>
+      </ButtonGroup>
     </div>
   )
 }

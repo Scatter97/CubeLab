@@ -1,3 +1,5 @@
+import { Toggle } from '@/components/ui/controls'
+import { Button, Card } from '@/components/ui/elements'
 import { useId, type ComponentPropsWithRef, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import type { useHistoryList } from '../hooks/useHistoryList'
 import { CubeMark } from './Icons'
@@ -32,7 +34,7 @@ export function HistoryPanel({ title, summary, totals, view, aside, latest, colu
   const { canWindow, virtualized, windowRange, showAll, toggleShowAll, scrollRef, handleScroll } = history
 
   return (
-    <section className="panel history-panel" data-compact={!!columns && !view} data-view={view} aria-labelledby={titleId} tabIndex={-1}>
+    <Card className="panel history-panel" data-compact={!!columns && !view} data-view={view} aria-labelledby={titleId} tabIndex={-1}>
       <div className="panel-heading history-heading">
         <h2 id={titleId} className={summary ? 'sr-only' : undefined}>
           {title}
@@ -42,10 +44,10 @@ export function HistoryPanel({ title, summary, totals, view, aside, latest, colu
         {summary}
         {aside}
         {canWindow && windowToggleTestId ? (
-          <button type="button" className="text-button history-window-toggle" data-testid={windowToggleTestId}
+          <Toggle type="button" className="text-button history-window-toggle" data-testid={windowToggleTestId}
             aria-pressed={showAll} onClick={toggleShowAll} disabled={locked}>
             {showAll ? 'Use windowed view' : `Show all ${noun}`}
-          </button>
+          </Toggle>
         ) : null}
       </div>
       {latest}
@@ -81,7 +83,7 @@ export function HistoryPanel({ title, summary, totals, view, aside, latest, colu
         )}
       </div>
       {children}
-    </section>
+    </Card>
   )
 }
 
@@ -98,10 +100,10 @@ interface HistoryRowProps extends ComponentPropsWithRef<'li'> {
 export function HistoryRow({ rowId, selected, time, timeClassName, timeTestId, main, actions, children, ...row }: HistoryRowProps) {
   return (
     <li {...row} className={`history-row${selected ? ' is-menu-open' : ''}`} data-history-id={rowId}>
-      <button type="button" className="history-main" {...main}>
+      <Button type="button" className="history-main" {...main}>
         <span className={`history-time ${timeClassName ?? ''}`} data-testid={timeTestId}>{time}</span>
         <span className="history-copy">{children}</span>
-      </button>
+      </Button>
       {actions}
     </li>
   )

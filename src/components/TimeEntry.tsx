@@ -1,3 +1,4 @@
+import { Input } from '@/components/ui/elements'
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type Ref } from 'react'
 import type { Penalty, Settings } from '../types'
 import { parseTypedTime, TIME_ENTRY_HELP, TYPED_TIME_ERRORS } from '../lib/timeEntry'
@@ -127,7 +128,7 @@ export function TimeEntry({
           data-font={timerFont}
           style={{ '--digits': 5 } as CSSProperties}
         >
-          <input
+          <Input
             ref={inputRef}
             className="time-entry-input"
             data-testid="time-entry"

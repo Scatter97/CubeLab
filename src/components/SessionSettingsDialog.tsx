@@ -1,3 +1,5 @@
+import { Checkbox, SwitchControl } from '@/components/ui/controls'
+import { Alert, Button, Input } from '@/components/ui/elements'
 import { useState } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { formatSolveCount } from '../lib/format'
@@ -160,7 +162,7 @@ function SessionSettingsContent({
             {session.name} · {formatSolveCount(session.solves.length)}
           </p>
         </div>
-        <button
+        <Button
           type="button"
           className="icon-button settings-close"
           aria-label="Close session settings"
@@ -168,13 +170,13 @@ function SessionSettingsContent({
           onClick={onClose}
         >
           <CloseIcon size={16} />
-        </button>
+        </Button>
       </header>
 
       <div className="session-settings-body">
         <div className="settings-field">
           <span>Session name</span>
-          <input
+          <Input
             id="session-name-setting"
             type="text"
             className="session-name-input"
@@ -208,13 +210,13 @@ function SessionSettingsContent({
             }}
           />
           {nameError ? (
-            <p
+            <Alert
               id="session-settings-name-error"
               role="alert"
               className="settings-error"
             >
               {nameError}
-            </p>
+            </Alert>
           ) : null}
         </div>
 
@@ -237,9 +239,9 @@ function SessionSettingsContent({
             onChange={(value) => requestEventChange(value as PuzzleEvent)}
           />
           {eventError ? (
-            <p role="alert" className="settings-error">
+            <Alert role="alert" className="settings-error">
               {eventError}
-            </p>
+            </Alert>
           ) : null}
           {pendingEvent ? (
             <div
@@ -259,7 +261,7 @@ function SessionSettingsContent({
                 comments, dates, and import provenance are preserved.
               </p>
               <div className="session-event-confirmation-actions">
-                <button
+                <Button
                   type="button"
                   className="button button-primary button-small"
                   data-testid="confirm-session-event"
@@ -267,15 +269,15 @@ function SessionSettingsContent({
                   onClick={() => applyEventChange(pendingEvent)}
                 >
                   Confirm event change
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   className="button button-secondary button-small"
                   data-testid="cancel-session-event"
                   onClick={cancelEventChange}
                 >
                   Cancel
-                </button>
+                </Button>
               </div>
             </div>
           ) : null}
@@ -303,11 +305,10 @@ function SessionSettingsContent({
               Keep this session’s solves out of Analytics.
             </span>
           </span>
-          <input
-            type="checkbox"
+          <Checkbox
             data-testid="session-unofficial-setting"
             checked={session.unofficial === true}
-            onChange={(event) => onSetUnofficial(event.target.checked)}
+            onCheckedChange={next => onSetUnofficial(next)}
           />
         </label>
 
@@ -319,29 +320,22 @@ function SessionSettingsContent({
               {effectiveInspectionEnabled ? 'On' : 'Off'}
             </span>
             {hasOverride ? (
-              <button
+              <Button
                 type="button"
                 className="text-button"
                 data-testid="session-inspection-use-global"
                 onClick={() => onSetInspection(undefined)}
               >
                 Use global setting
-              </button>
+              </Button>
             ) : null}
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={effectiveInspectionEnabled}
+          <SwitchControl
+            checked={effectiveInspectionEnabled}
             aria-label="Inspection for this session"
             className="settings-switch"
             data-testid="session-inspection-setting"
-            onClick={() => onSetInspection(!effectiveInspectionEnabled)}
-          >
-            <span className="switch-track" aria-hidden="true">
-              <span className="switch-thumb" />
-            </span>
-          </button>
+            onCheckedChange={() => onSetInspection(!effectiveInspectionEnabled)} />
         </div>
 
         {isCompetitionSession(session) ? (
@@ -356,14 +350,14 @@ function SessionSettingsContent({
               </span>
             </div>
             <div className="session-settings-actions">
-              <button
+              <Button
                 type="button"
                 className="button button-secondary"
                 data-testid="session-convert-practice"
                 onClick={onRequestConvertToPractice}
               >
                 Convert to practice…
-              </button>
+              </Button>
             </div>
           </div>
         ) : null}
@@ -374,7 +368,7 @@ function SessionSettingsContent({
             role="group"
             aria-label="Merge or split solves"
           >
-            <button
+            <Button
               type="button"
               className="button button-secondary"
               data-testid="session-merge"
@@ -387,8 +381,8 @@ function SessionSettingsContent({
               onClick={onRequestMerge}
             >
               Merge sessions…
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               className="button button-secondary"
               data-testid="session-split"
@@ -401,7 +395,7 @@ function SessionSettingsContent({
               onClick={onRequestSplit}
             >
               Split selected solves…
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -411,7 +405,7 @@ function SessionSettingsContent({
           aria-label="Clear or delete session"
         >
           <div className="session-settings-actions">
-            <button
+            <Button
               type="button"
               className="button button-secondary"
               data-testid="session-clear"
@@ -419,8 +413,8 @@ function SessionSettingsContent({
               onClick={onRequestClear}
             >
               Clear session
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               className="button button-danger"
               data-testid="session-delete"
@@ -429,20 +423,20 @@ function SessionSettingsContent({
               onClick={onRequestDelete}
             >
               Delete session
-            </button>
+            </Button>
           </div>
         </div>
       </div>
 
       <footer className="session-settings-footer">
-        <button
+        <Button
           type="button"
           className="button button-primary"
           data-testid="session-settings-done"
           onClick={onClose}
         >
           Done
-        </button>
+        </Button>
       </footer>
     </div>
   )

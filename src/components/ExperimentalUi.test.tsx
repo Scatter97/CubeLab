@@ -286,8 +286,16 @@ describe('Experimental UI components', () => {
     const popover = screen.getByRole('group', { name: 'Session filters' })
     expect(popover).toHaveAttribute('data-slot', 'popover-content')
     expect(within(popover).getByTestId('analytics-sessions-all')).toBeChecked()
+    expect(within(popover).getByTestId('analytics-sessions-all')).toHaveAttribute('data-slot', 'checkbox')
     fireEvent.click(within(popover).getByTestId('analytics-session-option-s2'))
     expect(trigger).toHaveTextContent('Morning')
+    expect(within(popover).getByTestId('analytics-sessions-all')).toBePartiallyChecked()
+    fireEvent.click(within(popover).getByTestId('analytics-sessions-all'))
+    expect(within(popover).getByTestId('analytics-session-option-s2')).toBeChecked()
+    const tab = screen.getAllByRole('tab')[0]!
+    expect(tab).toHaveAttribute('data-slot', 'tabs-trigger')
+    fireEvent.keyDown(tab, { key: 'ArrowRight' })
+    expect(screen.getAllByRole('tab')[1]).toHaveAttribute('aria-selected', 'true')
   })
 
   it('renders SessionPanel picker as shadcn Popover when enabled', () => {

@@ -1,3 +1,4 @@
+import { Alert, Button } from '@/components/ui/elements'
 import { useState } from 'react'
 import type { TrainingController } from '../../lib/training/controller'
 import { trainingArchiveVisits, type TrainingArchiveFilters } from '../../lib/training/archive'
@@ -46,7 +47,7 @@ export default function TrainingArchive({ data, controller, request, error, pend
 
   return <TrainingSaveRecoveryProvider recovery={recovery}>
     {!request.reviewId ? <TrainingDialog title="Practice history" onClose={onClose}>
-      {error && !pendingSave ? <p role="alert">{error}</p> : null}
+      {error && !pendingSave ? <Alert role="alert">{error}</Alert> : null}
       <div className="training-actions">
         <label>Set <AdaptiveSelect
           ariaLabel="Set"
@@ -82,7 +83,7 @@ export default function TrainingArchive({ data, controller, request, error, pend
       {visits.length ? <TrainingArchiveRows data={data} visits={visits.slice(0, limit)}
         onReview={setReview} onDelete={canDelete && !pendingSave ? setDeleteTarget : undefined} />
         : <p>{trainingArchiveVisits(data).length ? 'No sessions match these filters.' : 'Completed practice sessions appear here.'}</p>}
-      {visits.length > limit ? <button type="button" className="button button-secondary" onClick={() => setLimit(limit + 20)}>Show more</button> : null}
+      {visits.length > limit ? <Button type="button" className="button button-secondary" onClick={() => setLimit(limit + 20)}>Show more</Button> : null}
     </TrainingDialog> : null}
     {review ? <TrainingReportsDialog data={data} controller={controller} reviewId={review}
       onOpenAttempt={setAttemptId} onClose={closeReview} /> : null}

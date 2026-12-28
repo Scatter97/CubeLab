@@ -1,3 +1,5 @@
+import { SwitchControl } from '@/components/ui/controls'
+import { Alert, Button, Progress } from '@/components/ui/elements'
 import { BackupActionIcon } from './BackupActionIcon'
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
@@ -87,13 +89,13 @@ export function FullDriveBackupDialog({
         </p>
       ) : null}
       {drive.error ? (
-        <p className="data-error" role="alert" data-testid="drive-backup-error">
+        <Alert className="data-error" role="alert" data-testid="drive-backup-error">
           {drive.error}
-        </p>
+        </Alert>
       ) : null}
       <div className="backup-drive-actions">
         {drive.configured && !drive.connected ? (
-          <button
+          <Button
             type="button"
             className="button button-primary"
             data-search-action
@@ -104,20 +106,20 @@ export function FullDriveBackupDialog({
             }}
           >
             {drive.reconnecting ? 'Reconnecting…' : drive.busy ? 'Connecting…' : drive.remembered ? 'Reconnect Google Drive' : 'Connect Google Drive'}
-          </button>
+          </Button>
         ) : null}
         {drive.connected && !drive.backupListAvailable ? (
-          <button
+          <Button
             type="button"
             className="button button-secondary"
             disabled={busy}
             onClick={() => { void refresh() }}
           >
             Retry backup list
-          </button>
+          </Button>
         ) : null}
         {drive.inflightInvalid ? (
-          <button
+          <Button
             type="button"
             className="button button-secondary"
             data-testid="drive-discard-unfinished"
@@ -127,10 +129,10 @@ export function FullDriveBackupDialog({
             }}
           >
             Discard unfinished upload
-          </button>
+          </Button>
         ) : null}
         {drive.cleanupFileId ? (
-          <button
+          <Button
             type="button"
             className="button button-secondary"
             data-testid="drive-retry-cleanup"
@@ -140,10 +142,10 @@ export function FullDriveBackupDialog({
             }}
           >
             Retry cleanup
-          </button>
+          </Button>
         ) : null}
         {drive.connected && drive.backupListAvailable && !drive.inflightInvalid ? (
-          <button
+          <Button
             type="button"
             className="button button-primary"
             data-search-action
@@ -159,21 +161,21 @@ export function FullDriveBackupDialog({
               : drive.waitingSeal || (drive.retryable && drive.error)
                 ? 'Retry backup'
                 : 'Back up now'}
-          </button>
+          </Button>
         ) : null}
         {drive.connected && drive.backupListAvailable && latest && (
-          <button type="button" ref={latestRef} className="button button-secondary"
+          <Button type="button" ref={latestRef} className="button button-secondary"
             data-testid="drive-restore-latest" data-search-action data-backup-id={latest.backupId}
             disabled={busy} onClick={() => drive.requestRestore(latest)}>
             <BackupActionIcon kind="cloud-download"/>Restore latest
-          </button>
+          </Button>
         )}
       </div>
       <label className="settings-field backup-panel-row">
         <span className="settings-field-label" data-keywords="schedule off every 25 100 solves Google Drive">Automatic backup</span>
         <span className="backup-schedule-value">
           {drive.schedule.mode !== 'off' && <>
-            <progress aria-label="Solves since last backup" value={drive.schedule.pending + drive.schedule.duringSeal} max={Number(drive.schedule.mode)} />
+            <Progress aria-label="Solves since last backup" value={drive.schedule.pending + drive.schedule.duringSeal} max={Number(drive.schedule.mode)} />
             <small>{drive.schedule.pending + drive.schedule.duringSeal} / {drive.schedule.mode} solves</small>
           </>}
           <Select ariaLabel="Automatic backup" testId="settings-automatic-backup" value={drive.schedule.mode} disabled={busy}
@@ -187,11 +189,9 @@ export function FullDriveBackupDialog({
             <span id={`backup-after-pb-${kind}-label`} className="settings-field-label" data-keywords="automatic backup personal best pb record average Google Drive">
               Back up after a PB {kind}
             </span>
-            <button type="button" role="switch" className="settings-switch" data-testid={`settings-backup-after-pb-${kind}`}
-              aria-labelledby={`backup-after-pb-${kind}-label`} aria-checked={drive.personalBestBackup[kind]} disabled={busy}
-              onClick={() => drive.setPersonalBestBackup(kind, !drive.personalBestBackup[kind])}>
-              <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
-            </button>
+            <SwitchControl className="settings-switch" data-testid={`settings-backup-after-pb-${kind}`}
+              aria-labelledby={`backup-after-pb-${kind}-label`} checked={drive.personalBestBackup[kind]} disabled={busy}
+              onCheckedChange={() => drive.setPersonalBestBackup(kind, !drive.personalBestBackup[kind])} />
           </div>
         ))}
       </div>
@@ -208,10 +208,10 @@ export function FullDriveBackupDialog({
       {(drive.connected || drive.remembered) && (
         <div className="backup-provider-footer">
           <p className="dialog-note">Keeps up to 10 verified backups.</p>
-          <button type="button" className="button backup-disconnect" data-search-action
+          <Button type="button" className="button backup-disconnect" data-search-action
             data-testid="drive-disconnect" disabled={busy} onClick={drive.disconnect}>
             Disconnect account
-          </button>
+          </Button>
         </div>
       )}
     </section>
@@ -253,7 +253,7 @@ export function FullDriveBackupDialog({
             </header>
             {panel}
             {localContent}
-            <div className="dialog-actions backup-close-actions"><button type="button" className="button button-secondary" onClick={close} disabled={busy}>Close</button></div>
+            <div className="dialog-actions backup-close-actions"><Button type="button" className="button button-secondary" onClick={close} disabled={busy}>Close</Button></div>
           </div>
         ) : null}
       </dialog>
@@ -266,7 +266,7 @@ function OlderBackups(props: ComponentProps<typeof DriveBackupList>) {
   const [expanded, setExpanded] = useState(false)
   return (
     <>
-      <button
+      <Button
         type="button"
         className="button button-secondary drive-older"
         data-testid="drive-show-restore"
@@ -276,7 +276,7 @@ function OlderBackups(props: ComponentProps<typeof DriveBackupList>) {
         onClick={() => setExpanded(value => !value)}
       >
         Older backups ({props.backups.length}) <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
-      </button>
+      </Button>
       {expanded && <DriveBackupList {...props} showWarning={false} />}
     </>
   )

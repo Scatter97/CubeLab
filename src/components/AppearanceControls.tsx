@@ -1,3 +1,4 @@
+import { Button, Input, Label } from '@/components/ui/elements'
 import { useEffect, useRef, useState } from 'react'
 import type { AppearanceColors, Settings } from '../types'
 import { Select } from './Select'
@@ -88,12 +89,12 @@ export function AppearanceControls({
           return (
             <div className="appearance-color-row" key={field.key}>
               <div className="appearance-color-copy">
-                <label
+                <Label
                   className="settings-field-label"
                   htmlFor={`${testIdPrefix}-color-${field.key}`}
                 >
                   {field.label}
-                </label>
+                </Label>
                 <span className="settings-row-description">
                   {field.description}
                 </span>
@@ -115,14 +116,14 @@ export function AppearanceControls({
                   onCommit={(next) => updateColor(field.key, next)}
                 />
                 {value ? (
-                  <button
+                  <Button
                     type="button"
                     className="text-button"
                     data-testid={`${testIdPrefix}-color-reset-${field.key}`}
                     onClick={() => updateColor(field.key, null)}
                   >
                     Reset
-                  </button>
+                  </Button>
                 ) : (
                   <span className="appearance-color-default">Default</span>
                 )}
@@ -163,14 +164,14 @@ export function AppearanceControls({
       {inSettings && (
         <div className="settings-section-heading">
           <h4 className="settings-subheading">Customize colors</h4>
-          <button
+          <Button
             type="button"
             className="text-button"
             aria-label="Reset all custom colors"
             onClick={() => onChange({ appearance: { accent: null, background: null, timerBackground: null, timerText: null } })}
           >
             Reset all
-          </button>
+          </Button>
         </div>
       )}
       {customColors}
@@ -209,7 +210,7 @@ function HexColorInput({
   }
 
   return (
-    <input
+    <Input
       type="text"
       className="appearance-color-hex"
       aria-label={`${label} hex value`}

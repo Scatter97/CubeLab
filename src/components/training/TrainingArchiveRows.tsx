@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/elements'
 import { memo } from 'react'
 import { archivedTrainingChange } from '../../lib/training/archive'
 import { trainingChangeLabel } from '../../lib/training/format'
@@ -23,10 +24,10 @@ export const TrainingArchiveRows = memo(function TrainingArchiveRows({ data, vis
       <time dateTime={new Date(visit.startedAt).toISOString()}>{new Date(visit.startedAt).toLocaleDateString()}</time>
       <div className="training-actions">
         {onContinue && visit === visits[0] && visit.session && !visit.lifecycle?.reportPending &&
-          <button type="button" className="button button-primary button-small" onClick={() => onContinue(visit.id)}>Continue</button>}
-        <button type="button" className="button button-secondary button-small" aria-label={`Review ${name}`} onClick={() => onReview(visit.id)}>Review</button>
-        {onDelete && visit.session && !visit.lifecycle?.reportPending ? <button type="button" className="text-button"
-          aria-label={`Delete ${name}`} onClick={() => onDelete(visit)}>Delete</button> : null}
+          <Button type="button" className="button button-primary button-small" onClick={() => onContinue(visit.id)}>Continue</Button>}
+        <Button type="button" className="button button-secondary button-small" aria-label={`Review ${name}`} onClick={() => onReview(visit.id)}>Review</Button>
+        {onDelete && visit.session && !visit.lifecycle?.reportPending ? <Button type="button" className="text-button"
+          aria-label={`Delete ${name}`} onClick={() => onDelete(visit)}>Delete</Button> : null}
       </div>
     </li>
   })}</ul>

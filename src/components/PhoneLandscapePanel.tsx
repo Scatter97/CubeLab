@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/elements'
 import { useMemo } from 'react'
 
 import type { AverageTrimming, Solve, StatPrecision } from '../types'
@@ -77,7 +78,7 @@ export function PhoneLandscapePanel({
             const best = bestSingle !== null && effectiveTimeMs(solve) === bestSingle
             return (
               <li key={solve.id}>
-                <button
+                <Button
                   type="button"
                   className={`phone-landscape-row${best ? ' is-best' : ''}${solve.penalty === 'dnf' ? ' is-dnf' : solve.penalty === '+2' ? ' is-plus2' : ''}`}
                   disabled={disabled}
@@ -87,7 +88,7 @@ export function PhoneLandscapePanel({
                   <span className="phone-landscape-row-number">#{number}</span>
                   <span className="phone-landscape-row-time">{solveLabel(solve, useMilliseconds)}</span>
                   <span className="phone-landscape-row-ao5">{ao5 === null ? '' : formatStatValue(ao5, precision)}</span>
-                </button>
+                </Button>
               </li>
             )
           })}

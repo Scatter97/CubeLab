@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/elements'
 import { useId } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { CUBELAB_VERSION } from '../lib/version'
@@ -59,7 +60,7 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
               <InfoIcon size={18} />
               <span>About</span>
             </h2>
-            <button
+            <Button
               type="button"
               className="icon-button settings-close"
               aria-label="Close about"
@@ -68,7 +69,7 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
               data-testid="about-close"
             >
               <CloseIcon size={16} />
-            </button>
+            </Button>
           </header>
 
           <div className="about-dialog-body">
@@ -76,14 +77,14 @@ export function AboutDialog({ open, onClose }: AboutDialogProps) {
           </div>
 
           <footer className="settings-footer">
-            <button
+            <Button
               type="button"
               className="button button-secondary"
               onClick={onClose}
               data-testid="about-done"
             >
               Done
-            </button>
+            </Button>
           </footer>
         </div>
       ) : null}

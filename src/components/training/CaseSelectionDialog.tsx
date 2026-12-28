@@ -1,3 +1,5 @@
+import { Checkbox, Toggle } from '@/components/ui/controls'
+import { Button, Input } from '@/components/ui/elements'
 import { useState } from 'react'
 import { STANDARD_CASES } from '../../lib/training/catalog/standardCases'
 import type {
@@ -66,7 +68,7 @@ export function CaseSelectionDialog({
       <div className="training-actions">
         <label>
           Search cases
-          <input
+          <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             type="search"
@@ -88,67 +90,65 @@ export function CaseSelectionDialog({
           />
         </label>
         <label>
-          <input
-            type="checkbox"
+          <Checkbox
             checked={difficultOnly}
-            onChange={(e) => setDifficultOnly(e.target.checked)}
+            onCheckedChange={next => setDifficultOnly(next)}
           />{' '}
           Difficult only
         </label>
       </div>
       <div className="training-actions">
-        <button
+        <Button
           type="button"
           className="button button-secondary"
           disabled={locked}
           onClick={() => choose(all.map((c) => c.id as TrainingCaseId))}
         >
           Select all
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="button button-secondary"
           disabled={locked}
           onClick={() => choose([])}
         >
           Clear selection
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="button button-secondary"
           disabled={locked}
           onClick={() => choose(visible.map((c) => c.id as TrainingCaseId))}
         >
           Use filtered cases
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="button button-secondary"
           disabled={locked}
           onClick={() => choose(prefs.difficultCaseIds)}
         >
           Practice difficult cases
-        </button>
+        </Button>
         <span>{selected.length} selected</span>
       </div>
       {draft ? (
         <div className="training-actions">
-          <button
+          <Button
             type="button"
             className="button button-primary"
             disabled={locked}
             onClick={() => draft.onApply(draftIds, draftRecognition)}
           >
             Apply selection
-          </button>
-          <button type="button" className="button button-secondary" onClick={onClose}>
+          </Button>
+          <Button type="button" className="button button-secondary" onClick={onClose}>
             Cancel
-          </button>
+          </Button>
           <label>
-            <input
-              type="checkbox"
+            <Checkbox
               checked={draftRecognition}
-              onChange={(event) => setDraftRecognition(event.target.checked)}
+              onCheckedChange={next => setDraftRecognition(next)}
             />{' '}
             Recognition session (BETA)
           </label>
@@ -161,13 +161,12 @@ export function CaseSelectionDialog({
             <article key={id} className="training-case">
               <CaseDiagram caseId={id} />
               <label>
-                <input
-                  type="checkbox"
+                <Checkbox
                   disabled={locked}
                   checked={selected.includes(id)}
-                  onChange={(e) =>
+                  onCheckedChange={next =>
                     choose(
-                      e.target.checked
+                      next
                         ? [...selected, id]
                         : selected.filter((x) => x !== id),
                     )
@@ -176,7 +175,7 @@ export function CaseSelectionDialog({
                 {c.name}
               </label>
               {controller ? (
-                <button
+                <Toggle
                   type="button"
                   disabled={locked}
                   aria-pressed={prefs.difficultCaseIds.includes(id)}
@@ -184,7 +183,7 @@ export function CaseSelectionDialog({
                   onClick={() => controller.toggleDifficult(id)}
                 >
                   {prefs.difficultCaseIds.includes(id) ? '★ Difficult' : '☆ Difficult'}
-                </button>
+                </Toggle>
               ) : null}
             </article>
           )
@@ -215,7 +214,7 @@ export function CaseSelectionDialog({
           </label>
           <label>
             Preset name
-            <input
+            <Input
               disabled={locked}
               value={presetName}
               onChange={(e) => setPresetName(e.target.value)}
@@ -223,7 +222,7 @@ export function CaseSelectionDialog({
             />
           </label>
           <div className="training-actions">
-            <button
+            <Button
               type="button"
               className="button button-secondary"
               disabled={locked || !presetName.trim() || !selected.length}
@@ -242,10 +241,10 @@ export function CaseSelectionDialog({
               }}
             >
               {editingPreset ? 'Save name and current selection' : 'Save current selection'}
-            </button>
+            </Button>
             {editingPreset ? (
               <>
-                <button
+                <Button
                   type="button"
                   className="button button-secondary"
                   disabled={locked}
@@ -265,8 +264,8 @@ export function CaseSelectionDialog({
                   }}
                 >
                   Use preset
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   className="button button-secondary"
                   disabled={locked}
@@ -284,14 +283,14 @@ export function CaseSelectionDialog({
                   }}
                 >
                   Delete preset
-                </button>
+                </Button>
               </>
             ) : null}
           </div>
           {deletedPreset ? (
             <div className="training-actions" role="status">
               <span>Preset deleted.</span>
-              <button
+              <Button
                 type="button"
                 className="button button-secondary button-small"
                 onClick={() => {
@@ -299,7 +298,7 @@ export function CaseSelectionDialog({
                 }}
               >
                 Undo
-              </button>
+              </Button>
             </div>
           ) : null}
         </section>

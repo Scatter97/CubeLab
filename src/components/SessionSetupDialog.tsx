@@ -1,3 +1,5 @@
+import { Checkbox, SwitchControl, Toggle } from '@/components/ui/controls'
+import { Button, ButtonGroup, Input } from '@/components/ui/elements'
 import { useEffect, useRef, useState } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { AlertCircleIcon, CloseIcon } from './Icons'
@@ -155,7 +157,7 @@ function SessionSetupContent({
         <div>
           <h2 id="create-session-title">Create new session</h2>
         </div>
-        <button
+        <Button
           type="button"
           className="icon-button settings-close"
           aria-label="Close create session"
@@ -163,13 +165,13 @@ function SessionSetupContent({
           onClick={onClose}
         >
           <CloseIcon size={16} />
-        </button>
+        </Button>
       </header>
 
       <div className="session-settings-body">
         <div className="settings-field">
           <span>Session name</span>
-          <input
+          <Input
             type="text"
             className="session-name-input"
             aria-label="Session name"
@@ -250,14 +252,14 @@ function SessionSetupContent({
           <span className="settings-field-heading-row">
             Session type
             <span className="settings-hint">
-              <button
+              <Button
                 type="button"
                 className="settings-hint-trigger"
                 aria-label="About session types"
                 aria-describedby="session-kind-hint"
               >
                 ?
-              </button>
+              </Button>
               <span
                 className="settings-hint-bubble"
                 id="session-kind-hint"
@@ -269,13 +271,13 @@ function SessionSetupContent({
               </span>
             </span>
           </span>
-          <div
+          <ButtonGroup
             className="competition-kind-toggle"
             role="group"
             aria-label="Session type"
           >
             {(['practice', 'competition'] as const).map((option) => (
-              <button
+              <Toggle
                 key={option}
                 type="button"
                 className={`button button-secondary${kind === option ? ' is-active' : ''}`}
@@ -287,9 +289,9 @@ function SessionSetupContent({
                 }}
               >
                 {option === 'practice' ? 'Practice' : 'Competition'}
-              </button>
+              </Toggle>
             ))}
-          </div>
+          </ButtonGroup>
         </div>
 
         <div className="settings-field">
@@ -319,11 +321,10 @@ function SessionSetupContent({
               Keep this session’s solves out of Analytics.
             </span>
           </span>
-          <input
-            type="checkbox"
+          <Checkbox
             data-testid="session-setup-unofficial"
             checked={unofficial}
-            onChange={(event) => setUnofficial(event.target.checked)}
+            onCheckedChange={next => setUnofficial(next)}
           />
         </label>
 
@@ -334,36 +335,29 @@ function SessionSetupContent({
               Use this session’s inspection override.
             </span>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={inspectionEnabled}
+          <SwitchControl
+            checked={inspectionEnabled}
             aria-label="Enable inspection"
             className="settings-switch"
-            onClick={() => setInspectionEnabled(!inspectionEnabled)}
-          >
-            <span className="switch-track" aria-hidden="true">
-              <span className="switch-thumb" />
-            </span>
-          </button>
+            onCheckedChange={() => setInspectionEnabled(!inspectionEnabled)} />
         </div>
       </div>
 
       <footer className="session-settings-footer">
-        <button
+        <Button
           type="button"
           className="button button-secondary"
           onClick={onClose}
         >
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="button button-primary"
           onClick={submit}
         >
           Create session
-        </button>
+        </Button>
       </footer>
     </div>
   )

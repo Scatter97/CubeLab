@@ -1,3 +1,5 @@
+import { Toggle } from '@/components/ui/controls'
+import { Button } from '@/components/ui/elements'
 import type { Penalty, Solve } from '../types'
 import { formatSolveTime } from '../lib/format'
 import { effectiveTimeMs } from '../lib/stats'
@@ -46,21 +48,21 @@ export function PhoneSolveStrip({
   return (
     <section className="phone-strip" aria-label="Latest solve" data-testid="phone-solve-strip">
       <div className="phone-strip-actions" role="group" aria-label={`Solve ${number} actions`}>
-        <button type="button" className="phone-strip-action is-plus2" aria-pressed={latest.penalty === '+2'}
-          disabled={disabled} onClick={() => toggle('+2')} data-testid="phone-last-plus2">+2</button>
-        <button type="button" className="phone-strip-action is-dnf" aria-pressed={latest.penalty === 'dnf'}
-          disabled={disabled} onClick={() => toggle('dnf')} data-testid="phone-last-dnf">DNF</button>
-        <button type="button" className="phone-strip-action" disabled={disabled}
+        <Toggle type="button" className="phone-strip-action is-plus2" aria-pressed={latest.penalty === '+2'}
+          disabled={disabled} onClick={() => toggle('+2')} data-testid="phone-last-plus2">+2</Toggle>
+        <Toggle type="button" className="phone-strip-action is-dnf" aria-pressed={latest.penalty === 'dnf'}
+          disabled={disabled} onClick={() => toggle('dnf')} data-testid="phone-last-dnf">DNF</Toggle>
+        <Button type="button" className="phone-strip-action" disabled={disabled}
           onClick={() => onOpenDetails(latest.id, 1)} data-testid="phone-last-note">
           {latest.comment ? 'Note •' : 'Note'}
-        </button>
+        </Button>
       </div>
       <ol className="phone-strip-recent" aria-label="Recent solves">
         {solves.slice(0, RECENT).map((solve, index) => {
           const best = bestMs !== null && effectiveTimeMs(solve) === bestMs
           return (
           <li key={solve.id}>
-            <button
+            <Button
               type="button"
               className={`phone-strip-time${index === 0 ? ' is-latest' : ''}${best ? ' is-best' : ''}${solve.penalty === 'dnf' ? ' is-dnf' : solve.penalty === '+2' ? ' is-plus2' : ''}`}
               aria-label={`Solve ${number - index}, ${label(solve, useMilliseconds)}${best ? ', session best' : ''}`}
@@ -68,7 +70,7 @@ export function PhoneSolveStrip({
               onClick={() => onOpenDetails(solve.id, 1)}
             >
               {label(solve, useMilliseconds)}
-            </button>
+            </Button>
           </li>
           )
         })}

@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/elements'
 import type { ReactNode } from 'react'
 import type { AppView } from './AppHeader'
 import { SettingsIcon } from './Icons'
@@ -37,7 +38,7 @@ export function PhoneNav({ view, pane, locked, rail, onNavigate, onOpenSettings 
   return (
     <nav className={`phone-nav${rail ? ' is-rail' : ''}`} aria-label="Main views" data-testid="phone-nav">
       {DESTINATIONS.map(destination => (
-        <button
+        <Button
           key={destination.id}
           type="button"
           className="phone-nav-button"
@@ -48,7 +49,7 @@ export function PhoneNav({ view, pane, locked, rail, onNavigate, onOpenSettings 
         >
           <span className="phone-nav-icon">{destination.icon}</span>
           {destination.label}
-        </button>
+        </Button>
       ))}
       {rail ? (
         <button

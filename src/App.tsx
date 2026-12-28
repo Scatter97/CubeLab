@@ -1,3 +1,6 @@
+import { Card } from '@/components/ui/elements'
+import { Toggle } from '@/components/ui/controls'
+import { Button } from '@/components/ui/elements'
 import { DEFAULT_CUBE_SIZE } from './lib/practiceScramble'
 import { exclusiveActivity, BUSY_MESSAGE } from './lib/repository/tabLocks'
 import { useTabUpdates } from './hooks/useTabUpdates'
@@ -437,11 +440,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     const title = key === 'scramble' ? 'Scramble' : 'Times'
     const label = (open ? 'Close ' : 'Show ') + title
     return (
-      <button type="button" id={'toggle-' + key} aria-label={label} title={label}
+      <Button type="button" id={'toggle-' + key} aria-label={label} title={label}
         className={open ? 'icon-button cl-close' : 'cl-restore restore-' + key}
         onClick={() => togglePane(key)}>
         {open ? '×' : key === 'times' ? '› Times' : '⌄ Scramble'}
-      </button>
+      </Button>
     )
   }
 
@@ -2774,10 +2777,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const analyticsView = (
     <>
       <nav className="analytics-view-switcher" aria-label="Analytics views">
-        <button type="button" className="button button-secondary button-small" aria-pressed={analyticsMode === 'solves'}
-          onClick={() => showAnalyticsMode('solves')}>Solves</button>
-        <button type="button" className="button button-secondary button-small" aria-pressed={analyticsMode === 'algorithms'}
-          onClick={() => showAnalyticsMode('algorithms')}>Algorithms</button>
+        <Toggle type="button" className="button button-secondary button-small" aria-pressed={analyticsMode === 'solves'}
+          onClick={() => showAnalyticsMode('solves')}>Solves</Toggle>
+        <Toggle type="button" className="button button-secondary button-small" aria-pressed={analyticsMode === 'algorithms'}
+          onClick={() => showAnalyticsMode('algorithms')}>Algorithms</Toggle>
       </nav>
       <Suspense
         fallback={analyticsMode === 'algorithms' ? <AnalyticsSkeleton algorithms /> : (
@@ -3039,7 +3042,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           </SidebarSplit>
           )}
           {phone && phonePane === 'solves' && insightSolves.length > 1 ? (
-            <section className="panel phone-trend" aria-label="Time Trend" data-testid="phone-time-trend">
+            <Card className="panel phone-trend" aria-label="Time Trend" data-testid="phone-time-trend">
               <TimeTrend
                 solves={insightSolves}
                 disabled={timerActive || insightsBehind}
@@ -3047,7 +3050,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 scale={settings.timeTrendScale}
                 cutoff={settings.timeTrendCutoff}
               />
-            </section>
+            </Card>
           ) : null}
         </aside>
       </main>
@@ -3101,24 +3104,24 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onSignIn={driveBackup.signInNow} onDismiss={driveBackup.dismissSignInNotice} /> : null}
       {view === 'training' && training.state.closedSessionName ? <div className="training-notice" role="status">
         <span>{training.state.closedSessionName} ended when the site closed.</span>
-        <button type="button" onClick={training.controller.dismissClosureNotice}>Dismiss</button>
+        <Button type="button" onClick={training.controller.dismissClosureNotice}>Dismiss</Button>
       </div> : null}
       {training.state.pendingSave && view !== 'training' && !requiredReport ? <div className="training-notice" role="alert" data-timer-space-ignore>
         <span>Training changes weren’t saved. Keep this page open.</span>
-        <button type="button" disabled={timerActive} onClick={training.controller.retrySave}>Retry save</button>
-        <button type="button" onClick={() => downloadTrainingRecovery(training.controller)}>Download recovery copy</button>
+        <Button type="button" disabled={timerActive} onClick={training.controller.retrySave}>Retry save</Button>
+        <Button type="button" onClick={() => downloadTrainingRecovery(training.controller)}>Download recovery copy</Button>
       </div> : null}
       {(training.state.needsContinuity || (view === 'training' && !savedTrainingSession && training.state.data?.activeVisitId)) ? <div className="training-notice" role="status" data-timer-space-ignore>
         <span>{savedTrainingSession ? `Unfinished Training session: ${savedTrainingSession.session?.name}` : 'Finish your previous Training visit before starting a session.'}</span>
         {savedTrainingSession ? <>
-          <button type="button" disabled={timerActive || training.state.pendingSave} onClick={() => {
+          <Button type="button" disabled={timerActive || training.state.pendingSave} onClick={() => {
             training.controller.resumeSession(() => routeTo('training'))
-          }}>{view === 'training' ? 'Resume session' : 'Continue session'}</button>
-          <button type="button" disabled={timerActive || training.state.pendingSave} onClick={() => endTrainingSession(view)}>End session</button>
-        </> : <button type="button" disabled={timerActive || training.state.pendingSave} onClick={() => {
+          }}>{view === 'training' ? 'Resume session' : 'Continue session'}</Button>
+          <Button type="button" disabled={timerActive || training.state.pendingSave} onClick={() => endTrainingSession(view)}>End session</Button>
+        </> : <Button type="button" disabled={timerActive || training.state.pendingSave} onClick={() => {
           if (training.state.needsContinuity && training.state.data?.visits.find(v => v.id === training.state.data?.activeVisitId)?.lifecycle) training.controller.recover('closed')
           else training.controller.finishLegacyVisit()
-        }}>End visit</button>}
+        }}>End visit</Button>}
       </div> : null}
       {trainingEndRequest ? <TrainingEndConfirmation key={trainingEndRequest.destination}
         anchor={trainingEndRequest.anchor}

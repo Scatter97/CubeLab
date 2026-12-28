@@ -1,3 +1,5 @@
+import { Toggle } from '@/components/ui/controls'
+import { Button, ButtonGroup, Textarea } from '@/components/ui/elements'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useCommentAutosave } from '../hooks/useCommentAutosave'
 import { useModalDialog } from '../hooks/useModalDialog'
@@ -166,47 +168,47 @@ function SolveDetails(
     <div ref={content} className="dialog-content" aria-busy={busy}>
       <div className="solve-details-header">
         <h2 id="solve-details-title">{size === 1 ? 'Solve #' + number : `ao${size} · Solves #${number - size + 1}–${number}`}</h2>
-        <button type="button" className="text-button" aria-label="Close" disabled={busy} onClick={onClose}><CloseIcon /></button>
+        <Button type="button" className="text-button" aria-label="Close" disabled={busy} onClick={onClose}><CloseIcon /></Button>
       </div>
       {report ? (
         <>
-          <textarea className="solve-report" aria-label="Solve statistics" readOnly value={text}
+          <Textarea className="solve-report" aria-label="Solve statistics" readOnly value={text}
             onFocus={event => event.currentTarget.select()} />
           {size > 1 && <p>Parentheses mark results excluded from the average.</p>}
-          <div className="dialog-actions">
-            {size === 1 && <button type="button" className="button button-secondary" onClick={() => setReport(false)}>Back</button>}
-            <button type="button" className="button button-secondary" onClick={() => void copy(text,
-              size === 1 ? 'Solve copied to clipboard' : `ao${size} copied to clipboard`)}>Copy</button>
-            <button type="button" className="button button-primary" onClick={onClose}>OK</button>
-          </div>
+          <ButtonGroup className="dialog-actions">
+            {size === 1 && <Button type="button" className="button button-secondary" onClick={() => setReport(false)}>Back</Button>}
+            <Button type="button" className="button button-secondary" onClick={() => void copy(text,
+              size === 1 ? 'Solve copied to clipboard' : `ao${size} copied to clipboard`)}>Copy</Button>
+            <Button type="button" className="button button-primary" onClick={onClose}>OK</Button>
+          </ButtonGroup>
         </>
       ) : deleting ? (
         <>
           <p>Delete solve #{number} ({time})?</p>
-          <div className="dialog-actions">
-            <button type="button" className="button button-secondary" onClick={() => setDeleting(false)}>Cancel</button>
-            <button type="button" className="button button-danger" onClick={() => { onClose(); onDelete(solve.id) }}>Delete solve</button>
-          </div>
+          <ButtonGroup className="dialog-actions">
+            <Button type="button" className="button button-secondary" onClick={() => setDeleting(false)}>Cancel</Button>
+            <Button type="button" className="button button-danger" onClick={() => { onClose(); onDelete(solve.id) }}>Delete solve</Button>
+          </ButtonGroup>
         </>
       ) : (
         <>
           <div className="solve-details-result">
-            <button type="button" className="text-button" title="Copy solve time" aria-label="Copy solve time"
-              onClick={() => void copy(time, 'Solve time copied')}>{time}</button>
+            <Button type="button" className="text-button" title="Copy solve time" aria-label="Copy solve time"
+              onClick={() => void copy(time, 'Solve time copied')}>{time}</Button>
           </div>
           <div className="solve-details-controls">
             {(['none', '+2', 'dnf'] as const).map(penalty => (
-              <button type="button" key={penalty} aria-pressed={solve.penalty === penalty} disabled={busy}
+              <Toggle type="button" key={penalty} aria-pressed={solve.penalty === penalty} disabled={busy}
                 aria-label={penalty === 'none' ? 'No penalty' : penalty.toUpperCase()}
                 onClick={() => void save(() => onSetPenalty(solve.id, penalty))}>
                 {penalty === 'none' ? 'OK' : penalty.toUpperCase()}
-              </button>
+              </Toggle>
             ))}
-            <button type="button" title="Delete solve" aria-label="Delete solve" disabled={busy}
-              onClick={() => setDeleting(true)}><TrashIcon size={16} /></button>
+            <Button type="button" title="Delete solve" aria-label="Delete solve" disabled={busy}
+              onClick={() => setDeleting(true)}><TrashIcon size={16} /></Button>
           </div>
           <label className="solve-details-field">Comment
-            <textarea ref={commentRef} rows={2} value={draft} placeholder="Add a comment" disabled={busy}
+            <Textarea ref={commentRef} rows={2} value={draft} placeholder="Add a comment" disabled={busy}
               maxLength={MAX_SOLVE_COMMENT_LENGTH} onBlur={flush}
               onChange={event => { setMessage(''); setDraft(event.target.value) }}
               onKeyDown={event => {
@@ -223,22 +225,22 @@ function SolveDetails(
               }} />
           </label>
           <div className="solve-details-field">Scramble
-            <button type="button" className="solve-details-scramble" title="Copy scramble" aria-label="Copy scramble"
+            <Button type="button" className="solve-details-scramble" title="Copy scramble" aria-label="Copy scramble"
               disabled={!solve.scramble} onClick={() => void copy(solve.scramble, SCRAMBLE_COPIED)}>
               {solve.scramble ? <ScrambleMoves text={solve.scramble} /> : '—'} <CopyIcon size={14} />
-            </button>
+            </Button>
           </div>
           <div className="solve-details-field">Date <span>{date}</span></div>
-          <div className="dialog-actions">
-            <button type="button" className="button button-secondary" disabled={busy}
-              onClick={() => finish(() => setReport(true))}>1-solve stat.</button>
+          <ButtonGroup className="dialog-actions">
+            <Button type="button" className="button button-secondary" disabled={busy}
+              onClick={() => finish(() => setReport(true))}>1-solve stat.</Button>
             {solve.event === props.event && !isUnscrambledEvent(props.event) && solve.scramble.trim() && (
-              <button type="button" className="button button-secondary" disabled={busy}
-                onClick={() => finish(() => { onReplay(solve.scramble); onClose() })}>Retry</button>
+              <Button type="button" className="button button-secondary" disabled={busy}
+                onClick={() => finish(() => { onReplay(solve.scramble); onClose() })}>Retry</Button>
             )}
-            <button type="button" className="button button-primary" disabled={busy}
-              onClick={() => finish(onClose)}>OK</button>
-          </div>
+            <Button type="button" className="button button-primary" disabled={busy}
+              onClick={() => finish(onClose)}>OK</Button>
+          </ButtonGroup>
         </>
       )}
       {(message || failed) && <p role="status">{message || SAVE_FAILED}</p>}

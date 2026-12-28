@@ -1,5 +1,9 @@
 # CubeLab Training — Current Status
 
+**2026-12-27 experimental controls** — Training follows the global Experimental
+UI components preference for Hub choices, forms, cards, tables, sample times
+and visit attempts. Session and attempt formats are unchanged.
+
 **2026-12-25 one-page desktop Hub (0.08.261225:2)** — In the standard desktop layout the
 Hub fits the window: setup, statistics and Practice activity on the left, and a Recent
 sessions table on the right that is the only scrolling part (20 at a time, **Show

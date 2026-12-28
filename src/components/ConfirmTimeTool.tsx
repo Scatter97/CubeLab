@@ -1,3 +1,5 @@
+import { Toggle } from '@/components/ui/controls'
+import { Button, Textarea } from '@/components/ui/elements'
 import type { Ref } from 'react'
 import { useCommentAutosave } from '../hooks/useCommentAutosave'
 import type { Penalty, Solve } from '../types'
@@ -25,7 +27,7 @@ function LatestComment({ solve, disabled, onSetComment, onNotify, commentRef }: 
   const { draft, setDraft, flush, failed } = useCommentAutosave(solve, onSetComment, onNotify)
   return (
     <>
-      <textarea
+      <Textarea
         ref={commentRef}
         className="confirm-time-comment"
         aria-label="Comment on the latest solve"
@@ -46,7 +48,7 @@ function LatestComment({ solve, disabled, onSetComment, onNotify, commentRef }: 
       {failed ? (
         <div className="confirm-time-comment-error" role="alert">
           Comment not saved.{' '}
-          <button type="button" className="text-button" onClick={flush}>Try again</button>
+          <Button type="button" className="text-button" onClick={flush}>Try again</Button>
         </div>
       ) : null}
     </>
@@ -78,7 +80,7 @@ export function ConfirmTimeTool(props: Props) {
           aria-label={groupLabel(solve)}
         >
           {PENALTIES.map(({ value, label, testId }) => (
-            <button
+            <Toggle
               key={value}
               type="button"
               aria-pressed={solve?.penalty === value}
@@ -88,12 +90,12 @@ export function ConfirmTimeTool(props: Props) {
               onClick={() => solve && onSetPenalty?.(solve.id, value)}
             >
               {label}
-            </button>
+            </Toggle>
           ))}
         </div>
       </div>
       {solve ? <LatestComment key={solve.id} {...props} solve={solve} /> : (
-        <textarea className="confirm-time-comment" aria-label="Comment on the latest solve"
+        <Textarea className="confirm-time-comment" aria-label="Comment on the latest solve"
           placeholder="Add a comment" disabled />
       )}
     </div>

@@ -1,3 +1,4 @@
+import { Button, Kbd, Label, Textarea } from '@/components/ui/elements'
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { CornerDownLeftIcon, MessageSquareTextIcon, XIcon } from 'lucide-react'
 import { Command } from '@/components/ui/command'
@@ -235,7 +236,7 @@ function QuickCommentBody({
             {time}
           </span>
         </div>
-        <button
+        <Button
           type="button"
           className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:opacity-50"
           aria-label="Close"
@@ -243,7 +244,7 @@ function QuickCommentBody({
           onClick={() => dismissRef.current?.(true)}
         >
           <XIcon className="size-4" aria-hidden="true" />
-        </button>
+        </Button>
       </div>
 
       <DialogDescription id="quick-comment-description" className="sr-only">
@@ -251,10 +252,10 @@ function QuickCommentBody({
       </DialogDescription>
 
       <div className="px-4 py-3">
-        <label className="sr-only" htmlFor="quick-comment-input">
+        <Label className="sr-only" htmlFor="quick-comment-input">
           Solve comment
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           ref={textareaRef}
           id="quick-comment-input"
           rows={2}
@@ -294,14 +295,14 @@ function QuickCommentBody({
             role="status"
           >
             <span>{message || SAVE_FAILED}</span>
-            <button
+            <Button
               type="button"
               className="shrink-0 border-0 bg-transparent p-0 font-semibold text-primary underline underline-offset-2 disabled:opacity-50"
               disabled={busy}
               onClick={() => void save(() => flush())}
             >
               Try again
-            </button>
+            </Button>
           </div>
         ) : null}
       </div>
@@ -309,21 +310,21 @@ function QuickCommentBody({
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-border/70 bg-muted/60 px-4 py-2 text-[0.6875rem] text-muted-foreground">
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
           <span className="inline-flex items-center gap-1.5">
-            <kbd className="inline-flex h-[18px] items-center justify-center rounded border border-border bg-card px-1.5 font-sans text-[0.625rem] font-medium leading-none text-foreground shadow-[0_1px_0_rgba(0,0,0,0.06)]">
+            <Kbd className="inline-flex h-[18px] items-center justify-center rounded border border-border bg-card px-1.5 font-sans text-[0.625rem] font-medium leading-none text-foreground shadow-[0_1px_0_rgba(0,0,0,0.06)]">
               <CornerDownLeftIcon className="size-2.5" aria-hidden="true" />
-            </kbd>
+            </Kbd>
             <span>Save</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <kbd className="inline-flex h-[18px] items-center justify-center rounded border border-border bg-card px-1.5 font-sans text-[0.625rem] font-medium leading-none text-foreground shadow-[0_1px_0_rgba(0,0,0,0.06)]">
+            <Kbd className="inline-flex h-[18px] items-center justify-center rounded border border-border bg-card px-1.5 font-sans text-[0.625rem] font-medium leading-none text-foreground shadow-[0_1px_0_rgba(0,0,0,0.06)]">
               Shift+Enter
-            </kbd>
+            </Kbd>
             <span>New line</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <kbd className="inline-flex h-[18px] items-center justify-center rounded border border-border bg-card px-1.5 font-sans text-[0.625rem] font-medium leading-none text-foreground shadow-[0_1px_0_rgba(0,0,0,0.06)]">
+            <Kbd className="inline-flex h-[18px] items-center justify-center rounded border border-border bg-card px-1.5 font-sans text-[0.625rem] font-medium leading-none text-foreground shadow-[0_1px_0_rgba(0,0,0,0.06)]">
               Esc
-            </kbd>
+            </Kbd>
             <span>Close</span>
           </span>
         </div>

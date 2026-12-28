@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/elements'
 import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useDismissablePopover } from '../../hooks/useDismissablePopover'
@@ -35,8 +36,8 @@ export function TrainingEndConfirmation({ anchor, onClose, onConfirm }: {
 
   return createPortal(<div ref={panelRef} className="panel training-end-confirmation" role="group"
     aria-label="Leave Training session" data-timer-space-ignore>
-    <button type="button" className="button button-secondary" ref={confirmRef} onClick={onConfirm}>
+    <Button type="button" className="button button-secondary" ref={confirmRef} onClick={onConfirm}>
       Confirm to end session
-    </button>
+    </Button>
   </div>, document.body)
 }

@@ -1,3 +1,4 @@
+import { Button, Card, Disclosure } from '@/components/ui/elements'
 import { useLayoutEffect, useRef } from 'react'
 import type { TrainingController, TrainingControllerState } from '../../lib/training/controller'
 import { trainingTime } from '../../lib/training/format'
@@ -16,24 +17,24 @@ export function CalibrationReview({ state, controller, active, locked }: {
   if (!calibration) return null
 
   return (
-    <section className="panel training-calibration-review" aria-label="Calibration controls" data-timer-space-ignore>
+    <Card className="panel training-calibration-review" aria-label="Calibration controls" data-timer-space-ignore>
       <div className="training-actions">
         {sample !== null ? <>
           <strong>Sample {trainingTime(sample)}</strong>
-          <button ref={keep} type="button" className="button button-primary button-small"
-            disabled={locked} onClick={() => controller.acceptSample()}>Keep sample</button>
-          <button type="button" className="button button-secondary button-small"
-            disabled={locked} onClick={() => controller.acceptSample(false)}>Retry sample</button>
+          <Button ref={keep} type="button" className="button button-primary button-small"
+            disabled={locked} onClick={() => controller.acceptSample()}>Keep sample</Button>
+          <Button type="button" className="button button-secondary button-small"
+            disabled={locked} onClick={() => controller.acceptSample(false)}>Retry sample</Button>
         </> : null}
-        <button type="button" className="button button-secondary button-small"
-          disabled={active || state.pendingSave} onClick={controller.cancelCalibration}>Cancel calibration</button>
+        <Button type="button" className="button button-secondary button-small"
+          disabled={active || state.pendingSave} onClick={controller.cancelCalibration}>Cancel calibration</Button>
       </div>
       {calibration.invalidSampleCount ? <p className="training-muted" role="status">Invalid samples: {calibration.invalidSampleCount}</p> : null}
       {calibration.samplesMs.length ? (
-        <details><summary>Sample times</summary>
+        <Disclosure title="Sample times">
           <ol className="training-samples">{calibration.samplesMs.map((ms, index) => <li key={index}>{trainingTime(ms)}</li>)}</ol>
-        </details>
+        </Disclosure>
       ) : null}
-    </section>
+    </Card>
   )
 }

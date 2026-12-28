@@ -1,3 +1,4 @@
+import { Button, Card } from '@/components/ui/elements'
 import {
   useEffect,
   useRef,
@@ -607,7 +608,7 @@ export function SessionPanel({
               >
                 <GripVerticalIcon size={13} />
               </button>
-              <button
+              <Button
                 ref={active ? activeOptionRef : undefined}
                 type="button"
                 className={`session-picker-option${active ? ' is-active' : ''}`}
@@ -637,7 +638,7 @@ export function SessionPanel({
                     className="session-picker-check"
                   />
                 ) : null}
-              </button>
+              </Button>
             </li>
           )
         })}
@@ -654,7 +655,7 @@ export function SessionPanel({
   )
 
   return (
-    <section className="panel session-panel" aria-labelledby="session-title">
+    <Card className="panel session-panel" aria-labelledby="session-title">
       <div className="panel-heading">
         <h2 id="session-title">Sessions</h2>{closeButton}
       </div>
@@ -671,7 +672,7 @@ export function SessionPanel({
                 }}
               >
                 <PopoverTrigger asChild>
-                  <button
+                  <Button
                     ref={triggerRef}
                     type="button"
                     className="cube-select session-select session-picker-trigger shadcn-session-trigger"
@@ -694,7 +695,7 @@ export function SessionPanel({
                       )}
                       aria-hidden="true"
                     />
-                  </button>
+                  </Button>
                 </PopoverTrigger>
                 <PopoverContent
                   ref={panelRef}
@@ -813,7 +814,7 @@ export function SessionPanel({
                 )
               : null}
           </div>
-          <button
+          <Button
             type="button"
             className="icon-button session-action"
             aria-label="New session"
@@ -827,8 +828,8 @@ export function SessionPanel({
             onClick={startCreate}
           >
             <PlusIcon size={15} />
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             className="icon-button session-action"
             aria-label="Session settings"
@@ -842,8 +843,8 @@ export function SessionPanel({
             onClick={onOpenSessionSettings}
           >
             <SettingsIcon size={15} />
-          </button>
+          </Button>
         </div>
-    </section>
+    </Card>
   )
 }

@@ -1,3 +1,4 @@
+import { Button, Card } from '@/components/ui/elements'
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useLocalDayRefresh } from '../../hooks/useLocalDayRefresh'
 import {
@@ -149,7 +150,7 @@ export function TrainingPracticeActivity({
   )
 
   return (
-    <section
+    <Card
       ref={panelRef}
       className="panel training-hub-panel training-hub-activity-panel"
       aria-labelledby="training-hub-activity-title"
@@ -208,7 +209,7 @@ export function TrainingPracticeActivity({
               }
               const label = formatActivityDayTooltip(day, activity.todayYear)
               return (
-                <button
+                <Button
                   key={day.key}
                   ref={node => {
                     if (node) cellRefs.current.set(day.key, node)
@@ -283,6 +284,6 @@ export function TrainingPracticeActivity({
           {activeTipText}
         </div>
       ) : null}
-    </section>
+    </Card>
   )
 }

@@ -87,7 +87,7 @@ async function seed(
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30000 })
 }
 
-const SCREENSHOT_DIR = '/home/joshua/.gemini/antigravity/brain/3ddab9bc-c9e6-43d0-8732-be60b04a4ba0'
+const SCREENSHOT_DIR = 'test-results/experimental-ui'
 
 test('Experimental UI components is off by default, toggles live in Settings, and swaps all dropdowns and popovers', async ({ page }) => {
   await seed(page)
@@ -249,4 +249,36 @@ test('Experimental UI components render cleanly in dark theme and Training contr
   await expect(page.locator('[data-slot="select-content"]')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
+})
+
+test('experimental form controls remain editable, searchable and reversible', async ({ page }) => {
+  await seed(page, { experimentalUiComponents: true, alertChannel: 'sound' })
+  await page.getByTestId('settings-button').click()
+  const dialog = page.getByRole('dialog', { name: 'Settings' })
+  await dialog.getByTestId('settings-category-timer').click()
+  await expect(dialog.getByTestId('inspection-setting')).toHaveAttribute('data-slot', 'switch')
+  await dialog.locator('label[for="inspection-setting"]').click()
+  await expect(dialog.getByTestId('inspection-setting')).toBeChecked()
+  const hold = dialog.getByTestId('hold-duration')
+  await expect(hold).toHaveAttribute('data-slot', 'input')
+  await dialog.getByRole('radio', { name: /Quick/ }).click()
+  await expect(hold).toHaveValue('150')
+  const volume = dialog.getByRole('slider', { name: 'Alert volume' })
+  await volume.press('End')
+  await expect(volume).toHaveAttribute('aria-valuenow', '150')
+  const search = dialog.getByLabel('Search settings')
+  await search.fill('Use milliseconds')
+  await search.press('Enter')
+  const ms = dialog.locator('#use-milliseconds')
+  await expect(ms).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(ms).toBeChecked()
+  await search.fill('')
+  await dialog.getByTestId('settings-category-appearance').click()
+  await dialog.getByTestId('experimental-ui-components').uncheck()
+  await dialog.getByTestId('settings-category-timer').click()
+  await expect(hold).not.toHaveAttribute('data-slot')
+  await expect(hold).toHaveValue('150')
+  await expect(ms).toBeChecked()
+  await expect(dialog.getByTestId('alert-volume')).toHaveValue('150')
 })

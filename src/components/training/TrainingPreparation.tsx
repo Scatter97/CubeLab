@@ -1,3 +1,4 @@
+import { Alert, Button, Card } from '@/components/ui/elements'
 import type { ReactNode } from 'react'
 import type { TrainingController, TrainingControllerState } from '../../lib/training/controller'
 import { CALIBRATION_PROTOCOLS } from '../../lib/training/calibration'
@@ -32,7 +33,7 @@ export function TrainingPreparation({ state, controller, selectedCategory, setId
   const setupError = eligible && !pendingSave ? error : null
 
   return (
-    <section className="panel scramble-panel training-scramble" aria-label={calibration ? 'Calibration setup' : 'Practice setup'}>
+    <Card className="panel scramble-panel training-scramble" aria-label={calibration ? 'Calibration setup' : 'Practice setup'}>
       <div className="scramble-header">
         <div className="section-heading">
           <h2>{calibration ? `${calibration.setId.toUpperCase()} calibration` : 'Setup'}</h2>
@@ -46,11 +47,11 @@ export function TrainingPreparation({ state, controller, selectedCategory, setId
             </>}
           </div>}</TrainingActions>
           {!calibration ? (
-            <button type="button" className={`button ${activated && !error ? 'button-secondary' : 'button-primary'} button-small`}
+            <Button type="button" className={`button ${activated && !error ? 'button-secondary' : 'button-primary'} button-small`}
               disabled={locked || !eligible || preparing}
               onClick={() => { void (activated ? controller.prepare() : controller.selectCategory(selectedCategory)) }}>
               {action}
-            </button>
+            </Button>
           ) : <span className="training-muted" role="status">{calibration.samplesMs.length} of 7 samples</span>}
         </div>
       </div>
@@ -82,12 +83,12 @@ export function TrainingPreparation({ state, controller, selectedCategory, setId
             ) : null}
           </div>
         ) : preparing ? <p className="training-muted" role="status">Preparing setup…</p>
-          : setupError ? <p className="training-muted training-setup-error" role="alert">{setupError}</p>
+          : setupError ? <Alert className="training-muted training-setup-error" role="alert">{setupError}</Alert>
           : pendingSave || state.needsContinuity || !eligible ? <p className="training-muted">{pendingSave ? 'Save Training changes to continue.'
             : state.needsContinuity ? 'Choose whether to continue your previous visit.'
             : 'Edit cases to prepare a setup.'}</p> : null}
       </div>
       {resizeHandle}
-    </section>
+    </Card>
   )
 }

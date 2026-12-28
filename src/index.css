@@ -11392,7 +11392,8 @@ select option {
 
 .onboarding-event.is-selected,
 .onboarding-main-event-option.is-selected,
-.onboarding-segment:has(input:checked) {
+.onboarding-segment:has(input:checked),
+.onboarding-segment[data-state="checked"] {
   color: var(--accent-strong);
   background: var(--accent-soft);
   border-color: var(--accent-line);
@@ -15616,7 +15617,7 @@ select option {
 .backup-cloud-panel .backup-pb-row { flex-direction: row; flex-wrap: nowrap; align-items: center; margin: 0; padding: 6px 0; }
 .backup-pb-row > .settings-field-label { color: var(--text-soft); }
 .backup-pb-row .settings-switch { flex: none; }
-.backup-schedule-value progress { width: 72px; height: 6px; accent-color: var(--accent); }
+.backup-schedule-value :is(progress, [data-slot="progress"]) { width: 72px; height: 6px; accent-color: var(--accent); }
 .backup-cloud-panel .drive-history, .backup-cloud-panel .backup-retention-note { margin-top: 14px; }
 .drive-history p { margin: 6px 0 10px; }
 .drive-older { width: 100%; justify-content: space-between; gap: 8px; }
@@ -15703,7 +15704,7 @@ select option {
   .settings-developer-body .settings-danger-zone { grid-template-columns: minmax(0, 1fr); }
   .settings-danger-zone .button-danger { grid-area: auto; margin-top: 5px; width: 100%; }
   .settings-backups .backup-schedule-value { justify-content: space-between; margin: 0; width: 100%; }
-  .settings-backups .backup-schedule-value progress { display: none; }
+  .settings-backups .backup-schedule-value :is(progress, [data-slot="progress"]) { display: none; }
   .settings-backups .backup-account-value { margin-left: 0; }
   .storage-health .settings-row { flex-wrap: wrap; gap: 4px 12px; }
   .backup-provider-footer { gap: 4px; }

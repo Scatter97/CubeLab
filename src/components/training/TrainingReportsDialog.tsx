@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/elements'
 import { useState, type RefCallback } from 'react'
 import type { TrainingData } from '../../lib/training/types'
 import type { TrainingController } from '../../lib/training/controller'
@@ -14,8 +15,8 @@ export function TrainingReportsDialog({ data, controller, onOpenAttempt, onClose
   const report = visit ? calculateTrainingReport(data, visit.id) : null
   return <TrainingDialog title={selectedId ? visit?.session?.name ?? 'Session report' : 'Practice history'} onClose={onClose} toastHostRef={toastHostRef} closeLabel={requiredId ? 'Done' : undefined} closeDisabled={closeDisabled}>
     {!selectedId ? <><div className="training-report-list">{completed.toReversed().map(v => <div key={v.id}>
-      <button type="button" className="button button-secondary" onClick={() => setId(v.id)}>{v.session ? `${v.session.name} · ` : ''}{new Date(v.startedAt).toLocaleString()} · {trainingCategoryLabel(v.startedCategoryId)} · {v.attemptIds.length} {v.attemptIds.length === 1 ? 'attempt' : 'attempts'}{v.lifecycle?.reportPending ? ' · New report' : ''}</button>
-      {v.lifecycle?.reportPending && !v.session ? <button type="button" className="button button-secondary" onClick={() => controller.acknowledgeReport(v.id)}>Dismiss report</button> : null}
+      <Button type="button" className="button button-secondary" onClick={() => setId(v.id)}>{v.session ? `${v.session.name} · ` : ''}{new Date(v.startedAt).toLocaleString()} · {trainingCategoryLabel(v.startedCategoryId)} · {v.attemptIds.length} {v.attemptIds.length === 1 ? 'attempt' : 'attempts'}{v.lifecycle?.reportPending ? ' · New report' : ''}</Button>
+      {v.lifecycle?.reportPending && !v.session ? <Button type="button" className="button button-secondary" onClick={() => controller.acknowledgeReport(v.id)}>Dismiss report</Button> : null}
     </div>)}</div>
     {!completed.length ? <p>Completed practice sessions appear here.</p> : null}</> : null}
     {report && visit ? <TrainingSessionReport visit={visit} report={report} onOpenAttempt={onOpenAttempt} /> : null}

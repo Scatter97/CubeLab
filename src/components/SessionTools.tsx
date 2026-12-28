@@ -1,3 +1,4 @@
+import { Button, Table } from '@/components/ui/elements'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Solve } from '../types'
 import { effectiveTimeMs } from '../lib/stats'
@@ -264,7 +265,7 @@ export function DailyStatsTool({ solves }: { solves: readonly Solve[] }) {
   if (days.length === 0) return <p className="tool-note">No dated solves yet.</p>
   return (
     <div className="daily-tool"><div className="tool-scroll">
-      <table className="tool-table">
+      <Table className="tool-table">
         <thead>
           <tr>
             {DAILY_COLUMNS.map(({ key, label, descendingFirst }) => {
@@ -275,7 +276,7 @@ export function DailyStatsTool({ solves }: { solves: readonly Solve[] }) {
                   scope="col"
                   aria-sort={active ? (sort.descending ? 'descending' : 'ascending') : undefined}
                 >
-                  <button
+                  <Button
                     type="button"
                     title={key === 'solves' ? 'Sort by valid solves, then total attempts' : undefined}
                     onClick={() => setSort({
@@ -285,7 +286,7 @@ export function DailyStatsTool({ solves }: { solves: readonly Solve[] }) {
                   >
                     <span>{label}</span>
                     {key === 'solves' ? <small>Valid/total</small> : null}
-                  </button>
+                  </Button>
                 </th>
               )
             })}
@@ -301,7 +302,7 @@ export function DailyStatsTool({ solves }: { solves: readonly Solve[] }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
     </div></div>
   )
 }

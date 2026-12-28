@@ -1,3 +1,6 @@
+import { AnalysisTabs } from './ui/tabs'
+import { Checkbox, Toggle } from '@/components/ui/controls'
+import { Alert, Button, Card, Input, Label, Separator, Table } from '@/components/ui/elements'
 import {
   createPortal,
 } from 'react-dom'
@@ -200,12 +203,12 @@ function SubXTargetControl({
 
   return (
     <div className="analytics-subx-target">
-      <label htmlFor="sub-x-target-input">
+      <Label htmlFor="sub-x-target-input">
         Target for {getEventLabel(event)}
-      </label>
+      </Label>
       <div className="analytics-subx-controls">
         <span className="analytics-subx-input">
-          <input
+          <Input
             id="sub-x-target-input"
             type="text"
             inputMode="decimal"
@@ -230,7 +233,7 @@ function SubXTargetControl({
         {presets.length > 0 ? (
           <span className="analytics-subx-presets" aria-label="Sub-X presets">
             {presets.map((preset) => (
-              <button
+              <Toggle
                 key={preset}
                 type="button"
                 className="time-trend-chip"
@@ -243,15 +246,15 @@ function SubXTargetControl({
                 }}
               >
                 Sub-{preset / 1_000}
-              </button>
+              </Toggle>
             ))}
           </span>
         ) : null}
       </div>
       {error ? (
-        <p id={errorId} className="settings-error" role="alert">
+        <Alert id={errorId} className="settings-error" role="alert">
           {error}
-        </p>
+        </Alert>
       ) : (
         <p id="sub-x-target-help" className="analytics-note">
           Strictly faster than Sub-{formatTime(targetMs)}.
@@ -279,7 +282,7 @@ function Section({
   emptyMessage?: string
 }) {
   return (
-    <section
+    <Card
       className={`analytics-section${wide ? ' is-wide' : ''}`}
       id={`analytics-${id}`}
       aria-labelledby={`analytics-${id}-title`}
@@ -299,7 +302,7 @@ function Section({
       ) : (
         children
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -339,14 +342,14 @@ function SolveDetailsDialog({ solve, onClose }: SolveDetailsDialogProps) {
                 {new Date(solve.createdAt).toLocaleString()}
               </p>
             </div>
-            <button
+            <Button
               type="button"
               className="time-trend-button"
               onClick={onClose}
               aria-label="Close solve details"
             >
               Close
-            </button>
+            </Button>
           </header>
           <div className="analytics-solve-result">
             <strong data-testid="analytics-solve-time">
@@ -504,14 +507,14 @@ function SolveListDialog({
                 a row to inspect its details.
               </p>
             </div>
-            <button
+            <Button
               type="button"
               className="time-trend-button"
               onClick={onClose}
               aria-label="Close solve list"
             >
               Close
-            </button>
+            </Button>
           </header>
           {solves.length === 0 ? (
             <p className="analytics-empty">No solves match the current filters.</p>
@@ -591,7 +594,7 @@ function ProgressionSection({
       <div className="analytics-chart-toolbar" aria-label="Time progression series">
         <span>Series</span>
         {PROGRESS_SERIES.map((entry) => (
-          <button
+          <Toggle
             key={entry.key}
             type="button"
             className="time-trend-chip"
@@ -600,25 +603,25 @@ function ProgressionSection({
           >
             <i style={{ background: entry.color }} aria-hidden="true" />
             {entry.label}
-          </button>
+          </Toggle>
         ))}
         <span className="analytics-toolbar-separator" />
-        <button
+        <Toggle
           type="button"
           className="time-trend-chip"
           aria-pressed={progressXAxis === 'solve'}
           onClick={() => onChangeXAxis('solve')}
         >
           Solve #
-        </button>
-        <button
+        </Toggle>
+        <Toggle
           type="button"
           className="time-trend-chip"
           aria-pressed={progressXAxis === 'date'}
           onClick={() => onChangeXAxis('date')}
         >
           Date
-        </button>
+        </Toggle>
       </div>
       <AnalyticsLineChart
         title="Time progression"
@@ -692,7 +695,7 @@ function AveragesSection({
         testId="analytics-averages"
       />
       <div className="analytics-average-table-wrap">
-        <table className="analytics-table">
+        <Table className="analytics-table">
           <thead>
             <tr>
               <th scope="col">Average</th>
@@ -716,7 +719,7 @@ function AveragesSection({
                 </tr>
               ))}
           </tbody>
-        </table>
+        </Table>
       </div>
     </div>
   )
@@ -794,7 +797,7 @@ function PersonalBestsSection({
           {pbHistory.single.length === 0 ? (
             <p className="analytics-empty">No valid solves yet.</p>
           ) : (
-            <table className="analytics-table">
+            <Table className="analytics-table">
               <thead>
                 <tr>
                   <th scope="col">Time</th>
@@ -819,7 +822,7 @@ function PersonalBestsSection({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           )}
         </div>
         <div>
@@ -827,7 +830,7 @@ function PersonalBestsSection({
           {(pbHistory.averages.get(5) ?? []).length === 0 ? (
             <p className="analytics-empty">No complete ao5 window yet.</p>
           ) : (
-            <table className="analytics-table">
+            <Table className="analytics-table">
               <thead>
                 <tr>
                   <th scope="col">Average</th>
@@ -848,7 +851,7 @@ function PersonalBestsSection({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           )}
         </div>
       </div>
@@ -903,13 +906,13 @@ function DistributionSection({
           />
         </label>
         {selectedBin ? (
-          <button
+          <Button
             type="button"
             className="time-trend-button"
             onClick={onClearBin}
           >
             Clear interval filter
-          </button>
+          </Button>
         ) : null}
       </div>
       <AnalyticsHistogram
@@ -1211,7 +1214,7 @@ function SubXSection({
               aria-label="Sub-X session breakdown. Scroll to see every session."
               data-testid="analytics-subx-table-scroll"
             >
-              <table className="analytics-table analytics-subx-table">
+              <Table className="analytics-table analytics-subx-table">
                 <caption className="sr-only">
                   Sub-X results by session under the current target. Column
                   headings stay visible while the table scrolls.
@@ -1236,7 +1239,7 @@ function SubXSection({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Table>
             </div>
           </div>
         </div>
@@ -1292,7 +1295,7 @@ function SessionsSection({
       ) : (
         <>
           <div className="analytics-table-wrap">
-            <table className="analytics-table analytics-compare-table">
+            <Table className="analytics-table analytics-compare-table">
               <thead>
                 <tr>
                   <th scope="col">Measure</th>
@@ -1372,7 +1375,7 @@ function SessionsSection({
                   ))}
                 </tr>
               </tbody>
-            </table>
+            </Table>
           </div>
           <AnalyticsLineChart
             title="Session ao5 comparison"
@@ -1419,15 +1422,15 @@ function ActivityCalendar({ report }: { report: ActivityReport }) {
         role="group"
         aria-label="Activity calendar range"
       >
-        <button
+        <Button
           type="button"
           className="analytics-heatmap-nav-button"
           onClick={() => setRequestedStart(report.heatmapStartMs)}
           disabled={!canGoEarlier}
         >
           Earliest
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="analytics-heatmap-nav-button"
           onClick={() =>
@@ -1438,11 +1441,11 @@ function ActivityCalendar({ report }: { report: ActivityReport }) {
           disabled={!canGoEarlier}
         >
           Earlier
-        </button>
+        </Button>
         <span className="analytics-heatmap-nav-range">
           {fullRange}
         </span>
-        <button
+        <Button
           type="button"
           className="analytics-heatmap-nav-button"
           onClick={() =>
@@ -1453,15 +1456,15 @@ function ActivityCalendar({ report }: { report: ActivityReport }) {
           disabled={!canGoLater}
         >
           Later
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="analytics-heatmap-nav-button"
           onClick={() => setRequestedStart(latestStart)}
           disabled={!canGoLater}
         >
           Latest
-        </button>
+        </Button>
       </div>
       <ActivityHeatmap
         days={days}
@@ -1541,7 +1544,7 @@ function ActivitySection({
           {activity.mostActive.length === 0 ? (
             <p className="analytics-empty">No solves match the filters.</p>
           ) : (
-            <table className="analytics-table">
+            <Table className="analytics-table">
               <thead>
                 <tr>
                   <th scope="col">Day</th>
@@ -1558,7 +1561,7 @@ function ActivitySection({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           )}
         </div>
         <div>
@@ -1568,7 +1571,7 @@ function ActivitySection({
               Days with at least three valid solves are ranked by mean time.
             </p>
           ) : (
-            <table className="analytics-table">
+            <Table className="analytics-table">
               <thead>
                 <tr>
                   <th scope="col">Day</th>
@@ -1596,7 +1599,7 @@ function ActivitySection({
                   </tr>
                 ) : null}
               </tbody>
-            </table>
+            </Table>
           )}
         </div>
       </div>
@@ -1675,7 +1678,7 @@ function AdvancedSection({
           {advanced.fastest.length === 0 ? (
             <p className="analytics-empty">No valid solves.</p>
           ) : (
-            <table className="analytics-table">
+            <Table className="analytics-table">
               <thead>
                 <tr>
                   <th scope="col">Time</th>
@@ -1687,13 +1690,13 @@ function AdvancedSection({
                 {advanced.fastest.map((entry) => (
                   <tr key={entry.solve.id}>
                     <th scope="row">
-                      <button
+                      <Button
                         type="button"
                         className="analytics-link"
                         onClick={() => onSelectSolve(entry.solve)}
                       >
                         {formatTime(entry.ms)}
-                      </button>
+                      </Button>
                     </th>
                     <td>{entry.solve.sessionName}</td>
                     <td>
@@ -1705,7 +1708,7 @@ function AdvancedSection({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           )}
         </div>
         <div>
@@ -1713,7 +1716,7 @@ function AdvancedSection({
           {advanced.slowest.length === 0 ? (
             <p className="analytics-empty">No valid solves.</p>
           ) : (
-            <table className="analytics-table">
+            <Table className="analytics-table">
               <thead>
                 <tr>
                   <th scope="col">Time</th>
@@ -1725,13 +1728,13 @@ function AdvancedSection({
                 {advanced.slowest.map((entry) => (
                   <tr key={entry.solve.id}>
                     <th scope="row">
-                      <button
+                      <Button
                         type="button"
                         className="analytics-link"
                         onClick={() => onSelectSolve(entry.solve)}
                       >
                         {formatTime(entry.ms)}
-                      </button>
+                      </Button>
                     </th>
                     <td>{entry.solve.sessionName}</td>
                     <td>
@@ -1743,7 +1746,7 @@ function AdvancedSection({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           )}
         </div>
       </div>
@@ -1987,13 +1990,13 @@ export default function AnalyticsPage({
       >
         <p>No solves match this scope.</p>
         {activeFilterCount > 0 ? (
-          <button
+          <Button
             type="button"
             className="analytics-link"
             onClick={resetFilters}
           >
             Reset filters
-          </button>
+          </Button>
         ) : (
           <p>
             {unofficialCount > 0
@@ -2208,19 +2211,19 @@ export default function AnalyticsPage({
         <div className="analytics-heading-actions">
           {customizeOpen ? (
             <>
-              <button type="button" className="analytics-action"
+              <Button type="button" className="analytics-action"
                 onClick={() => setDraft(createDefaultAnalyticsSettings().sections)}>
                 Reset layout
-              </button>
-              <button type="button" className="analytics-action" onClick={() => {
+              </Button>
+              <Button type="button" className="analytics-action" onClick={() => {
                 setDraft(null)
                 customizeButton.current?.focus()
               }}>
                 Cancel
-              </button>
+              </Button>
             </>
           ) : null}
-          <button
+          <Button
             ref={customizeButton}
             type="button"
             className={`analytics-action${customizeOpen ? ' is-primary' : ''}`}
@@ -2236,11 +2239,11 @@ export default function AnalyticsPage({
           >
             {!customizeOpen && <SlidersIcon size={14} />}
             {customizeOpen ? 'Done' : 'Customize'}
-          </button>
+          </Button>
         </div>
       </header>
 
-      <button
+      <Button
         type="button"
         className={`analytics-action analytics-filters-toggle${filtersOpen ? ' is-active' : ''}`}
         aria-expanded={filtersOpen}
@@ -2255,7 +2258,7 @@ export default function AnalyticsPage({
             {activeFilterCount} active
           </span>
         ) : null}
-      </button>
+      </Button>
 
       <section
         id="analytics-filters"
@@ -2317,21 +2320,11 @@ export default function AnalyticsPage({
               const sessionMenuRows = (
                 <>
                   <label className="analytics-multiselect-row">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       data-testid="analytics-sessions-all"
                       checked={allSessionsSelected}
-                      aria-checked={
-                        partialSessionsSelected
-                          ? 'mixed'
-                          : allSessionsSelected
-                            ? 'true'
-                            : 'false'
-                      }
-                      ref={(input) => {
-                        if (input) input.indeterminate = partialSessionsSelected
-                      }}
-                      onChange={() =>
+                      mixed={partialSessionsSelected}
+                      onCheckedChange={() =>
                         setFilters((current) => ({
                           ...current,
                           sessionIds: allSessionsSelected ? [] : null,
@@ -2345,7 +2338,7 @@ export default function AnalyticsPage({
                     </span>
                   </label>
                   {experimentalUi && sessionChoices.length > 0 ? (
-                    <div className="my-1 h-px bg-border" aria-hidden="true" />
+                    <Separator />
                   ) : null}
                   {sessionChoices.map((session) => {
                     const checked =
@@ -2356,11 +2349,10 @@ export default function AnalyticsPage({
                         key={session.id}
                         className="analytics-multiselect-row"
                       >
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           data-testid={`analytics-session-option-${session.id}`}
                           checked={checked}
-                          onChange={() => {
+                          onCheckedChange={() => {
                             const base =
                               filters.sessionIds === null
                                 ? sessionChoices.map((entry) => entry.id)
@@ -2400,7 +2392,7 @@ export default function AnalyticsPage({
                 return (
                   <Popover open={sessionsMenuOpen} onOpenChange={setSessionsMenuOpen}>
                     <PopoverTrigger asChild>
-                      <button
+                      <Button
                         ref={sessionsTriggerRef}
                         type="button"
                         className="analytics-multiselect-trigger shadcn-sessions-trigger"
@@ -2417,7 +2409,7 @@ export default function AnalyticsPage({
                           )}
                           aria-hidden="true"
                         />
-                      </button>
+                      </Button>
                     </PopoverTrigger>
                     <PopoverContent
                       ref={sessionsPanelRef}
@@ -2558,7 +2550,7 @@ export default function AnalyticsPage({
             />
           </label>
 
-          <button
+          <Button
             type="button"
             className="analytics-reset-filters"
             onClick={resetFilters}
@@ -2566,7 +2558,7 @@ export default function AnalyticsPage({
           >
             <ResetIcon size={13} />
             Reset filters
-          </button>
+          </Button>
         </div>
       </section>
 
@@ -2580,14 +2572,14 @@ export default function AnalyticsPage({
             <strong>No sessions selected.</strong> Analytics is showing no
             solves until you choose at least one session.
           </div>
-          <button
+          <Button
             type="button"
             className="time-trend-button"
             data-testid="analytics-select-all-sessions"
             onClick={selectAllSessions}
           >
             Select all sessions
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -2596,8 +2588,8 @@ export default function AnalyticsPage({
           id="overview"
           title={customizeOpen ? (
             <label className="analytics-checkbox">
-              <input type="checkbox" checked={overviewSection.visible}
-                onChange={() => toggleSection('overview')} />
+              <Checkbox checked={overviewSection.visible}
+                onCheckedChange={() => toggleSection('overview')} />
               {ANALYTICS_SECTION_LABELS.overview}
             </label>
           ) : ANALYTICS_SECTION_LABELS.overview}
@@ -2638,66 +2630,71 @@ export default function AnalyticsPage({
               />
             ) : (
               <>
-                <div
-                  className="analytics-analysis-tabs"
-                  role="tablist"
-                  aria-labelledby="analytics-analysis-heading"
-                  aria-orientation="vertical"
-                >
-                  {visibleAnalysisSections.map((section) => {
-                    const selected = selectedAnalysis?.id === section.id
-                    return (
-                      <button
-                        key={section.id}
-                        type="button"
-                        role="tab"
-                        id={`analytics-analysis-tab-${section.id}`}
-                        aria-selected={selected}
-                        aria-controls="analytics-analysis-panel"
-                        tabIndex={selected ? 0 : -1}
-                        className={`analytics-analysis-tab${selected ? ' is-selected' : ''}`}
-                        data-testid={`analytics-analysis-tab-${section.id}`}
-                        onPointerDown={(event) => event.preventDefault()}
-                        onClick={(event) => {
-                          setActiveAnalysis(section.id)
-                          // Keep a section switch from auto-scrolling the bounded
-                          // analysis rail and moving the heading or tab items.
-                          event.currentTarget.focus({ preventScroll: true })
-                        }}
-                        onKeyDown={(event) => {
-                          const index = visibleAnalysisSections.findIndex(
-                            (candidate) => candidate.id === section.id,
-                          )
-                          let nextIndex: number | null = null
-                          if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
-                            nextIndex = (index + 1) % visibleAnalysisSections.length
-                          } else if (
-                            event.key === 'ArrowUp' ||
-                            event.key === 'ArrowLeft'
-                          ) {
-                            nextIndex =
-                              (index - 1 + visibleAnalysisSections.length) %
-                              visibleAnalysisSections.length
-                          } else if (event.key === 'Home') {
-                            nextIndex = 0
-                          } else if (event.key === 'End') {
-                            nextIndex = visibleAnalysisSections.length - 1
-                          }
-                          if (nextIndex === null) return
-                          event.preventDefault()
-                          const next = visibleAnalysisSections[nextIndex]
-                          if (!next) return
-                          setActiveAnalysis(next.id)
-                          document
-                            .getElementById(`analytics-analysis-tab-${next.id}`)
-                            ?.focus({ preventScroll: true })
-                        }}
-                      >
-                        {ANALYTICS_SECTION_LABELS[section.id]}
-                      </button>
-                    )
-                  })}
-                </div>
+                {experimentalUi && selectedAnalysis ? (
+                  <AnalysisTabs value={selectedAnalysis.id} onChange={setActiveAnalysis}
+                    items={visibleAnalysisSections.map(({ id }) => ({ id, label: ANALYTICS_SECTION_LABELS[id] }))} />
+                ) : (
+                  <div
+                    className="analytics-analysis-tabs"
+                    role="tablist"
+                    aria-labelledby="analytics-analysis-heading"
+                    aria-orientation="vertical"
+                  >
+                    {visibleAnalysisSections.map((section) => {
+                      const selected = selectedAnalysis?.id === section.id
+                      return (
+                        <button
+                          key={section.id}
+                          type="button"
+                          role="tab"
+                          id={`analytics-analysis-tab-${section.id}`}
+                          aria-selected={selected}
+                          aria-controls="analytics-analysis-panel"
+                          tabIndex={selected ? 0 : -1}
+                          className={`analytics-analysis-tab${selected ? ' is-selected' : ''}`}
+                          data-testid={`analytics-analysis-tab-${section.id}`}
+                          onPointerDown={(event) => event.preventDefault()}
+                          onClick={(event) => {
+                            setActiveAnalysis(section.id)
+                            // Keep a section switch from auto-scrolling the bounded
+                            // analysis rail and moving the heading or tab items.
+                            event.currentTarget.focus({ preventScroll: true })
+                          }}
+                          onKeyDown={(event) => {
+                            const index = visibleAnalysisSections.findIndex(
+                              (candidate) => candidate.id === section.id,
+                            )
+                            let nextIndex: number | null = null
+                            if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+                              nextIndex = (index + 1) % visibleAnalysisSections.length
+                            } else if (
+                              event.key === 'ArrowUp' ||
+                              event.key === 'ArrowLeft'
+                            ) {
+                              nextIndex =
+                                (index - 1 + visibleAnalysisSections.length) %
+                                visibleAnalysisSections.length
+                            } else if (event.key === 'Home') {
+                              nextIndex = 0
+                            } else if (event.key === 'End') {
+                              nextIndex = visibleAnalysisSections.length - 1
+                            }
+                            if (nextIndex === null) return
+                            event.preventDefault()
+                            const next = visibleAnalysisSections[nextIndex]
+                            if (!next) return
+                            setActiveAnalysis(next.id)
+                            document
+                              .getElementById(`analytics-analysis-tab-${next.id}`)
+                              ?.focus({ preventScroll: true })
+                          }}
+                        >
+                          {ANALYTICS_SECTION_LABELS[section.id]}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
                 <label className="analytics-analysis-mobile-select">
                   Analysis
                   <Select

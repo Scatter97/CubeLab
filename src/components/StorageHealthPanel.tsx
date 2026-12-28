@@ -1,3 +1,4 @@
+import { Alert, Button } from '@/components/ui/elements'
 import { useEffect, useState } from 'react'
 import {
   createRecoveryPackage,
@@ -177,13 +178,13 @@ export function StorageHealthPanel({
         not replace an exported file kept on this device.
       </p>
       {!storageOk ? (
-        <p className="settings-error" role="alert">
+        <Alert className="settings-error" role="alert">
           Local writes are failing. The last durable state is retained; free
           browser storage before changing data.
-        </p>
+        </Alert>
       ) : null}
       <div className="storage-health-actions">
-        <button
+        <Button
           type="button"
           className="settings-data-button"
           onClick={() => void requestPersistence()}
@@ -192,8 +193,8 @@ export function StorageHealthPanel({
           data-testid="storage-request-persistence"
         >
           Request persistent storage
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="settings-data-button"
           onClick={() => void exportRecovery()}
@@ -201,7 +202,7 @@ export function StorageHealthPanel({
           data-testid="storage-recovery-export"
         >
           Download recovery copy
-        </button>
+        </Button>
       </div>
       <p className="storage-health-status" role="status" aria-live="polite">
         {status}
