@@ -1,3 +1,4 @@
+import { RESTART_GUARD_MS } from '../src/timer/machine'
 import { expect, test, type Page } from '@playwright/test'
 import { selectSession } from './interactions'
 import { readLiveSessions } from './liveRepository'
@@ -68,6 +69,7 @@ test('large-session stops persist once, display the exact result, and refresh in
   await expect(page.getByTestId('time-trend-zoom-in')).toBeEnabled()
   await expect(page.getByTestId('history-time').first()).toHaveText(formatTime(first.rawMs))
 
+  await page.waitForTimeout(RESTART_GUARD_MS)
   await start(page)
   const surface = await page.locator(TIMER).boundingBox()
   if (!surface) throw new Error('Timer surface is missing')

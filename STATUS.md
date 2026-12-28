@@ -1,9 +1,42 @@
 # CubeLab status
 
-**Updated:** 2026-12-27. Release `0.09.261227:10`. This is the current implementation/verification record
+**Updated:** 2026-12-27. Release `0.09.261227:11`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Experimental controls and timer restart guard — 2026-12-27 (0.09.261227:11)
+
+- Extended **Experimental UI components** using compact adaptations of the
+  shadcn/ui New York registry and existing Radix dependencies. Controls cover
+  buttons, button groups, toggles, switches, checkboxes (including mixed state),
+  radio segments, sliders, text fields, text areas and labels. Analytics uses
+  tabs and a separator, Training uses collapsible reports, and backup schedules
+  use progress indicators. Shared presentation includes cards, tables, badges,
+  alerts, keyboard hints and skeletons. The original controls remain the default.
+  Native dialog focus, the opt-in checkbox, hold confirmations, puzzle and chart
+  interaction, windowed solve rows, drag handles and shift-range selection stay
+  under CubeLab control. No new packages or schema changes.
+- The shared timer rejects timing presses for 250 ms after a completed solve,
+  before requesting a new activity lock and during buffered event replay.
+  Rejected presses neither extend the guard nor arm on release. Saving, raw
+  timestamps, inspection penalties and normal hold thresholds are unchanged.
+- Focused checks included the component suite, timer machine, timer and
+  post-paint hooks, TimerStage, alerts, version, typecheck, lint (23 warnings),
+  and headless Chromium with four workers. All three experimental scenarios,
+  87 Analytics, mock backup, session, Settings and tool cases, and 25 targeted
+  timer, competition, cross-tab, mock backup and Training cases passed.
+  The csTimer preview test now waits for the native dialog to become visible.
+- `PLAYWRIGHT_WORKERS=4 VITE_DRIVE_MOCK=true npm run check` passed all
+  2,022 Vitest tests and built successfully. The command ended with SIGTERM
+  during Chromium (381 passed, two previously documented mobile Statistics
+  expectations for the desktop-only table failed). Three more timer failures
+  logged during shutdown passed in a seven-case Chromium follow-up covering
+  relays, 1×1×1 and Training. Six focused Firefox cases (experimental UI,
+  restart, penalties and recording) passed. WebKit could not launch on Arch
+  because ICU 74, libxml2.so.2 and Flite are missing. The full browser matrix
+  remains incomplete. Normal `npm run build` and `git diff --check` passed.
+  Live Google Drive and physical devices were not exercised.
 
 ## Dropdown pointer-leave, compact DNF/+2 highlight, and global version footer — 2026-12-27 (0.09.261227:10)
 

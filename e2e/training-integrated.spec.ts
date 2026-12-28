@@ -1,3 +1,4 @@
+import { RESTART_GUARD_MS } from '../src/timer/machine'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { chooseTestOption, holdToConfirm } from './interactions'
@@ -247,6 +248,7 @@ async function start(page: Page) {
 async function stop(page: Page) {
   await page.keyboard.press('Space')
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+  await page.waitForTimeout(RESTART_GUARD_MS)
 }
 
 async function attempt(page: Page) {

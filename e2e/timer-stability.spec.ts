@@ -250,6 +250,25 @@ test.describe('inspection while holding', () => {
     expect(await solveCount(page)).toBe('0')
   })
 
+  test('a second Space press on stop cannot open another inspection', async ({ page }) => {
+    await seedInspection(page)
+    await page.keyboard.press('Space')
+    await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'inspection')
+    await page.keyboard.down('Space')
+    await page.clock.fastForward(400)
+    await page.keyboard.up('Space')
+    await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'running')
+    await page.clock.fastForward(1000)
+    await page.keyboard.press('Space')
+    await page.keyboard.press('Space')
+    await expect.poll(() => storedPenalties(page)).toEqual(['none'])
+    await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+    await page.clock.fastForward(250)
+    await page.keyboard.press('Space')
+    await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'inspection')
+    expect(await solveCount(page)).toBe('1')
+  })
+
   test('applies +2 and DNF when the thresholds are crossed while holding', async ({
     page,
   }) => {
@@ -272,6 +291,7 @@ test.describe('inspection while holding', () => {
     await page.keyboard.press('Space')
     await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
     await expect.poll(() => storedPenalties(page)).toEqual(['+2'])
+    await page.clock.fastForward(250)
 
     await page.keyboard.press('Space')
     await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'inspection')

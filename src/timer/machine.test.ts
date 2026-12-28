@@ -198,8 +198,23 @@ describe('timer state machine', () => {
       input: 'keyboard',
       inspectionEnabled: false,
     })
-    expect(repeated.state.status).toBe('holding')
+    expect(repeated.state).toBe(completed.state)
     expect(repeated.completed).toBeUndefined()
+  })
+
+  it.each([false, true])('ignores fresh presses for 250 ms after a stop (inspection %s)', inspectionEnabled => {
+    const running = armAndStart(initialTimerState, 0, 500)
+    const stop = { type: 'press', input: 'pointer', inspectionEnabled, at: 1500.5 } as const
+    const { state, completed } = transitionTimer(running, stop)
+    expect(completed).toEqual({ rawMs: 1000.5, penalty: 'none' })
+    for (const input of ['keyboard', 'pointer'] as const) {
+      const press = { ...stop, input, holdDurationMs: 0 }
+      expect(send(state, press)).toBe(state)
+      expect(send(state, { ...press, at: 1750.49 })).toBe(state)
+      expect(send(state, { type: 'cancel' })).toBe(state)
+      expect(send(state, { type: 'release', input, at: 1800 })).toBe(state)
+      expect(send(state, { ...press, at: 1750.5 }).status).toBe(inspectionEnabled ? 'inspection' : 'holding')
+    }
   })
 
   it('ignores repeated tick and duplicate press events', () => {

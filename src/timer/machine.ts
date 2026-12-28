@@ -5,12 +5,15 @@ export const INSPECTION_LIMIT_MS = 15_000
 export const INSPECTION_DNF_MS = 17_000
 /** How long a key or pointer must remain down before a solve can start. */
 export const HOLD_TO_ARM_MS = 300
+/** Absorb double taps without delaying a stop or extending the window. */
+export const RESTART_GUARD_MS = 250
 
 export type TimerInput = 'keyboard' | 'pointer'
 export type TimerPhase = 'idle' | 'inspection' | 'holding' | 'ready' | 'running'
 
 export interface IdleState {
   readonly status: 'idle'
+  readonly restartAt?: number
 }
 
 export interface InspectionState {
@@ -70,6 +73,10 @@ export interface TimerTransition {
 
 export const initialTimerState: TimerState = { status: 'idle' }
 
+export function restartBlocked(state: TimerState, at: number): boolean {
+  return state.status === 'idle' && state.restartAt !== undefined && at < state.restartAt
+}
+
 /**
  * WCA inspection penalties are based on the time at which the solve starts.
  * The first 15 seconds are free, the next two seconds incur +2, and anything
@@ -102,6 +109,7 @@ export function transitionTimer(
     case 'press': {
       switch (state.status) {
         case 'idle':
+          if (restartBlocked(state, event.at)) return { state }
           if (event.inspectionEnabled) {
             return {
               state: {
@@ -132,7 +140,7 @@ export function transitionTimer(
         case 'running': {
           const rawMs = Math.max(0, event.at - state.startedAt)
           return {
-            state: initialTimerState,
+            state: { status: 'idle', restartAt: event.at + RESTART_GUARD_MS },
             completed: {
               rawMs,
               penalty: inspectionPenaltyAt(

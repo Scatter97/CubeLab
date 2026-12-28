@@ -1,3 +1,4 @@
+import { RESTART_GUARD_MS } from '../src/timer/machine'
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { CUBELAB_EVENTS, type CubeLabEvent } from '../src/lib/events'
@@ -260,7 +261,7 @@ async function runEventScenario(page: Page, event: CubeLabEvent) {
     scrambles.push(scramble)
     await recordSolve(page, 90)
     if (index < 2) {
-      await waitForFreshEventScramble(page, scramble)
+      await Promise.all([waitForFreshEventScramble(page, scramble), page.waitForTimeout(RESTART_GUARD_MS)])
     }
   }
 

@@ -1,3 +1,4 @@
+import { RESTART_GUARD_MS } from '../src/timer/machine'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { chooseTestOption } from './interactions'
 import { readLiveRepository, readLiveSessions } from './liveRepository'
@@ -28,6 +29,7 @@ async function recordSolve(page: Page) {
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'running')
   await page.keyboard.press('Space')
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+  await page.waitForTimeout(RESTART_GUARD_MS)
 }
 
 async function openDrive(page: Page) {
@@ -413,6 +415,7 @@ test('a personal best uploads one backup by default', async ({ page }) => {
     await page.waitForTimeout(ms)
     await page.keyboard.press('Space')
     await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+    await page.waitForTimeout(RESTART_GUARD_MS)
   }
 
   // The first solve sets the baseline; the slower second one is not a best.

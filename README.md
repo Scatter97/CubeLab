@@ -326,6 +326,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   on the timer surface. **Both** allows either. Touch works in every mode.
   **Stop with any key** is disabled in Mouse mode and remembers your choice
   when you switch back. Escape still cancels a hold or inspection.
+  After a stop, Timer and Training ignore new timing presses for 250 ms so
+  a double tap cannot start another solve or inspection. A press during this
+  interval stays ignored even if held longer. The result saves immediately.
 - **Settings → Timer → Type to comment** (off by default; disabled while
   **Add solves by** is **Typing**) lets typing on an idle Timer page open a
   floating comment modal for the latest solve (with Confirm Time closed).

@@ -158,6 +158,11 @@ describe('useTimer input-boundary timestamps', () => {
         result.current.press(input, capturedStop)
         result.current.release(input)
       })
+      act(() => {
+        result.current.press('pointer', capturedStop + 249)
+        clock = capturedStop + 600
+        result.current.release('pointer')
+      })
       expect(onSolve).toHaveBeenCalledExactlyOnceWith({ rawMs: 1234.75, penalty })
       expect(result.current.state.status).toBe('idle')
     },

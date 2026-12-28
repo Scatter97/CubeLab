@@ -1,3 +1,4 @@
+import { RESTART_GUARD_MS } from '../src/timer/machine'
 import { expect, test, type Page } from '@playwright/test'
 import { chooseTestOption, holdToConfirm } from './interactions'
 import { readLiveSessions } from './liveRepository'
@@ -193,6 +194,7 @@ test('creates an ao5 competition session, completes an inspected round and persi
   await page.keyboard.press('Escape')
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
+    if (attempt > 0) await page.waitForTimeout(RESTART_GUARD_MS)
     await recordInspectedSolve(page)
   }
 

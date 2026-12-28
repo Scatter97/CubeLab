@@ -1,6 +1,7 @@
 import { ACTIVITY_LOCK, setTimingActive } from '../lib/repository/tabLocks'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
+  restartBlocked,
   transitionTimer,
   type TimerCompletion,
   type TimerEvent,
@@ -87,6 +88,9 @@ export function useTimer(options: UseTimerOptions): TimerController {
       else buffered.current.push(event)
       return
     }
+    // Avoid taking a cross-tab activity lock for an ignored press. The
+    // machine also checks the captured timestamp when replaying a queued tap.
+    if (event.type === 'press' && restartBlocked(stateRef.current, event.at)) return
     if (event.type !== 'press' || stateRef.current.status !== 'idle' || !navigator.locks) {
       dispatch(event)
       return

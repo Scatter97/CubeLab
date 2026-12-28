@@ -1,3 +1,4 @@
+import { RESTART_GUARD_MS } from '../src/timer/machine'
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { chooseTestOption, holdToConfirm } from './interactions'
@@ -113,6 +114,7 @@ async function start(page: Page) {
 async function stop(page: Page) {
   await page.keyboard.press('Space')
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase','idle')
+  await page.waitForTimeout(RESTART_GUARD_MS)
 }
 async function attempt(page: Page) { await start(page); await page.waitForTimeout(80); await stop(page) }
 async function begin(page: Page) { await page.getByRole('button',{name:'Begin training',exact:true}).click(); await expect(page.getByTestId('training-scramble')).toBeVisible() }
@@ -140,6 +142,7 @@ test('keyboard and touch use the shared timer, save exactly once, lock navigatio
   await expect.poll(async () => (await read(page)).attempts.length).toBe(1)
   await expect(page.getByRole('region',{name:'Last Result',exact:true})).not.toHaveClass(/is-minimized/)
   await expect(page.locator(TIMER)).toBeEnabled()
+  await page.waitForTimeout(RESTART_GUARD_MS)
   await page.locator(TIMER).dispatchEvent('pointerdown',{pointerId:50,pointerType:'touch',button:0,isPrimary:true})
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase','ready')
   await page.locator(TIMER).dispatchEvent('pointerup',{pointerId:50,pointerType:'touch',button:0,isPrimary:true})
