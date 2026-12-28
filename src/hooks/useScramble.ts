@@ -9,12 +9,16 @@ import {
   getCustomEventDefinition,
   isUnscrambledEvent,
 } from '../lib/events'
+import { seedPositionKey } from '../lib/scrambleSeed'
+import type { ActiveScrambleSeed } from './useScrambleSeed'
 
 type Slots = [string | null, string | null]
 
 export interface ScrambleController {
   scramble: string | null
   nextScramble: string | null
+  /** The displayed scramble's place in the seed, or null when it has none. */
+  seedNumber: number | null
   isLoading: boolean
   error: string | null
   hasPrevious: boolean
@@ -39,12 +43,16 @@ const HISTORY_LIMIT = 100
  * ready when a solve ends. Generation is cancelled/restarted atomically when
  * the queue advances, including under React StrictMode.
  */
-export function useScramble(event: import('../types').PuzzleEvent = '333', enabled = true, cubeSize?: number): ScrambleController {
+export function useScramble(event: import('../types').PuzzleEvent = '333', enabled = true, cubeSize?: number, seed: ActiveScrambleSeed | null = null): ScrambleController {
   const [slots, setSlots] = useState<Slots>(EMPTY_SLOTS)
-  const [history, setHistory] = useState<string[]>([])
+  const [history, setHistory] = useState<{ text: string; number: number | null }[]>([])
   // Zero follows the live queue. Browsing earlier entries leaves prefetch intact.
   const [offset, setOffset] = useState(0)
   const slotsRef = useRef<Slots>(EMPTY_SLOTS)
+  // The seeded number of the first slot. The second slot is always the next one.
+  const [liveNumber, setLiveNumber] = useState(() => seed?.position(seedPositionKey(event, cubeSize)) ?? 1)
+  const liveNumberRef = useRef(liveNumber)
+  const seedRef = useRef(seed)
   const [isGenerating, setIsGenerating] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [failureCount, setFailureCount] = useState(0)
@@ -66,9 +74,13 @@ export function useScramble(event: import('../types').PuzzleEvent = '333', enabl
   useEffect(() => {
     let cancelled = false
     if (!enabled) return
-    if (eventRef.current !== event || sizeRef.current !== cubeSize) {
+    if (eventRef.current !== event || sizeRef.current !== cubeSize || seedRef.current !== seed) {
       sizeRef.current = cubeSize
       eventRef.current = event
+      seedRef.current = seed
+      liveNumberRef.current = seed?.position(seedPositionKey(event, cubeSize)) ?? 1
+      // oxlint-disable-next-line react/set-state-in-effect
+      setLiveNumber(liveNumberRef.current)
       setHistory([])
       setOffset(0)
       commitSlots(EMPTY_SLOTS)
@@ -91,7 +103,7 @@ export function useScramble(event: import('../types').PuzzleEvent = '333', enabl
     }
 
     const controller = new AbortController()
-    const generateWithTimeout = () =>
+    const generateWithTimeout = (slot: number) =>
       // The shared boundary serializes generation and owns the timeout, so a
       // queued request does not start its clock before it can use a worker.
       // Cleanup aborts only this request; other callers keep their own work.
@@ -100,6 +112,7 @@ export function useScramble(event: import('../types').PuzzleEvent = '333', enabl
         freshWorker: freshWorkerRef.current,
         signal: controller.signal,
         timeoutMs: SCRAMBLE_GENERATION_TIMEOUT_MS,
+        seeded: seed ? { seed: seed.seed, number: liveNumberRef.current + slot } : undefined,
       })
 
     async function fillQueue() {
@@ -108,7 +121,7 @@ export function useScramble(event: import('../types').PuzzleEvent = '333', enabl
 
       try {
         while (slotsRef.current.includes(null)) {
-          const scramble = await generateWithTimeout()
+          const scramble = await generateWithTimeout(slotsRef.current.indexOf(null))
           // A timed-out, retried or event-switched request is abandoned. Its
           // late result must never replace the current scramble queue.
           if (cancelled) return
@@ -145,7 +158,7 @@ export function useScramble(event: import('../types').PuzzleEvent = '333', enabl
       cancelled = true
       controller.abort()
     }
-  }, [commitSlots, enabled, event, cubeSize, fillVersion, placeholder])
+  }, [commitSlots, enabled, event, cubeSize, fillVersion, placeholder, seed])
 
   const advance = useCallback(() => {
     if (offset > 0) {
@@ -153,12 +166,19 @@ export function useScramble(event: import('../types').PuzzleEvent = '333', enabl
       return
     }
     const current = slotsRef.current[0]
-    if (current && !placeholder) setHistory((past) => [...past.slice(1 - HISTORY_LIMIT), current])
+    // Read the number now. React may run the update after it has moved on.
+    const number = seed ? liveNumberRef.current : null
+    if (current && !placeholder) setHistory((past) => [...past.slice(1 - HISTORY_LIMIT), { text: current, number }])
+    if (seed && !placeholder) {
+      liveNumberRef.current += 1
+      setLiveNumber(liveNumberRef.current)
+      seed.setPosition(seedPositionKey(event, cubeSize), liveNumberRef.current)
+    }
     const next: Slots = [slotsRef.current[1], null]
     slotsRef.current = next
     setSlots(next)
     setFillVersion((version) => version + 1)
-  }, [offset, placeholder])
+  }, [offset, placeholder, seed, event, cubeSize])
 
   const retry = useCallback(() => {
     setError(null)
@@ -166,14 +186,15 @@ export function useScramble(event: import('../types').PuzzleEvent = '333', enabl
   }, [])
 
   return {
-    scramble: offset ? history.at(-offset) ?? null : slots[0],
-    nextScramble: offset > 1 ? history.at(1 - offset) ?? null : offset ? slots[0] : slots[1],
+    scramble: offset ? history.at(-offset)?.text ?? null : slots[0],
+    seedNumber: offset ? history.at(-offset)?.number ?? null : seed && !placeholder ? liveNumber : null,
+    nextScramble: offset > 1 ? history.at(1 - offset)?.text ?? null : offset ? slots[0] : slots[1],
     replay: (text) => {
       if (placeholder || !text.trim()) return
       // Insert immediately before the displayed scramble. Next resumes the existing queue.
       setHistory(past => {
         const index = past.length - offset
-        const next = [...past.slice(0, index), text, ...past.slice(index)]
+        const next = [...past.slice(0, index), { text, number: null }, ...past.slice(index)]
         return offset === HISTORY_LIMIT ? next.slice(0, HISTORY_LIMIT) : next.slice(-HISTORY_LIMIT)
       })
       setOffset(Math.min(HISTORY_LIMIT, offset + 1))

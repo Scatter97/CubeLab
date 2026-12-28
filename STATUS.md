@@ -5,6 +5,26 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Scramble seeds — 2026-12-28 (branch `claude/seeded-scrambles`, not released)
+
+- The owner chose seeds over a copyable scramble list. The sprout button in the
+  scramble bar starts, restarts, copies and stops a seed.
+- A seeded scramble runs the ordinary cubing.js generator in a separate worker
+  whose random numbers come from the seed, event and scramble number. cubing.js's
+  own `experimentalDeriveScrambleForEvent` was not used: in 0.66.1 it repeats
+  only some events. Ordinary scrambles keep their own worker and stay random.
+- `SEED_VERSION` is part of every code. Unit tests fail when another cubing.js is
+  installed or a saved practice scramble changes; the browser test checks the rest.
+- No session, settings or backup format changed. The seed is device-local.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors), full Vitest
+(2,088 passed; the one failure, a wrong number on **Last scramble**, was fixed
+and its file passes), and `scramble-seed.spec.ts` in Chromium (27), which covers
+every cubing.js event, offline use, reload and the version messages. The related
+layout, accessibility, drawing and timer cases passed, except the desktop csTimer
+Training skeleton case in `phone-layout`, which also fails on 0.09.261228:8.
+Firefox and WebKit were not run.
+
 ## Deprecated code updated — 2026-12-28 (0.09.261228:8)
 
 Each replacement follows the current official documentation or the installed

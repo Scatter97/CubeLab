@@ -690,6 +690,12 @@ These are current boundaries; dated repair details are in the
   Reloading or closing the tab within that pause can lose the last characters;
   the completion buffer is only for newly timed solves, so an unrelated buffered
   solve is never reported as saving a comment.
+- **A scramble seed belongs to one seed version.** cubing.js does not promise the
+  same scrambles after an update, so CubeLab raises the version when any saved
+  scramble changes and refuses older codes. A bare word carries no version: two
+  people who type `friday` on different versions each see a different code in the
+  scramble bar, but nothing can warn them. Seeded scrambles can be looked up in
+  advance by anyone who knows the seed, and saved solves do not record it.
 - **Scramble workers are serialized, timed, and released per request.**
   `cubing.js` has no public terminate or replacement call for its cached search
   worker. CubeLab therefore serializes scramble generation, gives every active

@@ -252,3 +252,40 @@ it('shows an entered scramble while the first one is still generating', async ()
   act(() => result.current.advance())
   expect(result.current.scramble).toBe('R')
 })
+
+it('numbers seeded scrambles, remembers the place and keeps typed ones unnumbered', async () => {
+  vi.mocked(generateScramble).mockImplementation(async (_event, options) =>
+    `scramble ${options?.seeded?.number ?? 'random'}`)
+  const positions: Record<string, number> = { 333: 5 }
+  const seed = {
+    seed: 'friday',
+    run: 1,
+    position: (key: string) => positions[key] ?? 1,
+    setPosition: (key: string, number: number) => { positions[key] = number },
+  }
+  const { result, rerender } = renderHook(
+    ({ event, active }: { event: '333' | '222'; active: typeof seed | null }) =>
+      useScramble(event, true, undefined, active),
+    { initialProps: { event: '333', active: seed } as { event: '333' | '222'; active: typeof seed | null } },
+  )
+  await waitFor(() => expect(result.current.nextScramble).toBe('scramble 6'))
+  expect(result.current).toMatchObject({ scramble: 'scramble 5', seedNumber: 5 })
+
+  act(() => result.current.advance())
+  await waitFor(() => expect(result.current.nextScramble).toBe('scramble 7'))
+  expect(result.current).toMatchObject({ scramble: 'scramble 6', seedNumber: 6 })
+  expect(positions).toEqual({ 333: 6 })
+
+  act(() => result.current.previous())
+  expect(result.current).toMatchObject({ scramble: 'scramble 5', seedNumber: 5 })
+  act(() => result.current.advance())
+  act(() => result.current.replay("R U R'"))
+  expect(result.current).toMatchObject({ scramble: "R U R'", seedNumber: null })
+
+  rerender({ event: '222', active: seed })
+  await waitFor(() => expect(result.current).toMatchObject({ scramble: 'scramble 1', seedNumber: 1 }))
+  rerender({ event: '333', active: seed })
+  await waitFor(() => expect(result.current).toMatchObject({ scramble: 'scramble 6', seedNumber: 6 }))
+  rerender({ event: '333', active: null })
+  await waitFor(() => expect(result.current).toMatchObject({ scramble: 'scramble random', seedNumber: null }))
+})

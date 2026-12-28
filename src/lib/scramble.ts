@@ -1,4 +1,5 @@
 import searchWorkerFile from './searchWorkerFile'
+import seededSearchWorkerUrl from './seededSearchWorker?worker&url'
 import {
   DEFAULT_CUSTOM_EVENT_PLACEHOLDER,
   getCustomEventDefinition,
@@ -10,6 +11,9 @@ import {
 import { plausiblePracticeMoves, practiceScramble, variableCube } from './practiceScramble'
 import { parseScrambleMoves } from './cubeNet'
 import { joinMultiScramble, MULTI_BLIND_CUBES, splitMultiScramble } from './multiScramble'
+import { SeededRandom } from './seededRandom'
+import { seededScrambleKey, type SeededScramble } from './scrambleSeed'
+import type { SeededWorkerReseed, SeededWorkerSetup } from './seededSearchWorker'
 import type { PuzzleEvent } from '../types'
 
 const CUBE_TOKEN_PATTERN = /^(?:(?:[2-3])?[URFDLB]w?|[xyz])(?:2|')?$/
@@ -38,6 +42,8 @@ export interface GenerateScrambleOptions {
    * DEFAULT_SCRAMBLE_TIMEOUT_MS, so no request can wait indefinitely.
    */
   timeoutMs?: number
+  /** Make this exact repeatable scramble instead of a random one. */
+  seeded?: SeededScramble
 }
 
 /** Every active request gets this deadline unless it supplies a valid override. */
@@ -51,6 +57,9 @@ interface ScrambleRequest {
   cubeSize?: number
   event: PuzzleEvent
   freshWorker: boolean
+  seeded?: SeededScramble
+  /** The next seeded worker to start: its key, and whether it may be kept. */
+  seededCall: { key: string; keep: boolean } | null
   signal?: AbortSignal
   /** Normalized to a finite positive duration before the request is queued. */
   timeoutMs: number
@@ -93,6 +102,25 @@ let activeScrambleRequest: ScrambleRequest | null = null
 let constructingRequest: ScrambleRequest | null = null
 let pendingLateConstructions = 0
 let workerTrackingInstalled = false
+let scramblePrefetchEnabled = true
+
+/**
+ * These cubing.js events are generated in JavaScript and read a random number
+ * only when a scramble is requested. Their slow solver tables can therefore be
+ * kept in one worker that is given a new key for each scramble. The other
+ * events run in WebAssembly, which reads its random numbers once at startup, so
+ * each of their seeded scrambles needs its own (fast) worker.
+ */
+const KEEP_SEEDED_WORKER = new Set([
+  '333', '333oh', '333bf', '333mbf', '444', '444bf', 'fto', 'kilominx',
+])
+let seededWorker: Worker | null = null
+
+function releaseSeededWorker(): void {
+  const worker = seededWorker
+  seededWorker = null
+  if (worker) terminateWorker(worker)
+}
 
 function isSearchWorkerUrl(value: unknown): boolean {
   return typeof value === 'string' || value instanceof URL
@@ -154,10 +182,36 @@ function installSearchWorkerTracking(): void {
           window.location.href,
         ).href
       }
+      const owner = isSearchWorker ? constructionOwner() : null
+      const seededCall = owner?.seededCall
+      if (seededCall) {
+        if (seededCall.keep && seededWorker) {
+          const worker = seededWorker
+          worker.postMessage({ cubelabSeedKey: seededCall.key } satisfies SeededWorkerReseed)
+          // cubing.js waits for the message a new worker sends when it is ready.
+          queueMicrotask(() => {
+            worker.dispatchEvent(new MessageEvent('message', { data: 'comlink-exposed' }))
+          })
+          return worker
+        }
+        const setup: SeededWorkerSetup = {
+          entry: new URL(String(workerArguments[0]), window.location.href).href,
+          key: seededCall.key,
+        }
+        workerArguments[0] = seededSearchWorkerUrl
+        workerArguments[1] = { type: 'module', name: JSON.stringify(setup) }
+      }
       const worker = Reflect.construct(target, workerArguments) as Worker
       if (!isSearchWorker) return worker
-
-      const owner = constructionOwner()
+      if (seededCall) {
+        // Loading cubing.js may use some random numbers. Give the key again once
+        // it is ready, so a new worker and a kept one start from the same place.
+        // This listener comes before the one cubing.js adds.
+        const { key } = seededCall
+        worker.addEventListener('message', () => {
+          worker.postMessage({ cubelabSeedKey: key } satisfies SeededWorkerReseed)
+        }, { once: true })
+      }
       if (!owner) {
         // A late or unowned worker must never join the next request.
         terminateWorker(worker)
@@ -170,7 +224,8 @@ function installSearchWorkerTracking(): void {
         }
         cachedSearchWorker = worker
       } else {
-        owner.workers.add(worker)
+        if (seededCall?.keep) seededWorker = worker
+        else owner.workers.add(worker)
         // cubing.js's own listener rejects its instantiation promise after a
         // script-load error, but its eventual "no more fallbacks" failure would
         // hide this cause. Record the explicit error for the owning request.
@@ -256,7 +311,12 @@ function finishRequest(
     pendingLateConstructions += 1
   }
 
-  if (outcome.kind === 'timeout') {
+  if (request.seeded) {
+    // Seeded workers are separate, so a failure says nothing about the
+    // ordinary one. Drop the kept worker unless it has just answered.
+    releaseRequestWorkers(request)
+    if (wasRunning && outcome.kind !== 'success') releaseSeededWorker()
+  } else if (outcome.kind === 'timeout') {
     // A timed-out worker can never answer later requests reliably. Retry and
     // all subsequent generation use a fresh worker, and this request releases
     // only the workers it created plus the poisoned cached instance.
@@ -310,12 +370,21 @@ async function generateScrambleForRequest(
 
   const definition = getEventDefinition(request.event)
   if (definition?.scrambleFormat === 'practice' && !definition.scrambleEventId) {
-    return practiceScramble(definition, request.cubeSize)
+    return practiceScramble(
+      definition,
+      request.cubeSize,
+      request.seeded && new SeededRandom(
+        seededScrambleKey(request.seeded, request.event, request.cubeSize),
+      ).random,
+    )
   }
   // Load cubing.js on demand so its large solver chunk does not block the
   // initial application shell. The production build still emits it as a
   // separate cached chunk, and the worker isolation in vite.config.ts is
   // unchanged.
+  if (request.seeded && typeof window === 'undefined') {
+    throw new Error('Seeded scrambles need a browser worker.')
+  }
   const { randomScrambleForEvent } = await import('cubing/scramble')
   ensureRunning()
   if (typeof window !== 'undefined') {
@@ -330,17 +399,29 @@ async function generateScrambleForRequest(
     const guardedRecovery = !request.usesCachedWorker
     const { setSearchDebug } = await import('cubing/search')
     ensureRunning()
+    // A scramble prepared early would use the previous scramble's key.
+    const prefetch = !request.seeded
     setSearchDebug({
+      ...(prefetch === scramblePrefetchEnabled
+        ? {}
+        : { scramblePrefetchLevel: prefetch ? 'auto' : 'none' }),
       allowLegacyPatternsForWorkerInstantiation: !guardedRecovery,
       forceNewWorkerForEveryScramble: guardedRecovery,
       prioritizeEsbuildWorkaroundForWorkerInstantiation: !guardedRecovery,
     })
+    scramblePrefetchEnabled = prefetch
   }
   ensureRunning()
   // Claim construction only around the synchronous entry into cubing.js. A
   // worker that appears later belongs to an abandoned operation and is
   // terminated by the proxy instead of attaching to the next request.
-  const generateOne = async (event = request.event) => {
+  const generateOne = async (event = request.event, leg = 0) => {
+    if (request.seeded) {
+      request.seededCall = {
+        key: seededScrambleKey(request.seeded, request.event, request.cubeSize, leg),
+        keep: KEEP_SEEDED_WORKER.has(scrambleEventId(event)),
+      }
+    }
     const algPromise = (() => {
       constructingRequest = request
       try {
@@ -356,7 +437,7 @@ async function generateScrambleForRequest(
     const legs: string[] = []
     for (const leg of definition.relay) {
       ensureRunning()
-      legs.push(getEventLabel(leg) + ' · ' + await generateOne(leg))
+      legs.push(getEventLabel(leg) + ' · ' + await generateOne(leg, legs.length))
     }
     return joinMultiScramble(legs)
   }
@@ -367,7 +448,7 @@ async function generateScrambleForRequest(
   const cubes: string[] = []
   while (cubes.length < MULTI_BLIND_CUBES) {
     ensureRunning()
-    cubes.push(await generateOne())
+    cubes.push(await generateOne(request.event, cubes.length))
   }
   return joinMultiScramble(cubes)
 }
@@ -402,12 +483,17 @@ function startNextRequest(): void {
     return
   }
 
-  if (request.freshWorker) {
-    forceFreshSearchWorker = true
-    releaseCachedSearchWorker()
+  if (request.seeded) {
+    if (request.freshWorker) releaseSeededWorker()
+  } else {
+    releaseSeededWorker()
+    if (request.freshWorker) {
+      forceFreshSearchWorker = true
+      releaseCachedSearchWorker()
+    }
   }
   request.state = 'running'
-  request.usesCachedWorker = !forceFreshSearchWorker
+  request.usesCachedWorker = !forceFreshSearchWorker && !request.seeded
   activeScrambleRequest = request
 
   // Queued requests start their full deadline only when they become active.
@@ -445,7 +531,9 @@ export function resetScrambleCoordinatorForTests(): void {
     releaseRequestWorkers(request)
   }
   releaseCachedSearchWorker()
+  releaseSeededWorker()
   forceFreshSearchWorker = false
+  scramblePrefetchEnabled = true
 }
 
 /**
@@ -494,6 +582,8 @@ export function generateScramble(
       event,
       cubeSize: options.cubeSize,
       freshWorker: options.freshWorker === true,
+      seeded: options.seeded,
+      seededCall: null,
       signal,
       timeoutMs: normalizeTimeoutMs(options.timeoutMs),
       workers: new Set(),
