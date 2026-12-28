@@ -5,6 +5,36 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Timer features from csTimer — 2026-12-28 (branch, not released)
+
+Branch `claude/cstimer-features`, written from scratch. Settings move to **v34**
+with three new switches. Sessions v8 and Training v1 do not change.
+
+- **Keyboard shortcuts** (on): results, delete and undo for the last solve, and
+  last/next scramble, on an idle Timer page. See the README controls table.
+- **Say 8 and 12 seconds aloud** (off): uses an English voice on the device, with
+  two beeps when there is none.
+- **No inspection for blindfolded events** (off): covers 3×3, 4×4, 5×5 and multi
+  blindfolded, ahead of the session's choice.
+- **Export CSV** in Session settings.
+- 3×3 BLD already used cubing.js random-orientation scrambles. It now has a browser
+  test that the drawing follows the turned cube.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors), full Vitest
+(2,114, which includes every `check:data` file). Playwright, Chromium only, four
+workers: the new `shortcuts`, `inspection-voice`, `blindfolded` and `session-csv`
+specs with `quick-comment` and `typed-entry` (21 passed), then
+`session-management`, `settings-redesign`, `timer`, `competition`,
+`accessibility`, `storage-safety`, `full-backup`, `onboarding` and `phone-layout`:
+250 passed, 6 failed. The same 6 fail on release `0.09.261228:8`. Firefox and
+WebKit were not run, and no real voice was heard: speech used a stand-in.
+
+Four of them, `session-management` 1627 and 1833 and `timer` 966 and 3014, reload
+right after a solve. A separate check showed that a page reloaded within about 50
+ms of a solve can lose that solve, on the release too. That is not fixed here. The
+cause of the other two, `timer` 2460 (scramble Retry) and `phone-layout` 278
+(Training skeleton, about 1 run in 3 on both), is not known.
+
 ## Deprecated code updated — 2026-12-28 (0.09.261228:8)
 
 Each replacement follows the current official documentation or the installed
