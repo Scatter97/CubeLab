@@ -332,6 +332,9 @@ Owners: [events](src/lib/events.ts), [scramble queue](src/hooks/useScramble.ts),
   confirmation and have no Undo. Merge preserves round membership for the
   destination: incoming solves are assigned to competition rounds or flattened
   into practice.
+- **Export CSV** saves the session with one row per solve, oldest first: seconds
+  with penalties applied, penalty, raw seconds, scramble, local date, comment and
+  the round in competition sessions. It is not a backup and cannot be imported.
 - Event correction on a populated session requires confirmation showing the
   session, previous/new events and affected count. It changes the session and
   every solve together, retaining IDs, times, penalties, scrambles, dates,

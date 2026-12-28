@@ -102,6 +102,7 @@ import {
   type Backup,
 } from './lib/backup'
 import { preparePortableBackupExport } from './lib/portableBackup'
+import { sessionCsv, sessionCsvFileName } from './lib/sessionCsv'
 import { summarizeTrainingData } from './lib/training/backupSection'
 import { closeApplicationRepository, getApplicationRepository } from './lib/repository/authority'
 import { stageTrainingSnapshot } from './lib/training/storage'
@@ -1347,6 +1348,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     },
     [activeSession.id, setInspection, timer.state.status],
   )
+
+  const handleExportSessionCsv = () => {
+    downloadFile(sessionCsv(activeSession), sessionCsvFileName(activeSession.name), 'text/csv;charset=utf-8')
+    setSessionSettingsOpen(false)
+    showToast({ message: `Exported ${formatSolveCount(activeSession.solves.length)} as a CSV file` })
+  }
 
   const handleSetSessionUnofficial = useCallback(
     (unofficial: boolean) => {
@@ -3305,6 +3312,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onRequestDelete={requestDeleteSession}
         onRequestMerge={handleOpenMergeSessions}
         onRequestSplit={handleOpenSplitSession}
+        onExportCsv={handleExportSessionCsv}
         onRequestConvertToPractice={requestConvertToPractice}
         onClose={() => setSessionSettingsOpen(false)}
       />

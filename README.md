@@ -846,6 +846,7 @@ and wider).
 | Override inspection for one session | Open the session settings gear, then toggle **Inspection for this session** |
 | Choose count-down or count-up inspection | Open **Settings → Timer → Inspection timer** |
 | Show 8-second or 12-second warnings | Open **Settings → Timer → Inspection warnings** |
+| Save a session as a spreadsheet file | Open the session gear and choose **Export CSV** |
 | Hear "8 seconds" and "12 seconds" | Turn on **Settings → Timer → Say 8 and 12 seconds aloud** |
 | Tune timer updates, hold time, scramble layout, and display scaling | Open **Settings**, then adjust **Timer**, **Display**, or **Scramble** |
 | Choose solve/DNF and inspection feedback | Open **Settings → Timer** and choose visual, sound, haptic, or a combination |
@@ -987,6 +988,14 @@ format; moved solves then re-enter through the destination's grouping rule.
 Merging into a competition destination assigns incoming solves to its rounds,
 while merging into practice drops round membership. Both actions require a held
 confirmation and state that they cannot be undone without a previous backup.
+
+**Export CSV** in **Session settings** saves the session for a spreadsheet, one
+row per solve and oldest first: time in seconds with any +2 added (or `DNF`),
+penalty, time without the penalty, scramble, local date and comment, plus the
+round number in a competition session. A comment that starts like a formula gets
+a leading apostrophe so the spreadsheet shows it as text. The file is for
+reading and calculating. CubeLab cannot import it, so keep using a backup to
+move or restore data.
 
 Deleting always leaves at least one session. The
 original single-session data from earlier CubeLab versions is migrated
@@ -1628,6 +1637,7 @@ src/
   lib/sessions.ts        Pure session, merge/split, conversion, ordering, summary, solve and comment logic
   lib/competition.ts     Competition format registry, round assignment/grouping/results and normalization
   components/competition/ Round lists and post-round attempt summary presentation
+  lib/sessionCsv.ts      CSV export of one session
   lib/sessionTransfers.ts Durable partial-split ownership and redirect-aware resolution
   components/MergeSessionsDialog.tsx  Multi-source same-event merge preview and confirmation
   components/SplitSessionDialog.tsx   Solve/range selection, large-list windowing and split preview

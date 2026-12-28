@@ -54,6 +54,7 @@ function renderDialog(
     onRenameSession?: (id: string, name: string) => boolean
     onSetUnofficial?: (unofficial: boolean) => void
     inspectionSkipped?: boolean
+    onExportCsv?: () => void
   } = {},
 ) {
   const current = overrides.session ?? session()
@@ -75,6 +76,7 @@ function renderDialog(
       onRequestDelete={vi.fn()}
       onRequestMerge={vi.fn()}
       onRequestSplit={vi.fn()}
+      onExportCsv={overrides.onExportCsv ?? vi.fn()}
       onRequestConvertToPractice={vi.fn()}
       onClose={vi.fn()}
     />,
@@ -82,6 +84,16 @@ function renderDialog(
 }
 
 describe('SessionSettingsDialog layout', () => {
+  it('exports a CSV file only when the session has solves', () => {
+    const onExportCsv = vi.fn()
+    const { unmount } = renderDialog({ onExportCsv })
+    fireEvent.click(screen.getByTestId('session-export-csv'))
+    expect(onExportCsv).toHaveBeenCalledOnce()
+    unmount()
+    renderDialog({ session: session({ solves: [] }) })
+    expect(screen.getByTestId('session-export-csv')).toBeDisabled()
+  })
+
   it('locks inspection off when settings skip it for a blindfolded event', () => {
     const { unmount } = renderDialog({ session: session({ event: '333bf', inspectionEnabled: true }) })
     expect(screen.getByTestId('session-inspection-setting')).toBeEnabled()
@@ -149,6 +161,7 @@ describe('SessionSettingsDialog competition conversion', () => {
         onRequestDelete={vi.fn()}
         onRequestMerge={vi.fn()}
         onRequestSplit={vi.fn()}
+        onExportCsv={vi.fn()}
         onRequestConvertToPractice={onRequestConvertToPractice}
         onClose={vi.fn()}
       />,
