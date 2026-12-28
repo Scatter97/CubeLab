@@ -15021,8 +15021,8 @@ select option {
   .daily-month > button { font-size: 9px; }
 }
 
-/* Confirm Time: three buttons that share the panel above the comment. They stack
-   in tall panels and sit side by side in wide ones; the labels scale with them. */
+/* Confirm Time: three buttons that share the panel, optionally above the comment.
+   They stack in tall panels and sit side by side in wide ones; the labels scale with them. */
 .confirm-time-tool {
   display: flex;
   flex-direction: column;

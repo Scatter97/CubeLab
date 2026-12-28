@@ -1777,6 +1777,26 @@ it('disables Timer type-to-comment by default and round-trips enabling it', () =
   expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 30, settings: { timerTypeToComment: false } })
 })
 
+it('shows the Confirm Time comment box by default and round-trips hiding it', () => {
+  expect(DEFAULT_SETTINGS.showConfirmTimeComment).toBe(true)
+  const { showConfirmTimeComment: _comment, ...older } = DEFAULT_SETTINGS
+  expect(parseSettingsData(older)).toMatchObject({ showConfirmTimeComment: true })
+  for (const invalid of ['false', 0, null]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, showConfirmTimeComment: invalid })).toMatchObject({ showConfirmTimeComment: true })
+  }
+  const storage = new MemoryStorage()
+  const chosen = { ...DEFAULT_SETTINGS, showConfirmTimeComment: false }
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(loadSettings(storage)).toEqual(chosen)
+  const write = storage.setItem
+  storage.setItem = () => { throw new Error('quota') }
+  expect(saveSettings(DEFAULT_SETTINGS, storage)).toBe(false)
+  storage.setItem = write
+  expect(loadSettings(storage).showConfirmTimeComment).toBe(false)
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 32, settings: older }))
+  expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 32, settings: { showConfirmTimeComment: true } })
+})
+
 it('disables experimental UI components by default and round-trips enabling them', () => {
   expect(DEFAULT_SETTINGS.experimentalUiComponents).toBe(false)
   const { experimentalUiComponents: _experimentalUi, ...older } = DEFAULT_SETTINGS

@@ -262,6 +262,8 @@ interface Props {
   onSetPenalty?: (id: string, penalty: Penalty) => void
   onSetComment?: (id: string, comment: string) => boolean | Promise<boolean>
   onNotify?: (message: string) => void
+  /** Show Confirm Time's comment box. Defaults to on. */
+  showConfirmTimeComment?: boolean
   /** Confirm Time's comment box, focused when typing starts elsewhere. */
   commentRef?: Ref<HTMLTextAreaElement>
 }
@@ -283,7 +285,8 @@ export function ToolPanel({
   slot = 0, rows = 1, inFront, onActivate, onClose, openTools = [],
   scramble, event, mode, onSelectMode, activeTool, onSelectTool,
   sessions = [], activeSessionId = '', solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING,
-  timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty, onSetComment, onNotify, commentRef,
+  timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty, onSetComment, onNotify,
+  showConfirmTimeComment = true, commentRef,
   panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized,
 }: Props) {
   const experimentalUi = useExperimentalUi()
@@ -715,10 +718,11 @@ export function ToolPanel({
           <ConfirmTimeTool
             solve={solves[0] ?? null}
             disabled={timerActive}
+            showComment={showConfirmTimeComment}
             onSetPenalty={onSetPenalty}
             onSetComment={onSetComment}
             onNotify={onNotify}
-            commentRef={commentRef}
+            commentRef={showConfirmTimeComment ? commentRef : undefined}
           />
         ) : activeTool === 'statistics' ? (
           <StatisticsTool solves={solves} />

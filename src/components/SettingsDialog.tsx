@@ -855,6 +855,30 @@ function SettingsContent({
               <div className="settings-row-copy">
                 <Label
                   className="settings-row-label"
+                  htmlFor="show-confirm-time-comment"
+                  data-keywords="confirm time comment box note latest solve hide remove"
+                >
+                  Confirm Time comment box
+                </Label>
+                <span className="settings-row-description" id="show-confirm-time-comment-help">
+                  Shows a comment box for the latest solve in the Confirm Time tool. Turn it off to leave only OK, +2 and DNF.
+                </span>
+              </div>
+              <Checkbox
+                id="show-confirm-time-comment"
+                data-testid="show-confirm-time-comment" switchStyle
+                aria-describedby="show-confirm-time-comment-help"
+                checked={settings.showConfirmTimeComment}
+                onCheckedChange={next =>
+                  onChange({ showConfirmTimeComment: next })
+                }
+              />
+            </div>
+
+            <div className="settings-row settings-row-spaced">
+              <div className="settings-row-copy">
+                <Label
+                  className="settings-row-label"
                   htmlFor="timer-type-to-comment"
                   data-keywords="type typing comment note modal popup floating quick latest solve timer"
                 >

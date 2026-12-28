@@ -191,8 +191,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   csTimer's readable trend framing.
 - **Additional floating tools** selected from the same **Function** menu:
   **Confirm Time** sets the latest solve to OK, +2 or DNF with three large
-  buttons and has a box for its comment; with the panel open, just start typing
-  to fill that box; **Statistics** summarizes the session, keeps an all-DNF
+  buttons and, unless **Settings → Timer → Confirm Time comment box** is off,
+  has a box for its comment; with the panel open and the box shown, just start
+  typing to fill that box; **Statistics** summarizes the session, keeps an all-DNF
   session visible with its real counts and unavailable time metrics, and uses
   only valid times for time statistics; **Time Distribution** shows each occupied
   range in seconds, its count and **Streak/Total**. For example, 77/7,183
@@ -329,9 +330,13 @@ including interaction rules, settings defaults, session overrides and persistenc
   After a stop, Timer and Training ignore new timing presses for 250 ms so
   a double tap cannot start another solve or inspection. A press during this
   interval stays ignored even if held longer. The result saves immediately.
+- **Settings → Timer → Confirm Time comment box** (on by default) shows a
+  comment box for the latest solve in the Confirm Time tool. Turn it off to
+  leave only **OK**, **+2** and **DNF**.
 - **Settings → Timer → Type to comment** (off by default; disabled while
   **Add solves by** is **Typing**) lets typing on an idle Timer page open a
-  floating comment modal for the latest solve (with Confirm Time closed).
+  floating comment modal for the latest solve when Confirm Time's comment box
+  is not available.
   Press <kbd>Enter</kbd> to save and close, <kbd>Shift</kbd>+<kbd>Enter</kbd>
   for a new line, or click outside the modal (or press <kbd>Esc</kbd>) to
   dismiss. Space still starts the timer and keys struck right after stopping a
@@ -819,7 +824,7 @@ and wider).
 | Show an extreme slow solve on the Y axis | Open **Settings → Statistics → Time Trend preferences** and choose **Y scale: Full range** |
 | Adjust the Time Trend Auto cutoff | Open **Settings → Statistics → Time Trend preferences** and choose **Gentle**, **Standard**, or **Strong** |
 | Confirm the latest solve | Select **Function → Confirm Time**, then choose **OK**, **+2** or **DNF** |
-| Comment on the latest solve | With **Confirm Time** open and the timer stopped, start typing; <kbd>Enter</kbd> or <kbd>Escape</kbd> saves and gives <kbd>Space</kbd> back to the timer. With **Add solves by → Typing**, click the box first |
+| Comment on the latest solve | With **Confirm Time** open, the comment box shown, and the timer stopped, start typing; <kbd>Enter</kbd> or <kbd>Escape</kbd> saves and gives <kbd>Space</kbd> back to the timer. With **Add solves by → Typing**, click the box first. Hide the box with **Settings → Timer → Confirm Time comment box** |
 | Review session statistics or distribution | Select **Function → Statistics**, **Time Distribution**, **Daily Statistics**, or **Heat Map** |
 | Start a metronome | Select **Function → Metronome**, set the interval (type, slide or **Tap tempo**) and volume, then **Start** |
 | Beep at set times during a solve | Select **Function → Metronome**, add the times in seconds under **Time cues**, then turn on the **Time cues** switch |

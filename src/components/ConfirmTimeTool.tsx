@@ -17,6 +17,8 @@ interface Props {
   solve: Solve | null
   /** Mutations are locked while the timer or a pending save is active. */
   disabled?: boolean
+  /** Show the latest-solve comment box. Defaults to on. */
+  showComment?: boolean
   onSetPenalty?: (id: string, penalty: Penalty) => void
   onSetComment?: (id: string, comment: string) => boolean | Promise<boolean>
   onNotify?: (message: string) => void
@@ -63,10 +65,11 @@ function groupLabel(solve: Solve | null): string {
 
 /**
  * Confirms or corrects the solve that was just recorded: three buttons that
- * fill the panel above its comment. Copying and deletion live in the solve menu.
+ * fill the panel, optionally above its comment. Copying and deletion live in
+ * the solve menu.
  */
 export function ConfirmTimeTool(props: Props) {
-  const { solve, disabled = false, onSetPenalty } = props
+  const { solve, disabled = false, showComment = true, onSetPenalty } = props
   return (
     <div
       className="confirm-time-tool"
@@ -94,10 +97,12 @@ export function ConfirmTimeTool(props: Props) {
           ))}
         </div>
       </div>
-      {solve ? <LatestComment key={solve.id} {...props} solve={solve} /> : (
-        <Textarea className="confirm-time-comment" aria-label="Comment on the latest solve"
-          placeholder="Add a comment" disabled />
-      )}
+      {showComment ? (
+        solve ? <LatestComment key={solve.id} {...props} solve={solve} /> : (
+          <Textarea className="confirm-time-comment" aria-label="Comment on the latest solve"
+            placeholder="Add a comment" disabled />
+        )
+      ) : null}
     </div>
   )
 }

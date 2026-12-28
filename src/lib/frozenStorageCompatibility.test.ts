@@ -183,6 +183,7 @@ describe('frozen settings fixtures v1–v32', () => {
       expect(first.settings.timerAverageStyle).toBe(version >= 29 ? 'inline' : 'stacked')
       expect(first.settings.showTimerFooter).toBe(version < 30)
       expect(first.settings.timerTypeToComment).toBe(version >= 31)
+      expect(first.settings.showConfirmTimeComment).toBe(version < 33)
       expect(first.settings.experimentalUiComponents).toBe(version >= 32)
       expect(first.settings.showHoldProgressBar).toBe(version < 15)
       expect(first.settings.timerInputMode).toBe(version >= 16 ? 'both' : 'keyboard')

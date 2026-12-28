@@ -1,9 +1,25 @@
 # CubeLab status
 
-**Updated:** 2026-12-27. Release `0.09.261227:11`. This is the current implementation/verification record
+**Updated:** 2026-12-27. Release `0.09.261227:12`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Confirm Time comment box setting — 2026-12-27 (0.09.261227:12)
+
+- Added **Settings → Timer → Confirm Time comment box** (`showConfirmTimeComment`,
+  on by default). Turning it off hides the latest-solve comment field so Confirm
+  Time shows only **OK**, **+2** and **DNF**. Typing no longer focuses a missing
+  box; optional Timer type-to-comment can still open when that switch is on.
+  Settings schema v33 adds the field with frozen fixture `settings-v33.json`,
+  migration and [safety review](tests/fixtures/storage/README.md).
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors, 23 warnings),
+`ConfirmTimeTool`, `SettingsDialog`, `storage`, `frozenStorageCompatibility`,
+`fullBackup` and `version` Vitest suites (212), `npm run check:data` (324),
+Chromium Playwright (`--workers=4`) `e2e/tools.spec.ts` (19), normal production
+`npm run build` and `git diff --check`. Firefox, WebKit and the full suites were
+not run.
 
 ## Experimental controls and timer restart guard — 2026-12-27 (0.09.261227:11)
 

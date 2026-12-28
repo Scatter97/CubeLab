@@ -73,6 +73,13 @@ describe('ConfirmTimeTool', () => {
     expect(commentBox()).toBeDisabled()
   })
 
+  it('hides the comment box when asked', () => {
+    render(<ConfirmTimeTool solve={solve} showComment={false} onSetPenalty={vi.fn()} />)
+
+    expect(buttons().map((button) => button.textContent)).toEqual(['OK', '+2', 'DNF'])
+    expect(screen.queryByRole('textbox', { name: 'Comment on the latest solve' })).toBeNull()
+  })
+
   it.each(['Enter', 'Escape'])('saves the comment and leaves the box on %s', (key) => {
     const onSetComment = vi.fn(() => true)
     render(<ConfirmTimeTool solve={solve} onSetComment={onSetComment} />)

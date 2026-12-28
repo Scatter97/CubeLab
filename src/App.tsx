@@ -2564,7 +2564,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       }
 
       // Optional Timer page type-to-comment opens a floating comment modal for
-      // the latest solve when Confirm Time is not open.
+      // the latest solve when Confirm Time's comment box is not available.
       if (
         settings.timerTypeToComment &&
         latestSolveId &&
@@ -2954,6 +2954,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 onSetPenalty={handleSetPenalty}
                 onSetComment={handleSetComment}
                 onNotify={handleNotify}
+                showConfirmTimeComment={settings.showConfirmTimeComment}
                 commentRef={confirmCommentRef}
               />
             ))}

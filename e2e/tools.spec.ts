@@ -399,6 +399,34 @@ test('typing with Confirm Time open comments on the latest solve and leaves Spac
   await expect(comment).toHaveValue('b')
 })
 
+test('hiding the Confirm Time comment box leaves only the result buttons', async ({ page }) => {
+  await waitForApp(page)
+  await selectTool(page, 'Confirm Time')
+  const comment = page.getByRole('textbox', { name: 'Comment on the latest solve' })
+  await expect(comment).toBeVisible()
+
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('settings-category-timer').click()
+  const toggle = page.getByTestId('show-confirm-time-comment')
+  await expect(toggle).toBeChecked()
+  await toggle.click()
+  await expect(toggle).not.toBeChecked()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden()
+
+  await expect(comment).toHaveCount(0)
+  await expect(page.getByTestId('confirm-time-ok')).toBeVisible()
+  await expect(page.getByTestId('confirm-time-plus-two')).toBeVisible()
+  await expect(page.getByTestId('confirm-time-dnf')).toBeVisible()
+  await page.getByTestId('confirm-time-plus-two').click()
+  await expect(page.getByTestId('history-row').first()).toContainText('14.34')
+
+  await page.locator('.session-caption').click()
+  await page.keyboard.type('no box')
+  await expect(page.getByRole('textbox', { name: 'Comment on the latest solve' })).toHaveCount(0)
+  await expect(page.getByTestId('history-row').first().locator('.history-comment')).toHaveCount(0)
+})
+
 test('typed time entry never moves typing into the Confirm Time comment', async ({ page }) => {
   await page.addInitScript(() => {
     if (sessionStorage.getItem('typed-seeded')) return

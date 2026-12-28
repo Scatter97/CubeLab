@@ -482,8 +482,9 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
 - Shows the newest solve in the active session with its solve number, formatted
   time (raw time plus a `+2` suffix, with raw time shown for DNF), date and
   scramble. Competition sessions include the round and attempt context.
-- **OK**, **+2** and **DNF** update the result; the comment field saves through
-  the normal solve-comment path. Copy actions cover the full solve text and the
+- **OK**, **+2** and **DNF** update the result. The comment field, shown unless
+  **Settings → Timer → Confirm Time comment box** is off, saves through the
+  normal solve-comment path. Copy actions cover the full solve text and the
   scramble. Delete uses the existing durable deletion/Undo flow.
 - Result changes are locked while the timer or a pending insight state is
   active. An empty session shows a no-solves state. The tool always targets the
@@ -903,7 +904,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v8, Settings schema v31, Training schema v1, and native backup
+- Sessions schema v8, Settings schema v33, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.

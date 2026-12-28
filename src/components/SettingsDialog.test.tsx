@@ -566,6 +566,15 @@ it('only enables column editing with multiple visible metrics in the table', () 
   expect(onReorderColumns).toHaveBeenCalledOnce()
 })
 
+it('toggles the Confirm Time comment box', () => {
+  const onChange = vi.fn()
+  renderSettings({ onChange })
+  const toggle = screen.getByTestId('show-confirm-time-comment')
+  expect(toggle).toBeChecked()
+  fireEvent.click(toggle)
+  expect(onChange).toHaveBeenCalledWith({ showConfirmTimeComment: false })
+})
+
 it('toggles Type to comment and disables it while Add solves by is Typing', () => {
   const onChange = vi.fn()
   const view = renderSettings({ onChange })
