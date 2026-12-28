@@ -174,7 +174,6 @@
   background: var(--surface);
 }
 
-.session-settings-field .shadcn-select-trigger,
 .merge-sessions-body .settings-field .shadcn-select-trigger,
 .split-session-body .settings-field .shadcn-select-trigger {
   width: 100%;
