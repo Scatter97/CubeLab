@@ -212,7 +212,8 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
         {phone ? phoneStripSkeleton : null}
       </div>
 
-      {cstimerLayout && cstimerPanels.times && <TimesWidthHandle locked scope={panelScope} />}
+      {phone || (cstimerLayout && !cstimerPanels.times) ? null
+        : <TimesWidthHandle locked scope={panelScope} grid={!cstimerLayout} />}
       <aside className="side-column">
         {phoneSessionInHeader ? null : sessionPanel}
         {phoneLandscape ? phoneLandscapeSkeleton : (

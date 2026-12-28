@@ -5,7 +5,9 @@
   display: grid;
   flex: 1;
   grid-template-areas: 'side main';
-  grid-template-columns: 296px minmax(0, 1fr);
+  /* TimesWidthHandle overrides --tray with the dragged width. */
+  --tray: 296px;
+  grid-template-columns: var(--tray) minmax(0, 1fr);
   gap: 8px;
   align-items: stretch;
   min-height: 0;

@@ -1,6 +1,6 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:8`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:9`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
@@ -46,6 +46,33 @@ Eleven of the 13 failures also occur on release `0.09.261228:8` when repeated:
 The other two failed once in a full run and not again: `training` 440 timed out,
 then passed 40 repeats. In `single-tab` 13 a comment did not reach the second tab
 within five seconds, then the test passed 104 repeats. The cause is not known.
+
+## Column width in every desktop layout — 2026-12-28 (0.09.261228:9)
+
+- The csTimer layout's width handle for Sessions, Statistics and Solves now also
+  works in the separate and merged layouts, and in Training's sidebar beside the
+  timer. Phones (900 px and narrower) stack the panels and have no handle.
+- The timer takes the room the column leaves. Default widths are unchanged
+  (296 px, or 270 px in windows up to 1120 px). Beside a column wider than its
+  default, a long time shrinks to fit.
+- The csTimer layout's own width, limits and older shared width are unchanged.
+- No schema or backup format changed. Widths use the existing device-local
+  `cubelab:panel-sizes:v1` record, by session and layout. Training outside the
+  csTimer layout uses the new `training:grid` scope.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors) and full
+Vitest (2,074; an earlier full run on the loaded computer failed one
+`scramble.test.ts` case once). Playwright, four workers: the width, zoom and `sidebar-resizable`
+cases passed in Chromium and Firefox (16 each). WebKit (Ubuntu 24.04 userland)
+passed 15 of 16. `sidebar-resizable.spec.ts:365` failed once there and then
+passed 30 of 30.
+
+A wider Chromium run of eleven specs had 302 passes and 10 failures on a loaded
+computer (load average 15–26 on 8 cores). One was a mistake in a new test, now
+fixed. The other nine also fail intermittently on `0.09.261228:8`, run the same
+way: `cstimer-layout` (tools panel stacking), `cstimer-solves.spec.ts:225`,
+`phone-layout.spec.ts:278` (both), `timer.spec.ts` 966, 2136, 2460 and 3014, and
+`training.spec.ts:244`.
 
 ## Deprecated code updated — 2026-12-28 (0.09.261228:8)
 

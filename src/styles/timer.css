@@ -274,7 +274,7 @@
 }
 
 :is(.timer-display, .stage-averages) {
-  font-size: clamp(5rem, 13vw, 10.5rem);
+  font-size: min(var(--clock-fit, 100vw), clamp(5rem, 13vw, 10.5rem));
 }
 
 .timer-display {

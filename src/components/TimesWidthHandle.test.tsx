@@ -127,6 +127,48 @@ describe('TimesWidthHandle', () => {
   })
 })
 
+describe('TimesWidthHandle beside the timer', () => {
+  const GRID_SCOPE = 'separate:a'
+  function renderGrid(smallWindow = false) {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: smallWindow && query === '(max-width: 1120px)' }))
+    render(<div className="workspace" data-testid="ws"><TimesWidthHandle grid scope={GRID_SCOPE} locked={false} /></div>)
+    const workspace = screen.getByTestId('ws')
+    Object.defineProperty(workspace, 'clientWidth', { configurable: true, value: 1440 })
+    act(() => { for (const update of observed) update() })
+    return { workspace, handle: screen.getByRole('separator'), width: () => workspace.style.getPropertyValue('--tray') }
+  }
+
+  it('starts from the layout default, not the shared csTimer width', () => {
+    localStorage.setItem(SHARED_KEY, '400')
+    const { workspace, handle, width } = renderGrid()
+    expect(width()).toBe('296px')
+    expect(workspace).not.toHaveAttribute('data-times-widened')
+    fireEvent.keyDown(handle, { key: 'ArrowRight' })
+    expect(width()).toBe('304px')
+    expect(workspace).toHaveAttribute('data-times-widened')
+    expect(readPanelSize(GRID_SCOPE, 'times')).toBe(304)
+    expect(localStorage.getItem(SHARED_KEY)).toBe('400')
+  })
+
+  it.each([[false, '296px'], [true, '270px']])('resets to the default of the window size (small: %s)', (small, initial) => {
+    const { workspace, handle, width } = renderGrid(small)
+    expect(width()).toBe(initial)
+    fireEvent.keyDown(handle, { key: 'End' })
+    expect(width()).toBe('560px')
+    fireEvent.doubleClick(handle)
+    expect(width()).toBe(initial)
+    expect(workspace).not.toHaveAttribute('data-times-widened')
+    // No width is stored, so a later window size still gets its own default.
+    expect(readPanelSize(GRID_SCOPE, 'times')).toBeNull()
+  })
+
+  it('leaves the csTimer clock alone', () => {
+    const { workspace, handle } = renderInWorkspace()
+    fireEvent.keyDown(handle, { key: 'End' })
+    expect(workspace).not.toHaveAttribute('data-times-widened')
+  })
+})
+
 describe('TimesWidthHandle text pinning', () => {
   // The side column's container-scaled text, sized as the browser would at rest.
   // StatisticsPanel's hidden measuring copy is narrower than the visible table.

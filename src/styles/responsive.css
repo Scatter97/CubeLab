@@ -5,11 +5,11 @@
 
 @media (max-width: 1120px) {
   .workspace {
-    grid-template-columns: 270px minmax(0, 1fr);
+    --tray: 270px;
   }
 
   :is(.timer-display, .stage-averages) {
-    font-size: clamp(4.7rem, 12.5vw, 9rem);
+    font-size: min(var(--clock-fit, 100vw), clamp(4.7rem, 12.5vw, 9rem));
   }
 }
 

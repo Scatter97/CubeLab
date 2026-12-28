@@ -574,6 +574,95 @@ for (const timerLayout of ['separate', 'merged'] as const) {
   })
 }
 
+for (const timerLayout of ['separate', 'merged'] as const) {
+  test(`${timerLayout} sidebar width follows its handle, persists and resets`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openTimer(page, [15000], { timerLayout })
+    const handle = page.locator('.times-width-handle')
+    const side = page.locator('.side-column')
+    const main = page.locator('.primary-column')
+    const surface = page.getByTestId('timer-surface')
+    const gap = timerLayout === 'merged' ? 0 : 8
+    // The timer takes exactly the room the column leaves.
+    const expectWidth = async (width: number) => {
+      await expect(side).toHaveCSS('width', `${width}px`)
+      const [left, right] = [(await side.boundingBox())!, (await main.boundingBox())!]
+      expect(right.x).toBeCloseTo(left.x + width + gap, 0)
+      expect(right.x + right.width).toBeCloseTo(1430, 0)
+    }
+    await expectWidth(296)
+
+    const grip = (await handle.boundingBox())!
+    const x = grip.x + grip.width / 2
+    const y = grip.y + grip.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 100, y, { steps: 6 })
+    await page.mouse.up()
+    await expect(surface).toHaveAttribute('data-phase', 'idle')
+    await expectWidth(396)
+
+    // Space on the focused handle never starts the timer.
+    await handle.press('ArrowLeft')
+    await page.keyboard.down('Space')
+    await page.waitForTimeout(300)
+    await page.keyboard.up('Space')
+    await expect(surface).toHaveAttribute('data-phase', 'idle')
+    await page.reload()
+    await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30000 })
+    await expectWidth(388)
+
+    // Phones stack the panels and have nothing to resize.
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(handle).toHaveCount(0)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expectWidth(388)
+
+    // A small window keeps its narrower default after a reset.
+    await handle.dblclick()
+    await expectWidth(296)
+    await page.setViewportSize({ width: 1100, height: 800 })
+    await expect(side).toHaveCSS('width', '270px')
+  })
+}
+
+test('a long time stays inside the timer beside a widened sidebar', async ({ page }) => {
+  await page.setViewportSize({ width: 920, height: 720 })
+  await openTimer(page, [754567], { timerLayout: 'separate', useMilliseconds: true, showSolveDelta: false })
+  await selectSessionByName(page, 'elsewhere')
+  const clock = page.getByTestId('timer-display')
+  await expect(clock).toContainText('12:34.567')
+  const font = () => clock.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
+  const initial = await font()
+  await page.locator('.times-width-handle').press('End')
+  await expect.poll(font).toBeLessThan(initial)
+  const spill = await clock.evaluate(el => {
+    const digits = document.createRange()
+    digits.selectNodeContents(el)
+    const [text, stage] = [digits.getBoundingClientRect(), el.closest('.timer-stage')!.getBoundingClientRect()]
+    return Math.max(stage.left - text.left, text.right - stage.right)
+  })
+  expect(spill).toBeLessThanOrEqual(0)
+  await page.locator('.times-width-handle').press('Enter')
+  await expect.poll(font).toBe(initial)
+})
+
+test('Training keeps its own sidebar width beside the timer', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openTimer(page, [15000], { timerLayout: 'separate' })
+  await page.locator('.times-width-handle').press('Shift+ArrowRight')
+  await page.getByTestId('training-nav').click()
+  await page.getByRole('button', { name: 'Begin training' }).click()
+  await expect(page.getByTestId('training-scramble')).toBeVisible()
+  const side = page.locator('.training-sidebar')
+  await expect(side).toHaveCSS('width', '296px')
+  await page.locator('.times-width-handle').press('ArrowRight')
+  await expect(side).toHaveCSS('width', '304px')
+  await page.getByRole('button', { name: 'Timer', exact: true }).click()
+  await page.getByRole('button', { name: 'Confirm to end session' }).click()
+  await expect(page.locator('.side-column')).toHaveCSS('width', '336px')
+})
+
 test('Scramble height and Times width are separate for each session and layout', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await openTimer(page, [15000])
@@ -607,10 +696,13 @@ test('Scramble height and Times width are separate for each session and layout',
 
   await layout('merged')
   await automatic()
+  await expect(side).toHaveCSS('width', '296px')
   await handle.press('Shift+ArrowDown')
+  await page.locator('.times-width-handle').press('ArrowRight')
   await expect(panel).toHaveAttribute('data-scramble-resized', 'true')
   await layout('separate')
   await automatic()
+  await expect(side).toHaveCSS('width', '296px')
   await layout('cstimer')
   await expect.poll(height).toBe(here)
 

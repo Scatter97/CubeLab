@@ -125,7 +125,7 @@ These are current boundaries; dated repair details are in the
   Zen Browser, but was not reproduced on Playwright Chromium 152 or Firefox 157; the new
   regression compares rendered sticker colors across five round trips in both
   engines.
-- **Times width drag holds text until release.** In the csTimer layout the
+- **Times width drag holds text until release.** In every desktop layout the
   Times column resizes live, but Solves/Statistics text that scales with the
   column (256–342 px) keeps its drag-start size until release. Firefox reached
   display rate in headed tests on a virtual display, not on the owner's physical

@@ -195,7 +195,7 @@
   opacity: 0.52;
 }
 
-/* The csTimer Times width changes on every drag step. Registered as
+/* The Times width changes on every drag step. Registered as
    non-inherited, it restyles only the elements that inherit it explicitly
    below. An inherited custom property makes Firefox restyle the whole
    workspace each step, even under a reset. The syntax stays universal:
@@ -230,7 +230,7 @@
     initial-value: 0px;
   }
 
-  :where(.workspace.is-cstimer *) {
+  :where(.workspace *) {
     --tray: initial;
     --tray-right: initial;
   }
@@ -430,12 +430,13 @@
     width: 100%;
   }
 
-  .workspace.is-cstimer .times-width-handle {
-    position: absolute;
-    top: calc(var(--dock) + 7px);
-    bottom: var(--footer-space);
-    left: var(--tray-right);
-    width: 18px;
+  /* In the grid layouts the handle shares the column's area and straddles the
+     gap or shared border beside it. */
+  .times-width-handle {
+    grid-area: side;
+    justify-self: end;
+    width: 12px;
+    margin-right: -10px;
     cursor: col-resize;
     touch-action: none;
     user-select: none;
@@ -443,6 +444,27 @@
     align-items: center;
     justify-content: center;
     z-index: 5;
+  }
+
+  /* Marks the shared border, but stays clear of the solve list's scrollbar. */
+  .workspace.is-merged .times-width-handle {
+    justify-content: flex-start;
+    margin-right: -11px;
+  }
+
+  /* A widened column narrows the timer, so a long time shrinks to fit. */
+  .workspace[data-times-widened] .readout-zone {
+    --clock-fit: 21cqi;
+    container-type: inline-size;
+  }
+
+  .workspace.is-cstimer .times-width-handle {
+    position: absolute;
+    top: calc(var(--dock) + 7px);
+    bottom: var(--footer-space);
+    left: var(--tray-right);
+    width: 18px;
+    margin-right: 0;
   }
 
   .times-width-handle::before {
