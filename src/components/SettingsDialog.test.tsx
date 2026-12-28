@@ -599,6 +599,16 @@ it('lists the keyboard shortcuts and turns them off', () => {
   expect(onChange).toHaveBeenCalledWith({ keyboardShortcuts: false })
 })
 
+it('turns on the inspection voice and says when beeps will play instead', () => {
+  const onChange = vi.fn()
+  renderSettings({ onChange })
+  expect(screen.getByTestId('inspection-voice-help')).toHaveTextContent('no English voice installed')
+  const toggle = screen.getByTestId('inspection-voice')
+  expect(toggle).not.toBeChecked()
+  fireEvent.click(toggle)
+  expect(onChange).toHaveBeenCalledWith({ inspectionVoice: true })
+})
+
 it('toggles Type to comment and disables it while Add solves by is Typing', () => {
   const onChange = vi.fn()
   const view = renderSettings({ onChange })

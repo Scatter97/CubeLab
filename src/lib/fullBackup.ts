@@ -179,6 +179,7 @@ function settingsComparable(original: Record<string, unknown>): Record<string, u
     timerTypeToComment: false,
     showConfirmTimeComment: true,
     keyboardShortcuts: true,
+    inspectionVoice: false,
     experimentalUiComponents: false,
     timerInputMode: 'keyboard',
     solveEntryMode: 'timer',

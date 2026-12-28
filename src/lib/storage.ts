@@ -103,6 +103,7 @@ export const DEFAULT_SETTINGS: Settings = {
   timerTypeToComment: false,
   showConfirmTimeComment: true,
   keyboardShortcuts: true,
+  inspectionVoice: false,
   experimentalUiComponents: false,
   showTimerDecimalSmall: false,
   hideEvenTimerSeconds: false,
@@ -809,6 +810,8 @@ export function parseSettingsData(value: unknown): Settings | null {
     showConfirmTimeComment: value.showConfirmTimeComment !== false,
     // v1–33 had no shortcuts. Absent means on, as nothing else used these keys.
     keyboardShortcuts: value.keyboardShortcuts !== false,
+    // v1–33 never spoke during inspection.
+    inspectionVoice: value.inspectionVoice === true,
     // v1–31 always used the original custom dropdown and popover controls.
     experimentalUiComponents: value.experimentalUiComponents === true,
     showTimerDecimalSmall:

@@ -28,6 +28,7 @@ import {
 import { AppearanceControls } from './AppearanceControls'
 import { BetaBadge } from './BetaBadge'
 import { Select } from './Select'
+import { InspectionVoiceSetting } from './InspectionVoiceSetting'
 import { ShortcutSettings } from './ShortcutSettings'
 import { StorageHealthPanel } from './StorageHealthPanel'
 import type { CustomAverageSetting, Settings } from '../types'
@@ -936,7 +937,7 @@ function SettingsContent({
               />
             </label>
 
-            <div hidden={!settings.alertChannel.includes('sound')} className="settings-field">
+            <div hidden={!settings.alertChannel.includes('sound') && !settings.inspectionVoice} className="settings-field">
               <span className="settings-field-label">Alert volume</span>
               <span className="settings-volume">
                 <Slider
@@ -983,6 +984,12 @@ function SettingsContent({
                 onChange={value => onChange({ inspectionWarning8s: value === '8' || value === 'both', inspectionWarning12s: value === '12' || value === 'both' })}
               />
             </label>
+
+            <InspectionVoiceSetting
+              enabled={settings.inspectionVoice}
+              volume={settings.alertVolume}
+              onChange={next => onChange({ inspectionVoice: next })}
+            />
           </section>
         </SettingsGroup>
 

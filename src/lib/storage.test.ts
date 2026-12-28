@@ -1816,6 +1816,20 @@ it('turns keyboard shortcuts on by default and round-trips turning them off', ()
   expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 33, settings: { keyboardShortcuts: true } })
 })
 
+it('keeps the inspection voice off by default and round-trips turning it on', () => {
+  expect(DEFAULT_SETTINGS.inspectionVoice).toBe(false)
+  const { inspectionVoice: _voice, ...older } = DEFAULT_SETTINGS
+  for (const invalid of ['true', 1, null]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, inspectionVoice: invalid })).toMatchObject({ inspectionVoice: false })
+  }
+  const storage = new MemoryStorage()
+  const chosen = { ...DEFAULT_SETTINGS, inspectionVoice: true }
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(loadSettings(storage)).toEqual(chosen)
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 33, settings: older }))
+  expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 33, settings: { inspectionVoice: false } })
+})
+
 it('disables experimental UI components by default and round-trips enabling them', () => {
   expect(DEFAULT_SETTINGS.experimentalUiComponents).toBe(false)
   const { experimentalUiComponents: _experimentalUi, ...older } = DEFAULT_SETTINGS

@@ -1,7 +1,14 @@
-import type { InspectionCountDirection } from '../types'
+import type { AlertChannel, InspectionCountDirection } from '../types'
 import { INSPECTION_LIMIT_MS } from '../timer/machine'
 
 export type AlertTone = 'success' | 'danger' | 'warning'
+
+/** The same feedback with its tone left out, for when a voice takes its place. */
+export function withoutSound(channel: AlertChannel): AlertChannel {
+  if (channel === 'sound-visual') return 'visual'
+  if (channel === 'sound-haptic') return 'haptic'
+  return channel === 'sound' ? 'off' : channel
+}
 
 /** Peak gain at 100% volume. Kept below clipping for the short alert tones. */
 export const ALERT_MAX_GAIN = 0.4

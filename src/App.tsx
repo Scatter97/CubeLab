@@ -72,6 +72,7 @@ import { activeTrainingSession } from './lib/training/visits'
 import { TrainingEndConfirmation } from './components/training/TrainingEndConfirmation'
 import { downloadTrainingRecovery } from './components/training/downloadTrainingRecovery'
 import type { TrainingArchiveRequest } from './components/training/TrainingArchive'
+import { useInspectionVoice } from './hooks/useInspectionVoice'
 import { useSolveShortcuts } from './hooks/useSolveShortcuts'
 import { useSolveUndo } from './hooks/useSolveUndo'
 import { useTimer } from './hooks/useTimer'
@@ -92,8 +93,10 @@ import {
   playAlertSound,
   primeAlertAudio,
   vibrateAlert,
+  withoutSound,
   type AlertTone,
 } from './lib/alerts'
+import { primeInspectionVoice } from './lib/inspectionVoice'
 import {
   createBackup,
   type Backup,
@@ -1006,7 +1009,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       setAnnouncement(event.label)
       triggerAlert(
         'warning',
-        settings.alertChannel,
+        settings.inspectionVoice ? withoutSound(settings.alertChannel) : settings.alertChannel,
         settings.alertVolume,
         undefined,
         true,
@@ -1019,10 +1022,17 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     effectiveSettings.inspectionCountDirection,
     effectiveSettings.inspectionWarning8s,
     effectiveSettings.inspectionWarning12s,
+    settings.inspectionVoice,
     timer.inspectionElapsedMs,
     timer.state,
     triggerAlert,
   ])
+  useInspectionVoice(
+    settings.inspectionVoice,
+    activeInspectionStartedAt(timer.state),
+    timer.inspectionElapsedMs,
+    settings.alertVolume,
+  )
 
   const timerActive = timer.state.status !== 'idle'
   // Typed entry replaces the Timer view's timer. Training always uses the
@@ -1100,13 +1110,16 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       const at = performance.now()
       if (
         settings.alertChannel.includes('sound') ||
+        settings.inspectionVoice ||
         getMetronomePrefs().beepEnabled
       ) {
         primeAlertAudio()
       }
       timerPressBase(input, at)
+      // Only the press that begins inspection needs it, and never before timing.
+      if (settings.inspectionVoice && timerStatusRef.current === 'idle') primeInspectionVoice()
     },
-    [settings.alertChannel, timerPressBase],
+    [settings.alertChannel, settings.inspectionVoice, timerPressBase],
   )
   const timerRelease = timer.release
   const canStart = view === 'training'

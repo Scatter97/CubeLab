@@ -846,6 +846,7 @@ and wider).
 | Override inspection for one session | Open the session settings gear, then toggle **Inspection for this session** |
 | Choose count-down or count-up inspection | Open **Settings → Timer → Inspection timer** |
 | Show 8-second or 12-second warnings | Open **Settings → Timer → Inspection warnings** |
+| Hear "8 seconds" and "12 seconds" | Turn on **Settings → Timer → Say 8 and 12 seconds aloud** |
 | Tune timer updates, hold time, scramble layout, and display scaling | Open **Settings**, then adjust **Timer**, **Display**, or **Scramble** |
 | Choose solve/DNF and inspection feedback | Open **Settings → Timer** and choose visual, sound, haptic, or a combination |
 | Adjust alert volume | Open **Settings → Timer** and move the **Alert volume** slider |
@@ -1323,7 +1324,12 @@ the key remains held. The optional **8 seconds** and **12 seconds** warnings are
 displayed direction: count-up warns at 8 seconds and 12 seconds elapsed;
 count-down warns at 7 seconds and 3 seconds remaining, matching the same
 elapsed points. The visual warning can pulse the timer surface or the entire
-screen according to **Settings → Timer → Inspection warning display**. The
+screen according to **Settings → Timer → Inspection warning display**.
+**Say 8 and 12 seconds aloud** (off by default) speaks "8 seconds" and
+"12 seconds" as a judge does, whichever way the display counts and whichever
+warnings are chosen, and leaves out the warning tone. It uses an English voice
+installed on the device. When there is none, or it does not start within 0.7
+seconds, two short beeps play instead. The
 penalty is determined at the moment timing starts. `Esc` cancels inspection
 before the solve begins. Inspection cannot be changed while timing is active;
 the header Settings button is disabled until the timer returns to idle.
@@ -1687,6 +1693,7 @@ src/
   components/TrainingPage.tsx Shared workspace and Training presentation
   components/training/    Case selection, calibration presentation, stats and reports
   lib/alerts.ts          Web Audio, vibration, DNF gain, and inspection warnings
+  lib/inspectionVoice.ts Spoken 8 and 12 second calls with a tone fallback
   lib/format.ts          Display formatting
   lib/fullBackup.ts      Complete Drive backup format and retention selection
   lib/fullBackupDrive.ts Upload, verification, listing and restore staging

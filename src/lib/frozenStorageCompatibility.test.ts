@@ -185,6 +185,7 @@ describe('frozen settings fixtures v1–v34', () => {
       expect(first.settings.timerTypeToComment).toBe(version >= 31)
       expect(first.settings.showConfirmTimeComment).toBe(version < 33)
       expect(first.settings.keyboardShortcuts).toBe(version < 34)
+      expect(first.settings.inspectionVoice).toBe(version >= 34)
       expect(first.settings.experimentalUiComponents).toBe(version >= 32)
       expect(first.settings.showHoldProgressBar).toBe(version < 15)
       expect(first.settings.timerInputMode).toBe(version >= 16 ? 'both' : 'keyboard')

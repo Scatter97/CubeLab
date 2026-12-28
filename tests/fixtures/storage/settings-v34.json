@@ -20,6 +20,7 @@
     "timerTypeToComment": true,
     "showConfirmTimeComment": false,
     "keyboardShortcuts": false,
+    "inspectionVoice": true,
     "experimentalUiComponents": true,
     "timerInputMode": "both",
     "solveEntryMode": "typing",
