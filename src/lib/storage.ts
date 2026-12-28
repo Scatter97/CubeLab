@@ -41,7 +41,7 @@ export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
 export const SESSIONS_VERSION = 9
-export const SETTINGS_STORAGE_VERSION = 34
+export const SETTINGS_STORAGE_VERSION = 35
 
 export interface StorageLike {
   getItem(key: string): string | null

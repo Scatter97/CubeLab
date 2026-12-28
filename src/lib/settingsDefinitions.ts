@@ -1,5 +1,6 @@
 import type {
   AppearanceColors,
+  CubeColors,
   CustomAverageSetting,
   Settings,
   StatMetricVisibility,
@@ -198,6 +199,18 @@ function parseAppearance(value: unknown): AppearanceColors {
   }
 }
 
+function parseCubeColors(value: unknown): CubeColors {
+  const colors = isRecord(value) ? value : {}
+  return {
+    U: parseColor(colors.U),
+    D: parseColor(colors.D),
+    F: parseColor(colors.F),
+    B: parseColor(colors.B),
+    R: parseColor(colors.R),
+    L: parseColor(colors.L),
+  }
+}
+
 /**
  * Every saved setting: its default and how it is read back. The defaults, the
  * list of keys, the parser and the backup check all come from this table, so a
@@ -269,6 +282,8 @@ const SETTING_DEFINITIONS: SettingDefinitions = {
   accentColor: choice('green', ['green', 'blue', 'violet', 'amber']),
   theme: choice('light', ['light', 'dark', 'system']),
   appearance: { default: parseAppearance(null), parse: parseAppearance },
+  // v1–34 always drew the standard colors.
+  cubeColors: { default: parseCubeColors(null), parse: parseCubeColors },
   averageTrimBetter: {
     default: DEFAULT_AVERAGE_TRIMMING.better,
     parse: (value) => (isAverageTrimRule(value) ? value : DEFAULT_AVERAGE_TRIMMING.better),

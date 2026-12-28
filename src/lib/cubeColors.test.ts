@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest'
-import { CUBE_FACE_COLORS, FTO_FACE_COLORS, applyCubeFaceColors, applyFtoFaceColors, type PuzzleGeometryColors } from './cubeColors'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  CUBE_FACE_COLORS, FTO_FACE_COLORS, activeCubeColors, applyCubeFaceColors, applyFtoFaceColors, applyOwnCubeColors,
+  subscribeCubeColors, type PuzzleGeometryColors,
+} from './cubeColors'
 import { CUBE_FACES } from './cubeNet'
 import { FTO_FACES } from './ftoNet'
 
@@ -70,4 +73,29 @@ describe('cube face colours', () => {
     }
     expect(new Set(Object.values(FTO_FACE_COLORS)).size).toBe(8)
   })
+})
+
+it('draws nets and 3D puzzles with the chosen colours and goes back to the standard ones', () => {
+  const standard = { U: null, D: null, F: null, B: null, R: null, L: null }
+  const root = document.createElement('div')
+  const changed = vi.fn()
+  const stop = subscribeCubeColors(changed)
+  applyOwnCubeColors({ ...standard, U: '#222222', L: '#ff66cc' }, root)
+  expect(root.style.getPropertyValue('--cube-face-u')).toBe('#222222')
+  expect(root.style.getPropertyValue('--cube-face-d')).toBe('')
+  expect(activeCubeColors()).toEqual({ ...CUBE_FACE_COLORS, U: '#222222', L: '#ff66cc' })
+  const cube = { colors: {} as Record<string, string> }
+  applyCubeFaceColors(cube)
+  expect(cube.colors).toMatchObject({ U: '#222222', D: CUBE_FACE_COLORS.D, L: '#ff66cc' })
+  // The FTO shares U, F, R, B and D with the cube; its L is purple.
+  const fto = { colors: {} as Record<string, string> }
+  applyFtoFaceColors(fto)
+  expect(fto.colors).toMatchObject({ U: '#222222', L: FTO_FACE_COLORS.L, BL: FTO_FACE_COLORS.BL })
+
+  applyOwnCubeColors({ ...standard, U: '#222222', L: '#ff66cc' }, root)
+  expect(changed).toHaveBeenCalledOnce()
+  applyOwnCubeColors(standard, root)
+  expect(root.style.getPropertyValue('--cube-face-u')).toBe('')
+  expect(activeCubeColors()).toEqual(CUBE_FACE_COLORS)
+  stop()
 })

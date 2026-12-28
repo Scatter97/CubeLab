@@ -26,7 +26,9 @@ import {
   StopwatchIcon,
 } from './Icons'
 import { AppearanceControls } from './AppearanceControls'
+import { BackgroundPictureSettings } from './BackgroundPictureSettings'
 import { BetaBadge } from './BetaBadge'
+import { CubeColorSettings } from './CubeColorSettings'
 import { InspectionVoiceSetting } from './InspectionVoiceSetting'
 import { SettingRow, SettingSelect, SettingToggle } from './SettingRow'
 import { ShortcutSettings } from './ShortcutSettings'
@@ -824,6 +826,9 @@ function SettingsContent({
               accentTestId="accent-color"
             />
           </section>
+
+          <CubeColorSettings colors={settings.cubeColors} onChange={cubeColors => onChange({ cubeColors })} />
+          <BackgroundPictureSettings />
 
           <section className="settings-section" aria-labelledby="settings-scramble-title">
             <h4 className="settings-subheading" id="settings-scramble-title">Scramble preferences</h4>

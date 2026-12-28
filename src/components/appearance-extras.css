@@ -1,0 +1,51 @@
+.cube-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cube-colors label {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  font-size: 0.66rem;
+  color: var(--text-muted);
+}
+
+.background-picture-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+}
+
+.background-picture-actions img {
+  width: 56px;
+  height: 36px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+/* The picture lies on the app shell under a cover in the page color. The timer
+   surface lets both show through; holding and ready keep most of their color. */
+html[data-picture] .app-shell {
+  --picture-page: color-mix(in srgb, var(--bg) var(--picture-cover), transparent);
+  background: linear-gradient(var(--picture-page), var(--picture-page)), var(--picture) center / cover no-repeat;
+}
+
+html[data-picture] :is(.cstimer-shell, .timer-stage, .workspace.is-cstimer .primary-column) {
+  background: transparent;
+}
+
+html[data-picture] :is(.timer-stage.phase-holding, .workspace.is-cstimer .primary-column:has(> .timer-stage.phase-holding)) {
+  background: color-mix(in srgb, var(--timer-holding-bg) 70%, transparent);
+}
+
+html[data-picture] :is(.timer-stage.phase-ready, .workspace.is-cstimer .primary-column:has(> .timer-stage.phase-ready)) {
+  background: color-mix(in srgb, var(--timer-ready-bg) 70%, transparent);
+}
+
+html[data-picture] .workspace.is-cstimer .timer-stage {
+  background: transparent;
+}

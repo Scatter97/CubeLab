@@ -482,7 +482,7 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   constrained to the timer area; saved position/size is committed at the end of
   the gesture.
 - Open state, geometry and the selected tool persist for each panel. Complete
-  Drive backups carry only the first panel. Panels 2–8 use the same local keys
+  Drive backups carry only the first panel. Panels 2–9 use the same local keys
   with an extra numbered suffix (`:2` to `:9`).
 - Pointer activity inside the panel is isolated from timer gestures.
 - **Daily Statistics** lists the current session's valid solves over total
@@ -710,6 +710,8 @@ storage keys to the user; keys here make the inventory auditable.
 | Theme / `theme` | Light | Light/dark/system; applied before first paint, system follows OS theme. |
 | Accent / `accentColor` | Green | Green/blue/violet/amber across themed controls and surfaces. |
 | Custom colors / `appearance` | None | Optional hex accent, page background, timer surface and timer digits layered over the theme. |
+| Cube colors / `cubeColors` | Standard | One color for each cube face, used by Draw Scramble for cubes and the FTO in 2D and 3D. Reset returns all six. Training diagrams keep their own colors. |
+| Background picture / not a setting | None | A picture behind the timer in Timer and Training, 10–80% strong. CubeLab keeps a smaller copy on this device only (up to 2,560 px and 2 MB). Holding and ready still tint the timer. |
 | Hide even seconds / `hideEvenTimerSeconds` | Off | Masks the whole-second part while it is even; saved times are unchanged. |
 | Visible cards / `statVisibility` | Single, mo3, ao5, ao12 on | Each of the 11 built-in statistic keys independently visible; remaining seven initially off. |
 | Custom averages / `customAverages` | Empty | Up to five `{id, size, visible}` entries; valid integer size 3–10,000, excluding built-in average sizes and duplicates; add/edit/show/hide/remove. |
@@ -945,7 +947,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v9, Settings schema v34, Training schema v1, and native backup
+- Sessions schema v9, Settings schema v35, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.

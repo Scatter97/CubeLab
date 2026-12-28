@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v9.json` | Session collection schemas 1–9 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. v9 adds a phased session. |
-| `settings-v1.json` … `settings-v34.json` | Settings schemas 1–34 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. v34 turns keyboard shortcuts off. |
+| `settings-v1.json` … `settings-v35.json` | Settings schemas 1–35 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. v34 turns keyboard shortcuts off. v35 chooses two cube colors. |
 | `sessions-v8-practice.json` | Variable cube, multiline relay and Diamond sessions, including csTimer source codes. Synthetic moves are abbreviated. |
 | `sessions-v8-ufo.json` | Retired UFO session with one local and one imported solve. |
 | `sessions-v7-fto.json` | Sessions v7 with the `fto` event: one local solve and one imported from csTimer. |
@@ -529,3 +529,30 @@ compatibility, migration, recovery and checked-adoption suites.
 - Export before downgrading. Older builds reject v34 envelopes, may reject newer
   complete backups, and drop the new fields from native backups. Use a v34-aware
   build to recover.
+
+## Settings v35 safety review — cube colors
+
+- Add `cubeColors`, one six-digit hex color or `null` for each of U, D, F, B, R and
+  L. Missing and invalid values read as `null`, the standard color, so nothing
+  changes on update. Freeze a v35 choice of two colors and round-trip v1–35.
+- Cover a failed settings write, future-version rejection and startup migration
+  with the existing gates. Storage keys, recovery archives, the IndexedDB
+  repository, sessions v9 and Training v1 do not change. The colors only change
+  drawings.
+- Native and complete Drive v1 backups carry the value. After digest verification,
+  a missing value defaults to the standard colors and an invalid one is rejected.
+- Export before downgrading. Older builds reject v35 envelopes, may reject newer
+  complete backups, and drop the field from native backups. Use a v35-aware
+  build to recover.
+
+## Background picture safety review
+
+- The picture is not a setting, so it cannot enlarge the settings record or a
+  backup. It lives in its own database, `cubelab-background` v1, with one store,
+  `picture`, and two keys: `bytes` (a JPEG, at most 2 MB) and `strength` (10–80).
+- The application repository, its generations, recovery archives, native backups
+  and complete Drive backups never read or write it. An unreadable, oversized or
+  missing picture shows none. A failed save keeps the picture that was shown.
+- Connections close after each request, so Reset All Site Data can delete the
+  database, which it lists by name. Older builds ignore it, and their reset
+  removes it in browsers that can list databases.

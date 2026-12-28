@@ -720,6 +720,10 @@ These are current boundaries; dated repair details are in the
   stalled worker is released at timeout, its late result is ignored, and a usable
   scramble stays on screen. The reload action is disabled during an active solve
   or while local data has not been saved.
+- **The background picture stays on one device.** It is not in any backup and does
+  not appear in another open tab until that tab reloads. A strong picture can make
+  the timer's text hard to read; lower **Picture strength** then. Analytics, the
+  Training Hub and panels stay plain.
 - **Custom colors are user-supplied.** The color pickers accept six-digit hex
   values; CubeLab does not audit contrast for arbitrary custom combinations.
   Hold-to-preview shows the timer states, but low-contrast color choices remain

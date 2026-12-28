@@ -99,6 +99,8 @@ import { useSolveBeeps } from './hooks/useSolveBeeps'
 import { getMetronomePrefs } from './lib/metronome'
 import { primeAlertAudio, withoutSound } from './lib/alerts'
 import { loadInspectionCalls } from './lib/inspectionVoice'
+import { applyOwnCubeColors } from './lib/cubeColors'
+import { restoreBackgroundPicture } from './lib/backgroundPicture'
 import { sessionCsv, sessionCsvFileName } from './lib/sessionCsv'
 import { downloadFile } from './lib/downloadFile'
 import { getApplicationRepository } from './lib/repository/authority'
@@ -244,6 +246,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   } = useSettings(initialSettings)
   const storageHealthy = storageOk && settingsStorageOk
   const resolvedTheme = useTheme(settings.theme, settings.appearance, settings.accentColor)
+  useLayoutEffect(() => applyOwnCubeColors(settings.cubeColors), [settings.cubeColors])
+  useEffect(() => { void restoreBackgroundPicture() }, [])
   const training = useTraining()
   const [trainingShowUpcomingCase, setTrainingShowUpcomingCase] = useState(() =>
     readShowUpcomingCase(),

@@ -158,7 +158,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   event and shows either a
   colour-accurate 2D unfolded net for 2×2 through 25×25 or the
   `cubing.js` PG3D render. The 2D net uses the standard cube colour scheme
-  (U white, D yellow, F green, B blue, R red, L orange). The FTO has its own net:
+  (U white, D yellow, F green, B blue, R red, L orange) unless you choose your own
+  under **Settings → Appearance → Cube colors**. The FTO has its own net:
   the front half on the left (U, L, R, F) and the back half on the right (B, BR,
   BL, D), with L purple, BR gray, BL orange and the cube's colours elsewhere.
   Its 3D view uses the same colours. An MBLD scramble is drawn one cube at a time;
@@ -386,7 +387,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   puzzle drawings, charts and calendar grids keep their specialized behavior.
 - **Categorized Settings dialog** with Timer, Appearance, Statistics, Training,
   Data & backups, and About. Timer includes inspection, controls, feedback and
-  warnings. Appearance includes theme, accent, custom colors, scramble preferences,
+  warnings. Appearance includes theme, accent, custom colors, cube colors, a background
+  picture, scramble preferences,
   zoom and footer settings. Statistics groups average calculation, panel
   customization and Time Trend preferences under separate subheadings.
   The drawing tool header switches between 2D and 3D.
@@ -868,6 +870,8 @@ and wider).
 | Start a metronome | Select **Function → Metronome**, set the interval (type, slide or **Tap tempo**) and volume, then **Start** |
 | Beep at set times during a solve | Select **Function → Metronome**, add the times in seconds under **Time cues**, then turn on the **Time cues** switch |
 | Choose the Draw Scramble 2D net or 3D puzzle | Use the **2D / 3D** buttons in the Draw Scramble tool header |
+| Choose your own sticker colors | Open **Settings → Appearance → Cube colors** and click a color. **Reset** brings back the standard ones |
+| Put a picture behind the timer | Open **Settings → Appearance → Background picture**, choose a picture and set its strength |
 | Open Settings | Use the gear button in the header; it is unavailable while timing |
 | Keep the scramble, tools and sidebar visible while timing | Turn off **Settings → Timer → Fullscreen timer** |
 | Change the global inspection default | Open **Settings**, then toggle **Inspection** under **Timer** |
@@ -1853,7 +1857,10 @@ the migration source and are not written again as the live collection.
   written only when a drag or resize gesture ends, is clamped to the timer
   stage on restore and viewport changes, and is included in a complete Drive
   backup.
-- Panels 2–8 use the same three key names with a numbered suffix, such as
+- The background picture is a JPEG copy, at most 2,560 pixels on its longer side
+  and 2 MB, in its own IndexedDB database, `cubelab-background`, with its strength.
+  Device-local: it is in no backup, and Reset All Site Data removes it.
+- Panels 2–9 use the same three key names with a numbered suffix, such as
   `cubelab:toolPanelLayout:v1:2`. These preferences stay local, survive reload
   and are removed by Reset All Site Data. A restored first panel takes
   priority if another panel was using the same tool.

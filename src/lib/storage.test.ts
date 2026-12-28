@@ -1929,3 +1929,23 @@ it('migrates solve entry to the timer and keeps an explicit typing choice', () =
   storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 25, settings: older }))
   expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 25, settings: { solveEntryMode: 'timer' } })
 })
+
+it('keeps the standard cube colors by default and round-trips chosen ones', () => {
+  const standard = { U: null, D: null, F: null, B: null, R: null, L: null }
+  expect(DEFAULT_SETTINGS.cubeColors).toEqual(standard)
+  for (const invalid of ['red', [], null, { U: 'black', D: '#12345', X: '#123456' }]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, cubeColors: invalid })).toMatchObject({ cubeColors: standard })
+  }
+  const storage = new MemoryStorage()
+  const chosen = { ...DEFAULT_SETTINGS, cubeColors: { ...standard, U: '#222222' } }
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(loadSettings(storage)).toEqual(chosen)
+  const write = storage.setItem
+  storage.setItem = () => { throw new Error('quota') }
+  expect(saveSettings(DEFAULT_SETTINGS, storage)).toBe(false)
+  storage.setItem = write
+  expect(loadSettings(storage).cubeColors.U).toBe('#222222')
+  const { cubeColors: _colors, ...older } = DEFAULT_SETTINGS
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 34, settings: older }))
+  expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 34, settings: { cubeColors: standard } })
+})

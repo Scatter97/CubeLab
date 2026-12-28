@@ -167,6 +167,8 @@ export interface AppearanceColors {
   /** Timer digits hex color. */
   timerText: string | null
 }
+/** Sticker colors by cube face. `null` uses the standard color. */
+export type CubeColors = Record<'U' | 'D' | 'F' | 'B' | 'R' | 'L', string | null>
 export type AverageTrimRule = '0' | '1' | 'p1' | 'p5' | 'p10' | 'p20' | 'median'
 export interface AverageTrimming {
   better: AverageTrimRule
@@ -336,6 +338,8 @@ export interface Settings {
   accentColor: AccentColor
   /** Custom colors layered over the selected theme and accent preset. */
   appearance: AppearanceColors
+  /** Sticker colors in Draw Scramble. */
+  cubeColors: CubeColors
   statVisibility: StatVisibility
   customAverages: CustomAverageSetting[]
   /** Independent Current/Best/Target/BPA/WPA visibility for statistics rows. */

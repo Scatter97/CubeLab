@@ -8,13 +8,17 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type Ref,
   type CSSProperties,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { applyCubeFaceColors, applyFtoFaceColors, type PuzzleGeometryColors } from '../lib/cubeColors'
+import {
+  activeCubeColors, applyCubeFaceColors, applyFtoFaceColors, subscribeCubeColors,
+  type PuzzleGeometryColors,
+} from '../lib/cubeColors'
 import { cubeNetForScramble } from '../lib/cubeNet'
 import { ftoNetForScramble } from '../lib/ftoNet'
 import { splitMultiScramble } from '../lib/multiScramble'
@@ -74,6 +78,10 @@ interface TwistyPlayerElement extends HTMLElement {
 // both the shared-renderer path and unbounded graphics-context allocation.
 let floatingTwistyHost: HTMLDivElement | null = null
 let floatingTwistyPlayer: TwistyPlayerElement | null = null
+/** The colours the player's current scene was built with. */
+let floatingTwistyColors = activeCubeColors()
+/** A colour picker reports every step of a drag; the scene is rebuilt after the last one. */
+const RECOLOR_DELAY_MS = 250
 
 function ensureFloatingTwistyHost(): HTMLDivElement {
   if (floatingTwistyHost) return floatingTwistyHost
@@ -97,6 +105,7 @@ function TwistyCube({
 }) {
   const targetRef = useRef<HTMLDivElement | null>(null)
   const scrambleRef = useRef(scramble)
+  const colors = useSyncExternalStore(subscribeCubeColors, activeCubeColors)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
 
   useEffect(() => { scrambleRef.current = scramble }, [scramble])
@@ -201,6 +210,16 @@ function TwistyCube({
           host.replaceChildren(nextPlayer)
           floatingTwistyPlayer = nextPlayer
         }
+        if (applyColors && samePuzzle && floatingTwistyColors !== colors) {
+          await new Promise((resolve) => setTimeout(resolve, RECOLOR_DELAY_MS))
+          if (cancelled) return
+          // The player keeps its scene for the same puzzle, so switch away and back.
+          host.style.display = 'none'
+          nextPlayer.setAttribute('puzzle', puzzle === '2x2x2' ? '3x3x3' : '2x2x2')
+          await new Promise((resolve) => setTimeout(resolve, RECOLOR_DELAY_MS))
+          if (cancelled) return
+        }
+        floatingTwistyColors = colors
         nextPlayer.setAttribute('puzzle', puzzle)
         nextPlayer.setAttribute('alg', scrambleRef.current)
         host.style.display = 'block'
@@ -214,7 +233,7 @@ function TwistyCube({
       cancelled = true
       host.style.display = 'none'
     }
-  }, [puzzle, applyColors])
+  }, [puzzle, applyColors, colors])
 
   useEffect(() => {
     const player = floatingTwistyPlayer

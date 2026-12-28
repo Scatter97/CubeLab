@@ -50,7 +50,7 @@ configurable trimmed statistics, the compact Time Trend/PB cards, the lazy
 Analytics dashboard, the OLL/PLL Training workspace, floating scramble/chart
 tools, native JSON/checked-gzip backup, additive csTimer import, optional solve
 and Training Drive sync, light/dark/system themes and an offline-capable PWA.
-Sessions use schema **v9**; settings use **v34**; Training remains **v1**. Storage-key
+Sessions use schema **v9**; settings use **v35**; Training remains **v1**. Storage-key
 suffixes remain `v1`; do not confuse key names with payload schema versions.
 
 | Area | Owner |
@@ -81,6 +81,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Repeatable (seeded) scrambles and their version | `src/lib/scrambleSeed.ts`, `src/lib/seededRandom.ts`, `src/lib/seededSearchWorker.ts`, `src/hooks/useScrambleSeed.ts`, `src/components/ScrambleSeedButton.tsx`, `e2e/scramble-seed.spec.ts` |
 | Scramble sheet tool | `src/lib/scrambleSheet.ts`, `src/components/ScrambleSheetTool.tsx` |
 | Metronome click track and timed solve beeps | `src/lib/metronome.ts`, `src/hooks/useSolveBeeps.ts`, `src/components/MetronomeTool.tsx` |
+| Cube colors and the background picture | `src/lib/cubeColors.ts`, `src/lib/backgroundPicture.ts`, `src/components/CubeColorSettings.tsx`, `src/components/BackgroundPictureSettings.tsx`, `e2e/appearance-extras.spec.ts` |
 | Theme tokens/bootstrap and PWA/worker build | `src/styles/theme.css`, `index.html`, `vite.config.ts` |
 | Styles by screen, in cascade order | `src/index.css` (import list), `src/styles/` |
 | Public legal pages, links and Vercel clean URLs | `public/privacy.html`, `public/terms.html`, `public/legal.css`, `src/components/LegalLinks.tsx`, `vercel.json` |
@@ -178,7 +179,7 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   skill for the backup, restore, and recovery contracts.
 - **Use the event registry.** `src/lib/events.ts` owns event IDs and scramble/3D
   mappings; use official `cubing.js` scrambles for WCA events and relay legs. Local practice generators live in `src/lib/practiceScramble.ts`. N×N puzzles use scramble-derived
-  2D nets and the standard palette in `src/lib/cubeColors.ts`; the FTO uses its
+  2D nets and the palette in `src/lib/cubeColors.ts` (standard unless the person chose colors); the FTO uses its
   own net (`src/lib/ftoNet.ts`). MBLD scrambles hold numbered lines
   (`src/lib/multiScramble.ts`) and are drawn one cube at a time. Other non-cube puzzles show the honest
   2D-unavailable state and their correct 3D puzzle where available. Preserve PG3D, panel

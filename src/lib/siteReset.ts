@@ -33,6 +33,7 @@ export const KNOWN_CUBELAB_DATABASE_NAMES = [
   'cubelab-training',
   'cubelab-sync',
   'cubelab-upgrade-archive',
+  'cubelab-background',
 ] as const
 
 export type SiteResetSignalPhase =
