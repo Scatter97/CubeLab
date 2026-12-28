@@ -12,7 +12,8 @@ import { createId } from './id'
 import { getEventDefinition } from './events'
 import type { PuzzleEvent } from '../types'
 import { builtInEventForCsTimerType } from './customEvents'
-import { normalizeSessionName, resolveUniqueSessionNames } from './sessions'
+import { isPhaseSplits, resizePhases } from './phases'
+import { MAX_SESSION_NAME_LENGTH, normalizeSessionName, resolveUniqueSessionNames } from './sessions'
 
 export type CsTimerMappingKind = 'built-in' | 'misc'
 
@@ -28,6 +29,8 @@ export interface CsTimerSessionPreview {
   eventLabel: string
   mapping: CsTimerMappingKind
   solveCount: number
+  /** Set when these solves have phase times, which go into a phased session. */
+  phaseCount?: number
 }
 
 export interface CsTimerEventMapping {
@@ -40,9 +43,15 @@ export interface CsTimerEventMapping {
 }
 
 export interface CsTimerImportPreview {
+  /** Sessions the import creates. */
   totalSessions: number
   totalSolves: number
-  /** Every source session, in ranked source order, including empty sessions. */
+  /** Solves whose phase times could not be read. They import as ordinary solves. */
+  unreadablePhaseCount: number
+  /**
+   * Every source session, in ranked source order, including empty sessions. One
+   * that mixes ordinary and phased solves appears once for each kind.
+   */
   sessions: CsTimerSessionPreview[]
   mappings: CsTimerEventMapping[]
   newCustomEventCount: number
@@ -205,6 +214,34 @@ function resolveScrType(meta: Record<string, unknown> | null): ResolvedScrType {
   }
 }
 
+/**
+ * A csTimer solve with phases lists the total first, then the time at which each
+ * earlier phase ended, latest first. Returns null when that does not add up.
+ */
+function readPhaseSplits(head: readonly unknown[], rawMs: number): number[] | null {
+  const splits = head.slice(2).reverse()
+    .map((value) => typeof value === 'number' ? Math.floor(value) : Number.NaN)
+  return isPhaseSplits(splits, rawMs) ? splits : null
+}
+
+function phasedSessionName(name: string, count: number): string {
+  const suffix = ` (${count} phases)`
+  return `${normalizeSessionName(name).slice(0, MAX_SESSION_NAME_LENGTH - suffix.length).trim()}${suffix}`
+}
+
+interface SolveGroup {
+  source: SourceSession
+  name: string
+  /** One for ordinary solves. */
+  phaseCount: number
+  scrType: string
+  event: PuzzleEvent
+  eventLabel: string
+  mapping: CsTimerMappingKind
+  createdAt: number
+  solves: Solve[]
+}
+
 interface BuiltImport {
   preview: CsTimerImportPreview
   sessions: Session[]
@@ -265,17 +302,12 @@ function buildImport(
       left.originalIndex - right.originalIndex,
   )
 
-  const resolvedNames = resolveUniqueSessionNames(
-    sourceSessions.map((session) => session.rawName),
-    options.existingSessionNames ?? [],
-  )
-
-  const previews: CsTimerSessionPreview[] = []
+  const groups: SolveGroup[] = []
   const mappings = new Map<string, CsTimerEventMapping>()
-  const sessions: Session[] = []
   let totalSolves = 0
+  let unreadablePhaseCount = 0
 
-  for (const [index, source] of sourceSessions.entries()) {
+  for (const source of sourceSessions) {
     const dates = Array.isArray(source.meta?.date) ? source.meta.date : []
     const error = sessionDataError(
       source.times,
@@ -287,13 +319,13 @@ function buildImport(
     const resolvedScrType = resolveScrType(source.meta)
     const { event, mapping: kind } = resolveEvent(resolvedScrType.scrType)
     const eventLabel = getEventDefinition(event)?.label ?? event
-    const solveCount = source.times.length
     const sessionCreatedAt =
       dates.length > 0 && validUnixSeconds(dates[0])
         ? (dates[0] as number) * 1000
         : now
 
-    const solves: Solve[] = []
+    // Ordinary solves first, then each number of phases as it appears.
+    const solvesByPhaseCount = new Map<number, Solve[]>([[1, []]])
     for (const [solveIndex, entry] of source.times.entries()) {
       const record = entry as unknown[]
       const head = record[0]
@@ -319,29 +351,42 @@ function buildImport(
         sessionNumber: source.sessionNumber,
         solveIndex,
       }
+      const rawMs = Math.max(0, Math.floor(timeMs))
+      const hasPhases = Array.isArray(head) && head.length > 2
+      const phaseSplitsMs = hasPhases ? readPhaseSplits(head, rawMs) : null
+      if (hasPhases && !phaseSplitsMs) unreadablePhaseCount += 1
+      const phaseCount = (phaseSplitsMs?.length ?? 0) + 1
+      const solves = solvesByPhaseCount.get(phaseCount) ?? []
+      solvesByPhaseCount.set(phaseCount, solves)
       solves.push({
         id: createId(),
         event,
-        rawMs: Math.max(0, Math.floor(timeMs)),
+        rawMs,
         penalty: mapPenalty(penaltyCode),
         scramble: typeof record[1] === 'string' ? record[1] : '',
         comment: typeof record[2] === 'string' ? record[2].slice(0, 500) : '',
         createdAt,
         importSource,
+        ...(phaseSplitsMs ? { phaseSplitsMs } : {}),
       })
     }
 
-    const name = resolvedNames[index] ?? source.rawName
-    previews.push({
-      index,
-      sessionNumber: source.sessionNumber,
-      name,
-      scrType: resolvedScrType.scrType,
-      event,
-      eventLabel,
-      mapping: kind,
-      solveCount,
-    })
+    if (solvesByPhaseCount.size > 1 && solvesByPhaseCount.get(1)!.length === 0) solvesByPhaseCount.delete(1)
+    for (const [phaseCount, solves] of solvesByPhaseCount) {
+      groups.push({
+        source,
+        name: phaseCount > 1 && solvesByPhaseCount.size > 1
+          ? phasedSessionName(source.rawName, phaseCount)
+          : source.rawName,
+        phaseCount,
+        scrType: resolvedScrType.scrType,
+        event,
+        eventLabel,
+        mapping: kind,
+        createdAt: sessionCreatedAt,
+        solves,
+      })
+    }
     const mappingKey = `${resolvedScrType.source}\u0000${resolvedScrType.scrType}`
     mappings.set(mappingKey, {
       sourceType: resolvedScrType.scrType,
@@ -350,24 +395,44 @@ function buildImport(
       label: eventLabel,
       mapping: kind,
     })
-    sessions.push({
-      id: createId(),
-      name,
-      event,
-      createdAt: sessionCreatedAt,
-      updatedAt: sessionCreatedAt,
-      solves: solves.reverse(),
-    })
-    totalSolves += solveCount
+    totalSolves += source.times.length
   }
+
+  const names = resolveUniqueSessionNames(
+    groups.map((group) => group.name),
+    options.existingSessionNames ?? [],
+  )
+  const previews = groups.map((group, index): CsTimerSessionPreview => ({
+    index,
+    sessionNumber: group.source.sessionNumber,
+    name: names[index] ?? group.name,
+    scrType: group.scrType,
+    event: group.event,
+    eventLabel: group.eventLabel,
+    mapping: group.mapping,
+    solveCount: group.solves.length,
+    ...(group.phaseCount > 1 ? { phaseCount: group.phaseCount } : {}),
+  }))
+  const sessions = groups.map((group, index): Session => ({
+    id: createId(),
+    name: names[index] ?? group.name,
+    ...(group.phaseCount > 1
+      ? { kind: 'phased', phases: resizePhases([], group.phaseCount) }
+      : {}),
+    event: group.event,
+    createdAt: group.createdAt,
+    updatedAt: group.createdAt,
+    solves: group.solves.reverse(),
+  }))
 
   return {
     ok: true,
     result: {
       sessions,
       preview: {
-        totalSessions: sourceSessions.length,
+        totalSessions: sessions.length,
         totalSolves,
+        unreadablePhaseCount,
         sessions: previews,
         mappings: [...mappings.values()],
         newCustomEventCount: 0,

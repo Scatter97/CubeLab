@@ -1,6 +1,7 @@
 import type { Session, Solve } from '../types'
 import { getCompetitionRounds, isCompetitionSession } from './competition'
 import { isDateTimestamp } from './dates'
+import { phaseTimes, sessionPhases } from './phases'
 import { effectiveTimeMs } from './stats'
 
 /** Lets Excel read the file as UTF-8, so names and comments keep their letters. */
@@ -51,6 +52,8 @@ export function sessionCsv(session: Session): string {
   }
   const header = ['No.', 'Time (s)', 'Penalty', 'Time without penalty (s)', 'Scramble', 'Date', 'Comment']
   if (competition) header.push('Round')
+  const phases = sessionPhases(session) ?? []
+  header.push(...phases.map((name) => text(`${name} (s)`)))
   const rows = session.solves.toReversed().map((solve, index) => {
     const time = effectiveTimeMs(solve)
     const row = [
@@ -63,6 +66,8 @@ export function sessionCsv(session: Session): string {
       text(solve.comment),
     ]
     if (competition) row.push(String(rounds.get(solve.id) ?? ''))
+    const times = phaseTimes(solve, phases.length)
+    row.push(...phases.map((_, phase) => times ? seconds(times[phase]!, 3) : ''))
     return row
   })
   return BYTE_ORDER_MARK + [header, ...rows].map((row) => `${row.map(cell).join(',')}\r\n`).join('')

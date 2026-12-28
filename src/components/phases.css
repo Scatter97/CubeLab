@@ -1,0 +1,152 @@
+.phase-field-selects {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  gap: 6px;
+}
+
+.phase-field-selects .compact-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.phase-field-names {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 6px;
+  padding: 0;
+  margin: 6px 0;
+  list-style: none;
+}
+
+.phase-field-names .session-name-input {
+  width: 100%;
+}
+
+.phase-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  padding: 6px 0;
+}
+
+.phase-strip-item {
+  display: grid;
+  min-width: 76px;
+  padding: 4px 8px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.phase-strip-item[data-current] {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+.phase-strip strong {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.phase-strip-name,
+.phase-strip-mean {
+  overflow: hidden;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phase-strip-name {
+  max-width: 120px;
+  margin: 0 auto;
+}
+
+/* This layout places its averages and progress bar itself. The phases take one
+   row above the bar, as wide as the room it keeps for the digits. */
+@media (min-width: 901px) {
+  .workspace.is-cstimer .phase-strip {
+    position: absolute;
+    bottom: calc(var(--footer-space) + max(4%, 20px) + var(--avg-shift) + 34px);
+    left: var(--mid);
+    flex-wrap: nowrap;
+    width: var(--digit-width);
+    padding: 0;
+    transform: translateX(-50%);
+  }
+
+  .workspace.is-cstimer .phase-strip-item {
+    flex: 0 1 84px;
+    min-width: 0;
+    padding: 2px 4px;
+  }
+}
+
+@media (min-width: 901px) and (max-height: 900px) {
+  .workspace.is-cstimer .phase-strip-mean {
+    display: none;
+  }
+}
+
+.is-timer-fullscreen .phase-strip {
+  padding-bottom: 18px;
+}
+
+/* Many phases need several rows here, so the means give way to the digits. */
+@media (max-width: 680px), (max-height: 520px) {
+  .phase-strip:has(> :nth-child(5)) {
+    gap: 3px;
+  }
+
+  .phase-strip:has(> :nth-child(5)) .phase-strip-item {
+    min-width: 62px;
+    padding: 2px 5px;
+  }
+
+  .phase-strip:has(> :nth-child(5)) .phase-strip-mean {
+    display: none;
+  }
+}
+
+.phase-times {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.phase-times dt {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.phase-times dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.solve-menu-header .phase-times {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fill, minmax(47px, 1fr));
+  gap: 2px 6px;
+  margin-top: 4px;
+}
+
+.solve-menu-header .phase-times dt {
+  overflow: hidden;
+  font-size: 0.62rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.solve-menu-header .phase-times dd {
+  font-size: 0.72rem;
+}
+
+.solve-menu:has(.phase-times) {
+  max-height: min(440px, calc(100vh - 16px));
+}

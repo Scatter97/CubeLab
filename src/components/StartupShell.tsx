@@ -17,6 +17,7 @@ import { ScramblePanel } from './ScramblePanel'
 import { DEFAULT_STATS_SPLIT, SidebarSplit } from './SidebarSplit'
 import { TimeEntry } from './TimeEntry'
 import { TimerAverages, type TimerAverage } from './TimerAverages'
+import { PhaseStrip } from './PhaseStrip'
 import { TimerStage } from './TimerStage'
 import { TimesWidthHandle } from './TimesWidthHandle'
 
@@ -196,7 +197,10 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
           showTimerDecimalSmall={hint.showTimerDecimalSmall}
           inspectionEnabled={hint.inspectionEnabled}
           inspectionCountDirection={settings.inspectionCountDirection}
-          entry={settings.solveEntryMode === 'typing'
+          phaseStrip={hint.phases ? (
+            <PhaseStrip phases={hint.phases} state={initialTimerState} solves={[]} useMilliseconds={false} hideRunningTimes={false} />
+          ) : undefined}
+          entry={settings.solveEntryMode === 'typing' && !hint.phases
             ? <TimeEntry averages={stageAverages} timerFont={settings.timerFont} showHoldProgressBar={settings.showHoldProgressBar} locked disabledHint={LOADING} />
             : undefined}
           onPress={noop}

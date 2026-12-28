@@ -680,7 +680,7 @@ These are current boundaries; dated repair details are in the
 - **Confirm Time only edits the result and comment of the latest solve.** Older
   solves, copying and deletion use the solve history action menu. Typing opens
   its comment box, except Space and any key within half a second of a stop, so
-  a stray letter struck just before Space can put Space in the comment. CubeLab does not store phase splits or
+  a stray letter struck just before Space can put Space in the comment. It does not show phase times, and CubeLab does not store
   reconstructions, so those csTimer fields are not available. Changes use the
   normal solve persistence path.
 - **Comment edits require a durable write.** A quota failure or a pending
@@ -724,6 +724,12 @@ These are current boundaries; dated repair details are in the
   values; CubeLab does not audit contrast for arbitrary custom combinations.
   Hold-to-preview shows the timer states, but low-contrast color choices remain
   the user's responsibility.
+- **Phases cannot be changed after a session is created**, and phase times cannot be
+  edited. Phased sessions merge only with the same number of phases. A solve that
+  missed a press must be deleted or marked DNF. Analytics has no phase charts.
+- **An older CubeLab version loses phases.** It shows a phased session as practice
+  and drops the phase times from records it saves. The solves and their total
+  times stay. Export a backup before going back to an older version.
 - **Spoken inspection calls are in English only.** They are two short synthetic
   recordings.
 - **Metronome timing depends on the browser's audio clock.** Clicks and time

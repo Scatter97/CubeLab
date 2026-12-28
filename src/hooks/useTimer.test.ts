@@ -193,3 +193,23 @@ describe('useTimer destination capture', () => {
     expect(result.current.state.status).toBe('idle')
   })
 })
+
+describe('useTimer phases', () => {
+  afterEach(cleanup)
+
+  it('keeps the number of phases the solve started with', () => {
+    let clock = 0
+    const onSolve = vi.fn()
+    const { result, rerender } = renderHook(({ phaseCount }: { phaseCount?: number }) => useTimer({
+      inspectionEnabled: false, holdDurationMs: 0, onSolve, phaseCount, now: () => clock,
+    }), { initialProps: { phaseCount: 2 as number | undefined } })
+    const pressAt = (at: number) => act(() => { clock = at; result.current.press('keyboard') })
+    pressAt(0)
+    act(() => result.current.release('keyboard'))
+    rerender({ phaseCount: undefined })
+    pressAt(1_000)
+    expect(onSolve).not.toHaveBeenCalled()
+    pressAt(3_000)
+    expect(onSolve).toHaveBeenCalledExactlyOnceWith({ rawMs: 3_000, penalty: 'none', phaseSplitsMs: [1_000] })
+  })
+})

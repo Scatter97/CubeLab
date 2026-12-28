@@ -100,8 +100,10 @@ including interaction rules, settings defaults, session overrides and persistenc
   you request a restore manually. A short completion summary (about 1.5
   seconds, with a skip action) opens the timer with the Main Event active when available. **Settings → Data & backups → Setup assistant** reopens the
   flow non-destructively; existing users are not prompted after an update.
+- **Phased sessions** time each step of a solve, such as cross, F2L, OLL and PLL.
+  Choose **Phased** when creating a session, then 2 to 10 named phases.
 - **Competition sessions** created from the normal session dialog. Choose
-  Practice or Competition, then an immutable round format: ao5, ao12, ao50,
+  **Competition**, then an immutable round format: ao5, ao12, ao50,
   mo3, or bo3. New 6×6, 7×7 and FM sessions preselect mo3, blindfolded events
   preselect bo3, and every other event preselects ao5. Timed solves fill the open round automatically, spill into
   the next round when full, and persist as ordinary solves with round membership.
@@ -471,7 +473,14 @@ including interaction rules, settings defaults, session overrides and persistenc
   for sessions with solves, malformed solve lists, or malformed rows reject the
   file with a session/solve error before preview or confirmation. Missing solve
   dates retain the existing session-date/current-time fallback; valid imports
-  add sessions while leaving existing settings and history unchanged.
+  add sessions while leaving existing settings and history unchanged. Solves with
+  csTimer phase times go into their own phased session. A csTimer session that
+  mixes them with ordinary solves, or changes its number of phases, becomes one
+  session for each, such as `Main` and `Main (4 phases)`. csTimer does not store
+  phase names, so they are named Phase 1, Phase 2 and so on. A solve whose phase
+  times do not add up is imported as an ordinary solve, and the preview says so.
+  Imports made before phased sessions existed left the phase times out; import the
+  csTimer file again to get them.
 - **Google Drive backup is a complete snapshot.** Settings → Data & backups → Google
   Drive backup uploads a compressed copy of sessions, solves, settings,
   Training history and portable display preferences. It shows the latest backup,
@@ -871,6 +880,8 @@ and wider).
 | Show or hide statistic cards, add custom averages, and choose precision | Use Settings → Statistics for precision and scroll to Customize statistics panel for visibility and custom averages |
 | Switch session | Open the session selector, then choose a name with the pointer or arrow keys and <kbd>Enter</kbd> |
 | Create a competition | Choose **New session**, set **Competition**, then pick the round format |
+| Time each step of a solve | Choose **New session**, set **Phased**, then pick the method or name the phases |
+| End a phase | Press the timer key or tap the timer, as when stopping. The last press stops the solve |
 | Convert a competition to practice | Open the session settings gear and use **Convert to practice…** |
 | Create a session | Use **New session** beside the session selector |
 | Keep a session out of Analytics | Check **Unofficial** when creating it, or later in the session settings gear |
@@ -951,6 +962,20 @@ after a held confirmation. Conversion is one-way: the format is removed and
 every solve's round fields are flattened. Practice to competition is never
 offered.
 
+**Phased** sessions record a time for each phase of a solve. Pick a method (CFOP,
+Roux or Blindfolded) or set the number of phases, 2 to 10, and name them. Each
+press during a solve ends the current phase and the last one stops the timer.
+A press within 50 ms of the one before is ignored. The phases show below the time
+with the session's mean for each, leaving out DNFs. An older solve's phases are in
+its action menu. **Settings → Timer** can hide the running time, which hides the
+phase times until the solve ends.
+
+Only phased sessions record phases, and their solves always come from the timer:
+typed entry is off there. The phases and the session type cannot change after the
+session is created. Phase times do not include a +2. Statistics, personal bests
+and Analytics use the whole solve, and Analytics counts these sessions as
+Practice.
+
 **Unofficial** in the create dialog and in **Session settings** leaves every
 solve in the session, past and future, out of Analytics. Uncheck it to bring
 them back; no solve is changed. The Timer's own statistics, history and personal
@@ -998,13 +1023,17 @@ when every solve moves. The split dialog can create practice (the default) or,
 when the source is a competition session, a competition session with its own
 format; moved solves then re-enter through the destination's grouping rule.
 Merging into a competition destination assigns incoming solves to its rounds,
-while merging into practice drops round membership. Both actions require a held
+while merging into practice drops round membership. A phased session can only
+merge with one that has the same number of phases, so no phase time is dropped or
+invented. The destination's phase names are kept. Splitting a phased session makes
+another one with the same phases. Both actions require a held
 confirmation and state that they cannot be undone without a previous backup.
 
 **Export CSV** in **Session settings** saves the session for a spreadsheet, one
 row per solve and oldest first: time in seconds with any +2 added (or `DNF`),
 penalty, time without the penalty, scramble, local date and comment, plus the
-round number in a competition session. A comment that starts like a formula gets
+round number in a competition session and a column for each phase in a phased
+one. A comment that starts like a formula gets
 a leading apostrophe so the spreadsheet shows it as text. The file is for
 reading and calculating. CubeLab cannot import it, so keep using a backup to
 move or restore data.

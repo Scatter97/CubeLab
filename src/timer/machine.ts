@@ -8,6 +8,9 @@ export const HOLD_TO_ARM_MS = 300
 /** Absorb double taps without delaying a stop or extending the window. */
 export const RESTART_GUARD_MS = 250
 
+/** Ignores a key bounce or a second finger that lands just after a phase press. */
+export const PHASE_GUARD_MS = 50
+
 export type TimerInput = 'keyboard' | 'pointer'
 export type TimerPhase = 'idle' | 'inspection' | 'holding' | 'ready' | 'running'
 
@@ -40,6 +43,11 @@ export interface RunningState {
   readonly startedAt: number
   readonly inspectionStartedAt: number | null
   readonly input: TimerInput
+  /** Only for a phased solve. Every press but the last adds a split. */
+  readonly phases?: {
+    readonly count: number
+    readonly splitsMs: readonly number[]
+  }
 }
 
 export type TimerState =
@@ -57,13 +65,14 @@ export type TimerEvent =
       inspectionEnabled: boolean
       holdDurationMs?: number
     }
-  | { type: 'release'; at: number; input: TimerInput }
+  | { type: 'release'; at: number; input: TimerInput; phaseCount?: number }
   | { type: 'tick'; at: number }
   | { type: 'cancel' }
 
 export interface TimerCompletion {
   rawMs: number
   penalty: Penalty
+  phaseSplitsMs?: number[]
 }
 
 export interface TimerTransition {
@@ -103,6 +112,11 @@ function inspectionPenaltyAt(
 ): Penalty {
   if (inspectionStartedAt === null) return 'none'
   return penaltyForInspection(startedAt - inspectionStartedAt)
+}
+
+/** Fixed when the solve starts, so a later session change cannot alter it. */
+function startingPhases(count = 1): Pick<RunningState, 'phases'> {
+  return count > 1 ? { phases: { count, splitsMs: [] } } : {}
 }
 
 /**
@@ -148,6 +162,16 @@ export function transitionTimer(
           }
         case 'running': {
           const rawMs = Math.max(0, event.at - state.startedAt)
+          const { phases } = state
+          if (phases) {
+            const last = phases.splitsMs.at(-1)
+            if (last !== undefined && rawMs - last < PHASE_GUARD_MS) return { state }
+            if (phases.splitsMs.length < phases.count - 1) {
+              return {
+                state: { ...state, phases: { ...phases, splitsMs: [...phases.splitsMs, rawMs] } },
+              }
+            }
+          }
           return {
             state: { status: 'idle', restartAt: event.at + RESTART_GUARD_MS },
             completed: {
@@ -156,6 +180,7 @@ export function transitionTimer(
                 state.startedAt,
                 state.inspectionStartedAt,
               ),
+              ...(phases ? { phaseSplitsMs: [...phases.splitsMs] } : {}),
             },
           }
         }
@@ -180,6 +205,7 @@ export function transitionTimer(
               startedAt: event.at,
               inspectionStartedAt: state.inspectionStartedAt,
               input: state.input,
+              ...startingPhases(event.phaseCount),
             },
           }
         }
@@ -201,6 +227,7 @@ export function transitionTimer(
             startedAt: event.at,
             inspectionStartedAt: state.inspectionStartedAt,
             input: state.input,
+            ...startingPhases(event.phaseCount),
           },
         }
       }

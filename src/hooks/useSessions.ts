@@ -94,6 +94,7 @@ export interface UseSessionsResult {
     preferences?: SessionPreferences,
     competitionFormat?: CompetitionFormat,
     unofficial?: boolean,
+    phases?: readonly string[],
   ) => string | null
   convertSessionToPractice: (id: string) => boolean | Promise<boolean>
   renameSession: (id: string, name: string) => boolean
@@ -518,6 +519,7 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
         scramble: input.scramble,
         comment: '',
         createdAt: Date.now(),
+        ...(input.phaseSplitsMs ? { phaseSplitsMs: input.phaseSplitsMs.map(Math.floor) } : {}),
       }
       if (getApplicationRepository()) timerIds.current.set(solve.id, holdShared(ACTIVITY_LOCK))
       else watchTimerSolve(solve.id)
@@ -629,6 +631,7 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
       preferences?: SessionPreferences,
       competitionFormat?: CompetitionFormat,
       unofficial?: boolean,
+      phases?: readonly string[],
     ): string | null => {
       const result = createSessionInData(dataRef.current, name, {
         inspectionEnabled,
@@ -636,6 +639,7 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
         preferences,
         competitionFormat,
         unofficial,
+        phases,
         editorId: editorId,
       })
       if (!result) return null

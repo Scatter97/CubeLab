@@ -14,6 +14,7 @@ import {
 import type { Backup } from '../lib/backup'
 import { MAX_BACKUP_BYTES } from '../lib/backupLimits'
 import type { CsTimerImportPreview } from '../lib/csTimerImport'
+import { unreadablePhasesNote } from '../lib/phases'
 import { CUBELAB_EVENTS, getEventLabel } from '../lib/events'
 import {
   buildFreshSessionSetup,
@@ -1221,6 +1222,9 @@ export function Onboarding({
                               <span className="onboarding-cs-name">
                                 {session.name}
                               </span>
+                              {session.phaseCount ? (
+                                <span className="competition-format-badge">{session.phaseCount} phases</span>
+                              ) : null}
                             </th>
                             <td>{session.eventLabel}</td>
                             <td>{formatCount(session.solveCount)}</td>
@@ -1229,6 +1233,11 @@ export function Onboarding({
                       </tbody>
                     </Table>
                   </div>
+                  {importPreview.unreadablePhaseCount > 0 ? (
+                    <p className="onboarding-note">
+                      {unreadablePhasesNote(importPreview.unreadablePhaseCount)}
+                    </p>
+                  ) : null}
                   {importNotice ? (
                     <p className="onboarding-note" role="status">
                       {importNotice}

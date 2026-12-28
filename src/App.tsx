@@ -55,6 +55,7 @@ import { StatsPanel } from './components/StatsPanel'
 import { DEFAULT_STATS_SPLIT, SidebarSplit } from './components/SidebarSplit'
 import { TimeEntry } from './components/TimeEntry'
 import { TimerAverages, type TimerAverage } from './components/TimerAverages'
+import { PhaseStrip } from './components/PhaseStrip'
 import { TimerStage } from './components/TimerStage'
 import { Toast } from './components/Toast'
 import { useBackupFiles } from './hooks/useBackupFiles'
@@ -113,6 +114,7 @@ import {
   isCompetitionSession,
   type CompetitionRound,
 } from './lib/competition'
+import { sessionPhases } from './lib/phases'
 import { createDriveTransport } from './lib/driveTransport'
 import { isSiteResetInProgress } from './lib/siteReset'
 import { whenSettled } from './lib/whenSettled'
@@ -135,7 +137,7 @@ import type {
   PuzzleEvent,
   SessionPreferences,
 } from './types'
-import { activeInspectionStartedAt, type TimerInput } from './timer/machine'
+import { activeInspectionStartedAt, type TimerCompletion, type TimerInput } from './timer/machine'
 
 const TrainingPage = lazy(() => import('./components/TrainingPage'))
 const TrainingHub = lazy(() => import('./components/training/TrainingHub'))
@@ -383,7 +385,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   // session changes also refresh the statistics but never set this marker.
   const pendingRecord = useRef<string | null>(null)
   const handleSolve = useCallback(
-    (completion: { rawMs: number; penalty: Penalty }, typedScramble?: string) => {
+    (completion: TimerCompletion, typedScramble?: string) => {
       // A typed entry passes the scramble of the render it was confirmed in.
       // It can be recorded from a child effect, before the ref is refreshed.
       const activeScramble = typedScramble ?? scrambleRef.current
@@ -394,6 +396,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           rawMs: completion.rawMs,
           penalty: completion.penalty,
           scramble: activeScramble,
+          phaseSplitsMs: completion.phaseSplitsMs,
         },
         activeEvent,
       )
@@ -463,6 +466,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     scrambleAlignment:
       activeSession.preferences?.scrambleAlignment ?? settings.scrambleAlignment,
   }
+  const phases = sessionPhases(activeSession)
   // Presentation copy for the next reload's locked Timer shell. Onboarding
   // removes it so a reload there keeps the plain startup card.
   const shellDecimalSmall = effectiveSettings.showTimerDecimalSmall
@@ -475,12 +479,14 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     inspectionEnabled: activeInspectionEnabled,
     showTimerDecimalSmall: shellDecimalSmall,
     scrambleAlignment: shellAlignment,
-  }), [activeEvent, activeInspectionEnabled, activeSession.id, activeSession.name, onboarding, settings, shellAlignment, shellDecimalSmall])
+    phases: phases ?? undefined,
+  }), [activeEvent, activeInspectionEnabled, activeSession.id, activeSession.name, onboarding, phases, settings, shellAlignment, shellDecimalSmall])
   useEffect(() => writeStartupShellHint(startupShellHint), [startupShellHint])
 
   const timer = useTimer({
     inspectionEnabled: view === 'training' ? false : activeInspectionEnabled,
     holdDurationMs: view === 'training' ? settings.holdDurationMs : effectiveSettings.holdDurationMs,
+    phaseCount: view === 'training' ? undefined : phases?.length,
     onStart: view === 'training' ? training.controller.beginAttempt : undefined,
     onSolve: (completion) => {
       if (view === 'training') {
@@ -493,6 +499,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       } else handleSolve(completion)
     },
   })
+  const runningPhase = timer.state.status === 'running' && timer.state.phases
+    ? phases?.[timer.state.phases.splitsMs.length]
+    : undefined
   useTabUpdates(timer.state.status === 'idle')
   useSolveBeeps(
     view !== 'training' && timer.state.status === 'running'
@@ -717,7 +726,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const timerActive = timer.state.status !== 'idle'
   // Typed entry replaces the Timer view's timer. Training always uses the
   // timer, and a solve that is somehow in flight keeps its timer to the end.
-  const typedEntry = view === 'timer' && settings.solveEntryMode === 'typing' && !timerActive
+  // Phase times come only from the timer, so a phased session always uses it.
+  const typedEntry = view === 'timer' && settings.solveEntryMode === 'typing' && !timerActive && !phases
   const timeEntryRef = useRef<HTMLInputElement | null>(null)
   const confirmCommentRef = useRef<HTMLTextAreaElement | null>(null)
   const detailIndex = solveDetails && solveDetails.sessionId === activeSession.id && view === 'timer'
@@ -1155,6 +1165,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       preferences?: SessionPreferences,
       competitionFormat?: CompetitionFormat,
       unofficial?: boolean,
+      phases?: readonly string[],
     ): boolean => {
       if (timer.state.status !== 'idle') return false
       const id = createSession(
@@ -1164,6 +1175,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         preferences,
         competitionFormat,
         unofficial,
+        phases,
       )
       if (id) {
         selectSession(id)
@@ -1577,6 +1589,16 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             inspectionCountDirection={effectiveSettings.inspectionCountDirection}
             alert={timerAlert}
             inspectionWarningVisualScope={effectiveSettings.inspectionWarningVisualScope}
+            phaseStrip={phases ? (
+              <PhaseStrip
+                phases={phases}
+                state={timer.state}
+                solves={solves}
+                useMilliseconds={settings.useMilliseconds}
+                hideRunningTimes={effectiveSettings.timerUpdateMode === 'none'}
+              />
+            ) : undefined}
+            runningAction={runningPhase ? `finish ${runningPhase}` : undefined}
             entry={typedEntry ? (
               <TimeEntry
                 averages={timerCsTimerLayout ? undefined : timerAverages}
@@ -1706,6 +1728,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               csTimerSolveMenu={settings.csTimerSolveMenu && !phone}
               onOpenDetails={openSolveDetails}
               solves={insightSolves}
+              phases={phases ?? undefined}
               timerActive={timerActive}
               competition={competition ?? undefined}
               onSetPenalty={handleSetPenalty}
@@ -1829,6 +1852,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         index={detailIndex}
         size={solveDetails?.size ?? 1}
         event={activeEvent}
+        phases={phases ?? undefined}
         trimming={averageTrimming}
         precision={settings.statPrecision}
         onSetPenalty={setPenaltyWithUndo}
@@ -1973,7 +1997,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         defaultInspectionEnabled={sessionInspectionEnabled}
         skipBlindInspection={settings.skipBlindInspection}
         onClose={() => setCreateSessionOpen(false)}
-        onCreate={(name, event, preferences, competitionFormat, unofficial) =>
+        onCreate={(name, event, preferences, competitionFormat, unofficial, phases) =>
           Boolean(
             handleCreateSession(
               name,
@@ -1981,6 +2005,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               preferences,
               competitionFormat,
               unofficial,
+              phases,
             ),
           )
         }

@@ -4,10 +4,12 @@ import { useMemo, useState } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import type { Session, SessionsData } from '../types'
 import {
+  getPhaseMergeError,
   getSessionDisplayNames,
   normalizeSessionName,
 } from '../lib/sessions'
 import { getEventLabel } from '../lib/events'
+import { sessionPhases } from '../lib/phases'
 import { formatSolveCount } from '../lib/format'
 import { HoldToConfirmButton } from './HoldToConfirmButton'
 import { CloseIcon } from './Icons'
@@ -50,6 +52,7 @@ function compatibleSource(source: Session, target: Session): boolean {
   const targetEvent = eventOf(target)
   return (
     eventOf(source) === targetEvent &&
+    !getPhaseMergeError(source, target) &&
     [...source.solves, ...target.solves].every(
       (solve) => solve.event === targetEvent,
     )
@@ -152,6 +155,7 @@ function MergeSessionsContent({
 
   const target =
     sessions.sessions.find((session) => session.id === targetId) ?? null
+  const targetPhases = target && sessionPhases(target)
   const selectedSources = sessions.sessions.filter((session) =>
     selectedSourceIds.includes(session.id),
   )
@@ -334,7 +338,8 @@ function MergeSessionsContent({
                           </span>
                           {!compatible ? (
                             <span className="merge-source-reason">
-                              Uses a different event, so it cannot be merged.
+                              {(eventOf(session) === eventOf(target) && getPhaseMergeError(session, target)) ||
+                                'Uses a different event, so it cannot be merged.'}
                             </span>
                           ) : null}
                         </span>
@@ -393,6 +398,14 @@ function MergeSessionsContent({
                   after all solves are placed in the destination. The
                   destination becomes active.
                 </p>
+                {targetPhases && selectedSources.some(
+                  (source) => sessionPhases(source)?.join() !== targetPhases.join(),
+                ) ? (
+                  <p className="settings-note" data-testid="merge-phase-names">
+                    The phase names differ. Every solve keeps its phase times and
+                    uses the destination’s names: {targetPhases.join(', ')}.
+                  </p>
+                ) : null}
               </section>
             ) : null}
 

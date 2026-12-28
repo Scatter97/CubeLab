@@ -148,6 +148,10 @@ export function mergeSolveFields(local: Solve, remote: Solve): Solve {
 
   const importSource = local.importSource ?? remote.importSource
   const round = mergeRoundMembership(local, remote)
+  // Splits belong to the time that won. Equal times keep whichever copy has them.
+  const phaseSplitsMs = local.rawMs === remote.rawMs
+    ? local.phaseSplitsMs ?? remote.phaseSplitsMs
+    : values.rawMs === local.rawMs ? local.phaseSplitsMs : remote.phaseSplitsMs
   return {
     id: local.id,
     event,
@@ -161,5 +165,6 @@ export function mergeSolveFields(local: Solve, remote: Solve): Solve {
     ...(importSource ? { importSource } : {}),
     ...(round.roundId ? { roundId: round.roundId } : {}),
     ...(round.roundIndex !== undefined ? { roundIndex: round.roundIndex } : {}),
+    ...(phaseSplitsMs ? { phaseSplitsMs } : {}),
   }
 }

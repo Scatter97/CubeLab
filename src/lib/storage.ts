@@ -18,6 +18,7 @@ import {
   isValidRoundId,
   isValidRoundIndex,
 } from './competition'
+import { isPhaseSplits, parsePhases } from './phases'
 import { createId } from './id'
 import { isDateTimestamp } from './dates'
 import { normalizeStoredEvent } from './events'
@@ -39,7 +40,7 @@ export const SOLVES_STORAGE_KEY = 'cubelab:solves:v1'
 export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
-export const SESSIONS_VERSION = 8
+export const SESSIONS_VERSION = 9
 export const SETTINGS_STORAGE_VERSION = 34
 
 export interface StorageLike {
@@ -234,6 +235,10 @@ export function parseSolve(value: unknown): Solve | null {
     ...(isValidRoundIndex(value.roundIndex)
       ? { roundIndex: value.roundIndex }
       : {}),
+    // v1–8 had no phase splits. Unreadable ones are left out; the solve stays.
+    ...(isPhaseSplits(value.phaseSplitsMs, value.rawMs)
+      ? { phaseSplitsMs: [...value.phaseSplitsMs] }
+      : {}),
   }
 }
 
@@ -296,13 +301,16 @@ function parseSession(value: unknown): Session | null {
     }
   }
 
+  const phases = value.kind === 'phased' ? parsePhases(value.phases) : null
   const kind =
     value.kind === 'competition' &&
     isCompetitionFormat(value.competitionFormat)
       ? ('competition' as const)
-      : value.kind === 'practice'
-        ? ('practice' as const)
-        : undefined
+      : phases
+        ? ('phased' as const)
+        : value.kind === 'practice'
+          ? ('practice' as const)
+          : undefined
 
   return {
     id: value.id,
@@ -311,6 +319,7 @@ function parseSession(value: unknown): Session | null {
     ...(kind === 'competition' && isCompetitionFormat(value.competitionFormat)
       ? { competitionFormat: value.competitionFormat }
       : {}),
+    ...(phases ? { phases } : {}),
     // v1–7 had no unofficial sessions. Absent means official.
     ...(value.unofficial === true ? { unofficial: true } : {}),
     event:

@@ -24,6 +24,7 @@ import {
   parseCsTimerBackup,
 } from '../lib/csTimerImport'
 import type { CsTimerImportPreview } from '../lib/csTimerImport'
+import { unreadablePhasesNote } from '../lib/phases'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { loadSettings } from '../lib/storage'
 import type { Session } from '../types'
@@ -381,6 +382,9 @@ export function DataDialog({
                           <span className="cs-preview-name">
                             {session.name}
                           </span>
+                          {session.phaseCount ? (
+                            <span className="competition-format-badge">{session.phaseCount} phases</span>
+                          ) : null}
                         </th>
                         <td className="cs-preview-count">
                           {formatCount(session.solveCount)}
@@ -390,6 +394,12 @@ export function DataDialog({
                   </tbody>
                 </Table>
               </div>
+
+              {csPreview.unreadablePhaseCount > 0 ? (
+                <p className="cs-preview-notice" data-testid="cs-preview-phases">
+                  {unreadablePhasesNote(csPreview.unreadablePhaseCount)}
+                </p>
+              ) : null}
 
               {previewNotice ? (
                 <p

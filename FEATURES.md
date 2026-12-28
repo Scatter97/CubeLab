@@ -316,6 +316,16 @@ Owners: [events](src/lib/events.ts), [scramble queue](src/hooks/useScramble.ts),
 - Competition to practice conversion is one-way and requires a held confirmation;
   it removes the format and flattens every solve's round fields. Practice to
   competition is never offered.
+- **Phased** sessions hold 2 to 10 named phases, fixed when the session is created,
+  with presets for CFOP, Roux and Blindfolded. Each press ends a phase and the last
+  one stops the solve. Splits are stored with the solve as whole milliseconds from
+  the start, so the phases always add up to its time.
+- Phase times and session means show below the timer, in the solve menu, in the
+  csTimer solve dialog and in the CSV export. Only phased sessions record them, and
+  typed entry is off there.
+- Phased sessions merge only with the same number of phases, never convert to
+  another type, and split into the same phases. csTimer solves with phase times
+  import into their own phased session.
 - Selector has separate selection and drag handles, arrow-key reordering and
   accessible Up/Down move controls. Reordering does not select another session.
 - Session ordering persists locally, round-trips in native backups and syncs as
@@ -501,8 +511,8 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
 - Result changes are locked while the timer or a pending insight state is
   active. An empty session shows a no-solves state. The tool always targets the
   latest solve; older solves use the history action menu.
-- Phase splits and reconstructions are not part of CubeLab's solve model, so the
-  corresponding csTimer fields are not shown.
+- It does not show phase times, and CubeLab has no reconstructions, so those
+  csTimer fields are missing here.
 
 ### Time Trend chart
 
@@ -920,7 +930,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v8, Settings schema v34, Training schema v1, and native backup
+- Sessions schema v9, Settings schema v34, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.

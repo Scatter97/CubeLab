@@ -66,6 +66,10 @@ interface TimerStageProps {
    * press, hold or pointer gesture can reach the timer.
    */
   entry?: ReactNode
+  /** The phases of a phased session, drawn below the digits. */
+  phaseStrip?: ReactNode
+  /** What the next press does during a solve. */
+  runningAction?: string
   /** Current averages drawn below the digits. Typed entry draws its own. */
   averages?: TimerAverage[]
   onPress: (input: TimerInput) => void
@@ -135,6 +139,8 @@ export function TimerStage({
   inspectionWarningVisualScope = 'timer',
   overlay = null,
   entry = null,
+  phaseStrip = null,
+  runningAction = 'stop',
   averages = [],
   onPress,
   onRelease,
@@ -246,7 +252,7 @@ export function TimerStage({
     if (disabled) return `Timer unavailable: ${disabledHint}`
     const press = timerInputMode === 'mouse' ? 'Click or tap' : timerInputMode === 'both' ? 'Press Space, click or tap' : 'Press Space or tap'
     const hold = timerInputMode === 'mouse' ? 'Press and hold the timer' : 'Hold Space or press and hold the timer'
-    if (isRunning) return `Timer running${hidesRunningTime ? '' : ` at ${mainValue}`}. ${press} to stop.`
+    if (isRunning) return `Timer running${hidesRunningTime ? '' : ` at ${mainValue}`}. ${press} to ${runningAction}.`
     if (inspection) {
       if (state.status === 'ready') {
         return `Inspection, ${inspection.value}. Timer armed. Release to start.`
@@ -337,6 +343,8 @@ export function TimerStage({
           </span>
           <StageAverages averages={averages} />
         </span>
+
+        {phaseStrip}
 
         {inspectionCue && <span className="inspection-cue" aria-hidden="true">{inspectionCue}</span>}
 

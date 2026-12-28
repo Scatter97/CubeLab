@@ -203,6 +203,22 @@ describe('pending completion buffer', () => {
     ])
   })
 
+  it.each(['session-a', 'session-b'])('keeps phase times when the session left in storage is %s', (id) => {
+    const phases = { kind: 'phased' as const, phases: ['Cross', 'F2L', 'Last layer'] }
+    const phased = solve({ phaseSplitsMs: [1_500, 8_000] })
+    expect(recordPendingCompletion(data({ sessions: [session(phases)] }), data({
+      sessions: [session({ ...phases, solves: [phased] })],
+    }), storage)).toBe(true)
+    const loaded = loadPendingCompletion(storage)
+    if (loaded.status !== 'ok') throw new Error('completion missing')
+    // The second case has lost the phased session, so a recovery session takes the solve.
+    const applied = applyPendingCompletion(data({
+      sessions: [session(id === 'session-a' ? phases : { id, name: 'Evening' })],
+    }), loaded.completion)
+    const owner = applied.sessions.find((entry) => entry.solves.length > 0)
+    expect(owner).toMatchObject({ ...phases, solves: [{ id: 'solve-new', phaseSplitsMs: [1_500, 8_000] }] })
+  })
+
   it('routes a buffered solve into a compatible recovery session when its owner was reclassified', () => {
     const baseline = data()
     const local = data({

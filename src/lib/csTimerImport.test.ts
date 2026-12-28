@@ -786,3 +786,63 @@ describe('csTimer numeric validation before preview and import', () => {
     expect(parseCsTimerBackup(invalidUnknown, loadSettings()).ok).toBe(false)
   })
 })
+
+describe('csTimer phase times', () => {
+  // The shape csTimer 2026-12 writes: the total, then earlier phases, latest first.
+  const phasedRow = (head: unknown[], date = 1_700_000_000) => [head, 'R U', '', date]
+  const parse = (rows: unknown[], existingSessionNames: string[] = []) => emptySessions(parseCsTimerBackup(cstimer({
+    sessions: { session1: rows },
+    sessionData: { 1: { name: 'Main', opt: {} } },
+  }), settings, { existingSessionNames }))
+
+  it('puts phased solves in a phased session and the rest in an ordinary one', () => {
+    const { backup, preview } = parse([
+      phasedRow([0, 1_650, 1_240, 1_031, 303]),
+      row(12_000),
+      phasedRow([2_000, 9_000, 4_000]),
+      phasedRow([-1, 1_614, 1_210, 1_006, 303]),
+    ])
+    expect(backup.sessions.sessions.map((item) => [item.name, item.kind, item.phases, item.solves.map((solve) =>
+      [solve.rawMs, solve.penalty, solve.phaseSplitsMs, solve.importSource?.solveIndex])])).toEqual([
+      ['Main', undefined, undefined, [[12_000, 'none', undefined, 1]]],
+      ['Main (4 phases)', 'phased', ['Phase 1', 'Phase 2', 'Phase 3', 'Phase 4'], [
+        [1_614, 'dnf', [303, 1_006, 1_210], 3], [1_650, 'none', [303, 1_031, 1_240], 0],
+      ]],
+      ['Main (2 phases)', 'phased', ['Phase 1', 'Phase 2'], [[9_000, '+2', [4_000], 2]]],
+    ])
+    expect(preview).toMatchObject({ totalSessions: 3, totalSolves: 4, unreadablePhaseCount: 0 })
+    expect(preview.sessions.map((item) => [item.index, item.sessionNumber, item.solveCount, item.phaseCount])).toEqual([
+      [0, 1, 1, undefined], [1, 1, 2, 4], [2, 1, 1, 2],
+    ])
+    // Everything survives storage and a native backup.
+    expect(parseSessionsData(JSON.parse(JSON.stringify(backup.sessions)))).toEqual(backup.sessions)
+    const restored = parseBackup(serializeBackup(backup))
+    expect(restored.ok && restored.backup.sessions).toEqual(backup.sessions)
+  })
+
+  it('keeps the name when every solve has the same phases', () => {
+    const { backup } = parse([phasedRow([0, 900, 400])], ['Main'])
+    expect(backup.sessions.sessions).toHaveLength(1)
+    expect(backup.sessions.sessions[0]).toMatchObject({ kind: 'phased', name: 'Main(1)' })
+  })
+
+  it('shortens a long name to fit the number of phases', () => {
+    const result = emptySessions(parseCsTimerBackup(cstimer({
+      sessions: { session1: [row(), phasedRow([0, 900, 400])] },
+      sessionData: { 1: { name: 'N'.repeat(60) } },
+    }), settings))
+    expect(result.backup.sessions.sessions[1]!.name).toBe(`${'N'.repeat(29)} (2 phases)`)
+  })
+
+  it.each([
+    [[0, 1_000, 1_200]], [[0, 1_000, 200, 500]], [[0, 1_000, 'x']], [[0, 1_000, -1]],
+    [[0, 1_000, ...Array.from({ length: 10 }, () => 5)]],
+  ])('imports %j as an ordinary solve and says so', (head) => {
+    const { backup, preview } = parse([phasedRow(head)])
+    expect(preview.unreadablePhaseCount).toBe(1)
+    expect(backup.sessions.sessions).toHaveLength(1)
+    expect(backup.sessions.sessions[0]).not.toHaveProperty('kind')
+    expect(backup.sessions.sessions[0]!.solves).toMatchObject([{ rawMs: 1_000 }])
+    expect(backup.sessions.sessions[0]!.solves[0]).not.toHaveProperty('phaseSplitsMs')
+  })
+})

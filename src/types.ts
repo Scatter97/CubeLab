@@ -138,6 +138,11 @@ export interface Solve {
   roundId?: string
   /** Zero-based attempt position within the round, 0..999. */
   roundIndex?: number
+  /**
+   * Only in a phased session: the time at which each phase ended, counted from
+   * the start of the solve. The last phase ends at `rawMs` and has no entry.
+   */
+  phaseSplitsMs?: number[]
 }
 
 /** `none` hides the running time and shows "Solve" instead. */
@@ -427,7 +432,7 @@ export interface SessionOrdering {
  * Timestamps are wall-clock metadata only; solve duration always comes from
  * the monotonic timer.
  */
-export type SessionKind = 'practice' | 'competition'
+export type SessionKind = 'practice' | 'competition' | 'phased'
 
 export interface Session {
   id: string
@@ -435,6 +440,8 @@ export interface Session {
   /** Absent means practice. Competition sessions carry an immutable format. */
   kind?: SessionKind
   competitionFormat?: CompetitionFormat
+  /** Two to ten phase names, set when a phased session is created. */
+  phases?: string[]
   /** True keeps every solve in this session out of Analytics. Absent means official. */
   unofficial?: boolean
   /** True only for CubeLab's untouched, auto-created local placeholder. */

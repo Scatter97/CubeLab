@@ -25,6 +25,7 @@ import {
   getCompetitionFormatById,
   isCompetitionSession,
 } from '../lib/competition'
+import { sessionPhases } from '../lib/phases'
 import { HoldToConfirmButton } from './HoldToConfirmButton'
 import { CloseIcon } from './Icons'
 import { Select } from './Select'
@@ -121,6 +122,7 @@ function SplitSessionContent({
   const [name, setName] = useState(() => defaultSplitName(session, sessions))
   const [nameError, setNameError] = useState<string | null>(null)
   const sourceIsCompetition = isCompetitionSession(session)
+  const phases = sessionPhases(session)
   const [kind, setKind] = useState<SessionKind>('practice')
   const [formatId, setFormatId] = useState<CompetitionFormatId>(() => {
     const format = sourceIsCompetition
@@ -339,7 +341,9 @@ function SplitSessionContent({
 
         <div className="settings-field">
           <span>New session type</span>
-          <ButtonGroup
+          {phases ? (
+            <p className="session-settings-readonly">Phased · {phases.join(', ')}</p>
+          ) : <ButtonGroup
             className="competition-kind-toggle"
             role="group"
             aria-label="New session type"
@@ -371,9 +375,9 @@ function SplitSessionContent({
             >
               Competition
             </Toggle>
-          </ButtonGroup>
+          </ButtonGroup>}
           <p className="settings-row-description">
-            {sourceIsCompetition
+            {phases ? 'Moved solves keep their phase times.' : sourceIsCompetition
               ? kind === 'competition'
                 ? 'Moved solves enter new rounds using the chosen format.'
                 : 'Moved solves are flattened; the source keeps its competition rounds.'
@@ -588,7 +592,7 @@ function SplitSessionContent({
                         size: 5,
                       },
                     )
-                  : 'Practice'}
+                  : phases ? 'Phased' : 'Practice'}
               </strong>
             </div>
           </div>

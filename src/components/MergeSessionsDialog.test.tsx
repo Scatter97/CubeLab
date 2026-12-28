@@ -126,6 +126,29 @@ describe('MergeSessionsDialog', () => {
     expect(onMerge).not.toHaveBeenCalled()
   })
 
+  it('offers phased sessions only to a destination with as many phases', () => {
+    const phased = (id: string, phases: string[]) => session({
+      id, name: id, kind: 'phased', phases,
+      solves: [{ ...solve(`${id}-1`), phaseSplitsMs: phases.slice(1).map((_, index) => (index + 1) * 1_000) }],
+    })
+    const { dialog } = renderDialog({
+      sessions: data({ sessions: [
+        phased('destination', ['Cross', 'F2L', 'OLL', 'PLL']),
+        phased('imported', ['Phase 1', 'Phase 2', 'Phase 3', 'Phase 4']),
+        phased('two', ['Memo', 'Execution']),
+        session({ id: 'plain', name: 'plain', solves: [solve('p1')] }),
+      ] }),
+    })
+    expect(within(dialog).getByTestId('merge-source-two')).toBeDisabled()
+    expect(within(dialog).getByTestId('merge-source-plain')).toBeDisabled()
+    expect(dialog).toHaveTextContent('Has 2 phases and the destination has 4, so it cannot be merged.')
+    expect(dialog).toHaveTextContent('Has no phase times, so it cannot be merged into a phased session.')
+    fireEvent.click(within(dialog).getByTestId('merge-source-imported'))
+    expect(within(dialog).getByTestId('merge-phase-names')).toHaveTextContent(
+      'Every solve keeps its phase times and uses the destination’s names: Cross, F2L, OLL, PLL.',
+    )
+  })
+
   it('supports selecting multiple compatible sources and empty sessions', () => {
     const { dialog, onMerge } = renderDialog()
     fireEvent.click(within(dialog).getByTestId('merge-select-all'))

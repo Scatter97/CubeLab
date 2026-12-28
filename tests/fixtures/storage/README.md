@@ -9,7 +9,7 @@ tests. Do not present them as verified historical samples.
 
 | File | Contract |
 | --- | --- |
-| `sessions-v1.json` … `sessions-v8.json` | Session collection schemas 1–8 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. |
+| `sessions-v1.json` … `sessions-v9.json` | Session collection schemas 1–9 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. v9 adds a phased session. |
 | `settings-v1.json` … `settings-v34.json` | Settings schemas 1–34 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. v34 turns keyboard shortcuts off. |
 | `sessions-v8-practice.json` | Variable cube, multiline relay and Diamond sessions, including csTimer source codes. Synthetic moves are abbreviated. |
 | `sessions-v8-ufo.json` | Retired UFO session with one local and one imported solve. |
@@ -342,6 +342,42 @@ compatibility, migration, recovery and checked-adoption suites.
 - Export before downgrading. Older builds reject a v8 envelope and complete
   snapshots with the flag. They drop it from native backups and from IndexedDB
   records they save, which returns those solves to Analytics.
+
+## Sessions v9 safety review — phased sessions
+
+- Add the session kind `phased` with a required `phases` list (2 to 10 non-empty
+  names of up to 20 characters), and one optional solve field, `phaseSplitsMs`:
+  the end of every phase but the last, in milliseconds from the start, in order and
+  never above `rawMs`. v1–8 data has neither and loads unchanged.
+  `sessions-v9.json` freezes a phased session with a +2 solve.
+- `rawMs`, penalties and every other solve field keep their meaning. Phase
+  durations are worked out from the splits when they are shown, so they always add
+  up to `rawMs`, and statistics never read them.
+- A solve is never dropped for its phases. Invalid splits are removed and the solve
+  is kept. A `phased` session without valid phases loads as practice with its
+  solves and their splits kept. A solve saved to another kind of session, or with
+  the wrong number of splits, is stored without them.
+- Merging needs the same number of phases on both sides. Splitting copies the
+  phases. Undo, the pending-completion buffer and saves from other tabs carry the
+  splits. When two copies of a solve differ, the splits follow the `rawMs` that is
+  kept.
+- The existing checked migration archives v7 and v8 bytes before writing v9. Tests
+  cover both archives and a failed write that leaves the old bytes in place. The
+  existing future-version test still rejects unknown versions.
+- The IndexedDB layout stays v1; both fields are part of the existing session and
+  solve records. Settings v34, Training v1, deletion records, recovery archives and
+  the backup schedule do not change.
+- Native v1 and complete Drive v1 backups carry both fields. Older backups lack
+  them and restore as before. In a complete backup, phases or splits that would
+  have to be changed fail the lossless comparison. A native backup follows the
+  loading rules above.
+- csTimer import used to drop phase times without saying so. It now creates phased
+  sessions for them, counts solves whose phase times it cannot read, and keeps
+  those as ordinary solves.
+- Export before downgrading. Older builds reject a v9 envelope and complete
+  snapshots with phases. They read a native backup or existing IndexedDB records
+  without the phases, show the session as practice, and drop the splits from
+  records they save. Total times, penalties and scrambles are unaffected.
 
 ## Backup after a PB v1 safety review
 

@@ -118,6 +118,13 @@ describe('SplitSessionDialog', () => {
     )
   })
 
+  it('keeps the phases of a phased session', () => {
+    const { dialog } = renderDialog({ session: session({ kind: 'phased', phases: ['Memo', 'Execution'] }) })
+    expect(dialog).toHaveTextContent('Phased · Memo, Execution')
+    expect(dialog).toHaveTextContent('Moved solves keep their phase times.')
+    expect(within(dialog).queryByTestId('split-session-kind-competition')).toBeNull()
+  })
+
   it('adds an inclusive range without individual clicks', () => {
     const { dialog, onSplit } = renderDialog()
     fireEvent.change(within(dialog).getByTestId('split-range-start'), {

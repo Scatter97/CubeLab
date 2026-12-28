@@ -39,3 +39,17 @@ it.each(['separate', 'merged', 'cstimer'] as const)('draws the %s timer layout i
   const outside = [...container.querySelectorAll('[role="status"]')].filter(node => !root.contains(node))
   expect(outside).toHaveLength(1)
 })
+
+it('draws the phases of a phased session in place of the typed entry', () => {
+  const base = hint({})
+  const draw = (phases?: string[]) => render(<StartupShell
+    hint={{ ...base, settings: { ...base.settings, solveEntryMode: 'typing' }, phases }} />)
+  draw(['Memo', 'Execution'])
+  const root = screen.getByTestId('startup-shell')
+  expect(root.querySelector('.phase-strip')).toHaveTextContent('Memo–')
+  expect(root.querySelector('.timer-surface')).not.toBeNull()
+  expect(root.querySelectorAll('[data-testid], [id]')).toHaveLength(0)
+  cleanup()
+  draw()
+  expect(screen.getByTestId('startup-shell').querySelector('.phase-strip')).toBeNull()
+})

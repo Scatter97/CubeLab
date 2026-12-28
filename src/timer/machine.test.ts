@@ -3,6 +3,8 @@ import {
   HOLD_TO_ARM_MS,
   INSPECTION_DNF_MS,
   INSPECTION_LIMIT_MS,
+  PHASE_GUARD_MS,
+  RESTART_GUARD_MS,
   initialTimerState,
   penaltyForInspection,
   transitionTimer,
@@ -368,5 +370,42 @@ describe('timer state machine', () => {
 
     const running = armAndStart(initialTimerState, 0, 1_000)
     expect(send(running, { type: 'cancel' })).toBe(running)
+  })
+})
+
+describe('phased solves', () => {
+  const press = (at: number): TimerEvent => ({ type: 'press', at, input: 'keyboard', inspectionEnabled: false })
+  const start = (phaseCount?: number) => {
+    const holding = send(initialTimerState, press(0))
+    return send(holding, { type: 'release', at: 1_000, input: 'keyboard', phaseCount })
+  }
+
+  it('marks a phase on each press and stops on the last', () => {
+    let state = start(4)
+    for (const at of [2_000, 5_000, 6_500]) {
+      const next = transitionTimer(state, press(at))
+      expect(next.completed).toBeUndefined()
+      expect(next.state).toMatchObject({ status: 'running', startedAt: 1_000 })
+      state = send(next.state, { type: 'release', at: at + 60, input: 'keyboard' })
+    }
+    expect(state).toMatchObject({ phases: { count: 4, splitsMs: [1_000, 4_000, 5_500] } })
+    expect(transitionTimer(state, press(8_000))).toEqual({
+      state: { status: 'idle', restartAt: 8_000 + RESTART_GUARD_MS },
+      completed: { rawMs: 7_000, penalty: 'none', phaseSplitsMs: [1_000, 4_000, 5_500] },
+    })
+  })
+
+  it('ignores a bounce after a phase, also when the next press would stop', () => {
+    const marked = send(start(2), press(2_000))
+    expect(transitionTimer(marked, press(2_000 + PHASE_GUARD_MS - 1))).toEqual({ state: marked })
+    expect(transitionTimer(marked, press(2_000 + PHASE_GUARD_MS)).completed)
+      .toEqual({ rawMs: 1_000 + PHASE_GUARD_MS, penalty: 'none', phaseSplitsMs: [1_000] })
+  })
+
+  it('leaves an ordinary solve as it was', () => {
+    for (const state of [start(), start(1)]) {
+      expect(state).not.toHaveProperty('phases')
+      expect(transitionTimer(state, press(3_000)).completed).toEqual({ rawMs: 2_000, penalty: 'none' })
+    }
   })
 })

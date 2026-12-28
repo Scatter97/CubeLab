@@ -12,6 +12,8 @@ import {
 export interface UseTimerOptions {
   inspectionEnabled: boolean
   holdDurationMs: number
+  /** Presses needed to finish a solve. Above one, each earlier press marks a phase. */
+  phaseCount?: number
   onSolve: (completion: TimerCompletion) => void
   /** Optional destination gate/capture, invoked exactly at the running transition. */
   onStart?: () => boolean
@@ -125,9 +127,9 @@ export function useTimer(options: UseTimerOptions): TimerController {
   const release = useCallback(
     (input: TimerInput) => {
       const at = now()
-      applyEvent({ type: 'release', at, input })
+      applyEvent({ type: 'release', at, input, phaseCount: options.phaseCount })
     },
-    [applyEvent, now],
+    [applyEvent, now, options.phaseCount],
   )
 
   const cancel = useCallback(() => {

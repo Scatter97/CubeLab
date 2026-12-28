@@ -45,7 +45,7 @@ class MemoryStorage implements StorageLike {
   }
 }
 
-async function sealedFixture(sessionFile = 'sessions-v8.json') {
+async function sealedFixture(sessionFile = 'sessions-v9.json') {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
     [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, sessionFile), 'utf8'),
@@ -150,7 +150,10 @@ describe('complete backup format', () => {
     expect(isFullBackupFileName('cubelab-backup.json')).toBe(false)
     expect(isFullBackupFileName('cubelab-backup-device.json')).toBe(false)
     expect(isFullBackupFileName(`cubelab-training-device-${sealed.opened.id}.json`)).toBe(false)
-    expect(sealed.opened.sessions.sessions.map((session) => session.unofficial)).toEqual([true, undefined])
+    expect(sealed.opened.sessions.sessions.map((session) => session.unofficial)).toEqual([true, undefined, undefined])
+    expect(sealed.opened.sessions.sessions[2]).toMatchObject({
+      kind: 'phased', phases: ['Cross', 'F2L', 'OLL', 'PLL'], solves: [{ phaseSplitsMs: [1500, 8200, 10100] }],
+    })
     expect(sealed.opened.settings.fullscreenTimer).toBe(false)
     expect(sealed.opened.settings.showInspectionProgressBar).toBe(true)
     expect(sealed.opened.settings.timerInputMode).toBe('both')
@@ -194,6 +197,19 @@ describe('complete backup format', () => {
     })
     file.data.sessions.sessions[0].solves[0].event = 'unknown-puzzle'
     expect((await reseal()).ok).toBe(false)
+  })
+
+  it.each([
+    ['splits', (session: { solves: Array<Record<string, unknown>> }) => { session.solves[0]!.phaseSplitsMs = [9_000, 8_000, 10_000] }],
+    ['phases', (session: Record<string, unknown>) => { session.phases = ['Only'] }],
+  ])('refuses a snapshot whose %s it would have to change', async (_, damage) => {
+    const sealed = await sealedFixture()
+    if (!sealed.ok) throw new Error(sealed.error)
+    const file = JSON.parse(new TextDecoder().decode(await gunzipBytes(sealed.bytes)))
+    damage(file.data.sessions.sessions[2])
+    file.integrity.digest = await sha256Hex(new TextEncoder().encode(canonicalJson(file.data)))
+    const parsed = await parseFullBackup(JSON.stringify(file))
+    expect(parsed).toMatchObject({ ok: false, error: expect.stringContaining('sessions includes data this version cannot preserve') })
   })
 
   it('reads an intact older snapshot that selected the removed Online Battle tool', async () => {

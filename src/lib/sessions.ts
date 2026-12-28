@@ -12,6 +12,7 @@ import type {
   Solve,
 } from '../types'
 import { createId } from './id'
+import { parsePhases, sessionPhases, solveForSession } from './phases'
 import { mergeSolveFields } from './solveMerge'
 import { effectiveTimeMs } from './stats'
 import { unionCustomEvents } from './customEvents'
@@ -203,6 +204,7 @@ export function isUntouchedDefaultSession(session: Session): boolean {
     (session.event === undefined || session.event === '333') &&
     session.kind === undefined &&
     session.competitionFormat === undefined &&
+    session.phases === undefined &&
     session.unofficial === undefined &&
     session.solves.length === 0 &&
     session.inspectionEnabled === undefined &&
@@ -495,6 +497,7 @@ export function createSession(
     editorId?: string
     competitionFormat?: CompetitionFormat
     unofficial?: boolean
+    phases?: readonly string[]
   } = {},
 ): CreatedSession | null {
   const normalized = normalizeSessionName(name)
@@ -507,6 +510,7 @@ export function createSession(
   const competitionFormat = isCompetitionFormat(options.competitionFormat)
     ? options.competitionFormat
     : undefined
+  const phases = competitionFormat ? null : parsePhases(options.phases)
   const session: Session = {
     id,
     name: normalized,
@@ -520,6 +524,7 @@ export function createSession(
           competitionFormat: { ...competitionFormat },
         }
       : {}),
+    ...(phases ? { kind: 'phased' as const, phases } : {}),
     ...(options.unofficial ? { unofficial: true } : {}),
     ...(typeof options.inspectionEnabled === 'boolean'
       ? { inspectionEnabled: options.inspectionEnabled }
@@ -665,11 +670,12 @@ export function addSolve(
     const prepared = isCompetitionSession(session)
       ? assignRoundMembership([solve], session, session.competitionFormat)[0] ?? solve
       : solve
+    const stored = solveForSession(prepared, session)
     return {
       ...session,
       solves: [
         {
-          ...prepared,
+          ...stored,
           updatedAt: solve.updatedAt ?? now,
           fieldUpdates: {
             rawMs: fieldUpdates.rawMs ?? { updatedAt: solve.createdAt ?? now, editorId },
@@ -1181,6 +1187,17 @@ export function clearAllSolves(
   }
 }
 
+/** Phased solves stay with solves that have the same number of phases. */
+export function getPhaseMergeError(source: Session, target: Session): string | null {
+  const from = sessionPhases(source)?.length ?? 0
+  const to = sessionPhases(target)?.length ?? 0
+  if (from === to) return null
+  if (from && to) return `Has ${from} phases and the destination has ${to}, so it cannot be merged.`
+  return from
+    ? 'Has phase times, which only a phased session can keep, so it cannot be merged.'
+    : 'Has no phase times, so it cannot be merged into a phased session.'
+}
+
 /**
  * Explains why a proposed merge cannot run. The caller can show this before
  * writing any redirect or session data, so a rejected merge changes nothing.
@@ -1202,6 +1219,8 @@ export function getSessionMergeError(
   for (const sourceId of uniqueSources) {
     const source = data.sessions.find((session) => session.id === sourceId)
     if (!source) return 'One of the selected source sessions no longer exists.'
+    const phaseError = getPhaseMergeError(source, target)
+    if (phaseError) return phaseError
     if ((source.event ?? '333') !== targetEvent) {
       return 'Merge only sessions with the same event. Different events keep separate statistics and personal bests.'
     }
@@ -1373,6 +1392,8 @@ export function splitSession(
   if (uniqueSolveIds.length === 0 || uniqueSolveIds.length !== solveIds.length) {
     return null
   }
+  // Splitting keeps the phases, so no moved solve loses its splits.
+  const sourcePhases = sessionPhases(source)
   const selectedIds = new Set(uniqueSolveIds)
   const sourceSolveIds = new Set(source.solves.map((solve) => solve.id))
   if (uniqueSolveIds.some((id) => !sourceSolveIds.has(id))) return null
@@ -1412,6 +1433,7 @@ export function splitSession(
           competitionFormat: { ...competitionFormat },
         }
       : {}),
+    ...(sourcePhases ? { kind: 'phased' as const, phases: [...sourcePhases] } : {}),
     ...(source.unofficial ? { unofficial: true } : {}),
     ...(source.inspectionEnabled !== undefined
       ? { inspectionEnabled: source.inspectionEnabled }

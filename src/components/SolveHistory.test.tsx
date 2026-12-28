@@ -190,6 +190,18 @@ describe('csTimer Solves', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
+  it.each(['list', 'pace'] as const)('shows the phases of a phased solve in its %s menu', (view) => {
+    const phased = props.solves.map((solve, index) => index < 2 ? { ...solve, rawMs: 12_000, phaseSplitsMs: [4_500] } : solve)
+    render(<SolveHistory {...props} view={view} solves={phased} phases={['Memo', 'Execution']} />)
+    const rows = screen.getAllByTestId('history-main')
+    fireEvent.click(rows[0]!)
+    expect(screen.getByTestId('solve-phases')).toHaveTextContent('Memo4.50Execution7.50')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.click(rows[3]!)
+    expect(screen.getByRole('menu')).toBeVisible()
+    expect(screen.queryByTestId('solve-phases')).toBeNull()
+  })
+
   it('keeps record identity and chronological windows through sorting and search', () => {
     const details = vi.fn()
     const times = [12330,11850,14170,12710,13230,10960,12560,13480,11920,11580,12630,12940]

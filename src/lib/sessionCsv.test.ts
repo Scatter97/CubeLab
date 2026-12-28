@@ -83,3 +83,13 @@ it('names the file after the session without characters that systems reject', ()
   expect(sessionCsvFileName('???', now)).toBe('CubeLab session 2026-12-28.csv')
   expect(sessionCsvFileName('x'.repeat(200), now).length).toBeLessThan(90)
 })
+
+it('adds a column for each phase of a phased session', () => {
+  const rows = parse(sessionCsv(session([
+    solve('2', { rawMs: 9_000 }),
+    solve('1', { rawMs: 10_000, phaseSplitsMs: [4_250] }),
+  ], { kind: 'phased', phases: ['Memo', 'Execution'] })))
+  expect(rows[0]!.slice(-2)).toEqual(['Memo (s)', 'Execution (s)'])
+  expect(rows[1]!.slice(-2)).toEqual(['4.250', '5.750'])
+  expect(rows[2]!.slice(-2)).toEqual(['', ''])
+})

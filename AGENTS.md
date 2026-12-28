@@ -50,7 +50,7 @@ configurable trimmed statistics, the compact Time Trend/PB cards, the lazy
 Analytics dashboard, the OLL/PLL Training workspace, floating scramble/chart
 tools, native JSON/checked-gzip backup, additive csTimer import, optional solve
 and Training Drive sync, light/dark/system themes and an offline-capable PWA.
-Sessions use schema **v8**; settings use **v34**; Training remains **v1**. Storage-key
+Sessions use schema **v9**; settings use **v34**; Training remains **v1**. Storage-key
 suffixes remain `v1`; do not confuse key names with payload schema versions.
 
 | Area | Owner |
@@ -69,6 +69,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Every global setting: default and parsing | `src/lib/settingsDefinitions.ts` (types in `src/types.ts`) |
 | MISC/legacy event migration, csTimer event mapping | `src/lib/events.ts`, `src/lib/customEvents.ts` (legacy rules), `src/lib/csTimerImport.ts` |
 | Session CSV export | `src/lib/sessionCsv.ts` |
+| Phased sessions | `src/lib/phases.ts`, `src/timer/machine.ts`, `src/components/PhaseFields.tsx`, `src/components/PhaseStrip.tsx`, `src/components/PhaseTimes.tsx`, `e2e/phased-sessions.spec.ts` |
 | Backup and csTimer parsing | `src/lib/backup.ts`, `src/lib/portableBackup.ts`, `src/lib/training/backupSection.ts`, `src/lib/csTimerImport.ts` |
 | Training deletion records | `src/lib/trainingDeletion.ts` |
 | Complete Drive backup, schedule, replacement recovery and local deletions | `src/lib/fullBackup.ts`, `src/lib/fullBackupDrive.ts`, `src/lib/backupSchedule.ts`, `src/lib/personalBestBackup.ts`, `src/hooks/useFullDriveBackup.ts`, `src/lib/driveTransport.ts`, `src/lib/driveSignIn.ts`, `src/lib/replacement.ts`, `src/lib/localDeletions.ts`, `src/lib/startupRecovery.ts`, `src/lib/pendingCompletion.ts` |

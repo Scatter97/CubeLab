@@ -29,6 +29,8 @@ import {
   defaultCompetitionFormat,
   getCompetitionFormatById,
 } from '../lib/competition'
+import { defaultPhases, phasePresetId } from '../lib/phases'
+import { PhaseFields } from './PhaseFields'
 import { Select } from './Select'
 
 interface SessionSetupDialogProps {
@@ -45,6 +47,7 @@ interface SessionSetupDialogProps {
     preferences: SessionPreferences,
     competitionFormat?: CompetitionFormat,
     unofficial?: boolean,
+    phases?: readonly string[],
   ) => boolean
 }
 
@@ -102,6 +105,7 @@ function SessionSetupContent({
     const format = defaultCompetitionFormat(defaultEvent)
     return competitionFormatId(format) ?? 'ao5'
   })
+  const [phases, setPhases] = useState(() => defaultPhases(defaultEvent))
   const [inspectionEnabled, setInspectionEnabled] = useState(
     defaultPreferences?.inspectionEnabled ?? defaultInspectionEnabled,
   )
@@ -147,6 +151,7 @@ function SessionSetupContent({
       preferences,
       competitionFormat,
       unofficial,
+      kind === 'phased' ? phases : undefined,
     )
     if (!ok) {
       setSaveError('Could not create the session. Try another name.')
@@ -236,6 +241,10 @@ function SessionSetupContent({
             onChange={(value) => {
               const nextEvent = value as PuzzleEvent
               setEvent(nextEvent)
+              // Names the person typed stay; a suggested method follows the event.
+              if (phasePresetId(phases) || phases.every((phase, index) => phase === `Phase ${index + 1}`)) {
+                setPhases(defaultPhases(nextEvent))
+              }
               setFormatId(
                 competitionFormatId(defaultCompetitionFormat(nextEvent)) ??
                   'ao5',
@@ -272,7 +281,8 @@ function SessionSetupContent({
               >
                 Practice records free-form solves. Competition groups solves
                 into automatic WCA-style rounds with a fixed format. Practice
-                can never be converted back into competition.
+                can never be converted back into competition. Phased splits each
+                solve into steps, such as cross, F2L, OLL and PLL.
               </span>
             </span>
           </span>
@@ -281,7 +291,7 @@ function SessionSetupContent({
             role="group"
             aria-label="Session type"
           >
-            {(['practice', 'competition'] as const).map((option) => (
+            {(['practice', 'competition', 'phased'] as const).map((option) => (
               <Toggle
                 key={option}
                 type="button"
@@ -293,13 +303,13 @@ function SessionSetupContent({
                   setSaveError(null)
                 }}
               >
-                {option === 'practice' ? 'Practice' : 'Competition'}
+                {option === 'practice' ? 'Practice' : option === 'phased' ? 'Phased' : 'Competition'}
               </Toggle>
             ))}
           </ButtonGroup>
         </div>
 
-        <div className="settings-field">
+        {kind === 'phased' ? <PhaseFields phases={phases} onChange={setPhases} /> : <div className="settings-field">
           <span>Round format</span>
           <Select
             className="compact-select"
@@ -317,7 +327,7 @@ function SessionSetupContent({
               setSaveError(null)
             }}
           />
-        </div>
+        </div>}
 
         <label className="settings-row session-unofficial-row">
           <span className="settings-row-copy">

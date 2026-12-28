@@ -70,7 +70,38 @@ describe('SessionSetupDialog inspection', () => {
     expect(inspection).toBeDisabled()
     expect(screen.getByText('Off for blindfolded events in Settings → Timer.')).toBeInTheDocument()
     createSession()
-    expect(onCreate).toHaveBeenCalledWith('3×3 BLD', '333bf', { inspectionEnabled: true }, undefined, false)
+    expect(onCreate).toHaveBeenCalledWith('3×3 BLD', '333bf', { inspectionEnabled: true }, undefined, false, undefined)
+  })
+})
+
+describe('SessionSetupDialog phases', () => {
+  it('creates a phased session with the chosen method, count and names', () => {
+    const { onCreate } = renderDialog()
+    expect(screen.queryByTestId('session-setup-phases')).toBeNull()
+    fireEvent.click(screen.getByTestId('session-setup-kind-phased'))
+    expect(screen.queryByTestId('session-setup-format')).toBeNull()
+    expect(screen.getByTestId('session-setup-method')).toHaveTextContent('CFOP')
+
+    fireEvent.click(screen.getByTestId('session-setup-phase-count'))
+    fireEvent.click(screen.getByTestId('session-setup-phase-count-option-3'))
+    expect(screen.getByTestId('session-setup-method')).toHaveTextContent('Custom')
+    fireEvent.change(screen.getByRole('textbox', { name: 'Phase 3 name' }), { target: { value: 'Last layer' } })
+    // An event change replaces only suggested phases.
+    selectEvent('333bf')
+    createSession()
+    expect(onCreate).toHaveBeenCalledWith('3×3 BLD', '333bf', { inspectionEnabled: false }, undefined, false, ['Cross', 'F2L', 'Last layer'])
+  })
+
+  it('suggests phases for the event and leaves them out of other session types', () => {
+    const { onCreate } = renderDialog()
+    fireEvent.click(screen.getByTestId('session-setup-kind-phased'))
+    selectEvent('444bf')
+    expect(screen.getByRole('textbox', { name: 'Phase 1 name' })).toHaveValue('Memo')
+    selectEvent('444')
+    expect(screen.getByRole('textbox', { name: 'Phase 1 name' })).toHaveValue('Phase 1')
+    fireEvent.click(screen.getByTestId('session-setup-kind-practice'))
+    createSession()
+    expect(onCreate).toHaveBeenCalledWith('4×4', '444', { inspectionEnabled: false }, undefined, false, undefined)
   })
 })
 
@@ -89,7 +120,7 @@ describe('SessionSetupDialog naming', () => {
     expect(name).toHaveValue('2×2')
 
     createSession()
-    expect(onCreate).toHaveBeenCalledWith('2×2', '333', { inspectionEnabled: false }, undefined, false)
+    expect(onCreate).toHaveBeenCalledWith('2×2', '333', { inspectionEnabled: false }, undefined, false, undefined)
   })
 
   it('rejects a typed duplicate and submits the latest suggestion for whitespace', () => {
@@ -108,7 +139,7 @@ describe('SessionSetupDialog naming', () => {
     expect(name).toHaveValue('')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     createSession()
-    expect(onCreate).toHaveBeenCalledWith('3×3 (3)', '333', { inspectionEnabled: false }, undefined, false)
+    expect(onCreate).toHaveBeenCalledWith('3×3 (3)', '333', { inspectionEnabled: false }, undefined, false, undefined)
   })
 
   it('creates an unofficial session only when the box is checked', () => {
@@ -117,7 +148,7 @@ describe('SessionSetupDialog naming', () => {
     expect(checkbox).not.toBeChecked()
     fireEvent.click(checkbox)
     createSession()
-    expect(onCreate).toHaveBeenCalledWith('3×3', '333', { inspectionEnabled: false }, undefined, true)
+    expect(onCreate).toHaveBeenCalledWith('3×3', '333', { inspectionEnabled: false }, undefined, true, undefined)
   })
 
   it('defaults competition formats per event and submits the chosen format', () => {
@@ -146,6 +177,7 @@ describe('SessionSetupDialog naming', () => {
       { inspectionEnabled: false },
       { type: 'ao', size: 50 },
       false,
+      undefined,
     )
 
     fireEvent.click(screen.getByTestId('session-setup-kind-practice'))

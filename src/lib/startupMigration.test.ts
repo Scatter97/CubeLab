@@ -184,27 +184,27 @@ describe('recoverable startup migration', () => {
     expect(loadReplacementJournal(storage).status).toBe('none')
   })
 
-  it('archives v7 sessions before moving them to v8, and keeps them when the write fails', async () => {
-    const v7 = JSON.stringify({ ...JSON.parse(v6Sessions()), version: 7 })
+  it.each([7, 8])('archives v%i sessions before upgrading them, and keeps them when the write fails', async (version) => {
+    const previous = JSON.stringify({ ...JSON.parse(v6Sessions()), version })
     const broken = new MemoryStorage()
-    broken.seed(SESSIONS_STORAGE_KEY, v7)
+    broken.seed(SESSIONS_STORAGE_KEY, previous)
     broken.failSetKeys.add(SESSIONS_STORAGE_KEY)
     await expect(runStartupMigration({
       storage: broken, archiveStore: createMemoryUpgradeArchiveStore(), now,
     })).resolves.toMatchObject({ status: 'blocked' })
-    expect(broken.getItem(SESSIONS_STORAGE_KEY)).toBe(v7)
+    expect(broken.getItem(SESSIONS_STORAGE_KEY)).toBe(previous)
 
     const storage = new MemoryStorage()
-    storage.seed(SESSIONS_STORAGE_KEY, v7)
+    storage.seed(SESSIONS_STORAGE_KEY, previous)
     const archiveStore = createMemoryUpgradeArchiveStore()
     const result = await runStartupMigration({ storage, archiveStore, now })
     expect(result.status).toBe('completed')
     if (result.status !== 'completed') return
     const archive = await archiveStore.get(result.archiveId)
-    expect(archive?.entries[SESSIONS_STORAGE_KEY]?.raw).toBe(v7)
+    expect(archive?.entries[SESSIONS_STORAGE_KEY]?.raw).toBe(previous)
     const migrated = loadSessionsChecked(storage)
     expect(migrated.ok && migrated.sourceVersion).toBe(SESSIONS_VERSION)
-    expect(migrated.ok && migrated.data).toEqual(parseSessionsData(JSON.parse(v7)))
+    expect(migrated.ok && migrated.data).toEqual(parseSessionsData(JSON.parse(previous)))
   })
 
   it('archives and migrates a legacy solve history without losing the legacy bytes', async () => {

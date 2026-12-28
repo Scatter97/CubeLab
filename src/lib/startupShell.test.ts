@@ -30,6 +30,9 @@ describe('startup shell projection', () => {
     expect(STARTUP_SHELL_STORAGE_KEY.startsWith(CUBELAB_STORAGE_PREFIX)).toBe(true)
     writeStartupShellHint(serializeStartupShellHint(hint))
     expect(loadStartupShellHint()).toEqual(hint)
+    const phased = { ...hint, phases: ['Memo', 'Execution'] }
+    writeStartupShellHint(serializeStartupShellHint(phased))
+    expect(loadStartupShellHint()).toEqual(phased)
   })
 
   it('falls back to the card for missing, corrupt, newer or invalid copies', () => {

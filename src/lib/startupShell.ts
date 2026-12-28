@@ -1,5 +1,6 @@
 import type { PuzzleEvent, ScrambleAlignment, Settings } from '../types'
 import { isPuzzleEventValue } from './events'
+import { parsePhases } from './phases'
 import { isSiteResetInProgress } from './siteReset'
 import { parseSettingsData } from './storage'
 
@@ -24,6 +25,8 @@ export interface StartupShellHint {
   readonly inspectionEnabled: boolean
   readonly showTimerDecimalSmall: boolean
   readonly scrambleAlignment: ScrambleAlignment
+  /** Set for a phased session, which shows its phases and never the typed entry. */
+  readonly phases?: readonly string[]
 }
 
 const ALIGNMENTS: readonly ScrambleAlignment[] = ['left', 'center', 'right']
@@ -54,6 +57,7 @@ export function parseStartupShellHint(raw: string | null): StartupShellHint | nu
   ) {
     return null
   }
+  const phases = parsePhases(record.phases)
   return {
     settings,
     ...(typeof record.sessionId === 'string' ? { sessionId: record.sessionId } : {}),
@@ -62,6 +66,7 @@ export function parseStartupShellHint(raw: string | null): StartupShellHint | nu
     inspectionEnabled: record.inspectionEnabled,
     showTimerDecimalSmall: record.showTimerDecimalSmall,
     scrambleAlignment: record.scrambleAlignment as ScrambleAlignment,
+    ...(phases ? { phases } : {}),
   }
 }
 

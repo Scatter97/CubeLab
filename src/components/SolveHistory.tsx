@@ -20,6 +20,7 @@ import { useCommentAutosave } from '../hooks/useCommentAutosave'
 import { useHistoryList } from '../hooks/useHistoryList'
 import { useHistoryMenu } from '../hooks/useHistoryMenu'
 import { HistoryActionMenu, HistoryMenuAction } from './HistoryActionMenu'
+import { PhaseTimes } from './PhaseTimes'
 import { ScrambleMoves } from './ScrambleMoves'
 import { HistoryPanel, HistoryRow } from './HistoryPanel'
 import { solvePace, solveTableData, type SolveColumn, type SolveSort } from '../lib/solveTable'
@@ -46,6 +47,8 @@ interface SolveHistoryProps {
   showProgress?: boolean
   onOpenDetails?: (id: string, size: 1 | 5 | 12) => void
   solves: readonly Solve[]
+  /** The session's phases, when it is phased. */
+  phases?: readonly string[]
   timerActive?: boolean
   competition?: {
     format: CompetitionFormat
@@ -302,6 +305,7 @@ export const SolveHistory = memo(function SolveHistory({
   showProgress = false,
   onOpenDetails,
   solves,
+  phases,
   timerActive = false,
   competition,
   onSetPenalty,
@@ -533,6 +537,7 @@ export const SolveHistory = memo(function SolveHistory({
           {solve.penalty === 'none' ? null : ` · Raw ${formatTime(solve.rawMs)}`}
         </>
       )}
+      preview={<PhaseTimes solve={solve} phases={phases} />}
       editor={(
         <SolveCommentEditor key={solve.id} solve={solve} autoFocus={false}
           onSetComment={handleSetComment} onNotify={onNotify} onClose={handleCloseMenu} />
@@ -571,7 +576,12 @@ export const SolveHistory = memo(function SolveHistory({
       label={`Solve ${openMenu.number} actions`} title={`Solve #${openMenu.number}`}
       time={<>{time.display}{time.suffix ? <span className="time-suffix">{time.suffix}</span> : null}</>}
       secondary={secondary}
-      preview={solve.comment && !commentEditing ? <p className="solve-menu-comment-preview">{solve.comment}</p> : null}
+      preview={(
+        <>
+          <PhaseTimes solve={solve} phases={phases} />
+          {solve.comment && !commentEditing ? <p className="solve-menu-comment-preview">{solve.comment}</p> : null}
+        </>
+      )}
       editor={commentEditing ? (
         <SolveCommentEditor key={solve.id} solve={solve}
           onSetComment={handleSetComment} onNotify={onNotify} onClose={handleCloseMenu} />

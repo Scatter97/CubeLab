@@ -15,6 +15,7 @@ import {
   competitionFormatLabel,
   isCompetitionSession,
 } from '../lib/competition'
+import { sessionPhases } from '../lib/phases'
 import { CloseIcon } from './Icons'
 import { Select } from './Select'
 
@@ -106,6 +107,7 @@ function SessionSettingsContent({
     session.event ?? '333',
   )
   const [pendingEvent, setPendingEvent] = useState<PuzzleEvent | null>(null)
+  const phases = sessionPhases(session)
   const hasOverride =
     session.inspectionEnabled !== undefined ||
     session.preferences?.inspectionEnabled !== undefined
@@ -293,7 +295,7 @@ function SessionSettingsContent({
           <p className="session-settings-readonly">
             {isCompetitionSession(session)
               ? `Competition · ${competitionFormatLabel(session.competitionFormat)} rounds`
-              : 'Practice'}
+              : phases ? `Phased · ${phases.join(', ')}` : 'Practice'}
           </p>
           {isCompetitionSession(session) ? (
             <p className="settings-row-description">

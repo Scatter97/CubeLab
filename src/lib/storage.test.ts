@@ -18,6 +18,7 @@ import {
   saveSettings,
   serializeSessionsData,
   type StorageLike,
+  SESSIONS_VERSION,
 } from './storage'
 import { DEFAULT_SESSION_NAME } from './sessions'
 
@@ -1433,7 +1434,7 @@ describe('unofficial sessions schema v8', () => {
 
     const marked = sessionsData({ sessions: [session({ unofficial: true, solves: [solve()] })] })
     expect(saveSessions(marked, storage)).toBe(true)
-    expect(JSON.parse(storage.getItem(SESSIONS_STORAGE_KEY)!).version).toBe(8)
+    expect(JSON.parse(storage.getItem(SESSIONS_STORAGE_KEY)!).version).toBe(SESSIONS_VERSION)
     expect(loadSessions(storage)).toEqual(marked)
   })
 
@@ -1446,6 +1447,51 @@ describe('unofficial sessions schema v8', () => {
     const loaded = loadSessions(storage)
     expect(loaded.sessions[0]).not.toHaveProperty('unofficial')
     expect(loaded.sessions[0]?.solves).toHaveLength(1)
+  })
+})
+
+describe('phased sessions schema v9', () => {
+  const phased = session({
+    kind: 'phased',
+    phases: ['Cross', 'F2L', 'OLL', 'PLL'],
+    solves: [solve({ rawMs: 10_000, phaseSplitsMs: [1_000, 6_000, 8_000] })],
+  })
+  const load = (value: unknown, version = 9) => {
+    const storage = new MemoryStorage()
+    storage.seed(SESSIONS_STORAGE_KEY, JSON.stringify({ version, ...sessionsData({ sessions: [value as Session] }) }))
+    return loadSessions(storage).sessions[0]!
+  }
+
+  it('reads v8 sessions unchanged and round-trips phases and splits', () => {
+    const ordinary = session({ solves: [solve()] })
+    expect(load(ordinary, 8)).toEqual(ordinary)
+
+    const storage = new MemoryStorage()
+    const data = sessionsData({ sessions: [phased] })
+    expect(saveSessions(data, storage)).toBe(true)
+    expect(JSON.parse(storage.getItem(SESSIONS_STORAGE_KEY)!).version).toBe(9)
+    expect(loadSessions(storage)).toEqual(data)
+  })
+
+  it.each([
+    'text', [], [1_000, 900, 2_000], [1_000, 6_000, 10_001], [-1, 2, 3], [1, null, 3], Array.from({ length: 10 }, () => 1),
+  ])('keeps a solve whose splits are %j', (phaseSplitsMs) => {
+    const { solves } = load({ ...phased, solves: [{ ...phased.solves[0], phaseSplitsMs }] })
+    expect(solves).toHaveLength(1)
+    expect(solves[0]).toMatchObject({ id: phased.solves[0]!.id, rawMs: 10_000 })
+    expect(solves[0]).not.toHaveProperty('phaseSplitsMs')
+  })
+
+  it.each([undefined, [], ['Only'], 'Cross', Array.from({ length: 11 }, () => 'x')])(
+    'keeps the solves and their splits when the phases are %j', (phases) => {
+      const loaded = load({ ...phased, phases })
+      expect(loaded).not.toHaveProperty('kind')
+      expect(loaded).not.toHaveProperty('phases')
+      expect(loaded.solves).toEqual(phased.solves)
+    })
+
+  it('names a phase whose name cannot be read', () => {
+    expect(load({ ...phased, phases: ['Cross', ' ', 7, 'PLL'] }).phases).toEqual(['Cross', 'Phase 2', 'Phase 3', 'PLL'])
   })
 })
 

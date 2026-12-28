@@ -17,6 +17,7 @@ import {
   competitionFormatLabel,
   isCompetitionSession,
 } from '../lib/competition'
+import { sessionPhases } from '../lib/phases'
 import {
   getDragAutoScrollDelta,
   getSessionDropIndex,
@@ -629,6 +630,10 @@ export function SessionPanel({
                       data-testid={`session-format-${session.id}`}
                     >
                       {competitionFormatLabel(session.competitionFormat)}
+                    </span>
+                  ) : sessionPhases(session) ? (
+                    <span className="competition-format-badge" data-testid={`session-phases-${session.id}`}>
+                      {sessionPhases(session)!.length} phases
                     </span>
                   ) : null}
                 </span>

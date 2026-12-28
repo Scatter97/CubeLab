@@ -12,6 +12,7 @@ import { MAX_SOLVE_COMMENT_LENGTH } from '../lib/sessions'
 import { calculateAverage, effectiveTimeMs } from '../lib/stats'
 import type { AverageTrimming, Penalty, PuzzleEvent, Solve, StatPrecision } from '../types'
 import { CloseIcon, CopyIcon, TrashIcon } from './Icons'
+import { PhaseTimes } from './PhaseTimes'
 import { ScrambleMoves } from './ScrambleMoves'
 
 const SAVE_FAILED = 'Could not save. Your draft is still here. Try again.'
@@ -21,6 +22,8 @@ interface Props {
   index: number
   size: 1 | 5 | 12
   event: PuzzleEvent
+  /** Set for a solve in a phased session. */
+  phases?: readonly string[]
   trimming: AverageTrimming
   precision: StatPrecision
   onSetPenalty: (id: string, penalty: Penalty) => boolean | Promise<boolean>
@@ -114,7 +117,7 @@ function SolveDetails(
   const { busy, setBusy } = props
   const content = useRef<HTMLDivElement>(null)
   const commentRef = useRef<HTMLTextAreaElement>(null)
-  const { solves, solve, size, index, onSetPenalty, onSetComment, onDelete, onClose, onCloseFromComment, onReplay } = props
+  const { solves, solve, size, index, onSetPenalty, onSetComment, onDelete, onClose, onCloseFromComment, onReplay, phases } = props
   const { draft, setDraft, flush, failed } = useCommentAutosave(solve, onSetComment, props.onNotify)
   const [report, setReport] = useState(size > 1)
   const [deleting, setDeleting] = useState(false)
@@ -230,6 +233,9 @@ function SolveDetails(
               {solve.scramble ? <ScrambleMoves text={solve.scramble} /> : '—'} <CopyIcon size={14} />
             </Button>
           </div>
+          {solve.phaseSplitsMs && phases ? (
+            <div className="solve-details-field">Phases <PhaseTimes solve={solve} phases={phases} /></div>
+          ) : null}
           <div className="solve-details-field">Date <span>{date}</span></div>
           <ButtonGroup className="dialog-actions">
             <Button type="button" className="button button-secondary" disabled={busy}
