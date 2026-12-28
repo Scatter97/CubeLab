@@ -28,6 +28,7 @@ import {
 import { AppearanceControls } from './AppearanceControls'
 import { BetaBadge } from './BetaBadge'
 import { Select } from './Select'
+import { ShortcutSettings } from './ShortcutSettings'
 import { StorageHealthPanel } from './StorageHealthPanel'
 import type { CustomAverageSetting, Settings } from '../types'
 import type { TrainingData, TrainingSetId } from '../lib/training/types'
@@ -910,6 +911,13 @@ function SettingsContent({
               />
             </div>
           </section>
+
+          {phone ? null : (
+            <ShortcutSettings
+              enabled={settings.keyboardShortcuts}
+              onChange={next => onChange({ keyboardShortcuts: next })}
+            />
+          )}
 
           <section className="settings-section" aria-labelledby="settings-alerts-title">
             <h4 className="settings-subheading" id="settings-alerts-title">Feedback and warnings</h4>

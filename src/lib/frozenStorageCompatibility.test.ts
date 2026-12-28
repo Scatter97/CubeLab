@@ -153,7 +153,7 @@ describe('frozen fixtures for events added within v7 and v8', () => {
   })
 })
 
-describe('frozen settings fixtures v1–v32', () => {
+describe('frozen settings fixtures v1–v34', () => {
   for (let version = 1; version <= SETTINGS_STORAGE_VERSION; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {
       const raw = readText(`settings-v${version}.json`)
@@ -184,6 +184,7 @@ describe('frozen settings fixtures v1–v32', () => {
       expect(first.settings.showTimerFooter).toBe(version < 30)
       expect(first.settings.timerTypeToComment).toBe(version >= 31)
       expect(first.settings.showConfirmTimeComment).toBe(version < 33)
+      expect(first.settings.keyboardShortcuts).toBe(version < 34)
       expect(first.settings.experimentalUiComponents).toBe(version >= 32)
       expect(first.settings.showHoldProgressBar).toBe(version < 15)
       expect(first.settings.timerInputMode).toBe(version >= 16 ? 'both' : 'keyboard')

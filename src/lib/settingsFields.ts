@@ -23,6 +23,7 @@ export const SETTINGS_FIELD_KEYS = [
   'stopWithAnyKey',
   'timerTypeToComment',
   'showConfirmTimeComment',
+  'keyboardShortcuts',
   'experimentalUiComponents',
   'showTimerDecimalSmall',
   'hideEvenTimerSeconds',

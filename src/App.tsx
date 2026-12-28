@@ -72,6 +72,8 @@ import { activeTrainingSession } from './lib/training/visits'
 import { TrainingEndConfirmation } from './components/training/TrainingEndConfirmation'
 import { downloadTrainingRecovery } from './components/training/downloadTrainingRecovery'
 import type { TrainingArchiveRequest } from './components/training/TrainingArchive'
+import { useSolveShortcuts } from './hooks/useSolveShortcuts'
+import { useSolveUndo } from './hooks/useSolveUndo'
 import { useTimer } from './hooks/useTimer'
 import { useWelcomeRoute } from './hooks/useWelcomeRoute'
 import { useAfterFirstPaint, usePostPaintValue } from './hooks/usePostPaintValue'
@@ -104,6 +106,7 @@ import { getEventLabel, isUnscrambledEvent } from './lib/events'
 import { formatSolveCount, formatStatValue, formatTime } from './lib/format'
 import { countSolves, getSessionMergeError, getSessionSummary, appendSessionsInOrder, isUntouchedDefaultSession } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
+import { resultLabel, type ShortcutAction } from './lib/shortcuts'
 import { calculateAverage, getSessionStats } from './lib/stats'
 import {
   getCompetitionRounds,
@@ -1281,6 +1284,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     if (timer.state.status !== 'idle') setPhonePane('timer')
   }, [timer.state.status])
 
+  const canChangeScramble = !timerActive && !isUnscrambledEvent(activeEvent) &&
+    !scrambleLoading && scramble !== null
   const handleRegenerate = useCallback(() => {
     if (timer.state.status !== 'idle' || scrambleLoading) return
     advanceScramble()
@@ -1295,17 +1300,24 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     timerCancel()
   }, [timerCancel])
 
+  const { undoStack, setPenaltyWithUndo } = useSolveUndo(
+    activeSessionId, solves, setPenalty, handleNotify,
+  )
+
   const handleSetPenalty = useCallback(
-    (id: string, penalty: Penalty) => {
-      whenSettled(setPenalty(id, penalty), (saved) => {
-        if (saved) return
+    (id: string, penalty: Penalty, savedMessage?: string) => {
+      whenSettled(setPenaltyWithUndo(id, penalty), (saved) => {
+        if (saved) {
+          if (savedMessage) showToast({ message: savedMessage })
+          return
+        }
         showToast({
           message:
             'The result change was not saved. Try again when browser storage is available.',
         })
       })
     },
-    [setPenalty, showToast],
+    [setPenaltyWithUndo, showToast],
   )
 
   const handleSetComment = useCallback(
@@ -1355,7 +1367,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       showToast({
         message: 'Solve deleted',
         actionLabel: 'Undo',
-        onAction: () => {
+        onAction: undoStack.push(() => {
           const deletionRead = loadLocalDeletionsChecked()
           const deletedTombstone = deletionRead.ok
             ? deletionRead.data.tombstones.find(
@@ -1403,7 +1415,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               removePendingSolveRestore(recovery.operationId)
             },
           )
-        },
+        }),
       })
       })
     },
@@ -1416,7 +1428,37 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       restoreDeletion,
       restoreSolve,
       showToast,
+      undoStack,
     ],
+  )
+
+  const handleShortcut = useCallback((action: ShortcutAction) => {
+    if (action.type === 'undo') {
+      // The toast for a deletion offers the same undo, so it goes with it.
+      dismissToast()
+      if (!undoStack.undo()) showToast({ message: 'Nothing to undo' })
+      return
+    }
+    if (action.type === 'scramble') {
+      // Going back needs no new scramble, so it need not wait for the next one.
+      if (action.direction === 'next') { if (canChangeScramble) handleRegenerate() }
+      else if (hasPrevious) previousScramble()
+      return
+    }
+    if (!latestSolveId) {
+      showToast({ message: 'No solves in this session yet' })
+      return
+    }
+    if (action.type === 'delete') {
+      handleDelete(latestSolveId)
+      return
+    }
+    handleSetPenalty(latestSolveId, action.penalty, `Last solve: ${resultLabel(action.penalty)}`)
+  }, [canChangeScramble, dismissToast, handleDelete, handleRegenerate, handleSetPenalty, hasPrevious, latestSolveId, previousScramble, showToast, undoStack])
+  useSolveShortcuts(
+    settings.keyboardShortcuts && view === 'timer' && !timerActive && !modalOpen,
+    timeEntryRef,
+    handleShortcut,
   )
 
   const requestClear = useCallback(() => {
@@ -2870,12 +2912,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             scramble={scramble}
             isLoading={scrambleLoading}
             error={scrambleError}
-            canNavigate={
-              !timerActive &&
-              !isUnscrambledEvent(activeEvent) &&
-              !scrambleLoading &&
-              scramble !== null
-            }
+            canNavigate={canChangeScramble}
             onNext={handleRegenerate}
             onRetry={retryScramble}
             showReload={scrambleRecoveryRequired}
@@ -3185,7 +3222,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         event={activeEvent}
         trimming={averageTrimming}
         precision={settings.statPrecision}
-        onSetPenalty={setPenalty}
+        onSetPenalty={setPenaltyWithUndo}
         onSetComment={handleSetComment}
         onDelete={handleDelete}
         onReplay={replayScramble}

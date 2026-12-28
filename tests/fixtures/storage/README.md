@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v8.json` | Session collection schemas 1–8 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. |
-| `settings-v1.json` … `settings-v33.json` | Settings schemas 1–33 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. |
+| `settings-v1.json` … `settings-v34.json` | Settings schemas 1–34 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. v34 turns keyboard shortcuts off. |
 | `sessions-v8-practice.json` | Variable cube, multiline relay and Diamond sessions, including csTimer source codes. Synthetic moves are abbreviated. |
 | `sessions-v8-ufo.json` | Retired UFO session with one local and one imported solve. |
 | `sessions-v7-fto.json` | Sessions v7 with the `fto` event: one local solve and one imported from csTimer. |
@@ -459,4 +459,19 @@ compatibility, migration, recovery and checked-adoption suites.
   a missing value defaults to `true` and an invalid one is rejected.
 - Export before downgrading. Older builds reject v33 envelopes, may reject newer
   complete backups, and drop the field from native backups. Use a v33-aware
+  build to recover.
+
+## Settings v34 safety review — keyboard shortcuts
+
+- Add `keyboardShortcuts`, a boolean that defaults to `true`. Missing and invalid
+  values read as `true`: nothing else used these key combinations, and every
+  change they make can be undone. Freeze a v34 `false` choice and round-trip v1–34.
+- Cover a failed settings write, future-version rejection and startup migration
+  with the existing gates. Storage keys, recovery archives, IndexedDB, sessions v8
+  and Training v1 do not change. The keys use the same checked result change,
+  deletion record and Undo paths as the buttons.
+- Native and complete Drive v1 backups carry the value. After digest verification,
+  a missing value defaults to `true` and an invalid one is rejected.
+- Export before downgrading. Older builds reject v34 envelopes, may reject newer
+  complete backups, and drop the field from native backups. Use a v34-aware
   build to recover.

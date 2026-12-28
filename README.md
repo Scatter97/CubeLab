@@ -341,6 +341,13 @@ including interaction rules, settings defaults, session overrides and persistenc
   for a new line, or click outside the modal (or press <kbd>Esc</kbd>) to
   dismiss. Space still starts the timer and keys struck right after stopping a
   solve are ignored.
+- **Settings → Timer → Keyboard shortcuts** (on by default) act on the last solve
+  and the scramble while the timer is stopped. Browsers use Ctrl or Alt with a
+  digit to switch tabs, so results need <kbd>Shift</kbd> as well. They do nothing
+  in a text field, menu or dialog. The box for typed times counts as a text field
+  only while it holds text. Undo covers result changes and deletions, newest
+  first, until you switch session or reload. On a Mac, Cmd also works for undo and the
+  arrows.
 - **Settings → Timer → Add solves by** chooses how the Timer view records
   solves. **Timer** (default) times them. **Typing** puts a text box where the
   timer is, as in csTimer: type a time and press Enter. `12.34`, `1:23.45` and
@@ -801,6 +808,10 @@ and wider).
 | Browse scrambles | Use **← Last scramble** and **Next scramble →**. Next generates a new scramble at the end. The tab keeps up to 100 previous scrambles until reload or an event change. |
 | Add a solve by typing its time | Set **Settings → Timer → Add solves by** to **Typing**, type the time in the box that replaces the timer (`1234` or `12.34`, `12.34+` for a +2, `DNF(12.34)` for a DNF) and press <kbd>Enter</kbd> |
 | Comment on the latest solve from the Timer page | Enable **Settings → Timer → Type to comment** and start typing while the timer is idle; press <kbd>Enter</kbd> to save and close, or click outside / press <kbd>Esc</kbd> to dismiss |
+| Set the last solve to OK, +2 or DNF | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> |
+| Delete the last solve | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Backspace</kbd> |
+| Undo a result change or deletion | <kbd>Ctrl</kbd>+<kbd>Z</kbd> |
+| Last or next scramble | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> or <kbd>→</kbd> |
 | Enter your own scramble | Click the pencil button beside **Next scramble**, type or paste the scramble, and press <kbd>Enter</kbd>. <kbd>Esc</kbd> or the pencil again cancels. The text is used as typed (extra spaces and line breaks collapse); it is not checked against the event's notation. **Next scramble** returns to the generated queue. |
 | Resize the Scramble panel (desktop) | Drag its bottom edge, or focus the edge and use the arrow keys (<kbd>Shift</kbd> for larger steps); double-click or <kbd>Enter</kbd> restores automatic height. Saved for each session and layout |
 | Add a tool panel | Click the **Add tool panel** wrench above the scramble or **Tools** in the csTimer dock |

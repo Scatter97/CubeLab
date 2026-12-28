@@ -589,6 +589,16 @@ it('toggles the Confirm Time comment box', () => {
   expect(onChange).toHaveBeenCalledWith({ showConfirmTimeComment: false })
 })
 
+it('lists the keyboard shortcuts and turns them off', () => {
+  const onChange = vi.fn()
+  renderSettings({ onChange })
+  expect(screen.getByTestId('shortcut-list')).toHaveTextContent('Ctrl+Shift+3Set the last solve to DNF')
+  const toggle = screen.getByTestId('keyboard-shortcuts')
+  expect(toggle).toBeChecked()
+  fireEvent.click(toggle)
+  expect(onChange).toHaveBeenCalledWith({ keyboardShortcuts: false })
+})
+
 it('toggles Type to comment and disables it while Add solves by is Typing', () => {
   const onChange = vi.fn()
   const view = renderSettings({ onChange })

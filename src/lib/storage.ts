@@ -67,7 +67,7 @@ export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
 export const SESSIONS_VERSION = 8
-export const SETTINGS_STORAGE_VERSION = 33
+export const SETTINGS_STORAGE_VERSION = 34
 
 function readTimerLayout(value: Record<string, unknown>): TimerLayout {
   if (
@@ -102,6 +102,7 @@ export const DEFAULT_SETTINGS: Settings = {
   stopWithAnyKey: false,
   timerTypeToComment: false,
   showConfirmTimeComment: true,
+  keyboardShortcuts: true,
   experimentalUiComponents: false,
   showTimerDecimalSmall: false,
   hideEvenTimerSeconds: false,
@@ -806,6 +807,8 @@ export function parseSettingsData(value: unknown): Settings | null {
     timerTypeToComment: value.timerTypeToComment === true,
     // v1–32 always showed the Confirm Time comment box.
     showConfirmTimeComment: value.showConfirmTimeComment !== false,
+    // v1–33 had no shortcuts. Absent means on, as nothing else used these keys.
+    keyboardShortcuts: value.keyboardShortcuts !== false,
     // v1–31 always used the original custom dropdown and popover controls.
     experimentalUiComponents: value.experimentalUiComponents === true,
     showTimerDecimalSmall:
