@@ -191,18 +191,31 @@ test('Experimental UI components is off by default, toggles live in Settings, an
   await page.getByTestId('analytics-event').click()
   const search = page.getByPlaceholder('Search events…')
   await expect(search).toBeVisible()
+  // Only the selected item (3×3) starts highlighted — no separate hovered row on All events.
+  await expect(page.getByTestId('analytics-event-option-333')).toHaveAttribute('data-selected', 'true')
+  await expect(page.getByTestId('analytics-event-option-all')).toHaveAttribute('data-selected', 'false')
+  // Group subtitles are enlarged for readability.
+  const headingSize = await page.locator('[cmdk-group-heading]').first().evaluate((el) =>
+    Number.parseFloat(getComputedStyle(el).fontSize),
+  )
+  expect(headingSize).toBeGreaterThanOrEqual(12)
   await page.screenshot({ path: `${SCREENSHOT_DIR}/experimental-analytics-event-combobox.png` })
   await search.fill('fto')
   await expect(page.getByTestId('analytics-event-option-333')).toHaveCount(0)
-  await page.getByTestId('analytics-event-option-fto').click()
+  await page.keyboard.press('Enter')
   await expect(page.getByTestId('analytics-event')).toContainText('FTO')
 })
 
 test('Experimental UI components render cleanly in dark theme and Training controls', async ({ page }) => {
   await seed(page, { theme: 'dark', experimentalUiComponents: true })
 
-  // Analytics in dark mode with Penalty dropdown open.
+  // Analytics in dark mode with Event combobox open (matching user screenshot).
   await page.getByTestId('analytics-nav').click()
+  await page.getByTestId('analytics-event').click()
+  await expect(page.getByPlaceholder('Search events…')).toBeVisible()
+  await page.screenshot({ path: `${SCREENSHOT_DIR}/experimental-analytics-event-dark.png` })
+  await page.keyboard.press('Escape')
+
   await page.getByTestId('analytics-penalty').click()
   await expect(page.locator('[data-slot="select-content"]')).toBeVisible()
   await page.screenshot({ path: `${SCREENSHOT_DIR}/experimental-analytics-dark.png` })

@@ -237,6 +237,11 @@ export function ShadcnEventCombobox({
     () => options.find((option) => option.value === value),
     [options, value],
   )
+  const selectedItemValue = useMemo(
+    () => (selected ? `${selected.value} ${selectOptionText(selected)}`.trim() : ''),
+    [selected],
+  )
+  const [highlighted, setHighlighted] = useState(selectedItemValue)
   const sections = useMemo(
     () => partitionByGroups(options, groups),
     [groups, options],
@@ -244,9 +249,14 @@ export function ShadcnEventCombobox({
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (disabled && nextOpen) return
-    if (nextOpen) setContainer(findOverlayContainer(triggerRef.current))
+    if (nextOpen) {
+      setContainer(findOverlayContainer(triggerRef.current))
+      setHighlighted(selectedItemValue)
+    } else {
+      setSearch('')
+      setHighlighted(selectedItemValue)
+    }
     setOpen(nextOpen)
-    if (!nextOpen) setSearch('')
   }
 
   const handleTriggerKeyDown = (
@@ -319,6 +329,8 @@ export function ShadcnEventCombobox({
       >
         <Command
           className="rounded-lg"
+          value={highlighted}
+          onValueChange={setHighlighted}
           filter={(_itemValue, query, keywords) => {
             const needle = query.trim().toLocaleLowerCase()
             if (!needle) return 1
@@ -332,7 +344,10 @@ export function ShadcnEventCombobox({
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
             value={search}
-            onValueChange={setSearch}
+            onValueChange={(nextSearch) => {
+              setSearch(nextSearch)
+              if (!nextSearch.trim()) setHighlighted(selectedItemValue)
+            }}
           />
           <CommandList
             id={listId}
@@ -351,7 +366,7 @@ export function ShadcnEventCombobox({
                   return (
                     <CommandItem
                       key={option.value}
-                      value={`${option.value} ${text}`}
+                      value={`${option.value} ${text}`.trim()}
                       keywords={[option.value, text]}
                       disabled={option.disabled}
                       data-checked={isSelected || undefined}

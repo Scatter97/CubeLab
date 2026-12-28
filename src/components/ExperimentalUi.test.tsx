@@ -165,6 +165,10 @@ describe('Experimental UI components', () => {
     expect(trigger).toHaveTextContent('3×3×3')
     fireEvent.click(trigger)
 
+    // Only the currently selected item starts highlighted (no separate hovered row).
+    expect(screen.getByTestId('event-picker-option-333')).toHaveAttribute('data-selected', 'true')
+    expect(screen.getByTestId('event-picker-option-222')).toHaveAttribute('data-selected', 'false')
+
     const search = screen.getByPlaceholderText('Search events…')
     fireEvent.change(search, { target: { value: 'fto' } })
     expect(screen.queryByTestId('event-picker-option-333')).toBeNull()

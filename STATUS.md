@@ -1,9 +1,25 @@
 # CubeLab status
 
-**Updated:** 2026-12-27. Release `0.09.261227:8`. This is the current implementation/verification record
+**Updated:** 2026-12-27. Release `0.09.261227:9`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Experimental combobox active state and enlarged subtitles — 2026-12-27 (0.09.261227:9)
+
+In `ShadcnEventCombobox`, controlled `Command`'s active value so opening the
+picker (or clearing search) highlights only the currently selected option
+instead of leaving `All events` hovered separately; typing a query still
+auto-highlights the first match for `Enter`. Enlarged shadcn group/menu
+subtitles (`[cmdk-group-heading]`, `[data-slot="select-label"]`,
+`[data-slot="dropdown-menu-label"]`) to `0.78rem` bold with extra vertical
+padding in `src/shadcn.css`. No schema changed.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors, 23 warnings),
+`ExperimentalUi.test.tsx` (7), `e2e/experimental-ui.spec.ts` (2 Chromium cases,
+including light/dark screenshots), `src/lib/version.test.ts` (2), normal
+production `npm run build` and `git diff --check`. Firefox, WebKit and the full
+suites were not run.
 
 ## Experimental UI components (shadcn/ui dropdowns, comboboxes, popovers, menus) — 2026-12-27 (0.09.261227:8)
 
