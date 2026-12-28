@@ -82,6 +82,7 @@ import { TrainingEndConfirmation } from './components/training/TrainingEndConfir
 import { downloadTrainingRecovery } from './components/training/downloadTrainingRecovery'
 import type { TrainingArchiveRequest } from './components/training/TrainingArchive'
 import { useTimer } from './hooks/useTimer'
+import { useInspectionWarnings, useTimerAlerts } from './hooks/useTimerAlerts'
 import { useTimerKeyboard } from './hooks/useTimerKeyboard'
 import { useWelcomeRoute } from './hooks/useWelcomeRoute'
 import { useAfterFirstPaint, usePostPaintValue } from './hooks/usePostPaintValue'
@@ -97,13 +98,7 @@ import { useSiteReset } from './hooks/useSiteReset'
 import { SiteResetStatus } from './components/SiteResetStatus'
 import { useSolveBeeps } from './hooks/useSolveBeeps'
 import { getMetronomePrefs } from './lib/metronome'
-import {
-  inspectionWarningEvents,
-  playAlertSound,
-  primeAlertAudio,
-  vibrateAlert,
-  type AlertTone,
-} from './lib/alerts'
+import { primeAlertAudio } from './lib/alerts'
 import {
   createBackup,
   type Backup,
@@ -139,7 +134,6 @@ import {
 } from './lib/replacement'
 import { BUILT_IN_STAT_DEFINITIONS } from './lib/statDefinitions'
 import type {
-  AlertChannel,
   CompetitionFormat,
   Penalty,
   PuzzleEvent,
@@ -148,7 +142,7 @@ import type {
   SessionsData,
   Settings,
 } from './types'
-import type { TimerInput, TimerState } from './timer/machine'
+import { activeInspectionStartedAt, type TimerInput } from './timer/machine'
 
 const TrainingPage = lazy(() => import('./components/TrainingPage'))
 const TrainingHub = lazy(() => import('./components/training/TrainingHub'))
@@ -200,21 +194,6 @@ function whenSettled<T>(value: T | Promise<T>, handle: (value: T) => void): void
     return
   }
   handle(value)
-}
-
-function activeInspectionStartedAt(state: TimerState): number | null {
-  if (state.status === 'inspection') return state.inspectionStartedAt
-  if (state.status === 'holding' || state.status === 'ready') {
-    return state.inspectionStartedAt
-  }
-  return null
-}
-
-interface TimerAlert {
-  tone: AlertTone
-  id: number
-  message?: string
-  visualTone?: AlertTone
 }
 
 function downloadFile(contents: BlobPart, fileName: string, type: string): void {
@@ -443,59 +422,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const createSessionOpenPrev = useRef(false)
 
   const [announcement, setAnnouncement] = useState('')
-  const [timerAlert, setTimerAlert] = useState<TimerAlert | null>(null)
+  const { timerAlert, triggerAlert } = useTimerAlerts()
   const scrambleRef = useRef(scramble)
-  const alertIdRef = useRef(0)
-  const alertTimeoutRef = useRef<number | null>(null)
-  const inspectionWarningRef = useRef<{
-    startedAt: number | null
-    warned: Record<'8s' | '12s', boolean>
-  }>({
-    startedAt: null,
-    warned: { '8s': false, '12s': false },
-  })
-
   useEffect(() => {
     scrambleRef.current = scramble
   }, [scramble])
-
-  useEffect(
-    () => () => {
-      if (alertTimeoutRef.current !== null) {
-        window.clearTimeout(alertTimeoutRef.current)
-      }
-    },
-    [],
-  )
-
-  const triggerAlert = useCallback(
-    (
-      tone: AlertTone,
-      channel: AlertChannel,
-      volume: number,
-      message?: string,
-      forceVisual = false,
-      visualTone?: AlertTone,
-    ) => {
-      if (channel !== 'off') {
-        if (channel.includes('sound')) playAlertSound(tone, volume)
-        if (channel.includes('haptic')) vibrateAlert(tone)
-      }
-      if (!forceVisual && !channel.includes('visual')) return
-
-      alertIdRef.current += 1
-      setTimerAlert({ tone, id: alertIdRef.current, message, visualTone })
-      if (alertTimeoutRef.current !== null) {
-        window.clearTimeout(alertTimeoutRef.current)
-      }
-      const duration = message ? 1_600 : tone === 'warning' ? 900 : 650
-      alertTimeoutRef.current = window.setTimeout(
-        () => setTimerAlert(null),
-        duration,
-      )
-    },
-    [],
-  )
 
   // Only newly timed solves can trigger a logo record. Imports, edits and
   // session changes also refresh the statistics but never set this marker.
@@ -861,59 +792,17 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     if (message) showToast({ message })
   }, [showToast])
 
-  useEffect(() => {
-    const startedAt = activeInspectionStartedAt(timer.state)
-    if (startedAt === null) {
-      inspectionWarningRef.current = {
-        startedAt: null,
-        warned: { '8s': false, '12s': false },
-      }
-      return
-    }
-
-    if (inspectionWarningRef.current.startedAt !== startedAt) {
-      inspectionWarningRef.current = {
-        startedAt,
-        warned: { '8s': false, '12s': false },
-      }
-    }
-
-    const elapsedMs = timer.inspectionElapsedMs ?? 0
-    const events = inspectionWarningEvents(
-      effectiveSettings.inspectionCountDirection,
-      effectiveSettings.inspectionWarning8s,
-      effectiveSettings.inspectionWarning12s,
-    )
-
-    for (const event of events) {
-      if (
-        inspectionWarningRef.current.warned[event.key] ||
-        elapsedMs < event.elapsedMs
-      ) {
-        continue
-      }
-
-      inspectionWarningRef.current.warned[event.key] = true
-      setAnnouncement(event.label)
-      triggerAlert(
-        'warning',
-        settings.alertChannel,
-        settings.alertVolume,
-        undefined,
-        true,
-        event.key === '12s' ? 'danger' : 'warning',
-      )
-    }
-  }, [
-    settings.alertChannel,
-    settings.alertVolume,
-    effectiveSettings.inspectionCountDirection,
-    effectiveSettings.inspectionWarning8s,
-    effectiveSettings.inspectionWarning12s,
-    timer.inspectionElapsedMs,
-    timer.state,
+  useInspectionWarnings({
+    state: timer.state,
+    inspectionElapsedMs: timer.inspectionElapsedMs,
+    direction: effectiveSettings.inspectionCountDirection,
+    warnAt8s: effectiveSettings.inspectionWarning8s,
+    warnAt12s: effectiveSettings.inspectionWarning12s,
+    channel: settings.alertChannel,
+    volume: settings.alertVolume,
+    announce: setAnnouncement,
     triggerAlert,
-  ])
+  })
 
   const timerActive = timer.state.status !== 'idle'
   // Typed entry replaces the Timer view's timer. Training always uses the

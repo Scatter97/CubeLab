@@ -77,6 +77,15 @@ export function restartBlocked(state: TimerState, at: number): boolean {
   return state.status === 'idle' && state.restartAt !== undefined && at < state.restartAt
 }
 
+/** When the current inspection began, or null when none is showing. */
+export function activeInspectionStartedAt(state: TimerState): number | null {
+  if (state.status === 'inspection') return state.inspectionStartedAt
+  if (state.status === 'holding' || state.status === 'ready') {
+    return state.inspectionStartedAt
+  }
+  return null
+}
+
 /**
  * WCA inspection penalties are based on the time at which the solve starts.
  * The first 15 seconds are free, the next two seconds incur +2, and anything
