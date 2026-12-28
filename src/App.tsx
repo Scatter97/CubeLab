@@ -94,6 +94,7 @@ import { serializeStartupShellHint, writeStartupShellHint } from './lib/startupS
 import { SessionSetupDialog } from './components/SessionSetupDialog'
 import { RoundSummaryDialog } from './components/competition/RoundSummaryDialog'
 import { useDurableReplacement } from './hooks/useDurableReplacement'
+import { useSessionRemoval } from './hooks/useSessionRemoval'
 import { useSiteReset } from './hooks/useSiteReset'
 import { SiteResetStatus } from './components/SiteResetStatus'
 import { useSolveBeeps } from './hooks/useSolveBeeps'
@@ -118,6 +119,7 @@ import {
 } from './lib/competition'
 import { createDriveTransport } from './lib/driveTransport'
 import { isSiteResetInProgress } from './lib/siteReset'
+import { whenSettled } from './lib/whenSettled'
 import { requestStoragePersistence } from './lib/storagePersistence'
 import { loadLocalDeletionsChecked } from './lib/localDeletions'
 import {
@@ -138,7 +140,6 @@ import type {
   Penalty,
   PuzzleEvent,
   SessionPreferences,
-  Session,
   SessionsData,
   Settings,
 } from './types'
@@ -182,18 +183,6 @@ function DialogLoadingFallback() {
       <span>Loading dialog…</span>
     </div>
   )
-}
-
-function isPromise<T>(value: T | Promise<T>): value is Promise<T> {
-  return typeof (value as { then?: unknown } | null)?.then === 'function'
-}
-
-function whenSettled<T>(value: T | Promise<T>, handle: (value: T) => void): void {
-  if (isPromise(value)) {
-    void value.then(handle)
-    return
-  }
-  handle(value)
 }
 
 function downloadFile(contents: BlobPart, fileName: string, type: string): void {
@@ -370,14 +359,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const [trainingToastHost, setTrainingToastHost] = useState<HTMLDivElement | null>(null)
   const driveTransport = useMemo(() => createDriveTransport(), [])
 
-  const [clearOpen, setClearOpen] = useState(false)
-  const [resetAllOpen, setResetAllOpen] = useState(false)
-  const [deleteAllOpen, setDeleteAllOpen] = useState(false)
   const [driveOpen, setDriveOpen] = useState(false)
   const [localBackupBusy, setLocalBackupBusy] = useState(false)
   const backupFromHomeRef = useRef(false)
-  const [sessionToDelete, setSessionToDelete] = useState<Session | null>(null)
-  const [convertToPracticeOpen, setConvertToPracticeOpen] = useState(false)
   const [roundSummary, setRoundSummary] = useState<CompetitionRound | null>(null)
   const seenRoundCompletionRef = useRef(
     new Map<string, { id: string; complete: boolean }>(),
@@ -621,6 +605,34 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   const siteReset = useSiteReset(driveTransport, showToast)
   const setSiteResetOpen = siteReset.setOpen
+  const removal = useSessionRemoval({
+    activeSession,
+    sessions,
+    clearSolves,
+    resetAllSolveData,
+    deleteSession,
+    deleteAllSessions,
+    convertSessionToPractice,
+    deletions,
+    storageHealthy,
+    timerStatus: timer.state.status,
+    setSettingsOpen,
+    setSessionSettingsOpen,
+    showToast,
+  })
+  const {
+    clearOpen,
+    confirmClear,
+    resetAllOpen,
+    confirmResetAll,
+    deleteAllOpen,
+    confirmDeleteAllSessions,
+    sessionToDelete,
+    confirmDeleteSession,
+    convertToPracticeOpen,
+    confirmConvertToPractice,
+    cancel: cancelRemoval,
+  } = removal
 
   const commitDurableReplacement = useDurableReplacement({
     timerStatusRef,
@@ -842,11 +854,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     aboutOpen ||
     reorderingColumns ||
     sessionSettingsOpen ||
-    clearOpen ||
-    resetAllOpen ||
-    deleteAllOpen ||
-    sessionToDelete !== null ||
-    convertToPracticeOpen ||
+    removal.confirming ||
     roundSummary !== null ||
     pendingImport !== null ||
     driveOpen ||
@@ -1191,210 +1199,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     ],
   )
 
-  const requestClear = useCallback(() => {
-    if (timer.state.status === 'idle' && solves.length > 0) {
-      setClearOpen(true)
-    }
-  }, [solves.length, timer.state.status])
-
-  const confirmClear = useCallback(() => exclusiveActivity(async () => {
-    const removed = activeSession.solves.map((solve) => ({
-      id: solve.id,
-      sessionId: activeSession.id,
-    }))
-    if (removed.length === 0) {
-      setClearOpen(false)
-      setSessionSettingsOpen(false)
-      return
-    }
-    // One checked batch write is the deletion-intent boundary. If it fails,
-    // leave the collection and every solve untouched.
-    if (!deletions.recordSolveDeletions(removed)) {
-      showToast({
-        message:
-          'Session clear blocked: deletion records could not be saved. Nothing was removed.',
-      })
-      return
-    }
-    // The deletion intent is durable now. Do not publish or announce an empty
-    // collection unless that collection also reached storage.
-    await Promise.resolve(clearSolves()).then((cleared) => {
-      setClearOpen(false)
-      setSessionSettingsOpen(false)
-      if (!cleared) {
-        showToast({
-          message:
-            'Session clear could not be saved. Deletion records are saved; retry after storage recovers.',
-        })
-        return
-      }
-      showToast({ message: 'Session cleared' })
-    })
-  }, () => { showToast({ message: BUSY_MESSAGE }) }), [
-    activeSession.id,
-    activeSession.solves,
-    clearSolves,
-    showToast,
-    deletions,
-  ])
-
-  const resetAllDisabledReason = useMemo(() => {
-    if (!storageHealthy) {
-      return 'Reset is blocked because browser storage is unavailable. Start a backup first or restore storage access.'
-    }
-    if (timer.state.status !== 'idle') {
-      return 'Reset is blocked while the timer is active. Finish or cancel the current attempt first.'
-    }
-    return null
-  }, [storageHealthy, timer.state.status])
-
-  const deleteAllSessionsDisabledReason = useMemo(() => {
-    if (!storageHealthy) {
-      return 'Deleting all sessions is blocked because browser storage is unavailable. Start a backup first or restore storage access.'
-    }
-    if (timer.state.status !== 'idle') {
-      return 'Deleting all sessions is blocked while the timer is active. Finish or cancel the current attempt first.'
-    }
-    return null
-  }, [storageHealthy, timer.state.status])
-
-  const handleOpenResetAll = useCallback(() => {
-    if (timer.state.status !== 'idle') return
-    setSettingsOpen(false)
-    setResetAllOpen(true)
-  }, [timer.state.status])
-
-  const confirmResetAll = useCallback(() => exclusiveActivity(async () => {
-    if (timer.state.status !== 'idle') {
-      setResetAllOpen(false)
-      showToast({
-        message: 'Reset blocked: finish or cancel the current timer attempt first.',
-      })
-      return
-    }
-    if (!storageHealthy) {
-      setResetAllOpen(false)
-      showToast({
-        message:
-          'Reset blocked: browser storage is unavailable, so deletion records cannot be saved safely.',
-      })
-      return
-    }
-    const removed = sessions.flatMap((session) =>
-      session.solves.map((solve) => ({
-        id: solve.id,
-        sessionId: session.id,
-      })),
-    )
-    if (removed.length === 0) {
-      setResetAllOpen(false)
-      return
-    }
-
-    // Delete intent becomes durable before solve data is cleared. Even if the
-    // app closes immediately, a later merge cannot resurrect these solves.
-    if (!deletions.recordSolveDeletions(removed)) {
-      setResetAllOpen(false)
-      showToast({
-        message:
-          'Reset blocked: deletion records could not be saved. No solves were removed.',
-      })
-      return
-    }
-
-    await Promise.resolve(resetAllSolveData()).then((result) => {
-    setResetAllOpen(false)
-    if (!result.ok) {
-      const revoked = deletions.restoreDeletions(
-        removed.map(({ id }) => ({ kind: 'solve' as const, id })),
-      )
-      showToast({
-        message: revoked
-          ? 'Solve data could not be saved after the reset. Nothing was removed; retry after storage recovers.'
-          : 'Solve data could not be saved and the deletion records could not be revoked. Retry after storage recovers.',
-      })
-      return
-    }
-
-    showToast({ message: 'All solves reset locally.' })
-    })
-  }, () => { showToast({ message: BUSY_MESSAGE }) }), [
-    deletions,
-    resetAllSolveData,
-    sessions,
-    showToast,
-    storageHealthy,
-    timer.state.status,
-  ])
-
   const handleOpenSiteReset = useCallback(() => {
     if (timer.state.status !== 'idle') return
     setSettingsOpen(false)
     setSiteResetOpen(true)
-  }, [timer.state.status])
-
-  const handleOpenDeleteAllSessions = useCallback(() => {
-    if (timer.state.status !== 'idle') return
-    setSettingsOpen(false)
-    setDeleteAllOpen(true)
-  }, [timer.state.status])
-
-  const confirmDeleteAllSessions = useCallback(() => exclusiveActivity(async () => {
-    if (timer.state.status !== 'idle') {
-      setDeleteAllOpen(false)
-      showToast({
-        message:
-          'Delete all sessions blocked: finish or cancel the current timer attempt first.',
-      })
-      return
-    }
-    if (!storageHealthy) {
-      setDeleteAllOpen(false)
-      showToast({
-        message:
-          'Delete all sessions blocked: browser storage is unavailable, so deletion records cannot be saved safely.',
-      })
-      return
-    }
-    if (!deletions.recordAllSessionDeletions(sessions)) {
-      setDeleteAllOpen(false)
-      showToast({
-        message:
-          'Delete all sessions blocked: deletion records could not be saved. Nothing was removed.',
-      })
-      return
-    }
-
-    await Promise.resolve(deleteAllSessions()).then((deleted) => {
-    if (!deleted) {
-      setDeleteAllOpen(false)
-      const revoked = deletions.restoreDeletions(
-        sessions.map((session) => ({
-          kind: 'session' as const,
-          id: session.id,
-          knownSolveIds: session.solves.map((solve) => solve.id),
-        })),
-      )
-      showToast({
-        message: revoked
-          ? 'Sessions could not be saved after deletion. Nothing was removed; retry after storage recovers.'
-          : 'Sessions could not be saved and the deletion records could not be revoked. Retry after storage recovers.',
-      })
-      return
-    }
-
-    setDeleteAllOpen(false)
-    setSessionSettingsOpen(false)
-    showToast({ message: 'All sessions deleted locally. Session 1 is ready.' })
-    })
-  }, () => { showToast({ message: BUSY_MESSAGE }) }), [
-    deleteAllSessions,
-    deletions,
-    sessions,
-    showToast,
-    storageHealthy,
-    timer.state.status,
-  ])
+  }, [setSiteResetOpen, timer.state.status])
 
   const handleCreateSession = useCallback(
     (
@@ -1462,69 +1271,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     },
     [setSessionEvent, timer.state.status],
   )
-
-  const requestDeleteSession = useCallback(() => {
-    if (timer.state.status !== 'idle' || sessions.length <= 1) return
-    setSessionToDelete(activeSession)
-  }, [activeSession, sessions.length, timer.state.status])
-
-  const requestConvertToPractice = useCallback(() => {
-    if (timer.state.status !== 'idle' || !isCompetitionSession(activeSession)) return
-    setSessionSettingsOpen(false)
-    setConvertToPracticeOpen(true)
-  }, [activeSession, timer.state.status])
-
-  const confirmConvertToPractice = useCallback(() => {
-    setConvertToPracticeOpen(false)
-    if (!isCompetitionSession(activeSession)) return
-    whenSettled(convertSessionToPractice(activeSession.id), (converted) => {
-      if (!converted) {
-        showToast({
-          message:
-            'Conversion could not be saved. The session is still a competition.',
-        })
-        return
-      }
-      showToast({
-        message: `Converted “${activeSession.name}” to practice. Rounds were flattened.`,
-      })
-    })
-  }, [activeSession, convertSessionToPractice, showToast])
-
-  const confirmDeleteSession = useCallback(() => exclusiveActivity(async () => {
-    if (!sessionToDelete) return
-    if (!deletions.recordSessionDeletion(sessionToDelete)) {
-      setSessionToDelete(null)
-      setSessionSettingsOpen(false)
-      showToast({
-        message:
-          'Session deletion blocked: deletion records could not be saved. Nothing was removed.',
-      })
-      return
-    }
-    const sessionId = sessionToDelete.id
-    const solveIds = sessionToDelete.solves.map((solve) => solve.id)
-    await Promise.resolve(deleteSession(sessionId)).then((deleted) => {
-    setSessionToDelete(null)
-    setSessionSettingsOpen(false)
-    if (deleted) {
-      showToast({ message: 'Session deleted' })
-      return
-    }
-    // The collection write failed. Revoke the durable deletion intent written
-    // above so a later sync cannot delete a session the UI kept.
-    const revoked = deletions.restoreDeletion(
-      'session',
-      sessionId,
-      solveIds,
-    )
-    showToast({
-      message: revoked
-        ? 'Session deletion failed. Nothing was removed.'
-        : 'Session deletion failed and its deletion record could not be revoked. Retry after storage recovers.',
-    })
-    })
-  }, () => { showToast({ message: BUSY_MESSAGE }) }), [deleteSession, deletions, sessionToDelete, showToast])
 
   const restoreHeaderSettingsFocus = useCallback(() => {
     // Wait for the dialog to unmount and close before moving focus back to the
@@ -1920,15 +1666,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   const cancelConfirm = useCallback(() => {
     const cancelledImport = pendingImport !== null
-    setClearOpen(false)
-    setResetAllOpen(false)
-    setDeleteAllOpen(false)
+    cancelRemoval()
     setSiteResetOpen(false)
-    setSessionToDelete(null)
-    setConvertToPracticeOpen(false)
     setPendingImport(null)
     if (cancelledImport) restoreHeaderSettingsFocus()
-  }, [pendingImport, restoreHeaderSettingsFocus])
+  }, [cancelRemoval, pendingImport, restoreHeaderSettingsFocus, setSiteResetOpen])
 
   const confirmContent = useMemo<ConfirmContent | null>(() => {
     if (siteReset.open) return confirmSiteResetContent(siteReset.confirm)
@@ -2549,10 +2291,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         backupBusy={localBackupBusy || driveBusy}
         closeLocked={localBackupBusy || (driveBusy && !driveBackup.backingUp)}
         onOpenOnboarding={handleOpenOnboardingFromSettings}
-        onRequestResetAllSolveData={handleOpenResetAll}
-        resetAllDisabledReason={resetAllDisabledReason}
-        onRequestDeleteAllSessions={handleOpenDeleteAllSessions}
-        deleteAllSessionsDisabledReason={deleteAllSessionsDisabledReason}
+        onRequestResetAllSolveData={removal.openResetAll}
+        resetAllDisabledReason={removal.resetAllDisabledReason}
+        onRequestDeleteAllSessions={removal.openDeleteAll}
+        deleteAllSessionsDisabledReason={removal.deleteAllSessionsDisabledReason}
         onRequestResetAllSiteData={handleOpenSiteReset}
         trainingData={training.state.data}
         showUpcomingCase={trainingShowUpcomingCase}
@@ -2573,11 +2315,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onSetSessionEvent={(id, event) => handleSetSessionEvent(id, event)}
         onSetInspection={handleSetSessionInspection}
         onSetUnofficial={handleSetSessionUnofficial}
-        onRequestClear={requestClear}
-        onRequestDelete={requestDeleteSession}
+        onRequestClear={removal.requestClear}
+        onRequestDelete={removal.requestDeleteSession}
         onRequestMerge={handleOpenMergeSessions}
         onRequestSplit={handleOpenSplitSession}
-        onRequestConvertToPractice={requestConvertToPractice}
+        onRequestConvertToPractice={removal.requestConvertToPractice}
         onClose={() => setSessionSettingsOpen(false)}
       />
 
