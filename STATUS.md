@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:4`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:5`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Crash screen for display errors — 2026-12-28 (unreleased)
+## Crash screen for display errors — 2026-12-28 (0.09.261228:5)
 
 - An unexpected error while the page is drawn, or a view that fails to load, no
   longer leaves a blank page. `CrashBoundary` wraps the whole app and shows what
@@ -18,7 +18,9 @@ Vitest (23), Chromium Playwright `e2e/crash-screen.spec.ts` and
 `e2e/single-tab.spec.ts` (6; the crash case fails without the boundary),
 mock-Drive production build and `git diff --check`. The screen was inspected in
 light and dark themes and at 360 px. The browser checks ran on a Linux copy of
-the working tree. Firefox, WebKit, offline use and the full suites were not run.
+the working tree. Before release, `npm run check:data` (324) and a normal
+production build passed on the same copy. Firefox, WebKit, offline use and the
+full suites were not run.
 
 ## Session and settings storage conflict guard — 2026-12-28 (0.09.261228:4)
 
