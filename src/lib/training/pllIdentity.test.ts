@@ -8,6 +8,7 @@ import {
   invertState,
   loadCube3Model,
   ollOrientationSignature,
+  toTransformation,
   type Cube3Model,
   type Cube3State,
 } from './cube3'
@@ -181,7 +182,7 @@ describe('standard PLL named-case identity', () => {
       (_, index) => index % 37 === 0,
     )
     for (const state of states) {
-      const transformation = state.experimentalToTransformation()!
+      const transformation = toTransformation(state)
       const identity = state.kpuzzle.identityTransformation()
       const aufs = AUF_ALGS.map((auf) =>
         auf === '' ? identity : identity.applyAlg(auf),

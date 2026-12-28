@@ -1,6 +1,6 @@
 import { BUSY_MESSAGE, exclusiveActivity, sharedActivity, holdShared, outsideReview, REVIEW_LOCK, timingActive, tryHold } from '../lib/repository/tabLocks'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { MutableRefObject } from 'react'
+import type { RefObject } from 'react'
 import { driveSignInReason, type DriveTransport } from '../lib/driveTransport'
 import { isSignInInput, maySignInNow, SIGN_IN_LOAD_MS, SIGN_IN_LOCK } from '../lib/driveSignIn'
 import {
@@ -81,7 +81,7 @@ const PROGRESS_INTERVAL_MS = 200
 
 export function useFullDriveBackup(options: {
   transport: DriveTransport | null
-  timerStatusRef: MutableRefObject<TimerState['status']>
+  timerStatusRef: RefObject<TimerState['status']>
   /** Current timer status, so an automatic backup can wait until the timer is idle. */
   timerStatus: TimerState['status']
   blockedReason: () => string | null

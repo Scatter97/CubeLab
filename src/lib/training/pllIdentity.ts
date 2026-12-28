@@ -21,6 +21,7 @@ import {
   AUF_ALGS,
   Cube3StateError,
   isPllState,
+  toTransformation,
   type Cube3State,
 } from './cube3'
 import { pllPermutationSignature } from './caseSignature'
@@ -47,12 +48,7 @@ function assertNamedPllState(state: Cube3State): void {
  */
 export function pllDoubleCosetSignature(state: Cube3State): string {
   assertNamedPllState(state)
-  const transformation = state.experimentalToTransformation()
-  if (!transformation) {
-    throw new Cube3StateError(
-      'PLL identity could not convert the cube state to a transformation.',
-    )
-  }
+  const transformation = toTransformation(state)
 
   const identity = state.kpuzzle.identityTransformation()
   const aufTransformations = AUF_ALGS.map((auf) =>

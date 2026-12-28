@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import type { MutableRefObject } from 'react'
+import type { RefObject } from 'react'
 import type { SessionsData, Settings } from '../types'
 import { useDurableReplacement } from './useDurableReplacement'
 import {
@@ -79,7 +79,7 @@ function setup(options: {
   trainingBlockedReason?: () => string | null
 } = {}) {
   const onNotify = options.onNotify ?? vi.fn()
-  const timerStatusRef = { current: 'idle' } as MutableRefObject<
+  const timerStatusRef = { current: 'idle' } as RefObject<
     TimerState['status']
   >
   const hook = renderHook(() =>

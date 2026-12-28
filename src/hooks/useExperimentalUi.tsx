@@ -10,9 +10,9 @@ export function ExperimentalUiProvider({
   children: ReactNode
 }) {
   return (
-    <ExperimentalUiContext.Provider value={enabled}>
+    <ExperimentalUiContext value={enabled}>
       {children}
-    </ExperimentalUiContext.Provider>
+    </ExperimentalUiContext>
   )
 }
 

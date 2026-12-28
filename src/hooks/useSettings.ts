@@ -1,6 +1,6 @@
 import { TAB_REFRESH } from '../lib/repository/tabLocks'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { MutableRefObject } from 'react'
+import type { RefObject } from 'react'
 import type { Settings } from '../types'
 import {
   loadSettingsChecked,
@@ -64,7 +64,7 @@ export interface UseSettingsResult {
    * to preserve the other tab's field timestamps instead of recording the
    * adoption as a fresh local edit.
    */
-  adoptedFieldsRef: MutableRefObject<ReadonlySet<SettingsFieldKey> | null>
+  adoptedFieldsRef: RefObject<ReadonlySet<SettingsFieldKey> | null>
 }
 
 export function useSettings(

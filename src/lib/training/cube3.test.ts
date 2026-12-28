@@ -25,6 +25,7 @@ import {
   isSolved,
   isStandardFrame,
   loadCube3Model,
+  toTransformation,
   uFaceNonUCount,
   validateCube3State,
   type Cube3Model,
@@ -279,6 +280,22 @@ describe('training cube3 model', () => {
         isIdentical(
           applyAlgorithm(parsed, invertAlgorithm(algorithm)),
           solved(),
+        ),
+        algorithm,
+      ).toBe(true)
+    }
+  })
+
+  it('converts a state to a transformation that composes like its algorithm', () => {
+    const next = "F R' U2"
+    for (const algorithm of ['U', "R U R' U R U2 R'", "M2 U x' r D2"]) {
+      const state = applyAlgorithm(solved(), algorithm)
+      const transformation = toTransformation(state)
+      expect(isIdentical(transformation.toKPattern(), state), algorithm).toBe(true)
+      expect(
+        isIdentical(
+          transformation.applyAlg(next).toKPattern(),
+          applyAlgorithm(state, next),
         ),
         algorithm,
       ).toBe(true)

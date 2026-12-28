@@ -7,7 +7,7 @@
  * cube simulator.
  */
 
-import { KPattern } from 'cubing/kpuzzle'
+import { KPattern, KTransformation } from 'cubing/kpuzzle'
 import type { KPuzzle } from 'cubing/kpuzzle'
 import {
   invertAlgorithm,
@@ -503,6 +503,27 @@ export function applyAuf(state: Cube3State, auf: Auf): Cube3State {
 }
 
 /**
+ * The transformation that takes the solved cube to `state`.
+ *
+ * cubing.js deprecates `KPattern.experimentalToTransformation()` and names no
+ * replacement, so this builds the same value with the public constructor.
+ */
+export function toTransformation(state: Cube3State): KTransformation {
+  if (!state.kpuzzle.canConvertDefaultPatternToUniqueTransformation()) {
+    throw new Cube3StateError('Cube state cannot be converted to a transformation.')
+  }
+  return new KTransformation(
+    state.kpuzzle,
+    Object.fromEntries(
+      Object.entries(state.patternData).map(([orbit, { pieces, orientation }]) => [
+        orbit,
+        { permutation: pieces, orientationDelta: orientation },
+      ]),
+    ),
+  )
+}
+
+/**
  * Applies an AUF before the state transformation (pre-AUF).
  *
  * `applyAuf` post-multiplies by U, which is the normal "turn the top layer after
@@ -512,10 +533,7 @@ export function applyAuf(state: Cube3State, auf: Auf): Cube3State {
 export function applyPreAuf(state: Cube3State, auf: Auf): Cube3State {
   assertCube3State(state)
   if (auf === '') return state
-  const transformation = state.experimentalToTransformation()
-  if (!transformation) {
-    throw new Cube3StateError('Cube state cannot be converted to a transformation.')
-  }
+  const transformation = toTransformation(state)
   const aufTransformation = state.kpuzzle.identityTransformation().applyAlg(auf)
   return aufTransformation.applyTransformation(transformation).toKPattern()
 }
@@ -550,10 +568,7 @@ export function isStandardFrame(state: Cube3State): boolean {
 /** Inverts a full cube state (the inverse permutation/orientation pattern). */
 export function invertState(state: Cube3State): Cube3State {
   assertCube3State(state)
-  const transformation = state.experimentalToTransformation()
-  if (!transformation) {
-    throw new Cube3StateError('Cube state cannot be converted to a transformation.')
-  }
+  const transformation = toTransformation(state)
   return transformation.invert().toKPattern()
 }
 

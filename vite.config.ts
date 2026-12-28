@@ -176,25 +176,28 @@ export default defineConfig({
     modulePreload: false,
     rolldownOptions: {
       output: {
-        manualChunks(id) {
-          // cubing.js instantiates its search worker from a chunk URL rather
-          // than through Vite's worker pipeline. Keep the worker entry and its
-          // `inside` payload as independent chunks, and keep all other cubing
-          // modules together so Rolldown never merges shared worker modules
-          // into the browser entry (which would execute React against a missing
-          // `document` inside the worker).
-          if (
-            id.includes(
-              '/cubing/dist/lib/cubing/chunks/search-worker-entry.js',
-            ) ||
-            id.includes('/cubing/dist/lib/cubing/chunks/inside-')
-          ) {
-            return undefined
-          }
-          if (id.includes('/node_modules/cubing/')) {
-            return 'cubing'
-          }
-          return undefined
+        codeSplitting: {
+          groups: [
+            {
+              // cubing.js instantiates its search worker from a chunk URL rather
+              // than through Vite's worker pipeline. Keep the worker entry and its
+              // `inside` payload as independent chunks, and keep all other cubing
+              // modules together so Rolldown never merges shared worker modules
+              // into the browser entry (which would execute React against a missing
+              // `document` inside the worker).
+              name(id) {
+                if (
+                  id.includes(
+                    '/cubing/dist/lib/cubing/chunks/search-worker-entry.js',
+                  ) ||
+                  id.includes('/cubing/dist/lib/cubing/chunks/inside-')
+                ) {
+                  return null
+                }
+                return id.includes('/node_modules/cubing/') ? 'cubing' : null
+              },
+            },
+          ],
         },
       },
     },

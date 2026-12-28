@@ -1,7 +1,7 @@
 import { exclusiveActivity, BUSY_MESSAGE } from '../lib/repository/tabLocks'
 import { getApplicationRepository } from '../lib/repository/authority'
 import { useCallback } from 'react'
-import type { MutableRefObject } from 'react'
+import type { RefObject } from 'react'
 import type { SessionsData, Settings } from '../types'
 import type { TimerState } from '../timer/machine'
 import type { TrainingData } from '../lib/training/types'
@@ -49,7 +49,7 @@ export interface DurableReplacementPlan {
 }
 
 export interface UseDurableReplacementOptions {
-  timerStatusRef: MutableRefObject<TimerState['status']>
+  timerStatusRef: RefObject<TimerState['status']>
   stageSessions: (data: SessionsData) => boolean | Promise<boolean>
   stageSettings: (settings: Settings) => boolean | Promise<boolean>
   replaceSessions: (data: SessionsData) => void

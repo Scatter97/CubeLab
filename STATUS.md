@@ -5,6 +5,41 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Deprecated code updated — 2026-12-28 (unreleased)
+
+Each replacement follows the current official documentation or the installed
+version's type definitions. No stored format changed.
+
+- `vite.config.ts` uses Rolldown's `codeSplitting` groups instead of
+  `manualChunks`. The build output is byte-for-byte identical.
+- React: `RefObject` replaces `MutableRefObject`, and the experimental UI
+  context renders as `<Context>` instead of `<Context.Provider>`.
+- `SidebarSplit` no longer falls back to `MediaQueryList.addListener`, so its
+  desktop width listener needs Safari 14 or later.
+- cubing.js deprecates `experimentalToTransformation()` without naming a
+  replacement. `toTransformation` in `cube3.ts` builds the same value with the
+  public `KTransformation` constructor.
+- CSS: `clip-path` replaces `clip`, and a redundant `word-break: break-word` is
+  gone. `index.html` adds `mobile-web-app-capable` beside the Apple tag.
+- The multi-tab preview workflow uses `actions/checkout@v7` and
+  `actions/setup-node@v7`, because GitHub retired Node 20 actions. It has not
+  been run.
+
+Kept on purpose: `event.returnValue` (MDN still recommends it for older
+browsers), `document.execCommand('copy')` (only the fallback when the Clipboard
+API fails), and `-webkit-box-orient` (required by `-webkit-line-clamp`).
+`glob@11` is marked deprecated but comes from the latest `workbox-build`.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors), full
+Vitest (2,069) and `npm run build`. Playwright, Chromium only, four workers: `sidebar-resizable`,
+`cstimer-layout`, `experimental-ui`, `drive-sign-in`, `draw-scramble`, `legal`,
+`accessibility`, `full-backup` and `backup-large`: 75 passed, 2 failed. Firefox
+and WebKit were not run.
+
+Both failures are intermittent `cstimer-layout` tests that fail on release
+`0.09.261228:6` too: the tools panel stacking test (line 800) and the separate
+Scramble panel height test (line 567). Thirty repeats of each gave 11 failures
+in 60 runs on this branch and 11 in 60 on the release. The cause is not known.
 ## False "could not be removed" after a backup — 2026-12-28 (0.09.261228:7)
 
 - 0.09.261228:6 reported that an older backup could not be removed although

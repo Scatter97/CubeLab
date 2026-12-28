@@ -38,12 +38,8 @@ export function SidebarSplit({ percent, onPercentChange, historyLabel, statistic
       setDesktop(media?.matches ?? false)
     }
     if (!media) return
-    if (media.addEventListener) {
-      media.addEventListener('change', update)
-      return () => media.removeEventListener('change', update)
-    }
-    media.addListener(update)
-    return () => media.removeListener(update)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
   }, [])
 
   useLayoutEffect(() => {
