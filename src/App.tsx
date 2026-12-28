@@ -1,5 +1,4 @@
 import { Card } from '@/components/ui/elements'
-import { Toggle } from '@/components/ui/controls'
 import { Button } from '@/components/ui/elements'
 import { DEFAULT_CUBE_SIZE } from './lib/practiceScramble'
 import { STORED_DATA_CHANGED } from './lib/repository/tabLocks'
@@ -42,7 +41,8 @@ import {
 } from './components/confirmContent'
 import { ScramblePanel } from './components/ScramblePanel'
 import { ToolPanel } from './components/ToolPanel'
-import { AnalyticsSkeleton, TrainingSkeleton } from './components/ContentSkeletons'
+import { AnalyticsView, type AnalyticsMode } from './components/AnalyticsView'
+import { TrainingSkeleton } from './components/ContentSkeletons'
 import { useDrawScrambleMode } from './hooks/useDrawScrambleMode'
 import { SessionPanel } from './components/SessionPanel'
 import { AppVersion } from './components/AppVersion'
@@ -71,8 +71,7 @@ import { useTraining } from './hooks/useTraining'
 import { useLocalDeletions } from './hooks/useLocalDeletions'
 import { useFullDriveBackup } from './hooks/useFullDriveBackup'
 import { activeTrainingSession } from './lib/training/visits'
-import { TrainingEndConfirmation } from './components/training/TrainingEndConfirmation'
-import { downloadTrainingRecovery } from './components/training/downloadTrainingRecovery'
+import { TrainingNotices } from './components/training/TrainingNotices'
 import type { TrainingArchiveRequest } from './components/training/TrainingArchive'
 import { useTimer } from './hooks/useTimer'
 import { useInspectionWarnings, useTimerAlerts } from './hooks/useTimerAlerts'
@@ -134,8 +133,6 @@ const TrainingPage = lazy(() => import('./components/TrainingPage'))
 const TrainingHub = lazy(() => import('./components/training/TrainingHub'))
 const TrainingLifecycleDialog = lazy(() => import('./components/training/TrainingLifecycleDialog'))
 const TrainingArchive = lazy(() => import('./components/training/TrainingArchive'))
-const AnalyticsPage = lazy(() => import('./components/AnalyticsPage'))
-const AlgorithmsAnalytics = lazy(() => import('./components/training/AlgorithmsAnalytics'))
 const DataDialog = lazy(() =>
   import('./components/DataDialog').then((module) => ({
     default: module.DataDialog,
@@ -274,9 +271,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   }, [view])
   const { phone, landscape: phoneLandscape } = usePhoneLayout()
   const [phonePane, setPhonePane] = useState<PhonePane>('timer')
-  const [analyticsMode, setAnalyticsMode] = useState<'solves' | 'algorithms'>('solves')
+  const [analyticsMode, setAnalyticsMode] = useState<AnalyticsMode>('solves')
   const [analyticsOpened, setAnalyticsOpened] = useState(() => ({ solves: view === 'analytics', algorithms: false }))
-  const showAnalyticsMode = useCallback((mode: 'solves' | 'algorithms') => {
+  const showAnalyticsMode = useCallback((mode: AnalyticsMode) => {
     setAnalyticsMode(mode)
     setAnalyticsOpened(previous => previous[mode] ? previous : { ...previous, [mode]: true })
   }, [])
@@ -888,7 +885,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     setAboutOpen(true)
   }, [timer.state.status])
 
-  const routeTo = useCallback((next: AppView, analyticsTarget: 'solves' | 'algorithms' = 'solves') => {
+  const routeTo = useCallback((next: AppView, analyticsTarget: AnalyticsMode = 'solves') => {
     setTrainingArchive(null)
     if (next === 'analytics') showAnalyticsMode(analyticsTarget)
     try {
@@ -1402,35 +1399,18 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const notifyInSolveDialog = detailIndex >= 0 && !toast?.onAction
 
   const analyticsView = (
-    <>
-      <nav className="analytics-view-switcher" aria-label="Analytics views">
-        <Toggle type="button" className="button button-secondary button-small" aria-pressed={analyticsMode === 'solves'}
-          onClick={() => showAnalyticsMode('solves')}>Solves</Toggle>
-        <Toggle type="button" className="button button-secondary button-small" aria-pressed={analyticsMode === 'algorithms'}
-          onClick={() => showAnalyticsMode('algorithms')}>Algorithms</Toggle>
-      </nav>
-      <Suspense
-        fallback={analyticsMode === 'algorithms' ? <AnalyticsSkeleton algorithms /> : (
-          <AnalyticsSkeleton
-            sections={settings.analytics.sections}
-            showFooter={settings.showTimerFooter}
-            count={sessions.reduce((total, session) =>
-              (session.event ?? session.solves[0]?.event) === activeEvent
-                ? total + session.solves.length : total, 0)}
-          />
-        )}
-      >
-        {analyticsOpened.solves ? <AnalyticsPage
-          sessions={sessions}
-          initialEvent={activeEvent}
-          settings={settings}
-          onChange={updateSettings}
-          hidden={analyticsMode !== 'solves'}
-        /> : null}
-        {analyticsOpened.algorithms ? <AlgorithmsAnalytics data={savedTrainingData} hidden={analyticsMode !== 'algorithms'}
-          onStart={() => routeTo('training')} onHistory={setTrainingArchive} /> : null}
-      </Suspense>
-    </>
+    <AnalyticsView
+      mode={analyticsMode}
+      opened={analyticsOpened}
+      onModeChange={showAnalyticsMode}
+      sessions={sessions}
+      event={activeEvent}
+      settings={settings}
+      onChange={updateSettings}
+      trainingData={savedTrainingData}
+      onStartTraining={() => routeTo('training')}
+      onHistory={setTrainingArchive}
+    />
   )
 
   const { splitSource } = transfers
@@ -1732,30 +1712,18 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
       {driveBackup.signInNotice ? <DriveSignInNotice {...driveBackup.signInNotice}
         onSignIn={driveBackup.signInNow} onDismiss={driveBackup.dismissSignInNotice} /> : null}
-      {view === 'training' && training.state.closedSessionName ? <div className="training-notice" role="status">
-        <span>{training.state.closedSessionName} ended when the site closed.</span>
-        <Button type="button" onClick={training.controller.dismissClosureNotice}>Dismiss</Button>
-      </div> : null}
-      {training.state.pendingSave && view !== 'training' && !requiredReport ? <div className="training-notice" role="alert" data-timer-space-ignore>
-        <span>Training changes weren’t saved. Keep this page open.</span>
-        <Button type="button" disabled={timerActive} onClick={training.controller.retrySave}>Retry save</Button>
-        <Button type="button" onClick={() => downloadTrainingRecovery(training.controller)}>Download recovery copy</Button>
-      </div> : null}
-      {(training.state.needsContinuity || (view === 'training' && !savedTrainingSession && training.state.data?.activeVisitId)) ? <div className="training-notice" role="status" data-timer-space-ignore>
-        <span>{savedTrainingSession ? `Unfinished Training session: ${savedTrainingSession.session?.name}` : 'Finish your previous Training visit before starting a session.'}</span>
-        {savedTrainingSession ? <>
-          <Button type="button" disabled={timerActive || training.state.pendingSave} onClick={() => {
-            training.controller.resumeSession(() => routeTo('training'))
-          }}>{view === 'training' ? 'Resume session' : 'Continue session'}</Button>
-          <Button type="button" disabled={timerActive || training.state.pendingSave} onClick={() => endTrainingSession(view)}>End session</Button>
-        </> : <Button type="button" disabled={timerActive || training.state.pendingSave} onClick={() => {
-          if (training.state.needsContinuity && training.state.data?.visits.find(v => v.id === training.state.data?.activeVisitId)?.lifecycle) training.controller.recover('closed')
-          else training.controller.finishLegacyVisit()
-        }}>End visit</Button>}
-      </div> : null}
-      {trainingEndRequest ? <TrainingEndConfirmation key={trainingEndRequest.destination}
-        anchor={trainingEndRequest.anchor}
-        onClose={() => setTrainingEndRequest(null)} onConfirm={() => endTrainingSession(trainingEndRequest.destination)} /> : null}
+      <TrainingNotices
+        view={view}
+        state={training.state}
+        controller={training.controller}
+        savedSession={savedTrainingSession}
+        reportRequired={Boolean(requiredReport)}
+        timerActive={timerActive}
+        endRequest={trainingEndRequest}
+        onCancelEnd={() => setTrainingEndRequest(null)}
+        onEndSession={endTrainingSession}
+        onResumed={() => routeTo('training')}
+      />
       {cstimerLayout ? (
         <div className="cstimer-shell" data-view={view}>
           <CsTimerDock
