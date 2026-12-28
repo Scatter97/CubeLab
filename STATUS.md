@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:2`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Training storage conflict guard restored — 2026-12-28 (unreleased)
+## Training storage conflict guard restored — 2026-12-28 (0.09.261228:3)
 
 - A Training save again refuses to replace stored Training bytes that changed
   without a database revision. The multi-tab work in `9872881` (2026-12-13)
@@ -23,7 +23,9 @@ completion and full-backup Vitest suites (422; the new `multiTab` case fails
 without the guard), Chromium Playwright (`--workers=4`) `e2e/training.spec.ts`,
 `e2e/training-backup.spec.ts` and `e2e/single-tab.spec.ts` (45, including the
 previously failing storage-conflict case), normal production `npm run build`
-and `git diff --check`. Firefox, WebKit and the full suites were not run.
+and `git diff --check`. Before release, `npm run check:data` plus the repository
+and Training Vitest suites (638) and the same 45 Chromium cases passed on master.
+Firefox, WebKit and the full suites were not run.
 
 ## Solve menu stays on the clicked solve — 2026-12-28 (0.09.261228:2)
 
