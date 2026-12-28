@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:8`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:9`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Column width in every desktop layout — 2026-12-28 (not released)
+## Column width in every desktop layout — 2026-12-28 (0.09.261228:9)
 
 - The csTimer layout's width handle for Sessions, Statistics and Solves now also
   works in the separate and merged layouts, and in Training's sidebar beside the
