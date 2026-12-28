@@ -986,4 +986,74 @@ describe('useSessions indexedDB acknowledgement', () => {
     expect(session.solves.map((entry) => entry.rawMs)).toEqual([9_000, 12_000])
     expect(loadPendingCompletion().status).toBe('none')
   })
+
+  async function openHook() {
+    saveSessions(sessionsData())
+    const idb = createMemoryIdb()
+    const opened = await openLocalRepository(idb)
+    if (opened.status !== 'needs-migration') throw new Error('expected migration')
+    expect((await migrateLocalStorageInto(opened.database, localStorage)).ok).toBe(true)
+    const repository = getApplicationRepository()!
+    const hook = renderHook(() => useSessions(repository.sessionsSnapshot()))
+    // A new page: another repository object, then the startup replay.
+    const reload = async () => {
+      hook.unmount()
+      installApplicationRepository(null)
+      expect((await openLocalRepository(idb)).status).toBe('active')
+      expect(await applyPendingCompletionToRepository()).toEqual({ ok: true })
+      return getApplicationRepository()!.getSessionsData().sessions.flatMap((entry) => entry.solves)
+    }
+    return { ...hook, repository, reload }
+  }
+
+  it('keeps a new solve when the page closes before its save starts', async () => {
+    const { result, repository, reload } = await openHook()
+    vi.spyOn(repository, 'saveSessions').mockReturnValue(new Promise(() => {}))
+    let added: Solve | undefined
+    act(() => {
+      added = result.current.addSolve({ rawMs: 9_000, penalty: '+2', scramble: 'R U' })
+      // Before React renders the solve or any save begins.
+      expect(loadPendingCompletion().status).toBe('ok')
+    })
+
+    const solves = await reload()
+    expect(solves.map((entry) => entry.id)).toEqual([added!.id, 'solve-a'])
+    expect(solves[0]).toMatchObject({ rawMs: 9_000, penalty: '+2', scramble: 'R U' })
+    expect(loadPendingCompletion().status).toBe('none')
+    expect(await reload()).toEqual(solves)
+  })
+
+  it('drops the kept copy once the solve is saved, so later edits stand', async () => {
+    const { result, reload } = await openHook()
+    let added: Solve | undefined
+    act(() => { added = result.current.addSolve({ rawMs: 9_000, penalty: 'none', scramble: 'R U' }) })
+    await waitFor(() => expect(loadPendingCompletion().status).toBe('none'))
+    await act(async () => { await result.current.deleteSolve(added!.id) })
+    expect((await reload()).map((entry) => entry.id)).toEqual(['solve-a'])
+  })
+
+  it('drops the kept copy when an edit is saved with the solve', async () => {
+    const { result, reload } = await openHook()
+    await act(async () => {
+      const added = result.current.addSolve({ rawMs: 9_000, penalty: 'none', scramble: 'R U' })
+      await result.current.setPenalty(added.id, 'dnf')
+    })
+    await waitFor(() => expect(loadPendingCompletion().status).toBe('none'))
+    expect((await reload()).map((entry) => entry.penalty)).toEqual(['dnf', 'none'])
+  })
+
+  it('still saves a solve when browser storage refuses the kept copy', async () => {
+    const { result, reload } = await openHook()
+    const refused = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Synthetic quota failure', 'QuotaExceededError')
+    })
+    try {
+      act(() => { result.current.addSolve({ rawMs: 9_000, penalty: 'none', scramble: 'R U' }) })
+      await waitFor(() => expect(
+        getApplicationRepository()!.getSessionsData().sessions[0]!.solves).toHaveLength(2))
+    } finally {
+      refused.mockRestore()
+    }
+    expect((await reload()).map((entry) => entry.rawMs)).toEqual([9_000, 12_000])
+  })
 })

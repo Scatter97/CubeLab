@@ -95,3 +95,40 @@ test('large-session stops persist once, display the exact result, and refresh in
   expect((await stored(page)).sessions[0].solves).toEqual(completed)
   expect(errors).toEqual([])
 })
+
+for (const ending of ['reload', 'closed tab'] as const) {
+  test(`a solve survives a ${ending} before its database save finishes`, async ({ page, context }) => {
+    await page.goto('/')
+    await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+    await start(page)
+    // Hold the database writer so the save cannot finish. Leaving the page releases it.
+    await page.evaluate(() => new Promise<void>((held) => {
+      void navigator.locks.request('cubelab-db-writer', () => {
+        held()
+        return new Promise(() => {})
+      })
+    }))
+    await page.keyboard.press('Space')
+    await expect(page.getByTestId('solve-count')).toHaveText('1')
+    const shown = (await page.getByTestId('timer-display').textContent())!
+
+    let next = page
+    if (ending === 'reload') await page.reload()
+    else {
+      await page.close()
+      next = await context.newPage()
+      await next.goto('/')
+    }
+    await expect(next.getByTestId('timer-display')).toHaveText(shown)
+    await expect(next.getByTestId('solve-count')).toHaveText('1')
+    const saved = (await stored(next)).sessions.flatMap((session) => session.solves)
+    expect(saved).toHaveLength(1)
+
+    // The recovered copy is used once.
+    await next.reload()
+    await expect(next.getByTestId('solve-count')).toHaveText('1')
+    expect((await stored(next)).sessions.flatMap((session) => session.solves)).toEqual(saved)
+    expect(await next.evaluate(() => Object.keys(localStorage)
+      .filter((key) => key.startsWith('cubelab:replacement-completion')))).toEqual([])
+  })
+}

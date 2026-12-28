@@ -534,11 +534,11 @@ export class ApplicationRepository {
    * Writes only when no other committed edit landed after `revision`.
    * A backup merge uses this so a stale snapshot cannot replace a later solve.
    */
-  saveSessionsIfRevision(next: SessionsData, revision: number): Promise<boolean> {
+  saveSessionsIfRevision(next: SessionsData, revision: number, timerIds?: ReadonlySet<string>): Promise<boolean> {
     if (isSiteResetInProgress()) return Promise.resolve(false)
     return this.enqueue(async () => {
       if (this.dataRevision !== revision) return false
-      return this.writeSessions(next)
+      return this.writeSessions(next, timerIds)
     }).catch(() => false)
   }
 

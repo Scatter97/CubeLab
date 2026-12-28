@@ -475,17 +475,60 @@ export function recordPendingCompletion(
   return ok
 }
 
-function solveExistsInData(
+/** True unless the buffered copy is a later edit than the durable one. */
+function solveCoveredByData(data: SessionsData, buffered: Solve): boolean {
+  const bufferedAt = buffered.updatedAt ?? buffered.createdAt
+  return data.sessions.some((session) =>
+    session.solves.some(
+      (solve) =>
+        solve.id === buffered.id &&
+        (solve.updatedAt ?? solve.createdAt) >= bufferedAt,
+    ),
+  )
+}
+
+/**
+ * Keeps a copy of a solve that was just accepted. Its database save finishes
+ * after the solve is on screen, so a reload or closed tab in between would
+ * otherwise lose it. Startup replays the copy by solve ID.
+ */
+export function bufferAcceptedSolve(
   data: SessionsData,
   solveId: string,
-  version: string,
+  storage: StorageLike | null = getDefaultStorage(),
 ): boolean {
-  for (const session of data.sessions) {
-    for (const solve of session.solves) {
-      if (solve.id === solveId && solveVersion(solve) === version) return true
+  const session = data.sessions.find((item) => item.id === data.activeSessionId)
+  const solve = session?.solves.find((item) => item.id === solveId)
+  if (!session || !solve) return false
+  // Only this solve is new, so a long history is not scanned while stopping.
+  return recordPendingCompletion(
+    { ...data, sessions: [] },
+    { ...data, sessions: [{ ...session, solves: [solve] }] },
+    storage,
+    { requiredSolveId: solveId },
+  )
+}
+
+/**
+ * Drops the kept copies of solves the committed collection now holds. The
+ * caller's save included every earlier edit, so any version is superseded.
+ */
+export function releaseSavedSolves(
+  committed: SessionsData,
+  solveIds: Iterable<string>,
+  storage: StorageLike | null = getDefaultStorage(),
+): void {
+  for (const solveId of solveIds) {
+    const saved = committed.sessions.some((session) =>
+      session.solves.some((solve) => solve.id === solveId),
+    )
+    if (!saved) continue
+    try {
+      storage?.removeItem?.(entryStorageKey(solveId))
+    } catch {
+      // Startup finds the solve in the collection and clears the copy then.
     }
   }
-  return false
 }
 
 function readTombstones(
@@ -562,9 +605,10 @@ function acknowledgeLegacyRecord(
 }
 
 /**
- * Removes only the buffered solve versions that are now durably present in
- * `data` or superseded by an active deletion tombstone. A newer append with a
- * different solve ID (or a newer version of the same ID) is retained.
+ * Removes only the buffered solve versions that `data` durably holds, in the
+ * same or a later version, or that an active deletion tombstone supersedes. A
+ * newer append with a different solve ID (or a newer version of the same ID)
+ * is retained.
  */
 export function acknowledgePendingCompletion(
   completion: PendingCompletion,
@@ -575,18 +619,16 @@ export function acknowledgePendingCompletion(
   if (!storage) return false
 
   const versions = new Map<string, string>()
+  const removeIds = new Set<string>()
   for (const entry of completion.entries) {
     for (const solve of entry.solves) {
       versions.set(solve.id, solveVersion(solve))
-    }
-  }
-  const removeIds = new Set<string>()
-  for (const [solveId, version] of versions) {
-    if (
-      solveExistsInData(options.data, solveId, version) ||
-      activeSolveTombstone(options.tombstones ?? [], solveId)
-    ) {
-      removeIds.add(solveId)
+      if (
+        solveCoveredByData(options.data, solve) ||
+        activeSolveTombstone(options.tombstones ?? [], solve.id)
+      ) {
+        removeIds.add(solve.id)
+      }
     }
   }
   if (removeIds.size === 0) return true
@@ -776,12 +818,17 @@ export async function applyPendingCompletionToRepository(): Promise<ApplyPending
         'Accepted solve data is waiting for replacement recovery, but the deletion records could not be read. The editable application stays closed until browser storage recovers.',
     }
   }
+  const revision = repository.contentRevision()
   const next = applyPendingCompletion(
     repository.getSessionsData(),
     loaded.completion,
     tombstones,
   )
-  if (!(await repository.saveSessions(next))) {
+  const ids = loaded.completion.entries.flatMap((entry) => entry.solves.map((solve) => solve.id))
+  if (!(await repository.saveSessionsIfRevision(next, revision, new Set(ids)))) {
+    // Another tab saved first. It may have saved, moved or deleted this same
+    // solve, so read the buffer, deletion records and collection again.
+    if (repository.contentRevision() !== revision) return applyPendingCompletionToRepository()
     return {
       ok: false,
       message:
