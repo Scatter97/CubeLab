@@ -342,7 +342,14 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
         timerIds.current.get(id)?.()
         if (ok) timerIds.current.delete(id)
       }
-      if (!ok) return false
+      if (!ok) {
+        // Retrying cannot succeed until a reload adopts the changed records.
+        // Buffer unsaved timer solves so that reload replays them.
+        if (ids.size && !options.requireDirectWrite && repository.sessionsChangedOutside()) {
+          recordPendingCompletion(lastPersistedDataRef.current, next)
+        }
+        return false
+      }
       notePersonalBests(repository, ids)
       if (generation === persistGeneration.current) {
         lastPersistedRevisionRef.current = repository.contentRevision()

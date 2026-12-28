@@ -1,6 +1,6 @@
 # CubeLab Training — Current Status
 
-**2026-12-28 storage conflict guard (unreleased)** — Training saves again refuse
+**2026-12-28 storage conflict guard (0.09.261228:3)** — Training saves again refuse
 to overwrite stored bytes that changed without a database revision. The check was
 lost in the 2026-12-13 multi-tab work. Merging between tabs is unchanged.
 Training stays at v1.

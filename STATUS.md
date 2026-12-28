@@ -1,9 +1,31 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:3`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:4`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Session and settings storage conflict guard — 2026-12-28 (0.09.261228:4)
+
+- Session and settings saves now refuse to replace stored records that changed
+  without a database revision, matching the Training guard. The comparison runs
+  inside the write transaction and covers only the records being replaced, so an
+  append to a long history still reads one solve block.
+- A refusal shows a notice asking for a reload. New timer solves are buffered
+  and replayed onto the changed sessions after the reload. Other unsaved edits
+  (settings, names, comments, penalties) are not kept.
+- Staged csTimer and native imports of sessions and settings use the same check.
+  Training imports and Drive restores do not compare first.
+- **Safety review:** no schema, stored record, backup or journal format changed,
+  so no migration or fixture is needed. The buffer is the existing
+  pending-completion format. Older builds can still be opened on the same data.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors, 23 warnings),
+full Vitest (2,038; five new cases fail with the comparison disabled), Chromium
+Playwright (`--workers=4`) storage-safety, session-management, single-tab,
+cross-tab-timing, full-backup, cstimer-migration, timer-response and
+training-backup specs (67 passed), normal production `npm run build` and
+`git diff --check`. `npm run check:data` (324) passed before release. Firefox, WebKit and the full Playwright suite were not run.
 
 ## Training storage conflict guard restored — 2026-12-28 (0.09.261228:3)
 

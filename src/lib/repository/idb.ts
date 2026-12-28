@@ -1,3 +1,4 @@
+import { sameJson } from './blocks'
 import {
   REPOSITORY_DB_NAME,
   REPOSITORY_DB_VERSION,
@@ -8,6 +9,20 @@ import {
 export type RepositoryWrite =
   | { store: RepositoryStoreName; type: 'put'; key: IDBValidKey; value: unknown }
   | { store: RepositoryStoreName; type: 'delete'; key: IDBValidKey }
+
+/** A record a save is about to replace, as this tab last read or wrote it. */
+export interface StoredExpectation {
+  store: RepositoryStoreName
+  key: IDBValidKey
+  /** Undefined means the record must not exist yet. */
+  value: unknown
+}
+
+export class StoredDataChangedError extends Error {
+  constructor() {
+    super('Stored data changed since it was read. Nothing was overwritten.')
+  }
+}
 
 export function openRepositoryDatabase(
   factory: IDBFactory = indexedDB,
@@ -157,25 +172,56 @@ export async function listRepositoryKeys(
   return keys
 }
 
+/**
+ * Applies every write in one transaction. With `expected`, the same transaction
+ * first compares those stored records and aborts without writing if any differ.
+ */
 export async function writeRepositoryRecords(
   database: IDBDatabase,
   writes: readonly RepositoryWrite[],
+  expected: readonly StoredExpectation[] = [],
 ): Promise<void> {
-  const stores = [...new Set(writes.map((write) => write.store))]
+  const stores = [...new Set([...writes, ...expected].map((record) => record.store))]
   const transaction = database.transaction(stores, 'readwrite')
-  try {
-    for (const write of writes) {
-      const store = transaction.objectStore(write.store)
-      if (write.type === 'delete') store.delete(write.key)
-      else store.put(write.value, write.key)
-    }
-  } catch (error) {
+  let failure: unknown
+  const abort = (error: unknown) => {
+    failure = error
     try {
       transaction.abort()
     } catch {
       // The transaction already finished.
     }
-    throw error
   }
-  await transactionDone(transaction)
+  const apply = () => {
+    try {
+      for (const write of writes) {
+        const store = transaction.objectStore(write.store)
+        if (write.type === 'delete') store.delete(write.key)
+        else store.put(write.value, write.key)
+      }
+    } catch (error) {
+      abort(error)
+    }
+  }
+  const done = transactionDone(transaction)
+  let waiting = expected.length
+  if (waiting === 0) apply()
+  for (const record of expected) {
+    const request = transaction.objectStore(record.store).get(record.key)
+    request.onsuccess = () => {
+      if (failure !== undefined) return
+      if (!sameJson(request.result, record.value)) {
+        abort(new StoredDataChangedError())
+        return
+      }
+      waiting -= 1
+      if (waiting === 0) apply()
+    }
+  }
+  try {
+    await done
+  } catch (error) {
+    throw failure ?? error
+  }
+  if (failure !== undefined) throw failure
 }

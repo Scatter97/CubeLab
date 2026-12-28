@@ -1,12 +1,17 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { addSolve, removeSolve, setSolveComment, setSolvePenalty } from '../sessions'
 import { getApplicationRepository, installApplicationRepository } from './authority'
+import { solveBlockKey } from './blocks'
 import { createMemoryIdb } from './memoryIdb'
 import { migrateLocalStorageInto, openLocalRepository } from './repository'
 import { readStoreValue, writeRepositoryRecords } from './idb'
+import { STORED_DATA_CHANGED } from './tabLocks'
 import revision from '../../../tests/fixtures/storage/tab-revision-v1.json'
 
-afterEach(() => installApplicationRepository(null))
+afterEach(() => {
+  installApplicationRepository(null)
+  localStorage.clear()
+})
 
 async function setup() {
   const db = createMemoryIdb()
@@ -143,6 +148,104 @@ it('keeps Training bytes changed without a revision and refuses the stale save',
   await vi.waitFor(() => expect(controller.getSnapshot().pendingSave).toBe(false))
   const saved = (await open()).readTrainingLoad()
   expect(saved.ok && saved.data.activeVisitId).toBeNull()
+})
+
+it('refuses a session save over a collection or solve block changed without a revision', async () => {
+  const { open, database } = await setup()
+  const repo = await open()
+  expect(await repo.saveSessions(append(repo.getSessionsData(), 'one'))).toBe(true)
+  const sessionId = repo.getSessionsData().sessions[0]!.id
+  const collection = await readStoreValue(database, 'collection', 'current') as { sessions: { name: string }[] }
+  const key = solveBlockKey(sessionId, 0)
+  const block = await readStoreValue(database, 'solveBlocks', key) as { solves: { comment: string }[] }
+  const targets = [
+    { store: 'collection' as const, key: 'current', stored: collection,
+      external: { ...collection, sessions: [{ ...collection.sessions[0]!, name: 'External' }] } },
+    { store: 'solveBlocks' as const, key, stored: block,
+      external: { ...block, solves: [{ ...block.solves[0]!, comment: 'external' }] } },
+  ]
+  const refused = vi.fn()
+  window.addEventListener(STORED_DATA_CHANGED, refused)
+  for (const [index, { store, key, stored, external }] of targets.entries()) {
+    await writeRepositoryRecords(database, [{ store, type: 'put', key, value: external }])
+    const before = repo.contentRevision()
+    const data = repo.getSessionsData()
+    expect(await repo.saveSessions(append(data, 'two'))).toBe(false)
+    expect(await repo.stageSessions(append(data, 'two'))).toBe(false)
+    expect(repo.sessionsChangedOutside()).toBe(true)
+    expect(refused).toHaveBeenCalledTimes((index + 1) * 2)
+    expect(await readStoreValue(database, store, key)).toEqual(external)
+    expect(await readStoreValue(database, 'meta', 'tabRevision')).toEqual({ version: 1, revision: before })
+    expect(repo.getSessionsData()).toBe(data)
+    await writeRepositoryRecords(database, [{ store, type: 'put', key, value: stored }])
+  }
+  window.removeEventListener(STORED_DATA_CHANGED, refused)
+  // Once the known records are back, the same edit saves normally.
+  expect(await repo.saveSessions(append(repo.getSessionsData(), 'two'))).toBe(true)
+  expect(repo.sessionsChangedOutside()).toBe(false)
+  expect((await open()).getSessionsData().sessions[0]!.solves.map(s => s.id)).toEqual(['two', 'one'])
+})
+
+it('refuses a new solve block over one that already exists', async () => {
+  const { open, database } = await setup()
+  const repo = await open()
+  const external = { sessionId: repo.getSessionsData().sessions[0]!.id, blockIndex: 0, solves: [{ id: 'external' }] }
+  const key = solveBlockKey(external.sessionId, 0)
+  await writeRepositoryRecords(database, [{ store: 'solveBlocks', type: 'put', key, value: external }])
+  expect(await repo.saveSessions(append(repo.getSessionsData(), 'one'))).toBe(false)
+  expect(await readStoreValue(database, 'solveBlocks', key)).toEqual(external)
+})
+
+it('refuses a settings save over settings changed without a revision', async () => {
+  const { open, database } = await setup()
+  const repo = await open()
+  const settings = repo.settingsSnapshot()
+  if (!settings.ok) throw Error('expected settings')
+  const stored = await readStoreValue(database, 'settings', 'current') as object
+  const external = { ...stored, theme: 'dark', external: 'retained' }
+  await writeRepositoryRecords(database, [{ store: 'settings', type: 'put', key: 'current', value: external }])
+  const next = { ...settings.settings, inspectionEnabled: !settings.settings.inspectionEnabled }
+  expect(await repo.saveSettings(next)).toBe(false)
+  expect(await readStoreValue(database, 'settings', 'current')).toEqual(external)
+  // Sessions are separate records, so solves still save.
+  expect(await repo.saveSessions(append(repo.getSessionsData(), 'one'))).toBe(true)
+  // A reload adopts the external record, which can then be edited.
+  const fresh = await open()
+  expect(fresh.settingsSnapshot()).toMatchObject({ settings: { theme: 'dark' } })
+  expect(await fresh.saveSettings(next, settings.settings)).toBe(true)
+})
+
+it('saves over an older settings record whose new fields came from defaults', async () => {
+  const { open, database } = await setup()
+  const { showConfirmTimeComment: _, ...older } =
+    await readStoreValue(database, 'settings', 'current') as { showConfirmTimeComment: boolean }
+  await writeRepositoryRecords(database, [{ store: 'settings', type: 'put', key: 'current', value: older }])
+  const repo = await open()
+  const settings = repo.settingsSnapshot()
+  if (!settings.ok) throw Error('expected settings')
+  expect(await repo.saveSettings({ ...settings.settings, theme: 'dark' })).toBe(true)
+  expect(await repo.saveSettings({ ...settings.settings, theme: 'light' })).toBe(true)
+})
+
+it('checks a restored generation against its own records', async () => {
+  const { open, database } = await setup()
+  const repo = await open()
+  const settings = repo.settingsSnapshot()
+  const training = repo.readTrainingLoad()
+  if (!settings.ok || !training.ok) throw Error('expected data')
+  const restored = await repo.replacePortableData({ settings: settings.settings, training: training.data,
+    sessions: append(repo.getSessionsData(), 'restored') }, repo.contentRevision())
+  expect(restored.ok).toBe(true)
+  expect(await repo.saveSessions(append(repo.getSessionsData(), 'two'))).toBe(true)
+  expect(await repo.saveSettings({ ...settings.settings, theme: 'dark' })).toBe(true)
+  const fresh = await open()
+  expect(await fresh.saveSessions(append(fresh.getSessionsData(), 'three'))).toBe(true)
+  const pointer = await readStoreValue(database, 'meta', 'generation') as { active: string }
+  const key = `g:${pointer.active}`
+  const external = { ...await readStoreValue(database, 'collection', key) as object, external: 'retained' }
+  await writeRepositoryRecords(database, [{ store: 'collection', type: 'put', key, value: external }])
+  expect(await fresh.saveSessions(append(fresh.getSessionsData(), 'never'))).toBe(false)
+  expect(await readStoreValue(database, 'collection', key)).toEqual(external)
 })
 
 it('counts only timer commits across tabs and keeps solves during an upload', async () => {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import type { SessionsData, Solve } from '../types'
 import {
   loadSessions,
@@ -12,10 +12,12 @@ import {
   markReplacementCommitted,
 } from '../lib/replacement'
 import {
+  applyPendingCompletionToRepository,
   loadPendingCompletion,
   recordPendingCompletion,
 } from '../lib/pendingCompletion'
 import { installApplicationRepository, getApplicationRepository } from '../lib/repository/authority'
+import { readStoreValue, writeRepositoryRecords } from '../lib/repository/idb'
 import { createMemoryIdb } from '../lib/repository/memoryIdb'
 import { migrateLocalStorageInto, openLocalRepository } from '../lib/repository/repository'
 import { useSessions } from './useSessions'
@@ -954,5 +956,34 @@ describe('useSessions indexedDB acknowledgement', () => {
       .sessions[0]?.solves[0]
     expect(solve?.comment).toBe('kept')
     expect(solve?.penalty).toBe('+2')
+  })
+  it('keeps a new solve for the next load when the stored sessions changed outside CubeLab', async () => {
+    saveSessions(sessionsData())
+    const idb = createMemoryIdb()
+    const opened = await openLocalRepository(idb)
+    if (opened.status !== 'needs-migration') throw new Error('expected migration')
+    expect((await migrateLocalStorageInto(opened.database, localStorage)).ok).toBe(true)
+    const repository = getApplicationRepository()!
+    const { result, unmount } = renderHook(() => useSessions(repository.sessionsSnapshot()))
+    const stored = await readStoreValue(opened.database, 'collection', 'current') as {
+      sessions: Array<{ name: string }>
+    }
+    stored.sessions[0]!.name = 'External'
+    await writeRepositoryRecords(opened.database, [
+      { store: 'collection', type: 'put', key: 'current', value: stored },
+    ])
+
+    act(() => { result.current.addSolve({ rawMs: 9_000, penalty: 'none', scramble: 'R U' }) })
+    await waitFor(() => expect(result.current.storageOk).toBe(false))
+    expect(await readStoreValue(opened.database, 'collection', 'current')).toEqual(stored)
+    unmount()
+
+    installApplicationRepository(null)
+    expect((await openLocalRepository(idb)).status).toBe('active')
+    expect(await applyPendingCompletionToRepository()).toEqual({ ok: true })
+    const session = getApplicationRepository()!.getSessionsData().sessions[0]!
+    expect(session.name).toBe('External')
+    expect(session.solves.map((entry) => entry.rawMs)).toEqual([9_000, 12_000])
+    expect(loadPendingCompletion().status).toBe('none')
   })
 })

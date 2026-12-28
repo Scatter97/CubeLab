@@ -1,7 +1,7 @@
 import { changeScheduleRecord, readScheduleRecord, scheduleWrite } from './schedule'
 import { beginBackupSeal, projectSchedule, type BackupScheduleState } from '../backupSchedule'
 import { fields, sessionChanges, trainingChanges } from './tabChanges'
-import { announceRevision, TAB_REFRESH, withWriter } from './tabLocks'
+import { announceRevision, STORED_DATA_CHANGED, TAB_REFRESH, withWriter } from './tabLocks'
 import type { Session, SessionsData, Settings, Solve } from '../../types'
 import { isSiteResetInProgress } from '../siteReset'
 import {
@@ -59,8 +59,10 @@ import {
   openRepositoryDatabase,
   readRepositoryRecords,
   readStoreValue,
+  StoredDataChangedError,
   writeRepositoryRecords,
   type RepositoryWrite,
+  type StoredExpectation,
 } from './idb'
 import {
   COLLECTION_KEY,
@@ -121,6 +123,9 @@ export interface LoadedRepository {
   solveBlocks: Map<string, SolveBlock[]>
   attemptBlocks: AttemptBlock[]
   activeGeneration: string | null
+  /** The records exactly as stored, before migration fills in defaults. */
+  storedCollection: unknown
+  storedSettings: unknown
 }
 
 export interface PortableRepositoryData {
@@ -245,8 +250,13 @@ export class ApplicationRepository {
     private solveBlocks: Map<string, SolveBlock[]>,
     private attemptBlocks: AttemptBlock[],
     private activeGeneration: string | null,
+    private storedCollection: unknown,
+    private storedSettings: unknown,
     private dataRevision = 0,
   ) {}
+
+  /** True when the latest session save was refused to protect changed records. */
+  private sessionsRefused = false
 
   /** The committed JSON cache is stale after a validated append. */
   private sessionsRawDirty = false
@@ -263,6 +273,8 @@ export class ApplicationRepository {
       loaded.solveBlocks,
       loaded.attemptBlocks,
       loaded.activeGeneration,
+      loaded.storedCollection,
+      loaded.storedSettings,
       revision,
     )
   }
@@ -322,6 +334,10 @@ export class ApplicationRepository {
         }
       }
     })
+  }
+
+  sessionsChangedOutside(): boolean {
+    return this.sessionsRefused
   }
 
   /** True when a writer that skipped the revision changed the stored Training bytes. */
@@ -555,6 +571,8 @@ export class ApplicationRepository {
     this.trainingRaw = loaded.trainingRaw
     this.solveBlocks = loaded.solveBlocks
     this.attemptBlocks = loaded.attemptBlocks
+    this.storedCollection = loaded.storedCollection
+    this.storedSettings = loaded.storedSettings
     this.dataRevision = latest
     return true
   }
@@ -598,13 +616,9 @@ export class ApplicationRepository {
         return false
       }
     }
+    const collection = collectionFrom(next)
     const writes: RepositoryWrite[] = [
-      {
-        store: 'collection',
-        type: 'put',
-        key: this.recordKey(),
-        value: collectionFrom(next),
-      },
+      { store: 'collection', type: 'put', key: this.recordKey(), value: collection },
     ]
     const nextIds = new Set(next.sessions.map((session) => session.id))
     for (const [sessionId, blocks] of this.solveBlocks) {
@@ -638,6 +652,7 @@ export class ApplicationRepository {
       }
       nextBlocks.set(session.id, applySolvePlan(previous, plan))
     }
+    const expected = this.expectedSessionRecords(writes)
     if (replacing) writes.push({ store: 'meta', type: 'put', key: 'tabReplacement', value: this.dataRevision + 1 })
     let schedule: BackupScheduleState | undefined
     if (timerIds?.size) {
@@ -654,11 +669,14 @@ export class ApplicationRepository {
       }
     }
     try {
-      await writeRepositoryRecords(this.database, [...writes, this.nextRevision()])
-    } catch {
+      await writeRepositoryRecords(this.database, [...writes, this.nextRevision()], expected)
+    } catch (error) {
+      this.sessionsRefused = noteRefusal(error)
       return false
     }
+    this.sessionsRefused = false
     this.sessions = next
+    this.storedCollection = collection
     if (raw === null) this.sessionsRawDirty = true
     else {
       this.sessionsRaw = raw
@@ -668,6 +686,24 @@ export class ApplicationRepository {
     this.solveBlocks = nextBlocks
     this.dataRevision += 1
     return true
+  }
+
+  /**
+   * The records a session save replaces, as this object last read or wrote
+   * them. Peer tabs advance the revision, so catchUp() has already adopted
+   * their writes. Only touched solve blocks are compared, so an append to a
+   * long history still reads one block.
+   */
+  private expectedSessionRecords(writes: readonly RepositoryWrite[]): StoredExpectation[] {
+    const blocks = new Map<IDBValidKey, SolveBlock>()
+    for (const [sessionId, list] of this.solveBlocks) {
+      for (const block of list) blocks.set(this.solveStorageKey(sessionId, block.blockIndex), block)
+    }
+    return writes.map(({ store, key }) => {
+      if (store === 'collection') return { store, key, value: this.storedCollection }
+      const block = blocks.get(key)
+      return { store, key, value: block && this.stampSolve(block) }
+    })
   }
 
   private async writeSettings(next: Settings): Promise<boolean> {
@@ -688,11 +724,13 @@ export class ApplicationRepository {
       await writeRepositoryRecords(this.database, [
         this.nextRevision(),
         { store: 'settings', type: 'put', key: this.recordKey(), value: settings },
-      ])
-    } catch {
+      ], [{ store: 'settings', key: this.recordKey(), value: this.storedSettings }])
+    } catch (error) {
+      noteRefusal(error)
       return false
     }
     this.settings = settings
+    this.storedSettings = settings
     this.settingsRaw = raw
     this.dataRevision += 1
     projectThemePreference(settings.theme)
@@ -894,6 +932,8 @@ export class ApplicationRepository {
     this.trainingRaw = serializeTrainingData(normalized.data.training)
     this.solveBlocks = solveBlocksFor(generation, normalized.data.sessions)
     this.attemptBlocks = attemptBlocksFor(normalized.data.training, generation)
+    this.storedCollection = collectionFrom(normalized.data.sessions)
+    this.storedSettings = normalized.data.settings
     this.dataRevision += 1
     projectThemePreference(normalized.data.settings.theme)
     if (options.crashAfterPointer) {
@@ -1169,6 +1209,13 @@ function collectionFrom(data: SessionsData): CollectionRecord {
   }
 }
 
+/** Tells the page when a save was refused, as opposed to a storage failure. */
+function noteRefusal(error: unknown): boolean {
+  if (!(error instanceof StoredDataChangedError)) return false
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(STORED_DATA_CHANGED))
+  return true
+}
+
 function sessionMeta(session: Session): SessionMeta {
   const { solves, ...meta } = session
   return { ...meta, solveCount: solves.length }
@@ -1272,6 +1319,8 @@ function assembleLoaded(
     solveBlocks,
     attemptBlocks,
     activeGeneration: generation,
+    storedCollection: records.collection,
+    storedSettings: records.settings,
   }
 }
 

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { readLiveSettings } from './liveRepository'
+import { readLiveRepository, readLiveSettings } from './liveRepository'
 import { SETTINGS_STORAGE_VERSION } from '../src/lib/storage'
 
 const now = Date.now()
@@ -211,4 +211,61 @@ test('a verified pre-upgrade archive restores exact old settings after corruptio
   await page.reload()
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByTestId('solve-count')).toHaveText('1')
+})
+
+test('a solve and a settings change never overwrite records changed outside CubeLab', async ({ page }) => {
+  await page.addInitScript(data => {
+    if (sessionStorage.getItem('safety-seeded')) return
+    sessionStorage.setItem('safety-seeded', '1')
+    localStorage.setItem('cubelab:sessions:v1', JSON.stringify(data))
+  }, original)
+  await page.goto('/')
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+  const timer = page.getByTestId('timer-surface')
+  await page.keyboard.down('Space')
+  await expect(timer).toHaveAttribute('data-phase', 'ready')
+  await page.keyboard.up('Space')
+  await expect(timer).toHaveAttribute('data-phase', 'running')
+  await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('cubelab')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const transaction = database.transaction(['collection', 'settings'], 'readwrite')
+    const change = (name: string, edit: (value: any) => void) => {
+      const store = transaction.objectStore(name)
+      const request = store.get('current')
+      request.onsuccess = () => {
+        edit(request.result)
+        store.put(request.result, 'current')
+      }
+    }
+    change('collection', value => { value.sessions[0].name = 'External name' })
+    change('settings', value => { value.external = 'retained' })
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error)
+    })
+    database.close()
+  })
+  await page.keyboard.press('Space')
+  await expect(page.getByText(/Saved data changed outside this tab/)).toBeVisible()
+  await expect(page.getByTestId('solve-count')).toHaveText('2')
+  const stored = await readLiveRepository(page)
+  expect(stored.sessions!.sessions[0]).toMatchObject({ name: 'External name', solves: [{ id: 'safe-solve' }] })
+
+  await page.getByTestId('settings-button').click()
+  await page.getByRole('switch', { name: /inspection/i }).first().click()
+  await page.waitForTimeout(500)
+  expect((await readLiveSettings(page))!.settings).toEqual(stored.settings!.settings)
+  expect(stored.settings!.settings.external).toBe('retained')
+
+  await page.reload()
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId('solve-count')).toHaveText('2')
+  const after = (await readLiveRepository(page)).sessions!.sessions[0]!
+  expect(after.name).toBe('External name')
+  expect(after.solves).toHaveLength(2)
 })

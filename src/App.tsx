@@ -2,7 +2,7 @@ import { Card } from '@/components/ui/elements'
 import { Toggle } from '@/components/ui/controls'
 import { Button } from '@/components/ui/elements'
 import { DEFAULT_CUBE_SIZE } from './lib/practiceScramble'
-import { exclusiveActivity, BUSY_MESSAGE } from './lib/repository/tabLocks'
+import { STORED_DATA_CHANGED, exclusiveActivity, BUSY_MESSAGE } from './lib/repository/tabLocks'
 import { useTabUpdates } from './hooks/useTabUpdates'
 import type { SessionsSnapshot, SettingsSnapshot } from './lib/storage'
 import type {
@@ -428,6 +428,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         && settings.logoScrambleCopied && publishLogoHint('Scramble copied')) return
     showToastPopup(input)
   }, [showToastPopup, settings.logoScrambleCopied, settings.timerLayout, phone])
+  useEffect(() => {
+    const refused = () => showToast({
+      message: 'Saved data changed outside this tab, so it was not overwritten. New solves are kept. Reload CubeLab to continue.',
+    })
+    window.addEventListener(STORED_DATA_CHANGED, refused)
+    return () => window.removeEventListener(STORED_DATA_CHANGED, refused)
+  }, [showToast])
   const [cstimerPanels, setCsTimerPanels] = useState(loadCsTimerPanels)
   const togglePane = (key: 'scramble' | 'times') => {
     const next = { ...cstimerPanels, [key]: !cstimerPanels[key] }

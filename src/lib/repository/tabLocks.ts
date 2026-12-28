@@ -8,6 +8,8 @@ export function withWriter<T>(work: () => Promise<T>): Promise<T> {
 }
 
 export const TAB_REFRESH = 'cubelab:tab-refresh'
+/** A save was refused because the stored records are not the ones this tab last read or wrote. */
+export const STORED_DATA_CHANGED = 'cubelab:stored-data-changed'
 export const TAB_CHANNEL = 'cubelab-commits-v1'
 
 export function announceRevision(revision: number) {

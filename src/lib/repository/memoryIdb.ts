@@ -64,6 +64,7 @@ export function createMemoryIdb(): IDBFactory {
   }
 
   function createTransaction(record: MemoryDatabase): IDBTransaction {
+    let aborted = false
     const tx = {
       oncomplete: null as ((event: Event) => void) | null,
       onerror: null as ((event: Event) => void) | null,
@@ -74,9 +75,16 @@ export function createMemoryIdb(): IDBFactory {
         if (!map) throw new DOMException(`Missing store ${name}`, 'NotFoundError')
         return createStore(map)
       },
+      /** Applied writes are not undone; the repository aborts before writing. */
+      abort() {
+        aborted = true
+        queueMicrotask(() => tx.onabort?.(new Event('abort')))
+      },
     }
     queueMicrotask(() => {
-      queueMicrotask(() => tx.oncomplete?.(new Event('complete')))
+      queueMicrotask(() => {
+        if (!aborted) tx.oncomplete?.(new Event('complete'))
+      })
     })
     return tx as unknown as IDBTransaction
   }

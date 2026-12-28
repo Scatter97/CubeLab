@@ -62,6 +62,16 @@ A Training save also compares the stored canonical bytes with the last committed
 or adopted bytes, under the writer lock. The revision only covers writers that
 advance it. A mismatch refuses the save and keeps the draft for recovery.
 
+Session and settings saves make the same comparison inside their write
+transaction, so nothing can change between the comparison and the write. They
+compare only the records being replaced: the collection record and the touched
+solve blocks, or the settings record, exactly as last read or written. A
+mismatch aborts the transaction, leaves the revision unchanged and dispatches
+`cubelab:stored-data-changed`. Unsaved timer solves go to the pending-completion
+buffer, which the next load replays onto the changed collection. Other unsaved
+edits are not buffered. Staged session and settings imports use the same path.
+Training imports and Drive restores do not compare first.
+
 ## Google sign-in
 
 A token belongs to one tab. A signed-in tab holds the Web Lock
