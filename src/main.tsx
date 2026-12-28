@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/jetbrains-mono'
+import './shadcn.css'
 import './index.css'
 import Bootstrap from './bootstrap'
 import { SingleTabGate } from './components/SingleTabGate'

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QuickCommentDialog } from './QuickCommentDialog'
 import type { Solve } from '../types'
 
@@ -13,21 +13,6 @@ const baseSolve: Solve = {
   comment: 'OLL',
   createdAt: 100,
 }
-
-beforeEach(() => {
-  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
-    configurable: true,
-    value: vi.fn(function (this: HTMLDialogElement) {
-      this.open = true
-    }),
-  })
-  Object.defineProperty(HTMLDialogElement.prototype, 'close', {
-    configurable: true,
-    value: vi.fn(function (this: HTMLDialogElement) {
-      this.open = false
-    }),
-  })
-})
 
 afterEach(() => {
   cleanup()
@@ -73,7 +58,7 @@ describe('QuickCommentDialog', () => {
     expect(save).toHaveBeenLastCalledWith('solve-1', 'OLL skip')
   })
 
-  it('dismisses on outside click and ignores clicks started inside the modal', async () => {
+  it('dismisses on outside overlay click and ignores drags started inside the modal', async () => {
     const save = vi.fn().mockResolvedValue(true)
     const close = vi.fn()
     render(
@@ -87,40 +72,25 @@ describe('QuickCommentDialog', () => {
     )
 
     expect(screen.getByText('14.34+')).toBeVisible()
-    const dialog = screen.getByTestId('quick-comment-dialog')
+    const overlay = document.querySelector('[data-slot="dialog-overlay"]') as HTMLElement
     const input = screen.getByRole('textbox', { name: 'Solve comment' })
     fireEvent.change(input, { target: { value: 'OLL +2' } })
 
-    // A pointer drag starting inside the modal and releasing on the backdrop must not dismiss.
+    // A pointer drag starting inside the modal and releasing on the overlay must not dismiss.
     fireEvent.pointerDown(input)
-    fireEvent.click(dialog)
+    fireEvent.pointerUp(overlay)
+    fireEvent.click(overlay)
     expect(close).not.toHaveBeenCalled()
 
-    // Clicking directly on the backdrop flushes and dismisses the modal.
-    fireEvent.pointerDown(dialog)
-    fireEvent.click(dialog)
+    // Clicking directly on the overlay flushes and dismisses the modal.
+    fireEvent.pointerDown(overlay)
+    fireEvent.pointerUp(overlay)
+    fireEvent.click(overlay)
     await waitFor(() => expect(close).toHaveBeenCalledOnce())
     expect(save).toHaveBeenCalledWith('solve-1', 'OLL +2')
   })
 
   it('does not leave focus on a background control after closing via Enter or outside click', async () => {
-    let previouslyFocused: HTMLElement | null = null
-    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
-      configurable: true,
-      value: function (this: HTMLDialogElement) {
-        previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
-        this.open = true
-      },
-    })
-    Object.defineProperty(HTMLDialogElement.prototype, 'close', {
-      configurable: true,
-      value: function (this: HTMLDialogElement) {
-        this.open = false
-        previouslyFocused?.focus()
-        previouslyFocused = null
-      },
-    })
-
     function Harness() {
       const [open, setOpen] = useState(false)
       return (
@@ -150,9 +120,10 @@ describe('QuickCommentDialog', () => {
     expect(trigger).not.toHaveFocus()
 
     fireEvent.click(trigger)
-    const dialog = screen.getByTestId('quick-comment-dialog')
-    fireEvent.pointerDown(dialog)
-    fireEvent.click(dialog)
+    const overlay = document.querySelector('[data-slot="dialog-overlay"]') as HTMLElement
+    fireEvent.pointerDown(overlay)
+    fireEvent.pointerUp(overlay)
+    fireEvent.click(overlay)
     await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Solve comment' })).toBeNull())
     expect(trigger).not.toHaveFocus()
   })
@@ -171,7 +142,6 @@ describe('QuickCommentDialog', () => {
     )
 
     expect(screen.getByText('DNF (12.34)')).toBeVisible()
-    const dialog = screen.getByTestId('quick-comment-dialog')
     const input = screen.getByRole('textbox', { name: 'Solve comment' })
     fireEvent.change(input, { target: { value: 'pop' } })
     fireEvent.keyDown(input, { key: 'Enter' })
@@ -179,7 +149,7 @@ describe('QuickCommentDialog', () => {
     expect(close).not.toHaveBeenCalled()
 
     // Pressing Escape after a failure lets the user abandon and close.
-    fireEvent(dialog, new Event('cancel', { cancelable: true }))
+    fireEvent.keyDown(input, { key: 'Escape' })
     expect(close).toHaveBeenCalledOnce()
   })
 })

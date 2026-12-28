@@ -1,10 +1,16 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { CornerDownLeftIcon, MessageSquareTextIcon, XIcon } from 'lucide-react'
+import { Command } from '@/components/ui/command'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { useCommentAutosave } from '../hooks/useCommentAutosave'
-import { useModalDialog } from '../hooks/useModalDialog'
 import { formatEffectiveSolveTime, formatTime } from '../lib/format'
 import { MAX_SOLVE_COMMENT_LENGTH } from '../lib/sessions'
 import type { Solve } from '../types'
-import { CloseIcon } from './Icons'
 
 const SAVE_FAILED = 'Could not save. Your draft is still here. Try again.'
 
@@ -22,8 +28,8 @@ function resultText(solve: Solve) {
 }
 
 /**
- * Floating comment modal opened by typing on the Timer page when the
- * Type to comment option is enabled. Uses useLayoutEffect to open and focus
+ * Spotlight-style shadcn/ui Command Dialog opened by typing on the Timer page
+ * when the Type to comment option is enabled. Uses useLayoutEffect to focus
  * synchronously during the triggering keydown so the first character lands
  * directly in the comment box.
  */
@@ -31,37 +37,20 @@ export function QuickCommentDialog(props: Props) {
   const { solve, solveNumber, onClose } = props
   const open = solve !== null
   const [busy, setBusy] = useState(false)
-  const { dialogRef, handleKeyDown } = useModalDialog(open)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const skipFocusRestore = useRef(false)
   const pointerDownInside = useRef(false)
   const dismissRef = useRef<((allowAbandonOnFailure: boolean) => void) | null>(null)
 
   useLayoutEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    if (open) {
-      skipFocusRestore.current = false
-      if (!dialog.open) {
-        dialog.showModal()
-      }
-      const input = textareaRef.current
-      if (input && !input.disabled) {
-        input.focus({ preventScroll: true })
-        input.setSelectionRange(input.value.length, input.value.length)
-      }
-    } else {
-      if (dialog.open) {
-        dialog.close()
-      }
-      if (skipFocusRestore.current) {
-        skipFocusRestore.current = false
-        if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
-          document.activeElement.blur()
-        }
-      }
+    if (!open) return
+    skipFocusRestore.current = false
+    const input = textareaRef.current
+    if (input && !input.disabled) {
+      input.focus({ preventScroll: true })
+      input.setSelectionRange(input.value.length, input.value.length)
     }
-  }, [dialogRef, open])
+  }, [open, solve?.id])
 
   const closeWithoutFocusRestore = () => {
     skipFocusRestore.current = true
@@ -69,43 +58,82 @@ export function QuickCommentDialog(props: Props) {
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="confirm-dialog quick-comment-dialog"
-      data-testid="quick-comment-dialog"
-      aria-labelledby="quick-comment-title"
-      onKeyDown={handleKeyDown}
-      onPointerDown={(event) => {
-        pointerDownInside.current = event.target !== event.currentTarget
-      }}
-      onCancel={(event) => {
-        event.preventDefault()
-        if (!busy) dismissRef.current?.(true)
-      }}
-      onClick={(event) => {
-        const startedInside = pointerDownInside.current
-        pointerDownInside.current = false
-        if (event.target === event.currentTarget && !startedInside && !busy) {
-          dismissRef.current?.(false)
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !busy) {
+          dismissRef.current?.(true)
         }
       }}
     >
-      {solve ? (
-        <QuickCommentBody
-          key={solve.id}
-          solve={solve}
-          solveNumber={solveNumber}
-          busy={busy}
-          setBusy={setBusy}
-          textareaRef={textareaRef}
-          dismissRef={dismissRef}
-          onSetComment={props.onSetComment}
-          onNotify={props.onNotify}
-          onClose={onClose}
-          onCloseWithoutFocusRestore={closeWithoutFocusRestore}
-        />
-      ) : null}
-    </dialog>
+      <DialogContent
+        data-testid="quick-comment-dialog"
+        aria-labelledby="quick-comment-title"
+        aria-describedby="quick-comment-description"
+        showCloseButton={false}
+        onOpenAutoFocus={(event) => {
+          // Focus and caret-at-end are set synchronously in useLayoutEffect so
+          // the triggering keydown character lands at the end of the draft.
+          event.preventDefault()
+          const input = textareaRef.current
+          if (input && !input.disabled && document.activeElement !== input) {
+            input.focus({ preventScroll: true })
+            input.setSelectionRange(input.value.length, input.value.length)
+          }
+        }}
+        onCloseAutoFocus={(event) => {
+          if (skipFocusRestore.current) {
+            skipFocusRestore.current = false
+            event.preventDefault()
+            if (
+              document.activeElement instanceof HTMLElement &&
+              document.activeElement !== document.body
+            ) {
+              document.activeElement.blur()
+            }
+          }
+        }}
+        onPointerDown={() => {
+          pointerDownInside.current = true
+        }}
+        onOverlayPointerDown={(event) => {
+          if (event.target === event.currentTarget) {
+            pointerDownInside.current = false
+          }
+        }}
+        onOverlayClick={(event) => {
+          const startedInside = pointerDownInside.current
+          pointerDownInside.current = false
+          if (event.target === event.currentTarget && !startedInside && !busy) {
+            dismissRef.current?.(false)
+          }
+        }}
+        onInteractOutside={(event) => {
+          event.preventDefault()
+        }}
+        onEscapeKeyDown={(event) => {
+          event.preventDefault()
+          if (!busy) dismissRef.current?.(true)
+        }}
+        className="top-[18vh] w-[min(560px,calc(100vw-24px))] max-w-none translate-y-0 gap-0 overflow-hidden rounded-2xl border border-border/90 bg-popover/95 p-0 shadow-[0_24px_72px_rgba(15,23,32,0.28),0_2px_10px_rgba(15,23,32,0.12)] backdrop-blur-xl dark:shadow-[0_28px_80px_rgba(0,0,0,0.62),0_0_0_1px_rgba(255,255,255,0.06)]"
+      >
+        {solve ? (
+          <QuickCommentBody
+            key={solve.id}
+            solve={solve}
+            solveNumber={solveNumber}
+            busy={busy}
+            setBusy={setBusy}
+            textareaRef={textareaRef}
+            dismissRef={dismissRef}
+            onSetComment={props.onSetComment}
+            onNotify={props.onNotify}
+            onClose={onClose}
+            onCloseWithoutFocusRestore={closeWithoutFocusRestore}
+          />
+        ) : null}
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -186,70 +214,125 @@ function QuickCommentBody({
   })
 
   return (
-    <div className="dialog-content quick-comment-content" aria-busy={busy}>
-      <div className="quick-comment-header">
-        <div className="quick-comment-heading">
-          <h2 id="quick-comment-title">Comment · Solve #{solveNumber}</h2>
-          <span className="quick-comment-time">{time}</span>
+    <Command
+      shouldFilter={false}
+      className="bg-transparent"
+      aria-busy={busy}
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-2.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <MessageSquareTextIcon
+            className="size-4 shrink-0 text-[var(--accent)]"
+            aria-hidden="true"
+          />
+          <DialogTitle
+            id="quick-comment-title"
+            className="text-[0.8125rem] font-semibold leading-none tracking-[-0.01em] text-foreground"
+          >
+            Comment · Solve #{solveNumber}
+          </DialogTitle>
+          <span className="inline-flex items-center rounded-md border border-border/80 bg-secondary/80 px-1.5 py-0.5 font-mono text-[0.75rem] font-semibold leading-none text-foreground">
+            {time}
+          </span>
         </div>
         <button
           type="button"
-          className="text-button"
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:opacity-50"
           aria-label="Close"
           disabled={busy}
           onClick={() => dismissRef.current?.(true)}
         >
-          <CloseIcon />
+          <XIcon className="size-4" aria-hidden="true" />
         </button>
       </div>
-      <label className="sr-only" htmlFor="quick-comment-input">
-        Solve comment
-      </label>
-      <textarea
-        ref={textareaRef}
-        id="quick-comment-input"
-        className="quick-comment-input"
-        rows={3}
-        value={draft}
-        placeholder="Add a comment"
-        disabled={busy}
-        maxLength={MAX_SOLVE_COMMENT_LENGTH}
-        onBlur={flush}
-        onChange={(event) => {
-          setMessage('')
-          setDraft(event.target.value)
-        }}
-        onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing) return
-          if (
-            event.key !== 'Enter' ||
-            event.shiftKey ||
-            event.altKey ||
-            event.ctrlKey ||
-            event.metaKey
-          ) {
-            return
-          }
-          event.preventDefault()
-          if (!busy) finish(onCloseWithoutFocusRestore)
-        }}
-      />
-      <p className="quick-comment-hint">
-        Press Enter to save and close · Shift+Enter for a new line
-      </p>
-      {message || failed ? (
-        <div className="quick-comment-error" role="status">
-          <span>{message || SAVE_FAILED}</span>{' '}
-          <button
-            type="button"
-            className="text-button"
-            disabled={busy}
-            onClick={() => void save(() => flush())}
+
+      <DialogDescription id="quick-comment-description" className="sr-only">
+        Type a comment for solve #{solveNumber}. Press Enter to save and close, Shift+Enter for a new line, or Escape to dismiss.
+      </DialogDescription>
+
+      <div className="px-4 py-3">
+        <label className="sr-only" htmlFor="quick-comment-input">
+          Solve comment
+        </label>
+        <textarea
+          ref={textareaRef}
+          id="quick-comment-input"
+          rows={2}
+          value={draft}
+          placeholder="Add a comment about this solve..."
+          disabled={busy}
+          maxLength={MAX_SOLVE_COMMENT_LENGTH}
+          onBlur={flush}
+          onChange={(event) => {
+            setMessage('')
+            setDraft(event.target.value)
+          }}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) return
+            if (event.key !== 'Enter') return
+            if (
+              event.shiftKey ||
+              event.altKey ||
+              event.ctrlKey ||
+              event.metaKey
+            ) {
+              // Keep Shift+Enter from reaching cmdk's root Enter handler so
+              // the textarea inserts a newline normally.
+              event.stopPropagation()
+              return
+            }
+            event.preventDefault()
+            event.stopPropagation()
+            if (!busy) finish(onCloseWithoutFocusRestore)
+          }}
+          className="block max-h-[220px] min-h-[60px] w-full resize-none border-0 bg-transparent p-0 text-[1.0625rem] leading-[1.45] text-foreground outline-none placeholder:text-muted-foreground/75 focus:outline-none focus-visible:outline-none disabled:opacity-60"
+        />
+
+        {message || failed ? (
+          <div
+            className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-[var(--danger-line)] bg-[var(--danger-soft)] px-3 py-1.5 text-[0.75rem] text-destructive"
+            role="status"
           >
-            Try again
-          </button>
+            <span>{message || SAVE_FAILED}</span>
+            <button
+              type="button"
+              className="shrink-0 border-0 bg-transparent p-0 font-semibold text-primary underline underline-offset-2 disabled:opacity-50"
+              disabled={busy}
+              onClick={() => void save(() => flush())}
+            >
+              Try again
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-border/70 bg-muted/60 px-4 py-2 text-[0.6875rem] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="inline-flex h-[18px] items-center justify-center rounded border border-border bg-card px-1.5 font-sans text-[0.625rem] font-medium leading-none text-foreground shadow-[0_1px_0_rgba(0,0,0,0.06)]">
+              <CornerDownLeftIcon className="size-2.5" aria-hidden="true" />
+            </kbd>
+            <span>Save</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="inline-flex h-[18px] items-center justify-center rounded border border-border bg-card px-1.5 font-sans text-[0.625rem] font-medium leading-none text-foreground shadow-[0_1px_0_rgba(0,0,0,0.06)]">
+              Shift+Enter
+            </kbd>
+            <span>New line</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="inline-flex h-[18px] items-center justify-center rounded border border-border bg-card px-1.5 font-sans text-[0.625rem] font-medium leading-none text-foreground shadow-[0_1px_0_rgba(0,0,0,0.06)]">
+              Esc
+            </kbd>
+            <span>Close</span>
+          </span>
         </div>
-      ) : null}
-    </div>
+        {draft.length > 0 ? (
+          <span className="font-mono text-[0.625rem] tabular-nums text-muted-foreground/80">
+            {draft.length}/{MAX_SOLVE_COMMENT_LENGTH}
+          </span>
+        ) : null}
+      </div>
+    </Command>
   )
 }
