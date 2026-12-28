@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { addSolve, removeSolve, setSolveComment, setSolvePenalty } from '../sessions'
 import { getApplicationRepository, installApplicationRepository } from './authority'
 import { createMemoryIdb } from './memoryIdb'
@@ -109,6 +109,40 @@ it('preserves distinct Training attempts and visit references', async () => {
   if (!loaded.ok) throw Error()
   expect(loaded.data.attempts).toHaveLength(2)
   expect(loaded.data.visits[0]!.attemptIds).toEqual(loaded.data.attempts.map(a => a.id))
+})
+
+it('keeps Training bytes changed without a revision and refuses the stale save', async () => {
+  const { open, database } = await setup()
+  const { createTrainingVisit } = await import('../training/records')
+  const { NOW } = await import('../training/persistenceFixtures.test-support')
+  const { createEmptyTrainingData, serializeTrainingData } = await import('../training/storage')
+  const { TrainingController } = await import('../training/controller')
+  const visit = createTrainingVisit('oll:execution', NOW, 'visit')
+  const data = { ...createEmptyTrainingData(), activeVisitId: visit.id, visits: [visit] }
+  const repo = await open()
+  expect(await repo.persistTraining(data, serializeTrainingData(data))).toBe(true)
+  const controller = new TrainingController()
+  const stored = await readStoreValue(database, 'trainingMeta', 'current') as { canonicalRaw: string }
+  const external = { ...stored, canonicalRaw: JSON.stringify({ ...data,
+    preferences: { ...data.preferences, reportSettings: { external: 'retained' } } }) }
+  await writeRepositoryRecords(database, [{ store: 'trainingMeta', type: 'put', key: 'current', value: external }])
+  const before = repo.contentRevision()
+
+  controller.recover('closed')
+  await vi.waitFor(() => expect(controller.getSnapshot().pendingSave).toBe(true))
+  expect(controller.getSnapshot().error).toContain('changed since it was read')
+  expect(controller.getSnapshot().data!.activeVisitId).toBeNull()
+  controller.retrySave()
+  await vi.waitFor(() => expect(controller.getSnapshot().error).toContain('changed since it was read'))
+
+  expect(await readStoreValue(database, 'trainingMeta', 'current')).toEqual(external)
+  expect(repo.contentRevision()).toBe(before)
+  // Once the known bytes are back, the retained draft saves normally.
+  await writeRepositoryRecords(database, [{ store: 'trainingMeta', type: 'put', key: 'current', value: stored }])
+  controller.retrySave()
+  await vi.waitFor(() => expect(controller.getSnapshot().pendingSave).toBe(false))
+  const saved = (await open()).readTrainingLoad()
+  expect(saved.ok && saved.data.activeVisitId).toBeNull()
 })
 
 it('counts only timer commits across tabs and keeps solves during an upload', async () => {

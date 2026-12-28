@@ -5,6 +5,26 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Training storage conflict guard restored — 2026-12-28 (unreleased)
+
+- A Training save again refuses to replace stored Training bytes that changed
+  without a database revision. The multi-tab work in `9872881` (2026-12-13)
+  replaced the exact-bytes check with revision-based merging, so a write that
+  skipped the revision was silently overwritten. The repository now compares
+  the stored bytes under the writer lock before saving. The unsaved attempt
+  stays in memory with the save warning and recovery copy. Normal writes from
+  other tabs still merge. No schema or stored format changed.
+- Not covered: confirmed replacements (native import, Drive restore) and
+  session or settings saves have no equivalent byte check.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors, 23 warnings),
+the repository, Training, `useTraining`, deletion, replacement, pending
+completion and full-backup Vitest suites (422; the new `multiTab` case fails
+without the guard), Chromium Playwright (`--workers=4`) `e2e/training.spec.ts`,
+`e2e/training-backup.spec.ts` and `e2e/single-tab.spec.ts` (45, including the
+previously failing storage-conflict case), normal production `npm run build`
+and `git diff --check`. Firefox, WebKit and the full suites were not run.
+
 ## Solve menu stays on the clicked solve — 2026-12-28 (0.09.261228:2)
 
 - Hovering another row no longer moves an open solve menu to that row, in every

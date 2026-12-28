@@ -1,5 +1,10 @@
 # CubeLab Training — Current Status
 
+**2026-12-28 storage conflict guard (unreleased)** — Training saves again refuse
+to overwrite stored bytes that changed without a database revision. The check was
+lost in the 2026-12-13 multi-tab work. Merging between tabs is unchanged.
+Training stays at v1.
+
 **2026-12-27 experimental controls** — Training follows the global Experimental
 UI components preference for Hub choices, forms, cards, tables, sample times
 and visit attempts. Session and attempt formats are unchanged.

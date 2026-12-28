@@ -58,6 +58,10 @@ the stage) in the same transaction as its session write. An instance behind
 that barrier must reopen, including after rollback. Drive replacement checks
 the generation pointer instead. No broadcast can itself authorize a reload.
 
+A Training save also compares the stored canonical bytes with the last committed
+or adopted bytes, under the writer lock. The revision only covers writers that
+advance it. A mismatch refuses the save and keeps the draft for recovery.
+
 ## Google sign-in
 
 A token belongs to one tab. A signed-in tab holds the Web Lock

@@ -324,12 +324,25 @@ export class ApplicationRepository {
     })
   }
 
-  /** Re-reads the committed Training bytes, including a write from outside this object. */
-  readStoredTrainingRaw(): Promise<string | null> {
-    return this.enqueue(async () => {
-      const loaded = await this.readGeneration(this.activeGeneration)
-      return loaded.trainingRaw
-    })
+  /** True when a writer that skipped the revision changed the stored Training bytes. */
+  trainingChangedOutside(): Promise<boolean> {
+    return this.enqueue(async () => !(await this.storedTrainingMatches())).catch(() => false)
+  }
+
+  /**
+   * Compares the stored Training bytes with the ones this object committed or
+   * caught up to. Peer tabs advance the revision, so catchUp() has already
+   * adopted their writes. Any difference left here is unknown data.
+   */
+  private async storedTrainingMatches(): Promise<boolean> {
+    const meta = (await readStoreValue(this.database, 'trainingMeta', this.recordKey())) as
+      | { canonicalRaw?: string | null }
+      | undefined
+    if (!meta) return false
+    const raw = meta.canonicalRaw === undefined
+      ? (await this.readGeneration(this.activeGeneration)).trainingRaw
+      : meta.canonicalRaw
+    return raw === this.trainingRaw
   }
 
   readMeta(key: string): Promise<unknown> {
@@ -446,6 +459,7 @@ export class ApplicationRepository {
   persistTraining(next: TrainingData, raw: string | null, base = this.training, restored?: TrainingAttempt, archiveId?: string, continueId?: string): Promise<boolean> {
     if (isSiteResetInProgress()) return Promise.resolve(false)
     return this.enqueue(async () => {
+      if (!(await this.storedTrainingMatches())) return false
       const merged = trainingChanges(base, next, this.training)
       if (continueId === undefined && merged === next) return this.writeTraining(next, raw)
       const checked = saveTraining(merged, this.trainingRaw, scratchStorage(this.trainingRaw), restored, archiveId, continueId)

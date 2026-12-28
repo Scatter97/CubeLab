@@ -274,9 +274,12 @@ export class TrainingController {
       const ok = await repository.persistTraining(data, saved.raw, this.savedData ?? undefined,
         operation?.restoredAttempt, operation?.archiveDeleteId, operation?.continueId)
       if (!ok) {
+        const changed = await repository.trainingChangedOutside()
         this.patch({
           pendingSave: true,
-          error: 'Training data could not be saved. Keep the current in-memory data and retry.',
+          error: changed
+            ? 'Training data changed since it was read. Reload the checked snapshot before saving.'
+            : 'Training data could not be saved. Keep the current in-memory data and retry.',
         })
         return false
       }
