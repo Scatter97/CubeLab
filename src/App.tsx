@@ -2998,7 +2998,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           ) : null}
         </div>
 
-        {timerCsTimerLayout && cstimerPanels.times && <TimesWidthHandle key={panelScope} scope={panelScope} locked={timerActive || reorderingColumns} />}
+        {phone || (timerCsTimerLayout && !cstimerPanels.times) ? null
+          : <TimesWidthHandle key={panelScope} scope={panelScope} grid={!timerCsTimerLayout} locked={timerActive || reorderingColumns} />}
         <aside className="side-column" aria-label="Sessions and solve insights">
           {phoneSessionInHeader ? null : sessionPanel}
 

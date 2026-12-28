@@ -507,11 +507,19 @@ remaining space. The scramble text grows with the panel but shrinks when needed
 so that the whole scramble fits; only very short panels scroll. Arrow keys
 resize a focused handle, and double-click or Enter restores automatic height.
 
-Each session remembers its own Scramble height in each Timer layout, and its own
-Times width in the csTimer layout. A session without its own size starts from the
-size saved before sizes were separate, or the default. These sizes are stored in
-this browser and left out of backups. Training keeps one Setup height and one
-sidebar width of its own.
+In every desktop layout, drag the right edge of the Sessions, Statistics, and
+Solves column to change its width (256–560 px, and at most 42% of the window).
+Arrow keys, double-click, and Enter work here too. In the separate and merged
+layouts the timer takes the remaining space, and a long time shrinks to fit when
+the column is wider than its default. At 900 px and narrower the panels are
+stacked, so there is no width to change.
+
+Each session remembers its own Scramble height and column width in each Timer
+layout. A session without its own size starts from the size saved before sizes
+were separate, or the default; that older width applies only to the csTimer
+layout. These sizes are stored in this browser and left out of backups. Training
+keeps one Setup height of its own and two sidebar widths: one for the csTimer
+layout and one for the others.
 
 Choose **Settings → Appearance → Timer layout → csTimer layout (experimental)**
 to float the desktop panels over a fixed clock and use the same workspace layout

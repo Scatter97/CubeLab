@@ -11,8 +11,10 @@ export const PANEL_SIZES_STORAGE_KEY = 'cubelab:panel-sizes:v1'
 /** Deleted sessions leave entries behind; the least recently resized go first. */
 export const PANEL_SIZES_MAX_ENTRIES = 500
 
-/** Active Training shares one Times width across its practice sessions. */
+/** Active Training shares one sidebar width across its practice sessions: this one in the csTimer layout. */
 export const TRAINING_PANEL_SCOPE = 'training'
+/** Its sidebar width beside the timer, in the other layouts. */
+export const TRAINING_GRID_PANEL_SCOPE = 'training:grid'
 
 export type PanelSizeName = 'scramble' | 'times'
 

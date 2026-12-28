@@ -24,9 +24,10 @@ import {
   CSTIMER_TRAINING_SCRAMBLE_HEIGHT_STORAGE_KEY,
   TRAINING_SCRAMBLE_HEIGHT_MIN,
 } from '../lib/cstimerLayout'
+import { usePhoneLayout } from '../hooks/usePhoneLayout'
 import { TimerStage } from './TimerStage'
 import { TimesWidthHandle } from './TimesWidthHandle'
-import { TRAINING_PANEL_SCOPE } from '../lib/panelSizes'
+import { TRAINING_GRID_PANEL_SCOPE, TRAINING_PANEL_SCOPE } from '../lib/panelSizes'
 import { ScrambleHeightHandle } from './ScrambleHeightHandle'
 import { ToolPanel } from './ToolPanel'
 import { AppVersion } from './AppVersion'
@@ -70,6 +71,7 @@ interface Props {
 }
 export default function TrainingPage({ controller, state, timer, settings, onPress, onCancel, onModalChange, onNotify, onDeleteAttempt, toastHostRef, initialHistoryOpen, sessionFlow, onCloseHistory, onRequestEnd, lifecycleLocked, showUpcomingCase: showUpcomingCaseProp, cstimerLayout = false }: Props) {
   const { data, category, setup, calibration, sample } = state
+  const { phone } = usePhoneLayout()
   const [dialog, setDialog] = useState<'cases' | 'reports' | 'statistics' | 'customize' | null>(initialHistoryOpen ? 'reports' : null)
   const [detailId, setDetailId] = useState<string | null>(null)
   const [timingId, setTimingId] = useState<TrainingStatId | null>(null)
@@ -265,7 +267,8 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
         {settings.showTimerFooter ? <AppVersion /> : null}
       </div></> : null}
     </div>
-    {cstimerLayout && hasSidebar ? <TimesWidthHandle locked={locked} scope={TRAINING_PANEL_SCOPE} /> : null}
+    {hasSidebar && !phone ? <TimesWidthHandle key={String(cstimerLayout)} locked={locked} grid={!cstimerLayout}
+      scope={cstimerLayout ? TRAINING_PANEL_SCOPE : TRAINING_GRID_PANEL_SCOPE} /> : null}
     {hasSidebar ? <aside className="side-column training-sidebar" aria-label="Training controls and insights">
       {session ? <Card className="panel session-panel training-controls" aria-label="Current session">
         <div className="panel-heading"><h2>Current session</h2></div>
