@@ -1,0 +1,96 @@
+.scramble-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  min-height: 0;
+  padding: 8px;
+}
+
+.scramble-sheet-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px auto;
+  gap: 4px;
+}
+
+.scramble-sheet-setup :is(select, input) {
+  min-width: 0;
+  height: 28px;
+  padding: 0 4px;
+  color: var(--text);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: 600 0.72rem var(--font-ui);
+}
+
+.scramble-sheet-setup input {
+  text-align: center;
+}
+
+.scramble-sheet-setup input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.scramble-sheet-list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 4px 0 2.6em;
+  margin: 0;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  user-select: text;
+}
+
+.scramble-sheet-list li + li {
+  margin-top: 4px;
+}
+
+.scramble-sheet-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.scramble-sheet-print {
+  display: none;
+}
+
+@media print {
+  html[data-printing='scramble-sheet'],
+  html[data-printing='scramble-sheet'] body {
+    height: auto;
+    overflow: visible;
+    color: #000;
+    background: #fff;
+  }
+
+  html[data-printing='scramble-sheet'] body > * {
+    display: none;
+  }
+
+  html[data-printing='scramble-sheet'] body > .scramble-sheet-print {
+    display: block;
+    font: 11pt / 1.5 var(--font-mono);
+  }
+
+  .scramble-sheet-print h1 {
+    margin: 0 0 12pt;
+    font: 600 15pt / 1.2 sans-serif;
+  }
+
+  .scramble-sheet-print ol {
+    padding-left: 3em;
+    margin: 0;
+  }
+
+  .scramble-sheet-print li {
+    margin-bottom: 7pt;
+    white-space: pre-line;
+    break-inside: avoid;
+  }
+}

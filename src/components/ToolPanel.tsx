@@ -49,6 +49,7 @@ import {
   StatisticsTool,
 } from './SessionTools'
 import { MetronomeTool } from './MetronomeTool'
+import { ScrambleSheetTool } from './ScrambleSheetTool'
 import { useExperimentalUi } from '../hooks/useExperimentalUi'
 import {
   DropdownMenu,
@@ -734,6 +735,8 @@ export function ToolPanel({
           <HeatMapTool sessions={sessions} activeSessionId={activeSessionId} disabled={timerActive} />
         ) : activeTool === 'metronome' ? (
           <MetronomeTool />
+        ) : activeTool === 'scrambleSheet' ? (
+          <ScrambleSheetTool event={event} cubeSize={variable?.size} disabled={timerActive} onNotify={onNotify} />
         ) : null)}
       </div>
       {!children ? <footer className="scramble-draw-footer">

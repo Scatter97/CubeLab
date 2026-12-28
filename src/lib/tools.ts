@@ -7,6 +7,7 @@ export type CurrentTool =
   | 'dailyStats'
   | 'heatMap'
   | 'metronome'
+  | 'scrambleSheet'
 
 export interface ToolOption {
   id: CurrentTool
@@ -61,6 +62,11 @@ export const TOOL_OPTIONS: readonly ToolOption[] = [
     id: 'metronome',
     label: 'Metronome',
     description: 'Click track with tap tempo and time cues during solves',
+  },
+  {
+    id: 'scrambleSheet',
+    label: 'Scramble Sheet',
+    description: 'Make many scrambles at once to copy or print',
   },
 ]
 

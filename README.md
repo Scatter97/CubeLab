@@ -142,7 +142,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   remembers its tool, size and position. Reopening a closed spot uses its
   previous tool if available. Otherwise it shows the first unused tool.
   Choose a tool from **Function** in the panel footer. Tools in use are marked
-  **Open**. You can have one panel per tool, up to eight. Click a panel to
+  **Open**. You can have one panel per tool, up to nine. Click a panel to
   bring it forward or use its **×** to close just that panel.
   Drag the header to move a panel. As the panel's center crosses the middle
   of the timer area, the resize handle switches to the top corner facing
@@ -223,6 +223,11 @@ including interaction rules, settings defaults, session overrides and persistenc
   2000 onward. Scroll horizontally or use the mouse wheel. Hover or tap a
   day or month for its count, or focus a month and use the arrow keys.
   Color levels represent 0, 1–9, 10–29, 30–99 and 100+ attempts.
+- **Scramble Sheet** makes up to 200 scrambles at once for any event with
+  scrambles, starting with the session's event. **Copy** puts them on the
+  clipboard as a numbered list that the scramble box can read back, and **Print**
+  prints only the list. It waits while a solve is being timed. The scrambles stay until
+  you make another sheet or reload, and are not saved.
 - **Metronome** plays a click track at a chosen interval from 100 ms to 10 s
   (no BPM setting; the equivalent seconds and clicks per minute are shown).
   Type the interval, step it with **−** / **+** (hold to repeat), drag the
@@ -859,6 +864,7 @@ and wider).
 | Confirm the latest solve | Select **Function → Confirm Time**, then choose **OK**, **+2** or **DNF** |
 | Comment on the latest solve | With **Confirm Time** open, the comment box shown, and the timer stopped, start typing; <kbd>Enter</kbd> or <kbd>Escape</kbd> saves and gives <kbd>Space</kbd> back to the timer. With **Add solves by → Typing**, click the box first. Hide the box with **Settings → Timer → Confirm Time comment box** |
 | Review session statistics or distribution | Select **Function → Statistics**, **Time Distribution**, **Daily Statistics**, or **Heat Map** |
+| Make a sheet of scrambles | Select **Function → Scramble Sheet**, choose the event and how many, then **Make**. **Copy** or **Print** the result |
 | Start a metronome | Select **Function → Metronome**, set the interval (type, slide or **Tap tempo**) and volume, then **Start** |
 | Beep at set times during a solve | Select **Function → Metronome**, add the times in seconds under **Time cues**, then turn on the **Time cues** switch |
 | Choose the Draw Scramble 2D net or 3D puzzle | Use the **2D / 3D** buttons in the Draw Scramble tool header |
@@ -1722,6 +1728,7 @@ src/
   components/SessionTools.tsx  Statistics, Time Distribution and Daily Statistics
   components/HeatMapTool.tsx  Heat Map tool and its scope filter
   lib/heatMap.ts         Heat map months and color levels
+  components/ScrambleSheetTool.tsx Sheet of scrambles to copy or print
   components/MetronomeTool.tsx Metronome controls and time-cue list
   lib/metronome.ts       Click-track scheduler, time-cue scheduling, tap tempo
                          and device-local metronome preferences

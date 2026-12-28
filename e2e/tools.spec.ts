@@ -47,7 +47,7 @@ async function selectTool(page: import('@playwright/test').Page, name: string) {
 test('tool panel offers the csTimer-style extras without arming the timer', async ({ page }) => {
   await waitForApp(page)
   await page.getByTestId('tool-select-button').click()
-  await expect(page.getByRole('menuitemradio')).toHaveCount(8)
+  await expect(page.getByRole('menuitemradio')).toHaveCount(9)
   await page.keyboard.press('Escape')
 
   await selectTool(page, 'Confirm Time')
@@ -522,6 +522,7 @@ test('every tool reflows during a resize gesture before release', async ({ page 
     ['Daily Statistics', '.tool-table'],
     ['Heat Map', '.daily-calendar'],
     ['Metronome', '.metronome-tempo'],
+    ['Scramble Sheet', '.scramble-sheet-setup'],
   ] as const
 
   for (const [name, selector] of tools) {
@@ -543,7 +544,8 @@ test('every tool reflows during a resize gesture before release', async ({ page 
     }
     await page.mouse.move(centre.x, centre.y)
     await page.mouse.down()
-    await page.mouse.move(centre.x + 6, centre.y + 6, { steps: 2 })
+    // Small enough that the last tool still starts above the narrowest panel.
+    await page.mouse.move(centre.x + 4, centre.y + 4, { steps: 2 })
     await expect(panel).toHaveAttribute('data-interaction', 'resize')
     await expect(panel).toHaveClass(/is-live-resize/)
     await expect
@@ -841,8 +843,8 @@ test('crowded panels can be brought forward and the add button returns after clo
   await waitForApp(page)
   const add = page.getByTestId('current-tool-button')
   const panels = page.getByTestId('tool-panel')
-  for (let i = 1; i < 8; i++) await add.click()
-  await expect(panels).toHaveCount(8)
+  for (let i = 1; i < 9; i++) await add.click()
+  await expect(panels).toHaveCount(9)
   await expect(add).toBeDisabled()
   for (const close of await panels.getByTestId('tool-panel-close').all()) {
     await close.click({ trial: true })
@@ -850,10 +852,10 @@ test('crowded panels can be brought forward and the add button returns after clo
   const trend = page.locator('.tool-panel[data-tool="timeTrend"]')
   await trend.getByTestId('tool-select-button').click()
   await expect(trend).toHaveAttribute('data-front', 'true')
-  await expect(trend.getByRole('menuitemradio', { disabled: true })).toHaveCount(7)
+  await expect(trend.getByRole('menuitemradio', { disabled: true })).toHaveCount(8)
   await page.keyboard.press('Escape')
   await trend.getByTestId('tool-panel-close').click()
-  await expect(panels).toHaveCount(7)
+  await expect(panels).toHaveCount(8)
   await expect(add).toBeEnabled()
   await add.click()
   await expect(trend).toBeVisible()

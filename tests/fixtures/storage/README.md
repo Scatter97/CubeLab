@@ -423,6 +423,18 @@ compatibility, migration, recovery and checked-adoption suites.
 - Sessions v8, settings v27, Training v1, IndexedDB, recovery archives, deletion
   records and native backups do not change.
 
+## Scramble Sheet tool ID safety review
+
+- `cubelab:currentTool:v1` and `presentation.currentTool` in complete Drive
+  backups gain the value `scrambleSheet`, and a ninth panel may use the `:9` key
+  suffix. No key, field or schema version changes, and no migration or new frozen
+  fixture is needed. `presentationBackup.test.ts` covers the round trip. The sheet
+  itself is never stored.
+- Older builds show their default tool for `scrambleSheet`, but refuse to create
+  a complete backup while it is the first panel's saved tool and reject a complete
+  backup that contains it, without changing data. Before downgrading, choose
+  another tool in the first panel.
+
 ## Settings v29 safety review — ao5/ao12 style
 
 - Add `timerAverageStyle`: `stacked` (default) or `inline`. Missing and invalid
