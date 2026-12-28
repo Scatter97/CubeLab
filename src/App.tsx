@@ -24,7 +24,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { createPortal, flushSync } from 'react-dom'
+import { createPortal } from 'react-dom'
 import { DriveSignInNotice } from './components/DriveSignInNotice'
 import { AboutDialog } from './components/AboutDialog'
 import { exportStoredBackup } from './lib/exportStoredBackup'
@@ -82,6 +82,7 @@ import { TrainingEndConfirmation } from './components/training/TrainingEndConfir
 import { downloadTrainingRecovery } from './components/training/downloadTrainingRecovery'
 import type { TrainingArchiveRequest } from './components/training/TrainingArchive'
 import { useTimer } from './hooks/useTimer'
+import { useTimerKeyboard } from './hooks/useTimerKeyboard'
 import { useWelcomeRoute } from './hooks/useWelcomeRoute'
 import { useAfterFirstPaint, usePostPaintValue } from './hooks/usePostPaintValue'
 import { useToast } from './hooks/useToast'
@@ -196,44 +197,6 @@ function DialogLoadingFallback() {
     <div className="dialog-loading-overlay" role="status" aria-live="polite">
       <span>Loading dialog…</span>
     </div>
-  )
-}
-
-function isTextEntryTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof Element &&
-    target.closest('input, textarea, [contenteditable="true"]') !== null
-  )
-}
-
-/**
- * Disclosure summaries and custom combobox/listbox controls use Space to
- * activate their own UI, so they must not start or stop the timer. Native
- * selects, buttons and switches keep the established Space-for-timing boundary
- * because Enter/arrows still operate them and existing timer flows rely on a
- * focused session select not blocking timing.
- */
-function isSpaceControlTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof Element &&
-    target.closest(
-      'summary, [role="combobox"], [role="listbox"], [role="option"], [data-timer-space-ignore]',
-    ) !== null
-  )
-}
-
-/** A stop can land on several keys. None of them may start a comment. */
-const COMMENT_FOCUS_DELAY_MS = 500
-
-function isModifierKey(key: string): boolean {
-  return (
-    key === 'Shift' ||
-    key === 'Control' ||
-    key === 'Alt' ||
-    key === 'Meta' ||
-    key === 'CapsLock' ||
-    key === 'NumLock' ||
-    key === 'ScrollLock'
   )
 }
 
@@ -1005,14 +968,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const typedEntry = view === 'timer' && settings.solveEntryMode === 'typing' && !timerActive
   const timeEntryRef = useRef<HTMLInputElement | null>(null)
   const confirmCommentRef = useRef<HTMLTextAreaElement | null>(null)
-  const idleSinceRef = useRef(-Infinity)
-  const wasTimerActiveRef = useRef(false)
-  useEffect(() => {
-    if (wasTimerActiveRef.current && !timerActive) {
-      idleSinceRef.current = performance.now()
-    }
-    wasTimerActiveRef.current = timerActive
-  }, [timerActive])
   const splitSessionSource = splitSessionId
     ? sessions.find((session) => session.id === splitSessionId) ?? null
     : null
@@ -2262,151 +2217,26 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     action?.()
   }, [dismissToast, toast])
 
-  // One global keyboard controller keeps Space reliable even if the pointer is
-  // over another panel. Space is reserved for timing except in text-entry
-  // fields; buttons and switches remain keyboard-operable with Enter.
-  useEffect(() => {
-    if (view !== 'timer' && !(view === 'training' && trainingWorkspace)) return
-    const isActive = timer.state.status !== 'idle'
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (modalOpen) return
-      if (event.metaKey || event.ctrlKey || event.altKey) return
-
-      if (event.key === 'Escape') {
-        if (isActive) {
-          event.preventDefault()
-          timerCancel()
-        }
-        return
-      }
-
-      if (typedEntry) {
-        // Nothing starts the timer here, so Space keeps its native meaning.
-        // A digit typed outside a field or control goes to the entry box.
-        if (
-          /^[0-9]$/.test(event.key) &&
-          !isTextEntryTarget(event.target) &&
-          !isSpaceControlTarget(event.target) &&
-          !(event.target instanceof Element && event.target.closest('select, .tool-panel, [data-sidebar-divider]')) &&
-          !document.querySelector('[role="menu"], [role="dialog"]')
-        ) {
-          timeEntryRef.current?.focus({ preventScroll: true })
-        }
-        return
-      }
-
-      // Typing with Confirm Time open writes the latest solve's comment. Space
-      // stays with the timer, and keys struck while stopping it are ignored.
-      const comment = confirmCommentRef.current
-      if (
-        comment && view === 'timer' && !isActive && !event.repeat &&
-        event.key.length === 1 && event.key !== ' ' &&
-        event.timeStamp - idleSinceRef.current > COMMENT_FOCUS_DELAY_MS &&
-        !isTextEntryTarget(event.target) &&
-        !(event.target instanceof Element && event.target.closest('select, [data-sidebar-divider]')) &&
-        (!isSpaceControlTarget(event.target) || (event.target as Element).closest('.confirm-time-tool')) &&
-        !document.querySelector('[role="menu"], [role="dialog"]')
-      ) {
-        comment.focus({ preventScroll: true })
-        comment.setSelectionRange(comment.value.length, comment.value.length)
-        return
-      }
-
-      // Optional Timer page type-to-comment opens a floating comment modal for
-      // the latest solve when Confirm Time's comment box is not available.
-      if (
-        settings.timerTypeToComment &&
-        latestSolveId &&
-        !comment &&
-        view === 'timer' && !isActive && !event.repeat && !event.isComposing &&
-        event.key.length === 1 && event.key !== ' ' &&
-        event.timeStamp - idleSinceRef.current > COMMENT_FOCUS_DELAY_MS &&
-        !isTextEntryTarget(event.target) &&
-        !isSpaceControlTarget(event.target) &&
-        !(event.target instanceof Element && event.target.closest('select, [data-sidebar-divider]')) &&
-        !document.querySelector('[role="menu"], [role="dialog"]')
-      ) {
-        flushSync(() => {
-          setQuickComment({ sessionId: activeSession.id, id: latestSolveId })
-        })
-        return
-      }
-
-      if (settings.timerInputMode === 'mouse') return
-      if (
-        (view === 'training' ? settings.stopWithAnyKey : effectiveSettings.stopWithAnyKey) &&
-        timer.state.status === 'running' &&
-        !event.repeat &&
-        !isModifierKey(event.key) &&
-        !isTextEntryTarget(event.target) &&
-        !isSpaceControlTarget(event.target) &&
-        !(event.target instanceof Element && event.target.closest('[data-sidebar-divider]'))
-      ) {
-        // The optional any-key stop is intentionally limited to a running
-        // timer. Tab is allowed through so keyboard focus can still move.
-        if (event.key !== 'Tab') event.preventDefault()
-        timerPress('keyboard')
-        return
-      }
-
-      if (event.code !== 'Space') return
-
-      // Space is reserved for timing throughout the app, including while a
-      // button is focused. Keyboard users can activate those buttons with
-      // Enter, so timer input never becomes dependent on current focus.
-      // Disclosure and custom-combobox controls keep their own Space behavior
-      // instead of accidentally starting the timer.
-      if (isTextEntryTarget(event.target)) return
-      if (isSpaceControlTarget(event.target)) return
-      if (event.target instanceof Element && event.target.closest('[data-sidebar-divider]')) return
-      event.preventDefault()
-      if (event.repeat) return
-      if (timer.state.status === 'idle' && !canStart) return
-
-      timerPress('keyboard')
-    }
-
-    const handleKeyUp = (event: KeyboardEvent) => {
-      if (typedEntry) return
-      if (settings.timerInputMode === 'mouse' || event.code !== 'Space') return
-      // A keyboard hold must be releasable even if focus moved into a text
-      // field, a tool, or a modal while Space was down. Otherwise the timer
-      // stays armed but the next press is ignored.
-      const keyboardHold =
-        timer.state.status === 'holding' || timer.state.status === 'ready'
-      if (!keyboardHold) {
-        if (modalOpen) return
-        if (isTextEntryTarget(event.target)) return
-        if (isSpaceControlTarget(event.target)) return
-      }
-      event.preventDefault()
-      timerRelease('keyboard')
-    }
-
-    window.addEventListener('keydown', handleKeyDown, { passive: false })
-    window.addEventListener('keyup', handleKeyUp, { passive: false })
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-      window.removeEventListener('keyup', handleKeyUp)
-    }
-  }, [
-    activeSession.id,
-    canStart,
-    latestSolveId,
-    modalOpen,
-    settings.timerInputMode,
-    settings.timerTypeToComment,
-    effectiveSettings.stopWithAnyKey,
-    settings.stopWithAnyKey,
-    timerCancel,
-    timerPress,
-    timerRelease,
-    timer.state.status,
-    trainingWorkspace,
-    typedEntry,
+  const openQuickComment = useCallback(() => {
+    if (latestSolveId) setQuickComment({ sessionId: activeSession.id, id: latestSolveId })
+  }, [activeSession.id, latestSolveId])
+  useTimerKeyboard({
     view,
-  ])
+    trainingWorkspace,
+    status: timer.state.status,
+    modalOpen,
+    typedEntry,
+    canStart,
+    inputMode: settings.timerInputMode,
+    stopWithAnyKey: view === 'training' ? settings.stopWithAnyKey : effectiveSettings.stopWithAnyKey,
+    canComment: settings.timerTypeToComment && latestSolveId !== null,
+    openQuickComment,
+    timeEntryRef,
+    confirmCommentRef,
+    press: timerPress,
+    release: timerRelease,
+    cancel: timerCancel,
+  })
 
   useEffect(() => {
     if (createSessionOpenPrev.current && !createSessionOpen && timer.state.status === 'idle') {
