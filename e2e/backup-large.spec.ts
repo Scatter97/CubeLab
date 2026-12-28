@@ -110,7 +110,24 @@ test.describe('a frozen connection', () => {
     const uploads: Buffer[] = []
     let answer = false
     let stored: Record<string, unknown> | null = null
-    await page.route('https://www.googleapis.com/**', route => {
+    // WebKit does not give a route the bytes of a Blob, so the page passes them on.
+    const sent: Buffer[] = []
+    await page.exposeFunction('__uploadSent', (base64: string) => { sent.push(Buffer.from(base64, 'base64')) })
+    await page.addInitScript(() => {
+      const send = XMLHttpRequest.prototype.send
+      XMLHttpRequest.prototype.send = function (body) {
+        if (body instanceof Blob) {
+          const reader = new FileReader()
+          reader.onload = () => {
+            void (window as unknown as { __uploadSent: (base64: string) => void })
+              .__uploadSent((reader.result as string).split(',')[1]!)
+          }
+          reader.readAsDataURL(body)
+        }
+        send.call(this, body)
+      }
+    })
+    await page.route('https://www.googleapis.com/**', async route => {
       const request = route.request()
       const headers = {
         'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type',
@@ -119,7 +136,8 @@ test.describe('a frozen connection', () => {
       if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
       if (request.url().includes('/about')) return route.fulfill({ headers, json: { user: { permissionId: 'test-account' } } })
       if (request.method() === 'POST') {
-        const body = request.postDataBuffer()!
+        await expect.poll(() => sent.length).toBe(uploads.length + 1)
+        const body = sent[uploads.length]!
         const start = body.indexOf('\r\n\r\n', body.indexOf('application/gzip')) + 4
         const bytes = body.subarray(start, body.lastIndexOf('\r\n--'))
         uploads.push(bytes)

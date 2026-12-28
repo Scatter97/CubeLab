@@ -269,7 +269,12 @@ async function runEventScenario(page: Page, event: CubeLabEvent) {
   await showPhonePane(page, 'solves')
   await expect(page.getByTestId('solve-count')).toHaveText('3')
 
+  // The count updates before the list, so wait for the newest solve's own row.
+  const newestId = async () => (await storedSessions(page))?.sessions
+    .find((session) => session.event === event.id && session.solves.length === 3)?.solves[0]?.id
+  await expect.poll(newestId).toBeTruthy()
   const newestRow = page.locator('[data-testid="history-row"]').first()
+  await expect(newestRow).toHaveAttribute('data-solve-id', (await newestId())!)
   if (await newestRow.getByTestId('solve-plus-two').isVisible()) {
     await newestRow.getByTestId('solve-plus-two').click()
     await expect(newestRow.locator('.history-time')).toContainText('+2')

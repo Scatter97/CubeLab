@@ -536,7 +536,7 @@ test('a new tab on Timer can continue or end an unfinished session and returns a
   expect((await read(reopened)).visits[0]!.lifecycle).toMatchObject({ endReason: 'manual', reportPending: true, reportDestination: 'timer' })
   await report.getByRole('button', { name: 'Done' }).click()
   await expect(reopened.getByRole('button', { name: 'Timer', exact: true })).toHaveAttribute('aria-current', 'page')
-  expect((await read(reopened)).visits[0]!.lifecycle!.reportPending).toBe(false)
+  await expect.poll(async () => (await read(reopened)).visits[0]!.lifecycle!.reportPending).toBe(false)
   await reopened.close()
 })
 
