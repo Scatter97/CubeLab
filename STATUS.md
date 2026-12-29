@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.10.261228:1`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.11.261228:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Cross Solver tool — 2026-12-28 (not released)
+## Cross Solver tool — 2026-12-28 (0.11.261228:0)
 
 Owner request: a tool that shows the cross or x-cross of the current scramble. Written
 from scratch. Sessions v9, settings v35 and Training v1 do not change. The choice of
@@ -25,6 +25,10 @@ files (95 tests) and a production build.
   in Chromium, and `cross-solver` in Firefox and WebKit. The only failure was the
   Training loading skeleton in `phone-layout.spec.ts` (278), known from 0.10.261228:0.
 - In a production build the tool also solved a scramble offline.
+
+Repeated on top of 0.10.261228:1: typecheck, lint, `npm run check:data` (402), the full
+Vitest suite (2,355), a normal production build, and `cross-solver`, `tools`,
+`import-conflict` and `timer` in Chromium (191 passed).
 
 Not checked: a real phone, and the full browser suite.
 
