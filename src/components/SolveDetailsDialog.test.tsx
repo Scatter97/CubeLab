@@ -164,13 +164,15 @@ it('does not leave focus on the trigger after closing via Enter in the comment b
   expect(comment).toHaveFocus()
   fireEvent.change(comment, { target: { value: 'good' } })
   fireEvent.keyDown(comment, { key: 'Enter' })
-  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Comment' })).toBeNull())
+  // The focus moves when the window closes, just after its content goes away.
+  const closed = () => waitFor(() => expect(document.querySelector('dialog')).not.toHaveAttribute('open'))
+  await closed()
   expect(trigger).not.toHaveFocus()
 
   // Closing via the Close button still restores focus to the trigger.
   fireEvent.click(trigger)
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Comment' })).toBeNull())
+  await closed()
   expect(trigger).toHaveFocus()
 })
 
