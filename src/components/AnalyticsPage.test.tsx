@@ -738,6 +738,20 @@ describe('AnalyticsPage', () => {
       expect(row('Mean')).toEqual(['19.50', '11.37 (better)', '8.13'])
     })
 
+    it('says when a side is outside the session filter', () => {
+      render(<Harness data={[...sessions, { ...sessions[1]!, id: 'd', name: 'Night' }]} />)
+      selectAnalysis('Comparison')
+      const note = () => screen.queryByText(/The session filter above does not apply here/)
+      expect(note()).toBeNull()
+      fireEvent.click(screen.getByTestId('analytics-sessions-trigger'))
+      fireEvent.click(screen.getByTestId('analytics-session-option-d'))
+      // The two sessions left in the filter are the two sides.
+      expect(row('Mean')).toEqual(['19.50', '11.37 (better)', '8.13'])
+      expect(note()).toBeNull()
+      chooseOption('analytics-compare-left', 'd')
+      expect(note()).toBeVisible()
+    })
+
     it('compares events by ratio and keeps the choice in another analysis', () => {
       render(<Harness />)
       selectAnalysis('Comparison')
@@ -772,6 +786,24 @@ describe('AnalyticsPage', () => {
       expect(screen.getByText(/The date range above does not apply here/)).toBeVisible()
       chooseOption('analytics-compare-left', '2026-09')
       expect(row('Mean')).toEqual(['14.00', '10.00 (better)', '4.00'])
+    })
+
+    it('stays usable when the page filters match nothing', () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(NOW + 40 * 86_400_000)
+      const { container } = render(<Harness data={[{
+        ...sessions[0]!,
+        solves: [solve('m2', 12_000, -1_000), solve('m1', 14_000, -31 * 86_400_000)],
+      }]} />)
+      chooseOption('analytics-date-range', '7d')
+      const page = container.querySelector('.analytics-page')
+      expect(page).toHaveClass('is-empty')
+      selectAnalysis('Comparison')
+      // The empty-page styles would hide the mode buttons.
+      expect(page).not.toHaveClass('is-empty')
+      expect(screen.getByText('No solves match the filters above.')).toBeVisible()
+      mode('Two months')
+      expect(row('Mean')).toEqual(['14.00', '12.00 (better)', '2.00'])
     })
 
     it('still has the table of every session', () => {

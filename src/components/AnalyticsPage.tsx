@@ -2205,9 +2205,7 @@ export default function AnalyticsPage({
           onSelectSolve={setSelectedSolve}
         />
       )
-    : selectedAnalysis.id === 'sessions' ? overview.count === 0 ? (
-        <p className="analytics-empty">No solves match the current filters.</p>
-      ) : (
+    : selectedAnalysis.id === 'sessions' ? (
         <ComparisonSection
           sessions={sessions}
           filters={filters}
@@ -2251,10 +2249,15 @@ export default function AnalyticsPage({
         />
       )
 
+  // A comparison ignores the filter its sides replace, so it can have solves to
+  // show while the rest of the page has none.
+  const comparable = selectedAnalysis?.id === 'sessions' &&
+    sessions.some((session) => session.solves.length > 0)
+
   return (
     <main
       className={`analytics-page${customizeOpen ? ' is-customizing' : ''}${
-        overview.count === 0 ? ' is-empty' : ''
+        overview.count === 0 && !comparable ? ' is-empty' : ''
       }${analysisEmpty ? ' is-analysis-empty' : ''}`}
       aria-labelledby="analytics-title"
       hidden={hidden}

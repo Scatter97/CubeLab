@@ -118,7 +118,15 @@ function SideBySide({
     return { pair, left, right, rows: comparisonRows(left, right), summary: comparisonSummary(left, right) }
   }, [choices, mode, picked, event, filters.sessionIds, filters.solveLimit, trimming, targetFor])
 
-  if (!comparison) return <p className="analytics-empty">{TOO_FEW[mode]}</p>
+  if (!comparison) {
+    return (
+      <p className="analytics-empty">
+        {choices.some((choice) => choice.solves.length > 0)
+          ? TOO_FEW[mode]
+          : 'No solves match the filters above.'}
+      </p>
+    )
+  }
 
   const { pair, left, right, rows, summary } = comparison
   const sides = [left, right]
@@ -168,6 +176,11 @@ function SideBySide({
       ) : mode === 'events' && filters.sessionIds !== null ? (
         <p className="analytics-note">
           The session filter above does not apply here. Each side includes every session of its event.
+        </p>
+      ) : mode === 'sessions' && filters.sessionIds !== null &&
+        pair.some((id) => !filters.sessionIds!.includes(id)) ? (
+        <p className="analytics-note">
+          The session filter above does not apply here. Pick any two sessions.
         </p>
       ) : null}
       <div className="analytics-compare-body">

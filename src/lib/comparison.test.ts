@@ -223,6 +223,10 @@ describe('solve matchup', () => {
     const spread = (from: number, count: number) => times(...Array.from({ length: count }, (_, i) => from + i * 100))
     expect(solveMatchup(spread(10_000, 10), 0, spread(9_900, 10), 0)!.closeToEven).toBe(true)
     expect(solveMatchup(spread(10_000, 10), 0, spread(8_000, 10), 0)!.closeToEven).toBe(false)
+    // The exact two-sided odds of a clean split are 10%, 5.6% and 2.9%.
+    expect(solveMatchup(spread(10_000, 3), 0, spread(8_000, 3), 0)!.closeToEven).toBe(true)
+    expect(solveMatchup(spread(10_000, 2), 0, spread(8_000, 7), 0)!.closeToEven).toBe(true)
+    expect(solveMatchup(spread(10_000, 4), 0, spread(8_000, 4), 0)!.closeToEven).toBe(false)
     // Identical results on both sides leave nothing to tell apart.
     expect(solveMatchup(times(5, 5), 0, times(5, 5), 0)!.closeToEven).toBe(true)
   })
@@ -237,6 +241,13 @@ describe('comparison summary', () => {
     const fast = Array.from({ length: 30 }, (_, i) => 11_000 + i * 10)
     expect(pair(solves(slow, at(10, 1)), solves(fast, at(11, 1))))
       .toBe('B is 1.00 s faster on average (8.2%), and wins 100% of the time, solve against solve.')
+  })
+
+  it('does not round a rare loss away', () => {
+    const slow = Array.from({ length: 30 }, (_, i) => 12_000 + i * 10)
+    const fast = [12_005, ...Array.from({ length: 29 }, (_, i) => 11_000 + i * 10)]
+    // The one slower solve loses 1 of its 30 pairs: 899 of 900.
+    expect(pair(solves(slow, at(10, 1)), solves(fast, at(11, 1)))).toContain('and wins over 99% of the time')
   })
 
   it('warns when the gap could be chance', () => {

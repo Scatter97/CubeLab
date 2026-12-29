@@ -319,7 +319,7 @@ including interaction rules, settings defaults, session overrides and persistenc
 - **Analytics dashboard** opened from the header **Analytics** tab. Global event,
   session, date-range, latest-count, and penalty filters drive overview cards,
   time and average progression, historical PBs, a clickable distribution,
-  consistency and Sub-X analysis, session comparison, practice activity,
+  consistency and Sub-X analysis, side-by-side comparison, practice activity,
   advanced percentiles/rankings, a step-by-step solve breakdown, and a filtered solve-list dialog. Charts support
   hover, keyboard inspection, zoom, pan, and reset; solve points and list rows
   open a read-only detail dialog. Time progression fits its axis to the usual
@@ -1612,17 +1612,30 @@ are included in JSON backups and in complete Drive snapshots. They are not a sep
 The Analytics page is read-only and reuses the same effective-time, recorded
 precision, trimming, and DNF rules described above. It adds rolling averages,
 PB history, distribution bins with IQR outliers, rolling sample standard
-deviation, Sub-X streaks, side-by-side session comparison, daily activity,
+deviation, Sub-X streaks, side-by-side comparison, daily activity,
 percentiles, moving median, rankings, and clearly labeled normal-approximation
 target estimates. A DNF stays in solve counts and DNF percentages but is
 excluded from valid-time statistics and distribution bins.
 
 Global filters apply consistently. The session-type filter flows through the
-same filtered dataset and session comparison. Session comparison deliberately
-compares all sessions matching the event/date/penalty filters when fewer than two sessions are
-selected, so the analysis is not reduced to one column. The solve-time count
-limit applies to the analyzed history; comparison uses each included session's
-full matching history to keep sample sizes explicit.
+same filtered dataset and **Comparison**.
+
+Comparison puts two sessions, two events or two months next to each other, such
+as one cube against another. It starts with the two latest sessions or months, or
+the page's event and the most practiced other one. The picked sides replace one
+page filter: Two events ignores the event and session filters, Two sessions the
+session filter, and Two months the date range. The other filters apply to both
+sides, and the last-solves limit counts per side. The summary says how often one
+side's solve beats the other's (a DNF loses) and whether a gap that size could be
+chance: a Mann–Whitney test at the 5% level. Different events are compared by
+ratio, because a gap in seconds says little between them. The picked sides are
+kept until the page is reloaded.
+
+**Every session** in the same place is the table of all sessions. It deliberately
+compares all sessions matching the event/date/penalty filters when fewer than two
+sessions are selected, so the analysis is not reduced to one column, and uses each
+included session's full matching history rather than the last-solves limit to keep
+sample sizes explicit.
 
 Sub-X targets are configurable per puzzle event and stored in the synchronized
 settings record. The estimate is a statistical approximation, not a guarantee.

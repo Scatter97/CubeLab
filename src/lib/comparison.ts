@@ -305,7 +305,8 @@ export interface Matchup {
  * of pairs, however slow it is, which a mean cannot say.
  *
  * `closeToEven` is the Mann–Whitney test at the usual 5% level (normal
- * approximation with the tie correction).
+ * approximation with the tie and continuity corrections, so that a handful of
+ * solves is not called a real difference).
  */
 export function solveMatchup(
   left: AnalyticsTimes,
@@ -341,7 +342,7 @@ export function solveMatchup(
   const variance = (pairs / 12) * (total + 1 - ties / (total * (total - 1)))
   return {
     rightPercent: (wins / pairs) * 100,
-    closeToEven: Math.abs(wins - pairs / 2) <= 1.96 * Math.sqrt(Math.max(0, variance)),
+    closeToEven: Math.abs(wins - pairs / 2) - 0.5 <= 1.96 * Math.sqrt(Math.max(0, variance)),
   }
 }
 
@@ -369,10 +370,12 @@ export function comparisonSummary(left: ComparisonSide, right: ComparisonSide): 
   const chance = closeToEven ? ' With this many solves, that could be chance.' : ''
   if (a === b) return `Both average ${formatTime(a)}.`
   const gap = high - low
-  const share = Math.round(fast === right ? rightPercent : 100 - rightPercent)
+  const wins = fast === right ? rightPercent : 100 - rightPercent
+  const share = Math.round(wins)
   const matchup =
     share === 50 ? 'but solve against solve they are even'
-      : share > 50 ? `and wins ${share}% of the time, solve against solve`
+      // 99.7% is not every time.
+      : share > 50 ? `and wins ${share === 100 && wins < 100 ? 'over 99' : share}% of the time, solve against solve`
         : `but wins only ${share}% of the time, solve against solve`
   return `${fast.label} is ${formatTime(gap)}${gap < 60_000 ? ' s' : ''} faster on average (${
     ((gap / high) * 100).toFixed(1)}%), ${matchup}.${chance}`

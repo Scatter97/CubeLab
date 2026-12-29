@@ -227,8 +227,10 @@ These are current boundaries; dated repair details are in the
   visible or focused again. A tab whose timers are fully suspended by the
   platform catches up when it returns; no background execution is claimed.
 - **Analytics is read-only and tag-free.** There is no solve-tag schema, so tag
-  filters are not offered. Session comparison uses each included session's
-  matching history rather than the latest-count limit. Statistical target
+  filters are not offered. The **Every session** comparison uses each included
+  session's matching history rather than the latest-count limit; two sides next to
+  each other apply it per side. The note that a gap could be chance treats solves as
+  independent, which a warm-up or a tired streak breaks. Statistical target
   estimates are labeled approximations, not predictions or WCA probabilities.
   The one-analysis layout ignores the legacy `wide` section preference (it is
   still stored and synchronized). Retired Solve explorer entries in older saved
