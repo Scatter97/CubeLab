@@ -253,6 +253,9 @@ dbus-run-session -- env -u DISPLAY kwin_wayland --virtual --width 1920 --height 
 
 Stop the compositor when the checks finish. See the development guide for details.
 
+**Tests must be silent.** Nothing may play sound on the owner's speakers.
+`playwright.config.ts` mutes every browser; keep that in any other config or script.
+
 Use a tiered workflow so routine work does not saturate the CPU:
 
 | Change | Required verification |

@@ -1,5 +1,13 @@
 import { defineConfig, devices } from '@playwright/test'
 
+// Tests must never play sound on the speakers. Browsers inherit these, so none
+// of them can reach a Linux sound server. Pages still run their audio code.
+Object.assign(process.env, {
+  PULSE_SERVER: 'unix:/nonexistent',
+  PIPEWIRE_REMOTE: '/nonexistent',
+  ALSA_CONFIG_PATH: '/dev/null',
+})
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -20,11 +28,14 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices['Desktop Chrome'], launchOptions: { args: ['--mute-audio'] } },
     },
     {
       name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
+      use: {
+        ...devices['Desktop Firefox'],
+        launchOptions: { firefoxUserPrefs: { 'media.volume_scale': '0.0' } },
+      },
     },
     {
       name: 'webkit',
