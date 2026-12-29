@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.20.261229:0",
+    "title": "Cross practice and goals",
+    "changes": [
+      "Added cross practice to Training. Plan a full scramble for as long as you like, time only the cross, then see the shortest one. Choose one or more cross colors.",
+      "Added a practice goal, such as a 3×3 ao100 under 15 seconds. Set it in the Training Hub to see your average, how far you have to go and how much faster you got in 30 days. Everything else works without one.",
+      "Added a daily mix for your goal: crosses, five of your weak OLL or PLL cases, and solves, sized to the minutes you have. Start opens each part, and a new mix appears at midnight.",
+      "Added Today, a tool that shows your goal and the daily mix next to the timer."
+    ]
+  },
+  {
     "version": "0.19.261229:0",
     "title": "Blindfolded trainer",
     "changes": [

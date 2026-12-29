@@ -1,6 +1,6 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.19.261229:0`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.20.261229:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
@@ -14,13 +14,19 @@ Cross practice needs no goal. Behavior is in [README.md](README.md), design in
 and limits in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md). Settings become v37;
 sessions stay at v10 and Training at v1.
 
-**Verification** — on 0.13.261229:0: typecheck, lint, the full Vitest suite (2,519 of
-2,519, which includes `check:data`) and a production build. `practice-goal`,
-`cross-drill` and `training-hub` pass in Chromium, Firefox and WebKit (18 each). Chromium
-also passed `training`, `training-integrated`, `training-backup`, `training-sets`,
-`accessibility`, `phone-layout`, `cstimer-layout`, `experimental-ui`, `tools`,
-`draw-scramble` and `full-backup`. Not run: the rest of the Playwright suite, live Google
-Drive, and an older build against data with a cross session or goal.
+**Verification** — with 0.19.261229:0 included: typecheck, lint (0 errors), all of Vitest
+(2,758 in 222 files), `check:data` (418) and a production build pass. The full Chromium
+suite passed 697 of 698 cases. The other, "creates an ao5 competition session", read the
+new session before it was saved. It now waits (12 of 12 repeats). A last Vitest run
+beside another browser suite reached two time limits, in `scramble.test.ts` and
+`svgAssets.test.ts`; both files pass alone (23). `practice-goal`,
+`cross-drill`, `training-hub`, `cross-solver`, `about` and the three tool size cases also
+pass in Firefox and WebKit (34 each). Screens were looked at in light, dark, phone and
+csTimer layouts. Not run: the rest of the suite in Firefox and WebKit, live Google Drive,
+and an older build against data with a cross session or goal.
+
+The Today tool now fits a new tool panel without scrolling, and the names under
+**Function** no longer lose the bottom of letters such as "y".
 
 ## Blindfolded trainer and tools — 2026-12-29 (0.19.261229:0)
 
@@ -94,7 +100,7 @@ timer** is saved on the device, so no schema changed. The text, **Undo** and **�
 phone message are larger. A PB card offer that waits behind an **Undo** is dropped when its
 solve is deleted meanwhile; it used to appear anyway.
 
-**Verification** — on the release: typecheck, lint (0 errors), the full Vitest suite
+**Verification** — with 0.19.261229:0 included: typecheck, lint (0 errors), all of Vitest
 (2,548, which includes the `check:data` files) and a production build pass.
 `timer-swipes`, `phone-layout`, `responsive-timer`, `timer-averages`, `pb-card` and
 `weekly-recap` pass in Chromium (64), Firefox and WebKit (62 each; two cases need
@@ -143,7 +149,7 @@ table, unchanged). The math is in `src/lib/comparison.ts` and the view in
 `src/components/AnalyticsComparison.tsx`. The section keeps its stored `sessions` ID,
 so no solve, setting or schema changed. The picked sides are not stored.
 
-**Verification** — on the release: typecheck, lint (0 errors), the full Vitest suite
+**Verification** — with 0.19.261229:0 included: typecheck, lint (0 errors), all of Vitest
 (2,495, which includes the `check:data` files) and a production build pass.
 `analytics`, `analytics-layout`, `solve-breakdown` and `weekly-recap` pass in Chromium,
 Firefox and WebKit (50 each), including a new case for the three modes and their width at
