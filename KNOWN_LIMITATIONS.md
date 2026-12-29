@@ -182,6 +182,10 @@ These are current boundaries; dated repair details are in the
   bound starts just below the lowest result rather than at zero, so a normal
   session is not compressed into the bottom of the plot. The fence is not a
   statistical outlier classification.
+- **Analytics Time progression always starts with the same fitted axis**, at the
+  Standard cutoff and regardless of the Time Trend settings. Slow singles run off
+  the top and early PBs above it have no marker; hover still reads the exact time.
+  A **Full range** button appears when something is cut off. It is not saved.
 - **Current PB is the latest chronological lifetime PB, not necessarily the
   newest solve.** Only that marker gets the static outer ring; older PB markers
   are static. There is no PB pulse. The hover/pin PB card is the only in-panel

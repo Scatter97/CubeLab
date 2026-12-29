@@ -311,7 +311,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   consistency and Sub-X analysis, session comparison, practice activity,
   advanced percentiles/rankings, and a filtered solve-list dialog. Charts support
   hover, keyboard inspection, zoom, pan, and reset; solve points and list rows
-  open a read-only detail dialog. The Statistics overview stays at the top and a
+  open a read-only detail dialog. Time progression fits its axis to the usual
+  times, so a few very slow solves run off the top; **Full range** shows them all. The Statistics overview stays at the top and a
   left analysis list (or narrow-screen dropdown) shows one analysis at a time;
   on narrow screens the filter controls collapse behind a **Filters** button
   that shows the active-filter count. **Customize** shows inline checkboxes for

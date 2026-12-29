@@ -5,6 +5,20 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Time progression fits the usual times — 2026-12-28 (not released)
+
+Analytics **Time progression** used the full range, so a few slow solves flattened
+the rest. It now uses the Time Trend tool's Standard cutoff: slow singles run off the
+top, averages always fit, and a **Full range** button appears when something is cut
+off. Display only; no solve, statistic, setting or schema changed.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors),
+`AnalyticsPage.test.tsx` and `timeTrend.test.ts` (58), and `analytics.spec.ts` with
+`analytics-layout.spec.ts` in Chromium, Firefox and WebKit (35 each). In WebKit the
+local-midnight case fails here and without this change, because its Ubuntu userland has
+no time zone data; it passes with `TZ=UTC`. Inspected with 8,116 synthetic solves at
+desktop and phone widths, light theme. Not run: the full suites.
+
 ## Version history in About — 2026-12-28 (0.11.261228:1)
 
 - **Versions** in the About window and in **Settings → About** opens to every main

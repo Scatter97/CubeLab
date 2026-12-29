@@ -464,6 +464,29 @@ test.describe('analytics dashboard', () => {
       controls.getByRole('button', { name: 'Zoom out of Time progression' }),
     ).toBeDisabled()
   })
+
+  test('slow solves run off the top of Time progression until Full range is on', async ({ page }) => {
+    await seed(page, {
+      version: 4,
+      activeSessionId: 'spikes',
+      sessions: [session('spikes', 'Spikes', '333', Array.from({ length: 300 }, (_, index) =>
+        solve(`p${index}`, index % 90 === 45 ? 80_000 : 15_000 + (index * 37 % 50) * 100, -index * 1_000)))],
+    })
+    await openAnalytics(page)
+    await page.getByRole('tab', { name: 'Time progression' }).click()
+    const chart = page.getByTestId('analytics-progression')
+    const svg = chart.getByTestId('analytics-chart-svg')
+    const top = async () => Number(await svg.getAttribute('data-y-max'))
+    const fullRange = page.getByRole('button', { name: 'Full range' })
+    await expect(fullRange).toHaveAttribute('aria-pressed', 'false')
+    expect(await top()).toBeLessThan(45_000)
+    // The drawn line is cut at the plot edge instead of covering the toolbar.
+    await expect(svg.locator('path[clip-path]')).toHaveCount(3)
+
+    await fullRange.click()
+    await expect.poll(top).toBeGreaterThan(80_000)
+    await expect(svg.locator('path[clip-path]')).toHaveCount(0)
+  })
 })
 
 test.describe('analytics responsive layout', () => {

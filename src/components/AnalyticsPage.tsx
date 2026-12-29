@@ -55,6 +55,7 @@ import {
   getSubXTargetMs,
   normalizeAnalyticsSections,
 } from '../lib/analyticsSettings'
+import { trendOutlierLimit } from '../lib/timeTrend'
 import { useDismissablePopover } from '../hooks/useDismissablePopover'
 import { useExperimentalUi } from '../hooks/useExperimentalUi'
 import {
@@ -582,6 +583,15 @@ function ProgressionSection({
       })),
     }
   }, [progressSeries, trend])
+  // A few very slow solves would flatten every other result, so by default the
+  // axis fits the usual times and those solves run off the top, as in the Time
+  // Trend tool. Averages always fit. Nothing is removed from the data.
+  const [fullRange, setFullRange] = useState(false)
+  const outlierLimit = useMemo(() => {
+    if (!progressSeries.has('single')) return null
+    const averages = series.flatMap((entry) => (entry.key === 'single' ? [] : entry.values))
+    return trendOutlierLimit(trend.singles, averages)
+  }, [progressSeries, series, trend])
   const xSolveLabel = (index: number) => `#${index + 1}`
   const xDateLabel = (index: number) =>
     formatAnalyticsAxisDate(
@@ -622,6 +632,20 @@ function ProgressionSection({
         >
           Date
         </Toggle>
+        {outlierLimit !== null ? (
+          <>
+            <span className="analytics-toolbar-separator" />
+            <Toggle
+              type="button"
+              className="time-trend-chip"
+              aria-pressed={fullRange}
+              title="Show every solve, including very slow ones"
+              onClick={() => setFullRange((current) => !current)}
+            >
+              Full range
+            </Toggle>
+          </>
+        ) : null}
       </div>
       <AnalyticsLineChart
         title="Time progression"
@@ -636,6 +660,7 @@ function ProgressionSection({
           const solve = trend.solves[index]
           if (solve) onSelectSolve(solve)
         }}
+        upperLimit={fullRange ? null : outlierLimit}
         emptyMessage="Record or import solves to see time progression."
         testId="analytics-progression"
       />

@@ -2,6 +2,7 @@ import { Table } from '@/components/ui/elements'
 import {
   memo,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -55,6 +56,8 @@ interface LineChartProps {
   markerColor?: string
   testId?: string
   showControls?: boolean
+  /** Top of the time axis. Slower values run past the edge; hover still reads them. */
+  upperLimit?: number | null
 }
 
 function useElementWidth(
@@ -95,7 +98,9 @@ export const AnalyticsLineChart = memo(function AnalyticsLineChart({
   markerColor = 'var(--trend-pb)',
   testId = 'analytics-line-chart',
   showControls = true,
+  upperLimit = null,
 }: LineChartProps) {
+  const clipId = useId()
   const hostRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<TrendAxisView>({ zoom: 1, position: 1 })
   const [hover, setHover] = useState<number | null>(null)
@@ -125,7 +130,10 @@ export const AnalyticsLineChart = memo(function AnalyticsLineChart({
     [series],
   )
   const tickTarget = Math.max(3, Math.min(8, Math.floor((chartHeight - 40) / 26)))
-  const yDomain = useMemo(() => trendAxis(allValues, tickTarget), [allValues, tickTarget])
+  const yDomain = useMemo(
+    () => trendAxis(allValues, tickTarget, upperLimit),
+    [allValues, tickTarget, upperLimit],
+  )
   const visibleCount = Math.min(
     count,
     Math.max(2, Math.ceil(count / Math.max(1, view.zoom))),
@@ -335,6 +343,11 @@ export const AnalyticsLineChart = memo(function AnalyticsLineChart({
             data-y-min={yAxis.min}
             data-y-max={yAxis.max}
           >
+            <defs>
+              <clipPath id={clipId}>
+                <rect x={margin.left} y={margin.top} width={plotW} height={plotH} />
+              </clipPath>
+            </defs>
             {yAxis.ticks.map((tick) => (
               <g key={tick}>
                 <line
@@ -389,6 +402,8 @@ export const AnalyticsLineChart = memo(function AnalyticsLineChart({
               {series.map((entry) => (
                 <path
                   key={entry.key}
+                  // Only an axis with a limit has anything to cut off.
+                  clipPath={upperLimit === null ? undefined : `url(#${clipId})`}
                   d={trendPath(
                     visibleIndexes.map((index) => {
                       const value = entry.values[index] ?? null

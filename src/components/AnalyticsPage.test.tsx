@@ -760,6 +760,31 @@ describe('AnalyticsPage', () => {
     expect(reset).toBeDisabled()
   })
 
+  it('fits the progression axis to the usual times and can show the full range', () => {
+    const solves = Array.from({ length: 40 }, (_, index) =>
+      solve(`s${index}`, index === 20 ? 80_000 : 15_000 + (index % 5) * 1_000, -index * 1_000))
+    const { unmount } = render(<Harness data={[{ ...sessions[0]!, solves }]} />)
+    const chart = screen.getByTestId('analytics-progression')
+    const top = () => Number(within(chart).getByTestId('analytics-chart-svg').getAttribute('data-y-max'))
+    expect(top()).toBeGreaterThan(19_000)
+    expect(top()).toBeLessThan(40_000)
+    // The slow solve still belongs to the data: only the axis leaves it out.
+    expect(screen.getByText('40 matching solves')).toBeVisible()
+
+    const fullRange = screen.getByRole('button', { name: 'Full range' })
+    expect(fullRange).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(fullRange)
+    expect(fullRange).toHaveAttribute('aria-pressed', 'true')
+    expect(top()).toBeGreaterThan(80_000)
+    fireEvent.click(fullRange)
+    expect(top()).toBeLessThan(40_000)
+    unmount()
+
+    // Nothing is cut off here, so there is nothing to switch.
+    render(<Harness />)
+    expect(screen.queryByRole('button', { name: 'Full range' })).toBeNull()
+  })
+
   it('accepts precise Sub-X targets and exposes useful presets', () => {
     render(<Harness />)
     selectAnalysis('Sub-X analysis')
