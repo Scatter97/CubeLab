@@ -5,6 +5,26 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Weekly recap — 2026-12-29 (on `claude/weekly-recap`, not released)
+
+Owner request: see the week's solves, personal bests and biggest improvement when
+CubeLab opens. A row above the timer sums up last week, Monday to Sunday, and **See
+recap** opens the details. **Analytics → Weekly recap** opens them at any time.
+
+- It is a row, not a window that opens by itself. A window would take the first press
+  of Space, and Google's automatic sign-in waits while any dialog is open.
+- Whether the row is wanted, and the last week seen, are device-local
+  (`cubelab:weekly-recap:v1`). No solve, settings or backup format changed.
+- The work runs in turns of about 8 ms and never during a solve. 100,000 solves took
+  33 to 280 ms in total, 14.5 ms at most in one step.
+- `e2e/storage-state.json` turns the row off, so the other specs do not depend on the
+  day of the week.
+
+**Verification** — typecheck, lint (0 errors), a mock-Drive build, and the affected
+Vitest files (71 tests, 21 of them new). The row and window were looked at in the
+separate, merged, csTimer, phone and landscape layouts. **Not run yet:** every
+Playwright spec, including the new `e2e/weekly-recap.spec.ts`, and the full Vitest suite.
+
 ## CSV export in Backup & restore — 2026-12-29 (0.11.261229:4)
 
 **Export CSV** left Session settings for a **Spreadsheet** section in Backup & restore
