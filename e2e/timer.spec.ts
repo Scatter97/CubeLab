@@ -2010,6 +2010,14 @@ test('per-session inspection overrides the global default and persists', async (
   await expect(
     settings.getByRole('switch', { name: /Inspection/ }),
   ).toHaveAttribute('aria-checked', 'false')
+
+  // Session 2 was created without touching its switch, so it follows a change to it.
+  await settings.getByRole('switch', { name: /Inspection/ }).click()
+  await settings.getByTestId('settings-done').click()
+  await expect(page.getByTestId('settings-button')).toHaveAttribute(
+    'aria-label',
+    /Inspection on/,
+  )
 })
 
 test('per-session inspection follows the global setting again after switching back', async ({

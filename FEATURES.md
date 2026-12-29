@@ -765,8 +765,10 @@ keys are:
 - `scrambleAlignment`, `scrambleLimitHeight`, `scrambleAction`.
 - `timerUpdateMode`, `holdDurationMs`, `stopWithAnyKey`, `showTimerDecimalSmall`.
 
-The current Session settings UI exposes **inspection enablement** and **Use
-global setting** to clear that override. The other listed override fields are
+The current Session settings UI exposes **inspection enablement**. A new session's
+switch starts at the global setting. A session stores an override only when its
+switch differs from that setting, and switching it back to match clears the
+override, so the session follows the global setting. The other listed override fields are
 supported by the data model, effective-settings resolution, and imports/backups.
 They are not separate editable controls in the current session gear.
 The older session-level inspection field remains compatible with stored sessions.

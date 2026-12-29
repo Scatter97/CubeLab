@@ -913,7 +913,7 @@ and wider).
 | Open Settings | Use the gear button in the header; it is unavailable while timing |
 | Keep the scramble, tools and sidebar visible while timing | Turn off **Settings → Timer → Fullscreen timer** |
 | Change the global inspection default | Open **Settings**, then toggle **Inspection** under **Timer** |
-| Override inspection for one session | Open the session settings gear, then toggle **Inspection for this session** |
+| Override inspection for one session | Open the session settings gear, then toggle **Inspection**. Switch it back to match Settings to follow Settings again |
 | Choose count-down or count-up inspection | Open **Settings → Timer → Inspection timer** |
 | Show 8-second or 12-second warnings | Open **Settings → Timer → Inspection warnings** |
 | Save a session as a spreadsheet file | Open the session gear and choose **Export CSV** |
