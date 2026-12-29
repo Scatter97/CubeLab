@@ -86,14 +86,21 @@ test('a new best offers its card, which can be saved', async ({ page }) => {
   await expect(card(page)).toHaveCount(0)
 })
 
-test('nothing is offered for a tie, a slower solve or a first result', async ({ page }) => {
+test('nothing is offered for a tie, a slower solve or a first average', async ({ page }) => {
   await open(page, { times: [], settings: { solveEntryMode: 'typing' } })
-  // The other session already has 18.00.
-  await enter(page, '18.00')
-  await enter(page, '19.00')
-  await expect(page.locator('.toast')).toHaveCount(0)
-  await enter(page, '17.99')
+  await page.evaluate(() => {
+    const shown: string[] = []
+    Object.assign(window, { shownMessages: shown })
+    new MutationObserver(() => {
+      const message = document.querySelector('.toast-message')?.textContent
+      if (message && shown.at(-1) !== message) shown.push(message)
+    }).observe(document.body, { childList: true, subtree: true })
+  })
+  // The other session already has 18.00, and too few solves for an average.
+  for (const time of ['18.00', '19.00', '19.50', '19.60', '19.70', '17.99']) await enter(page, time)
   await expect(offer(page)).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { shownMessages: string[] }).shownMessages))
+    .toEqual(['New 3×3 PB: 17.99 single'])
 })
 
 test('the solve menu has the card for a best only, and copies it', async ({ page, context, browserName }) => {
