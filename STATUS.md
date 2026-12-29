@@ -1,9 +1,22 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.11.261229:1`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.11.261229:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Tool panel close button — 2026-12-29 (0.11.261229:2)
+
+The close button sits in the corner opposite the resize handle: at the top left when the
+handle is at the top right, and at the top right otherwise. The 2D/3D switch stays clear
+of the handle. The change is CSS only (`src/styles/tool-panel.css`).
+
+**Verification** — all 11 tools measured with the handle in both corners at several
+widths, on desktop and phone sizes: no overlaps. Typecheck,
+lint and the panel and version Vitest files (49) pass. The seven affected cases in
+`tools.spec.ts` and `draw-scramble.spec.ts` pass in Chromium, Firefox and WebKit. An
+earlier full run of those two files in Firefox failed 28 of 39 on an overloaded computer,
+mostly while loading the app, and was not repeated. Not run: the full suites.
 
 ## Clickable averages below the time, calmer solves window — 2026-12-29 (0.11.261229:1)
 

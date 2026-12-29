@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.11.261229:2",
+    "title": "Tidier tool panel close button",
+    "changes": [
+      "Moved the close button on tool panels to the corner opposite the drag handle, so it no longer sits beside it."
+    ]
+  },
+  {
     "version": "0.11.261229:1",
     "title": "Clickable averages below the time",
     "changes": [
