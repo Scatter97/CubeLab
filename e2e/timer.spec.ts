@@ -1971,7 +1971,7 @@ test('per-session inspection overrides the global default and persists', async (
     /Inspection on/,
   )
 
-  // New sessions inherit the active session's effective inspection value.
+  // New sessions start from the global setting, not the active session.
   await page.getByTestId('new-session').click()
   await page.getByRole('textbox', { name: 'Session name' }).fill('Session 2')
   await page.getByRole('button', { name: 'Create session', exact: true }).click()
@@ -1980,8 +1980,7 @@ test('per-session inspection overrides the global default and persists', async (
   sessionDialog = await openSessionSettings(page)
   await expect(
     sessionDialog.getByTestId('session-inspection-setting'),
-  ).toHaveAttribute('aria-checked', 'true')
-  await sessionDialog.getByTestId('session-inspection-setting').click()
+  ).toHaveAttribute('aria-checked', 'false')
   await sessionDialog.getByTestId('session-settings-done').click()
   await expect(page.getByTestId('settings-button')).toHaveAttribute(
     'aria-label',
@@ -2013,7 +2012,7 @@ test('per-session inspection overrides the global default and persists', async (
   ).toHaveAttribute('aria-checked', 'false')
 })
 
-test('per-session inspection can be cleared back to the global setting', async ({
+test('per-session inspection follows the global setting again after switching back', async ({
   page,
 }) => {
   await page.goto('/')
@@ -2024,16 +2023,8 @@ test('per-session inspection can be cleared back to the global setting', async (
   await expect(sessionSwitch).toHaveAttribute('aria-checked', 'false')
   await sessionSwitch.click()
   await expect(sessionSwitch).toHaveAttribute('aria-checked', 'true')
-  await expect(
-    sessionDialog.getByTestId('session-inspection-use-global'),
-  ).toBeVisible()
-
-  await sessionDialog.getByTestId('session-inspection-use-global').click()
-  await expect(
-    sessionDialog.getByTestId('session-inspection-use-global'),
-  ).toHaveCount(0)
+  await sessionSwitch.click()
   await expect(sessionSwitch).toHaveAttribute('aria-checked', 'false')
-  await expect(sessionDialog).toContainText('Global default · Off')
   await sessionDialog.getByTestId('session-settings-done').click()
   await expect(sessionDialog).toBeHidden()
 
@@ -2047,9 +2038,6 @@ test('per-session inspection can be cleared back to the global setting', async (
   await expect(
     sessionDialog.getByTestId('session-inspection-setting'),
   ).toHaveAttribute('aria-checked', 'true')
-  await expect(
-    sessionDialog.getByTestId('session-inspection-use-global'),
-  ).toHaveCount(0)
   await sessionDialog.getByTestId('session-settings-done').click()
   await expect(sessionDialog).toBeHidden()
 
@@ -2059,9 +2047,6 @@ test('per-session inspection can be cleared back to the global setting', async (
   await expect(
     sessionDialog.getByTestId('session-inspection-setting'),
   ).toHaveAttribute('aria-checked', 'true')
-  await expect(
-    sessionDialog.getByTestId('session-inspection-use-global'),
-  ).toHaveCount(0)
 })
 
 test('changing a session event saves its default name immediately', async ({

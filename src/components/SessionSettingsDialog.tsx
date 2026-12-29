@@ -29,7 +29,7 @@ interface SessionSettingsDialogProps {
   canDelete: boolean
   onRenameSession: (id: string, name: string) => boolean
   onSetSessionEvent: (id: string, event: PuzzleEvent) => boolean
-  onSetInspection: (enabled: boolean | undefined) => void
+  onSetInspection: (enabled: boolean) => void
   onSetUnofficial: (unofficial: boolean) => void
   onRequestClear: () => void
   onRequestDelete: () => void
@@ -108,9 +108,6 @@ function SessionSettingsContent({
   )
   const [pendingEvent, setPendingEvent] = useState<PuzzleEvent | null>(null)
   const phases = sessionPhases(session)
-  const hasOverride =
-    session.inspectionEnabled !== undefined ||
-    session.preferences?.inspectionEnabled !== undefined
 
   const renameAfterEventChange = (
     previousEvent: PuzzleEvent,
@@ -322,20 +319,10 @@ function SessionSettingsContent({
         <div className="settings-row">
           <div className="settings-row-copy">
             <span className="settings-row-label">Inspection</span>
-            <span className="settings-row-description">
-              {inspectionSkipped
-                ? 'Off for blindfolded events in Settings → Timer.'
-                : `${hasOverride ? 'Session override' : 'Global default'} · ${effectiveInspectionEnabled ? 'On' : 'Off'}`}
-            </span>
-            {hasOverride && !inspectionSkipped ? (
-              <Button
-                type="button"
-                className="text-button"
-                data-testid="session-inspection-use-global"
-                onClick={() => onSetInspection(undefined)}
-              >
-                Use global setting
-              </Button>
+            {inspectionSkipped ? (
+              <span className="settings-row-description">
+                Off for blindfolded events in Settings → Timer.
+              </span>
             ) : null}
           </div>
           <SwitchControl

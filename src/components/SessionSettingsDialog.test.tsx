@@ -97,12 +97,10 @@ describe('SessionSettingsDialog layout', () => {
   it('locks inspection off when settings skip it for a blindfolded event', () => {
     const { unmount } = renderDialog({ session: session({ event: '333bf', inspectionEnabled: true }) })
     expect(screen.getByTestId('session-inspection-setting')).toBeEnabled()
-    expect(screen.getByTestId('session-inspection-use-global')).toBeInTheDocument()
     unmount()
     renderDialog({ session: session({ event: '333bf', inspectionEnabled: true }), inspectionSkipped: true })
     expect(screen.getByTestId('session-inspection-setting')).toBeDisabled()
     expect(screen.getByText('Off for blindfolded events in Settings → Timer.')).toBeInTheDocument()
-    expect(screen.queryByTestId('session-inspection-use-global')).not.toBeInTheDocument()
   })
 
   it('keeps concise state text and leaves destructive actions distinct', () => {
@@ -112,7 +110,8 @@ describe('SessionSettingsDialog layout', () => {
     expect(dialog).toHaveTextContent('Session typePractice')
     expect(dialog).not.toHaveTextContent('Manage custom events')
     expect(dialog).not.toHaveTextContent('Name, event, and essential session behavior')
-    expect(dialog).toHaveTextContent('Global default · Off')
+    expect(dialog).toHaveTextContent('Unofficial')
+    expect(dialog).not.toHaveTextContent(/Global default|Session override|Use global setting/)
     expect(dialog).not.toHaveTextContent('Manage session')
     expect(within(dialog).getByTestId('session-merge')).toBeVisible()
     expect(within(dialog).getByTestId('session-split')).toBeVisible()

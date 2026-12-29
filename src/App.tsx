@@ -1109,11 +1109,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   )
 
   const handleSetSessionInspection = useCallback(
-    (enabled: boolean | undefined) => {
+    (enabled: boolean) => {
       if (timer.state.status !== 'idle') return
-      setInspection(activeSession.id, enabled)
+      // A switch that matches Settings follows it again, so no override is kept.
+      setInspection(activeSession.id, enabled === settings.inspectionEnabled ? undefined : enabled)
     },
-    [activeSession.id, setInspection, timer.state.status],
+    [activeSession.id, setInspection, settings.inspectionEnabled, timer.state.status],
   )
 
   /** A few solves from the session. Without its rounds, which need every solve. */
@@ -1273,11 +1274,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       phases?: readonly string[],
     ): boolean => {
       if (timer.state.status !== 'idle') return false
+      // Only a choice that differs from Settings is stored; otherwise the session follows it.
+      const { inspectionEnabled, ...otherPreferences } = preferences ?? {}
       const id = createSession(
         name,
-        preferences?.inspectionEnabled ?? sessionInspectionEnabled,
+        inspectionEnabled === settings.inspectionEnabled ? undefined : inspectionEnabled,
         event,
-        preferences,
+        Object.keys(otherPreferences).length > 0 ? otherPreferences : undefined,
         competitionFormat,
         unofficial,
         phases,
@@ -1288,7 +1291,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       return Boolean(id)
     },
     [
-      sessionInspectionEnabled,
+      settings.inspectionEnabled,
       createSession,
       selectSession,
       timer.state.status,
@@ -2125,7 +2128,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         open={createSessionOpen}
         sessions={sessions}
         defaultEvent={activeEvent}
-        defaultInspectionEnabled={sessionInspectionEnabled}
+        defaultInspectionEnabled={settings.inspectionEnabled}
         skipBlindInspection={settings.skipBlindInspection}
         onClose={() => setCreateSessionOpen(false)}
         onCreate={(name, event, preferences, competitionFormat, unofficial, phases) =>
