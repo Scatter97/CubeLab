@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.11.261228:1`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.11.261228:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Time progression fits the usual times — 2026-12-28 (not released)
+## Time progression fits the usual times — 2026-12-28 (0.11.261228:2)
 
 Analytics **Time progression** used the full range, so a few slow solves flattened
 the rest. It now uses the Time Trend tool's Standard cutoff: slow singles run off the
@@ -17,7 +17,8 @@ off. Display only; no solve, statistic, setting or schema changed.
 `analytics-layout.spec.ts` in Chromium, Firefox and WebKit (35 each). In WebKit the
 local-midnight case fails here and without this change, because its Ubuntu userland has
 no time zone data; it passes with `TZ=UTC`. Inspected with 8,116 synthetic solves at
-desktop and phone widths, light theme. Not run: the full suites.
+desktop and phone widths, light theme. The full Vitest suite (2,362), `npm run check:data` (402) and a normal
+production build passed for the release. Not run: the full Playwright suite.
 
 ## Version history in About — 2026-12-28 (0.11.261228:1)
 

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.261228:2",
+    "title": "Clearer Time progression graph",
+    "changes": [
+      "Made Time progression in Analytics fit your usual times, so a few very slow solves no longer flatten the graph.",
+      "Added a Full range button that shows every solve again. It appears when slow solves run off the top."
+    ]
+  },
+  {
     "version": "0.11.261228:1",
     "title": "Version history",
     "changes": [
