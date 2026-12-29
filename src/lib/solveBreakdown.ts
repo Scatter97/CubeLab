@@ -167,7 +167,7 @@ export interface PracticeTip {
 
 const DRILL = 'Drill the cases you hesitate on.'
 const PRACTICE_TIPS: ReadonlyMap<string, PracticeTip> = new Map([
-  ['f2l', { text: 'Turn a little slower and look for the next pair while you solve this one.' }],
+  ['f2l', { text: 'Turn a little slower and look for the next pair while you solve this one.', training: true }],
   ['oll', { text: DRILL, training: true }],
   ['pll', { text: DRILL, training: true }],
   ['second block', { text: 'Turn a little slower and look for the next pieces while you solve these.' }],

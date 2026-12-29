@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.14.261229:0",
+    "title": "Solve breakdown",
+    "changes": [
+      "Added Solve breakdown to Analytics. For phased sessions it shows how long each step takes, such as cross, F2L, OLL and PLL.",
+      "Added a comparison of your latest solves with your earlier ones, with a chart of each step.",
+      "Added a suggestion for the step to practice, with a button that opens Training for F2L, OLL and PLL.",
+      "Added the step times of a phased solve to its details in Analytics."
+    ]
+  },
+  {
     "version": "0.13.261229:0",
     "title": "F2L, COLL and ZBLL training",
     "changes": [

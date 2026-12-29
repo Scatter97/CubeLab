@@ -43,7 +43,7 @@ it('shows where the time goes, what changed and what to practice', () => {
   expect(screen.queryByTestId('solve-breakdown-steps')).toBeNull()
 })
 
-it('opens Training for a last-layer step', () => {
+it('opens Training for a step it can drill', () => {
   const onStartTraining = vi.fn()
   show(solves(12, (index) => [2, 7, 2, 2 + (index % 3)]), { onStartTraining })
   expect(screen.getByRole('heading', { name: 'Practice PLL' })).toBeVisible()

@@ -656,12 +656,12 @@ test.describe('analytics controls', () => {
     await input.fill('12.345')
     await input.press('Enter')
     await expect(input).toHaveValue('12.345')
-    const storedTarget = await readLiveSettings(page).then(
+    // The save finishes after the field shows the new value.
+    await expect.poll(() => readLiveSettings(page).then(
       (stored) =>
         (stored?.settings.analytics as { subXTargetsMs?: Record<string, number> } | undefined)
           ?.subXTargetsMs?.['333'] ?? null,
-    )
-    expect(storedTarget).toBe(12_345)
+    )).toBe(12_345)
 
     await page.reload()
     await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })

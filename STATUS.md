@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.13.261229:0`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.14.261229:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Solve breakdown in Analytics — 2026-12-29 (not released)
+## Solve breakdown in Analytics — 2026-12-29 (0.14.261229:0)
 
 Owner request: show which step of a phased solve costs the most time, compare it with
 past solves and suggest what to practice. **Analytics → Solve breakdown** does this from
@@ -13,12 +13,17 @@ the phase times already saved (`src/lib/solveBreakdown.ts`), and solve details i
 Analytics list them. The analysis is added last to saved layouts. No schema changed;
 older complete backups still open (see `tests/fixtures/storage/README.md`).
 
-**Verification** — typecheck and lint pass. Full Vitest: 2,397 of 2,398; "every supported
-event" timed out on a busy computer, also alone, and a separate pass then generated every
-event (up to 18 seconds for one). `solve-breakdown`, `analytics` and `analytics-layout`:
-39 of 39 in Chromium, Firefox and WebKit. `phased-sessions`, `full-backup` and
-`experimental-ui`: 13 of 13 in Chromium. With 100,000 made-up phased solves the breakdown
-takes about 0.15 seconds to work out. Not run: the full Playwright suite.
+**Verification** — on the release: typecheck, lint (0 errors), a build with mock Drive,
+the full Vitest suite (2,464) and `check:data` (403) pass. With 100,000 made-up phased
+solves the breakdown takes about 0.15 seconds to work out.
+
+The full Playwright suite ran in Chromium (645 passed, 14 failed) and Firefox (641 passed,
+10 failed, 8 skipped). Every failed case passed when repeated; some need port 4173 and had
+run on another one, and the computer slept during the Chromium run. In WebKit
+`solve-breakdown`, `analytics`, `analytics-layout` and `phased-sessions` passed 42 of 43.
+The other, "accepts precise Sub-X values", read the settings before they were saved; the
+test now waits, and passed 8 of 8 in WebKit and Chromium. Not run: the other specs in
+WebKit.
 
 ## F2L, COLL and ZBLL Training — 2026-12-29 (0.13.261229:0)
 

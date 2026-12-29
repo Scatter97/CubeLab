@@ -66,6 +66,7 @@ test('breaks phased solves into steps, after a layout saved without it', async (
   const advice = page.getByTestId('solve-breakdown-practice')
   await expect(advice).toContainText('Practice F2L')
   await expect(advice).toContainText('0.75 s')
+  await expect(advice.getByRole('button', { name: 'Open Training' })).toBeVisible()
   await expect(advice).toContainText('OLL got slower: 3.00 on average, up from 2.00.')
   await expect(page.getByRole('row', { name: /^OLL/ })).toContainText('+1.00')
 
