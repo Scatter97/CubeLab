@@ -83,7 +83,7 @@ function descriptionFor(definition: StandardCaseDefinition): string {
   return [
     'Top-down U-face permutation in the compact 3×3 diagram convention.',
     'All nine U-face cells are yellow.',
-    'Thin bars outside the grid show the actual side sticker colors: green front, red right, blue back and orange left.',
+    'Thin bars outside the grid show the actual side sticker colors: green front, orange right, blue back and red left.',
     'Black arrows show where corner and edge pieces move, from their current position to their home position; a double-headed arrow marks a two-piece swap.',
     `Canonical pre/post-AUF permutation signature ${definition.canonicalSignature}.`,
     'Viewing orientation: standard frame, U face on top, F at the bottom.',

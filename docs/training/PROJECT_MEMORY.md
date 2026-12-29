@@ -338,7 +338,8 @@ settings. The case preset used must not determine the category.
   compact 3×3 last-layer diagram, not the original 5×5 cross layout. OLL shows a
   nine-cell top face plus thin yellow bars only for sideways-facing U stickers.
   PLL shows a yellow 3×3 top face, thin side bars in the actual permuted side
-  colours (front green, right red, back blue, left orange), and black
+  colours (front green, right orange, back blue, left red; red and orange were
+  swapped until 2026-12-29), and black
   permutation arrows. The internal design references are
   `references/cubeskills-oll-style.png` and
   `references/cubeskills-pll-style.png`; they are not application assets and
@@ -2426,7 +2427,7 @@ The development-time pipeline is:
   adjacent corner/edge positions. No gray side stickers and no full outer
   sticker grid are drawn.
 - PLL: all nine top-face cells are yellow. Thin side bars show the actual
-  permuted side stickers in green (front), red (right), blue (back) and orange
+  permuted side stickers in green (front), orange (right), blue (back) and red
   (left); the bars are not filled with each side's solved colour.
 - PLL arrows are black. Two-cycles use one double-headed arrow between the two
   pieces. Three-cycles use directed arrows, with corner arrows drawn bolder in an
@@ -2802,7 +2803,8 @@ SVGs and decoded all 40 contact-sheet images. There is no evidence of stale
 assets or a caching fault. Head dimensions were already path-length-independent;
 the inconsistent sizes came from separate edge/corner styles.
 
-**Palette (PLL only; OLL unchanged):**
+**Palette (PLL only; OLL unchanged). On 2026-12-29 the owner had R and L exchanged,
+to match a real cube: R is `#FF8A00` and L is `#FF3030`.**
 
 | Use | Before | After |
 | --- | --- | --- |
@@ -5178,8 +5180,8 @@ Joshua asked for more training sets: F2L first, then COLL and ZBLL.
 - **Diagrams.** `scripts/training/generate-sprites.mjs` writes nine static sprite
   files. F2L shows three faces with a gray last layer. COLL and ZBLL show the top
   with side stickers, and COLL leaves its edges gray. They use a standard cube with yellow on
-  top and green in front, so orange is on the right. The 78 approved OLL and PLL
-  files are unchanged; the PLL files still show red on the right, a mirror image.
+  top and green in front, so orange is on the right. The PLL files
+  used red on the right, a mirror image, until the owner had them corrected on 2026-12-29.
 - **Storage** stays at v1. New sets are optional and absent until used. The safety
   review, including downgrades, is in
   [tests/fixtures/storage/README.md](../../tests/fixtures/storage/README.md).
