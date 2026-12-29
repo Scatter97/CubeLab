@@ -13,7 +13,12 @@ import { writeRepositoryRecords } from './repository/idb'
 import { createMemoryIdb } from './repository/memoryIdb'
 import { migrateLocalStorageInto, openLocalRepository } from './repository/repository'
 import { addSolve, createSession, moveSessionTo, renameSession, setActiveSession, setSessionPreferences } from './sessions'
+import { SESSIONS_VERSION, SETTINGS_STORAGE_VERSION } from './storage'
 import { TrainingController } from './training/controller'
+
+/** The frozen records as if made by this build, so a later data schema does not void them. */
+const current = fixture.map(entry => ({ ...entry,
+  dataVersion: { settings: SETTINGS_STORAGE_VERSION, sessions: SESSIONS_VERSION, training: 1 }[entry.kind]! }))
 
 afterEach(() => {
   cleanup()
@@ -247,7 +252,7 @@ describe('startup replay', () => {
     expect(await repository.saveSettings({ ...settings, theme: 'system' })).toBe(true)
     expect(await repository.saveSessions({ activeSessionId: 'fixture-original',
       sessions: [{ ...data.sessions[0]!, id: 'fixture-original', name: 'Original' }] })).toBe(true)
-    for (const entry of fixture) localStorage.setItem(`${PREFIX}${entry.kind}:frozen`, JSON.stringify(entry))
+    for (const entry of current) localStorage.setItem(`${PREFIX}${entry.kind}:frozen`, JSON.stringify(entry))
     const next = await restart(open)
     expect(next.settings).toEqual({ ...settings, theme: 'dark' })
     expect(next.data).toMatchObject({ activeSessionId: 'fixture-created', sessions: [
@@ -256,14 +261,24 @@ describe('startup replay', () => {
     expect(copies()).toEqual([])
   })
 
+  it('drops edits made under an older data schema', async () => {
+    const { open } = await setup()
+    const repository = await open()
+    const settings = settingsOf(repository)
+    localStorage.setItem(PREFIX + 'settings:older', JSON.stringify({ ...current[0], dataVersion: SETTINGS_STORAGE_VERSION - 1,
+      records: { '': { theme: { from: [[settings.theme]], to: ['light'] } } } }))
+    expect((await restart(open)).settings).toEqual(settings)
+    expect(copies()).toEqual([])
+  })
+
   it('changes nothing for damaged, invalid or newer entries', async () => {
     const { open } = await setup()
     const repository = await open()
     const before = { settings: settingsOf(repository), data: repository.getSessionsData() }
-    const edit = (records: object) => JSON.stringify({ ...fixture[0], records })
+    const edit = (records: object) => JSON.stringify({ ...current[0], records })
     localStorage.setItem(PREFIX + 'settings:damaged', '{"version":1,')
-    localStorage.setItem(PREFIX + 'settings:future', JSON.stringify({ ...fixture[0], version: 2 }))
-    localStorage.setItem(PREFIX + 'settings:schema', JSON.stringify({ ...fixture[0], dataVersion: 999 }))
+    localStorage.setItem(PREFIX + 'settings:future', JSON.stringify({ ...current[0], version: 2 }))
+    localStorage.setItem(PREFIX + 'settings:schema', JSON.stringify({ ...current[0], dataVersion: 999 }))
     localStorage.setItem(PREFIX + 'settings:shape', edit({ '': { theme: { from: 'system', to: 'dark' } } }))
     const kept = { ...localStorage }
     localStorage.setItem(PREFIX + 'settings:value', edit({ '': { theme: { from: [[before.settings.theme]], to: ['purple'] } } }))
