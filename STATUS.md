@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:10`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:11`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Solves lost by a reload right after stopping — 2026-12-28 (unreleased)
+## Solves lost by a reload right after stopping — 2026-12-28 (0.09.261228:11)
 
 - A solve is on screen before its IndexedDB save commits. Leaving the page in
   between lost it. In Chromium, reloading as the solve appeared lost 10 of 10
