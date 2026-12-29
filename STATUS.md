@@ -1,9 +1,37 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.22.261229:0`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.23.261229:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Weekly recap button, PB drops and average changes — 2026-12-29 (0.23.261229:0)
+
+Owner request: no bar above the timer, and two separate changes in the recap. A **Weekly
+recap** button beside Backup and Settings replaces the row. After a week with solves it is
+highlighted until the recap is opened: by its name in the header, and by a dot on phones and
+in the csTimer dock, whose top row now has four boxes. The checkbox in the recap turns the
+highlight off. A phone on its side has no header, so Analytics opens the recap there.
+
+**Biggest PB drop** is the new best that took off the most time. **Average change** is the
+event solved most, of those with 12 completed solves in both weeks, faster or slower
+(`−0.39`, `+0.04`). They replace the biggest improvement, and both tables have a Change
+column. The time cues sign now shrinks in a small dock, to stay clear of the wrench in the
+narrower Tools box. No stored format changed.
+
+**Verification** — on the release: typecheck, lint (0 errors), `check:data` (420), the full
+Vitest suite (2,781 in 225 files) and a production build pass. Chromium, 337 of 337:
+`weekly-recap`, `pb-celebration`, `pb-card`, `settings-redesign`, `cstimer-layout`,
+`phone-layout`, `tools`, `accessibility`, `about`, `practice-goal`, `analytics`,
+`analytics-layout`, `solve-breakdown`, `timer`, `experimental-ui`, `timer-swipes` and
+`onboarding`. The full Chromium suite passed on 0.19 with this change; nine of its cases
+need port 4173 and were repeated there. `weekly-recap`, `tools` and `cstimer-layout` also
+pass in Firefox (50, one skipped) and WebKit (51). The Heat Map case failed in 4 of 16 WebKit
+runs without this change too, because a newly drawn calendar picks the day under a resting
+pointer. The test now moves the pointer away (40 of 40). The button and the window were
+looked at in the separate, merged, csTimer and phone layouts in the dark theme, and in the
+separate and csTimer layouts in the light one. Not run: the rest of the Playwright suite in
+Firefox and WebKit.
 
 ## PB celebrations, and a choice of bests — 2026-12-29 (0.22.261229:0)
 

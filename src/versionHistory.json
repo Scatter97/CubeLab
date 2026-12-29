@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.23.261229:0",
+    "title": "Weekly recap button",
+    "changes": [
+      "Moved the weekly recap to a button beside Backup and Settings, in place of the row above the timer. After a week with solves the button is highlighted until you open the recap.",
+      "Added the biggest PB drop and the average change to the recap, in place of the biggest improvement. The average change compares the event you solved most with the week before, faster or slower, such as −0.39 or +0.04.",
+      "Added the change of every new best and of each event's average to the tables."
+    ]
+  },
+  {
     "version": "0.22.261229:0",
     "title": "PB celebrations",
     "changes": [
