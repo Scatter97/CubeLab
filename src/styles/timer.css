@@ -647,7 +647,8 @@
   border-color: var(--accent-line);
 }
 
-.timer-stage.is-disabled {
+/* Not the whole stage: that would trap the floating tools below the side panels. */
+.timer-stage.is-disabled > .timer-surface {
   opacity: 0.82;
 }
 

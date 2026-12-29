@@ -807,6 +807,37 @@ test('csTimer automatic height shows a long scramble whole and never splits a Me
   expect(await font()).toBe(shortFont)
 })
 
+test.describe('without a scramble', () => {
+  // A service worker would answer the worker request before page.route sees it.
+  test.use({ serviceWorkers: 'block' })
+
+  test('csTimer tools panel stays above the side panels while the timer is unavailable', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openTimer(page, [15000])
+    await page.getByTestId('cstimer-tools-toggle').click()
+    const panel = page.getByTestId('tool-panel')
+    await expect(panel).toBeVisible()
+
+    await page.route('**/search-worker-entry*', route => route.abort())
+    await page.reload()
+    await expect(panel).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('.scramble-error')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByTestId('timer-surface')).toBeDisabled()
+
+    const side = (await page.locator('.side-column').boundingBox())!
+    const start = (await panel.boundingBox())!
+    const handle = (await page.getByTestId('tool-panel-drag-handle').boundingBox())!
+    const grab = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 }
+    await page.mouse.move(grab.x, grab.y)
+    await page.mouse.down()
+    await dragWithinWindow(page, grab.x + side.x + side.width - 120 - start.x, grab.y + side.y + 80 - start.y, 6)
+    await page.mouse.up()
+    await expect(panel).not.toHaveAttribute('data-interaction')
+    expect(await page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('[data-testid="tool-panel"]')),
+      [side.x + side.width - 60, side.y + 140] as const)).toBe(true)
+  })
+})
+
 test('csTimer tools panel stays above every workspace panel and can cover the bottom footer', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.addInitScript(() => {
