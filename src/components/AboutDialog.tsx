@@ -23,6 +23,11 @@ export function AboutInfo({ headingId, headingLevel = 'h4' }: AboutInfoProps) {
           <dd>{CUBELAB_VERSION}</dd>
         </div>
       </dl>
+      <p className="legal-links">
+        <a href="/third-party-licenses.txt" target="_blank" rel="noopener noreferrer">
+          Open-source notices
+        </a>
+      </p>
       <LegalLinks className="settings-legal-links" />
     </section>
   )

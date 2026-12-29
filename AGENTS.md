@@ -58,6 +58,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Application wiring, tab coordination, startup, input and modals | `src/App.tsx`, `src/components/SingleTabGate.tsx`, `src/components/CrashBoundary.tsx`, `src/bootstrap.tsx`, `src/main.tsx` |
 | First-run onboarding, setup drafts and setup/sync coordination | `src/components/Onboarding.tsx`, `src/lib/onboarding.ts`, `src/lib/onboardingCloud.ts`, `e2e/onboarding.spec.ts` |
 | Timer transitions and inspection penalties | `src/timer/machine.ts`, `src/hooks/useTimer.ts` |
+| Bluetooth timers and events from outside timers | `src/timer/external.ts`, `src/lib/bluetooth/`, `src/hooks/useBluetoothTimer.ts`, `src/components/BluetoothTimerDialog.tsx`, `e2e/bluetooth-timer.spec.ts` |
 | Typed solve entry (Add solves by → Typing) | `src/lib/timeEntry.ts`, `src/components/TimeEntry.tsx`, `e2e/typed-entry.spec.ts` |
 | Live readout and delayed insight presentation | `src/hooks/useRunningElapsed.ts`, `src/hooks/usePostPaintValue.ts` |
 | Sessions, competition rounds, merge/split transfers, ordering, summaries, settings and storage validation | `src/lib/sessions.ts`, `src/lib/competition.ts`, `src/lib/sessionTransfers.ts`, `src/hooks/useSessions.ts`, `src/hooks/useSettings.ts`, `src/lib/storage.ts`, `src/lib/dates.ts` |

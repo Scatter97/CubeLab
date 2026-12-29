@@ -1,7 +1,7 @@
 import { Toggle } from '@/components/ui/controls'
 import { Alert, Button, Card } from '@/components/ui/elements'
 import { downloadTrainingRecovery } from './training/downloadTrainingRecovery'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type RefCallback } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps, type RefCallback } from 'react'
 import type { Settings } from '../types'
 import type { TimerController } from '../hooks/useTimer'
 import type { TimerInput } from '../timer/machine'
@@ -61,6 +61,7 @@ interface Props {
   onNotify: (message: string) => void
   onDeleteAttempt: (id: string) => boolean | Promise<boolean>
   toastHostRef?: RefCallback<HTMLDivElement>
+  bluetooth?: ComponentProps<typeof TimerStage>['bluetooth']
   initialHistoryOpen?: boolean
   sessionFlow?: boolean
   onCloseHistory?: () => void
@@ -69,7 +70,7 @@ interface Props {
   showUpcomingCase?: boolean
   cstimerLayout?: boolean
 }
-export default function TrainingPage({ controller, state, timer, settings, onPress, onCancel, onModalChange, onNotify, onDeleteAttempt, toastHostRef, initialHistoryOpen, sessionFlow, onCloseHistory, onRequestEnd, lifecycleLocked, showUpcomingCase: showUpcomingCaseProp, cstimerLayout = false }: Props) {
+export default function TrainingPage({ controller, state, timer, settings, onPress, onCancel, onModalChange, onNotify, onDeleteAttempt, toastHostRef, bluetooth, initialHistoryOpen, sessionFlow, onCloseHistory, onRequestEnd, lifecycleLocked, showUpcomingCase: showUpcomingCaseProp, cstimerLayout = false }: Props) {
   const { data, category, setup, calibration, sample } = state
   const { phone } = usePhoneLayout()
   const [dialog, setDialog] = useState<'cases' | 'reports' | 'statistics' | 'customize' | null>(initialHistoryOpen ? 'reports' : null)
@@ -219,6 +220,7 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
           : state.preparing ? 'Preparing setup…' : !canPrepare ? 'Edit cases to continue.'
           : data.activeVisitId ? 'Prepare a setup to continue.' : category ? 'Resume practice.' : 'Begin training.'}
         inspectionEnabled={false}
+        bluetooth={bluetooth}
         inspectionCountDirection="down"
         showTimerDecimalSmall={settings.showTimerDecimalSmall}
         onPress={onPress}
