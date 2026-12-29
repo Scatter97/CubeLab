@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.24.261229:1`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.25.261229:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Blindfolded tab — 2026-12-29 (unreleased)
+## Blindfolded tab — 2026-12-29 (0.25.261229:0)
 
 First-run setup asks whether to turn on blindfolded training. When it is on, a
 **Blindfolded** tab opens the trainer on its own page. The default desktop layout

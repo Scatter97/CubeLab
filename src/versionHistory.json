@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.25.261229:0",
+    "title": "Blindfolded tab",
+    "changes": [
+      "First-run setup asks whether to turn on blindfolded training. If you turn it on, a Blindfolded tab opens letter pairs, memos and timed solves.",
+      "The trainer is no longer opened from the Training Hub. Settings, under Timer, can turn the Blindfolded tab on later.",
+      "The default desktop page fits the window. The csTimer layout keeps the dock and puts a short practice note under it."
+    ]
+  },
+  {
     "version": "0.24.261229:1",
     "title": "All ZBLL cases",
     "changes": [

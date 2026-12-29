@@ -1,6 +1,6 @@
 # CubeLab Training — Current Status
 
-**2026-12-29 Blindfolded tab (unreleased)** —
+**2026-12-29 Blindfolded tab (0.25.261229:0)** —
 First-run setup asks whether to turn on blindfolded training. When it is on, a
 **Blindfolded** tab opens letter pair, memo and timed-solve practice on its own
 page, with a one-page desktop layout and a csTimer layout that keeps the dock.
