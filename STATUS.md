@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.10.261228:0`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.10.261228:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Changes made just before an import — 2026-12-28 (not released)
+## Changes made just before an import — 2026-12-28 (0.10.261228:1)
 
 - A backup file import replaced a solve, setting or Training result saved in another
   tab after its confirmation opened. The confirmation only updated its counts. It now
@@ -23,9 +23,8 @@ and immediate work queue. [README.md](README.md) describes the product;
   no migration or fixture is needed. A refusal happens before anything is written.
 
 **Verification** — on top of 0.10.261228:0: `npm run typecheck`, `npm run lint`
-(0 errors), `npm run check:data` (402) and a normal production build. The full Vitest
-suite (2,323) ran before the message moved into the confirmation; the `src/hooks` and
-`src/components` files ran again after it. The five new cases in
+(0 errors), `npm run check:data` (402), the full Vitest suite (2,323) and a normal
+production build. The five new cases in
 `useDurableReplacement.test.ts` fail without the fix. Playwright, four workers, one
 browser at a time: `import-conflict`, `training-backup`, `storage-safety`,
 `backup-large`, `full-backup`, `onboarding` and `session-management` passed in
