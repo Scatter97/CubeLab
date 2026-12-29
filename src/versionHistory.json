@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.14.261229:1",
+    "title": "Real cube colors in PLL pictures",
+    "changes": [
+      "Fixed the PLL pictures in Training, which had red and orange swapped. With yellow on top and green in front, orange is now on the right and red on the left."
+    ]
+  },
+  {
     "version": "0.14.261229:0",
     "title": "Solve breakdown",
     "changes": [

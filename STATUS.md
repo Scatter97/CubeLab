@@ -1,9 +1,20 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.14.261229:0`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.14.261229:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## PLL picture colors — 2026-12-29 (0.14.261229:1)
+
+The 21 PLL pictures and their descriptions had red and orange exchanged. With yellow on
+top and green in front, orange is now on the right and red on the left, as on a real cube
+and in the F2L, COLL and ZBLL pictures. Arrows, cases and algorithms are unchanged.
+
+**Verification** — typecheck, lint, a production build, the diagram check and the picture,
+Training and version Vitest files (417) pass. Only the two colors and the
+description differ in the 21 files. Not run: the full Vitest suite and Playwright, because
+no behavior changed.
 
 ## Solve breakdown in Analytics — 2026-12-29 (0.14.261229:0)
 
