@@ -183,6 +183,7 @@ const SplitSessionDialog = lazy(() =>
   })),
 )
 const PbCardDialog = lazy(() => import('./components/PbCardDialog'))
+const PB_CARD_ACTION = 'PB card'
 const Onboarding = lazy(() =>
   import('./components/Onboarding').then((module) => ({
     default: module.Onboarding,
@@ -975,13 +976,14 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   [activeSessionId, averageTrimming, findBests, sessions, solveDetails])
   const shownOffer = useRef(pbOffer)
   useEffect(() => {
-    // Wait for a free screen, so the offer never covers an Undo or sits behind a window.
-    if (!pbOffer || shownOffer.current === pbOffer || toast || modalOpen || timerActive || view !== 'timer') return
+    // Wait for a free screen, so the offer never covers an Undo or sits behind a window. It may replace an older offer.
+    if (!pbOffer || shownOffer.current === pbOffer || (toast && toast.actionLabel !== PB_CARD_ACTION)
+      || modalOpen || timerActive || view !== 'timer') return
     shownOffer.current = pbOffer
     const { sessionId, event, bests } = pbOffer
     showToast({
       message: `New ${getEventLabel(event)} PB: ${bests.map(best => `${formatTime(best.ms)} ${windowLabel(best)}`).join(', ')}`,
-      actionLabel: 'PB card',
+      actionLabel: PB_CARD_ACTION,
       onAction: () => openPbCardRef.current(sessionId, bests),
     })
   }, [modalOpen, pbOffer, showToast, timerActive, toast, view])

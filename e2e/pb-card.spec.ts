@@ -63,8 +63,9 @@ async function expectPicture(page: Page) {
 
 test('a new best offers its card, which can be saved', async ({ page }) => {
   await open(page, { settings: { solveEntryMode: 'typing' } })
-  // Slower than the best of the session: nothing to offer.
+  // Only its ao5 is a best. The next message does not wait for this one to go.
   await enter(page, '12.50')
+  await expect(page.locator('.toast')).toContainText('New 3×3 PB: 13.17 ao5')
   await enter(page, '11.25')
   await expect(page.locator('.toast')).toContainText('New 3×3 PB: 11.25 single, 12.50 ao5')
   await offer(page).click()
