@@ -159,7 +159,7 @@ describe('frozen fixtures for events added within v7 and v8', () => {
   })
 })
 
-describe('frozen settings fixtures v1–v38', () => {
+describe('frozen settings fixtures v1–v39', () => {
   for (let version = 1; version <= SETTINGS_STORAGE_VERSION; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {
       const raw = readText(`settings-v${version}.json`)
@@ -197,6 +197,7 @@ describe('frozen settings fixtures v1–v38', () => {
         U: version >= 35 ? '#222222' : null, D: null, F: null, B: null, R: null, L: version >= 35 ? '#ff66cc' : null,
       })
       expect(first.settings.blind).toEqual(version >= 36 ? fixture.settings.blind : null)
+      expect(first.settings.blindTraining).toBe(version < 39)
       expect(first.settings.experimentalUiComponents).toBe(version >= 32)
       expect(first.settings.pbCard).toEqual({ enabled: version < 38, single: true, ao5: version < 38, ao12: true })
       expect(first.settings.pbCelebration).toEqual({ enabled: true, single: version < 38, ao5: true, ao12: true })

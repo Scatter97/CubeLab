@@ -74,7 +74,7 @@ export function parseStartupShellHint(raw: string | null): StartupShellHint | nu
 function restoresTimerView(): boolean {
   try {
     const view = sessionStorage.getItem('cubelab:view:v1')
-    return view !== 'training' && view !== 'analytics'
+    return view !== 'training' && view !== 'analytics' && view !== 'blind'
   } catch {
     return true
   }

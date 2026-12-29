@@ -1,5 +1,13 @@
 # CubeLab Training — Current Status
 
+**2026-12-29 Blindfolded tab (unreleased)** —
+First-run setup asks whether to turn on blindfolded training. When it is on, a
+**Blindfolded** tab opens letter pair, memo and timed-solve practice on its own
+page, with a one-page desktop layout and a csTimer layout that keeps the dock.
+The Training Hub no longer opens it. **Settings → Timer → Blindfolded training**
+turns the tab on later. New installs start off. Older settings keep the tab on.
+Settings become v39. Training stays at v1.
+
 **2026-12-29 ZBLL starts with every case (0.24.261229:1)** —
 ZBLL has 472 cases. The Hub used to select only the 72 T-family cases, and
 **Edit cases** opened on that family, so the set looked as if it had 72 cases.
@@ -13,9 +21,8 @@ the Hub and in a Timer tool. Cross practice needs no goal. Training stays at v1;
 become v37. See
 [E23](./PROJECT_MEMORY.md#e23-cross-practice-goals-and-the-daily-mix--2026-12-29).
 
-**2026-12-29 blindfolded trainer (0.19.261229:0)** — A
-**Blindfolded** button in the Hub header opens a separate page with letter pair, memo
-and timed-solve practice. It has its own code (`src/lib/blind/`, `src/components/blind/`)
+**2026-12-29 blindfolded trainer (0.19.261229:0)** — Letter pair, memo
+and timed-solve practice has its own code (`src/lib/blind/`, `src/components/blind/`)
 and its own device-local results, and creates no Training session or attempt. Training
 stays at v1.
 

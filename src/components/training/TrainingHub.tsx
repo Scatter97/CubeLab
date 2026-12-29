@@ -23,14 +23,13 @@ import { TrainingPracticeActivity } from './TrainingPracticeActivity'
 import { downloadTrainingRecovery } from './downloadTrainingRecovery'
 import { AppVersion } from '../AppVersion'
 
-export default function TrainingHub({ data, controller, locked, error, onOpenHistory, onOpenAlgorithms, onOpenBlind, hidden, pendingSave, cstimerLayout = false, phone = false, showFooter = true, today }: {
+export default function TrainingHub({ data, controller, locked, error, onOpenHistory, onOpenAlgorithms, hidden, pendingSave, cstimerLayout = false, phone = false, showFooter = true, today }: {
   data: TrainingData
   controller: TrainingController
   locked: boolean
   error: string | null
   onOpenHistory: (id?: string) => void
   onOpenAlgorithms: () => void
-  onOpenBlind?: () => void
   hidden: boolean
   pendingSave: boolean
   cstimerLayout?: boolean
@@ -73,7 +72,6 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
     <header className="training-hub-header">
       <h1 id="training-hub-title">Training Hub</h1>
       {today ? <SetGoalButton today={today} /> : null}
-      {onOpenBlind ? <Button type="button" className="button button-secondary button-small" onClick={onOpenBlind}>Blindfolded</Button> : null}
       {cstimerLayout ? <span className="training-hub-mode-tag">{trainingCategoryCaption(categoryId)}</span> : null}
     </header>
   )

@@ -16,7 +16,7 @@ async function open(page: Page, event: string, tool: string | null, blind: unkno
       sessions: [{ id: 'main', name: 'Main', event, createdAt: 1, updatedAt: 1, solves: [] }],
     }))
     localStorage.setItem('cubelab:settings:v1', JSON.stringify({
-      version: 36, settings: { inspectionEnabled: false, holdDurationMs: 0, blind, ...settings as object },
+      version: 36, settings: { inspectionEnabled: false, holdDurationMs: 0, blind, blindTraining: true, ...settings as object },
     }))
     if (!tool) return
     localStorage.setItem('cubelab:currentTool:v1', tool as string)
@@ -123,8 +123,7 @@ test('asks before closing the lettering window with letters that cannot be saved
 test('practices pairs and a memo, then opens a session that times both parts', async ({ page }) => {
   // The new session has no inspection, although the active one does.
   await open(page, '333', null, M2, { inspectionEnabled: true })
-  await page.getByRole('link', { name: 'Training' }).or(page.getByRole('button', { name: 'Training', exact: true })).first().click()
-  await page.getByRole('button', { name: 'Blindfolded' }).click()
+  await page.getByTestId('blind-nav').click()
   const trainer = page.getByTestId('blind-trainer')
 
   await trainer.getByRole('button', { name: 'Practice pairs' }).click()
@@ -166,7 +165,7 @@ test('practices pairs and a memo, then opens a session that times both parts', a
   await expect(page.getByTestId('history-row')).toHaveCount(1)
 
   // The trainer stays where it was, and a second visit uses the same session.
-  await page.getByRole('link', { name: 'Training' }).or(page.getByRole('button', { name: 'Training', exact: true })).first().click()
+  await page.getByTestId('blind-nav').click()
   await expect(trainer.getByText('1 of 1', { exact: true })).toBeVisible()
   await trainer.getByRole('button', { name: 'Open in Timer' }).click()
   expect(await sessionNames(page)).toEqual(['Main', '3×3 BLD'])
@@ -175,12 +174,22 @@ test('practices pairs and a memo, then opens a session that times both parts', a
 test('the csTimer buttons leave the trainer free', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 })
   await open(page, '333', null, M2, { timerLayout: 'cstimer' })
-  const openTraining = () => page.getByRole('button', { name: 'Training', exact: true }).first().click()
-  await openTraining()
-  await page.getByRole('button', { name: 'Blindfolded' }).click()
+  await page.getByTestId('blind-nav').click()
   const trainer = page.getByTestId('blind-trainer')
+  await expect(trainer).toHaveClass(/is-cstimer/)
   await trainer.getByRole('button', { name: 'Practice pairs' }).click()
   await trainer.getByRole('button', { name: 'End round' }).click()
-  await trainer.getByRole('button', { name: 'Training Hub' }).click()
+  await page.getByTestId('training-nav').click()
   await expect(trainer).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Training Hub' })).toBeVisible()
+})
+
+test('keeps the Blindfolded tab off until Settings turns it on', async ({ page }) => {
+  await open(page, '333', null, M2, { blindTraining: false })
+  await expect(page.getByTestId('blind-nav')).toHaveCount(0)
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('blind-training').click()
+  await page.keyboard.press('Escape')
+  await page.getByTestId('blind-nav').click()
+  await expect(page.getByTestId('blind-trainer')).toBeVisible()
 })

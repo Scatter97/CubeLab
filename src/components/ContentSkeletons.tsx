@@ -227,7 +227,6 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true,
     <header className="training-hub-header">
       <h1>Training Hub</h1>
       {today ? <SetGoalButton today={today} /> : null}
-      <span className="button button-secondary button-small">Blindfolded</span>
       {cstimerLayout ? <span className="training-hub-mode-tag">{content.caption}</span> : null}
     </header>
   )

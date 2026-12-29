@@ -350,12 +350,15 @@ including interaction rules, settings defaults, session overrides and persistenc
   10 MB form, and in every complete Google Drive snapshot. Older
   `cubelab-training-*` files are left in place and are not read or deleted. See
   [Training behavior](docs/training/CURRENT_STATUS.md).
-- **Blindfolded** in the **Training Hub** opens the blindfolded trainer. **Letter pairs**
-  shows 20 pairs a round and times how long each word takes. **Memo** shows a whole 3×3
-  or 5–30 random pairs to remember, then you type them back; memo and recall are timed
-  separately and missed pairs are marked. **Timed solves** opens your latest session
-  that times memo and execution separately, or makes one, and shows the mean of each
-  over the last 12 solves. Practice results stay on this browser.
+- **Blindfolded** is its own tab when **Blindfolded training** is on. First-run setup
+  asks whether to turn it on, and **Settings → Timer → Blindfolded training** can turn
+  it on later. **Letter pairs** shows 20 pairs a round and times how long each word
+  takes. **Memo** shows a whole 3×3 or 5–30 random pairs to remember, then you type
+  them back; memo and recall are timed separately and missed pairs are marked.
+  **Timed solves** opens your latest session that times memo and execution separately,
+  or makes one, and shows the mean of each over the last 12 solves. Practice results
+  stay on this browser. The default desktop page fits the window. The csTimer layout
+  keeps the dock and puts a short practice note under it.
 - **Analytics dashboard** opened from the header **Analytics** tab. Global event,
   session, date-range, latest-count, penalty, and tag filters drive overview cards,
   time and average progression, historical PBs, a clickable distribution,
@@ -987,7 +990,8 @@ and wider).
 | Check a blindfolded memo | In a blindfolded session, select **Function → Memo Check**, type the letters and press **Check** |
 | See the shortest memo of a scramble | Select **Function → Letter Pairs** |
 | Set your letters, buffers or words | Open **Settings → Timer → Blindfolded lettering and buffers** |
-| Practice letter pairs or a memo | Open **Training**, then **Blindfolded** |
+| Practice letter pairs or a memo | Turn on **Blindfolded training** in setup or **Settings → Timer**, then open **Blindfolded** |
+| Turn on the Blindfolded tab | In first-run setup, turn on **Blindfolded training**, or later in **Settings → Timer** |
 | Set a practice goal | Select **Set a goal** in the Training Hub, or **Function → Today** on the Timer |
 | Practice only the cross | In **Training**, choose **Cross**, pick your colors, then **Begin training** |
 | Start a metronome | Select **Function → Metronome**, set the interval (type, slide or **Tap tempo**) and volume, then **Start** |
@@ -2088,8 +2092,8 @@ the migration source and are not written again as the live collection.
   `cubelab:training-show-upcoming-case:v1` stores the local execution preview
   preference as a JSON boolean. Missing or invalid values use the on default.
   These display preferences are included in a complete Drive backup.
-  `sessionStorage` key `cubelab:view:v1` retains Training on reload and is not
-  backed up.
+  `sessionStorage` key `cubelab:view:v1` retains Training or Blindfolded on reload
+  and is not backed up.
 - `cubelab:solves:v1` — the original single-session key, read only to migrate
   existing 3×3 solves into **Session 1**.
 - `cubelab:drawScrambleMode:v1` — the local Draw Scramble visualization

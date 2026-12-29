@@ -13,6 +13,7 @@ import { phaseMeans, sessionPhases } from '../../lib/phases'
 import type { BlindSetup, PuzzleEvent, Session } from '../../types'
 import { ArrowLeftIcon } from '../Icons'
 import { Select } from '../Select'
+import { AppVersion } from '../AppVersion'
 import { BlindSetupPrompt } from './BlindSetupPrompt'
 import { PairList } from './PairList'
 import { WordInput } from './WordInput'
@@ -40,11 +41,15 @@ interface Props {
   onOpenSetup: () => void
   /** Opens a session of this event that times memo and execution. */
   onTimeSolves: (event: PuzzleEvent) => void
-  onBack: () => void
+  cstimerLayout?: boolean
+  phone?: boolean
+  showFooter?: boolean
 }
 
 /** Practice for blindfolded solving: words for pairs, whole memos, and timed solves in the Timer. */
-export default function BlindTrainer({ setup, sessions, onSetup, onOpenSetup, onTimeSolves, onBack }: Props) {
+export default function BlindTrainer({
+  setup, sessions, onSetup, onOpenSetup, onTimeSolves, cstimerLayout = false, phone = false, showFooter = true,
+}: Props) {
   const [practice, setPractice] = useState(loadPractice)
   const [round, setRound] = useState<Round | null>(null)
   const [drill, setDrill] = useState('weakest')
@@ -53,6 +58,8 @@ export default function BlindTrainer({ setup, sessions, onSetup, onOpenSetup, on
   const letters = useMemo(() => (setup ? lettersOf(setup) : []), [setup])
   // The chosen letter may since have been replaced in the lettering.
   const chosenDrill = drill === 'any' || letters.includes(drill) ? drill : 'weakest'
+  // Desktop fits on one page. The csTimer layout and phones keep their own arrangement.
+  const onePage = !cstimerLayout && !phone
 
   const startPairs = () => setRound({
     kind: 'pairs',
@@ -69,66 +76,85 @@ export default function BlindTrainer({ setup, sessions, onSetup, onOpenSetup, on
       : [{ label: null, letters: randomPairs(letters, Number(memoKind)) }],
   }))
 
-  return (
-    <main className="blind-trainer" aria-labelledby="blind-trainer-title" data-testid="blind-trainer">
-      <header className="blind-trainer-header">
-        <Button type="button" className="button button-secondary" onClick={round ? () => setRound(null) : onBack}>
-          <ArrowLeftIcon size={13} /> {round ? 'End round' : 'Training Hub'}
+  const header = (
+    <header className="blind-trainer-header">
+      {round ? (
+        <Button type="button" className="button button-secondary" onClick={() => setRound(null)}>
+          <ArrowLeftIcon size={13} /> End round
         </Button>
-        <h1 id="blind-trainer-title">Blindfolded</h1>
-        {setup && !round ? <Button type="button" className="button button-secondary" onClick={onOpenSetup}>Lettering and buffers</Button> : null}
-      </header>
-      {!setup ? (
-        <Card className="panel blind-round"><BlindSetupPrompt onChoose={onSetup} /></Card>
-      ) : round?.kind === 'pairs' ? (
-        <PairRound pairs={round.pairs} setup={setup} onSetup={onSetup}
-          onResult={(pair, ms) => setPractice(recordPair(pair, ms))} onAgain={startPairs} onDone={() => setRound(null)} />
-      ) : round ? (
-        <MemoRound key={round.id} parts={round.parts} setup={setup}
-          onResult={(result) => setPractice(recordMemo({ ...result, at: Date.now(), kind: round.whole ? 'cube' : 'pairs' }))}
-          onAgain={startMemo} onDone={() => setRound(null)} />
-      ) : (
-        <div className="blind-trainer-cards">
-          <Card className="panel blind-trainer-card" aria-labelledby="blind-pairs-title">
-            <h2 id="blind-pairs-title">Letter pairs</h2>
-            <p>See a pair, think of its word, then check yourself. {ROUND_PAIRS} pairs a round.</p>
-            <div className="blind-trainer-field">
-              <span>Pairs</span>
-              <Select ariaLabel="Pairs to practice" testId="blind-drill-pairs" value={chosenDrill} onChange={setDrill}
-                options={[
-                  { value: 'weakest', label: 'Weakest first' },
-                  { value: 'any', label: 'Any pair' },
-                  ...letters.map((letter) => ({ value: letter, label: `Starting with ${letter}` })),
-                ]} />
-            </div>
-            <Button type="button" className="button button-primary" onClick={startPairs}>Practice pairs</Button>
-            <PairStatistics practice={practice} letters={letters} words={setup.words} />
-          </Card>
-
-          <Card className="panel blind-trainer-card" aria-labelledby="blind-memo-title">
-            <h2 id="blind-memo-title">Memo</h2>
-            <p>Remember the pairs, then type them back. Memo and recall are timed separately.</p>
-            <div className="blind-trainer-field">
-              <span>Remember</span>
-              <Select ariaLabel="What to remember" testId="blind-memo-kind" value={memoKind} onChange={setMemoKind} options={MEMO_KINDS} />
-            </div>
-            <Button type="button" className="button button-primary" onClick={startMemo}>Practice memo</Button>
-            <RecentMemos memos={practice.memos} />
-          </Card>
-
-          <Card className="panel blind-trainer-card" aria-labelledby="blind-solves-title">
-            <h2 id="blind-solves-title">Timed solves</h2>
-            <p>Solve in the Timer. Stop once when your memo is done and again when the cube is.</p>
-            <div className="blind-trainer-field">
-              <span>Event</span>
-              <Select ariaLabel="Blindfolded event" testId="blind-solve-event" value={event} onChange={setEvent}
-                options={TIMED_EVENTS.map((id) => ({ value: id, label: getEventLabel(id) }))} />
-            </div>
-            <Button type="button" className="button button-primary" onClick={() => onTimeSolves(event)}>Open in Timer</Button>
-            <SolvePhases sessions={sessions} event={event} />
-          </Card>
+      ) : null}
+      <h1 id="blind-trainer-title">Blindfolded</h1>
+      {setup && !round && !cstimerLayout ? <Button type="button" className="button button-secondary" onClick={onOpenSetup}>Lettering and buffers</Button> : null}
+    </header>
+  )
+  const body = !setup ? (
+    <Card className="panel blind-round"><BlindSetupPrompt onChoose={onSetup} /></Card>
+  ) : round?.kind === 'pairs' ? (
+    <PairRound pairs={round.pairs} setup={setup} onSetup={onSetup}
+      onResult={(pair, ms) => setPractice(recordPair(pair, ms))} onAgain={startPairs} onDone={() => setRound(null)} />
+  ) : round ? (
+    <MemoRound key={round.id} parts={round.parts} setup={setup}
+      onResult={(result) => setPractice(recordMemo({ ...result, at: Date.now(), kind: round.whole ? 'cube' : 'pairs' }))}
+      onAgain={startMemo} onDone={() => setRound(null)} />
+  ) : (
+    <div className="blind-trainer-cards">
+      <Card className="panel blind-trainer-card" aria-labelledby="blind-pairs-title">
+        <h2 id="blind-pairs-title">Letter pairs</h2>
+        <p>See a pair, think of its word, then check yourself. {ROUND_PAIRS} pairs a round.</p>
+        <div className="blind-trainer-field">
+          <span>Pairs</span>
+          <Select ariaLabel="Pairs to practice" testId="blind-drill-pairs" value={chosenDrill} onChange={setDrill}
+            options={[
+              { value: 'weakest', label: 'Weakest first' },
+              { value: 'any', label: 'Any pair' },
+              ...letters.map((letter) => ({ value: letter, label: `Starting with ${letter}` })),
+            ]} />
         </div>
-      )}
+        <Button type="button" className="button button-primary" onClick={startPairs}>Practice pairs</Button>
+        <PairStatistics practice={practice} letters={letters} words={setup.words} />
+      </Card>
+
+      <Card className="panel blind-trainer-card" aria-labelledby="blind-memo-title">
+        <h2 id="blind-memo-title">Memo</h2>
+        <p>Remember the pairs, then type them back. Memo and recall are timed separately.</p>
+        <div className="blind-trainer-field">
+          <span>Remember</span>
+          <Select ariaLabel="What to remember" testId="blind-memo-kind" value={memoKind} onChange={setMemoKind} options={MEMO_KINDS} />
+        </div>
+        <Button type="button" className="button button-primary" onClick={startMemo}>Practice memo</Button>
+        <RecentMemos memos={practice.memos} />
+      </Card>
+
+      <Card className="panel blind-trainer-card" aria-labelledby="blind-solves-title">
+        <h2 id="blind-solves-title">Timed solves</h2>
+        <p>Solve in the Timer. Stop once when your memo is done and again when the cube is.</p>
+        <div className="blind-trainer-field">
+          <span>Event</span>
+          <Select ariaLabel="Blindfolded event" testId="blind-solve-event" value={event} onChange={setEvent}
+            options={TIMED_EVENTS.map((id) => ({ value: id, label: getEventLabel(id) }))} />
+        </div>
+        <Button type="button" className="button button-primary" onClick={() => onTimeSolves(event)}>Open in Timer</Button>
+        <SolvePhases sessions={sessions} event={event} />
+      </Card>
+    </div>
+  )
+  return (
+    <main className={`blind-trainer${cstimerLayout ? ' is-cstimer' : ''}${onePage ? ' is-one-page' : ''}`}
+      aria-labelledby="blind-trainer-title" data-testid="blind-trainer">
+      <div className="blind-trainer-content">
+        {header}
+        {cstimerLayout && !round ? (
+          <aside className="blind-trainer-rail" aria-label="Blindfolded practice">
+            <Card className="panel blind-trainer-card">
+              <h2>Practice</h2>
+              <p>Letter pairs, a memo, then timed solves in the Timer. Results stay on this browser.</p>
+              {setup ? <Button type="button" className="button button-secondary" onClick={onOpenSetup}>Lettering and buffers</Button> : null}
+            </Card>
+          </aside>
+        ) : null}
+        {body}
+        {cstimerLayout && showFooter ? <footer className="blind-trainer-footer"><AppVersion /></footer> : null}
+      </div>
     </main>
   )
 }

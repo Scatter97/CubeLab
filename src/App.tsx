@@ -75,7 +75,7 @@ import { useTheme } from './hooks/useTheme'
 import { useToolPanels } from './hooks/useToolPanels'
 import { readShowUpcomingCase, saveTrainingPresentation, TRAINING_UPCOMING_CASE_KEY } from './lib/training/statisticsPreferences'
 import type { TrainingRenewals } from './lib/training/controller'
-import { trainingSetOf, type TrainingDomainSettings } from './lib/training/types'
+import { trainingSetOf, type TrainingDomainSettings, type TrainingReportDestination } from './lib/training/types'
 import { trainingSetName } from './lib/training/names'
 import { useTraining } from './hooks/useTraining'
 import { useLocalDeletions } from './hooks/useLocalDeletions'
@@ -308,7 +308,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const [view, setView] = useState<AppView>(() => {
     try {
       const previous = sessionStorage.getItem('cubelab:view:v1')
-      if (previous === 'training' || (previous === 'analytics' && activeTrainingSession(training.controller.getSavedData()))) return previous
+      if (previous === 'training' || (previous === 'blind' && settings.blindTraining) || (previous === 'analytics' && activeTrainingSession(training.controller.getSavedData()))) return previous
     } catch { /* use the default view */ }
     return 'timer'
   })
@@ -415,8 +415,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const [trainingModalOpen, setTrainingModalOpen] = useState(false)
   const tools = useToolPanels(isBlindfoldedEvent(activeEvent))
   const [blindSetupOpen, setBlindSetupOpen] = useState(false)
-  /** Training shows the blindfolded trainer in place of the Hub. */
-  const [blindTrainerOpen, setBlindTrainerOpen] = useState(false)
   const setBlindSetup = useCallback((blind: BlindSetup) => updateSettings({ blind }), [updateSettings])
   const addToolRef = useRef<HTMLButtonElement>(null)
   const [drawScrambleMode, setDrawScrambleMode] = useDrawScrambleMode()
@@ -1138,17 +1136,24 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     } catch { /* device-local presentation only */ }
     setView(next)
   }, [showAnalyticsMode])
+  if (view === 'blind' && !settings.blindTraining) setView('timer')
 
+  const pendingTrainingDestination = useRef<AppView | null>(null)
   const endTrainingSession = (destination: AppView) => {
     if (timerActive) return
     setTrainingEndRequest(null)
-    training.controller.endSession({ destination, onEmpty: () => routeTo(destination) })
+    pendingTrainingDestination.current = destination
+    // Training reports only name Timer, Analytics or Training. Blindfolded still
+    // ends the session, then opens after the report.
+    const reportDestination: TrainingReportDestination = destination === 'blind' ? 'timer' : destination
+    training.controller.endSession({ destination: reportDestination, onEmpty: () => routeTo(destination) })
   }
 
   const handleNavigate = useCallback(
     (next: AppView, anchor?: HTMLButtonElement) => {
       if (timer.state.status !== 'idle') return
       if (requiredReport || trainingIdle) return
+      if (next === 'blind' && !settings.blindTraining) return
       if (view === 'training' && next !== 'training' && trainingWorkspace) {
         if (savedTrainingSession || training.state.pendingSave) {
           if (anchor && !training.state.pendingSave) setTrainingEndRequest({ anchor, destination: next })
@@ -1159,7 +1164,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       setTrainingEndRequest(null)
       routeTo(next)
     },
-    [timer.state.status, view, training.controller, training.state.pendingSave, trainingWorkspace, savedTrainingSession, requiredReport, trainingIdle, routeTo],
+    [timer.state.status, view, training.controller, training.state.pendingSave, trainingWorkspace, savedTrainingSession, requiredReport, trainingIdle, routeTo, settings.blindTraining],
   )
 
   const handlePhoneNavigate = useCallback(
@@ -1771,9 +1776,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const notification = <Toast toast={toast} onAction={handleToastAction} onDismiss={dismissToast} />
   const notifyInSolveDialog = detailIndex >= 0 && !toast?.onAction
 
-  /** For the ways into Training that lead to its algorithms, which the blindfolded trainer would hide. */
   const openTrainingHub = () => {
-    setBlindTrainerOpen(false)
     routeTo('training')
   }
 
@@ -1822,7 +1825,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     />
   )
 
-  const viewContent = view === 'timer' ? (
+  const viewContent = view === 'blind' && settings.blindTraining ? (
+    <Suspense fallback={<main className="blind-trainer" role="status">Opening Blindfolded…</main>}>
+      <BlindTrainer setup={settings.blind} sessions={sessions} onSetup={setBlindSetup} onOpenSetup={() => setBlindSetupOpen(true)}
+        onTimeSolves={handleTimeBlindSolves} cstimerLayout={cstimerLayout} phone={phone} showFooter={settings.showTimerFooter} />
+    </Suspense>
+  ) : view === 'timer' ? (
       <main
         className={phone ? 'workspace is-phone' : settings.timerLayout === 'merged' ? 'workspace is-merged' : settings.timerLayout === 'cstimer' ? 'workspace is-cstimer' : 'workspace'}
         data-testid="timer-workspace"
@@ -2086,16 +2094,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   ) : view === 'training' ? (
     <Suspense fallback={<TrainingSkeleton data={trainingWorkspace ? training.state.data : savedTrainingData ?? training.state.data} category={training.state.category}
       workspace={trainingWorkspace} cstimerLayout={cstimerLayout} phone={phone} showFooter={settings.showTimerFooter} today={today} />}>
-      {blindTrainerOpen && !trainingWorkspace ? (
-        <BlindTrainer setup={settings.blind} sessions={sessions} onSetup={setBlindSetup} onOpenSetup={() => setBlindSetupOpen(true)}
-          onTimeSolves={handleTimeBlindSolves} onBack={() => setBlindTrainerOpen(false)} />
-      ) : training.state.data && (!savedTrainingSession || !trainingWorkspace) ? (
+      {training.state.data && (!savedTrainingSession || !trainingWorkspace) ? (
         <TrainingHub key={`training-hub-${training.state.storeEpoch}`}
           data={training.controller.getSavedData() ?? training.state.data} controller={training.controller}
           hidden={trainingWorkspace} pendingSave={training.state.pendingSave}
           locked={trainingBusy}
           error={training.state.error} onOpenHistory={reviewId => setTrainingArchive({ reviewId })}
-          onOpenAlgorithms={() => routeTo('analytics', 'algorithms')} onOpenBlind={() => setBlindTrainerOpen(true)}
+          onOpenAlgorithms={() => routeTo('analytics', 'algorithms')}
           cstimerLayout={cstimerLayout} phone={phone} showFooter={settings.showTimerFooter} today={today} />
       ) : null}
       {trainingWorkspace || !training.state.data ? (
@@ -2125,6 +2130,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         phone={phone}
         sessionSlot={phoneSessionInHeader && view === 'timer' ? sessionPanel : null}
         inspectionEnabled={activeInspectionEnabled}
+        blindTraining={settings.blindTraining}
         onOpenSettings={handleOpenSettings}
         onOpenAbout={handleOpenAbout}
         onOpenBackups={handleOpenHomeBackups}
@@ -2141,7 +2147,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onSignIn={driveBackup.signInNow} onDismiss={driveBackup.dismissSignInNotice} /> : null}
       <TrainingNotices
         view={view}
-        blindTrainer={blindTrainerOpen && !trainingWorkspace}
         state={training.state}
         controller={training.controller}
         savedSession={savedTrainingSession}
@@ -2164,6 +2169,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             backupLabel={driveBackup.reconnecting ? 'Reconnecting Google Drive' : driveBackup.backingUp ? backupProgressLabel(transferPercent(driveBackup.progress)) : driveBackup.error || (driveBackup.remembered && !driveBackup.connected) ? 'Backup needs attention' : driveBackup.connected ? 'Google Drive connected' : 'Google Drive not connected'}
             timerActive={timerActive}
             view={view}
+            blindTraining={settings.blindTraining}
             onOpenSettings={handleOpenSettings}
             onOpenBackups={handleOpenHomeBackups}
             onOpenRecap={handleOpenRecap}
@@ -2182,6 +2188,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           pane={phonePane}
           rail={phoneLandscape}
           locked={settingsLocked}
+          blindTraining={settings.blindTraining}
           onNavigate={handlePhoneNavigate}
           onOpenSettings={handleOpenSettings}
         />
@@ -2439,7 +2446,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         <Suspense fallback={<DialogLoadingFallback />}>
           {requiredReport ? <TrainingLifecycleDialog key={requiredReport.id} reportId={requiredReport.id}
             controller={training.controller} data={savedTrainingData} pendingSave={training.state.pendingSave} error={training.state.error}
-            onDone={() => training.controller.closeSessionReport(requiredReport.id, () => routeTo(requiredReport.lifecycle?.reportDestination ?? view))} />
+            onDone={() => training.controller.closeSessionReport(requiredReport.id, () => {
+              const next = pendingTrainingDestination.current ?? requiredReport.lifecycle?.reportDestination ?? view
+              pendingTrainingDestination.current = null
+              routeTo(next)
+            })} />
             : <TrainingLifecycleDialog controller={training.controller} data={savedTrainingData} pendingSave={training.state.pendingSave}
               error={training.state.error} onEnd={() => endTrainingSession('training')} />}
         </Suspense>

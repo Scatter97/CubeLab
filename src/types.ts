@@ -368,6 +368,8 @@ export interface Settings {
   cubeColors: CubeColors
   /** Lettering, buffers and words for blindfolded solving. `null` until chosen. */
   blind: BlindSetup | null
+  /** Show the Blindfolded tab for letter-pair, memo and timed-solve practice. */
+  blindTraining: boolean
   statVisibility: StatVisibility
   customAverages: CustomAverageSetting[]
   /** Independent Current/Best/Target/BPA/WPA visibility for statistics rows. */

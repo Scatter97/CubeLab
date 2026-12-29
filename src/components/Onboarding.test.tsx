@@ -171,6 +171,8 @@ describe('Onboarding welcome and Start Fresh', () => {
     expect(
       screen.getByRole('heading', { name: 'Set up CubeLab' }),
     ).toBeVisible()
+    expect(screen.getByText(/You can turn this on later in Settings/)).toBeVisible()
+    expect(screen.getByTestId('onboarding-blind-training')).not.toBeChecked()
     expect(screen.getByTestId('onboarding-main-333')).toBeVisible()
     expect(screen.getByTestId('onboarding-main-222')).toBeVisible()
     fireEvent.click(screen.getByTestId('onboarding-main-222'))

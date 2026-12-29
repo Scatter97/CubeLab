@@ -4,7 +4,7 @@ import type { AppView } from './AppHeader'
 import { SettingsIcon } from './Icons'
 
 export type PhonePane = 'timer' | 'solves'
-export type PhoneDestination = 'timer' | 'solves' | 'analytics' | 'training'
+export type PhoneDestination = 'timer' | 'solves' | 'analytics' | 'training' | 'blind'
 
 interface Props {
   view: AppView
@@ -13,6 +13,8 @@ interface Props {
   locked: boolean
   /** The landscape rail also carries Settings, since the header is hidden. */
   rail: boolean
+  /** The Blindfolded tab is on. */
+  blindTraining?: boolean
   onNavigate: (destination: PhoneDestination, anchor: HTMLButtonElement) => void
   onOpenSettings: () => void
 }
@@ -29,15 +31,23 @@ const DESTINATIONS: readonly { id: PhoneDestination; label: string; testId: stri
   { id: 'training', label: 'Training', testId: 'training-nav', icon: icon(<path d="M12 2.5l8.5 4.75v9.5L12 21.5l-8.5-4.75v-9.5zM3.5 7.25L12 12l8.5-4.75M12 12v9.5" />) },
 ]
 
+const BLIND_DESTINATION = {
+  id: 'blind' as const,
+  label: 'Blind',
+  testId: 'blind-nav',
+  icon: icon(<><circle cx="12" cy="12" r="3" /><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><path d="M4 4l16 16" /></>),
+}
+
 /**
  * Phone navigation: a bottom bar in portrait and a side rail in landscape.
  * Timer and Solves are two panes of the Timer view.
  */
-export function PhoneNav({ view, pane, locked, rail, onNavigate, onOpenSettings }: Props) {
+export function PhoneNav({ view, pane, locked, rail, blindTraining = false, onNavigate, onOpenSettings }: Props) {
   const current: PhoneDestination = view === 'timer' ? pane : view
+  const destinations = blindTraining ? [...DESTINATIONS, BLIND_DESTINATION] : DESTINATIONS
   return (
-    <nav className={`phone-nav${rail ? ' is-rail' : ''}`} aria-label="Main views" data-testid="phone-nav">
-      {DESTINATIONS.map(destination => (
+    <nav className={`phone-nav${rail ? ' is-rail' : ''}${blindTraining ? ' has-blind' : ''}`} aria-label="Main views" data-testid="phone-nav">
+      {destinations.map(destination => (
         <Button
           key={destination.id}
           type="button"
@@ -45,6 +55,7 @@ export function PhoneNav({ view, pane, locked, rail, onNavigate, onOpenSettings 
           aria-current={current === destination.id ? 'page' : undefined}
           disabled={locked}
           data-testid={destination.testId}
+          aria-label={destination.id === 'blind' ? 'Blindfolded' : undefined}
           onClick={event => onNavigate(destination.id, event.currentTarget)}
         >
           <span className="phone-nav-icon">{destination.icon}</span>

@@ -125,6 +125,8 @@ describe('complete backup format', () => {
     delete resealed.data.settings.cubeColors
     expect(resealed.data.settings.blind).toBeNull()
     delete resealed.data.settings.blind
+    expect(resealed.data.settings.blindTraining).toBe(true)
+    delete resealed.data.settings.blindTraining
     expect(resealed.data.settings.experimentalUiComponents).toBe(false)
     delete resealed.data.settings.experimentalUiComponents
     expect(resealed.data.settings.practiceGoal).toBeNull()

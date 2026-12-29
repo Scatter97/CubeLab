@@ -66,6 +66,15 @@ it('drops the tabs and swaps the brand for the session picker in the phone layou
   expect(screen.queryByRole('navigation', { name: 'Main views' })).toBeNull()
 })
 
+it('shows the Blindfolded tab only when that training is on', () => {
+  const props = { inspectionEnabled: false, onOpenSettings: vi.fn(), onOpenAbout: vi.fn(), settingsLocked: false, storageOk: true, view: 'timer' as const, onNavigate: vi.fn() }
+  const { rerender } = render(<AppHeader {...props} />)
+  expect(screen.queryByTestId('blind-nav')).toBeNull()
+  rerender(<AppHeader {...props} blindTraining />)
+  fireEvent.click(screen.getByTestId('blind-nav'))
+  expect(props.onNavigate).toHaveBeenCalledWith('blind', screen.getByTestId('blind-nav'))
+})
+
 it('opens About from the brand unless the timer locks it', () => {
   const props = { inspectionEnabled: false, onOpenSettings: vi.fn(), onOpenAbout: vi.fn(), settingsLocked: false, storageOk: true, view: 'timer' as const, onNavigate: vi.fn() }
   const { rerender } = render(<AppHeader {...props} />)

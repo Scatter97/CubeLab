@@ -34,6 +34,12 @@
   border-radius: 3px;
 }
 
+.cstimer-dock.has-blind {
+  grid-template-areas: "settings settings settings backup backup backup recap recap recap tools tools tools"
+    "logo logo logo logo logo logo logo logo logo logo logo logo"
+    "timer timer timer analytics analytics analytics training training training blind blind blind";
+}
+
 .cstimer-dock-button {
   position: relative;
   display: flex;
@@ -765,6 +771,11 @@
     grid-template-columns: repeat(3, min(11vw, 46px)) minmax(0, 1fr) repeat(3, min(11vw, 46px));
     grid-template-rows: 1fr;
     flex-shrink: 0;
+  }
+
+  .cstimer-shell > .cstimer-dock.has-blind {
+    grid-template-areas: "settings backup tools logo timer analytics training blind";
+    grid-template-columns: repeat(3, min(11vw, 46px)) minmax(0, 1fr) repeat(4, min(11vw, 46px));
   }
 
   .cstimer-dock-button span,

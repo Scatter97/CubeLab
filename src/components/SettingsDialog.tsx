@@ -645,6 +645,12 @@ function SettingsContent({
               keywords="blind bld mbld multi-blind"
               {...toggle('skipBlindInspection')} />
 
+            <SettingToggle id="blind-training" testId="blind-training" spaced={false}
+              label="Blindfolded training"
+              description="Adds a Blindfolded tab for letter pairs, memos and timed solves."
+              keywords="blind bld trainer hub tab"
+              {...toggle('blindTraining')} />
+
             <SettingRow label="Blindfolded lettering and buffers"
               description="Your letters, words and buffers for Memo Check, Letter Pairs and the blindfolded trainer."
               keywords="blind bld speffz memo pairs pochmann m2 3-style buffer">

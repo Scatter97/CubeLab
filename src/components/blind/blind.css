@@ -293,10 +293,49 @@
   overflow-y: auto;
 }
 
-.blind-trainer > * {
+.blind-trainer-content > * {
   max-width: 1080px;
   margin-inline: auto;
 }
+
+.blind-trainer-rail { display: none; }
+
+.blind-trainer-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 2px 2px 0;
+}
+
+/* Desktop Blindfolded page: the three practice cards fill the window. */
+.blind-trainer.is-one-page {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.is-one-page .blind-trainer-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.is-one-page .blind-trainer-content > * { max-width: none; }
+
+.is-one-page .blind-trainer-cards {
+  flex: 1 1 auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-height: 0;
+}
+
+.is-one-page .blind-trainer-card {
+  min-height: 0;
+  overflow: auto;
+}
+
+.is-one-page .blind-trainer-header h1 { font-size: 1.1rem; }
 
 .blind-trainer h1 { margin: 0; font-size: 1.2rem; }
 .blind-trainer h2 { margin: 0; font-size: 0.95rem; }
@@ -425,8 +464,63 @@
 /* The csTimer dock covers the top left corner of every page. */
 @media (min-width: 901px) {
   .cstimer-shell .blind-trainer {
-    padding: 10px var(--workspace-gutter) 10px var(--scramble-left);
+    --hub-footer-height: 1.125rem;
+    --hub-bottom-edge: calc(10px + var(--hub-footer-height) + 7px);
+    padding: 0 var(--workspace-gutter) 10px var(--scramble-left);
+    overflow-y: auto;
     background: var(--timer-bg);
+  }
+
+  .cstimer-shell .blind-trainer-content {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-height: 100%;
+  }
+
+  .cstimer-shell .blind-trainer-content > * { max-width: none; margin-inline: 0; }
+
+  .cstimer-shell .blind-trainer-header {
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    box-shadow: 0 3px 10px #0f223310;
+  }
+
+  .cstimer-shell .blind-trainer-header h1 {
+    font-size: 1.18rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  .cstimer-shell .blind-trainer-rail {
+    position: absolute;
+    top: var(--dock-bottom);
+    bottom: var(--hub-bottom-edge);
+    left: var(--workspace-gutter);
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    width: var(--dock);
+    overflow-y: auto;
+  }
+
+  .cstimer-shell .blind-trainer-rail .blind-trainer-card {
+    padding: 10px 12px;
+    border-radius: 3px;
+    box-shadow: 0 3px 10px #0f223310;
+  }
+
+  .cstimer-shell .blind-trainer-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cstimer-shell .blind-trainer-footer {
+    align-items: center;
+    height: var(--hub-footer-height);
+    margin-top: auto;
   }
 }
 

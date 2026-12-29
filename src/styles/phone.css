@@ -15,6 +15,14 @@
   border-top: 1px solid var(--line);
 }
 
+.phone-nav.has-blind {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.phone-nav.has-blind .phone-nav-icon {
+  width: 44px;
+}
+
 .phone-nav-button {
   display: flex;
   flex-direction: column;

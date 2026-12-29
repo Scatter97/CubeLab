@@ -11,12 +11,11 @@ import BlindTrainer from './BlindTrainer'
 vi.setConfig({ testTimeout: 30_000 })
 
 const onTimeSolves = vi.fn()
-const onBack = vi.fn()
 let now = 0
 
 function Harness({ start = blindSetupFor(BLIND_METHODS[0]!), sessions = [] }: { start?: BlindSetup | null; sessions?: Session[] }) {
   const [setup, setSetup] = useState(start)
-  return <BlindTrainer setup={setup} sessions={sessions} onSetup={setSetup} onOpenSetup={() => {}} onTimeSolves={onTimeSolves} onBack={onBack} />
+  return <BlindTrainer setup={setup} sessions={sessions} onSetup={setSetup} onOpenSetup={() => {}} onTimeSolves={onTimeSolves} />
 }
 const press = (name: string) => fireEvent.click(screen.getByText(name))
 const key = (value: string) => fireEvent.keyDown(document.activeElement!, { key: value })
@@ -138,7 +137,7 @@ it('goes on to an empty field with Enter instead of ending the round', () => {
 })
 
 it('goes back to the weakest pairs when the chosen letter was replaced', () => {
-  const props = { sessions: [], onSetup: () => {}, onOpenSetup: () => {}, onTimeSolves, onBack }
+  const props = { sessions: [], onSetup: () => {}, onOpenSetup: () => {}, onTimeSolves }
   const setup = blindSetupFor(BLIND_METHODS[0]!)
   const { rerender } = render(<BlindTrainer {...props} setup={setup} />)
   choose('blind-drill-pairs', 'C')

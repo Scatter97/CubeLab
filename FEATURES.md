@@ -776,6 +776,7 @@ storage keys to the user; keys here make the inventory auditable.
 | Custom colors / `appearance` | None | Optional hex accent, page background, timer surface and timer digits layered over the theme. |
 | Cube colors / `cubeColors` | Standard | One color for each cube face, used by Draw Scramble for cubes and the FTO in 2D and 3D. Reset returns all six. Training diagrams keep their own colors. |
 | Background picture / not a setting | None | A picture behind the timer in Timer and Training, 10–80% strong. CubeLab keeps a smaller copy on this device only (up to 2,560 px and 2 MB). Holding and ready still tint the timer. |
+| Blindfolded training / `blindTraining` | Off | Adds a Blindfolded tab for letter pairs, memos and timed solves. First-run setup asks; Settings can turn it on later. Older records without the field keep the tab on. |
 | Blindfolded lettering and buffers / `blind` | Not chosen | Letters for each piece type, buffers, the held top and front colors, two edges left swapped for parity, and own words for pairs (up to 1,200, 40 characters each). |
 | Practice goal / `practiceGoal` | None | One event, average, target time, minutes a day and start time, edited in the Training Hub or the Today tool. Progress and the daily mix are worked out, not stored. |
 | Hide even seconds / `hideEvenTimerSeconds` | Off | Masks the whole-second part while it is even; saved times are unchanged. |

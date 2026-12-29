@@ -689,6 +689,7 @@ describe('settings persistence', () => {
     expect(parseSettingsData({ inspectionEnabled: true })).toEqual({
       ...DEFAULT_SETTINGS,
       inspectionEnabled: true,
+      blindTraining: true,
     })
   })
 
@@ -720,6 +721,7 @@ describe('settings persistence', () => {
       scrambleAlignment: 'right',
       scrambleLimitHeight: true,
       scrambleAction: 'next',
+      blindTraining: true,
     })
   })
 
@@ -1997,6 +1999,20 @@ it('has no blind setup until one is chosen, and round-trips it', () => {
   const { blind: _blind, ...older } = DEFAULT_SETTINGS
   storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 35, settings: older }))
   expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 35, settings: { blind: null } })
+})
+
+it('leaves the blindfolded tab off by default and keeps it on for older records', () => {
+  expect(DEFAULT_SETTINGS.blindTraining).toBe(false)
+  const { blindTraining: _blindTraining, ...older } = DEFAULT_SETTINGS
+  for (const invalid of ['true', 1, null]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, blindTraining: invalid })).toMatchObject({ blindTraining: false })
+  }
+  const storage = new MemoryStorage()
+  const chosen = { ...DEFAULT_SETTINGS, blindTraining: true }
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(loadSettings(storage)).toEqual(chosen)
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 38, settings: older }))
+  expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 38, settings: { blindTraining: true } })
 })
 
 it('offers a PB card and celebrates after every kind by default and round-trips a choice', () => {

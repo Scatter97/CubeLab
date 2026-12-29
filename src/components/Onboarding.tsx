@@ -1413,6 +1413,27 @@ export function Onboarding({
                     value={settings.timerUpdateMode} onChange={timerUpdateMode => onChangeSettings({ timerUpdateMode })} />
                 </fieldset>
 
+                <div className="onboarding-preference">
+                  <div className="onboarding-preference-copy">
+                    <span className="onboarding-preference-title">
+                      Blindfolded training
+                    </span>
+                    <span className="onboarding-preference-description">
+                      Adds a Blindfolded tab for letter pairs, memos and timed solves. You can turn this on later in Settings.
+                    </span>
+                  </div>
+                  <SwitchControl
+                    checked={settings.blindTraining}
+                    aria-label="Blindfolded training"
+                    className="settings-switch"
+                    data-testid="onboarding-blind-training"
+                    onCheckedChange={() =>
+                      onChangeSettings({
+                        blindTraining: !settings.blindTraining,
+                      })
+                    } />
+                </div>
+
               </div>
 
               {availableMainEvents.length > 0 && (

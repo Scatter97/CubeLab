@@ -34,6 +34,14 @@ describe('PhoneNav', () => {
     expect(onNavigate).not.toHaveBeenCalled()
   })
 
+  it('adds Blindfolded when that training is on', () => {
+    const onNavigate = vi.fn()
+    render(<PhoneNav {...base} blindTraining onNavigate={onNavigate} />)
+    const blind = screen.getByRole('button', { name: 'Blindfolded' })
+    fireEvent.click(blind)
+    expect(onNavigate).toHaveBeenCalledWith('blind', blind)
+  })
+
   it('carries Settings only in the landscape rail', () => {
     const onOpenSettings = vi.fn()
     const { rerender } = render(<PhoneNav {...base} onOpenSettings={onOpenSettings} />)

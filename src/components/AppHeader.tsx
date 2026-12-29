@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { backupProgressLabel } from '../lib/transferProgress'
 import { BetaBadge } from './BetaBadge'
 import { CubeMark, SettingsIcon, WeekChartIcon } from './Icons'
-export type AppView = 'timer' | 'analytics' | 'training'
+export type AppView = 'timer' | 'analytics' | 'training' | 'blind'
 
 interface AppHeaderProps {
   inspectionEnabled: boolean
@@ -22,6 +22,8 @@ interface AppHeaderProps {
   phone?: boolean
   /** Phone Timer view: the session picker replaces the brand. */
   sessionSlot?: ReactNode
+  /** The Blindfolded tab is on. */
+  blindTraining?: boolean
 }
 
 export function AppHeader({
@@ -38,6 +40,7 @@ export function AppHeader({
   onNavigate,
   phone = false,
   sessionSlot = null,
+  blindTraining = false,
 }: AppHeaderProps) {
   const [recentSuccess, setRecentSuccess] = useState(false)
   const lastBackup = backupState?.lastBackupAt
@@ -106,6 +109,8 @@ export function AppHeader({
         </Button>
         <Button type="button" className="app-nav-button" aria-current={view === 'training' ? 'page' : undefined}
           disabled={settingsLocked} onClick={event => onNavigate('training', event.currentTarget)} data-testid="training-nav">Training</Button>
+        {blindTraining ? <Button type="button" className="app-nav-button" aria-current={view === 'blind' ? 'page' : undefined}
+          disabled={settingsLocked} onClick={event => onNavigate('blind', event.currentTarget)} data-testid="blind-nav">Blindfolded</Button> : null}
       </nav>}
 
       <div className="header-actions">
@@ -133,7 +138,7 @@ export function AppHeader({
         <button
           type="button"
           className="settings-button"
-          aria-label={view === 'training' ? 'Settings' : `Settings. Inspection ${inspectionLabel}.`}
+          aria-label={view === 'training' || view === 'blind' ? 'Settings' : `Settings. Inspection ${inspectionLabel}.`}
           aria-haspopup="dialog"
           disabled={settingsLocked}
           onClick={onOpenSettings}

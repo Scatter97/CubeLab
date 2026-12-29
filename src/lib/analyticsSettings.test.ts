@@ -90,6 +90,7 @@ describe('analytics settings', () => {
     expect(parsed).toEqual({
       ...DEFAULT_SETTINGS,
       inspectionEnabled: true,
+      blindTraining: true,
     })
     expect(parsed?.analytics.sections).toHaveLength(ANALYTICS_SECTION_IDS.length)
   })

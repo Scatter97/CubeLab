@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v10.json` | Session collection schemas 1–10 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. v9 adds a phased session. v10 adds tags to a solve. |
-| `settings-v1.json` … `settings-v38.json` | Settings schemas 1–38 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. v34 turns keyboard shortcuts off. v35 chooses two cube colors. v36 has a blind setup with its own lettering, buffers and two words. v37 sets a practice goal. v38 turns the PB card message off and celebrates only an ao5 or ao12. |
+| `settings-v1.json` … `settings-v39.json` | Settings schemas 1–39 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. v34 turns keyboard shortcuts off. v35 chooses two cube colors. v36 has a blind setup with its own lettering, buffers and two words. v37 sets a practice goal. v38 turns the PB card message off and celebrates only an ao5 or ao12. v39 turns the Blindfolded tab off. |
 | `sessions-v8-practice.json` | Variable cube, multiline relay and Diamond sessions, including csTimer source codes. Synthetic moves are abbreviated. |
 | `sessions-v8-ufo.json` | Retired UFO session with one local and one imported solve. |
 | `sessions-v7-fto.json` | Sessions v7 with the `fto` event: one local solve and one imported from csTimer. |
@@ -657,6 +657,23 @@ compatibility, migration, recovery and checked-adoption suites.
 - Export before downgrading. Older builds reject v38 envelopes, may reject newer
   complete backups, and drop both choices from native backups. Use a v38-aware build to
   recover.
+
+## Settings v39 safety review — Blindfolded tab
+
+- Add `blindTraining`. New installs start off. A missing field on v1–38 records
+  reads as on, because those builds already opened the trainer from the Training
+  Hub. Only `true` or `false` is kept; any other value reads as off. Freeze a v39
+  choice of off and round-trip v1–39.
+- Existing gates cover a failed settings write, future-version rejection and
+  startup migration. Storage keys, recovery archives, the IndexedDB repository,
+  sessions v10 and Training v1 do not change. The choice only shows or hides the
+  tab. Trainer results stay in `cubelab:blindTrainer:v1` either way.
+- Native and complete Drive v1 backups carry the choice. Older backups have no
+  field, so restoring one turns the tab on. After digest verification, a complete
+  backup with an invalid choice is rejected.
+- Export before downgrading. Older builds reject v39 envelopes, may reject newer
+  complete backups, and drop the choice from native backups. Use a v39-aware
+  build to recover.
 
 ## Background picture safety review
 

@@ -18,6 +18,8 @@ interface CsTimerDockProps {
   recapReady?: boolean
   timerActive: boolean
   view: AppView
+  /** The Blindfolded tab is on. */
+  blindTraining?: boolean
   onOpenSettings: () => void
   onOpenBackups: () => void
   onOpenRecap: () => void
@@ -39,6 +41,7 @@ export function CsTimerDock({
   recapReady = false,
   timerActive,
   view,
+  blindTraining = false,
   onOpenSettings,
   onOpenBackups,
   onOpenRecap,
@@ -48,7 +51,7 @@ export function CsTimerDock({
   timeCuesIndicator,
 }: CsTimerDockProps) {
   return (
-    <div className="cstimer-dock" data-testid="cstimer-dock" aria-label="Workspace controls">
+    <div className={`cstimer-dock${blindTraining ? ' has-blind' : ''}`} data-testid="cstimer-dock" aria-label="Workspace controls">
       <button
         type="button"
         className="cstimer-dock-button"
@@ -100,7 +103,12 @@ export function CsTimerDock({
         disabled={settingsLocked}
         onOpenAbout={onOpenAbout}
       />
-      {([['timer','Timer',StopwatchIcon], ['analytics','Analytics',BarChartIcon], ['training','Training',CubeIcon]] as const).map(([page,label,Icon]) => (
+      {([
+        ['timer', 'Timer', StopwatchIcon],
+        ['analytics', 'Analytics', BarChartIcon],
+        ['training', 'Training', CubeIcon],
+        ...(blindTraining ? [['blind', 'Blindfolded', BlindIcon] as const] : []),
+      ] as const).map(([page, label, Icon]) => (
         <Button type="button" key={page} style={{ gridArea: page }} className="cstimer-dock-button"
           aria-label={label} data-testid={page + '-nav'} aria-current={page === view ? 'page' : undefined}
           disabled={settingsLocked} onClick={event=>onNavigate(page,event.currentTarget)}>
@@ -131,6 +139,16 @@ export function CsTimerDock({
       </Button>
       {timeCuesIndicator}
     </div>
+  )
+}
+
+function BlindIcon({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+      <path d="M4 4l16 16" />
+    </svg>
   )
 }
 

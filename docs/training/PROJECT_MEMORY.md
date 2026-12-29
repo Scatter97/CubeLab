@@ -5286,6 +5286,23 @@ undo that implementation.
 - Do not commit, push, deploy, or publish without explicit authorization.
 
 
+### E24. Blindfolded tab — 2026-12-29
+
+Joshua asked for first-run setup to ask whether to turn on blindfolded training,
+for that choice to open a Blindfolded tab, for the trainer to leave the Training
+Hub, for its own default and csTimer layouts, and for Settings to turn the tab
+on later.
+
+- The setting is `blindTraining` (settings v39). New installs start off. A
+  missing field on older records reads as on, because those builds already
+  opened the trainer from the Training Hub.
+- The trainer is `AppView` `blind`. Header, phone bar and csTimer dock show the
+  tab only while the setting is on. Turning it off leaves the page.
+- Default desktop fits the three practice cards in the window. The csTimer
+  layout keeps the dock, a header bar, and a practice note under the dock.
+  Phones keep the stacked cards.
+- Training stays at v1. Trainer results stay in `cubelab:blindTrainer:v1`.
+
 ### Settings presentation update — 2026-12-10
 
 The owner approved a six-category global Settings redesign. Training remains in global Settings with a dedicated category, grouped baseline inputs and an advanced recalibration table preserving both sets’ independent day/attempt thresholds. No Training schema or calibration behavior changes. The complete CubeLab backup replaces the former Training-specific cloud merge protocol.

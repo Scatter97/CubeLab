@@ -7,8 +7,6 @@ import { TrainingEndConfirmation } from './TrainingEndConfirmation'
 
 interface TrainingNoticesProps {
   view: AppView
-  /** The blindfolded trainer is in place of the Training pages, which show unsaved changes themselves. */
-  blindTrainer: boolean
   state: TrainingControllerState
   controller: TrainingController
   savedSession: ReturnType<typeof activeTrainingSession>
@@ -23,7 +21,6 @@ interface TrainingNoticesProps {
 /** Messages about an unsaved, closed or unfinished Training session. */
 export function TrainingNotices({
   view,
-  blindTrainer,
   state,
   controller,
   savedSession,
@@ -40,7 +37,7 @@ export function TrainingNotices({
         <span>{state.closedSessionName} ended when the site closed.</span>
         <Button type="button" onClick={controller.dismissClosureNotice}>Dismiss</Button>
       </div> : null}
-      {state.pendingSave && (view !== 'training' || blindTrainer) && !reportRequired ? <div className="training-notice" role="alert" data-timer-space-ignore>
+      {state.pendingSave && view !== 'training' && !reportRequired ? <div className="training-notice" role="alert" data-timer-space-ignore>
         <span>Training changes weren’t saved. Keep this page open.</span>
         <Button type="button" disabled={timerActive} onClick={controller.retrySave}>Retry save</Button>
         <Button type="button" onClick={() => downloadTrainingRecovery(controller)}>Download recovery copy</Button>

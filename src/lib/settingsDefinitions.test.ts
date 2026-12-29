@@ -12,7 +12,7 @@ describe('settings definitions', () => {
   })
 
   it('uses the default for every missing or damaged setting', () => {
-    for (const key of SETTINGS_FIELD_KEYS.filter((name) => name !== 'inspectionEnabled')) {
+    for (const key of SETTINGS_FIELD_KEYS.filter((name) => name !== 'inspectionEnabled' && name !== 'blindTraining')) {
       const missing: Record<string, unknown> = { ...DEFAULT_SETTINGS }
       delete missing[key]
       expect(parseSettingsData(missing), key).toEqual(DEFAULT_SETTINGS)
@@ -20,6 +20,15 @@ describe('settings definitions', () => {
         expect(parseSettingsData({ ...DEFAULT_SETTINGS, [key]: damaged }), key).toEqual(DEFAULT_SETTINGS)
       }
     }
+  })
+
+  it('keeps the blindfolded tab on when an older record has no choice', () => {
+    expect(DEFAULT_SETTINGS.blindTraining).toBe(false)
+    const missing: Record<string, unknown> = { ...DEFAULT_SETTINGS }
+    delete missing.blindTraining
+    expect(parseSettingsData(missing)?.blindTraining).toBe(true)
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, blindTraining: 'damaged' })?.blindTraining).toBe(false)
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, blindTraining: true })?.blindTraining).toBe(true)
   })
 
   it('refuses a value that is not a settings object', () => {

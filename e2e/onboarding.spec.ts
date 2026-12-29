@@ -180,6 +180,9 @@ test('Start Fresh creates one usable empty session per selected event and skips 
   await expect(
     page.getByRole('heading', { name: 'Set up CubeLab' }),
   ).toBeVisible()
+  await expect(page.getByTestId('onboarding-blind-training')).toBeVisible()
+  await expect(page.getByText('You can turn this on later in Settings.')).toBeVisible()
+  await page.getByTestId('onboarding-blind-training').click()
   await expect(page.getByTestId('onboarding-main-333')).toBeChecked()
   await page.getByTestId('onboarding-settings-continue').click()
   await page.getByTestId('onboarding-appearance-continue').click()
@@ -201,6 +204,7 @@ test('Start Fresh creates one usable empty session per selected event and skips 
   await expect(page.getByTestId('timer-surface')).toBeVisible({
     timeout: 6_000,
   })
+  await expect(page.getByTestId('blind-nav')).toBeVisible()
   const sessions = await storedSessions(page)
   expect(sessions.sessions.map((session: { name: string }) => session.name)).toEqual([
     '3×3',

@@ -600,6 +600,15 @@ it('lists the keyboard shortcuts and turns them off', () => {
   expect(onChange).toHaveBeenCalledWith({ keyboardShortcuts: false })
 })
 
+it('turns the Blindfolded tab on', () => {
+  const onChange = vi.fn()
+  renderSettings({ onChange })
+  const toggle = screen.getByTestId('blind-training')
+  expect(toggle).not.toBeChecked()
+  fireEvent.click(toggle)
+  expect(onChange).toHaveBeenCalledWith({ blindTraining: true })
+})
+
 it('turns inspection off for blindfolded events', () => {
   const onChange = vi.fn()
   renderSettings({ onChange })

@@ -299,6 +299,12 @@ const SETTING_DEFINITIONS: SettingDefinitions = {
   cubeColors: { default: parseCubeColors(null), parse: parseCubeColors },
   // v1–35 had no blindfolded tools. Absent means they ask first.
   blind: { default: null, parse: parseBlindSetup },
+  // v1–38 always offered the trainer from the Training Hub. Absent keeps it on.
+  // New installs start off until the person turns it on.
+  blindTraining: {
+    default: false,
+    parse: (value, saved) => (typeof value === 'boolean' ? value : !('blindTraining' in saved)),
+  },
   averageTrimBetter: {
     default: DEFAULT_AVERAGE_TRIMMING.better,
     parse: (value) => (isAverageTrimRule(value) ? value : DEFAULT_AVERAGE_TRIMMING.better),

@@ -66,6 +66,11 @@ describe('csTimer dock', () => {
     expect(onNavigate).toHaveBeenCalledWith('analytics', expect.any(HTMLButtonElement))
     fireEvent.click(screen.getByTestId('training-nav'))
     expect(onNavigate).toHaveBeenCalledWith('training', expect.any(HTMLButtonElement))
+    expect(screen.queryByTestId('blind-nav')).toBeNull()
+    cleanup()
+    const again = renderDock({ blindTraining: true })
+    fireEvent.click(screen.getByTestId('blind-nav'))
+    expect(again.onNavigate).toHaveBeenCalledWith('blind', expect.any(HTMLButtonElement))
   })
 
   it('shows a static hint for the same duration with reduced motion', () => {

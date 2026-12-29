@@ -5,6 +5,23 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Blindfolded tab — 2026-12-29 (unreleased)
+
+First-run setup asks whether to turn on blindfolded training. When it is on, a
+**Blindfolded** tab opens the trainer on its own page. The default desktop layout
+fits the window; the csTimer layout keeps the dock and puts a short practice
+note under it. The Training Hub no longer opens the trainer. **Settings → Timer
+→ Blindfolded training** turns the tab on later. New installs start off. Older
+settings without the field keep the tab on, because those builds already opened
+the trainer from the Hub. Settings become schema **v39**. The safety review is
+in `tests/fixtures/storage/README.md`. Training stays at v1.
+
+**Verification** — typecheck, lint (0 errors), `check:data` (422) and focused
+Vitest (319) pass. Chromium `blind-tools`, `onboarding` and `training-hub`
+passed 25 of 25. The welcome settings step, default Blindfolded page, csTimer
+layout and Settings switch were checked in the browser. Not run: Firefox,
+WebKit, and the rest of the Playwright suite.
+
 ## ZBLL starts with every case — 2026-12-29 (0.24.261229:1)
 
 ZBLL has 472 cases. Training selected only the 72 T-family cases by default, and
