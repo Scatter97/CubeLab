@@ -1,9 +1,10 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { createBackup, type Backup } from '../lib/backup'
 import { downloadFile } from '../lib/downloadFile'
 import { exportStoredBackup } from '../lib/exportStoredBackup'
 import { loadLocalDeletionsChecked } from '../lib/localDeletions'
 import { preparePortableBackupExport } from '../lib/portableBackup'
+import { getApplicationRepository } from '../lib/repository/authority'
 import { appendSessionsInOrder } from '../lib/sessions'
 import { applyPendingSolveRestores, loadSolveRecoveryChecked } from '../lib/solveRecovery'
 import type { TrainingController } from '../lib/training/controller'
@@ -39,6 +40,8 @@ export function useBackupFiles({
 }: BackupFileOptions) {
   const [pendingImport, setPendingImport] = useState<Backup | null>(null)
   const [importProgress, setImportProgress] = useState<TransferProgress | null>(null)
+  const reviewedRevision = useRef<number | undefined>(undefined)
+  const [importChanged, setImportChanged] = useState(false)
 
   const exportBackup = useCallback(async (): Promise<
     { ok: true } | { ok: false; error: string }
@@ -123,6 +126,8 @@ export function useBackupFiles({
   const requestImport = useCallback((backup: Backup) => {
     setSettingsOpen(false)
     setDriveOpen(false)
+    reviewedRevision.current = getApplicationRepository()?.contentRevision()
+    setImportChanged(false)
     setPendingImport(backup)
   }, [setDriveOpen, setSettingsOpen])
 
@@ -130,6 +135,12 @@ export function useBackupFiles({
     if (!pendingImport) return
     const onProgress = (loaded: number) => setImportProgress({ step: 'replace', loaded, total: 1 })
     onProgress(0)
+    // The open confirmation says so and shows the new counts. Confirming again accepts them.
+    const onStale = () => {
+      reviewedRevision.current = getApplicationRepository()?.contentRevision()
+      setImportChanged(true)
+    }
+    setImportChanged(false)
     try {
 
     if (pendingImport.importMode === 'add') {
@@ -153,6 +164,8 @@ export function useBackupFiles({
         kind: 'additive-import',
         onProgress,
         sessionsData: merged,
+        basedOn: sessionsData,
+        onStale,
         successMessage: 'Backup imported',
         failurePrefix: 'Backup import blocked',
         onSuccess: () => {
@@ -171,6 +184,8 @@ export function useBackupFiles({
       clearLocalDeletions: true,
       trainingData: pendingImport.training?.data,
       ...(pendingImport.training ? { clearTrainingDeletions: true } : {}),
+      reviewedRevision: reviewedRevision.current,
+      onStale,
       successMessage: 'Backup imported',
       failurePrefix: 'Backup import blocked',
       onSuccess: () => {
@@ -190,5 +205,5 @@ export function useBackupFiles({
 
   const cancelImport = useCallback(() => setPendingImport(null), [])
 
-  return { pendingImport, importProgress, exportBackup, requestImport, confirmImport, cancelImport }
+  return { pendingImport, importProgress, importChanged, exportBackup, requestImport, confirmImport, cancelImport }
 }

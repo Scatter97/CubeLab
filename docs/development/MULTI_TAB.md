@@ -69,8 +69,14 @@ solve blocks, or the settings record, exactly as last read or written. A
 mismatch aborts the transaction, leaves the revision unchanged and dispatches
 `cubelab:stored-data-changed`. Unsaved timer solves go to the pending-completion
 buffer, which the next load replays onto the changed collection. Other unsaved
-edits are not buffered. Staged session and settings imports use the same path.
-Training imports and Drive restores do not compare first.
+edits are not buffered.
+
+A Drive restore or file import compares every record of the active data, Training
+included, inside the transaction that switches to the new copy. It also carries the
+revision the person reviewed: a restore from when its review opened, a backup file
+import from when its confirmation opened. A later revision refuses the replacement
+and asks again. An additive import (csTimer, setup) carries the collection it was
+built from instead, and is refused unless that is still the saved one.
 
 ## Google sign-in
 

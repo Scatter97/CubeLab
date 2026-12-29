@@ -1978,7 +1978,9 @@ Backups use `{ app: "CubeLab", format: "cubelab-backup", version: 1,
 exportedAt, sessions, settings, importMode?, sync?, training? }`. The parser
 validates the marker, version, sessions, solves, settings, optional session
 ordering, the optional sync envelope and any optional Training section before
-the confirmation step. Native exports omit `importMode`; additive csTimer
+the confirmation step. If anything is saved after the confirmation opens, for
+example a solve in another tab, the import replaces nothing, says so and asks
+again. Native exports omit `importMode`; additive csTimer
 imports set it to `add`. The optional sync envelope carries the cloud revision,
 tombstones, conflict records, session redirects, and settings field timestamps.
 The optional `training` section carries the complete checked Training store.

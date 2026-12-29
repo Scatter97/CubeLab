@@ -90,11 +90,12 @@ export function useOnboardingActions({
   }, [setOnboarding, setSettingsOpen, timerStatusRef])
 
   const commitSetup = useCallback(
-    async (nextSessions: SessionsData, nextSettings: Settings) => {
+    async (nextSessions: SessionsData, nextSettings: Settings, basedOn: SessionsData) => {
       return commitDurableReplacement({
         kind: 'additive-import',
         sessionsData: nextSessions,
         settingsData: nextSettings,
+        basedOn,
         successMessage: 'Setup saved',
         failurePrefix: 'Setup could not be saved',
         onSuccess: () => {},
@@ -147,6 +148,7 @@ export function useOnboardingActions({
       const committed = await commitDurableReplacement({
         kind: 'additive-import',
         sessionsData: nextSessions,
+        basedOn: sessionsData,
         successMessage: 'csTimer sessions imported',
         failurePrefix: 'csTimer import blocked',
         onSuccess: () => {},

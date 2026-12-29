@@ -106,6 +106,8 @@ export interface OnboardingProps {
   onCommitSetup: (
     sessionsData: SessionsData,
     settingsData: Settings,
+    /** The collection the setup was built from. */
+    basedOn: SessionsData,
   ) => Promise<boolean>
   onImportBackup: (
     backup: Backup,
@@ -399,8 +401,9 @@ export function Onboarding({
 
   const commitFreshSetup = useCallback(async (): Promise<FreshSessionSetup | null> => {
     if (!draftRef.current || draftRef.current.path !== 'fresh') return null
+    const basedOn = sessionsRef.current
     const setup = buildFreshSessionSetup({
-      data: sessionsRef.current,
+      data: basedOn,
       events: selectedEvents,
       mainEvent,
       runId: draftRef.current.runId,
@@ -412,7 +415,7 @@ export function Onboarding({
     }
     setBusy(true)
     setActionError(null)
-    const committed = await onCommitSetup(setup.data, settingsRef.current)
+    const committed = await onCommitSetup(setup.data, settingsRef.current, basedOn)
     setBusy(false)
     if (!committed) {
       setActionError(
@@ -454,9 +457,11 @@ export function Onboarding({
     }
     setBusy(true)
     setActionError(null)
+    const basedOn = sessionsRef.current
     const committed = await onCommitSetup(
-      { ...sessionsRef.current, activeSessionId: target.id },
+      { ...basedOn, activeSessionId: target.id },
       settingsRef.current,
+      basedOn,
     )
     setBusy(false)
     if (!committed) {

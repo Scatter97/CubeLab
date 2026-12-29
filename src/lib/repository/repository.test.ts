@@ -30,7 +30,8 @@ import {
   serializeSessionsData,
   type StorageLike,
 } from '../storage'
-import { TRAINING_STORAGE_KEY } from '../training/storage'
+import { closedTrainingHistory } from '../training/persistenceFixtures.test-support'
+import { serializeTrainingData, TRAINING_STORAGE_KEY } from '../training/storage'
 
 const FIXTURES = join(process.cwd(), 'tests/fixtures/storage')
 
@@ -513,6 +514,33 @@ describe('IndexedDB generation restore', () => {
     installApplicationRepository(null)
     expect((await openLocalRepository(idb)).status).toBe('active')
     expect(canonicalJson(getApplicationRepository()!.getSessionsData())).toContain('changed elsewhere')
+  })
+
+  it.each([
+    ['settings', 'settings', { theme: 'dark' }],
+    ['Training summary', 'trainingMeta', { canonicalRaw: null }],
+  ] as const)('refuses the switch when the stored %s changed behind this tab', async (_name, store, change) => {
+    const { idb, repository, sessions, settings, training } = await bootForReplacement()
+    const database = await openDatabase(idb)
+    const changed = { ...(await readValue(idb, store, 'current')) as object, ...change }
+    await request(database.transaction(store, 'readwrite').objectStore(store).put(changed, 'current'))
+    const result = await repository.replacePortableData({ sessions, settings, training }, await repository.noteRevision())
+    expect(result).toMatchObject({ ok: false, error: expect.stringContaining('changed outside this page') })
+    expect(await readValue(idb, store, 'current')).toEqual(changed)
+  })
+
+  it('refuses the switch when a stored Training attempt changed behind this tab', async () => {
+    const { idb, repository, sessions, settings, training } = await bootForReplacement()
+    const history = closedTrainingHistory()
+    expect(await repository.persistTraining(history, serializeTrainingData(history))).toBe(true)
+    const database = await openDatabase(idb)
+    const [key] = await request<IDBValidKey[]>(database.transaction('trainingBlocks').objectStore('trainingBlocks').getAllKeys())
+    const block = (await readValue(idb, 'trainingBlocks', key!)) as { attempts: { rawMs: number }[] }
+    block.attempts[0]!.rawMs = 4_321
+    await request(database.transaction('trainingBlocks', 'readwrite').objectStore('trainingBlocks').put(block, key!))
+    const result = await repository.replacePortableData({ sessions, settings, training }, await repository.noteRevision())
+    expect(result).toMatchObject({ ok: false, error: expect.stringContaining('changed outside this page') })
+    expect(await readValue(idb, 'trainingBlocks', key!)).toEqual(block)
   })
 
   it('notices a block added behind this tab', async () => {

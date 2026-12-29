@@ -5,6 +5,36 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Changes made just before an import — 2026-12-28 (not released)
+
+- A backup file import replaced a solve, setting or Training result saved in another
+  tab after its confirmation opened. The confirmation only updated its counts. It now
+  replaces nothing, says inside the confirmation that the data changed, and imports
+  when confirmed again.
+- A csTimer import or setup save built from an out-of-date session list could drop
+  changes another tab had saved. It is now refused.
+- The import now also refuses a change saved between its last check and the switch.
+- Drive restores already had these checks, and no fault was found there. The switch
+  has compared every stored record, Training included, since 0.09.261228:6. New
+  tests cover its settings and Training records.
+- `ApplicationRepository.stageTraining`, the only Training write without a
+  comparison, was never reached and is removed.
+- **Safety review:** no schema, stored record, backup or journal format changed, so
+  no migration or fixture is needed. A refusal happens before anything is written.
+
+**Verification** — on top of 0.10.261228:0: `npm run typecheck`, `npm run lint`
+(0 errors), `npm run check:data` (402) and a normal production build. The full Vitest
+suite (2,323) ran before the message moved into the confirmation; the `src/hooks` and
+`src/components` files ran again after it. The five new cases in
+`useDurableReplacement.test.ts` fail without the fix. Playwright, four workers, one
+browser at a time: `import-conflict`, `training-backup`, `storage-safety`,
+`backup-large`, `full-backup`, `onboarding` and `session-management` passed in
+Chromium (73); `cstimer-migration`, `single-tab` and `cross-tab-timing` passed there
+before that last change. `training-backup` passed in Firefox and WebKit before it and
+`import-conflict` after it (Ubuntu 24.04 userland for WebKit). The confirmation was
+inspected at desktop and phone widths. Not run: the full Playwright suite and live
+Google Drive.
+
 ## Phases, scramble lists and sheets, own colors — 2026-12-28 (0.10.261228:0)
 
 Released with the timer features below. Sessions move to **v9** and settings to
@@ -573,7 +603,8 @@ full suites were not run.
   and replayed onto the changed sessions after the reload. Other unsaved edits
   (settings, names, comments, penalties) are not kept.
 - Staged csTimer and native imports of sessions and settings use the same check.
-  Training imports and Drive restores do not compare first.
+  Training imports and Drive restores did not compare first in this release. They
+  do since 0.09.261228:6.
 - **Safety review:** no schema, stored record, backup or journal format changed,
   so no migration or fixture is needed. The buffer is the existing
   pending-completion format. Older builds can still be opened on the same data.

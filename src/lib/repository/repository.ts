@@ -30,10 +30,8 @@ import {
   loadTraining,
   saveTraining,
   serializeTrainingData,
-  stageTrainingSnapshot,
   TRAINING_STORAGE_KEY,
   type TrainingLoadResult,
-  type TrainingSaveResult,
 } from '../training/storage'
 import { assertTrainingData } from '../training/schema'
 import type { TrainingAttempt, TrainingData } from '../training/types'
@@ -578,30 +576,6 @@ export class ApplicationRepository {
       if (this.dataRevision !== revision || !(await this.storedTrainingMatches())) return false
       return this.writeTraining(next, raw)
     }).catch(() => false)
-  }
-
-  stageTraining(next: TrainingData): Promise<TrainingSaveResult> {
-    if (isSiteResetInProgress()) {
-      return Promise.resolve({
-        ok: false,
-        reason: 'write',
-        error: 'CubeLab is resetting local site data. Training changes were not saved.',
-      })
-    }
-    const scratch = scratchStorage(this.trainingRaw)
-    const staged = stageTrainingSnapshot(next, scratch)
-    if (!staged.ok) return Promise.resolve(staged)
-    return this.enqueue(async () => {
-      const saved = await this.writeTraining(next, staged.raw)
-      if (!saved) {
-        return {
-          ok: false as const,
-          reason: 'write' as const,
-          error: 'Training history could not be saved. The previous history was kept.',
-        }
-      }
-      return { ok: true as const, raw: staged.raw }
-    })
   }
 
   async restoreCanonical(

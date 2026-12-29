@@ -107,7 +107,6 @@ import { applyOwnCubeColors } from './lib/cubeColors'
 import { restoreBackgroundPicture } from './lib/backgroundPicture'
 import { sessionCsv, sessionCsvFileName } from './lib/sessionCsv'
 import { downloadFile } from './lib/downloadFile'
-import { getApplicationRepository } from './lib/repository/authority'
 import { stageTrainingSnapshot } from './lib/training/storage'
 import { getEventLabel, isBlindfoldedEvent, isUnscrambledEvent } from './lib/events'
 import { formatSolveCount, formatStatValue, formatTime } from './lib/format'
@@ -647,11 +646,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     stageSettings,
     replaceSessions,
     replaceSettings,
-    stageTraining: (data) => {
-      const repository = getApplicationRepository()
-      if (repository) return repository.stageTraining(data)
-      return stageTrainingSnapshot(data)
-    },
+    stageTraining: stageTrainingSnapshot,
     replaceTraining: (data, raw) => {
       training.controller.adoptSavedTraining(data, raw)
     },
@@ -678,6 +673,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const {
     pendingImport,
     importProgress,
+    importChanged,
     exportBackup,
     requestImport,
     confirmImport,
@@ -1385,7 +1381,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     if (deleteAllOpen) return confirmDeleteAllSessionsContent(sessions.length, totalSolveCount, confirmDeleteAllSessions)
     if (resetAllOpen) return confirmResetAllSolvesContent(sessions.length, totalSolveCount, confirmResetAll)
     if (pendingImport) {
-      return confirmImportContent(pendingImport, sessions, savedTrainingData, () => {
+      return confirmImportContent(pendingImport, sessions, savedTrainingData, importChanged, () => {
         void confirmImport()
       })
     }
@@ -1406,6 +1402,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     deleteAllOpen,
     pendingImport,
     resetAllOpen,
+    importChanged,
     savedTrainingData,
     sessionToDelete,
     sessions,

@@ -1,5 +1,6 @@
 import { exclusiveActivity, BUSY_MESSAGE } from '../lib/repository/tabLocks'
 import { getApplicationRepository } from '../lib/repository/authority'
+import { same } from '../lib/repository/tabChanges'
 import { useCallback } from 'react'
 import type { RefObject } from 'react'
 import type { SessionsData, Settings } from '../types'
@@ -41,6 +42,12 @@ export interface DurableReplacementPlan {
   clearLocalDeletions?: boolean
   /** Clears Training deletion tombstones after a replace-only Training restore. */
   clearTrainingDeletions?: boolean
+  /** The saved revision when the person was shown what will be replaced. */
+  reviewedRevision?: number
+  /** The collection an additive plan extends. It must still be the saved one. */
+  basedOn?: SessionsData
+  /** Called instead of a notice when a later change was found. Nothing was replaced. */
+  onStale?: () => void
   successMessage: string
   failurePrefix: string
   onSuccess: () => void
@@ -140,11 +147,18 @@ export function useDurableReplacement(
       }
 
       const repository = getApplicationRepository()
-      const revision = repository?.contentRevision()
+      const revision = plan.reviewedRevision ?? repository?.contentRevision() ?? 0
       return runWithDriveWriteLock(() => exclusiveActivity(async () => {
-        if (repository && await repository.noteRevision() !== revision) {
-          onNotify('Data changed in another tab. Review the import again.')
-          return false
+        if (repository) {
+          const latest = await repository.noteRevision()
+          const saved = repository.getSessionsData()
+          if (latest !== revision || (plan.basedOn && !(
+            same(plan.basedOn.sessions, saved.sessions) && same(plan.basedOn.sessionOrder, saved.sessionOrder)
+          ))) {
+            if (plan.onStale) plan.onStale()
+            else onNotify(`${plan.failurePrefix}: your data changed in the meantime. Nothing was replaced. Check it, then try again. If this repeats, reload CubeLab.`)
+            return false
+          }
         }
         if (timerStatusRef.current !== 'idle' || isFullBackupBusy()) {
           onNotify(
@@ -183,7 +197,7 @@ export function useDurableReplacement(
               ...(plan.settingsData ? { settings: plan.settingsData } : {}),
               ...(plan.trainingData ? { training: plan.trainingData } : {}),
             },
-            await repository.noteRevision(),
+            revision,
             {
               keepSchedule: true,
               onProgress: plan.onProgress,

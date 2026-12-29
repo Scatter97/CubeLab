@@ -26,7 +26,7 @@ import {
 } from '../lib/training/storage'
 import { getApplicationRepository, installApplicationRepository } from '../lib/repository/authority'
 import { createMemoryIdb } from '../lib/repository/memoryIdb'
-import { migrateLocalStorageInto, openLocalRepository } from '../lib/repository/repository'
+import { migrateLocalStorageInto, openLocalRepository, type ApplicationRepository } from '../lib/repository/repository'
 import { BACKUP_SCHEDULE_KEY, loadBackupSchedule } from '../lib/backupSchedule'
 import { closedTrainingHistory } from '../lib/training/persistenceFixtures.test-support'
 
@@ -591,6 +591,76 @@ describe('useDurableReplacement with the local database', () => {
     })
     expect(onNotify).toHaveBeenCalledWith(expect.stringContaining('Local data was not changed'))
     expect((await reopen()).getSessionsData().sessions[0]?.name).toBe('Previous')
+  })
+
+  /** A second tab on the same database, then back to the first. */
+  async function inAnotherTab(change: (other: ApplicationRepository) => Promise<boolean>) {
+    const first = getApplicationRepository()!
+    installApplicationRepository(null)
+    expect((await openLocalRepository(idb)).status).toBe('active')
+    expect(await change(getApplicationRepository()!)).toBe(true)
+    installApplicationRepository(first)
+    await first.refresh()
+  }
+  const renamed = (name: string) => (other: ApplicationRepository) => other.saveSessions({
+    ...other.getSessionsData(),
+    sessions: other.getSessionsData().sessions.map(session => ({ ...session, name, updatedAt: session.updatedAt + 1 })),
+  })
+
+  it.each<[string, (other: ApplicationRepository) => Promise<boolean>]>([
+    ['session', renamed('Edited')],
+    ['settings', other => other.saveSettings({ ...DEFAULT_SETTINGS, theme: 'dark' })],
+    ['Training', other => {
+      const data = closedTrainingHistory()
+      const next = { ...data, attempts: data.attempts.map(attempt => ({ ...attempt, rawMs: 4_321 })) }
+      return other.persistTraining(next, serializeTrainingData(next))
+    }],
+  ])('asks again when a %s change was saved after the import was reviewed', async (_kind, change) => {
+    const repository = getApplicationRepository()!
+    let reviewedRevision = repository.contentRevision()
+    await inAnotherTab(change)
+    const kept = [repository.getCommittedSessionsRaw(), repository.getCommittedSettingsRaw(), repository.getCommittedTrainingRaw()]
+    const { result, onNotify } = setup({ replaceTraining: vi.fn() })
+    const run = () => result.current({
+      ...plan(sessions('Imported')), kind: 'native-import', settingsData: DEFAULT_SETTINGS,
+      trainingData: closedTrainingHistory(), reviewedRevision,
+      onStale: () => { reviewedRevision = repository.contentRevision() },
+    })
+    await act(async () => { expect(await run()).toBe(false) })
+    expect(onNotify).not.toHaveBeenCalled()
+    expect([repository.getCommittedSessionsRaw(), repository.getCommittedSettingsRaw(), repository.getCommittedTrainingRaw()]).toEqual(kept)
+    await act(async () => { expect(await run()).toBe(true) })
+    expect((await reopen()).getSessionsData().sessions[0]?.name).toBe('Imported')
+  })
+
+  it('does not add sessions to a collection that is missing a saved change', async () => {
+    const repository = getApplicationRepository()!
+    const stale = repository.getSessionsData()
+    await inAnotherTab(renamed('Edited'))
+    const { result, onNotify } = setup()
+    const add = (base: SessionsData) => result.current({
+      ...plan({ ...base, sessions: [...base.sessions, { ...history('Added', 1).sessions[0]!, id: 'added' }] }),
+      kind: 'additive-import', basedOn: base,
+    })
+    await act(async () => { expect(await add(stale)).toBe(false) })
+    expect(onNotify).toHaveBeenCalledWith(expect.stringContaining('Nothing was replaced'))
+    await act(async () => { expect(await add(repository.getSessionsData())).toBe(true) })
+    expect((await reopen()).getSessionsData().sessions.map(session => session.name)).toEqual(['Edited', 'Added'])
+  })
+
+  it('keeps an edit saved between the last check and the replacement', async () => {
+    const repository = getApplicationRepository()!
+    const { result } = setup()
+    const note = repository.noteRevision.bind(repository)
+    vi.spyOn(repository, 'noteRevision').mockImplementationOnce(async () => {
+      const revision = await note()
+      void renamed('Edited')(repository)
+      return revision
+    })
+    await act(async () => {
+      expect(await result.current({ ...plan(sessions('Imported')), kind: 'native-import', settingsData: DEFAULT_SETTINGS })).toBe(false)
+    })
+    expect((await reopen()).getSessionsData().sessions[0]?.name).toBe('Edited')
   })
 
   it('includes a buffered completion and clears it', async () => {

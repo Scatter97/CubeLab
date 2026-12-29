@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Alert } from '@/components/ui/elements'
 import type { Backup } from '../lib/backup'
 import { formatSolveCount } from '../lib/format'
 import { countSolves } from '../lib/sessions'
@@ -133,8 +134,16 @@ export function confirmImportContent(
   backup: Backup,
   sessions: readonly Session[],
   trainingData: TrainingData | null,
+  /** The last confirmation was refused because the data had changed. */
+  changed: boolean,
   onConfirm: () => void,
 ): ConfirmContent {
+  const details = changed ? (
+    <Alert className="data-error" role="alert">
+      Your data changed after you opened this import, so nothing was imported. Check it,
+      then confirm again. If this repeats, reload CubeLab.
+    </Alert>
+  ) : undefined
   const importedSolveCount = countSolves(backup.sessions.sessions)
   const importedSessionCount = backup.sessions.sessions.length
   const isAdd = backup.importMode === 'add'
@@ -152,6 +161,7 @@ export function confirmImportContent(
           Settings are not changed.
         </>
       ),
+      details,
       confirmLabel: 'Import sessions',
       cancelLabel: 'Cancel import',
       onConfirm,
@@ -228,6 +238,7 @@ export function confirmImportContent(
         Export first if you need a copy.
       </>
     ),
+    details,
     cancelLabel: 'Cancel import',
     confirmLabel: 'Import backup',
     onConfirm,
