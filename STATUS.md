@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:12`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:13`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Code simplification — 2026-12-28 (branch `claude/simplify-code`, not merged or released)
+## Code simplification — 2026-12-28 (0.09.261228:13)
 
 Behaviour, appearance and stored formats are meant to be unchanged. Each step is
 its own commit.
@@ -16,7 +16,7 @@ its own commit.
 - 749 lines of unused styles are deleted, and `src/index.css` is an ordered list
   of 32 files in `src/styles/`. The built stylesheet is byte-for-byte the same
   before and after the split.
-- `App.tsx` went from 3,416 to 1,944 lines. The new owners are in the
+- `App.tsx` went from 3,513 to 2,041 lines. The new owners are in the
   `AGENTS.md` table. Solve deletion and its Undo stay in `App.tsx`.
 - `settingsDefinitions.ts` holds each setting's default and parser. The key list,
   the defaults and the older-backup check come from it. Settings stay v33. The old
@@ -27,25 +27,34 @@ Left alone because a mistake could lose solves or backups: the older
 browser-storage save path and `useFullDriveBackup.ts`. The Experimental UI still
 has two sets of controls, pending an owner choice.
 
-**Verification** — `npm run typecheck`, `npm run lint` (0 errors), `npm run check:data`
-and `npm run build`. Full Vitest: 2,060 of 2,061 passed. The scramble generation test timed out in
-that run and passed alone. Five tests added afterwards pass. Playwright, Chromium
-only, four workers, 27 spec files: 425 passed, 13 failed. Firefox and WebKit were not run.
+**Verification** — `npx tsc -b`, `npx oxlint` (0 errors), `npm run build`, the full
+Vitest suite (2,137) and `npm run check:data` (329), all on the code merged with
+`:12`. Playwright used mock Drive and four workers, one engine at a time:
 
-Eleven of the 13 failures also occur on release `0.09.261228:8` when repeated:
+| Code | Engine | Passed | Failed | Skipped |
+| --- | --- | --- | --- | --- |
+| Merged with `:10`, 498 tests | Chromium | 489 | 9 | 0 |
+| | Firefox | 487 | 5 | 6 |
+| | WebKit | 478 | 14 | 6 |
+| Merged with `:12`, affected files only | Chromium | 269 | 2 | 0 |
+| | Firefox | 36 | 0 | 1 |
+| | WebKit | 35 | 1 | 1 |
 
-- `session-management` 1627 and 1833 reload before the save lands. They pass
-  when the test waits 60 ms. `timer` 2173 imports a backup, switches session and
-  reloads at once, so the old session can be selected. The import is correct.
-- `cstimer-layout` 718 reads the page just after a drag, while the Statistics
-  panel is still on top at that point for a moment. This is the stacking failure
-  recorded for `:8` as line 800.
-- `timer` 966, 2136, 2460 and 3014, and the three Training loading skeleton cases
-  at `phone-layout` 278. Their causes are not known.
+Every failed test was repeated on this code and on release `:11` or `:12`, in the
+engine where it failed. None is caused by this change:
 
-The other two failed once in a full run and not again: `training` 440 timed out,
-then passed 40 repeats. In `single-tab` 13 a comment did not reach the second tab
-within five seconds, then the test passed 104 repeats. The cause is not known.
+- These also fail on the release: `accessibility` 34 (dark), `analytics` 301,
+  `cstimer-layout` 810, `onboarding` 576, `phone-layout` 278, `timer` 1949, 2136
+  and 2388, `training-hub` 110 and `training-integrated` 394. The cause is known
+  only for `cstimer-layout` 810: the Statistics panel is still on top for a moment
+  after a drag.
+- `competition` 308 in WebKit sometimes reads the session just before the change to
+  practice is saved. The change was always saved: 3 of 40 early reads on the
+  release, 1 of 40 here.
+- `session-management` 1627 and 1833, `timer` 966 and 3014, `full-backup` 319 and
+  the Firefox 4×4 mobile case passed on both when repeated.
+
+Not run: the remaining Playwright files, and live Google Drive.
 
 ## Bluetooth timers — 2026-12-28 (0.09.261228:12)
 
