@@ -1,9 +1,41 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:11`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:12`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Bluetooth timers — 2026-12-28 (0.09.261228:12)
+
+- Settings → "Add solves by" has a third choice, **Bluetooth timer**, for the GAN
+  Halo and GAN Smart Timer. The timer starts and stops the solve, and CubeLab
+  saves the time that the timer itself measured. Space, or a tap on the timer,
+  asks for the timer, or starts inspection once it is connected.
+- Choosing it opens the browser's device list. CubeLab's own window appears only
+  when the browser cannot connect, when the list is closed without a choice, when
+  the connection is lost, and after a reload, because browsers forget the timer.
+  Connecting and losing the timer are shown as notifications.
+- A solve running when the connection drops stays on screen until the timer
+  reports its time or the person discards it. One tab uses the timer at a time.
+- Outside timers reach the timer through `src/timer/external.ts`. Each finished
+  solve takes the normal completion path, including the buffer added in `:11`.
+- Driver code adapted from an MIT project ships with its notice in
+  `third-party-licenses.txt`, linked from Settings → About.
+- **Safety review:** no schema, stored record, setting, backup or journal format
+  changed. The choice is one device-local key, `cubelab:bluetooth-timer:v1`,
+  outside Settings and backups. Earlier releases ignore it.
+- Smart cubes are not included. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
+**Verification** — `npx tsc -b`, `npx oxlint` (0 errors), `npm run check:data`
+(329) and the full Vitest suite (2,141). Chromium Playwright: bluetooth-timer
+(with a simulated timer, including a reload before the save finishes), timer,
+timer-response, cross-tab-timing, typed-entry, settings-redesign, legal,
+accessibility and training-integrated. One combined run reached its time limit;
+its remaining tests were run separately. Three per-event timer cases (4×4 BLD
+and Kilominx) timed out under load and passed when rerun. The owner timed solves
+with a real GAN Halo in Chrome 159 on Linux on an earlier build of this change.
+Not run: Firefox, WebKit and the full Playwright suite. Not tested: a real GAN
+Smart Timer, and a real Halo on Windows, macOS or Android.
 
 ## Solves lost by a reload right after stopping — 2026-12-28 (0.09.261228:11)
 

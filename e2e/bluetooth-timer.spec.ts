@@ -126,6 +126,28 @@ test('a Bluetooth timer starts, stops and saves each solve once with its own tim
   await expect(timer).toHaveAttribute('data-phase', 'idle')
 })
 
+test('a Bluetooth solve survives a reload before its database save finishes', async ({ page }) => {
+  await addTimer(page)
+  await open(page)
+  await connect(page)
+  await say(page, 3)
+  // Hold the database writer so the save cannot finish. Leaving the page releases it.
+  await page.evaluate(() => new Promise<void>((held) => {
+    void navigator.locks.request('cubelab-db-writer', () => {
+      held()
+      return new Promise(() => {})
+    })
+  }))
+  await say(page, 4, 0, 12, 0x22, 0x01)
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+  await page.reload()
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+  await expect.poll(() => solves(page)).toMatchObject([{ rawMs: 12_290, penalty: 'none' }])
+  await page.reload()
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+  expect(await solves(page)).toHaveLength(1)
+})
+
 test('closing the list offers to connect again or use the keyboard timer', async ({ page }) => {
   await addTimer(page)
   await open(page)
