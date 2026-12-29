@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/elements'
 import type { TrainingController, TrainingControllerState } from '../../lib/training/controller'
-import type { activeTrainingSession } from '../../lib/training/visits'
+import { activeTrainingSession } from '../../lib/training/visits'
 import type { AppView } from '../AppHeader'
 import { downloadTrainingRecovery } from './downloadTrainingRecovery'
 import { TrainingEndConfirmation } from './TrainingEndConfirmation'
@@ -42,7 +42,7 @@ export function TrainingNotices({
         <Button type="button" disabled={timerActive} onClick={controller.retrySave}>Retry save</Button>
         <Button type="button" onClick={() => downloadTrainingRecovery(controller)}>Download recovery copy</Button>
       </div> : null}
-      {(state.needsContinuity || (view === 'training' && !savedSession && state.data?.activeVisitId)) ? <div className="training-notice" role="status" data-timer-space-ignore>
+      {(state.needsContinuity || (view === 'training' && state.data?.activeVisitId && !activeTrainingSession(state.data))) ? <div className="training-notice" role="status" data-timer-space-ignore>
         <span>{savedSession ? `Unfinished Training session: ${savedSession.session?.name}` : 'Finish your previous Training visit before starting a session.'}</span>
         {savedSession ? <>
           <Button type="button" disabled={timerActive || state.pendingSave} onClick={() => {
