@@ -1998,3 +1998,29 @@ it('has no blind setup until one is chosen, and round-trips it', () => {
   storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 35, settings: older }))
   expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 35, settings: { blind: null } })
 })
+
+it('offers a PB card and celebrates after every kind by default and round-trips a choice', () => {
+  const all = { enabled: true, single: true, ao5: true, ao12: true }
+  expect(DEFAULT_SETTINGS).toMatchObject({ pbCard: all, pbCelebration: all })
+  for (const invalid of ['off', [], null, { enabled: 0, single: 'false', ao50: false }]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, pbCard: invalid, pbCelebration: invalid }))
+      .toMatchObject({ pbCard: all, pbCelebration: all })
+  }
+  const storage = new MemoryStorage()
+  const chosen = {
+    ...DEFAULT_SETTINGS,
+    pbCard: { ...all, enabled: false, ao5: false },
+    pbCelebration: { ...all, single: false },
+  }
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(loadSettings(storage)).toEqual(chosen)
+  const write = storage.setItem
+  storage.setItem = () => { throw new Error('quota') }
+  expect(saveSettings(DEFAULT_SETTINGS, storage)).toBe(false)
+  storage.setItem = write
+  expect(loadSettings(storage)).toEqual(chosen)
+  const { pbCard: _card, pbCelebration: _celebration, ...older } = DEFAULT_SETTINGS
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 35, settings: older }))
+  expect(loadSettingsChecked(storage))
+    .toMatchObject({ ok: true, sourceVersion: 35, settings: { pbCard: all, pbCelebration: all } })
+})

@@ -2,6 +2,7 @@ import type {
   AppearanceColors,
   CubeColors,
   CustomAverageSetting,
+  PersonalBestChoice,
   Settings,
   StatMetricVisibility,
   StatTargetsMs,
@@ -213,6 +214,16 @@ function parseCubeColors(value: unknown): CubeColors {
   }
 }
 
+function parsePersonalBestChoice(value: unknown): PersonalBestChoice {
+  const saved = isRecord(value) ? value : {}
+  return {
+    enabled: saved.enabled !== false,
+    single: saved.single !== false,
+    ao5: saved.ao5 !== false,
+    ao12: saved.ao12 !== false,
+  }
+}
+
 /**
  * Every saved setting: its default and how it is read back. The defaults, the
  * list of keys, the parser and the backup check all come from this table, so a
@@ -315,6 +326,9 @@ const SETTING_DEFINITIONS: SettingDefinitions = {
   timeTrendCutoff: choice('balanced', ['gentle', 'balanced', 'strong']),
   analytics: { default: createDefaultAnalyticsSettings(), parse: parseAnalyticsSettings },
   practiceGoal: { default: null, parse: parsePracticeGoal },
+  // v1–37 always offered the card and never celebrated.
+  pbCard: { default: parsePersonalBestChoice(null), parse: parsePersonalBestChoice },
+  pbCelebration: { default: parsePersonalBestChoice(null), parse: parsePersonalBestChoice },
 }
 
 /** Every persisted settings field. Cross-tab adoption compares these one by one. */

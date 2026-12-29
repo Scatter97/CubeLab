@@ -25,6 +25,8 @@ interface TimeEntryProps {
   inputRef?: Ref<HTMLInputElement>
   /** Current averages drawn below the box, as below the timer's digits. */
   averages?: TimerAverage[]
+  /** What the latest solve was a personal best in, drawn above the box. */
+  personalBest?: string
   /** Must be able to record whenever `disabled` is false in the same render. */
   onSubmit?: (result: TypedSolve) => void
   /** Enter on an empty box, which csTimer uses for the next scramble. */
@@ -45,6 +47,7 @@ export function TimeEntry({
   resetKey = '',
   inputRef,
   averages = [],
+  personalBest,
   onSubmit,
   onEmptySubmit,
 }: TimeEntryProps) {
@@ -126,6 +129,7 @@ export function TimeEntry({
         <span
           className="timer-display time-entry"
           data-font={timerFont}
+          data-best={personalBest}
           style={{ '--digits': 5 } as CSSProperties}
         >
           <Input

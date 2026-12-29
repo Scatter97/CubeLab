@@ -1,0 +1,249 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const NOW = Date.UTC(2026, 11, 28, 17)
+const ALL = { enabled: true, single: true, ao5: true, ao12: true }
+
+interface Options {
+  times?: number[]
+  /** The slower second session. */
+  old?: number[]
+  settings?: Record<string, unknown>
+}
+
+/** Seeds two sessions, oldest time first. */
+async function open(page: Page, { times = [16_000, 15_000, 14_000, 13_000, 12_000], old = [20_000, 18_000], settings = {} }: Options = {}) {
+  await page.addInitScript(({ times, old, settings, now }) => {
+    // Every canvas and label that shows, in order, however short.
+    const shown: string[] = []
+    Object.assign(window, { shownBests: shown })
+    new MutationObserver(() => {
+      const label = document.querySelector('.timer-display')?.getAttribute('data-best')
+      const seen = [label?.replaceAll('\u00a0', ' '), document.querySelector('canvas.pb-celebration') && 'confetti']
+      for (const item of seen) if (item && !shown.includes(item)) shown.push(item)
+    }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-best'] })
+
+    if (localStorage.getItem('cubelab:sessions:v1')) return
+    const solves = (name: string, values: number[], end: number) => values.toReversed().map((rawMs, index) => ({
+      id: `${name}-${index}`, rawMs, event: '333', createdAt: end - index * 60_000, penalty: 'none', comment: '',
+      scramble: "R2 U F2 L' D B2 R U2 F' L2 D' B U R2 F2",
+    }))
+    localStorage.setItem('cubelab:sessions:v1', JSON.stringify({
+      version: 8,
+      activeSessionId: 'main',
+      sessions: [
+        { id: 'main', name: 'Main', event: '333', createdAt: 1, updatedAt: 1, solves: solves('main', times, now) },
+        { id: 'old', name: 'Old', event: '333', createdAt: 1, updatedAt: 1, solves: solves('old', old, now - 90_000_000) },
+      ],
+    }))
+    localStorage.setItem('cubelab:settings:v1', JSON.stringify({ version: 38, settings: { inspectionEnabled: false, ...settings } }))
+  }, { times, old, settings, now: NOW })
+  await page.goto('/')
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+}
+
+async function enter(page: Page, time: string) {
+  const count = page.getByTestId('solve-count')
+  const before = Number(await count.innerText())
+  await page.getByTestId('time-entry').fill(time)
+  await page.keyboard.press('Enter')
+  await expect(count).toHaveText(String(before + 1))
+}
+
+const typed = { solveEntryMode: 'typing' }
+const confetti = (page: Page) => page.locator('canvas.pb-celebration')
+const offer = (page: Page) => page.locator('.toast')
+/** What a screen reader says besides the messages. */
+const heard = (page: Page) => page.locator('.sr-only[aria-live="polite"]')
+const shown = (page: Page) => page.evaluate(() => (window as unknown as { shownBests: string[] }).shownBests)
+const expectLabel = (page: Page, text: string) =>
+  expect.poll(async () => (await page.locator('.timer-display').getAttribute('data-best'))?.replaceAll('\u00a0', ' ') ?? '').toBe(text)
+
+/** Something is drawn, and not only in one place. */
+async function expectDrawn(page: Page) {
+  await expect.poll(() => confetti(page).evaluate((canvas: HTMLCanvasElement) => {
+    const { width, height } = canvas
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, width, height)
+    const quarters = new Set<number>()
+    for (let y = 0; y < height; y += 2) {
+      for (let x = 0; x < width; x += 2) {
+        if (data[(y * width + x) * 4 + 3]! > 200) quarters.add((x * 2 < width ? 0 : 1) + (y * 2 < height ? 0 : 2))
+      }
+    }
+    return quarters.size
+  })).toBe(4)
+}
+
+test('a new best gets confetti over the whole page, which takes no clicks and ends by itself', async ({ page }) => {
+  await open(page, { settings: typed })
+  await enter(page, '11.25')
+  await expectLabel(page, 'PB single by 0.75, ao5 by 1.00')
+  await expect(offer(page)).toContainText('New 3×3 PB: 11.25 single, 13.00 ao5')
+  await expect(confetti(page)).toBeVisible()
+  expect(await confetti(page).boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize()! })
+  // A click at any place reaches what is below the confetti.
+  expect(await confetti(page).evaluate(canvas => [0.1, 0.5, 0.9].flatMap(x => [0.1, 0.5, 0.9].map(y =>
+    document.elementFromPoint(innerWidth * x, innerHeight * y) === canvas)))).toEqual(Array(9).fill(false))
+  await expectDrawn(page)
+  await expect(page.getByTestId('time-entry')).toBeFocused()
+
+  await expect(confetti(page)).toHaveCount(0, { timeout: 20_000 })
+  await expectLabel(page, 'PB single by 0.75, ao5 by 1.00')
+  await enter(page, '19.00')
+  await expectLabel(page, '')
+})
+
+test('holding for the next solve ends it at once, and each solve is saved once', async ({ page }) => {
+  await open(page)
+  const surface = page.getByTestId('timer-surface')
+  const start = async () => {
+    await page.keyboard.down('Space')
+    await expect(surface).toHaveAttribute('data-phase', 'ready')
+    await page.keyboard.up('Space')
+    await expect(surface).toHaveAttribute('data-phase', 'running')
+  }
+  await start()
+  await page.keyboard.press('Space')
+  await expect(page.getByTestId('solve-count')).toHaveText('6')
+  await expect(confetti(page)).toBeVisible()
+  await expectDrawn(page)
+
+  await start()
+  await expect(confetti(page)).toHaveCount(0)
+  await expectLabel(page, '')
+  await page.waitForTimeout(3000)
+  await page.keyboard.press('Space')
+  await expect(page.getByTestId('solve-count')).toHaveText('7')
+  await expect(surface).toHaveAttribute('data-phase', 'idle')
+  await expect(page.getByTestId('history-time')).toHaveText([/^[3-9]\.\d\d$/, /^\d\.\d\d$/, '12.00', '13.00', '14.00', '15.00', '16.00'])
+  // It is slower, but the average with both is a best, so it starts again.
+  await expect.poll(() => page.locator('.timer-display').getAttribute('data-best')).toMatch(/^PB.ao5.by.[1-3]\.\d\d$/)
+  await expect(confetti(page)).toBeVisible()
+})
+
+test('the card and the confetti each have their own choice of kinds', async ({ page }) => {
+  await open(page, { settings: { ...typed,
+    pbCard: { ...ALL, ao5: false }, pbCelebration: { ...ALL, single: false, ao12: false } } })
+  await enter(page, '12.50')
+  await expectLabel(page, 'PB ao5 by 0.83')
+  await expect(offer(page)).toHaveCount(0)
+  await enter(page, '11.25')
+  await expect(offer(page)).toContainText('New 3×3 PB: 11.25 single')
+  await expect(offer(page)).not.toContainText('ao5')
+  await expect(heard(page).filter({ hasText: /^New 3×3 PB: 12\.50 ao5$/ })).toHaveCount(1)
+  expect((await page.locator('.timer-display').getAttribute('data-best'))!).not.toContain('single')
+
+  // Switched off, it is gone at once, and the card stays.
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('pb-celebration-setting').click()
+  for (const kind of ['single', 'ao5', 'ao12']) await expect(page.getByTestId(`pb-celebration-setting-${kind}`)).not.toBeChecked()
+  await page.getByTestId('settings-done').click()
+  await expectLabel(page, '')
+  await page.evaluate(() => { (window as unknown as { shownBests: string[] }).shownBests.length = 0 })
+  await enter(page, '10.00')
+  await expect(offer(page)).toContainText('New 3×3 PB: 10.00 single')
+  expect(await shown(page)).toEqual([])
+})
+
+test('a best without the card message is still read out', async ({ page }) => {
+  await open(page, { settings: { ...typed, pbCard: { ...ALL, enabled: false } } })
+  await enter(page, '11.25')
+  await expect(heard(page).filter({ hasText: 'New 3×3 PB: 11.25 single, 13.00 ao5' })).toHaveCount(1)
+  await expect(confetti(page)).toBeVisible()
+  await expect(offer(page)).toHaveCount(0)
+})
+
+test('nothing celebrates a first average, a tie or a slower solve', async ({ page }) => {
+  await open(page, { times: [], settings: typed })
+  // The other session already has 18.00, and too few solves for an average.
+  for (const time of ['18.00', '19.00', '19.50', '19.60', '19.70', '17.99']) await enter(page, time)
+  await expect(confetti(page)).toBeVisible()
+  expect(await shown(page)).toEqual(['PB single by 0.01', 'confetti'])
+})
+
+test('with less motion a best only gets its label', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page, { settings: typed })
+  await enter(page, '11.25')
+  await expectLabel(page, 'PB single by 0.75, ao5 by 1.00')
+  await expect(offer(page)).toBeVisible()
+  expect(await shown(page)).toEqual(['PB single by 0.75, ao5 by 1.00'])
+  await page.getByTestId('settings-button').click()
+  await expect(page.getByTestId('pb-celebration-setting')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Preview' })).toHaveCount(0)
+})
+
+test('a penalty, a deletion or a window ends it', async ({ page }) => {
+  await open(page, { settings: typed })
+  const newest = page.getByTestId('history-row').first()
+  await enter(page, '11.25')
+  await expect(confetti(page)).toBeVisible()
+  await newest.getByRole('button', { name: /DNF/ }).click()
+  await expect(confetti(page)).toHaveCount(0)
+  await expectLabel(page, '')
+
+  await enter(page, '11.00')
+  await expect(confetti(page)).toBeVisible()
+  await newest.getByTestId('history-main').click()
+  await page.getByRole('menuitem', { name: 'Delete solve' }).click()
+  await expect(confetti(page)).toHaveCount(0)
+  await expectLabel(page, '')
+
+  await enter(page, '10.75')
+  await expect(confetti(page)).toBeVisible()
+  await page.getByTestId('settings-button').click()
+  await expect(confetti(page)).toHaveCount(0)
+  await page.getByTestId('settings-done').click()
+  // The time below is still a best, but the party is over.
+  await expect.poll(() => page.locator('.timer-display').getAttribute('data-best')).toContain('single')
+  await expect(confetti(page)).toHaveCount(0)
+})
+
+test('Settings keeps the choice and previews the confetti above the window', async ({ page }) => {
+  await open(page, { settings: typed })
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('pb-card-setting').click()
+  await page.getByTestId('pb-celebration-setting-ao5').click()
+  await page.getByRole('button', { name: 'Preview' }).click()
+  await expect(confetti(page)).toBeVisible()
+  expect(await confetti(page).boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize()! })
+  await expectDrawn(page)
+  // Only a part of the open window can be in front of it.
+  expect(await confetti(page).evaluate(canvas => !!canvas.closest('dialog[open]'))).toBe(true)
+  await page.getByTestId('settings-done').click()
+  await expect(confetti(page)).toHaveCount(0)
+
+  await page.reload()
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+  await page.getByTestId('settings-button').click()
+  await expect(page.getByTestId('pb-card-setting')).not.toBeChecked()
+  await expect(page.getByTestId('pb-celebration-setting')).toBeChecked()
+  await expect(page.getByTestId('pb-celebration-setting-single')).toBeChecked()
+  await expect(page.getByTestId('pb-celebration-setting-ao5')).not.toBeChecked()
+  await expect(page.getByTestId('pb-celebration-setting-ao12')).toBeChecked()
+})
+
+for (const [name, viewport] of [['portrait', { width: 360, height: 740 }], ['landscape', { width: 740, height: 360 }]] as const) {
+  test(`on a phone in ${name} the label fits above the time`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    // A single more than a minute faster has the longest label.
+    await open(page, { times: Array.from({ length: 12 }, (_, index) => 95_000 - index * 1000), old: [] })
+    const surface = page.getByTestId('timer-surface')
+    await page.keyboard.down('Space')
+    await expect(surface).toHaveAttribute('data-phase', 'ready')
+    await page.keyboard.up('Space')
+    await page.keyboard.press('Space')
+    await expect.poll(() => page.locator('.timer-display').getAttribute('data-best')).toMatch(/^PB.single.by.1:2\d\.\d\d, ao5.by.1\.00, ao12.by.1\.00$/)
+    await expect(confetti(page)).toBeVisible()
+    const space = await page.locator('.timer-display').evaluate(display => {
+      const label = getComputedStyle(display, '::before')
+      const stage = display.closest('.timer-stage')!.getBoundingClientRect()
+      const digits = display.getBoundingClientRect()
+      return {
+        above: digits.top - Number.parseFloat(label.height) - stage.top,
+        beside: stage.width - Number.parseFloat(label.width),
+      }
+    })
+    expect(space.above).toBeGreaterThanOrEqual(0)
+    expect(space.beside).toBeGreaterThanOrEqual(0)
+  })
+}

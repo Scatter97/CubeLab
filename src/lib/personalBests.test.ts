@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Penalty, Session, Solve } from '../types'
 import { DEFAULT_AVERAGE_TRIMMING } from './averageTrimming'
-import { bestHistory, personalBests, solveWindows } from './personalBests'
+import { bestHistory, bestsLabel, chosenBests, personalBests, solveWindows, type PersonalBest } from './personalBests'
 
 const HOUR = 3_600_000
 const NOW = 1_766_000_000_000
@@ -104,6 +104,39 @@ describe('personalBests', () => {
   it('finds nothing for a solve that is gone', () => {
     expect(found([session('a', [12_000])], 'a', single('gone'))).toEqual([])
     expect(found([session('a', [12_000])], 'gone')).toEqual([])
+  })
+})
+
+describe('chosenBests', () => {
+  const all = { enabled: true, single: true, ao5: true, ao12: true }
+  const best = (size: number, mean = false): PersonalBest => ({ id: 'a-0', size, mean, ms: 9_000, previousMs: 9_430 })
+  const bests = [best(1), best(5), best(12)]
+  const sizes = (choice: Partial<typeof all>) => chosenBests(bests, { ...all, ...choice }).map(({ size }) => size)
+
+  it('keeps every combination of the kinds, and none while it is off', () => {
+    expect(sizes({})).toEqual([1, 5, 12])
+    expect(sizes({ single: false })).toEqual([5, 12])
+    expect(sizes({ ao5: false })).toEqual([1, 12])
+    expect(sizes({ single: false, ao5: false })).toEqual([12])
+    expect(sizes({ enabled: false })).toEqual([])
+  })
+
+  it('has no choice for a mean', () => {
+    expect(chosenBests([best(3, true), best(5, true)], all)).toEqual([])
+  })
+})
+
+describe('bestsLabel', () => {
+  const best = (size: number, previousMs: number | null): PersonalBest => ({ id: 'a-0', size, mean: false, ms: 9_000, previousMs })
+
+  it('says how much faster each best is, and only breaks after a comma', () => {
+    expect(bestsLabel([best(1, 9_430)])).toBe('PB\u00a0single\u00a0by\u00a00.43')
+    expect(bestsLabel([best(1, 75_000), best(5, 9_110), best(12, 9_010)]).split(' '))
+      .toEqual(['PB\u00a0single\u00a0by\u00a01:06.00,', 'ao5\u00a0by\u00a00.11,', 'ao12\u00a0by\u00a00.01'])
+  })
+
+  it('has no difference for a first result', () => {
+    expect(bestsLabel([best(12, null)])).toBe('PB\u00a0ao12')
   })
 })
 

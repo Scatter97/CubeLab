@@ -427,6 +427,9 @@ Owners: [sessions](src/lib/sessions.ts),
   A new best from the timer or typed entry offers it in a message. The card is a
   1080 × 1080 PNG with the time, improvement, graph and scramble, to save, copy or
   share.
+- The same new bests celebrate with confetti over the page. It never takes a click, a key
+  or the focus, and the next solve ends it at once. The message and the celebration each
+  have a switch and their own choice of single, ao5 and ao12.
 - Penalties are mutually exclusive; toggling the current penalty clears it.
   Raw time stays intact; effective time and statistics recalculate.
 - Comments persist and are limited to 500 characters.
@@ -446,6 +449,7 @@ Owners: [sessions](src/lib/sessions.ts),
 Owners: [solve history](src/components/SolveHistory.tsx),
 [solve dialog](src/components/SolveDetailsDialog.tsx),
 [PB card](src/components/PbCardDialog.tsx),
+[PB celebration](src/lib/celebration.ts),
 [session mutations](src/hooks/useSessions.ts), [formatting](src/lib/format.ts).
 
 ## Statistics and calculation behavior
@@ -763,6 +767,8 @@ storage keys to the user; keys here make the inventory auditable.
 | 12-second warning / `inspectionWarning12s` | Off | Independent warning at 12 seconds elapsed. |
 | Warning display / `inspectionWarningVisualScope` | Timer | Timer surface/entire screen pulse. |
 | Say 8 and 12 seconds aloud / `inspectionVoice` | Off | Plays a recorded "Eight seconds!" and "Twelve seconds!" during inspection, in place of the warning tone and independent of the two warnings. Two beeps play if a recording cannot be loaded. |
+| PB card message / `pbCard` | On for single, ao5 and ao12 | Offers the PB card in a message after a new best of a chosen kind. Solve menus keep the card while it is off. Unticking the last kind switches it off, and the switch brings that kind back. |
+| PB celebration / `pbCelebration` | On for single, ao5 and ao12 | Confetti, small cubes and fireworks after a new best of a chosen kind, with a gold label above the time. **Preview** plays it. |
 | Theme / `theme` | Light | Light/dark/system; applied before first paint, system follows OS theme. |
 | Accent / `accentColor` | Green | Green/blue/violet/amber across themed controls and surfaces. |
 | Custom colors / `appearance` | None | Optional hex accent, page background, timer surface and timer digits layered over the theme. |
@@ -1011,7 +1017,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v10, Settings schema v37, Training schema v1, and native backup
+- Sessions schema v10, Settings schema v38, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.
@@ -1066,6 +1072,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 | MISC/imports | [event rules](src/lib/events.test.ts), [csTimer parser](src/lib/csTimerImport.test.ts), [tools flow](e2e/tools.spec.ts) |
 | Statistics/trimming | [statistics](src/lib/stats.test.ts), [trimming](src/lib/averageTrimming.test.ts), [format](src/lib/format.test.ts), [browser trimming](e2e/average-trimming.spec.ts) |
 | PB cards | [personal bests](src/lib/personalBests.test.ts), [card contents](src/lib/pbCard.test.ts), [browser flow](e2e/pb-card.spec.ts) |
+| PB celebrations | [confetti](src/lib/celebration.test.ts), [settings](src/components/PersonalBestSettings.test.tsx), [browser flow](e2e/pb-celebration.spec.ts) |
 | Scramble/tools/trends | [scrambles](src/lib/scramble.test.ts), [tool panel](src/components/ToolPanel.test.tsx), [tool selection](src/hooks/useToolPanels.test.ts), [Time Trend](src/components/TimeTrend.test.tsx), [trend calculations](src/lib/timeTrend.test.ts), [trend browser flows](e2e/time-trend.spec.ts), [tool browser flows](e2e/tools.spec.ts) |
 | Analytics | [calculations](src/lib/analytics.test.ts), [settings](src/lib/analyticsSettings.test.ts), [page](src/components/AnalyticsPage.test.tsx), [browser flows](e2e/analytics.spec.ts) |
 | Training | [domain modules](src/lib/training/), [page tests](src/components/TrainingPage.test.tsx), [deletion provenance](src/lib/trainingDeletion.test.ts), [native backup section](src/lib/training/backupSection.ts), [browser flows](e2e/training.spec.ts), [integrated flows](e2e/training-integrated.spec.ts), [native backup flows](e2e/training-backup.spec.ts) |

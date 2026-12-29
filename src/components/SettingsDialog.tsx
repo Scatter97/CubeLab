@@ -30,6 +30,7 @@ import { BackgroundPictureSettings } from './BackgroundPictureSettings'
 import { BetaBadge } from './BetaBadge'
 import { CubeColorSettings } from './CubeColorSettings'
 import { InspectionVoiceSetting } from './InspectionVoiceSetting'
+import { PersonalBestSettings } from './PersonalBestSettings'
 import { SettingRow, SettingSelect, SettingToggle } from './SettingRow'
 import { ShortcutSettings } from './ShortcutSettings'
 import { SwipeSettings } from './SwipeSettings'
@@ -846,6 +847,8 @@ function SettingsContent({
               onChange={next => onChange({ inspectionVoice: next })}
             />
           </section>
+
+          <PersonalBestSettings pbCard={settings.pbCard} pbCelebration={settings.pbCelebration} onChange={onChange} />
         </SettingsGroup>
 
         <SettingsGroup id="appearance">

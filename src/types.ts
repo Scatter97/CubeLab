@@ -288,6 +288,14 @@ export type SolveEntryMode = 'timer' | 'typing'
 /** CubeLab's own Solves panels. `csTimerSolves` replaces any of them. */
 export type SolvesView = 'list' | 'averages' | 'pace'
 
+/** What a feature does after a new personal best. The kinds are kept while it is off. */
+export interface PersonalBestChoice {
+  enabled: boolean
+  single: boolean
+  ao5: boolean
+  ao12: boolean
+}
+
 export interface Settings {
   inspectionEnabled: boolean
   inspectionCountDirection: InspectionCountDirection
@@ -388,6 +396,10 @@ export interface Settings {
   analytics: AnalyticsSettings
   /** The one practice goal, or null. */
   practiceGoal: import('./lib/practiceGoal').PracticeGoal | null
+  /** Which bests show the message with the PB card. Menus keep the card when this is off. */
+  pbCard: PersonalBestChoice
+  /** Which bests set off the confetti. */
+  pbCelebration: PersonalBestChoice
 }
 
 /**

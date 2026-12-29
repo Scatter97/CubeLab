@@ -78,6 +78,8 @@ interface TimerStageProps {
   runningAction?: string
   /** Current averages drawn below the digits. Typed entry draws its own. */
   averages?: TimerAverage[]
+  /** What the latest solve was a personal best in, drawn above the digits. */
+  personalBest?: string
   /** Swipes that act on the last solve and the scramble. Only phones give these. */
   swipes?: TimerSwipes
   /** `at` is when a touch landed, if the press was kept back to rule out a swipe. */
@@ -152,6 +154,7 @@ export function TimerStage({
   phaseStrip = null,
   runningAction = 'stop',
   averages = [],
+  personalBest,
   swipes,
   onPress,
   onRelease,
@@ -407,6 +410,7 @@ export function TimerStage({
           <span
             className="timer-display"
             data-font={timerFont}
+            data-best={personalBest}
             style={{ '--digits': Math.max(5, mainValue.length) } as React.CSSProperties}
             data-testid="timer-display"
             aria-hidden="true"

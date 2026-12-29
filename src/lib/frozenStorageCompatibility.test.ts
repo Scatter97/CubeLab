@@ -159,7 +159,7 @@ describe('frozen fixtures for events added within v7 and v8', () => {
   })
 })
 
-describe('frozen settings fixtures v1–v37', () => {
+describe('frozen settings fixtures v1–v38', () => {
   for (let version = 1; version <= SETTINGS_STORAGE_VERSION; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {
       const raw = readText(`settings-v${version}.json`)
@@ -198,6 +198,8 @@ describe('frozen settings fixtures v1–v37', () => {
       })
       expect(first.settings.blind).toEqual(version >= 36 ? fixture.settings.blind : null)
       expect(first.settings.experimentalUiComponents).toBe(version >= 32)
+      expect(first.settings.pbCard).toEqual({ enabled: version < 38, single: true, ao5: version < 38, ao12: true })
+      expect(first.settings.pbCelebration).toEqual({ enabled: true, single: version < 38, ao5: true, ao12: true })
       expect(first.settings.showHoldProgressBar).toBe(version < 15)
       expect(first.settings.timerInputMode).toBe(version >= 16 ? 'both' : 'keyboard')
       expect(first.settings.solveEntryMode).toBe(version >= 26 ? 'typing' : 'timer')

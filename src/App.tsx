@@ -60,6 +60,7 @@ import { TimeEntry } from './components/TimeEntry'
 import { AverageButtons, TimerAverages, type TimerAverage } from './components/TimerAverages'
 import { PhaseStrip } from './components/PhaseStrip'
 import { TimerStage } from './components/TimerStage'
+import { PbCelebration } from './components/PbCelebration'
 import { Toast } from './components/Toast'
 import { useBackupFiles } from './hooks/useBackupFiles'
 import { useOnboardingActions, type OnboardingState } from './hooks/useOnboardingActions'
@@ -119,13 +120,13 @@ import { sessionCsv, sessionCsvFileName } from './lib/sessionCsv'
 import { downloadFile } from './lib/downloadFile'
 import type { StatWindow } from './lib/statWindows'
 import { stageTrainingSnapshot } from './lib/training/storage'
-import { getEventLabel, isBlindfoldedEvent, isUnscrambledEvent } from './lib/events'
+import { getEventDefinition, getEventLabel, isBlindfoldedEvent, isUnscrambledEvent } from './lib/events'
 import { mixSessionToContinue, sessionForGoal, type MixTrainingBlock } from './lib/dailyMix'
 import { canHaveGoal } from './lib/practiceGoal'
 import { formatSolveCount, formatStatValue, formatTime } from './lib/format'
 import { countSolves, getSessionSummary } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
-import { personalBests, solveWindows, windowLabel, type PersonalBest } from './lib/personalBests'
+import { bestsLabel, chosenBests, personalBests, solveWindows, windowLabel, type PersonalBest } from './lib/personalBests'
 import type { PbCardRequest } from './components/PbCardDialog'
 import { resultLabel, type ShortcutAction } from './lib/shortcuts'
 import { calculateAverage, getSessionStats, type StatResult } from './lib/stats'
@@ -199,6 +200,8 @@ const SplitSessionDialog = lazy(() =>
 )
 const PbCardDialog = lazy(() => import('./components/PbCardDialog'))
 const PB_CARD_ACTION = 'PB card'
+const newBests = (event: PuzzleEvent, bests: readonly PersonalBest[]) =>
+  `New ${getEventLabel(event)} PB: ${bests.map(best => `${formatTime(best.ms)} ${windowLabel(best)}`).join(', ')}`
 const Onboarding = lazy(() =>
   import('./components/Onboarding').then((module) => ({
     default: module.Onboarding,
@@ -436,6 +439,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const pendingRecord = useRef<string | null>(null)
   const pendingBest = useRef<string | null>(null)
   const [pbOffer, setPbOffer] = useState<{ sessionId: string; event: PuzzleEvent; bests: PersonalBest[] } | null>(null)
+  // The label stays above the time until the next solve. The confetti ends on its own.
+  const [celebration, setCelebration] = useState<{ solve: Solve; bests: PersonalBest[]; over: boolean } | null>(null)
   const handleSolve = useCallback(
     (completion: TimerCompletion, typedScramble?: string) => {
       // A typed entry passes the scramble of the render it was confirmed in.
@@ -837,6 +842,14 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     blindSetupOpen ||
     goalOpen ||
     siteReset.blocking
+  if (celebration) {
+    const solve = solves[0]
+    if (timerActive || solve?.id !== celebration.solve.id || solve.penalty !== celebration.solve.penalty) setCelebration(null)
+    else if (!celebration.over && (modalOpen || view !== 'timer' || (phone && phonePane !== 'timer'))) setCelebration({ ...celebration, over: true })
+  }
+  // Switching it off, or one kind of it, takes that off the label at once.
+  const celebrated = celebration ? chosenBests(celebration.bests, settings.pbCelebration) : []
+  const bestLabel = celebrated.length ? bestsLabel(celebrated) : undefined
   const cancelTimerBase = timer.cancel
   const timerCancel = useCallback(() => {
     // Escape cancels a hold/inspection, never a running solve. The machine
@@ -975,6 +988,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       const bests = personalBests(sessions, activeSessionId, solveWindows(recordedId), averageTrimming)
         .filter(best => best.previousMs !== null)
       if (bests.length) setPbOffer({ sessionId: activeSessionId, event: solves[0].event, bests })
+      const chosen = chosenBests(bests, settings.pbCelebration)
+      if (chosen.length) setCelebration({ solve: solves[0], bests: chosen, over: false })
+      // The label above the time is only drawn. A screen reader hears what the message leaves out.
+      const offered = chosenBests(bests, settings.pbCard)
+      const unheard = chosen.filter(best => !offered.includes(best))
+      if (unheard.length) setAnnouncement(newBests(solves[0].event, unheard))
     }
     const id = pendingRecord.current
     pendingRecord.current = null
@@ -1007,14 +1026,14 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     shownOffer.current = pbOffer
     const { sessionId, event } = pbOffer
     // The solve can be deleted or get a penalty while its offer waits.
-    const bests = personalBests(sessions, sessionId, pbOffer.bests, averageTrimming)
+    const bests = chosenBests(personalBests(sessions, sessionId, pbOffer.bests, averageTrimming), settings.pbCard)
     if (!bests.length) return
     showToast({
-      message: `New ${getEventLabel(event)} PB: ${bests.map(best => `${formatTime(best.ms)} ${windowLabel(best)}`).join(', ')}`,
+      message: newBests(event, bests),
       actionLabel: PB_CARD_ACTION,
       onAction: () => openPbCardRef.current(sessionId, bests),
     })
-  }, [averageTrimming, modalOpen, pbOffer, sessions, showToast, timerActive, toast, view])
+  }, [averageTrimming, modalOpen, pbOffer, sessions, settings.pbCard, showToast, timerActive, toast, view])
   // The readout below the timer has its own switches and keeps a dash until a
   // full window exists. Hidden Statistics rows are not in stats.averages.
   const showAo5 = settings.showTimerAo5
@@ -1871,6 +1890,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             inspectionElapsedMs={timer.inspectionElapsedMs}
             holdProgress={timer.holdProgress}
             latestSolve={solves[0] ?? null}
+            personalBest={bestLabel}
             averages={timerCsTimerLayout ? undefined : timerAverages}
             disabled={!canStart && !timerActive}
             disabledHint={
@@ -1896,6 +1916,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             runningAction={runningPhase ? `finish ${runningPhase}` : undefined}
             entry={typedEntry ? (
               <TimeEntry
+                personalBest={bestLabel}
                 averages={timerCsTimerLayout ? undefined : timerAverages}
                 timerFont={settings.timerFont}
                 showHoldProgressBar={settings.showHoldProgressBar}
@@ -2162,6 +2183,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
       </div>
+
+      {celebration && !celebration.over ? (
+        <PbCelebration key={celebration.solve.id} sizes={celebration.bests.map(best => best.size)}
+          layers={getEventDefinition(celebration.solve.event)?.cubeSize ?? 3}
+          onDone={() => setCelebration(current => current && { ...current, over: true })} />
+      ) : null}
 
       <SolveDetailsDialog
         solves={solves}

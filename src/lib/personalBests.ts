@@ -3,8 +3,9 @@
  * best when it beat every earlier result of its kind for that event, in every
  * session. Ties do not count, and averages never span two sessions.
  */
-import type { AverageTrimming, Session, Solve } from '../types'
+import type { AverageTrimming, PersonalBestChoice, Session, Solve } from '../types'
 import { isDateTimestamp } from './dates'
+import { formatTime } from './format'
 import { variableCube } from './practiceScramble'
 import { calculateMeanFromTimes, calculateRollingAverages, effectiveTimeMs, type StatResult } from './stats'
 import type { StatWindow } from './statWindows'
@@ -29,6 +30,20 @@ export function solveWindows(id: string): StatWindow[] {
 
 export function windowLabel({ size, mean }: Pick<StatWindow, 'size' | 'mean'>): string {
   return size === 1 ? 'single' : `${mean ? 'mo' : 'ao'}${size}`
+}
+
+/** The bests of the kinds someone chose for this. */
+export function chosenBests(bests: readonly PersonalBest[], choice: PersonalBestChoice): PersonalBest[] {
+  const sizes = [choice.single && 1, choice.ao5 && 5, choice.ao12 && 12]
+  return choice.enabled ? bests.filter(({ size, mean }) => !mean && sizes.includes(size)) : []
+}
+
+/** "PB single by 0.43, ao5 by 0.11". A line may break only after a comma. */
+export function bestsLabel(bests: readonly PersonalBest[]): string {
+  return bests.map((best, index) => {
+    const faster = best.previousMs === null ? '' : ` by ${formatTime(best.previousMs - best.ms)}`
+    return `${index ? '' : 'PB '}${windowLabel(best)}${faster}`.replaceAll(' ', '\u00a0')
+  }).join(', ')
 }
 
 /** Solves that compete for the same best. Each N×N size is its own puzzle. */

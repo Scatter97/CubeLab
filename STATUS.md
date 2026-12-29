@@ -5,6 +5,28 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## PB celebrations, and a choice of bests — 2026-12-29 (branch `claude/pb-celebration`, not released)
+
+A new best single, ao5 or ao12 sets off confetti in the cube's colors, small tumbling cubes, a
+gold flash and one firework for each solve in the result, for about six seconds. A gold label
+above the time says how much faster it was and stays until the next solve. This also works for
+typed times and a Bluetooth timer. The confetti takes no clicks, keys or focus. A hold for the
+next solve removes it, and so do a window, another page, a penalty and a deletion. A first
+single, ao5 or ao12, or a tie, is not a new best. A device that asks for less motion only gets
+the label. Without the card message, a screen reader still hears the new best.
+
+**Settings → Timer → Personal bests** has a switch for the PB card message and one for the
+celebration, each with its own single, ao5 and ao12, and a **Preview**. All start on. Settings
+move to schema **v38**. The safety review is in `tests/fixtures/storage/README.md`.
+`src/lib/celebration.ts` moves and draws the pieces, and
+`src/components/PbCelebrationCanvas.tsx` is loaded for the first best.
+
+**Measured** on this computer at 1920×1080, while other suites ran: a frame takes about 2 ms
+with the graphics card (also at 3840×2160; 1.3 ms at a phone's size), and without it 10–12 ms in
+Chromium and Firefox and 21–26 ms in WebKit. In each browser, nine holds pressed during the
+confetti removed it before the timer changed color. That change came up to two frames later than
+without confetti, but the times saved were as exact.
+
 ## A sign that time cues are on — 2026-12-29 (0.21.261229:0)
 
 Time cues beep during solves with the Metronome closed, and nothing showed it. An alarm
@@ -138,7 +160,8 @@ improvement, a graph of every result so far, and the scramble with its net. The 
 menu, the solve window and the statistics report offer it for any result that was a best
 when it was set. `src/lib/personalBests.ts` decides what was a best, `src/lib/pbCard.ts`
 what the card says and `src/lib/pbCardImage.ts` draws it on a canvas. The message after a
-best has no switch. No stored data, settings or schemas changed, and nothing is uploaded.
+best got a switch later, with the PB celebrations. No stored data, settings or schemas
+changed, and nothing is uploaded.
 
 **Verification** — on the release: typecheck, lint (0 errors) and a production build pass.
 The full Vitest suite, which includes the `check:data` files, passed 2,522 of 2,523. The

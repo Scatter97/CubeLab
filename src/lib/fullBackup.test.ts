@@ -49,7 +49,7 @@ async function sealedFixture(sessionFile = 'sessions-v10.json') {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
     [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, sessionFile), 'utf8'),
-    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v37.json'), 'utf8'),
+    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v38.json'), 'utf8'),
     [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
   })
   const opened = await openLocalRepository(idb)
@@ -129,6 +129,10 @@ describe('complete backup format', () => {
     delete resealed.data.settings.experimentalUiComponents
     expect(resealed.data.settings.practiceGoal).toBeNull()
     delete resealed.data.settings.practiceGoal
+    for (const key of ['pbCard', 'pbCelebration']) {
+      expect(resealed.data.settings[key]).toEqual({ enabled: true, single: true, ao5: true, ao12: true })
+      delete resealed.data.settings[key]
+    }
     expect(resealed.data.settings.analytics.sections.pop()).toEqual({ id: 'breakdown', visible: true, wide: false })
     expect(resealed.data).toEqual(file.data)
     expect(await sha256Hex(new TextEncoder().encode(canonicalJson(resealed.data))))
@@ -181,6 +185,8 @@ describe('complete backup format', () => {
       cubeColors: { U: '#222222', D: null, F: null, B: null, R: null, L: '#ff66cc' },
       blind: { top: 'D', front: 'R', edgeSwap: 'UF-UR', words: { AB: 'Abacus', CT: 'Cart' } },
       experimentalUiComponents: true,
+      pbCard: { enabled: false, single: true, ao5: false, ao12: true },
+      pbCelebration: { enabled: true, single: false, ao5: true, ao12: true },
       solvesView: 'averages', csTimerSolves: false, csTimerSolveMenu: true, solvesAo5: false, solvesAo12: false,
     })
     expect(sealed.opened.counts.solves).toBeGreaterThan(0)
@@ -284,6 +290,8 @@ describe('complete backup format', () => {
       cubeColors: { U: null, D: null, F: null, B: null, R: null, L: null },
       blind: null,
       experimentalUiComponents: false,
+      pbCard: { enabled: true, single: true, ao5: true, ao12: true },
+      pbCelebration: { enabled: true, single: true, ao5: true, ao12: true },
       solvesView: 'list', csTimerSolves: false, csTimerSolveMenu: false, solvesAo5: true, solvesAo12: true,
     })) {
       file.data.settings[key] = 'true'

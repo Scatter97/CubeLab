@@ -608,6 +608,10 @@ These are current boundaries; dated repair details are in the
 - **A PB card shows a 2D net only where Draw Scramble has one.** Other puzzles, relays
   and multi-blind show the scramble as text. The text of a very large N×N scramble is
   cut short.
+- **A PB celebration is drawn over the page.** For 5 to 7 seconds confetti crosses the
+  scramble, the times and the buttons, which keep working. It only follows a solve that
+  you just finished on the Timer, not one from an import, another tab or a corrected
+  penalty. An older build refuses a complete Google Drive backup made after this update.
 - **Session order is last-writer-wins, not review-gated.** Concurrent reorders
   converge deterministically and never remove sessions, but the losing order is
   not surfaced as a manual conflict. Equal-timestamp ties use editor-ID and

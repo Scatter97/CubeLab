@@ -310,6 +310,44 @@
   --digit-width: 3em;
 }
 
+/* A personal best, on a gold label just above the digits in every layout. */
+.timer-display[data-best]::before {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(26em, calc(100vw / var(--ui-scale, 1) - 32px));
+  padding: 0.3em 0.9em;
+  font: 700 clamp(13px, 0.13em, 22px) / 1.25 var(--font-ui);
+  letter-spacing: normal;
+  color: #2f2000;
+  text-align: center;
+  white-space: normal;
+  content: '★ ' attr(data-best);
+  background: linear-gradient(#ffd873, #f2ae2e);
+  border-radius: 1.2em;
+  box-shadow: 0 0 0 1px #0003, 0 0 28px #f2ae2e99;
+  transform: translateX(-50%);
+  animation: bestLabel 420ms ease-out;
+}
+
+/* A typed time's box and seven-segment digits have no space of their own above them. */
+.timer-display:is(.time-entry, [data-font='segmented'])[data-best]::before {
+  bottom: calc(100% + 6px);
+}
+
+@keyframes bestLabel {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 60%) scale(0.4);
+  }
+
+  60% {
+    transform: translate(-50%, -8%) scale(1.12);
+  }
+}
+
 /* ao5 and ao12 below the digits in every layout but csTimer's, which places
    them itself. The digits stay centered whether the averages show or not: this
    box spans from the digits' lower edge (half their .9 line height) to the end
