@@ -104,6 +104,7 @@ const ANALYSIS_NAMES = [
   'Session comparison',
   'Practice activity',
   'Advanced analytics',
+  'Solve breakdown',
 ]
 
 test.describe('analytics analysis rail stability', () => {

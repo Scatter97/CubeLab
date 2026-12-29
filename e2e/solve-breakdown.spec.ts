@@ -82,8 +82,8 @@ test('breaks phased solves into steps, after a layout saved without it', async (
   await page.getByTestId('analytics-customize-toggle').click()
   await expect(tabs).toHaveCount(OLD_SECTIONS.length - 1)
   await expect.poll(async () => {
-    const { analytics } = await readLiveSettings(page) as unknown as { analytics: { sections: { id: string; visible: boolean }[] } }
-    return analytics.sections.at(-1)
+    const saved = await readLiveSettings(page) as { settings: { analytics: { sections: unknown[] } } } | null
+    return saved?.settings.analytics.sections.at(-1)
   }).toMatchObject({ id: 'breakdown', visible: false })
 })
 
