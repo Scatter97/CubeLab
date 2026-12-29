@@ -181,6 +181,8 @@ test('creates an ao5 competition session, completes an inspected round and persi
   await create.getByRole('button', { name: 'Create session', exact: true }).click()
   await expect(create).toBeHidden()
 
+  // The new session shows before it is saved.
+  await expect.poll(async () => (await stored(page)).sessions.length).toBe(2)
   const created = await stored(page)
   const session = created.sessions.find((entry) => entry.id === created.activeSessionId)!
   expect(session).toMatchObject({
