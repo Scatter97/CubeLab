@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.261229:4",
+    "title": "CSV export in Backup & restore",
+    "changes": [
+      "Moved Export CSV from Session settings to a Spreadsheet section in Backup & restore, also found in Settings under Data & backups.",
+      "Added Every session, which saves all your sessions in one file and names the session and event of each solve."
+    ]
+  },
+  {
     "version": "0.11.261229:3",
     "title": "Simpler session inspection switch",
     "changes": [

@@ -1,9 +1,25 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.11.261229:3`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.11.261229:4`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## CSV export in Backup & restore — 2026-12-29 (0.11.261229:4)
+
+**Export CSV** left Session settings for a **Spreadsheet** section in Backup & restore
+and in Settings → Data & backups (`src/components/CsvExportPanel.tsx`). It saves one
+session, the open one by default, or every session in one file whose first two columns
+name the session and event. The export buttons in the solve windows are unchanged, and
+so are stored data and schemas.
+
+**Verification** — typecheck and lint pass. Full Vitest: 2,375 of 2,379; the other four
+timed out on a busy computer and passed alone. Chromium, before the last rebase:
+`session-csv`, `settings-redesign`, `session-management`, `full-backup` and
+`backup-large`, with one failure in the 25-solve automatic backup case, which pressed
+Space before the scramble was ready and then passed 4 of 4 repeats. After it, the first
+three passed again. `session-csv` passed in Firefox and WebKit before the rebase. Not
+run: the full Playwright suite.
 
 ## Session inspection switch — 2026-12-29 (0.11.261229:3)
 
