@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.12.261229:0",
+    "title": "Weekly recap",
+    "changes": [
+      "Added a weekly recap. After a week with solves, a row above the timer shows last week's solves, personal bests and biggest improvement.",
+      "Added a recap window with your solves each day, every new personal best, and your averages next to the week before. Open it from the row, or at any time from Analytics.",
+      "Fixed a wrong message about a previous Training visit that flashed when you started a Training session.",
+      "Fixed tool panels slipping behind the side panels while a scramble loads in the csTimer layout."
+    ]
+  },
+  {
     "version": "0.11.261229:4",
     "title": "CSV export in Backup & restore",
     "changes": [

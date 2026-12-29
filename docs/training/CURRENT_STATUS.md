@@ -1,6 +1,6 @@
 # CubeLab Training — Current Status
 
-**2026-12-29 clean session start (unreleased)** — Starting a session no longer flashes
+**2026-12-29 clean session start (0.12.261229:0)** — Starting a session no longer flashes
 "Finish your previous Training visit before starting a session." while the new session
 is saved, and the loading screen shows the session name and attempt count at once. Saved
 data trails the shown data until a save finishes, so check the shown data

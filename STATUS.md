@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.11.261229:4`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.12.261229:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Weekly recap — 2026-12-29 (on `claude/weekly-recap`, not released)
+## Weekly recap — 2026-12-29 (0.12.261229:0)
 
 Owner request: see the week's solves, personal bests and biggest improvement when
 CubeLab opens. A row above the timer sums up last week, Monday to Sunday, and **See
@@ -20,16 +20,18 @@ recap** opens the details. **Analytics → Weekly recap** opens them at any time
 - `e2e/storage-state.json` turns the row off, so the other specs do not depend on the
   day of the week.
 
-**Verification** — typecheck, lint (0 errors) and the full Vitest suite (2,400, 21 of
-them new) pass on 0.11.261229:4. Playwright, four workers, one browser at a time:
-`weekly-recap` 10 of 10 in Chromium, Firefox and WebKit. Chromium `timer`,
-`drive-sign-in`, `analytics`, `analytics-layout`, `cstimer-layout`, `phone-layout`,
-`onboarding`, `accessibility`, `site-reset` and `experimental-ui`: 263 of 265. The two
-failures were older bugs, fixed in the next entry. The row and window were looked at in
-the separate, merged, csTimer, phone and landscape layouts. Not run: the full Playwright
-suite, and the existing specs in Firefox and WebKit.
+**Verification** — typecheck, lint (0 errors), `check:data` (402) and the production
+build pass, and the build keeps the recap window for offline use. Full Vitest on the
+release: 2,398 of 2,402; the other four were too slow on a busy computer and passed when
+their files ran alone. Playwright, four workers, one browser at a time: `weekly-recap`,
+`about` and the oversized export case, 21 of 21 in Chromium, Firefox and WebKit. Chromium
+`timer`, `drive-sign-in`, `analytics`, `analytics-layout`, `cstimer-layout`,
+`phone-layout`, `onboarding`, `accessibility`, `site-reset` and `experimental-ui`: 263 of
+265. The two failures were older bugs, fixed in the next entry. The row and window were
+looked at in the separate, merged, csTimer, phone and landscape layouts. Not run: the
+full Playwright suite, and the other specs in Firefox and WebKit.
 
-## Training start, tools panel and logo name — 2026-12-29 (on `claude/weekly-recap`, not released)
+## Training start, tools panel and logo name — 2026-12-29 (0.12.261229:0)
 
 Four older bugs, found because they made browser tests fail:
 
@@ -52,7 +54,11 @@ Chromium and 32 of 32 in WebKit. Chromium `cstimer-layout`, `phone-layout`, `too
 `draw-scramble`, `weekly-recap` and the four Training specs: 132 of 133, the other being
 the logo's name before its fix. After it, that case, `about`, `accessibility`,
 `cstimer-layout` and `weekly-recap` passed (46 of 46). Not run: the full Playwright
-suite, and the full Vitest suite after these four fixes.
+suite.
+
+The oversized export case in `timer.spec.ts` (2382) failed in WebKit because
+of the test itself: WebKit kept using the altered worker it was given. Only the test
+changed.
 
 ## CSV export in Backup & restore — 2026-12-29 (0.11.261229:4)
 
