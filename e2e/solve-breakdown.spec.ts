@@ -26,6 +26,12 @@ async function openBreakdown(page: Page) {
       version: 9, activeSessionId: 'steps', sessions: [{
         id: 'steps', name: 'Steps', event: '333', kind: 'phased', phases: ['Cross', 'F2L', 'OLL', 'PLL'],
         createdAt: now, updatedAt: now, solves,
+      }, {
+        id: 'long', name: 'Long', event: '333', kind: 'phased',
+        phases: Array.from({ length: 10 }, (_, step) => `Step number ${step + 1} here`),
+        createdAt: now, updatedAt: now, solves: solves.slice(0, 1).map((solve) => ({
+          ...solve, id: 'long', createdAt: 1, phaseSplitsMs: Array.from({ length: 9 }, (_, step) => (step + 1) * 1_000),
+        })),
       }],
     }))
     // A layout saved before this analysis existed.
@@ -85,12 +91,18 @@ for (const width of [320, 390, 820]) {
   test(`fits a ${width}px wide screen`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await openBreakdown(page)
-    const overflow = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll(
+    const overflow = () => page.evaluate(() => [document.documentElement, ...document.querySelectorAll(
       '.solve-breakdown, .solve-breakdown .analytics-table-wrap, .solve-breakdown-bars',
     )].map((element) => element.scrollWidth - element.clientWidth))
-    expect(overflow).toEqual([0, 0, 0, 0])
+    expect(await overflow()).toEqual([0, 0, 0, 0])
     const row = page.getByRole('row', { name: /^F2L/ })
     await row.scrollIntoViewIfNeeded()
     await expect(row).toBeInViewport()
+
+    // Ten long names are cut short in the menu and wrap in the table.
+    await page.getByTestId('solve-breakdown-steps').click()
+    await page.getByRole('option', { name: /^Step number 1 here/ }).click()
+    await expect(page.getByRole('row', { name: /^Step number 10 here/ })).toBeAttached()
+    expect(await overflow()).toEqual([0, 0, 0, 0])
   })
 }

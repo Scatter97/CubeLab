@@ -12,6 +12,7 @@ import {
   type BreakdownGroup,
   type StepChange,
 } from '../lib/solveBreakdown'
+import type { Session } from '../types'
 import { AnalyticsLineChart, type AnalyticsSeries } from './AnalyticsCharts'
 import { Select } from './Select'
 import './solve-breakdown.css'
@@ -32,22 +33,26 @@ const CHANGE_LABELS: Record<StepChange, string> = {
 interface Props {
   /** Solves matching the Analytics filters, oldest first. */
   solves: readonly AnalyticsSolve[]
-  hasPhasedSession: boolean
+  /** Every session, to explain why there are no step times. */
+  sessions: readonly Session[]
   onSelectSolve: (solve: AnalyticsSolve) => void
   onStartTraining?: () => void
 }
 
 /** Where the time of a phased solve goes, how that changed, and which step to practice. */
-export function SolveBreakdown({ solves, hasPhasedSession, onSelectSolve, onStartTraining }: Props) {
+export function SolveBreakdown({ solves, sessions, onSelectSolve, onStartTraining }: Props) {
   const groups = useMemo(() => breakdownGroups(solves), [solves])
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const group = groups.find((entry) => entry.key === selectedKey) ?? groups[0]
   if (!group) {
+    const phased = sessions.filter((session) => session.kind === 'phased')
     return (
       <p className="analytics-empty" role="status" data-testid="solve-breakdown-empty">
-        {hasPhasedSession
-          ? 'No solves with step times match these filters.'
-          : 'No step times yet. Make a new session, choose Phased as its type and name your steps, such as Cross, F2L, OLL and PLL. Then press the timer at the end of each step.'}
+        {phased.length === 0
+          ? 'No step times yet. Make a new session, choose Phased as its type and name your steps, such as Cross, F2L, OLL and PLL. Then press the timer at the end of each step.'
+          : phased.every((session) => session.unofficial)
+            ? 'Your phased sessions are unofficial, and unofficial sessions are not included in Analytics.'
+            : 'No solves with step times match these filters.'}
       </p>
     )
   }
@@ -59,6 +64,7 @@ export function SolveBreakdown({ solves, hasPhasedSession, onSelectSolve, onStar
           <label>
             Steps
             <Select
+              className="solve-breakdown-select"
               value={group.key}
               ariaLabel="Steps to show"
               testId="solve-breakdown-steps"

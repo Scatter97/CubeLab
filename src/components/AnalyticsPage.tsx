@@ -2217,7 +2217,7 @@ export default function AnalyticsPage({
     : selectedAnalysis.id === 'breakdown' ? (
         <SolveBreakdown
           solves={filtered}
-          hasPhasedSession={sessions.some((session) => session.kind === 'phased')}
+          sessions={allSessions}
           onSelectSolve={setSelectedSolve}
           onStartTraining={onStartTraining}
         />

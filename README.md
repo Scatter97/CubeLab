@@ -1061,7 +1061,7 @@ Only phased sessions record phases, and their solves always come from the timer:
 typed entry is off there. The phases and the session type cannot change after the
 session is created. Phase times do not include a +2. Statistics, personal bests
 and Analytics use the whole solve, and Analytics counts these sessions as
-Practice. **Analytics → Solve breakdown** uses the phase times: see below.
+Practice. **Analytics → Solve breakdown** uses the phase times; see [Analytics](#analytics).
 
 **Unofficial** in the create dialog and in **Session settings** leaves every
 solve in the session, past and future, out of Analytics. Uncheck it to bring

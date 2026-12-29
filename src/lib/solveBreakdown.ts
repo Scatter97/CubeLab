@@ -18,6 +18,17 @@ export interface BreakdownGroup {
   times: readonly (readonly number[])[]
 }
 
+/** Every solve of a session shares its list of names, so each list is read once. */
+const namesKeys = new WeakMap<readonly string[], string>()
+function stepsKey(event: PuzzleEvent, phases: readonly string[]): string {
+  let names = namesKeys.get(phases)
+  if (names === undefined) {
+    names = JSON.stringify(phases.map((name) => name.toLowerCase()))
+    namesKeys.set(phases, names)
+  }
+  return `${event} ${names}`
+}
+
 /**
  * Solves that can be compared step by step: the same event and the same step
  * names, whichever session they are in. The most recently used group is first.
@@ -30,30 +41,23 @@ export function breakdownGroups(solves: readonly AnalyticsSolve[]): BreakdownGro
     solves: AnalyticsSolve[]
     times: number[][]
   }>()
-  const keys = new Map<readonly string[], string>()
   for (const solve of solves) {
-    if (!solve.phases || solve.penalty === 'dnf') continue
-    const times = phaseTimes(solve, solve.phases.length)
-    if (!times) continue
-    let names = keys.get(solve.phases)
-    if (names === undefined) {
-      names = JSON.stringify(solve.phases.map((name) => name.toLowerCase()))
-      keys.set(solve.phases, names)
-    }
-    const key = `${solve.event} ${names}`
+    const { event, phases, penalty } = solve
+    const times = phases && penalty !== 'dnf' ? phaseTimes(solve, phases.length) : null
+    if (!phases || !times) continue
+    const key = stepsKey(event, phases)
     let group = groups.get(key)
-    if (group) {
-      // Map order then ends with the group of the latest solve.
-      groups.delete(key)
-      group.steps = solve.phases
-    } else {
-      group = { key, event: solve.event, steps: solve.phases, solves: [], times: solve.phases.map(() => []) }
+    if (!group) {
+      group = { key, event, steps: phases, solves: [], times: phases.map(() => []) }
+      groups.set(key, group)
     }
-    groups.set(key, group)
+    group.steps = phases
     group.solves.push(solve)
-    times.forEach((time, step) => group.times[step]!.push(time))
+    for (let step = 0; step < times.length; step += 1) group.times[step]!.push(times[step]!)
   }
-  return [...groups.values()].reverse()
+  return [...groups.values()].sort(
+    (left, right) => solves.lastIndexOf(right.solves.at(-1)!) - solves.lastIndexOf(left.solves.at(-1)!),
+  )
 }
 
 export type StepChange = 'faster' | 'slower' | 'same'
@@ -169,7 +173,7 @@ const PRACTICE_TIPS: ReadonlyMap<string, PracticeTip> = new Map([
   ['second block', { text: 'Turn a little slower and look for the next pieces while you solve these.' }],
   ['cmll', { text: `${DRILL} Look at the corners while you finish the second block.` }],
   ['lse', { text: 'Practice M-slice turns, and look for the last edges while you orient them.' }],
-  ['memo', { text: 'Practice memo on its own, and go on to the next pieces instead of reviewing.' }],
+  ['memo', { text: 'Practice memo on its own, against the clock.' }],
   ['execution', { text: 'Drill the algorithms you pause before, and keep a steady pace.' }],
 ])
 /** Only a 3×3 leaves time to plan these during inspection. */
@@ -182,5 +186,7 @@ export function practiceTip(step: string, event: PuzzleEvent): PracticeTip | nul
   const name = step.toLowerCase()
   const puzzle = getEventDefinition(event)
   const inspection = puzzle?.cubeSize === 3 && puzzle.scrambleFormat === 'cube'
-  return PRACTICE_TIPS.get(name) ?? (inspection ? INSPECTION_TIPS.get(name) : undefined) ?? null
+  const tip = PRACTICE_TIPS.get(name) ?? (inspection ? INSPECTION_TIPS.get(name) : undefined) ?? null
+  // Training holds 3×3 cases, which only bigger cubes also end with.
+  return tip?.training && !((puzzle?.cubeSize ?? 0) >= 3) ? { text: tip.text } : tip
 }

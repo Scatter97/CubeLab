@@ -1,9 +1,15 @@
+/* The layout follows the panel, which interface zoom and the sidebar narrow. */
+.solve-breakdown {
+  container-type: inline-size;
+}
+
 .solve-breakdown > * {
   flex: 0 0 auto;
 }
 
-.solve-breakdown .compact-select,
+.solve-breakdown .solve-breakdown-select,
 .solve-breakdown .analytics-chart-toolbar label {
+  flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
 }
@@ -133,26 +139,26 @@
   color: var(--text-muted);
 }
 
-@media (min-width: 1101px) {
+.solve-breakdown-main:not(.has-chart) {
+  max-width: 640px;
+}
+
+@container (min-width: 800px) {
   .solve-breakdown > .solve-breakdown-main.has-chart {
     flex: 1 0 auto;
   }
 
   .solve-breakdown-main.has-chart {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-columns: minmax(min-content, 5fr) minmax(0, 6fr);
   }
 
   /* The row is as tall as the table, or the room left in the panel. */
   .analytics-analysis-content .solve-breakdown-main .analytics-chart-plot {
     flex-basis: 0;
   }
-
-  .solve-breakdown-main:not(.has-chart) {
-    max-width: 640px;
-  }
 }
 
-@media (max-width: 680px) {
+@container (max-width: 560px) {
   .solve-breakdown-table .is-before {
     display: none;
   }

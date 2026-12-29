@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { AnalyticsSolve } from '../lib/analytics'
+import type { Session } from '../types'
 import { SolveBreakdown } from './SolveBreakdown'
 
 afterEach(cleanup)
@@ -20,7 +21,7 @@ function solves(count: number, steps: (index: number) => number[], phases: reado
 }
 
 function show(data: readonly AnalyticsSolve[], props: Partial<Parameters<typeof SolveBreakdown>[0]> = {}) {
-  render(<SolveBreakdown solves={data} hasPhasedSession onSelectSolve={() => {}} {...props} />)
+  render(<SolveBreakdown solves={data} sessions={[]} onSelectSolve={() => {}} {...props} />)
 }
 const row = (name: string) =>
   within(screen.getByRole('row', { name: new RegExp(`^${name}`) })).getAllByRole('cell').map((cell) => cell.textContent)
@@ -71,10 +72,16 @@ it('switches between sets of steps, starting with the latest', () => {
   expect(screen.queryByRole('row', { name: /^First block/ })).toBeNull()
 })
 
-it('explains how to get step times, or that the filters hide them', () => {
-  show([], { hasPhasedSession: false })
+it('explains how to get step times, or why there are none', () => {
+  const phased: Session = {
+    id: 's', name: 'Steps', event: '333', kind: 'phased', phases: CFOP, createdAt: 1, updatedAt: 1, solves: [],
+  }
+  show([])
   expect(screen.getByTestId('solve-breakdown-empty')).toHaveTextContent('choose Phased as its type')
   cleanup()
-  show([])
+  show([], { sessions: [{ ...phased, unofficial: true }] })
+  expect(screen.getByTestId('solve-breakdown-empty')).toHaveTextContent('Your phased sessions are unofficial')
+  cleanup()
+  show([], { sessions: [phased, { ...phased, unofficial: true }] })
   expect(screen.getByTestId('solve-breakdown-empty')).toHaveTextContent('No solves with step times match these filters.')
 })

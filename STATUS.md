@@ -5,6 +5,14 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Solve breakdown in Analytics — 2026-12-29 (not released)
+
+Owner request: show which step of a phased solve costs the most time, compare it with
+past solves and suggest what to practice. **Analytics → Solve breakdown** does this from
+the phase times already saved (`src/lib/solveBreakdown.ts`), and solve details in
+Analytics list them. The analysis is added last to saved layouts. No schema changed;
+older complete backups still open (see `tests/fixtures/storage/README.md`).
+
 ## F2L, COLL and ZBLL Training — 2026-12-29 (0.13.261229:0)
 
 Training has five sets: F2L (41 cases), OLL, PLL, COLL (40) and ZBLL (472). Behavior is

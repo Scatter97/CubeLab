@@ -130,6 +130,9 @@ it('starts a rolling mean at its first full window', () => {
 
 it('gives tips for well-known steps, and inspection tips only for a 3×3', () => {
   expect(practiceTip('pll', '444')).toMatchObject({ training: true })
+  // Training has no cases for these.
+  expect(practiceTip('PLL', 'minx')).toEqual({ text: 'Drill the cases you hesitate on.' })
+  expect(practiceTip('OLL', '222')!.training).toBeUndefined()
   expect(practiceTip('F2L', '333')!.training).toBeUndefined()
   expect(practiceTip('Cross', '333oh')!.text).toContain('Cross Solver')
   expect(practiceTip('Cross', '555')).toBeNull()
