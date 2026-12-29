@@ -15,6 +15,7 @@ import {
   type StatInsightKind,
   type StatInsights,
 } from '../lib/statInsights'
+import { findStatWindow, type StatWindow } from '../lib/statWindows'
 import { BUILT_IN_STAT_DEFINITIONS, canShowStat } from '../lib/statDefinitions'
 import type { SessionStats, StatPair, StatResult } from '../lib/stats'
 import type { CompetitionRound } from '../lib/competition'
@@ -34,6 +35,8 @@ import { CompetitionRounds } from './competition/CompetitionRounds'
 interface StatsPanelProps {
   csTimerStats?: boolean
   onFinishReorder?: () => void
+  /** Opens the solves behind a Current or Best value in the csTimer table. */
+  onOpenResult?: (window: StatWindow) => void
   stats: SessionStats
   visibleStats: StatVisibility
   customAverages: readonly CustomAverageSetting[]
@@ -152,6 +155,7 @@ function StatRowContent({
   columns,
   dragging,
   measurement = false,
+  onOpen,
 }: {
   row: StatRowModel
   precision: StatPrecision
@@ -160,6 +164,7 @@ function StatRowContent({
   columns?: StatColumn[]
   dragging?: StatColumn | null
   measurement?: boolean
+  onOpen?: (row: StatRowModel, which: 'current' | 'best') => void
 }) {
   const showCurrent = metricVisibility.current
   const showBest = metricVisibility.best
@@ -173,6 +178,15 @@ function StatRowContent({
   const hasSecondary = showBpa || showWpa || display !== null
 
   if (columns) {
+    const result = (which: 'current' | 'best', text: string, empty: boolean) => onOpen && !empty ? (
+      <button type="button" aria-haspopup="dialog"
+        aria-label={`${which === 'current' ? 'Current' : 'Best'} ${row.kind === 'single' ? 'single' : row.label} ${text}`}
+        onClick={event => {
+          // Safari does not focus a clicked button, and the dialog returns focus here.
+          event.currentTarget.focus({ preventScroll: true })
+          onOpen(row, which)
+        }}>{text}</button>
+    ) : text
     return (
       <>
         <th scope="row">{row.kind === 'single' ? 'time' : row.label}</th>
@@ -180,11 +194,11 @@ function StatRowContent({
           switch (key) {
             case 'current':
               return <td key={key} data-lifted={dragging === key || undefined} className={`stat-result ${resultClass(row.pair.latest)}`} data-testid={measurement ? undefined : row.currentTestId}>
-                {formatStatValue(row.pair.latest, precision)}
+                {result('current', formatStatValue(row.pair.latest, precision), row.pair.latest === null)}
               </td>
             case 'best':
               return <td key={key} data-lifted={dragging === key || undefined} className={row.pair.best === null ? 'is-empty' : 'stat-result'} data-testid={measurement ? undefined : row.testId}>
-                {formatOptionalTime(row.pair.best, precision)}
+                {result('best', formatOptionalTime(row.pair.best, precision), row.pair.best === null)}
               </td>
             case 'target':
               return <td key={key} data-lifted={dragging === key || undefined} title={display?.title} data-testid={measurement ? undefined : `target-${row.key}`}>
@@ -288,6 +302,7 @@ export const StatsPanel = memo(function StatsPanel({
   stats,
   csTimerStats = false,
   onFinishReorder,
+  onOpenResult,
   visibleStats,
   customAverages,
   metricVisibility,
@@ -389,6 +404,13 @@ export const StatsPanel = memo(function StatsPanel({
   const { columns, dragging, start, rowHandlers, tableRef, doneRef } =
     useStatColumns(metricVisibility, onFinishReorder)
 
+  const openResult = onOpenResult && !editing
+    ? (row: StatRowModel, which: 'current' | 'best') => {
+        const window = findStatWindow(solves, which, row.kind, row.size, trimming)
+        if (window) onOpenResult(window)
+      }
+    : undefined
+
   function renderTable(measurement: boolean) {
     const interactive = editing && !measurement
     return (
@@ -418,7 +440,7 @@ export const StatsPanel = memo(function StatsPanel({
           <tbody>
             {tiles.map(row => (
               <tr key={row.key} data-testid={measurement ? undefined : `stat-row-${row.key}`}>
-                <StatRowContent columns={columns} dragging={dragging} measurement={measurement} row={row} precision={precision}
+                <StatRowContent columns={columns} dragging={dragging} measurement={measurement} row={row} precision={precision} onOpen={openResult}
                   metricVisibility={metricVisibility} insights={insightsByKey.get(row.key) ?? null} />
               </tr>
             ))}

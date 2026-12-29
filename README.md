@@ -679,7 +679,8 @@ In the csTimer dialog, OK in the penalty strip clears a penalty. Penalty
 changes save immediately. Start typing to focus the comment box, and press
 <kbd>Enter</kbd> to save and close (<kbd>Shift</kbd>+<kbd>Enter</kbd> adds a
 line); comments also save on their own as you type and when the dialog closes. Click the displayed time or scramble
-to copy it. Use **1-solve stat. → Copy** to share the full result.
+to copy it. Use **1-solve stat. → Copy** to share the full result, or **Export CSV**
+to save it as a file.
 Copy feedback uses the usual temporary notification or, for scrambles,
 the CubeLab logo when enabled. Save errors stay in the dialog.
 Deleting a solve requires confirmation and offers Undo. For a matching
@@ -1546,6 +1547,11 @@ to choose the same rows, custom averages
 and Current, Best, Target, BPA and WPA metrics in either layout. Switching
 layouts keeps your choices. The table fills the height selected with the same
 divider as the cards. Wide results wrap within table cells.
+
+Click a value under **current** or **best** in the csTimer table to see the solves
+behind it: one solve for the time row, or every solve in that mean or average. The
+text is selected, ready to copy, and **Export CSV** saves those solves. If several
+results tie for the best, the earliest one opens. Target, BPA and WPA are not clickable.
 
 With at least two visible metrics, open **Settings → Statistics → Customize
 statistics panel → Reorder columns** (hidden on phones, which keep the cards).

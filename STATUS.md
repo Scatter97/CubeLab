@@ -5,6 +5,17 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Clickable values in the csTimer statistics table — 2026-12-28 (not released)
+
+**current** and **best** values in the csTimer statistics table open the solves behind
+them, as in csTimer: the report opens with its text selected, with **Export CSV**,
+**Copy** and **OK**. Ties open the earliest best (`src/lib/statWindows.ts`). The same
+window from the Solves table also selects its text and offers **Export CSV**. No solve,
+setting or schema changed.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors), the affected Vitest
+files (35), `statistics.spec.ts` with `cstimer-solves.spec.ts` in Chromium and WebKit
+(25 each), and the new case in Firefox. Not run: the full suites and `npm run check:data`.
 ## WebKit test fixes — 2026-12-28 (0.11.261228:4, tests only)
 
 Two WebKit failures came from the tests, not the app.

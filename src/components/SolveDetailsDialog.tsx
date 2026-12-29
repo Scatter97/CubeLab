@@ -9,7 +9,7 @@ import { isDateTimestamp } from '../lib/dates'
 import { isUnscrambledEvent } from '../lib/events'
 import { formatEffectiveSolveTime, formatStatValue, formatTime } from '../lib/format'
 import { MAX_SOLVE_COMMENT_LENGTH } from '../lib/sessions'
-import { calculateAverage, effectiveTimeMs } from '../lib/stats'
+import { calculateAverage, calculateMeanOf3, effectiveTimeMs } from '../lib/stats'
 import type { AverageTrimming, Penalty, PuzzleEvent, Solve, StatPrecision } from '../types'
 import { CloseIcon, CopyIcon, TrashIcon } from './Icons'
 import { PhaseTimes } from './PhaseTimes'
@@ -20,7 +20,11 @@ const SAVE_FAILED = 'Could not save. Your draft is still here. Try again.'
 interface Props {
   solves: readonly Solve[]
   index: number
-  size: 1 | 5 | 12
+  size: number
+  /** An untrimmed mean, such as mo3, instead of an average. */
+  mean?: boolean
+  /** Opens a single solve on its text report. */
+  startWithReport?: boolean
   event: PuzzleEvent
   /** Set for a solve in a phased session. */
   phases?: readonly string[]
@@ -30,6 +34,8 @@ interface Props {
   onSetComment: (id: string, comment: string) => boolean | Promise<boolean>
   onDelete: (id: string) => void
   onReplay: (text: string) => void
+  /** Saves the reported solves, given newest first, as a CSV file. */
+  onExportCsv?: (solves: Solve[]) => void
   onNotify: (message: string) => void
   notification?: ReactNode
   onClose: () => void
@@ -40,15 +46,21 @@ function resultText(solve: Solve) {
   return formatEffectiveSolveTime(solve) + (solve.penalty === '+2' ? '+' : '')
 }
 
-function reportText({ solves, index, size, trimming, precision }: Props) {
+function windowName({ size, mean }: Pick<Props, 'size' | 'mean'>) {
+  return `${mean ? 'mo' : 'ao'}${size}`
+}
+
+function reportText({ solves, index, size, mean, trimming, precision }: Props) {
   const entries = solves.slice(index, index + size).reverse()
   const excluded = new Set<Solve>()
   let heading = 'Single'
-  if (size > 1) {
+  if (mean) {
+    heading = `${windowName({ size, mean })}  ${formatStatValue(calculateMeanOf3(entries), precision)}`
+  } else if (size > 1) {
     const { better, worse } = getAverageTrimCounts(size, trimming)
     const sorted = [...entries].sort((a, b) => (effectiveTimeMs(a) ?? Infinity) - (effectiveTimeMs(b) ?? Infinity))
     for (const entry of [...sorted.slice(0, better), ...sorted.slice(size - worse)]) excluded.add(entry)
-    heading = `ao${size}  ${formatStatValue(calculateAverage(entries, size, trimming), precision)}`
+    heading = `${windowName({ size })}  ${formatStatValue(calculateAverage(entries, size, trimming), precision)}`
   }
   const rows = entries.map((item, i) => {
     const time = resultText(item)
@@ -68,13 +80,15 @@ export function SolveDetailsDialog(props: Props) {
   useEffect(() => {
     if (open) {
       skipFocusRestore.current = false
+      // Focusing a report selects its text, ready to copy.
+      dialogRef.current?.querySelector<HTMLElement>('.solve-report')?.focus({ preventScroll: true })
     } else if (skipFocusRestore.current) {
       skipFocusRestore.current = false
       if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
         document.activeElement.blur()
       }
     }
-  }, [open])
+  }, [dialogRef, open])
 
   const closeFromComment = () => {
     skipFocusRestore.current = true
@@ -117,9 +131,9 @@ function SolveDetails(
   const { busy, setBusy } = props
   const content = useRef<HTMLDivElement>(null)
   const commentRef = useRef<HTMLTextAreaElement>(null)
-  const { solves, solve, size, index, onSetPenalty, onSetComment, onDelete, onClose, onCloseFromComment, onReplay, phases } = props
+  const { solves, solve, size, mean, startWithReport, onExportCsv, index, onSetPenalty, onSetComment, onDelete, onClose, onCloseFromComment, onReplay, phases } = props
   const { draft, setDraft, flush, failed } = useCommentAutosave(solve, onSetComment, props.onNotify)
-  const [report, setReport] = useState(size > 1)
+  const [report, setReport] = useState(size > 1 || !!startWithReport)
   const [deleting, setDeleting] = useState(false)
   const [message, setMessage] = useState('')
   const number = solves.length - index
@@ -170,18 +184,20 @@ function SolveDetails(
   return (
     <div ref={content} className="dialog-content" aria-busy={busy}>
       <div className="solve-details-header">
-        <h2 id="solve-details-title">{size === 1 ? 'Solve #' + number : `ao${size} · Solves #${number - size + 1}–${number}`}</h2>
+        <h2 id="solve-details-title">{size === 1 ? 'Solve #' + number : `${windowName({ size, mean })} · Solves #${number - size + 1}–${number}`}</h2>
         <Button type="button" className="text-button" aria-label="Close" disabled={busy} onClick={onClose}><CloseIcon /></Button>
       </div>
       {report ? (
         <>
           <Textarea className="solve-report" aria-label="Solve statistics" readOnly value={text}
             onFocus={event => event.currentTarget.select()} />
-          {size > 1 && <p>Parentheses mark results excluded from the average.</p>}
+          {size > 1 && !mean && <p>Parentheses mark results excluded from the average.</p>}
           <ButtonGroup className="dialog-actions">
-            {size === 1 && <Button type="button" className="button button-secondary" onClick={() => setReport(false)}>Back</Button>}
+            {size === 1 && !startWithReport && <Button type="button" className="button button-secondary" onClick={() => setReport(false)}>Back</Button>}
+            {onExportCsv && <Button type="button" className="button button-secondary"
+              onClick={() => onExportCsv(solves.slice(index, index + size))}>Export CSV</Button>}
             <Button type="button" className="button button-secondary" onClick={() => void copy(text,
-              size === 1 ? 'Solve copied to clipboard' : `ao${size} copied to clipboard`)}>Copy</Button>
+              size === 1 ? 'Solve copied to clipboard' : `${windowName({ size, mean })} copied to clipboard`)}>Copy</Button>
             <Button type="button" className="button button-primary" onClick={onClose}>OK</Button>
           </ButtonGroup>
         </>

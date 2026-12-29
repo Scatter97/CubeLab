@@ -173,3 +173,27 @@ it('does not leave focus on the trigger after closing via Enter in the comment b
   await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Comment' })).toBeNull())
   expect(trigger).toHaveFocus()
 })
+
+it('opens a single and a mean on the report, without trimming, and exports only those solves', () => {
+  const solves = [13_000, 12_000, 11_000, 10_000].map((rawMs, i) => ({
+    id: `s${4 - i}`, event: '333' as const, rawMs, scramble: 'R U', penalty: 'none' as const, comment: '', createdAt: 100 - i,
+  }))
+  const onExportCsv = vi.fn()
+  const props = {
+    solves, event: '333' as const, trimming: DEFAULT_AVERAGE_TRIMMING, precision: 'centiseconds' as const, startWithReport: true, onExportCsv,
+    onNotify: vi.fn(), onSetPenalty: vi.fn(), onSetComment: vi.fn(), onDelete: vi.fn(), onReplay: vi.fn(), onClose: vi.fn(),
+  }
+  const { unmount } = render(<SolveDetailsDialog {...props} index={1} size={3} mean />)
+  expect(screen.getByRole('heading')).toHaveTextContent('mo3 · Solves #1–3')
+  const report = screen.getByRole('textbox', { name: 'Solve statistics' })
+  expect(report).toHaveFocus()
+  expect(report).toHaveValue('mo3  11.00\n\n#1  10.00  R U\n#2  11.00  R U\n#3  12.00  R U')
+  expect(screen.queryByText(/Parentheses/)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }))
+  expect(onExportCsv).toHaveBeenCalledWith(solves.slice(1))
+  unmount()
+
+  render(<SolveDetailsDialog {...props} index={0} size={1} />)
+  expect(screen.getByRole('textbox', { name: 'Solve statistics' })).toHaveValue('Single\n\n#4  13.00  R U')
+  expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+})

@@ -108,6 +108,7 @@ import { applyOwnCubeColors } from './lib/cubeColors'
 import { restoreBackgroundPicture } from './lib/backgroundPicture'
 import { sessionCsv, sessionCsvFileName } from './lib/sessionCsv'
 import { downloadFile } from './lib/downloadFile'
+import type { StatWindow } from './lib/statWindows'
 import { stageTrainingSnapshot } from './lib/training/storage'
 import { getEventLabel, isBlindfoldedEvent, isUnscrambledEvent } from './lib/events'
 import { formatSolveCount, formatStatValue, formatTime } from './lib/format'
@@ -143,6 +144,7 @@ import type {
   Penalty,
   PuzzleEvent,
   SessionPreferences,
+  Solve,
 } from './types'
 import { activeInspectionStartedAt, type TimerCompletion, type TimerInput } from './timer/machine'
 
@@ -358,7 +360,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const [solveDetails, setSolveDetails] = useState<{
     sessionId: string
     id: string
-    size: 1 | 5 | 12
+    size: number
+    mean?: boolean
+    report?: boolean
   } | null>(null)
   const [quickComment, setQuickComment] = useState<{
     sessionId: string
@@ -765,6 +769,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const openSolveDetails = useCallback((id: string, size: 1 | 5 | 12) => {
     if (!timerActive) setSolveDetails({ sessionId: activeSession.id, id, size })
   }, [activeSession.id, timerActive])
+  const openStatResult = useCallback((result: StatWindow) => {
+    if (!timerActive) setSolveDetails({ sessionId: activeSession.id, ...result, report: true })
+  }, [activeSession.id, timerActive])
   // A window here would stop the keys from ending a phased solve.
   const bluetoothAsks = bluetoothPrompt && (bluetoothTiming || !timerActive)
   const modalOpen =
@@ -1103,6 +1110,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     },
     [activeSession.id, setInspection, timer.state.status],
   )
+
+  /** A few solves from the session. Without its rounds, which need every solve. */
+  const handleExportSolvesCsv = (chosen: Solve[]) => {
+    const part = { ...activeSession, kind: undefined, competitionFormat: undefined, solves: chosen }
+    downloadFile(sessionCsv(part), sessionCsvFileName(activeSession.name), 'text/csv;charset=utf-8')
+    handleNotify(`Exported ${formatSolveCount(chosen.length)} as a CSV file`)
+  }
 
   const handleExportSessionCsv = () => {
     downloadFile(sessionCsv(activeSession), sessionCsvFileName(activeSession.name), 'text/csv;charset=utf-8')
@@ -1798,6 +1812,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 stats={stats}
                 visibleStats={settings.statVisibility}
                 onFinishReorder={reorderingColumns ? () => setReorderingColumns(false) : undefined}
+                onOpenResult={openStatResult}
                 customAverages={settings.customAverages}
                 csTimerStats={settings.csTimerStats && !phone}
                 metricVisibility={settings.statMetricVisibility}
@@ -1950,6 +1965,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         solves={solves}
         index={detailIndex}
         size={solveDetails?.size ?? 1}
+        mean={solveDetails?.mean}
+        startWithReport={solveDetails?.report}
+        onExportCsv={handleExportSolvesCsv}
         event={activeEvent}
         phases={phases ?? undefined}
         trimming={averageTrimming}

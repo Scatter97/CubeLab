@@ -595,6 +595,43 @@ test('csTimer table shares metric choices with cards across reloads', async ({ p
   await expect(page.getByTestId('bpa-ao5')).toBeVisible()
 })
 
+test('csTimer table opens the solves behind current and best values', async ({ page }) => {
+  await seed(page)
+  await enableMetrics(page, allMetrics)
+  await toggleTable(page, true)
+  const table = page.getByRole('table', { name: 'Session statistics' })
+  // Only current and best open; ao12 has both, and the time row is a single.
+  await expect(table.getByTestId('stat-row-ao5').getByRole('button')).toHaveCount(2)
+  for (const id of ['target-ao5', 'bpa-ao5', 'wpa-ao5']) {
+    await expect(table.getByTestId(id).getByRole('button')).toHaveCount(0)
+  }
+
+  const average = table.getByRole('button', { name: /^Current ao5 / })
+  await average.click()
+  const dialog = page.getByRole('dialog', { name: 'ao5 · Solves #8–12' })
+  const report = dialog.getByRole('textbox')
+  await expect(report).toBeFocused()
+  await expect(report).toHaveValue(/^ao5 .*#8 .*\(20\.00\).*#12 +\(12\.00\)/s)
+  expect(await report.evaluate((node: HTMLTextAreaElement) => node.selectionEnd - node.selectionStart === node.value.length)).toBe(true)
+  const download = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: 'Export CSV' }).click()
+  expect((await download).suggestedFilename()).toMatch(/\.csv$/)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(average).toBeFocused()
+
+  await table.getByRole('button', { name: /^Best mo3 / }).click()
+  await expect(page.getByRole('dialog', { name: 'mo3 · Solves #10–12' }).getByRole('textbox')).toHaveValue(/^mo3 +13\.00/)
+  await page.keyboard.press('Escape')
+  await table.getByRole('button', { name: /^Best single / }).click()
+  await expect(page.getByRole('dialog', { name: 'Solve #12' }).getByRole('textbox')).toHaveValue(/^Single\n\n#12 +12\.00/)
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
+
+  // A clicked value must not keep Space from the timer.
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
 test('csTimer columns follow dragged headers, cancel on Escape and persist only on drop', async ({ page }) => {
   await seed(page)
   await enableMetrics(page, allMetrics)
