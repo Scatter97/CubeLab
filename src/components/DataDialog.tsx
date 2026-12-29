@@ -28,6 +28,7 @@ import { unreadablePhasesNote } from '../lib/phases'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { loadSettings } from '../lib/storage'
 import type { Session } from '../types'
+import { CsvExportPanel } from './CsvExportPanel'
 import { CubeMark } from './Icons'
 
 interface DataDialogProps {
@@ -37,6 +38,7 @@ interface DataDialogProps {
   externallyDisabled?: boolean
   onLocalBusy?: (busy: boolean) => void
   sessions: readonly Session[]
+  activeSessionId?: string
   sessionCount: number
   solveCount: number
   /** Last committed local Training store, or null when it cannot be read. */
@@ -94,6 +96,7 @@ export function DataDialog({
   externallyDisabled = false,
   onLocalBusy,
   sessions,
+  activeSessionId,
   sessionCount,
   solveCount,
   trainingData = null,
@@ -318,6 +321,7 @@ export function DataDialog({
         {importKind !== 'cstimer' && feedback}
       </section>
       {children}
+      <CsvExportPanel sessions={sessions} activeSessionId={activeSessionId} disabled={busy || externallyDisabled} />
       <section className="backup-import" aria-label="Import from another timer">
         <div>
           <h4 className="settings-subheading">Import from another timer</h4>

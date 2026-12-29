@@ -916,7 +916,7 @@ and wider).
 | Override inspection for one session | Open the session settings gear, then toggle **Inspection**. Switch it back to match Settings to follow Settings again |
 | Choose count-down or count-up inspection | Open **Settings → Timer → Inspection timer** |
 | Show 8-second or 12-second warnings | Open **Settings → Timer → Inspection warnings** |
-| Save a session as a spreadsheet file | Open the session gear and choose **Export CSV** |
+| Save one session or every session as a spreadsheet file | Open **Backup & restore**, choose what to save under **Spreadsheet**, then **Export CSV** |
 | Hear "8 seconds" and "12 seconds" | Turn on **Settings → Timer → Say 8 and 12 seconds aloud** |
 | Tune timer updates, hold time, scramble layout, and display scaling | Open **Settings**, then adjust **Timer**, **Display**, or **Scramble** |
 | Choose solve/DNF and inspection feedback | Open **Settings → Timer** and choose visual, sound, haptic, or a combination |
@@ -1091,15 +1091,6 @@ invented. The destination's phase names are kept. Splitting a phased session mak
 another one with the same phases. Both actions require a held
 confirmation and state that they cannot be undone without a previous backup.
 
-**Export CSV** in **Session settings** saves the session for a spreadsheet, one
-row per solve and oldest first: time in seconds with any +2 added (or `DNF`),
-penalty, time without the penalty, scramble, local date and comment, plus the
-round number in a competition session and a column for each phase in a phased
-one. A comment that starts like a formula gets
-a leading apostrophe so the spreadsheet shows it as text. The file is for
-reading and calculating. CubeLab cannot import it, so keep using a backup to
-move or restore data.
-
 Deleting always leaves at least one session. The
 original single-session data from earlier CubeLab versions is migrated
 automatically into **Session 1** the first time the new version loads; only
@@ -1129,6 +1120,17 @@ bound would be exceeded, CubeLab reports the measured size and creates no file
 instead of producing a backup its own reader would reject. Legacy uncompressed
 `.json` files remain importable. Manual Drive backups and automatic snapshots
 keep their separate 10 MB cap; an oversized snapshot is not uploaded.
+
+**Spreadsheet → Export CSV**, in **Backup & restore** and in **Settings → Data &
+backups**, saves one session or every session for a spreadsheet. The open session is
+chosen first. There is one row per solve, oldest first: time in seconds with any +2
+added (or `DNF`), penalty, time without the penalty, scramble, local date and
+comment, plus the round number for competition sessions and a column for each phase
+name of phased ones. **Every session** makes one file whose first two columns name
+the session and event of each solve; solve numbers start again with each session. A
+comment that starts like a formula gets a leading apostrophe so the spreadsheet shows
+it as text. The file is for reading and calculating. CubeLab cannot import it, so
+keep using a backup to move or restore data.
 
 Import detects gzip from the file bytes, not its name. Native import validates
 the application marker, format version, sessions, solves, custom definitions,
@@ -1753,7 +1755,7 @@ src/
   lib/sessions.ts        Pure session, merge/split, conversion, ordering, summary, solve and comment logic
   lib/competition.ts     Competition format registry, round assignment/grouping/results and normalization
   components/competition/ Round lists and post-round attempt summary presentation
-  lib/sessionCsv.ts      CSV export of one session
+  lib/sessionCsv.ts      CSV export of one session or every session
   lib/sessionTransfers.ts Durable partial-split ownership and redirect-aware resolution
   components/MergeSessionsDialog.tsx  Multi-source same-event merge preview and confirmation
   components/SplitSessionDialog.tsx   Solve/range selection, large-list windowing and split preview

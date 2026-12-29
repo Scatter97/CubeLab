@@ -1124,12 +1124,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     handleNotify(`Exported ${formatSolveCount(chosen.length)} as a CSV file`)
   }
 
-  const handleExportSessionCsv = () => {
-    downloadFile(sessionCsv(activeSession), sessionCsvFileName(activeSession.name), 'text/csv;charset=utf-8')
-    setSessionSettingsOpen(false)
-    showToast({ message: `Exported ${formatSolveCount(activeSession.solves.length)} as a CSV file` })
-  }
-
   const handleSetSessionUnofficial = useCallback(
     (unofficial: boolean) => {
       if (timer.state.status !== 'idle') return
@@ -1552,6 +1546,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       externallyDisabled={driveBusy}
       onLocalBusy={setLocalBackupBusy}
       sessions={sessions}
+      activeSessionId={activeSession.id}
       sessionCount={sessions.length}
       solveCount={totalSolveCount}
       trainingData={trainingBackupSnapshot.status === 'absent' ? null : savedTrainingData}
@@ -2057,7 +2052,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onRequestDelete={removal.requestDeleteSession}
         onRequestMerge={transfers.openMerge}
         onRequestSplit={transfers.openSplit}
-        onExportCsv={handleExportSessionCsv}
         onRequestConvertToPractice={removal.requestConvertToPractice}
         onClose={() => setSessionSettingsOpen(false)}
       />

@@ -1,6 +1,7 @@
 import type { Session, Solve } from '../types'
 import { getCompetitionRounds, isCompetitionSession } from './competition'
 import { isDateTimestamp } from './dates'
+import { getEventLabel } from './events'
 import { phaseTimes, sessionPhases } from './phases'
 import { effectiveTimeMs } from './stats'
 
@@ -41,36 +42,66 @@ function localDateTime(timestamp: number): string {
 
 const PENALTY_LABEL: Record<Solve['penalty'], string> = { none: '', '+2': '+2', dnf: 'DNF' }
 
-/** One row for each solve, oldest first. */
-export function sessionCsv(session: Session): string {
-  const rounds = new Map<string, number>()
-  const competition = isCompetitionSession(session)
-  if (competition) {
-    for (const round of getCompetitionRounds(session.solves, session.competitionFormat)) {
-      for (const solve of round.solves) rounds.set(solve.id, round.number)
-    }
+/** Repeated phase names in one session stay in separate columns. */
+function phaseColumns(session: Session): string[] {
+  const names: string[] = []
+  for (const phase of sessionPhases(session) ?? []) {
+    let name = phase
+    for (let copy = 2; names.includes(name); copy++) name = `${phase} ${copy}`
+    names.push(name)
   }
-  const header = ['No.', 'Time (s)', 'Penalty', 'Time without penalty (s)', 'Scramble', 'Date', 'Comment']
-  if (competition) header.push('Round')
-  const phases = sessionPhases(session) ?? []
-  header.push(...phases.map((name) => text(`${name} (s)`)))
-  const rows = session.solves.toReversed().map((solve, index) => {
-    const time = effectiveTimeMs(solve)
-    const row = [
-      String(index + 1),
-      time === null ? 'DNF' : seconds(time, 2),
-      PENALTY_LABEL[solve.penalty],
-      seconds(solve.rawMs, 3),
-      text(solve.scramble),
-      localDateTime(solve.createdAt),
-      text(solve.comment),
-    ]
-    if (competition) row.push(String(rounds.get(solve.id) ?? ''))
-    const times = phaseTimes(solve, phases.length)
-    row.push(...phases.map((_, phase) => times ? seconds(times[phase]!, 3) : ''))
-    return row
+  return names
+}
+
+function csv(sessions: readonly Session[], named: boolean): string {
+  const competition = sessions.some(isCompetitionSession)
+  const phases = [...new Set(sessions.flatMap(phaseColumns))]
+  const header = [
+    ...(named ? ['Session', 'Event'] : []),
+    'No.', 'Time (s)', 'Penalty', 'Time without penalty (s)', 'Scramble', 'Date', 'Comment',
+    ...(competition ? ['Round'] : []),
+    ...phases.map((name) => text(`${name} (s)`)),
+  ]
+  const rows = sessions.flatMap((session) => {
+    const rounds = new Map<string, number>()
+    if (isCompetitionSession(session)) {
+      for (const round of getCompetitionRounds(session.solves, session.competitionFormat)) {
+        for (const solve of round.solves) rounds.set(solve.id, round.number)
+      }
+    }
+    const ownPhases = phaseColumns(session)
+    const phaseIndexes = phases.map((name) => ownPhases.indexOf(name))
+    return session.solves.toReversed().map((solve, index) => {
+      const time = effectiveTimeMs(solve)
+      const times = phaseTimes(solve, ownPhases.length)
+      return [
+        ...(named ? [text(session.name), text(getEventLabel(solve.event))] : []),
+        String(index + 1),
+        time === null ? 'DNF' : seconds(time, 2),
+        PENALTY_LABEL[solve.penalty],
+        seconds(solve.rawMs, 3),
+        text(solve.scramble),
+        localDateTime(solve.createdAt),
+        text(solve.comment),
+        ...(competition ? [String(rounds.get(solve.id) ?? '')] : []),
+        ...phaseIndexes.map((phase) => times && phase >= 0 ? seconds(times[phase]!, 3) : ''),
+      ]
+    })
   })
   return BYTE_ORDER_MARK + [header, ...rows].map((row) => `${row.map(cell).join(',')}\r\n`).join('')
+}
+
+/** One row for each solve, oldest first. */
+export function sessionCsv(session: Session): string {
+  return csv([session], false)
+}
+
+/**
+ * Every session in one file, in their usual order. Each row names its session
+ * and event, and the solve numbers start again with each session.
+ */
+export function allSessionsCsv(sessions: readonly Session[]): string {
+  return csv(sessions, true)
 }
 
 export function sessionCsvFileName(name: string, now = new Date()): string {

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import type { Session, Solve } from '../types'
-import { sessionCsv, sessionCsvFileName } from './sessionCsv'
+import { getEventLabel } from './events'
+import { allSessionsCsv, sessionCsv, sessionCsvFileName } from './sessionCsv'
 
 const at = (second: number) => new Date(2026, 0, 2, 13, 4, second).getTime()
 
@@ -92,4 +93,37 @@ it('adds a column for each phase of a phased session', () => {
   expect(rows[0]!.slice(-2)).toEqual(['Memo (s)', 'Execution (s)'])
   expect(rows[1]!.slice(-2)).toEqual(['4.250', '5.750'])
   expect(rows[2]!.slice(-2)).toEqual(['', ''])
+})
+
+it('writes every session to one file, naming the session and event of each solve', () => {
+  const rows = parse(allSessionsCsv([
+    session([solve('2'), solve('1')], { name: '=Main, "A"' }),
+    session([], { id: 'empty', name: 'Empty' }),
+    session([solve('3', { event: '222' })], { id: 't', name: 'Second' }),
+  ]))
+  expect(rows[0]).toEqual(['Session', 'Event', 'No.', 'Time (s)', 'Penalty', 'Time without penalty (s)', 'Scramble', 'Date', 'Comment'])
+  expect(rows.slice(1).map((row) => row.slice(0, 3))).toEqual([
+    [`'=Main, "A"`, getEventLabel('333'), '1'],
+    [`'=Main, "A"`, getEventLabel('333'), '2'],
+    ['Second', getEventLabel('222'), '1'],
+  ])
+  expect(rows.every((row) => row.length === 9)).toBe(true)
+})
+
+it('shares round and phase columns between sessions and leaves the others empty', () => {
+  const phased = (id: string, phases: string[], phaseSplitsMs: number[]) =>
+    session([solve(id, { rawMs: 10_000, phaseSplitsMs })], { id, name: id, kind: 'phased', phases })
+  const rows = parse(allSessionsCsv([
+    session([solve('p')], { name: 'Plain' }),
+    phased('a', ['Memo', 'Execution'], [4_000]),
+    phased('b', ['Execution', 'Memo', 'Memo'], [1_000, 3_000]),
+    session([solve('c', { roundId: 'r', roundIndex: 0 })], { name: 'Comp', kind: 'competition', competitionFormat: { type: 'mo', size: 3 } }),
+  ]))
+  expect(rows.map((row) => row.slice(9))).toEqual([
+    ['Round', 'Memo (s)', 'Execution (s)', 'Memo 2 (s)'],
+    ['', '', '', ''],
+    ['', '4.000', '6.000', ''],
+    ['', '2.000', '1.000', '7.000'],
+    ['1', '', '', ''],
+  ])
 })

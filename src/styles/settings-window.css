@@ -291,7 +291,7 @@
   .backup-shortcut[data-backup-state="backing"] .backup-shortcut-indicator { animation: none; border-color: #278548; border-right-color: var(--line); }
 }
 /* Shared backup actions for the homepage and the continuous Settings list. */
-.backup-cloud-panel, .backup-local-panel, .backup-import { padding: 14px; }
+.backup-cloud-panel, .backup-local-panel, .backup-import, .backup-csv { padding: 14px; }
 .backup-provider, .backup-provider .settings-subheading,
 .backup-provider-footer, .backup-import, .backup-drive-actions {
   display: flex;
@@ -301,7 +301,7 @@
 }
 .backup-provider, .backup-import, .backup-provider-footer { justify-content: space-between; }
 .backup-provider .settings-subheading, .backup-local-panel .settings-subheading,
-.backup-import .settings-subheading { padding: 0; }
+.backup-import .settings-subheading, .backup-csv .settings-subheading { padding: 0; }
 .backup-provider p, .drive-history p, .backup-retention-note {
   margin: 0;
   color: var(--text-muted);
@@ -320,7 +320,7 @@
   gap: 12px;
   margin: 14px 0 10px;
 }
-.backup-action-grid .button, .backup-drive-actions .button, .backup-import .button {
+.backup-action-grid .button, .backup-drive-actions .button, .backup-import .button, .backup-csv .button {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -333,6 +333,10 @@
   overflow-wrap: anywhere;
   border-radius: 5px;
 }
+.backup-csv-actions { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-top: 12px; }
+.backup-csv-actions > :is(.cube-select, [data-slot="select-trigger"]) { flex: 1 1 230px; min-width: 0; min-height: 56px; }
+.backup-csv-actions .button { flex: 1 1 170px; }
+.backup-csv [role="status"]:empty { display: none; }
 .backup-import > div { flex: 1 1 230px; }
 .backup-import .button { flex: 1 1 190px; }
 .backup-import .data-error { flex-basis: 100%; }
@@ -349,7 +353,7 @@
 .settings-dialog .settings-backups { padding: 12px 0 0; }
 .settings-backups > .settings-row { background: var(--surface-soft); padding-block: 10px; }
 .settings-backups .backup-local-content { margin: 0; }
-.settings-backups .backup-panel-group, .settings-backups .backup-import {
+.settings-backups .backup-panel-group, .settings-backups .backup-import, .settings-backups .backup-csv {
   overflow: visible;
   padding: 18px 10px;
   border: 0;
@@ -434,7 +438,7 @@
   .storage-health .settings-row { flex-wrap: wrap; gap: 4px 12px; }
   .backup-provider-footer { gap: 4px; }
   .backup-provider-footer .button { padding-inline: 4px; }
-  .settings-backups .backup-panel-group, .settings-backups .backup-import { padding-inline: 6px; }
+  .settings-backups .backup-panel-group, .settings-backups .backup-import, .settings-backups .backup-csv { padding-inline: 6px; }
 }
 
 .timer-surface[data-input-mode='keyboard']:enabled {
