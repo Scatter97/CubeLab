@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.11.261228:5`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.11.261229:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Clickable averages below the time, calmer solves window — 2026-12-28 (not released)
+## Clickable averages below the time, calmer solves window — 2026-12-29 (0.11.261229:1)
 
 ao5 and ao12 below the time open the same solves window in every layout, on phones and
 with typed entry. In the default layouts they are drawn inside the timer's one button, so
@@ -16,12 +16,14 @@ The window that lists the solves behind a mean, average or single no longer open
 text selected and outlined, and clicking the text no longer selects all of it. **Copy**
 still copies the whole list, and keyboard focus still shows an outline.
 
-**Verification** — typecheck, lint, the component Vitest files (512), and in Chromium
-`timer-averages`, `statistics`, `cstimer-solves`, `timer-footer`, `typed-entry`,
-`phone-layout` and `timer-stability`: 97 of 99. "wraps complete metric groups" failed once
-and then passed 4 of 4. The phone Training loading skeleton case
-fails about half the time, also on 0.11.261228:5 without this change (3 of 6). The new
-cases pass in Firefox and WebKit (7 each). Not run: the full suites.
+**Verification** — typecheck and lint pass. Full Vitest ran on a busy computer: 2,358
+passed and 16 failed; every failed case passed when its file was rerun. Chromium
+`timer-averages`, `statistics`, `cstimer-solves`, `timer` (without the per-event cases),
+`timer-footer`, `typed-entry`, `phone-layout` and `timer-stability`: 156 passed, 2 failed.
+Both failures are the Training loading skeleton cases (phone and desktop) in
+`phone-layout`, which also fail about half the time on 0.11.261228:5 without this change
+(9 of 16). The new cases pass in Firefox and WebKit (7 each). Not run: the full Playwright
+suite and the per-event timer cases.
 
 ## Clickable values in the csTimer statistics table — 2026-12-28 (0.11.261228:5)
 

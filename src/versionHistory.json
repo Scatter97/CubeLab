@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.261229:1",
+    "title": "Clickable averages below the time",
+    "changes": [
+      "Made ao5 and ao12 below the time open the solves behind them, in every layout, on phones and with typed entry.",
+      "Made the window that lists those solves open without highlighted text or an outline."
+    ]
+  },
+  {
     "version": "0.11.261228:5",
     "title": "Clickable statistics times",
     "changes": [
