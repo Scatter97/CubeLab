@@ -128,6 +128,15 @@ async function advanceScramble(page: Page) {
   expect(isPlausibleScramble(current)).toBe(true)
 }
 
+/** The next scramble shows before the queue behind it is full again. Waits for that refill. */
+async function refilledWorkerStats(page: Page, previousCreated: number) {
+  await expect.poll(async () => {
+    const stats = await scrambleWorkerStats(page)
+    return stats.created > previousCreated && stats.live === 0
+  }, { timeout: 30_000 }).toBe(true)
+  return scrambleWorkerStats(page)
+}
+
 async function holdSpace(page: Page) {
   // Custom dropdowns keep Space for opening their own menu, so timing helpers
   // explicitly return focus to the page before using the global timer key.
@@ -2509,9 +2518,7 @@ test('scramble Retry starts a fresh worker after the cached one stalls', async (
   let previousCreated = recovered.created
   for (let index = 0; index < 4; index += 1) {
     await advanceScramble(page)
-    const afterAdvance = await scrambleWorkerStats(page)
-    expect(afterAdvance.live).toBe(0)
-    expect(afterAdvance.created).toBeGreaterThan(previousCreated)
+    const afterAdvance = await refilledWorkerStats(page, previousCreated)
     expect(afterAdvance.terminated + afterAdvance.live).toBe(
       afterAdvance.created,
     )
@@ -2575,15 +2582,7 @@ test.describe('scramble recovery without service-worker interception', () => {
     let previousCreated = failedRecovery.created
     for (let index = 0; index < 3; index += 1) {
       await advanceScramble(page)
-      // The queued scramble becomes visible before the background refill
-      // finishes. Wait for this specific refill, then verify worker accounting.
-      await expect.poll(async () => {
-        const stats = await scrambleWorkerStats(page)
-        return stats.created > previousCreated && stats.live === 0
-      }, { timeout: 30000 }).toBe(true)
-      const afterAdvance = await scrambleWorkerStats(page)
-      expect(afterAdvance.live).toBe(0)
-      expect(afterAdvance.created).toBeGreaterThan(previousCreated)
+      const afterAdvance = await refilledWorkerStats(page, previousCreated)
       expect(afterAdvance.terminated + afterAdvance.live).toBe(
         afterAdvance.created,
       )
@@ -2677,9 +2676,7 @@ test.describe('scramble recovery without service-worker interception', () => {
     ).toBeEnabled({ timeout: 30_000 })
 
     await advanceScramble(page)
-    const advanced = await scrambleWorkerStats(page)
-    expect(advanced.live).toBe(0)
-    expect(advanced.created).toBeGreaterThan(recovered.created)
+    const advanced = await refilledWorkerStats(page, recovered.created)
     expect(advanced.terminated).toBe(advanced.created)
     expect(advanced.maxLive).toBeLessThanOrEqual(2)
   })
