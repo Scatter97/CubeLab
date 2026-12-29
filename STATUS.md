@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.11.261228:2`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.11.261228:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Seeded Scrambles tool — 2026-12-28 (not released)
+## Seeded Scrambles tool — 2026-12-28 (0.11.261228:3)
 
 Owner request: scramble seeds move from the sprout button in the scramble bar to a
 tool, second in the **Function** menu. The code and number stay in the scramble bar,
@@ -15,17 +15,21 @@ carries on. As with earlier tools, a complete backup can now name `seededScrambl
 its first panel's tool, which an older CubeLab refuses to restore. An older CubeLab on
 the same device opens Draw Scramble instead.
 
-**Verification** — on top of 0.11.261228:1: `npm run typecheck`, `npm run lint`
-(0 errors) and a production build. Full Vitest passed 2,366 of 2,367; the scramble
-generation case for every event timed out on a busy computer and passed when its file
-ran alone. Playwright, four workers, one browser at a time:
+**Verification** — on top of 0.11.261228:2: `npm run typecheck`, `npm run lint`
+(0 errors), `npm run check:data` (402) and a normal production build. Full Vitest passed
+2,367 of 2,368; the contact sheet case in `svgAssets.test.ts` timed out on a busy
+computer and passed when its file ran alone. Playwright, four workers, one browser at a
+time:
 
-- Chromium, 110 of 113: `scramble-seed`, `tools`, `draw-scramble`, `cross-solver`,
-  `cstimer-layout`, `phone-layout`, `experimental-ui`, `scramble-list` and
-  `accessibility`. The three failures are the Training loading skeleton in
-  `phone-layout.spec.ts` (278), which also fails at random without this change
-  (7 of 18 runs there, 11 of 18 here, same element).
-- Firefox (47) and WebKit (48): `scramble-seed` and `tools` passed.
+- Chromium, 80 of 82: `scramble-seed`, `tools`, `cstimer-layout` and `phone-layout`.
+  The tools panel stacking case in `cstimer-layout.spec.ts` (810) passed alone. The
+  Training loading skeleton in `phone-layout.spec.ts` (278) also fails at random
+  without this change (7 of 18 runs there, 11 of 18 here, same element).
+- Firefox: `scramble-seed` and `tools`, 47 passed, 2 skipped.
+- WebKit: the same files, 46 of 48, 1 skipped. The Kilominx and Mini Guildford seed
+  cases took over 45 seconds on a busy computer and passed alone.
+- Before the rebase, `draw-scramble`, `cross-solver`, `experimental-ui`,
+  `scramble-list` and `accessibility` also passed in Chromium.
 
 The resize test in `tools.spec.ts` now drags 3 px per tool instead of 4, because
 eleven tools at 4 px reach the smallest panel width. The tool was inspected in the
