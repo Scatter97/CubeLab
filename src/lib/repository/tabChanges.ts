@@ -1,5 +1,6 @@
 import type { Session, SessionsData, Solve } from '../../types'
 import type { TrainingData } from '../training/types'
+import { trainingOutcome } from '../training/results'
 import { canonicalJson } from './blocks'
 
 export function same(a: unknown, b: unknown): boolean {
@@ -56,7 +57,9 @@ export function sessionChanges(base: SessionsData, edit: SessionsData, current: 
   // Transfers, reordering and session removal depend on the reviewed set.
   // Never replay such a plan across a conflicting change.
   if (!same(base.sessionTransfers, edit.sessionTransfers) ||
-      (!same(base.sessionOrder, edit.sessionOrder) && !same(base.sessionOrder, current.sessionOrder))) return null
+      (!same(base.sessionOrder, edit.sessionOrder) && !same(base.sessionOrder, current.sessionOrder) &&
+        // A starting tab may already have saved this order from its recovery copy.
+        !same(edit.sessionOrder, current.sessionOrder))) return null
   for (const old of base.sessions) {
     const changed = edit.sessions.find(s => s.id === old.id)
     const live = current.sessions.find(s => s.id === old.id)
@@ -72,10 +75,18 @@ export function sessionChanges(base: SessionsData, edit: SessionsData, current: 
   return result
 }
 
-export function trainingChanges(base: TrainingData, edit: TrainingData, current: TrainingData): TrainingData {
+export function trainingChanges(base: TrainingData, edit: TrainingData, current: TrainingData, restoredId?: string): TrainingData {
   if (base === current) return edit
+  // A starting tab may already have saved this edit's new attempt from its
+  // recovery copy. It is counted there, so it must not be counted again.
+  const known = new Set(base.attempts.map(a => a.id))
+  const live = new Set(current.attempts.map(a => a.id))
+  // Undo never counts an attempt again.
+  const counted = edit.attempts.filter(a => a.id !== restoredId && !known.has(a.id) && live.has(a.id) &&
+    a.mode === 'recognition' && trainingOutcome(a.result) !== 'unsupported')
   const counts = (set: 'oll' | 'pll') => Math.max(0, (current.recognitionCounts?.[set] ?? 0)
-    + (edit.recognitionCounts?.[set] ?? 0) - (base.recognitionCounts?.[set] ?? 0))
+    + (edit.recognitionCounts?.[set] ?? 0) - (base.recognitionCounts?.[set] ?? 0)
+    - counted.filter(a => a.setId === set).length)
   const attempts = byId([...base.attempts].reverse(), [...edit.attempts].reverse(),
     [...current.attempts].reverse()).reverse()
   const visits = byId(base.visits, edit.visits, current.visits, (old, next, live) => {

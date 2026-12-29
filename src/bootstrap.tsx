@@ -16,8 +16,10 @@ import {
   migrateLocalStorageInto,
   openLocalRepository,
 } from './lib/repository/repository'
+import { applyPendingEdits } from './lib/pendingEdits'
 import { recoverReplacementAtStartup } from './lib/startupRecovery'
 import { applyPendingSolveRestoresAtStartup } from './lib/solveRecovery'
+import { applyPendingTrainingAttempts } from './lib/training/pendingAttempts'
 import { runStartupMigration } from './lib/startupMigration'
 import {
   loadOnboardingBootstrap,
@@ -157,6 +159,8 @@ export default function Bootstrap({ shell }: { shell?: ReactNode } = {}) {
           })
           return
         }
+        // First, so a kept solve finds the session it was made in.
+        await applyPendingEdits()
         const completion = await applyPendingCompletionToRepository()
         if (!completion.ok) {
           setPhase({
@@ -193,6 +197,7 @@ export default function Bootstrap({ shell }: { shell?: ReactNode } = {}) {
         setPhase({ kind: 'blocked', message, failure: { kind: 'migration', message } })
         return
       }
+      await applyPendingTrainingAttempts()
       const snapshot: SessionsSnapshot = repository.sessionsSnapshot()
       const settings = repository.settingsSnapshot()
       if (!settings.ok) {

@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "attempt": {
+    "version": 1,
+    "rulesVersion": 1,
+    "id": "pending-attempt",
+    "setId": "oll",
+    "mode": "execution",
+    "categoryId": "oll:execution",
+    "caseId": "oll:27",
+    "createdAt": 1790000000200,
+    "visitId": "visit",
+    "rawMs": 2300,
+    "result": {
+      "status": "valid",
+      "penalty": "none"
+    },
+    "preferredAlgorithmAtStart": null,
+    "algorithmTracking": false,
+    "attribution": {
+      "kind": "unknown",
+      "markedAt": null
+    },
+    "setup": {
+      "version": 1,
+      "generatedAt": 1790000000000,
+      "generatorVersion": "fixture-v1",
+      "generatorAlgorithm": {
+        "id": "oll:27:generator",
+        "revision": 1,
+        "notation": null
+      },
+      "generated": {
+        "setId": "oll",
+        "caseId": "oll:27",
+        "mode": "execution",
+        "auf": "",
+        "scramble": "R U R'",
+        "targetAlgorithmId": "oll:27:generator",
+        "targetAlgorithmNotation": "R U R'",
+        "precursor": null,
+        "targetHidden": false,
+        "verification": {
+          "identity": "oll:27",
+          "canonicalSignature": "0222|0000",
+          "targetF2lSolved": true,
+          "targetIsStandardFrame": true,
+          "targetMatchesCase": true,
+          "exactTargetReached": true,
+          "algorithmSolvesTargetUpToAuf": true,
+          "recognition": null
+        }
+      }
+    },
+    "precursorId": null,
+    "calibration": null,
+    "estimatedRecognitionExecutionMs": null
+  }
+}

@@ -1,6 +1,6 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:13`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:14`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
@@ -56,6 +56,122 @@ and the same 6 fail on `0.09.261228:8`. The new specs (`shortcuts`, `inspection-
 `competition`, `accessibility`, `timer-response` and `storage-safety`: Firefox 47
 passed and WebKit (Ubuntu 24.04 userland) 47 passed, one skipped in each.
 MERGED
+
+## Event changes, corrected results and Undo lost by a quick reload — 2026-12-28 (0.09.261228:14)
+
+- The copies from the section below now also keep a changed session event,
+  corrected Training results, Undo of a deleted attempt or preset, new and edited
+  presets, and a finished calibration.
+- An event change is replayed with its solves, and only if no other tab changed
+  that session. A correction is applied whole or not at all. An attempt brought
+  back by Undo returns to its old place and is not counted again.
+- Training edits are checked one by one at startup, so one that no longer fits
+  cannot hold back the others.
+- WebKit rejects the saves still waiting when the page is left, while the page
+  can still run code. The Training Undo took that for a failed save and recorded
+  the deletion again. It no longer does while the page is being left
+  (`isLeavingPage()`); a save that really fails still keeps the deletion.
+- An older bug in the same path is fixed: a change made before a Training Undo
+  was saved failed to save, because it applied the Undo a second time.
+- **Safety review:**
+  - *Version:* no schema changed. The copies stay at version 1 with extra record
+    types, frozen in `pending-edits-v1-training-records.json`.
+  - *Never over newer data:* a record deleted again is not brought back, a newer
+    correction or calibration stands, and every replay passes the ordinary
+    Training save rules.
+  - *Two tabs:* if a starting tab replays an Undo first, the first tab's own save
+    still succeeds and the attempt is stored and counted once.
+  - *Failures:* a refused write or a damaged deletion record keeps the copy.
+  - *Recovery, backup, Drive and rollback:* as in the section below.
+- Beginning, continuing or ending a Training session and deleting Training
+  records have no copy. After a quick reload the session asks to resume, or the
+  deleted record is still there. No result is lost.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors), `npm run check:data`
+and the full Vitest suite (2,186), on top of 0.09.261228:13. The new cases in
+`pendingTrainingEdits.test.ts` and `pendingEdits.test.ts` fail with the replay
+disabled. Playwright, four workers, one browser at a time:
+
+- All nine new and related reload, closed-tab and replacement cases for the three
+  sections below and this one pass in Chromium, Firefox and WebKit (Ubuntu 24.04
+  userland). The six cases for these fixes fail in Chromium on 0.09.261228:13.
+- Chromium: 17 spec files covering sessions, settings, Training, storage, backup,
+  tabs, competition, typed entry, Bluetooth and the Experimental UI passed. The
+  Training, storage, tab and site reset files ran again after the Undo correction.
+- WebKit: `training.spec.ts` and `training-integrated.spec.ts` (41) passed.
+
+One case in `cross-tab-timing.spec.ts` read the database before the solve was
+saved. It failed 1 run in 40 on 0.09.261228:13 and 2 in 40 here; it now waits and
+passed 40 of 40. The full Playwright suite was not run.
+
+## Settings and session changes lost by a quick reload — 2026-12-28 (0.09.261228:14)
+
+- Settings, session and Training case or preference changes also showed before
+  their IndexedDB save committed, and leaving the page lost them.
+- Each tab now keeps the fields it changed in
+  `cubelab:pending-edits:v1:<kind>:<random ID>` until a save that includes them
+  commits (`src/lib/pendingEdits.ts`). Startup applies leftovers before the kept
+  solves, so a solve finds the session it was made in.
+- Two older bugs in the same save path are fixed. A session created, renamed or
+  given another event while a deletion was being saved disappeared again, as did
+  a solve or edit made during the save after it. An edit made during a deletion
+  that failed was applied again by the next deletion.
+- **Safety review:**
+  - *Version:* sessions stay at v8, settings at v33 and Training at v1. The copy
+    is a new device-local record, version 1. No migration is needed. A copy from
+    an older data schema is dropped, not converted.
+  - *Fixture:* `pending-edits-v1.json`.
+  - *Never over newer data:* a field is applied only while its saved value is one
+    this tab started from, and the commit is refused if any tab saved since the
+    data was read. Edits from before a restore or import are dropped. A deleted
+    session is not created again. Solves are never in the copy.
+  - *Failures:* tests cover a save that never finishes, a refused save, a refused
+    copy, another tab saving during the replay, and damaged, invalid and newer
+    records. A failed replay keeps the copy and does not block startup.
+  - *Recovery, backup and Drive:* the emergency recovery package includes the
+    copies. Native and Drive backups do not, and their formats are unchanged.
+  - *Rollback:* an older release ignores the copies and leaves them in place.
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors), `npm run build`,
+`npm run check:data` (355, now including `pendingEdits.test.ts`) and 62 affected
+Vitest files (715). The two `useSessions` cases for edits made during a deletion
+fail without that fix. The new reload and closed-tab cases in
+`storage-safety.spec.ts` fail in Chromium without the change and pass in
+Chromium, Firefox and WebKit with it. Chromium also passed `session-management`,
+`settings-redesign`, `cross-tab-timing`, `single-tab`, `timer-response`,
+`training` and `training-backup`. The DNF correction case in `training.spec.ts`
+failed about 1 run in 6 with and without this change because it read the database
+before the save; it now waits. The full Playwright suite was not run.
+
+## Training attempts lost by a reload right after stopping — 2026-12-28 (0.09.261228:14)
+
+- Training attempts had the gap fixed for solves below: they were on screen
+  before their IndexedDB save committed, and leaving the page lost them.
+- Each new attempt is now copied to `cubelab:training-pending-attempt:v1:<id>`
+  as the timer stops and removed once it is saved. Startup adds a leftover copy
+  by attempt ID, before Training opens.
+- **Safety review:**
+  - *Version:* Training stays at v1. The copy is a new device-local record,
+    version 1, holding one unchanged Training v1 attempt. No migration is needed.
+  - *Fixture:* `training-pending-attempt-v1.json`.
+  - *Never twice, never over newer data:* the replay skips saved and deleted
+    attempts, uses the ordinary Training save rules, and commits only if no other
+    tab saved since it read the history. If two tabs save one attempt, it is
+    stored and counted once.
+  - *Failures:* tests cover a save that never finishes, a refused save, a refused
+    copy, a damaged deletion record, a damaged copy and a newer version. The copy
+    is kept unless the attempt is saved or deleted. A failed replay does not block
+    startup.
+  - *Recovery, backup and Drive:* the emergency recovery package includes the
+    copies. Native and Drive backups do not, and their formats are unchanged.
+  - *Rollback:* an older release ignores the copies and leaves them in place.
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors),
+`npm run check:data` (340, now including the new test file) and 38 affected
+Vitest files (421) covering Training, the repository, recovery and backup. Four
+new unit cases fail with the fix disabled. The new reload and closed-tab cases in
+`training.spec.ts` fail in Chromium without the fix and pass in Chromium, Firefox
+and WebKit (Ubuntu 24.04 userland) with it. `training` and `training-backup`
+passed in Chromium, except the light/dark accessibility case, which timed out on
+the loaded computer and passed alone. The full Playwright suite was not run.
 
 ## Code simplification — 2026-12-28 (0.09.261228:13)
 

@@ -1,0 +1,52 @@
+[
+  {
+    "version": 1,
+    "kind": "settings",
+    "dataVersion": 33,
+    "at": 1790000000100,
+    "generation": null,
+    "revision": 0,
+    "created": [],
+    "records": {
+      "": { "theme": { "from": [["system"], ["light"]], "to": ["dark"] } }
+    }
+  },
+  {
+    "version": 1,
+    "kind": "sessions",
+    "dataVersion": 8,
+    "at": 1790000000200,
+    "generation": null,
+    "revision": 0,
+    "created": [
+      {
+        "id": "fixture-created",
+        "name": "Created before reload",
+        "event": "222",
+        "createdAt": 1790000000200,
+        "updatedAt": 1790000000200,
+        "solves": []
+      }
+    ],
+    "records": {
+      "": { "activeSessionId": { "from": [["fixture-original"]], "to": ["fixture-created"] } },
+      "fixture-original": {
+        "name": { "from": [["Original"]], "to": ["Renamed before reload"] },
+        "unofficial": { "from": [[]], "to": [true] }
+      }
+    }
+  },
+  {
+    "version": 1,
+    "kind": "training",
+    "dataVersion": 1,
+    "at": 1790000000300,
+    "generation": null,
+    "revision": 0,
+    "created": [],
+    "records": {
+      "": { "selectedSetId": { "from": [["oll"]], "to": ["pll"] } },
+      "pll": { "difficultCaseIds": { "from": [[[]]], "to": [["pll:ua"]] } }
+    }
+  }
+]

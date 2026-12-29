@@ -275,12 +275,12 @@ test('refresh resumes, reports update after DNF correction, and Training deletio
   await dnfAction.click()
   await expect(menu).toBeHidden()
   await expect(row).toContainText('DNF')
-  expect((await read(page)).attempts[0]!.result).toEqual({status:'valid',penalty:'dnf'})
+  await expect.poll(async () => (await read(page)).attempts[0]!.result).toEqual({status:'valid',penalty:'dnf'})
 
   await row.click()
   await menu.getByRole('menuitem', { name: 'Mark successful' }).click()
   await expect(row).not.toContainText('DNF')
-  expect((await read(page)).attempts[0]!.result).toEqual({status:'valid',penalty:'none'})
+  await expect.poll(async () => (await read(page)).attempts[0]!.result).toEqual({status:'valid',penalty:'none'})
 
   const beforeDelete = await read(page)
   const toast = page.locator('.toast')
@@ -293,7 +293,7 @@ test('refresh resumes, reports update after DNF correction, and Training deletio
   expect((await read(page)).visits[0]!.attemptIds).toHaveLength(0)
   await toast.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(row).toBeVisible()
-  expect((await read(page)).attempts).toEqual(beforeDelete.attempts)
+  await expect.poll(async () => (await read(page)).attempts).toEqual(beforeDelete.attempts)
   expect((await read(page)).visits[0]!.attemptIds).toEqual(beforeDelete.visits[0]!.attemptIds)
 
   await endSession(page)
@@ -316,6 +316,87 @@ test('refresh resumes, reports update after DNF correction, and Training deletio
   await expect(page.getByRole('region', { name: 'Last Result', exact: true })).toHaveCount(0)
   expect((await read(page)).activeVisitId).not.toBe(id)
 })
+
+test('a corrected result and an Undo survive a reload before their database saves finish', async ({ page }) => {
+  await seed(page); await begin(page); await attempt(page)
+  const recorded = (await read(page)).attempts
+  const row = page.getByTestId('attempt-history-row').getByRole('button')
+  const menu = page.getByRole('menu', { name: 'Attempt 1 actions' })
+  // Holds the database writer until the page is left, so no save can finish.
+  const holdWriter = () => page.evaluate(() => new Promise<void>((held) => {
+    void navigator.locks.request('cubelab-db-writer', () => {
+      held()
+      return new Promise(() => {})
+    })
+  }))
+
+  await holdWriter()
+  await row.click()
+  await menu.getByRole('menuitem', { name: 'Mark as DNF' }).click()
+  await expect(row).toContainText('DNF')
+  expect((await read(page)).attempts).toEqual(recorded)
+  await page.reload()
+  await resumeSession(page)
+  await expect(row).toContainText('DNF')
+  const corrected = (await read(page)).attempts
+  expect(corrected).toEqual([expect.objectContaining({ id: recorded[0]!.id, rawMs: recorded[0]!.rawMs, result: { status: 'valid', penalty: 'dnf' } })])
+
+  await row.click()
+  await menu.getByRole('menuitem', { name: 'Delete attempt' }).click()
+  await expect(page.locator('.toast')).toContainText('Attempt deleted')
+  expect((await read(page)).attempts).toEqual([])
+  await holdWriter()
+  await page.locator('.toast').getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(row).toBeVisible()
+  expect((await read(page)).attempts).toEqual([])
+  await page.reload()
+  await resumeSession(page)
+  await expect(row).toContainText('DNF')
+  const restored = await read(page)
+  expect(restored.attempts).toEqual(corrected)
+  expect(restored.visits[0]!.attemptIds).toEqual([recorded[0]!.id])
+  expect(await page.evaluate(() => Object.keys(localStorage)
+    .filter((key) => key.startsWith('cubelab:pending-edits')))).toEqual([])
+})
+
+for (const ending of ['reload', 'closed tab'] as const) {
+  test(`an attempt survives a ${ending} before its database save finishes`, async ({ page, context }) => {
+    await seed(page)
+    await begin(page)
+    await start(page)
+    // Hold the database writer so the save cannot finish. Leaving the page releases it.
+    await page.evaluate(() => new Promise<void>((held) => {
+      void navigator.locks.request('cubelab-db-writer', () => {
+        held()
+        return new Promise(() => {})
+      })
+    }))
+    await page.keyboard.press('Space')
+    await expect(page.getByTestId('attempt-history-row')).toHaveCount(1)
+    expect((await read(page)).attempts).toHaveLength(0)
+
+    let next = page
+    if (ending === 'reload') await page.reload()
+    else {
+      await page.close()
+      next = await context.newPage()
+      await next.goto('/')
+      await next.getByTestId('training-nav').click()
+    }
+    await resumeSession(next)
+    await expect(next.getByTestId('attempt-history-row')).toHaveCount(1)
+    const saved = (await read(next)).attempts
+    expect(saved).toHaveLength(1)
+
+    // The recovered copy is used once.
+    await next.reload()
+    await resumeSession(next)
+    await expect(next.getByTestId('attempt-history-row')).toHaveCount(1)
+    expect((await read(next)).attempts).toEqual(saved)
+    expect(await next.evaluate(() => Object.keys(localStorage)
+      .filter((key) => key.startsWith('cubelab:training-pending-attempt')))).toEqual([])
+  })
+}
 
 test('storage conflicts preserve external bytes and retain unsaved completions for recovery', async ({ page }) => {
   await seed(page); await begin(page); await start(page)

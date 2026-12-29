@@ -17,6 +17,9 @@ tests. Do not present them as verified historical samples.
 | `cstimer-fto-misc-v7.json` | MISC practice session with legacy `fto` and explicit `ftoso` solves. Tests conversion to FTO on startup and persistence across reloads. |
 | `sessions-v7-bld-fm.json` | Sessions v7 with the `333bf`, `333fm`, `444bf`, `555bf` and `333mbf` events, each with one local and one csTimer solve. MBLD scrambles contain line breaks. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
+| `training-pending-attempt-v1.json` | Recovery copy v1 of one unsaved Training attempt (`cubelab:training-pending-attempt:v1:<attempt ID>`). |
+| `pending-edits-v1.json` | Recovery copies v1 of unsaved settings, session and Training preference edits (`cubelab:pending-edits:v1:<kind>:<random ID>`). `[]` marks an absent value. |
+| `pending-edits-v1-training-records.json` | The same record with a new preset, a calibration, a corrected result and an attempt brought back by Undo. |
 | `native-backup-v1.json` | Native backup format v1 without a Training section. |
 | `sync-v1.json` | Solve synchronization provenance v1 (`cubelab:sync:v1`). |
 | `legacy-solves-v1.json` | Legacy single-session solve store (`cubelab:solves:v1`). |

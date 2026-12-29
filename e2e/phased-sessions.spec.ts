@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { chooseTestOption } from './interactions'
-import { readLiveSessions } from './liveRepository'
+import { readLiveSessions, readLiveSettings } from './liveRepository'
 
 const TIMER = '[data-testid="timer-surface"]'
 
@@ -111,6 +111,45 @@ test('a touch marks each phase and the last one stops the solve', async ({ page 
   await timer.click()
   await expect(timer).toHaveAttribute('data-phase', 'idle')
   await expect.poll(async () => (await stored(page))[1]?.solves[0]?.phaseSplitsMs?.length).toBe(2)
+})
+
+test('a phased session, its solve and new settings survive a reload before their saves finish', async ({ page }) => {
+  await open(page)
+  // Hold the database writer so no save can finish. Leaving the page releases it.
+  await page.evaluate(() => new Promise<void>((held) => {
+    void navigator.locks.request('cubelab-db-writer', () => {
+      held()
+      return new Promise(() => {})
+    })
+  }))
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('settings-category-appearance').click()
+  await page.getByTestId('cube-color-U').fill('#222222')
+  await page.getByTestId('settings-category-timer').click()
+  await page.getByTestId('inspection-voice').click()
+  await page.getByTestId('keyboard-shortcuts').click()
+  await page.getByTestId('settings-done').click()
+  await createPhased(page)
+  const timer = page.locator(TIMER)
+  await timer.focus()
+  for (let press = 0; press < 4; press += 1) {
+    await page.keyboard.press('Space')
+    await page.waitForTimeout(120)
+  }
+  await expect(timer).toHaveAttribute('data-phase', 'idle')
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+  expect(await stored(page)).toHaveLength(1)
+  const times = await page.locator('.phase-strip-item strong').allInnerTexts()
+
+  await page.reload()
+  await expect(page.locator('.phase-strip-item strong')).toHaveText(times, { timeout: 30_000 })
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+  await expect.poll(async () => (await stored(page))[1]).toMatchObject({
+    name: 'Steps', kind: 'phased', phases: ['Cross', 'F2L', 'Last layer'],
+    solves: [{ phaseSplitsMs: [expect.any(Number), expect.any(Number)] }],
+  })
+  const settings = (await readLiveSettings(page))!.settings
+  expect(settings).toMatchObject({ inspectionVoice: true, keyboardShortcuts: false, cubeColors: { U: '#222222' } })
 })
 
 test('imports csTimer phase times into their own session', async ({ page }) => {

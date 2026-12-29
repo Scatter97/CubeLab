@@ -5120,6 +5120,31 @@ the feature is reimplemented. Current behavior:
   lossy by explicit owner request; there is no recovery of erased algorithmic
   attribution from the local store.
 
+### E21. Recovery copy of an unsaved attempt — 2026-12-28
+
+- **VALIDATED:** an attempt is shown before its IndexedDB save commits. Leaving
+  the page in between lost it without a warning, because `pendingSave` is set
+  only after a save fails.
+- `src/lib/training/pendingAttempts.ts` writes each new attempt to
+  `cubelab:training-pending-attempt:v1:<attempt ID>` in the same task as the
+  stop, as `{ version: 1, attempt }`. A successful save removes it.
+- Startup adds leftover copies with `appendTrainingAttempt` and the ordinary
+  `saveTraining` rules, and commits only if no other tab has saved since the
+  history was read. Saved or deleted attempts are not added.
+- A copy that does not fit (its session ended, or the record is damaged or from a
+  newer version) stays in its key. It never blocks startup or changes history.
+- Two tabs may both save one attempt. `trainingChanges` counts it once, so
+  recognition high-water counts stay correct.
+- Case choices and preferences are kept field by field in
+  `cubelab:pending-edits:v1:training:<random ID>` (`src/lib/pendingEdits.ts`).
+  Startup applies a field only while the saved value is one the tab started from.
+- The same record keeps corrected results (as one value), presets, a finished
+  calibration and attempts brought back by Undo. Each passes the ordinary
+  `saveTraining` rules at startup; a restored attempt gets a save of its own.
+  A save WebKit rejects while the page is left does not record the deletion again.
+- Training stays at schema v1. Session begin, continue and end, and deletions,
+  have no recovery copy.
+
 ## K. Change log
 
 | Date | Change |
