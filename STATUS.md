@@ -1,18 +1,20 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:14`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.10.261228:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Phases, scramble lists and sheets, own colors — 2026-12-28 (branch, not released)
+## Phases, scramble lists and sheets, own colors — 2026-12-28 (0.10.261228:0)
 
-Branch `claude/cstimer-tools`, on top of `claude/phased-sessions` and the timer
-features below. Sessions move to **v9** and settings to **v35**.
+Released with the timer features below. Sessions move to **v9** and settings to
+**v35**. A quick reload across this update drops unsaved setting and session edits
+kept under the older schemas, by design; kept solves carry over.
 
 - **Phased sessions**: a session type chosen in session setup, with 2 to 10 named
   phases. Each press ends a phase and the last one stops the timer. csTimer solves
-  with phase times import into their own phased sessions.
+  with phase times import into their own phased sessions. They are timed with the
+  keyboard or touch even when a Bluetooth timer is chosen, and say so.
 - **Scramble lists**: several scrambles pasted into the scramble box are used in order.
   A seed keeps its place while a list is used.
 - **Scramble Sheet** tool: makes up to 200 scrambles to copy or print. They are random,
@@ -20,18 +22,26 @@ features below. Sessions move to **v9** and settings to **v35**.
 - **Cube colors** and a **background picture** in Appearance. The picture stays on the
   device in its own database, at most 2 MB, outside settings and backups.
 
-**Verification** — `npm run typecheck`, `npm run lint` (0 errors), `npm run check:data`.
-Vitest for `src/lib`, `src/hooks` and the changed components: 1,758 of 1,759 passed on
-a loaded computer; the scramble generation test timed out and passed alone. Playwright,
-four workers, one browser at a time: `phased-sessions`, `scramble-list`,
-`appearance-extras`, `draw-scramble`, `tools`, `shortcuts`, `inspection-voice`,
-`session-csv`, `session-management`, `competition` and part of `scramble-seed` in
-Chromium: 91 passed, 2 failed. Both, `session-management` 1627 and 1833, reload right
-after a solve and also fail on `0.09.261228:8`. The first three with `tools` in Firefox
-and WebKit (Ubuntu 24.04 userland): 26 passed and one skipped in each. A real phone and
-a real printer were not used.
+**Verification** — both sections, on top of 0.09.261228:14: `npm run typecheck`,
+`npm run lint` (0 errors), `npm run check:data`, the full Vitest suite and a
+production build. In that build both recordings started offline, silently. Playwright,
+four workers, one browser at a time, no full suite:
 
-## Timer features from csTimer — 2026-12-28 (RELEASE)
+- Chromium, 33 spec files covering the new features, sessions, settings, storage,
+  backup, tabs, timer, Bluetooth, csTimer import and layouts, onboarding, phone and
+  Training. The only case still failing is the Training loading skeleton in
+  `phone-layout.spec.ts` (278): the setup box is 44 to 71 px taller than its skeleton
+  on some runs, also on 0.09.261228:14.
+- Firefox and WebKit (Ubuntu 24.04 userland), 17 of those files: passed.
+- Five cases acted or read too early and failed now and then; the two in
+  `cstimer-solves` and `timer` also fail on 0.09.261228:14. They now wait and pass
+  repeated runs.
+- Tests are silent from this release on (`playwright.config.ts`). Firefox has no audio
+  clock without a sound device, so its metronome beat checks are skipped.
+
+Not checked: a real phone, a real printer, and the recordings by ear.
+
+## Timer features from csTimer — 2026-12-28 (0.10.261228:0)
 
 Written from scratch. Settings move to **v34** with three new switches. Sessions v8
 and Training v1 do not change.
@@ -48,14 +58,7 @@ and Training v1 do not change.
 - 3×3 BLD already used cubing.js random-orientation scrambles. It now has a browser
   test that the drawing follows the turned cube.
 
-**Verification** — before joining the simplified code: Playwright, Chromium only,
-`session-management`, `settings-redesign`, `timer`, `competition`, `accessibility`,
-`storage-safety`, `full-backup`, `onboarding` and `phone-layout`: 250 passed, 6 failed,
-and the same 6 fail on `0.09.261228:8`. The new specs (`shortcuts`, `inspection-voice`,
-`blindfolded`, `session-csv`) with `quick-comment`, `typed-entry`, `settings-redesign`,
-`competition`, `accessibility`, `timer-response` and `storage-safety`: Firefox 47
-passed and WebKit (Ubuntu 24.04 userland) 47 passed, one skipped in each.
-MERGED
+**Verification** — see the section above.
 
 ## Event changes, corrected results and Undo lost by a quick reload — 2026-12-28 (0.09.261228:14)
 

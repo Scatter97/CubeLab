@@ -492,6 +492,9 @@ test('a replacement rollback/removal during a running solve keeps its original o
   await stopWithSpace(pageA)
   await expect(pageA.getByTestId('solve-count')).toHaveText('1')
   expect(await selectedSessionName(pageA)).toBe('Original A')
+  // The solve is on screen before its save commits.
+  await expect.poll(async () => (await storedSessions(pageA))?.sessions
+    .find((session: { id: string }) => session.id === 'replacement-a')?.solves.length).toBe(1)
   const stored = await storedSessions(pageA)
   expect(stored?.activeSessionId).toBe('replacement-a')
   expect(
