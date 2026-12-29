@@ -193,9 +193,15 @@
   padding-right: 0;
 }
 
-/* Leave the entire close button clear of the 18px corner grip. */
+/* Close always sits in the corner opposite the resize grip. With the grip at
+   the top right, it leads the header and the rest stays clear of the grip. */
 .tool-panel[data-resize-edge='right'] .scramble-draw-header {
+  padding-left: 0;
   margin-right: 12px;
+}
+
+.tool-panel[data-resize-edge='right'] .tool-panel-close {
+  order: -1;
 }
 
 .tool-panel-close {

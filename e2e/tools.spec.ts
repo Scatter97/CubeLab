@@ -768,6 +768,8 @@ test('tool handle switches corners during a drag without covering the close butt
   expect(Math.abs(corner.x + corner.width - left.x - left.width)).toBeLessThan(2)
   expect(Math.abs(corner.y - left.y)).toBeLessThan(2)
   expect(close.x + close.width).toBeLessThanOrEqual(corner.x)
+  // Close moves to the corner opposite the handle.
+  expect(close.x - left.x).toBeLessThan(12)
   await page.mouse.move(start, y, { steps: 6 })
   await expect(resize).toHaveCSS('cursor', 'nwse-resize')
   await page.mouse.up()
