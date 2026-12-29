@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.24.261229:0`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.24.261229:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## ZBLL starts with every case — 2026-12-29
+## ZBLL starts with every case — 2026-12-29 (0.24.261229:1)
 
 ZBLL has 472 cases. Training selected only the 72 T-family cases by default, and
 **Edit cases** opened on that family, so the set looked as if it had 72 cases.

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.24.261229:1",
+    "title": "All ZBLL cases",
+    "changes": [
+      "ZBLL practice now starts with all 472 cases. Edit cases shows every family, and you can still filter to one.",
+      "A ZBLL selection you already saved stays as it is until you change it."
+    ]
+  },
+  {
     "version": "0.24.261229:0",
     "title": "Rotate the 3D scramble",
     "changes": [

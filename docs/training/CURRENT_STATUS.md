@@ -1,6 +1,6 @@
 # CubeLab Training — Current Status
 
-**2026-12-29 ZBLL starts with every case** —
+**2026-12-29 ZBLL starts with every case (0.24.261229:1)** —
 ZBLL has 472 cases. The Hub used to select only the 72 T-family cases, and
 **Edit cases** opened on that family, so the set looked as if it had 72 cases.
 ZBLL now starts with every case, and the case list opens on all families.
