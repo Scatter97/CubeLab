@@ -5,6 +5,33 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Solve tags — 2026-12-29 (not released)
+
+A solve can carry up to 10 tags, such as "new cube" or "lockup". Add or remove them in the
+solve menu, the solve card, the phone's **Note** button or the csTimer solve window; tags
+already in use are suggested. The solve list, its search, the CSV files and the Analytics
+solve lists show them. Analytics gains a **Tags** filter, with or without the chosen tags,
+once a solve has one. It applies to every analysis, including both sides of a comparison and
+the solve breakdown. The weekly recap always counts every solve.
+
+Tags are stored on the solve, so sessions move to schema **v10**; older data and backups load
+unchanged. The safety review is in `tests/fixtures/storage/README.md`, and
+[KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) covers going back to an older version. The solve
+menu is now as tall as its contents, so every action shows when the window has room, and it
+moves up when the tag editor opens in it.
+
+**Verification** — typecheck, lint and `check:data` (413) pass. Full Vitest: 2,414 of 2,417.
+Two failures were scramble generation timeouts on a busy computer. Alone, one of them passed
+and "every supported event" passed one run of three; this change does not touch scrambles.
+The third was a race in a `SolveDetailsDialog` focus test, which now waits. Chromium, 146 of
+147: `solve-tags`, `analytics`, `analytics-layout`, `cstimer-solves`, `session-csv`,
+`quick-comment`, `phone-layout`, `accessibility`, `experimental-ui`, `phased-sessions`,
+`full-backup`, `backup-large`, `import-conflict`, `storage-safety`, `single-tab`,
+`session-management`, `cstimer-migration` and `cross-tab-timing`. The failure is the desktop
+Training loading skeleton case, which also fails about half the time without this change.
+`solve-tags` and `session-csv` pass in Firefox and WebKit. Not run: the full Playwright suite
+and a real Google Drive backup.
+
 ## Swipes on the phone timer — 2026-12-29 (0.17.261229:0)
 
 On the stopped timer in the phone layout, a swipe left deletes the last solve, up adds or

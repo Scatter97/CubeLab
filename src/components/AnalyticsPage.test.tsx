@@ -371,6 +371,38 @@ describe('AnalyticsPage', () => {
     expect(screen.getByTestId('analytics-session-option-b')).toBeInTheDocument()
   })
 
+  it('offers a tag filter once a solve has a tag, keeps it across events and resets it', () => {
+    const { unmount } = render(<Harness />)
+    expect(screen.queryByTestId('analytics-tags-trigger')).toBeNull()
+    unmount()
+
+    const tags: Record<string, string[]> = { a5: ['Lockup'], b2: ['lockup', 'pop'] }
+    render(<Harness data={sessions.map((session) => ({
+      ...session, solves: session.solves.map((item) => tags[item.id] ? { ...item, tags: tags[item.id]! } : item),
+    }))} />)
+    expect(screen.getByText('7 matching solves')).toBeVisible()
+    const trigger = screen.getByTestId('analytics-tags-trigger')
+    fireEvent.click(trigger)
+    const menu = screen.getByRole('group', { name: 'Tag filter' })
+    expect(within(menu).getAllByRole('checkbox').map((box) => box.parentElement!.textContent)).toEqual([
+      'Lockup2 solves', 'pop1 solve',
+    ])
+    fireEvent.click(within(menu).getByRole('checkbox', { name: /Lockup/ }))
+    expect(screen.getByText('2 matching solves')).toBeVisible()
+    fireEvent.click(within(menu).getByRole('radio', { name: 'Without' }))
+    expect(screen.getByText('5 matching solves')).toBeVisible()
+    expect(trigger).toHaveTextContent('Without Lockup')
+    expect(screen.getByTestId('analytics-filters-toggle')).toHaveTextContent('2 active')
+
+    // The chosen tag stays listed for an event that never used it, so it can be cleared.
+    chooseOption('analytics-event', '222')
+    fireEvent.click(trigger)
+    expect(within(screen.getByRole('group', { name: 'Tag filter' })).getByRole('checkbox')).toBeChecked()
+    fireEvent.click(screen.getByTestId('analytics-reset-filters'))
+    expect(trigger).toHaveTextContent('All solves')
+    expect(screen.getByText('7 matching solves')).toBeVisible()
+  })
+
   it('explains an empty dashboard when every session is unofficial', () => {
     render(<Harness data={sessions.map((session) => ({ ...session, unofficial: true }))} />)
     expect(screen.getByTestId('analytics-overview')).toHaveTextContent('No solves match this scope.')

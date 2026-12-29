@@ -127,3 +127,11 @@ it('shares round and phase columns between sessions and leaves the others empty'
     ['1', '', '', ''],
   ])
 })
+
+it('adds a tags column only when a solve has tags', () => {
+  const rows = parse(sessionCsv(session([solve('2', { tags: ['=new cube', 'lockup'] }), solve('1')])))
+  expect(rows.map((row) => row[7])).toEqual(['Tags', '', "'=new cube, lockup"])
+
+  const all = parse(allSessionsCsv([session([solve('3')]), session([solve('4', { tags: ['pop'] })], { id: 't' })]))
+  expect(all.map((row) => row.slice(9))).toEqual([['Tags'], [''], ['pop']])
+})

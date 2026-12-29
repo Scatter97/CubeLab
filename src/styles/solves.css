@@ -292,6 +292,128 @@
   white-space: nowrap;
 }
 
+.solve-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+}
+
+.solve-tag {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 18px;
+  padding: 0 7px;
+  font-size: var(--type-sm);
+  line-height: 1.4;
+  color: var(--accent-strong);
+  white-space: nowrap;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  border-radius: 9px;
+}
+
+/* A long tag is cut short here, so its remove button always fits. */
+.solve-tag > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.solve-tag-remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-right: -6px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+}
+
+.solve-tag-remove:hover { color: var(--danger); }
+
+.solve-tag.is-action {
+  color: var(--text-soft);
+  background: transparent;
+  border-color: var(--line-strong);
+  cursor: pointer;
+}
+
+.solve-tag.is-action:hover:enabled {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.tag-editor {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.tag-editor .solve-tag {
+  min-height: 22px;
+  border-radius: 11px;
+}
+
+.tag-editor-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+.tag-editor-entry input {
+  width: 100%;
+  min-height: 30px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: var(--type-body-lg);
+  color: var(--text);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.tag-editor-entry input:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tag-editor-entry .button {
+  min-height: 30px;
+  padding: 0 10px;
+}
+
+.tag-editor-entry .button:disabled { opacity: 0.5; }
+
+.tag-editor-note {
+  margin: 0;
+  font-size: var(--type-sm);
+  color: var(--text-muted);
+}
+
+.tag-editor-note.is-error { color: var(--danger); }
+
+.solve-menu .tag-editor {
+  padding: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.solve-card .tag-editor {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.solve-menu-header .solve-tags { margin-top: 5px; }
+
 .history-empty {
   display: flex;
   flex-direction: column;
@@ -783,6 +905,8 @@ button.solve-line-average:hover {
 }
 
 .solve-details-field span { color: var(--text); }
+.solve-details-field span.solve-tag { color: var(--accent-strong); }
+.solve-details-field .solve-tag > span { color: inherit; }
 .solve-details textarea {
   width: 100%;
   padding: 7px;

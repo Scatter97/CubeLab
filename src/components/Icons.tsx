@@ -123,6 +123,15 @@ export function PencilIcon(props: IconProps) {
   )
 }
 
+export function TagIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 12.6V5a1 1 0 0 1 1-1h7.6L20 11.4a1.8 1.8 0 0 1 0 2.5L13.9 20a1.8 1.8 0 0 1-2.5 0L4 12.6Z" />
+      <path d="M8.4 8.4h.1" strokeWidth="2.6" />
+    </Icon>
+  )
+}
+
 export function CloseIcon(props: IconProps) {
   return (
     <Icon {...props}>

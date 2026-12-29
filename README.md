@@ -320,7 +320,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   `cubelab-training-*` files are left in place and are not read or deleted. See
   [Training behavior](docs/training/CURRENT_STATUS.md).
 - **Analytics dashboard** opened from the header **Analytics** tab. Global event,
-  session, date-range, latest-count, and penalty filters drive overview cards,
+  session, date-range, latest-count, penalty, and tag filters drive overview cards,
   time and average progression, historical PBs, a clickable distribution,
   consistency and Sub-X analysis, side-by-side comparison, practice activity,
   advanced percentiles/rankings, a step-by-step solve breakdown, and a filtered solve-list dialog. Charts support
@@ -477,7 +477,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   crowding the timestamp and scramble.
 - **Solve actions**: add/remove `+2`, mark/clear DNF, delete with a durable
   synchronized undo, copy the scramble, solve time, or full solve text, and add
-  or edit a persisted comment. A comment edit is reported saved only after the
+  or edit a persisted comment. **Add tags** labels a solve with your own words, such
+  as `new cube` or `lockup`, and offers the ones you already use. A comment edit is
+  reported saved only after the
   edited collection is durable: a quota failure or a pending replacement keeps
   the editor and typed draft available with clear failure feedback and a retry.
   Session clearing and deletion live in the session settings gear. Deletion
@@ -674,12 +676,12 @@ panel looks in any Timer layout. Phones always use the detailed list.
   one very slow solve does not flatten the rest. DNFs have no bar.
 - In both, the latest solve stays at the top with **+2** and **DNF** buttons and
   the heading shows the session mean. Click a solve for its scramble, age,
-  penalties, comment, copy actions and **Delete**. A small mark means the solve
-  has a comment. Competition attempts also stay under their rounds.
+  penalties, comment, tags, copy actions and **Delete**. Small marks mean the solve
+  has a comment or tags. Competition attempts also stay under their rounds.
 - **csTimer table** (experimental) shows the completed count, mean and a compact
   table with independently selectable ao5 and ao12 columns. Orange marks
   each new session best at the point it was set. Ties and DNFs do not set
-  records. Use the magnifier to find a time, comment or solve number such
+  records. Use the magnifier to find a time, comment, tag or solve number such
   as `#12`. Select a column heading to cycle through ascending, descending
   and newest-first order. Competition attempts stay in their rounds.
   Search and sorting leave the session and its summary intact. Each average
@@ -777,7 +779,9 @@ are not moved. Change their event in the session's settings.
 
 The Analytics tab analyzes the current solve history without modifying it. Event,
 session type (All / Practice / Competition), session, date range,
-latest-solve count, and penalty filters apply to every analysis. Sessions marked
+latest-solve count, penalty, and tag filters apply to every analysis. **Tags** appears
+once a solve has one and shows the solves with, or without, any of the tags you
+check. Sessions marked
 **Unofficial** are never included. A compact
 scope toolbar sits below the page title; choosing a **Custom** date range opens
 a themed floating range calendar instead of extra date dropdowns. Lazy loading
@@ -925,7 +929,7 @@ and wider).
 | Inspect Time Trend with the keyboard | Focus the chart, then use <kbd>←</kbd>/<kbd>→</kbd> for solves and <kbd>Home</kbd>/<kbd>End</kbd> for first/latest |
 | Open Analytics | Use the header **Analytics** tab; it is unavailable while the timer is active |
 | See the weekly recap | Use **See recap** in the row above the timer, or **Weekly recap** at the top of Analytics |
-| Filter Analytics | Use the event, session-type, session, date-range, latest-count, and penalty controls above the dashboard |
+| Filter Analytics | Use the event, session-type, session, date-range, latest-count, penalty, and tag controls above the dashboard |
 | Choose a custom Analytics date range | Pick **Custom…**, then choose the range in the floating calendar |
 | Inspect an Analytics point | Point at a chart for values, or focus it and use the arrow keys; press **Enter** to open the solve details |
 | Zoom or pan an Analytics chart | Scroll over the plot to zoom; drag to pan; use **Reset** to restore the full range |
@@ -980,6 +984,7 @@ and wider).
 | Clear or delete a session | Open the session settings gear beside the select |
 | Open solve actions | Click a solve row or focus it and press <kbd>Enter</kbd> |
 | Add a solve comment | Open solve actions and start typing (or choose **Add comment**); press <kbd>Enter</kbd> to save and close (<kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line) |
+| Tag a solve | Open solve actions, choose **Add tags**, then press a suggestion or type a tag and press <kbd>Enter</kbd>; an empty <kbd>Enter</kbd> closes the menu |
 | Export or import a backup | Open **Settings → Data & backups → Local files** |
 | Back up or restore from Google Drive | Open **Settings → Data & backups → Google Drive backup**, connect, then choose **Back up now** or review **Restore latest** |
 | Keep older Drive backups | CubeLab keeps the newest 10 complete backups after a successful upload |
@@ -1164,8 +1169,8 @@ keep their separate 10 MB cap; an oversized snapshot is not uploaded.
 backups**, saves one session or every session for a spreadsheet. The open session is
 chosen first. There is one row per solve, oldest first: time in seconds with any +2
 added (or `DNF`), penalty, time without the penalty, scramble, local date and
-comment, plus the round number for competition sessions and a column for each phase
-name of phased ones. **Every session** makes one file whose first two columns name
+comment, plus the round number for competition sessions, the tags when any solve has
+them, and a column for each phase name of phased ones. **Every session** makes one file whose first two columns name
 the session and event of each solve; solve numbers start again with each session. A
 comment that starts like a formula gets a leading apostrophe so the spreadsheet shows
 it as text. The file is for reading and calculating. CubeLab cannot import it, so
@@ -1667,7 +1672,7 @@ ratio, because a gap in seconds says little between them. The picked sides are
 kept until the page is reloaded.
 
 **Every session** in the same place is the table of all sessions. It deliberately
-compares all sessions matching the event/date/penalty filters when fewer than two
+compares all sessions matching the event/date/penalty/tag filters when fewer than two
 sessions are selected, so the analysis is not reduced to one column, and uses each
 included session's full matching history rather than the last-solves limit to keep
 sample sizes explicit.
@@ -1839,6 +1844,7 @@ src/
   hooks/useModalDialog.ts Native modal lifecycle and focus containment
   hooks/useDismissablePopover.ts Outside-click, Escape and focus restoration for dropdowns
   lib/sessions.ts        Pure session, merge/split, conversion, ordering, summary, solve and comment logic
+  lib/solveTags.ts       Tag text rules, counts, suggestions and edits
   lib/competition.ts     Competition format registry, round assignment/grouping/results and normalization
   components/competition/ Round lists and post-round attempt summary presentation
   lib/sessionCsv.ts      CSV export of one session or every session
@@ -2061,7 +2067,8 @@ the record is appended deterministically instead of being lost. Each solve conta
 optional per-field update metadata (including a deliberate event reclassification),
 optional csTimer import provenance, including the original scramble type and
 whether it was explicit, csTimer’s omitted default, or unavailable, and optional
-competition `roundId`/`roundIndex` membership. Competition sessions add optional
+competition `roundId`/`roundIndex` membership, and an optional `tags` list.
+Competition sessions add optional
 `kind` and immutable `competitionFormat` metadata; rounds are derived from solves
 and never stored as separate entities. Invalid sessions, solves, duplicate IDs,
 and malformed metadata are skipped individually, while an invalid competition

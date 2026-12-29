@@ -16,7 +16,12 @@ export function solvesEqual(left: Solve, right: Solve): boolean {
   )
 }
 
-type SolveMergeField = 'event' | 'rawMs' | 'penalty' | 'scramble' | 'comment'
+type SolveMergeField = 'event' | 'rawMs' | 'penalty' | 'scramble' | 'comment' | 'tags'
+
+/** A list of tags reads as text separated by commas, which no tag contains. */
+function fieldText(solve: Solve, field: SolveMergeField): string {
+  return String(solve[field] ?? '')
+}
 
 function getFieldUpdate(solve: Solve, field: SolveMergeField): FieldUpdate {
   const existing = solve.fieldUpdates?.[field]
@@ -39,7 +44,7 @@ function pickFieldWinner(local: Solve, remote: Solve, field: SolveMergeField): '
   if (localUpdate.editorId !== remoteUpdate.editorId) {
     return localUpdate.editorId < remoteUpdate.editorId ? 'local' : 'remote'
   }
-  return String(local[field]) <= String(remote[field]) ? 'local' : 'remote'
+  return fieldText(local, field) <= fieldText(remote, field) ? 'local' : 'remote'
 }
 
 export interface MergedRoundMembership {
@@ -105,6 +110,7 @@ export function mergeSolveFields(local: Solve, remote: Solve): Solve {
     penalty: local.penalty,
     scramble: local.scramble,
     comment: local.comment,
+    tags: local.tags,
   }
   const fieldUpdates: NonNullable<Solve['fieldUpdates']> = { ...(local.fieldUpdates ?? {}) }
   const eventWinner =
@@ -117,14 +123,15 @@ export function mergeSolveFields(local: Solve, remote: Solve): Solve {
   if (eventUpdate) fieldUpdates.event = eventUpdate
   else delete fieldUpdates.event
 
-  const fields: Array<'rawMs' | 'penalty' | 'scramble' | 'comment'> = [
+  const fields: Array<Exclude<SolveMergeField, 'event'>> = [
     'rawMs',
     'penalty',
     'scramble',
     'comment',
+    'tags',
   ]
   for (const field of fields) {
-    if (local[field] === remote[field]) {
+    if (fieldText(local, field) === fieldText(remote, field)) {
       const localMeta = local.fieldUpdates?.[field]
       const remoteMeta = remote.fieldUpdates?.[field]
       if (localMeta && remoteMeta) {
@@ -143,6 +150,7 @@ export function mergeSolveFields(local: Solve, remote: Solve): Solve {
     if (field === 'penalty') values.penalty = winner === 'local' ? local.penalty : remote.penalty
     if (field === 'scramble') values.scramble = winner === 'local' ? local.scramble : remote.scramble
     if (field === 'comment') values.comment = winner === 'local' ? local.comment : remote.comment
+    if (field === 'tags') values.tags = winner === 'local' ? local.tags : remote.tags
     fieldUpdates[field] = winner === 'local' ? getFieldUpdate(local, field) : getFieldUpdate(remote, field)
   }
 
@@ -166,5 +174,6 @@ export function mergeSolveFields(local: Solve, remote: Solve): Solve {
     ...(round.roundId ? { roundId: round.roundId } : {}),
     ...(round.roundIndex !== undefined ? { roundIndex: round.roundIndex } : {}),
     ...(phaseSplitsMs ? { phaseSplitsMs } : {}),
+    ...(values.tags?.length ? { tags: values.tags } : {}),
   }
 }

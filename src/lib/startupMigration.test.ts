@@ -184,7 +184,7 @@ describe('recoverable startup migration', () => {
     expect(loadReplacementJournal(storage).status).toBe('none')
   })
 
-  it.each([7, 8])('archives v%i sessions before upgrading them, and keeps them when the write fails', async (version) => {
+  it.each([7, 8, 9])('archives v%i sessions before upgrading them, and keeps them when the write fails', async (version) => {
     const previous = JSON.stringify({ ...JSON.parse(v6Sessions()), version })
     const broken = new MemoryStorage()
     broken.seed(SESSIONS_STORAGE_KEY, previous)

@@ -55,11 +55,13 @@ function phaseColumns(session: Session): string[] {
 
 function csv(sessions: readonly Session[], named: boolean): string {
   const competition = sessions.some(isCompetitionSession)
+  const tagged = sessions.some((session) => session.solves.some((solve) => solve.tags))
   const phases = [...new Set(sessions.flatMap(phaseColumns))]
   const header = [
     ...(named ? ['Session', 'Event'] : []),
     'No.', 'Time (s)', 'Penalty', 'Time without penalty (s)', 'Scramble', 'Date', 'Comment',
     ...(competition ? ['Round'] : []),
+    ...(tagged ? ['Tags'] : []),
     ...phases.map((name) => text(`${name} (s)`)),
   ]
   const rows = sessions.flatMap((session) => {
@@ -84,6 +86,7 @@ function csv(sessions: readonly Session[], named: boolean): string {
         localDateTime(solve.createdAt),
         text(solve.comment),
         ...(competition ? [String(rounds.get(solve.id) ?? '')] : []),
+        ...(tagged ? [text(solve.tags?.join(', ') ?? '')] : []),
         ...phaseIndexes.map((phase) => times && phase >= 0 ? seconds(times[phase]!, 3) : ''),
       ]
     })

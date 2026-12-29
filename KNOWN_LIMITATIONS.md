@@ -749,6 +749,14 @@ These are current boundaries; dated repair details are in the
   Reloading or closing the tab within that pause can lose the last characters;
   the completion buffer is only for newly timed solves, so an unrelated buffered
   solve is never reported as saving a comment.
+- **Tags are added one solve at a time.** There is no way yet to tag many solves at
+  once, tag every new solve, or rename a tag everywhere. A solve holds up to 10 tags.
+  Closing the editor saves what was typed, as with a comment. csTimer has no tags to
+  import.
+- **An older CubeLab version loses tags.** It drops them from solves it saves, and it
+  rejects a complete Drive backup that contains them. Everything else stays. Reload
+  every open tab after updating, and export a backup before going back to an older
+  version.
 - **A scramble seed belongs to one seed version.** cubing.js does not promise the
   same scrambles after an update, so CubeLab raises the version when any saved
   scramble changes and refuses older codes. A bare word carries no version: two

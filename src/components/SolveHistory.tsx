@@ -1,5 +1,5 @@
 import { Input, Label, Textarea } from '@/components/ui/elements'
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { ImageIcon } from 'lucide-react'
 import type { AverageTrimming, CompetitionFormat, Penalty, Solve, SolvesView, StatPrecision } from '../types'
@@ -18,10 +18,12 @@ import {
 import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
 import { dateTimeAttribute, isDateTimestamp } from '../lib/dates'
 import { useCommentAutosave } from '../hooks/useCommentAutosave'
+import { useSolveTags } from '../hooks/useSolveTags'
 import { useHistoryList } from '../hooks/useHistoryList'
 import { useHistoryMenu } from '../hooks/useHistoryMenu'
 import { HistoryActionMenu, HistoryMenuAction } from './HistoryActionMenu'
 import { PhaseTimes } from './PhaseTimes'
+import { TagEditor, TagList } from './SolveTags'
 import { ScrambleMoves } from './ScrambleMoves'
 import { HistoryPanel, HistoryRow } from './HistoryPanel'
 import { solvePace, solveTableData, type SolveColumn, type SolveSort } from '../lib/solveTable'
@@ -32,6 +34,7 @@ import {
   CloseIcon,
   CopyIcon,
   PencilIcon,
+  TagIcon,
   TrashIcon,
 } from './Icons'
 
@@ -105,6 +108,16 @@ function fullTimestamp(timestamp: number): string {
 function solveTimeText(solve: Solve): string {
   const time = formatSolveTime(solve.rawMs, solve.penalty)
   return `${time.display}${time.suffix ?? ''}`
+}
+
+/** Read out after the time. */
+function taggedLabel(solve: Solve): string {
+  return solve.tags ? `, tagged ${solve.tags.join(', ')}` : ''
+}
+
+/** The comment and tags, for rows that have no room to show them. */
+function noteTitle(solve: Solve): string | undefined {
+  return [solve.comment, solve.tags && `Tags: ${solve.tags.join(', ')}`].filter(Boolean).join('\n') || undefined
 }
 
 function PenaltyActions({ solve, number, onSetPenalty }: Pick<SolveRowProps, 'solve' | 'number' | 'onSetPenalty'>) {
@@ -182,7 +195,7 @@ const SolveRow = memo(function SolveRow({
       main={{
         'aria-haspopup': dialog ? 'dialog' : 'menu',
         'aria-expanded': dialog ? undefined : menuOpen,
-        'aria-label': `Solve ${number}, ${time.display}${time.suffix ?? ''}. Open solve actions.`,
+        'aria-label': `Solve ${number}, ${time.display}${time.suffix ?? ''}${taggedLabel(solve)}. Open solve actions.`,
         'data-testid': 'history-main',
         onClick: event => onOpenMenu(solve, event.currentTarget),
       }}
@@ -211,6 +224,7 @@ const SolveRow = memo(function SolveRow({
           {solve.comment}
         </span>
       ) : null}
+      <TagList tags={solve.tags} />
     </HistoryRow>
   )
 })
@@ -437,8 +451,11 @@ export const SolveHistory = memo(function SolveHistory({
 
   const history = useHistoryList(historyItems, solves[0]?.id)
   const { scrollRef, captureAnchor } = history
-  const [commentEditing, setCommentEditing] = useState(false)
-  const closeEditor = useCallback(() => setCommentEditing(false), [])
+  const [editing, setEditing] = useState<'comment' | 'tags' | null>(null)
+  const closeEditor = useCallback(() => setEditing(null), [])
+  // The menu finds its place on every render.
+  const [, placeMenu] = useReducer((renders: number) => renders + 1, 0)
+  const canTag = useSolveTags() !== null
   const useDialog = csTimerSolveMenu && !!onOpenDetails
   const { openMenu, menuRef, toggleMenu, closeMenu } =
     useHistoryMenu(solves, scrollRef, captureAnchor, useDialog, closeEditor)
@@ -453,10 +470,12 @@ export const SolveHistory = memo(function SolveHistory({
       if (event.key.length !== 1 || event.key === ' ') return
       if (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable="true"]')) return
       if (document.querySelector('dialog[open]')) return
-      let input = menuRef.current?.querySelector<HTMLTextAreaElement>('textarea')
+      const menu = menuRef.current
+      let input: HTMLTextAreaElement | HTMLInputElement | null | undefined =
+        menu?.querySelector('textarea') ?? menu?.querySelector('input')
       if (!input) {
-        flushSync(() => setCommentEditing(true))
-        input = menuRef.current?.querySelector<HTMLTextAreaElement>('textarea')
+        flushSync(() => setEditing('comment'))
+        input = menuRef.current?.querySelector('textarea')
       }
       if (!input || input.disabled) return
       input.focus({ preventScroll: true })
@@ -556,8 +575,11 @@ export const SolveHistory = memo(function SolveHistory({
       )}
       preview={<PhaseTimes solve={solve} phases={phases} />}
       editor={(
-        <SolveCommentEditor key={solve.id} solve={solve} autoFocus={false}
-          onSetComment={handleSetComment} onNotify={onNotify} onClose={handleCloseMenu} />
+        <>
+          <SolveCommentEditor key={solve.id} solve={solve} autoFocus={false}
+            onSetComment={handleSetComment} onNotify={onNotify} onClose={handleCloseMenu} />
+          {canTag ? <TagEditor key={`tags:${solve.id}`} solve={solve} onNotify={onNotify} onGrow={placeMenu} /> : null}
+        </>
       )}
     >
       <div className="solve-card-penalties" role="none">
@@ -597,12 +619,15 @@ export const SolveHistory = memo(function SolveHistory({
       preview={(
         <>
           <PhaseTimes solve={solve} phases={phases} />
-          {solve.comment && !commentEditing ? <p className="solve-menu-comment-preview">{solve.comment}</p> : null}
+          {solve.comment && editing !== 'comment' ? <p className="solve-menu-comment-preview">{solve.comment}</p> : null}
+          {editing === 'tags' ? null : <TagList tags={solve.tags} />}
         </>
       )}
-      editor={commentEditing ? (
+      editor={editing === 'comment' ? (
         <SolveCommentEditor key={solve.id} solve={solve}
           onSetComment={handleSetComment} onNotify={onNotify} onClose={handleCloseMenu} />
+      ) : editing === 'tags' ? (
+        <TagEditor key={solve.id} solve={solve} startOpen onNotify={onNotify} onDone={handleCloseMenu} onGrow={placeMenu} />
       ) : null}
       footer={<HistoryMenuAction icon={<TrashIcon size={14} />} danger onClick={handleDelete}>Delete solve</HistoryMenuAction>}
     >
@@ -627,9 +652,14 @@ export const SolveHistory = memo(function SolveHistory({
         Copy solve text
       </HistoryMenuAction>
       {pbCardAction}
-      <HistoryMenuAction icon={<PencilIcon size={14} />} onClick={() => setCommentEditing(editing => !editing)}>
+      <HistoryMenuAction icon={<PencilIcon size={14} />} onClick={() => setEditing(open => open === 'comment' ? null : 'comment')}>
         {solve.comment ? 'Edit comment' : 'Add comment'}
       </HistoryMenuAction>
+      {canTag ? (
+        <HistoryMenuAction icon={<TagIcon size={14} />} onClick={() => setEditing(open => open === 'tags' ? null : 'tags')}>
+          {solve.tags ? 'Edit tags' : 'Add tags'}
+        </HistoryMenuAction>
+      ) : null}
     </HistoryActionMenu>
   ) : null)
 
@@ -647,18 +677,19 @@ export const SolveHistory = memo(function SolveHistory({
     const record = table?.records.get(1)?.has(solves.length - number)
     return (
       <button type="button" className="solve-line-main" data-testid={testId}
-        aria-label={`Solve ${number}, ${time}${solve.penalty === '+2' ? ' with +2' : ''}${solve.comment ? ', has a comment' : ''}. Open solve actions.`}
+        aria-label={`Solve ${number}, ${time}${solve.penalty === '+2' ? ' with +2' : ''}${solve.comment ? ', has a comment' : ''}${taggedLabel(solve)}. Open solve actions.`}
         aria-haspopup={useDialog ? 'dialog' : 'menu'}
         aria-expanded={useDialog ? undefined : openMenu?.id === solve.id}
         onClick={event => openActions(solve, event.currentTarget)}>
         <span className="solve-line-number" style={{ minWidth: numberWidth }}>{number}</span>
-        <span className="solve-line-time" title={solve.comment || undefined}>
+        <span className="solve-line-time" title={noteTitle(solve)}>
           <strong data-testid={testId === 'history-main' ? 'history-time' : 'latest-time'}
             data-penalty={solve.penalty} data-record={record}
             title={record ? 'Session best at this solve' : undefined}>
             {time}{solve.penalty === '+2' ? <span className="time-suffix">+2</span> : null}
           </strong>
           {solve.comment ? <CommentMark /> : null}
+          {solve.tags ? <TagIcon className="solve-line-comment" size={11} strokeWidth="2.4" /> : null}
         </span>
       </button>
     )
@@ -742,7 +773,7 @@ export const SolveHistory = memo(function SolveHistory({
         </div>
       ) : (
         <div className="solve-table-search">
-          <Input type="search" aria-label="Find a solve" placeholder="Find a time, # or comment" autoFocus
+          <Input type="search" aria-label="Find a solve" placeholder="Find a time, #, comment or tag" autoFocus
             value={search} onChange={event => {
               setSearch(event.target.value)
               scrollRef.current?.scrollTo?.({ top: 0 })
@@ -845,12 +876,12 @@ export const SolveHistory = memo(function SolveHistory({
               data-history-id={solve.id} data-solve-id={solve.id} data-testid="history-row"
               aria-posinset={number} aria-setsize={solves.length}>
               <button type="button" className="solve-table-single" data-testid="history-main"
-                aria-label={`Solve ${number}, ${time}. Open solve actions.`}
+                aria-label={`Solve ${number}, ${time}${taggedLabel(solve)}. Open solve actions.`}
                 aria-haspopup={useDialog ? 'dialog' : 'menu'}
                 aria-expanded={useDialog ? undefined : openMenu?.id === solve.id}
                 onClick={event => openActions(solve, event.currentTarget)}>
-                <span className="solve-table-number" title={solve.comment || undefined}>
-                  {number}{solve.comment && '*'}
+                <span className="solve-table-number" title={noteTitle(solve)}>
+                  {number}{(solve.comment || solve.tags) && '*'}
                 </span>
                 <strong data-testid="history-time" data-penalty={solve.penalty} data-record={record}
                   title={record ? 'Session best at this solve' : undefined}>{time}</strong>

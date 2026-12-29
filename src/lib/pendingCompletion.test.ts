@@ -10,6 +10,7 @@ import {
 } from './storage'
 import { createBackup, parseBackup } from './backup'
 import { LOCAL_DELETIONS_KEY } from './localDeletions'
+import { setSolveTag } from './sessions'
 import {
   PENDING_COMPLETION_ENTRY_PREFIX,
   PENDING_COMPLETION_STORAGE_KEY,
@@ -217,6 +218,16 @@ describe('pending completion buffer', () => {
     }), loaded.completion)
     const owner = applied.sessions.find((entry) => entry.solves.length > 0)
     expect(owner).toMatchObject({ ...phases, solves: [{ id: 'solve-new', phaseSplitsMs: [1_500, 8_000] }] })
+  })
+
+  it('keeps the tags of a solve that is stored again from the buffer', () => {
+    const plain = solve()
+    expect(recordPendingCompletion(data(), data({ sessions: [session({ solves: [plain] })] }), storage)).toBe(true)
+    const loaded = loadPendingCompletion(storage)
+    if (loaded.status !== 'ok') throw new Error('completion missing')
+    const tagged = setSolveTag(data({ sessions: [session({ solves: [plain] })] }), plain.id, 'lockup', true)
+    const applied = applyPendingCompletion(tagged, loaded.completion)
+    expect(applied.sessions.flatMap((entry) => entry.solves)).toMatchObject([{ id: 'solve-new', tags: ['lockup'] }])
   })
 
   it('routes a buffered solve into a compatible recovery session when its owner was reclassified', () => {

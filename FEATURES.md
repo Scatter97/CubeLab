@@ -363,8 +363,9 @@ Owners: [events](src/lib/events.ts), [pasted lists](src/lib/scrambleList.ts), [s
   destination: incoming solves are assigned to competition rounds or flattened
   into practice.
 - **Export CSV** saves the session with one row per solve, oldest first: seconds
-  with penalties applied, penalty, raw seconds, scramble, local date, comment and
-  the round in competition sessions. It is not a backup and cannot be imported.
+  with penalties applied, penalty, raw seconds, scramble, local date, comment,
+  the round in competition sessions, and tags when a solve has any. It is not a
+  backup and cannot be imported.
 - Event correction on a populated session requires confirmation showing the
   session, previous/new events and affected count. It changes the session and
   every solve together, retaining IDs, times, penalties, scrambles, dates,
@@ -412,7 +413,7 @@ Owners: [sessions](src/lib/sessions.ts),
   narrow screens keep those actions in the row menu so touch targets and
   metadata stay readable.
 - Menu supports add/remove +2, mark/clear DNF, copy scramble, copy time, copy
-  full solve text, add/edit/save/cancel a comment, and delete.
+  full solve text, add/edit/save/cancel a comment, add or remove tags, and delete.
 - A solve that was an all-time single, ao5 or ao12 best for its event when it was
   set also offers **PB card**, and so does the report of a mean or average that was.
   A new best from the timer or typed entry offers it in a message. The card is a
@@ -421,6 +422,11 @@ Owners: [sessions](src/lib/sessions.ts),
 - Penalties are mutually exclusive; toggling the current penalty clears it.
   Raw time stays intact; effective time and statistics recalculate.
 - Comments persist and are limited to 500 characters.
+- **Tags** are the user's own labels on a solve, such as "new cube" or "lockup": up
+  to 10 for each solve and 30 characters each. Type one, or press a suggestion,
+  which come from tags already in use (four examples until then). They save at once
+  and ignore capital letters. Tags show on detailed rows; one-line rows show a small
+  mark and the csTimer table its `*`. Its search finds them.
 - Solve deletion offers Undo. Deletion and restoration provenance is durable
   and synchronized, so the undo is not merely a temporary UI insertion.
 - Histories over 200 solves use row windowing with preserved scroll height and
@@ -605,12 +611,13 @@ Owners: [tool panel](src/components/ToolPanel.tsx),
   (all/practice/competition), sessions (all/none/partial/individual), date (all
   time, today, 7/30/90 days, year, or a custom range chosen in a themed
   floating calendar), last matching solves (all,
-  5, 12, 50, 100, 500, 1000), penalty (all/normal/+2/DNF). Reset returns to
+  5, 12, 50, 100, 500, 1000), penalty (all/normal/+2/DNF), and tags (solves with
+  or without any of the chosen tags; hidden until a solve has one). Reset returns to
   initial-event scope. Narrow screens collapse the controls behind a Filters
   disclosure with an active-count badge.
 - Unofficial sessions are excluded before every filter, including session
   comparison and the Sessions menu, which states how many are left out.
-- Last-N applies **after** event/session/date/penalty filtering. Reports share
+- Last-N applies **after** event/session/date/penalty/tag filtering. Reports share
   the resulting chronological solve set, using stored event IDs and dates,
   **except Comparison**: two sides next to each other count Last solves per side and
   ignore the filter they replace, and **Every session** deliberately uses each
@@ -982,7 +989,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v9, Settings schema v35, Training schema v1, and native backup
+- Sessions schema v10, Settings schema v35, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.

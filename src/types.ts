@@ -129,6 +129,7 @@ export interface Solve {
     penalty: FieldUpdate
     scramble: FieldUpdate
     comment: FieldUpdate
+    tags: FieldUpdate
     /** Present when a solve was deliberately reclassified between events. */
     event: FieldUpdate
   }>
@@ -143,6 +144,8 @@ export interface Solve {
    * the start of the solve. The last phase ends at `rawMs` and has no entry.
    */
   phaseSplitsMs?: number[]
+  /** The user's own labels, such as "lockup". Missing when there are none. */
+  tags?: string[]
 }
 
 /** `none` hides the running time and shows "Solve" instead. */

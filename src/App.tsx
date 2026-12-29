@@ -67,6 +67,7 @@ import { useSessions } from './hooks/useSessions'
 import { useSettings } from './hooks/useSettings'
 import { ExperimentalUiProvider } from './hooks/useExperimentalUi'
 import { OpenAboutContext } from './hooks/useOpenAbout'
+import { SolveTagsContext } from './hooks/useSolveTags'
 import { useTheme } from './hooks/useTheme'
 import { useToolPanels } from './hooks/useToolPanels'
 import { readShowUpcomingCase, saveTrainingPresentation, TRAINING_UPCOMING_CASE_KEY } from './lib/training/statisticsPreferences'
@@ -226,6 +227,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     addSolve,
     setPenalty,
     setComment,
+    getTags,
+    setTag,
     setInspection,
     setUnofficial,
     deleteSolve,
@@ -1169,6 +1172,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     [setPenaltyWithUndo, showToast],
   )
 
+  const solveTags = useMemo(() => ({ getTags, setTag }), [getTags, setTag])
+
   const handleSetComment = useCallback(
     (id: string, comment: string) => setComment(id, comment),
     [setComment],
@@ -1981,6 +1986,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   return (
     <ExperimentalUiProvider enabled={settings.experimentalUiComponents}>
     <OpenAboutContext value={settingsLocked ? null : handleOpenAbout}>
+    <SolveTagsContext value={solveTags}>
     <div
       className={appShellClassName}
       data-accent={settings.appearance.accent ? 'custom' : settings.accentColor}
@@ -2281,6 +2287,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
       {!notifyInSolveDialog && (trainingToastHost ? createPortal(notification, trainingToastHost) : notification)}
     </div>
+    </SolveTagsContext>
     </OpenAboutContext>
     </ExperimentalUiProvider>
   )

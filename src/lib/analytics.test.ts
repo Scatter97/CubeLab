@@ -37,6 +37,7 @@ function makeSolve(
     event?: PuzzleEvent
     penalty?: Penalty
     comment?: string
+    tags?: string[]
   } = {},
 ): Solve {
   return {
@@ -47,6 +48,7 @@ function makeSolve(
     scramble: `Scramble ${id}`,
     comment: options.comment ?? '',
     createdAt,
+    ...(options.tags ? { tags: options.tags } : {}),
   }
 }
 
@@ -96,6 +98,23 @@ describe('analytics filtering', () => {
       '222',
     ),
   ]
+
+  it('filters by tag, with or without, before counting the latest solves', () => {
+    const tagged = [makeSession('t', 'Tagged', [
+      makeSolve('t1', 10_000, NOW - 4, { tags: ['Lockup'] }),
+      makeSolve('t2', 11_000, NOW - 3),
+      makeSolve('t3', 12_000, NOW - 2, { tags: ['pop', 'new cube'] }),
+      makeSolve('t4', 13_000, NOW - 1),
+    ])]
+    const ids = (filters: Partial<ReturnType<typeof createAnalyticsFilters>>) =>
+      filterAnalyticsSolves(tagged, { ...createAnalyticsFilters('333'), ...filters }, NOW).map((solve) => solve.id)
+    expect(ids({ tags: ['lockup'] })).toEqual(['t1'])
+    expect(ids({ tags: ['lockup', 'pop'] })).toEqual(['t1', 't3'])
+    expect(ids({ tags: ['lockup'], tagMode: 'without' })).toEqual(['t2', 't3', 't4'])
+    expect(ids({ tags: ['lockup', 'pop'], solveLimit: 1 })).toEqual(['t3'])
+    expect(ids({ tags: [], tagMode: 'without' })).toHaveLength(4)
+    expect(ids({ tags: ['not used'] })).toEqual([])
+  })
 
   it('filters by event, session, date, penalty and latest count', () => {
     const byEvent = filterAnalyticsSolves(

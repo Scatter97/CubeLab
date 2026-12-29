@@ -34,6 +34,7 @@ import {
   setSessionPreferences as setSessionPreferencesInData,
   setSessionUnofficial as setSessionUnofficialInData,
   setSolveComment as setSolveCommentInData,
+  setSolveTag as setSolveTagInData,
   setSolvePenalty,
   type RemovedSolve,
 } from '../lib/sessions'
@@ -59,6 +60,7 @@ import {
   releaseSavedSolves,
 } from '../lib/pendingCompletion'
 import { createPendingEditLog } from '../lib/pendingEdits'
+import { countSessionTags, type TagCount } from '../lib/solveTags'
 
 // Shared so consumers' memo dependencies stay stable when no custom events
 // have been defined.
@@ -77,6 +79,10 @@ export interface UseSessionsResult {
   setPenalty: (id: string, penalty: Penalty) => boolean | Promise<boolean>
   /** Returns whether the edited collection was actually persisted. */
   setComment: (id: string, comment: string) => boolean | Promise<boolean>
+  /** Every tag in use right now, most used first. */
+  getTags: () => TagCount[]
+  /** Adds or removes one tag. Returns whether the edit was actually persisted. */
+  setTag: (id: string, tag: string, present: boolean) => boolean | Promise<boolean>
   setInspection: (id: string, enabled: boolean | undefined) => void
   setUnofficial: (id: string, unofficial: boolean) => void
   setPreferences: (id: string, changes: Partial<SessionPreferences>) => void
@@ -567,6 +573,18 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     [commitPrepared, editorId],
   )
 
+  const getTags = useCallback(() => countSessionTags(dataRef.current.sessions), [])
+
+  const setTag = useCallback(
+    (id: string, tag: string, present: boolean): boolean | Promise<boolean> => {
+      return commitPrepared((current) => ({
+        next: setSolveTagInData(current, id, tag, present, undefined, editorId),
+        value: true,
+      }), { requirePendingSolveId: id }, false)
+    },
+    [commitPrepared, editorId],
+  )
+
   const setInspection = useCallback(
     (id: string, enabled: boolean | undefined) => {
       commitEdit((current) =>
@@ -918,6 +936,8 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     addSolve,
     setPenalty,
     setComment,
+    getTags,
+    setTag,
     setInspection,
     setUnofficial,
     setPreferences,

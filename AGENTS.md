@@ -50,7 +50,7 @@ configurable trimmed statistics, the compact Time Trend/PB cards, the lazy
 Analytics dashboard, the Training workspace (F2L, OLL, PLL, COLL, ZBLL), floating scramble/chart
 tools, native JSON/checked-gzip backup, additive csTimer import, optional solve
 and Training Drive sync, light/dark/system themes and an offline-capable PWA.
-Sessions use schema **v9**; settings use **v35**; Training remains **v1**. Storage-key
+Sessions use schema **v10**; settings use **v35**; Training remains **v1**. Storage-key
 suffixes remain `v1`; do not confuse key names with payload schema versions.
 
 | Area | Owner |
@@ -73,6 +73,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Session CSV export | `src/lib/sessionCsv.ts`, `src/components/CsvExportPanel.tsx` |
 | PB cards | `src/lib/personalBests.ts`, `src/lib/pbCard.ts`, `src/lib/pbCardImage.ts`, `src/components/PbCardDialog.tsx`, `e2e/pb-card.spec.ts` |
 | Phased sessions | `src/lib/phases.ts`, `src/timer/machine.ts`, `src/components/PhaseFields.tsx`, `src/components/PhaseStrip.tsx`, `src/components/PhaseTimes.tsx`, `e2e/phased-sessions.spec.ts` |
+| Solve tags and their Analytics filter | `src/lib/solveTags.ts`, `src/hooks/useSolveTags.ts`, `src/components/SolveTags.tsx`, `src/components/AnalyticsTagFilter.tsx`, `e2e/solve-tags.spec.ts` |
 | Backup and csTimer parsing | `src/lib/backup.ts`, `src/lib/portableBackup.ts`, `src/lib/training/backupSection.ts`, `src/lib/csTimerImport.ts` |
 | Training deletion records | `src/lib/trainingDeletion.ts` |
 | Complete Drive backup, schedule, replacement recovery and local deletions | `src/lib/fullBackup.ts`, `src/lib/fullBackupDrive.ts`, `src/lib/backupSchedule.ts`, `src/lib/personalBestBackup.ts`, `src/hooks/useFullDriveBackup.ts`, `src/lib/driveTransport.ts`, `src/lib/driveSignIn.ts`, `src/lib/replacement.ts`, `src/lib/localDeletions.ts`, `src/lib/startupRecovery.ts`, `src/lib/pendingCompletion.ts` |

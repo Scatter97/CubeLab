@@ -9,7 +9,7 @@ tests. Do not present them as verified historical samples.
 
 | File | Contract |
 | --- | --- |
-| `sessions-v1.json` … `sessions-v9.json` | Session collection schemas 1–9 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. v9 adds a phased session. |
+| `sessions-v1.json` … `sessions-v10.json` | Session collection schemas 1–10 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. v9 adds a phased session. v10 adds tags to a solve. |
 | `settings-v1.json` … `settings-v35.json` | Settings schemas 1–35 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. v34 turns keyboard shortcuts off. v35 chooses two cube colors. |
 | `sessions-v8-practice.json` | Variable cube, multiline relay and Diamond sessions, including csTimer source codes. Synthetic moves are abbreviated. |
 | `sessions-v8-ufo.json` | Retired UFO session with one local and one imported solve. |
@@ -382,6 +382,40 @@ compatibility, migration, recovery and checked-adoption suites.
   snapshots with phases. They read a native backup or existing IndexedDB records
   without the phases, show the session as practice, and drop the splits from
   records they save. Total times, penalties and scrambles are unaffected.
+
+## Sessions v10 safety review — solve tags
+
+- Add one optional solve field, `tags`: up to 10 labels of up to 30 characters, in
+  the order they were added. A label is one line without commas, and two labels
+  that differ only in capital letters are the same one. A solve without tags has no
+  `tags` field. `fieldUpdates.tags` records the last edit. v1–9 data has neither
+  and loads unchanged. `sessions-v10.json` freezes a solve with two tags.
+- There is no list of tags to keep in step. Suggestions and Analytics choices come
+  from the solves themselves, so settings v35 does not change.
+- Times, penalties, comments and every other solve field keep their meaning, and
+  statistics never read tags. Only the Analytics tag filter does, and it starts off.
+- A solve is never dropped for its tags. Labels that cannot be read are left out,
+  and the solve and its other labels stay.
+- Adding or removing a tag changes that one tag on the latest stored solve, so it
+  cannot undo another tag. It saves before it shows, like a comment. When two
+  copies of a solve differ, the newer tag edit wins as a whole, and other fields
+  are decided separately. Merging, splitting, Undo and the pending-completion
+  buffer carry tags.
+- The bump makes an older build refuse a v10 envelope instead of dropping its tags.
+  The IndexedDB records carry no sessions version, so that check does not cover
+  them; see the downgrade note below. The existing checked migration archives v7,
+  v8 and v9 bytes before writing v10. Tests cover each archive and a failed write
+  that leaves the old bytes in place. The existing future-version test still
+  rejects unknown versions.
+- The IndexedDB layout stays v1; tags are part of the existing solve records.
+  Training v1, deletion records, recovery archives and the backup schedule do not
+  change.
+- Native v1 and complete Drive v1 backups carry tags. Older backups lack them and
+  restore as before. In a complete backup, tags that would have to be changed fail
+  the lossless comparison. A native backup follows the loading rules above.
+- Export before downgrading. Older builds reject a v10 envelope and complete
+  snapshots with tags. They read a native backup or existing IndexedDB records
+  without the tags, and drop them from solves they save. Nothing else is affected.
 
 ## Backup after a PB v1 safety review
 

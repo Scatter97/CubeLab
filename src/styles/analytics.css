@@ -379,6 +379,43 @@
   accent-color: var(--accent);
 }
 
+.analytics-multiselect.is-tags {
+  flex: 0 1 140px;
+}
+
+.analytics-multiselect.is-tags .analytics-multiselect-menu {
+  width: min(270px, calc(100vw - 28px));
+}
+
+.analytics-tag-mode {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 7px 7px;
+  font-size: var(--type-body);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-muted);
+  text-transform: none;
+}
+
+.analytics-tag-mode .onboarding-segments {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.analytics-tag-mode .onboarding-segment {
+  flex: none;
+  min-height: 28px;
+  padding: 3px 10px;
+}
+
+.analytics-solve-row .solve-tags {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
 .analytics-multiselect-name {
   flex: 1 1 auto;
   min-width: 0;

@@ -110,6 +110,8 @@ describe('100k solves and 100 sessions', () => {
       customEnd: '',
       solveLimit: null,
       penalty: 'all' as const,
+      tags: [],
+      tagMode: 'with' as const,
     }
     const filtered = timed('analytics filter 100k', () =>
       filterAnalyticsSolves(data.sessions, filters, NOW + 1),

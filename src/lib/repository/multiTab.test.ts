@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SessionsData } from '../../types'
 import { recordDeletion } from '../localDeletions'
 import { applyPendingCompletionToRepository, bufferAcceptedSolve, loadPendingCompletion } from '../pendingCompletion'
-import { addSolve, removeSolve, setSolveComment, setSolvePenalty, splitSession } from '../sessions'
+import { addSolve, removeSolve, setSolveComment, setSolvePenalty, setSolveTag, splitSession } from '../sessions'
 import { getApplicationRepository, installApplicationRepository } from './authority'
 import { solveBlockKey } from './blocks'
 import { createMemoryIdb } from './memoryIdb'
@@ -59,6 +59,23 @@ it('applies only edited fields, honors commit order and leaves deleted solves de
   await fresh.saveSessions(removeSolve(fresh.getSessionsData(), 'one')!.data)
   await b.saveSessions(setSolvePenalty(b.getSessionsData(), 'one', 'dnf'))
   expect((await open()).getSessionsData().sessions[0]!.solves).toHaveLength(0)
+})
+
+it('stores tags beside a comment and penalty from other tabs', async () => {
+  const { open } = await setup()
+  const a = await open()
+  await a.saveSessions(append(a.getSessionsData(), 'one'))
+  const b = await open()
+  const c = await open()
+  await a.saveSessions(setSolveTag(a.getSessionsData(), 'one', 'lockup', true))
+  await b.saveSessions(setSolvePenalty(b.getSessionsData(), 'one', '+2'))
+  await c.saveSessions(setSolveComment(c.getSessionsData(), 'one', 'note'))
+  const fresh = await open()
+  expect(fresh.getSessionsData().sessions[0]!.solves[0]).toMatchObject({ tags: ['lockup'], comment: 'note', penalty: '+2' })
+  await fresh.saveSessions(setSolveTag(fresh.getSessionsData(), 'one', 'lockup', false))
+  const solve = (await open()).getSessionsData().sessions[0]!.solves[0]!
+  expect(solve).not.toHaveProperty('tags')
+  expect(solve).toMatchObject({ comment: 'note', penalty: '+2' })
 })
 
 it('rejects unknown metadata without rewriting it', async () => {

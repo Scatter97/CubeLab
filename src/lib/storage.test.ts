@@ -1469,7 +1469,7 @@ describe('phased sessions schema v9', () => {
     const storage = new MemoryStorage()
     const data = sessionsData({ sessions: [phased] })
     expect(saveSessions(data, storage)).toBe(true)
-    expect(JSON.parse(storage.getItem(SESSIONS_STORAGE_KEY)!).version).toBe(9)
+    expect(JSON.parse(storage.getItem(SESSIONS_STORAGE_KEY)!).version).toBe(SESSIONS_VERSION)
     expect(loadSessions(storage)).toEqual(data)
   })
 
@@ -1492,6 +1492,38 @@ describe('phased sessions schema v9', () => {
 
   it('names a phase whose name cannot be read', () => {
     expect(load({ ...phased, phases: ['Cross', ' ', 7, 'PLL'] }).phases).toEqual(['Cross', 'Phase 2', 'Phase 3', 'PLL'])
+  })
+})
+
+describe('solve tags schema v10', () => {
+  const tagged = solve({
+    tags: ['new cube', 'Lockup'],
+    fieldUpdates: { tags: { updatedAt: 1_700_000_000_000, editorId: 'device' } },
+  })
+  const load = (value: unknown, version = 10) => {
+    const storage = new MemoryStorage()
+    storage.seed(SESSIONS_STORAGE_KEY, JSON.stringify({ version, ...sessionsData({ sessions: [session({ solves: [value as Solve] })] }) }))
+    return loadSessions(storage).sessions[0]!.solves
+  }
+
+  it('reads v9 solves unchanged and round-trips tags', () => {
+    expect(load(solve(), 9)).toEqual([solve()])
+
+    const storage = new MemoryStorage()
+    const data = sessionsData({ sessions: [session({ solves: [tagged] })] })
+    expect(saveSessions(data, storage)).toBe(true)
+    expect(JSON.parse(storage.getItem(SESSIONS_STORAGE_KEY)!).version).toBe(10)
+    expect(loadSessions(storage)).toEqual(data)
+  })
+
+  it.each(['lockup', 7, {}, [], [''], [null, ' , ']])('keeps a solve whose tags are %j', (tags) => {
+    const solves = load({ ...solve(), tags })
+    expect(solves).toEqual([solve()])
+    expect(solves[0]).not.toHaveProperty('tags')
+  })
+
+  it('keeps the readable tags of a solve', () => {
+    expect(load({ ...solve(), tags: ['  a   b ', 3, 'A B', 'c'] })[0]!.tags).toEqual(['a b', 'c'])
   })
 })
 

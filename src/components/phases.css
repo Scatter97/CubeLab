@@ -165,7 +165,3 @@
 .solve-menu-header .phase-times dd {
   font-size: 0.72rem;
 }
-
-.solve-menu:has(.phase-times) {
-  max-height: min(440px, calc(100vh - 16px));
-}

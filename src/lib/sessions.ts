@@ -14,6 +14,7 @@ import type {
 import { createId } from './id'
 import { parsePhases, sessionPhases, solveForSession } from './phases'
 import { mergeSolveFields } from './solveMerge'
+import { countSessionTags, normalizeTag, tagKey, withTag } from './solveTags'
 import { effectiveTimeMs } from './stats'
 import { unionCustomEvents } from './customEvents'
 import { SESSION_PREFERENCE_KEYS } from './sessionPreferenceKeys'
@@ -871,33 +872,34 @@ export function reconcileExternalSessions(input: {
   }
 }
 
-export function setSolveComment(
+/** Edits one field of a solve. `change` returns null when nothing would change. */
+function editSolveField(
   data: SessionsData,
   solveId: string,
-  comment: string,
-  now = Date.now(),
-  editorId = 'legacy',
+  field: 'comment' | 'tags',
+  change: (solve: Solve) => Solve | null,
+  now: number,
+  editorId: string,
 ): SessionsData {
-  const normalized = comment.slice(0, MAX_SOLVE_COMMENT_LENGTH)
   // An automatic save can land just after the user switches sessions, so the
   // solve is not always in the active one.
   const owner = data.sessions.find((session) =>
     session.solves.some((candidate) => candidate.id === solveId),
   )
   const solve = owner?.solves.find((candidate) => candidate.id === solveId)
-  if (!owner || !solve || solve.comment === normalized) return data
+  const edited = solve && change(solve)
+  if (!owner || !edited) return data
 
   const next: Session = {
     ...owner,
     solves: owner.solves.map((candidate) =>
       candidate === solve
         ? {
-            ...candidate,
-            comment: normalized,
+            ...edited,
             updatedAt: now,
             fieldUpdates: {
               ...(candidate.fieldUpdates ?? {}),
-              comment: { updatedAt: now, editorId },
+              [field]: { updatedAt: now, editorId },
             },
           }
         : candidate,
@@ -908,6 +910,36 @@ export function setSolveComment(
     ...data,
     sessions: data.sessions.map((session) => session === owner ? next : session),
   }
+}
+
+export function setSolveComment(
+  data: SessionsData,
+  solveId: string,
+  comment: string,
+  now = Date.now(),
+  editorId = 'legacy',
+): SessionsData {
+  const normalized = comment.slice(0, MAX_SOLVE_COMMENT_LENGTH)
+  return editSolveField(data, solveId, 'comment', (solve) =>
+    solve.comment === normalized ? null : { ...solve, comment: normalized }, now, editorId)
+}
+
+/**
+ * Adds or removes one tag, leaving the solve's other tags as they are now. A tag
+ * already used elsewhere keeps that spelling, so "Lockup" joins "lockup".
+ */
+export function setSolveTag(
+  data: SessionsData,
+  solveId: string,
+  tag: string,
+  present: boolean,
+  now = Date.now(),
+  editorId = 'legacy',
+): SessionsData {
+  return editSolveField(data, solveId, 'tags', (solve) => {
+    const known = countSessionTags(data.sessions).find((entry) => tagKey(entry.tag) === tagKey(normalizeTag(tag)))
+    return withTag(solve, known?.tag ?? tag, present)
+  }, now, editorId)
 }
 
 /** Marks a session unofficial (left out of Analytics) or official again. */

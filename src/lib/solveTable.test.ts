@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Solve } from '../types'
-import { solvePace } from './solveTable'
+import { solvePace, solveTableData } from './solveTable'
 
 const solves = (times: (number | null)[]): Solve[] => times.map((rawMs, i) => ({
   id: String(i), event: '333', rawMs: rawMs ?? 1, penalty: rawMs === null ? 'dnf' : 'none',
@@ -27,4 +27,11 @@ it('is defined for empty, all-DNF and identical histories', () => {
   expect(solvePace(solves([null, null])).deltas).toEqual([null, null])
   const flat = solvePace(solves([10_000, 10_000]))
   expect(flat.share(flat.deltas[0]!)).toBe(0)
+})
+
+it('finds a solve by its tag', () => {
+  const [first, second] = solves([10_000, 12_000])
+  const table = solveTableData([{ ...first!, tags: ['Lockup'] }, second!], [])
+  expect(table.matches(2, 'lock')).toBe(true)
+  expect(table.matches(1, 'lock')).toBe(false)
 })

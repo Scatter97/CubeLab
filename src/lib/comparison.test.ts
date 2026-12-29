@@ -92,6 +92,22 @@ describe('comparison choices', () => {
     expect(comparisonChoices(data, filters({ sessionIds: ['old'] }), 'months', NOW)).toHaveLength(1)
   })
 
+  it('applies the tag filter to every side', () => {
+    const tagged = [
+      session('old', solves([12_000, 13_000], at(10, 5)).map((solve, i) => (i === 0 ? { ...solve, tags: ['Lockup'] } : solve))),
+      session('new', solves([10_000, 11_000, 12_000], at(11, 5)).map((solve, i) => (i < 2 ? { ...solve, tags: ['lockup', 'pop'] } : solve))),
+      session('plain', solves([14_000], at(12, 5))),
+    ]
+    const counts = (mode: ComparisonMode, extra: Partial<AnalyticsFilters>) =>
+      comparisonChoices(tagged, filters(extra), mode, NOW).map((choice) => [choice.id, choice.solves.length])
+    expect(counts('sessions', { tags: ['lockup'] })).toEqual([['old', 1], ['new', 2], ['plain', 0]])
+    expect(counts('sessions', { tags: ['lockup'], tagMode: 'without' })).toEqual([['old', 1], ['new', 1], ['plain', 1]])
+    expect(counts('events', { tags: ['lockup'] })).toEqual([['333', 3]])
+    expect(counts('months', { tags: ['lockup'] })).toEqual([['2026-11', 2], ['2026-10', 1]])
+    const { left, right } = compare(tagged, 'sessions', { filter: filters({ tags: ['lockup'] }) })
+    expect([left.overview.meanMs, right.overview.meanMs]).toEqual([13_000, 11_500])
+  })
+
   it('keeps the last minute of a month in that month', () => {
     const edge = [session('a', [
       ...solves([10_000], new Date(2026, 11, 1, 0, 0).getTime()),

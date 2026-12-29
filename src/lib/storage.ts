@@ -22,6 +22,7 @@ import { isPhaseSplits, parsePhases } from './phases'
 import { createId } from './id'
 import { isDateTimestamp } from './dates'
 import { normalizeStoredEvent } from './events'
+import { parseTags } from './solveTags'
 import {
   DEFAULT_SESSION_NAME,
   MAX_SOLVE_COMMENT_LENGTH,
@@ -40,7 +41,7 @@ export const SOLVES_STORAGE_KEY = 'cubelab:solves:v1'
 export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
-export const SESSIONS_VERSION = 9
+export const SESSIONS_VERSION = 10
 export const SETTINGS_STORAGE_VERSION = 35
 
 export interface StorageLike {
@@ -191,6 +192,7 @@ export function parseSolve(value: unknown): Solve | null {
     return null
   }
   if (!isPositiveTimestamp(value.createdAt)) return null
+  const tags = parseTags(value.tags)
 
   return {
     id: value.id,
@@ -222,6 +224,9 @@ export function parseSolve(value: unknown): Solve | null {
             ...(parseFieldUpdate(value.fieldUpdates.comment)
               ? { comment: parseFieldUpdate(value.fieldUpdates.comment)! }
               : {}),
+            ...(parseFieldUpdate(value.fieldUpdates.tags)
+              ? { tags: parseFieldUpdate(value.fieldUpdates.tags)! }
+              : {}),
             ...(parseFieldUpdate(value.fieldUpdates.event)
               ? { event: parseFieldUpdate(value.fieldUpdates.event)! }
               : {}),
@@ -239,6 +244,8 @@ export function parseSolve(value: unknown): Solve | null {
     ...(isPhaseSplits(value.phaseSplitsMs, value.rawMs)
       ? { phaseSplitsMs: [...value.phaseSplitsMs] }
       : {}),
+    // v1–9 had no tags. Unreadable ones are left out; the solve stays.
+    ...(tags.length > 0 ? { tags } : {}),
   }
 }
 

@@ -54,7 +54,7 @@ export function PhoneSolveStrip({
           disabled={disabled} onClick={() => toggle('dnf')} data-testid="phone-last-dnf">DNF</Toggle>
         <Button type="button" className="phone-strip-action" disabled={disabled}
           onClick={() => onOpenDetails(latest.id, 1)} data-testid="phone-last-note">
-          {latest.comment ? 'Note •' : 'Note'}
+          {latest.comment || latest.tags ? 'Note •' : 'Note'}
         </Button>
       </div>
       <ol className="phone-strip-recent" aria-label="Recent solves">

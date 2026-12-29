@@ -3,6 +3,7 @@ import { Button, ButtonGroup, Textarea } from '@/components/ui/elements'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useCommentAutosave } from '../hooks/useCommentAutosave'
 import { useModalDialog } from '../hooks/useModalDialog'
+import { useSolveTags } from '../hooks/useSolveTags'
 import { getAverageTrimCounts } from '../lib/averageTrimming'
 import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
 import { isDateTimestamp } from '../lib/dates'
@@ -14,6 +15,7 @@ import type { AverageTrimming, Penalty, PuzzleEvent, Solve, StatPrecision } from
 import { CloseIcon, CopyIcon, TrashIcon } from './Icons'
 import { PhaseTimes } from './PhaseTimes'
 import { ScrambleMoves } from './ScrambleMoves'
+import { TagEditor } from './SolveTags'
 
 const SAVE_FAILED = 'Could not save. Your draft is still here. Try again.'
 
@@ -135,6 +137,7 @@ function SolveDetails(
   const commentRef = useRef<HTMLTextAreaElement>(null)
   const { solves, solve, size, mean, startWithReport, onExportCsv, onOpenPbCard, index, onSetPenalty, onSetComment, onDelete, onClose, onCloseFromComment, onReplay, phases } = props
   const { draft, setDraft, flush, failed } = useCommentAutosave(solve, onSetComment, props.onNotify)
+  const canTag = useSolveTags() !== null
   const [report, setReport] = useState(size > 1 || !!startWithReport)
   const [deleting, setDeleting] = useState(false)
   const [message, setMessage] = useState('')
@@ -247,6 +250,11 @@ function SolveDetails(
                 if (!busy) finish(onCloseFromComment)
               }} />
           </label>
+          {canTag ? (
+            <div className="solve-details-field">Tags
+              <TagEditor solve={solve} disabled={busy} onNotify={props.onNotify} />
+            </div>
+          ) : null}
           <div className="solve-details-field">Scramble
             <Button type="button" className="solve-details-scramble" title="Copy scramble" aria-label="Copy scramble"
               disabled={!solve.scramble} onClick={() => void copy(solve.scramble, SCRAMBLE_COPIED)}>

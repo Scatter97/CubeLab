@@ -16,8 +16,10 @@ import {
 import { useModalDialog } from '../hooks/useModalDialog'
 import { ComparisonSection } from './AnalyticsComparison'
 import { AnalyticsSectionEditor } from './AnalyticsSectionEditor'
+import { AnalyticsTagFilter } from './AnalyticsTagFilter'
 import { PhaseTimes } from './PhaseTimes'
 import { ScrambleMoves } from './ScrambleMoves'
+import { TagList } from './SolveTags'
 import { RangeCalendar } from './RangeCalendar'
 import {
   ActivityHeatmap,
@@ -380,6 +382,12 @@ function SolveDetailsDialog({ solve, onClose }: SolveDetailsDialogProps) {
               <p>{solve.comment}</p>
             </section>
           ) : null}
+          {solve.tags ? (
+            <section aria-label="Tags">
+              <h3>Tags</h3>
+              <TagList tags={solve.tags} />
+            </section>
+          ) : null}
         </div>
       ) : null}
     </dialog>,
@@ -456,6 +464,7 @@ const AnalyticsSolveList = memo(function AnalyticsSolveList({
               {solve.comment ? (
                 <span className="analytics-solve-comment">{solve.comment}</span>
               ) : null}
+              <TagList tags={solve.tags} />
             </button>
           )
         })}
@@ -1911,7 +1920,8 @@ export default function AnalyticsPage({
     (filters.datePreset === 'all' ? 0 : 1) +
     (filters.solveLimit === null ? 0 : 1) +
     (filters.penalty === 'all' ? 0 : 1) +
-    (filters.sessionKind === 'all' ? 0 : 1)
+    (filters.sessionKind === 'all' ? 0 : 1) +
+    (filters.tags.length === 0 ? 0 : 1)
   const activeTargetEvent = filters.event === 'all' ? initialEvent : filters.event
   const targetFor = useCallback(
     (event: PuzzleEvent | null) => getSubXTargetMs(analyticsSettings, event ?? activeTargetEvent),
@@ -1937,6 +1947,8 @@ export default function AnalyticsPage({
     filters.solveLimit,
     filters.penalty,
     filters.sessionKind,
+    filters.tags,
+    filters.tagMode,
     sessionFilterKey,
     sessions,
     histogramIntervalMs,
@@ -2529,6 +2541,14 @@ export default function AnalyticsPage({
               {selectedSessionLabel}
             </span>
           </div>
+
+          <AnalyticsTagFilter
+            sessions={sessions}
+            event={filters.event}
+            tags={filters.tags}
+            tagMode={filters.tagMode}
+            onChange={(tags) => setFilters((current) => ({ ...current, ...tags }))}
+          />
 
           <label className="analytics-filter-field is-date">
             Date range

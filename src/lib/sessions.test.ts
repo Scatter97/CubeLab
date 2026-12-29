@@ -33,6 +33,7 @@ import {
   setSessionPreferences,
   setSessionUnofficial,
   setSolveComment,
+  setSolveTag,
   setSolvePenalty,
   splitSession,
   MAX_SESSION_NAME_LENGTH,
@@ -347,6 +348,27 @@ describe('solve mutations', () => {
     expect(commented.activeSessionId).toBe('other')
     expect(commented.sessions[0]?.solves[0]?.comment).toBe('Late save')
     expect(commented.sessions[1]).toBe(current.sessions[1])
+  })
+
+  it('tags a solve in any session with the spelling already in use', () => {
+    const current = data({
+      sessions: [
+        session({ solves: [solve({ tags: ['Lockup'] })] }),
+        session({ id: 'other', solves: [solve({ id: 'solve-2', comment: 'kept' })] }),
+      ],
+    })
+    const tagged = setSolveTag(current, 'solve-2', 'lockup', true, 5, 'device')
+    expect(tagged.sessions[0]).toBe(current.sessions[0])
+    expect(tagged.sessions[1]).toMatchObject({ updatedAt: 5, solves: [{
+      tags: ['Lockup'], comment: 'kept', rawMs: 12_340, updatedAt: 5,
+      fieldUpdates: { tags: { updatedAt: 5, editorId: 'device' } },
+    }] })
+    expect(setSolveTag(tagged, 'solve-2', 'LOCKUP', true)).toBe(tagged)
+    expect(setSolveTag(tagged, 'missing', 'pop', true)).toBe(tagged)
+
+    const removed = setSolveTag(tagged, 'solve-2', 'lockup', false, 6, 'device')
+    expect(removed.sessions[1]!.solves[0]).not.toHaveProperty('tags')
+    expect(removed.sessions[1]!.solves[0]!.fieldUpdates?.tags?.updatedAt).toBe(6)
   })
 
   it('truncates solve comments to the supported length', () => {

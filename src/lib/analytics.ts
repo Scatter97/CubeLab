@@ -1,5 +1,6 @@
 import type { AverageTrimming, PuzzleEvent, Session, Solve } from '../types'
 import { sessionPhases } from './phases'
+import { hasTag } from './solveTags'
 import {
   calculateAverage,
   calculateRollingAverages,
@@ -31,6 +32,10 @@ export interface AnalyticsFilters {
   solveLimit: number | null
   penalty: AnalyticsPenaltyFilter
   sessionKind: AnalyticsSessionKindFilter
+  /** An empty list means every solve, tagged or not. */
+  tags: readonly string[]
+  /** Keep the solves that have any of `tags`, or those that have none of them. */
+  tagMode: 'with' | 'without'
 }
 
 export function createAnalyticsFilters(
@@ -45,6 +50,8 @@ export function createAnalyticsFilters(
     solveLimit: null,
     penalty: 'all',
     sessionKind: 'all',
+    tags: [],
+    tagMode: 'with',
   }
 }
 
@@ -139,6 +146,7 @@ export function filterAnalyticsSolves(
   const sessionIds =
     filters.sessionIds === null ? null : new Set(filters.sessionIds)
   const bounds = analyticsDateBounds(filters, now)
+  const tagged = (solve: Solve) => filters.tags.some((tag) => hasTag(solve, tag))
   const matches: (AnalyticsSolve & { order: number })[] = []
   let order = 0
 
@@ -157,6 +165,7 @@ export function filterAnalyticsSolves(
       if (bounds.start !== null && solve.createdAt < bounds.start) continue
       if (bounds.end !== null && solve.createdAt > bounds.end) continue
       if (filters.penalty !== 'all' && solve.penalty !== filters.penalty) continue
+      if (filters.tags.length > 0 && tagged(solve) !== (filters.tagMode === 'with')) continue
       matches.push({
         ...solve,
         sessionId: session.id,
