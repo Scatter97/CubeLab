@@ -305,6 +305,11 @@ export class ApplicationRepository {
     return this.dataRevision
   }
 
+  /** Changes when a restore or import replaces all data. */
+  dataGeneration(): string | null {
+    return this.activeGeneration
+  }
+
   noteRevision(): Promise<number> {
     return this.enqueue(async () => this.dataRevision)
   }
@@ -556,6 +561,12 @@ export class ApplicationRepository {
       const checked = saveTraining(merged, this.trainingRaw, scratchStorage(this.trainingRaw), restored, archiveId, continueId)
       return checked.ok && this.writeTraining(merged, checked.raw)
     }).catch(() => false)
+  }
+
+  /** Commits only when no other tab has saved since `revision` was read. */
+  saveSettingsIfRevision(next: Settings, revision: number): Promise<boolean> {
+    if (isSiteResetInProgress()) return Promise.resolve(false)
+    return this.enqueue(async () => this.dataRevision === revision && this.writeSettings(next)).catch(() => false)
   }
 
   /** Commits only when no other tab has saved since `revision` was read. */

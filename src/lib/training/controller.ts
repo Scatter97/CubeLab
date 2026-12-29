@@ -10,6 +10,7 @@ import { appendTrainingAttempt, correctTrainingAttribution, correctTrainingResul
 import { acknowledgeTrainingReport, activeTrainingSession, beginTrainingSession, continueTrainingSession, transitionTrainingVisit, type TrainingVisitEvent } from './visits'
 import { getTrainingDomainSettings } from './settings'
 import { bufferTrainingAttempt, releaseTrainingAttempts } from './pendingAttempts'
+import { createPendingEditLog } from '../pendingEdits'
 import { trainingOutcome } from './results'
 import { algorithmSnapshot, availableAlgorithm, prepareTrainingSetup } from './runtime'
 import { preferredAlgorithmSnapshot, resolveCapturedAlgorithm } from './algorithmSelection'
@@ -120,6 +121,7 @@ export class TrainingController {
   private attemptDeletion: AttemptDeletion | null = null
   private pendingOperation: PendingOperation | null = null
   private trainingChain: Promise<void> = Promise.resolve()
+  private readonly unsavedPreferences = createPendingEditLog('training')
   constructor(options: Options = {}) {
     this.storage = options.storage
     this.now = options.now ?? Date.now
@@ -220,6 +222,7 @@ export class TrainingController {
     this.namedActivityAt = null
     this.attemptDeletion = null
     this.pendingOperation = null
+    this.unsavedPreferences.clear()
     this.patch({
       data: validated,
       error: null,
@@ -258,7 +261,10 @@ export class TrainingController {
       if (saved.ok) operation?.onSaved()
       return saved.ok
     }
+    const shown = this.state.data
     this.patch({ ...change, data, error: null })
+    if (shown && shown.preferences !== data.preferences) this.unsavedPreferences.record(shown.preferences, data.preferences)
+    const edits = this.unsavedPreferences.mark()
     const run = this.trainingChain.then(async () => {
       const saved = saveTraining(
         data,
@@ -288,6 +294,7 @@ export class TrainingController {
       this.expectedRaw = committed.ok ? committed.raw : saved.raw
       this.savedData = committed.ok ? committed.data : data
       releaseTrainingAttempts(this.savedData)
+      this.unsavedPreferences.release(edits)
       if (this.state.data === data && this.savedData !== data) this.patch({ data: this.savedData })
       if (this.pendingOperation === operation) this.pendingOperation = null
       this.patch({ pendingSave: false, error: null })

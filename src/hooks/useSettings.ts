@@ -15,6 +15,7 @@ import { SETTINGS_FIELD_KEYS } from '../lib/settingsDefinitions'
 import { getApplicationRepository } from '../lib/repository/authority'
 import { isSiteResetInProgress } from '../lib/siteReset'
 import { replacementBlocksSync } from '../lib/replacement'
+import { createPendingEditLog } from '../lib/pendingEdits'
 
 function fieldEquals(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true
@@ -80,6 +81,7 @@ export function useSettings(
   const [settingsStorageOk, setSettingsStorageOk] = useState(true)
   const submitted = useRef(snapshot.settings)
   const pending = useRef(0)
+  const [unsaved] = useState(() => createPendingEditLog('settings'))
   const initialWrite = useRef(true)
   // Fields changed from this tab since the last external reconciliation. A
   // local pending edit wins over a stale external snapshot for the same field,
@@ -114,9 +116,12 @@ export function useSettings(
     if (base === settings) return
     submitted.current = settings
     pending.current++
+    unsaved.record(base, settings)
+    const edits = unsaved.mark()
     void repository.saveSettings(settings, base).then((success) => {
       pending.current--
-      if (!success) submitted.current = base
+      if (success) unsaved.release(edits)
+      else submitted.current = base
       if (success && !pending.current) {
         localEdits.current.clear()
         window.dispatchEvent(new Event(TAB_REFRESH))
@@ -131,7 +136,7 @@ export function useSettings(
     return () => {
       cancelled = true
     }
-  }, [settings, snapshot.raw, snapshot.sourceVersion])
+  }, [settings, snapshot.raw, snapshot.sourceVersion, unsaved])
 
   useEffect(() => {
     const refresh = () => {
@@ -229,9 +234,10 @@ export function useSettings(
     localEdits.current.clear()
     adoptedFieldsRef.current = null
     if (getApplicationRepository()) submitted.current = next
+    unsaved.clear()
     setSettings(next)
     return true
-  }, [])
+  }, [unsaved])
 
   const stageSettings = useCallback((candidate: Settings): boolean | Promise<boolean> => {
     const next = parseCompleteSettings(candidate)

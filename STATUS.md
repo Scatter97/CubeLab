@@ -5,6 +5,47 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Settings and session changes lost by a quick reload — 2026-12-28 (unreleased)
+
+- Settings, session and Training case or preference changes also showed before
+  their IndexedDB save committed, and leaving the page lost them.
+- Each tab now keeps the fields it changed in
+  `cubelab:pending-edits:v1:<kind>:<random ID>` until a save that includes them
+  commits (`src/lib/pendingEdits.ts`). Startup applies leftovers before the kept
+  solves, so a solve finds the session it was made in.
+- Two older bugs in the same save path are fixed. A session created, renamed or
+  given another event while a deletion was being saved disappeared again, as did
+  a solve or edit made during the save after it. An edit made during a deletion
+  that failed was applied again by the next deletion.
+- **Safety review:**
+  - *Version:* sessions stay at v8, settings at v33 and Training at v1. The copy
+    is a new device-local record, version 1. No migration is needed. A copy from
+    an older data schema is dropped, not converted.
+  - *Fixture:* `pending-edits-v1.json`.
+  - *Never over newer data:* a field is applied only while its saved value is one
+    this tab started from, and the commit is refused if any tab saved since the
+    data was read. Edits from before a restore or import are dropped. A deleted
+    session is not created again. Solves are never in the copy.
+  - *Failures:* tests cover a save that never finishes, a refused save, a refused
+    copy, another tab saving during the replay, and damaged, invalid and newer
+    records. A failed replay keeps the copy and does not block startup.
+  - *Recovery, backup and Drive:* the emergency recovery package includes the
+    copies. Native and Drive backups do not, and their formats are unchanged.
+  - *Rollback:* an older release ignores the copies and leaves them in place.
+- Changing a session's event also rewrites its solves and still has the gap. See
+  [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors), `npm run build`,
+`npm run check:data` (355, now including `pendingEdits.test.ts`) and 62 affected
+Vitest files (715). The two `useSessions` cases for edits made during a deletion
+fail without that fix. The new reload and closed-tab cases in
+`storage-safety.spec.ts` fail in Chromium without the change and pass in
+Chromium, Firefox and WebKit with it. Chromium also passed `session-management`,
+`settings-redesign`, `cross-tab-timing`, `single-tab`, `timer-response`,
+`training` and `training-backup`. The DNF correction case in `training.spec.ts`
+failed about 1 run in 6 with and without this change because it read the database
+before the save; it now waits. The full Playwright suite was not run.
+
 ## Training attempts lost by a reload right after stopping — 2026-12-28 (unreleased)
 
 - Training attempts had the gap fixed for solves below: they were on screen
@@ -27,7 +68,7 @@ and immediate work queue. [README.md](README.md) describes the product;
   - *Recovery, backup and Drive:* the emergency recovery package includes the
     copies. Native and Drive backups do not, and their formats are unchanged.
   - *Rollback:* an older release ignores the copies and leaves them in place.
-- Settings, session changes and other Training changes still have the gap. See
+- Corrected results, Undo and calibration still have the gap. See
   [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 **Verification** — `npm run typecheck`, `npm run lint` (0 errors),

@@ -5135,8 +5135,11 @@ the feature is reimplemented. Current behavior:
   newer version) stays in its key. It never blocks startup or changes history.
 - Two tabs may both save one attempt. `trainingChanges` counts it once, so
   recognition high-water counts stay correct.
-- Training stays at schema v1. Corrected results, Undo, case choices and
-  preferences have no recovery copy.
+- Case choices and preferences are kept field by field in
+  `cubelab:pending-edits:v1:training:<random ID>` (`src/lib/pendingEdits.ts`).
+  Startup applies a field only while the saved value is one the tab started from.
+- Training stays at schema v1. Corrected results, Undo and calibration have no
+  recovery copy.
 
 ## K. Change log
 

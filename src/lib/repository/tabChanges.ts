@@ -57,7 +57,9 @@ export function sessionChanges(base: SessionsData, edit: SessionsData, current: 
   // Transfers, reordering and session removal depend on the reviewed set.
   // Never replay such a plan across a conflicting change.
   if (!same(base.sessionTransfers, edit.sessionTransfers) ||
-      (!same(base.sessionOrder, edit.sessionOrder) && !same(base.sessionOrder, current.sessionOrder))) return null
+      (!same(base.sessionOrder, edit.sessionOrder) && !same(base.sessionOrder, current.sessionOrder) &&
+        // A starting tab may already have saved this order from its recovery copy.
+        !same(edit.sessionOrder, current.sessionOrder))) return null
   for (const old of base.sessions) {
     const changed = edit.sessions.find(s => s.id === old.id)
     const live = current.sessions.find(s => s.id === old.id)

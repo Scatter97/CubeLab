@@ -1006,6 +1006,57 @@ describe('useSessions indexedDB acknowledgement', () => {
     return { ...hook, repository, reload }
   }
 
+  it('keeps every edit made while a deletion is being saved', async () => {
+    const { result, repository } = await openHook()
+    const save = repository.saveSessions.bind(repository)
+    const starts: Array<() => void> = []
+    const held = vi.spyOn(repository, 'saveSessions').mockImplementation(async (...args) => {
+      await new Promise<void>((start) => { starts.push(start) })
+      return save(...args)
+    })
+    let deleted: unknown
+    act(() => { deleted = result.current.deleteSolve('solve-a') })
+    await waitFor(() => expect(starts).toHaveLength(1))
+    act(() => {
+      result.current.createSession('Made during the save', undefined, '222')
+      result.current.renameSession('session-1', 'Renamed during the save')
+      result.current.setSessionEvent('session-1', '444')
+    })
+    starts[0]!()
+    // The deletion is saved. These edits need a save of their own.
+    await waitFor(() => expect(starts).toHaveLength(2))
+    act(() => { result.current.addSolve({ rawMs: 9_000, penalty: 'none', scramble: 'R U' }, '222') })
+    held.mockImplementation(save)
+    starts[1]!()
+    await act(async () => { await deleted })
+
+    const expected = [
+      expect.objectContaining({ name: 'Renamed during the save', event: '444', solves: [] }),
+      expect.objectContaining({ name: 'Made during the save', solves: [expect.objectContaining({ rawMs: 9_000 })] }),
+    ]
+    expect(result.current.sessions).toEqual(expected)
+    await waitFor(() => expect(repository.getSessionsData().sessions).toEqual(expected))
+  })
+
+  it('does not repeat an edit after a failed deletion', async () => {
+    const { result, repository } = await openHook()
+    const save = repository.saveSessions.bind(repository)
+    let fail!: () => void
+    const failed = vi.spyOn(repository, 'saveSessions').mockImplementationOnce(() =>
+      new Promise((resolve) => { fail = () => resolve(false) }))
+    let deleted: unknown
+    act(() => { deleted = result.current.deleteSolve('solve-a') })
+    await waitFor(() => expect(failed).toHaveBeenCalledOnce())
+    act(() => { result.current.setInspection('session-1', true) })
+    failed.mockImplementation(save)
+    fail()
+    await act(async () => { expect(await deleted).toBeNull() })
+    await waitFor(() => expect(repository.getSessionsData().sessions[0]!.inspectionEnabled).toBe(true))
+    act(() => { result.current.setInspection('session-1', false) })
+    await act(async () => { await result.current.deleteSolve('solve-a') })
+    expect(result.current.sessions[0]).toMatchObject({ inspectionEnabled: false, solves: [] })
+  })
+
   it('keeps a new solve when the page closes before its save starts', async () => {
     const { result, repository, reload } = await openHook()
     vi.spyOn(repository, 'saveSessions').mockReturnValue(new Promise(() => {}))

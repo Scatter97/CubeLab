@@ -58,6 +58,7 @@ import {
   recordPendingCompletion,
   releaseSavedSolves,
 } from '../lib/pendingCompletion'
+import { createPendingEditLog } from '../lib/pendingEdits'
 
 // Shared so consumers' memo dependencies stay stable when no custom events
 // have been defined.
@@ -204,6 +205,7 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
   }, [])
   const directWrites = useRef(0)
   const overlays = useRef<Array<(current: SessionsData) => SessionsData>>([])
+  const [unsaved] = useState(() => createPendingEditLog('sessions'))
   // Resolved once per mount. Reading sync storage from the render body would
   // re-parse localStorage on every timer frame.
   const [editorId] = useState(() => getLocalDeviceId())
@@ -337,6 +339,7 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
       rememberPersisted(next, persistedRaw)
       return true
     }
+    const edits = unsaved.mark()
     const ids = new Set([...timerIds.current.keys()].filter(id =>
       next.sessions.some(session => session.solves.some(solve => solve.id === id))))
     return repository.saveSessions(next, lastPersistedDataRef.current, ids).then((ok) => {
@@ -353,6 +356,7 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
         return false
       }
       releaseSavedSolves(repository.getSessionsData(), ids)
+      unsaved.release(edits)
       notePersonalBests(repository, ids)
       if (generation === persistGeneration.current) {
         lastPersistedRevisionRef.current = repository.contentRevision()
@@ -361,7 +365,7 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
       }
       return true
     })
-  }, [rememberPersisted])
+  }, [rememberPersisted, unsaved])
 
   const commitPrepared = useCallback(<T,>(
     prepare: (current: SessionsData) => { next: SessionsData; value: T } | null,
@@ -387,21 +391,20 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
       return saved.then(async (ok) => {
         try {
           if (!ok) {
+            // Edits made meanwhile are on screen already and save next.
+            overlays.current.length = 0
             setStorageOk(false)
             return failure
           }
           let published = prepared.next
-          const queued = overlays.current.splice(0, overlays.current.length)
-          for (const update of queued) {
-            const updated = update(published)
-            if (updated !== published) published = updated
+          let stored = true
+          // An edit can also arrive while these edits are being saved.
+          while (overlays.current.length > 0) {
+            const before = published
+            for (const update of overlays.current.splice(0)) published = update(published)
+            if (published !== before) stored = await persistSessions(published) === true
           }
-          if (published !== prepared.next) {
-            const again = await Promise.resolve(persistSessions(published))
-            setStorageOk(again === true)
-          } else {
-            setStorageOk(true)
-          }
+          setStorageOk(stored)
           applyData(published)
           return prepared.value
         } finally {
@@ -430,6 +433,12 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     },
     [applyData],
   )
+
+  /** Shows a session edit now and keeps a copy until its save finishes. */
+  const commitEdit = useCallback((update: (current: SessionsData) => SessionsData) => {
+    const before = dataRef.current
+    if (commit(update)) unsaved.record(before, dataRef.current)
+  }, [commit, unsaved])
 
   useEffect(() => {
     if (getApplicationRepository()) {
@@ -558,27 +567,27 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
 
   const setInspection = useCallback(
     (id: string, enabled: boolean | undefined) => {
-      commit((current) =>
+      commitEdit((current) =>
         setSessionInspectionInData(current, id, enabled, undefined, editorId),
       )
     },
-    [commit, editorId],
+    [commitEdit, editorId],
   )
 
   const setUnofficial = useCallback(
     (id: string, unofficial: boolean) => {
-      commit((current) => setSessionUnofficialInData(current, id, unofficial))
+      commitEdit((current) => setSessionUnofficialInData(current, id, unofficial))
     },
-    [commit],
+    [commitEdit],
   )
 
   const setPreferences = useCallback(
     (id: string, changes: Partial<SessionPreferences>) => {
-      commit((current) =>
+      commitEdit((current) =>
         setSessionPreferencesInData(current, id, changes, undefined, editorId),
       )
     },
-    [commit, editorId],
+    [commitEdit, editorId],
   )
 
   const deleteSolve = useCallback(
@@ -635,20 +644,21 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
       competitionFormat?: CompetitionFormat,
       unofficial?: boolean,
     ): string | null => {
-      const result = createSessionInData(dataRef.current, name, {
+      const options = {
+        id: createId(),
+        now: Date.now(),
         inspectionEnabled,
         event,
         preferences,
         competitionFormat,
         unofficial,
         editorId: editorId,
-      })
-      if (!result) return null
-
-      applyData(result.data)
-      return result.sessionId
+      }
+      if (!createSessionInData(dataRef.current, name, options)) return null
+      commitEdit((current) => createSessionInData(current, name, options)?.data ?? current)
+      return options.id
     },
-    [applyData, editorId],
+    [commitEdit, editorId],
   )
 
   const convertSessionToPractice = useCallback((id: string): boolean | Promise<boolean> => {
@@ -660,27 +670,20 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
   }, [commitPrepared])
 
   const renameSession = useCallback((id: string, name: string): boolean => {
-    const current = dataRef.current
-    const next = renameSessionInData(current, id, name, undefined, editorId)
-    if (!next) return false
-    if (next !== current) applyData(next)
+    const now = Date.now()
+    if (!renameSessionInData(dataRef.current, id, name, now, editorId)) return false
+    commitEdit((current) => renameSessionInData(current, id, name, now, editorId) ?? current)
     return true
-  }, [applyData, editorId])
+  }, [commitEdit, editorId])
 
   const setSessionEvent = useCallback(
     (id: string, value: PuzzleEvent): boolean => {
-      const next = reassignSessionsEventInData(
-        dataRef.current,
-        [id],
-        value,
-        undefined,
-        editorId,
-      )
-      if (!next) return false
-      if (next !== dataRef.current) applyData(next)
+      const now = Date.now()
+      if (!reassignSessionsEventInData(dataRef.current, [id], value, now, editorId)) return false
+      commit((current) => reassignSessionsEventInData(current, [id], value, now, editorId) ?? current)
       return true
     },
-    [applyData, editorId],
+    [commit, editorId],
   )
 
   const mergeSessions = useCallback(
@@ -720,16 +723,16 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
 
   const moveSession = useCallback(
     (id: string, direction: -1 | 1) => {
-      commit((current) =>
+      commitEdit((current) =>
         moveSessionInData(current, id, direction, undefined, editorId),
       )
     },
-    [commit, editorId],
+    [commitEdit, editorId],
   )
 
   const moveSessionTo = useCallback(
     (id: string, targetIndex: number) => {
-      commit((current) =>
+      commitEdit((current) =>
         moveSessionToInData(
           current,
           id,
@@ -739,7 +742,7 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
         ),
       )
     },
-    [commit, editorId],
+    [commitEdit, editorId],
   )
 
   const deleteSession = useCallback((id: string): boolean | Promise<boolean> => {
@@ -762,8 +765,8 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
   }, [commitPrepared, editorId])
 
   const selectSession = useCallback((id: string) => {
-    commit((current) => setActiveSessionInData(current, id))
-  }, [commit])
+    commitEdit((current) => setActiveSessionInData(current, id))
+  }, [commitEdit])
 
   const prepareSessionsReplacement = useCallback(
     (next: SessionsData): SessionsData | null => {
@@ -793,8 +796,9 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
       const currentRaw = readSessionsRaw()
       if (currentRaw !== undefined) lastPersistedRawRef.current = currentRaw
     }
+    unsaved.clear()
     applyData(normalized)
-  }, [applyData, prepareSessionsReplacement])
+  }, [applyData, prepareSessionsReplacement, unsaved])
 
   const stageSessions = useCallback((next: SessionsData): boolean | Promise<boolean> => {
     const normalized = prepareSessionsReplacement(next)
@@ -879,18 +883,12 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
 
   const reassignSessionsEvent = useCallback(
     (sessionIds: readonly string[], event: PuzzleEvent): boolean => {
-      const next = reassignSessionsEventInData(
-        dataRef.current,
-        sessionIds,
-        event,
-        undefined,
-        editorId,
-      )
-      if (!next) return false
-      if (next !== dataRef.current) applyData(next)
+      const now = Date.now()
+      if (!reassignSessionsEventInData(dataRef.current, sessionIds, event, now, editorId)) return false
+      commit((current) => reassignSessionsEventInData(current, sessionIds, event, now, editorId) ?? current)
       return true
     },
-    [applyData, editorId],
+    [commit, editorId],
   )
 
   const correctImportedEvents = useCallback((): number => {

@@ -275,12 +275,12 @@ test('refresh resumes, reports update after DNF correction, and Training deletio
   await dnfAction.click()
   await expect(menu).toBeHidden()
   await expect(row).toContainText('DNF')
-  expect((await read(page)).attempts[0]!.result).toEqual({status:'valid',penalty:'dnf'})
+  await expect.poll(async () => (await read(page)).attempts[0]!.result).toEqual({status:'valid',penalty:'dnf'})
 
   await row.click()
   await menu.getByRole('menuitem', { name: 'Mark successful' }).click()
   await expect(row).not.toContainText('DNF')
-  expect((await read(page)).attempts[0]!.result).toEqual({status:'valid',penalty:'none'})
+  await expect.poll(async () => (await read(page)).attempts[0]!.result).toEqual({status:'valid',penalty:'none'})
 
   const beforeDelete = await read(page)
   const toast = page.locator('.toast')

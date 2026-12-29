@@ -1135,7 +1135,9 @@ superseded by a deliberate deletion). Newer appends remain for idempotent replay
 Every new solve is also placed in this buffer the moment it is accepted and
 removed once its IndexedDB save commits, so a reload or closed tab in between
 does not lose it. A new Training attempt gets the same protection from its own
-local copy, added back by attempt ID at startup. The buffer is
+local copy, added back by attempt ID at startup. Changed settings, session
+details and Training preferences are kept field by field the same way, and are
+applied at startup only where no newer change was saved. The buffer is
 applied and saved before normal hooks mount after reload. The journal and
 completion buffer are local-only and the individual local-storage keys are not an
 atomic transaction. A native import or Drive restore is blocked while an Undo

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { readLiveRepository, readLiveSettings } from './liveRepository'
+import { chooseTestOption } from './interactions'
+import { readLiveRepository, readLiveSessions, readLiveSettings } from './liveRepository'
 import { SETTINGS_STORAGE_VERSION } from '../src/lib/storage'
 
 const now = Date.now()
@@ -269,3 +270,53 @@ test('a solve and a settings change never overwrite records changed outside Cube
   expect(after.name).toBe('External name')
   expect(after.solves).toHaveLength(2)
 })
+
+for (const ending of ['reload', 'closed tab'] as const) {
+  test(`settings and session changes survive a ${ending} before their database save finishes`, async ({ page, context }) => {
+    await page.goto('/')
+    await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+    const before = { settings: await readLiveSettings(page), sessions: await readLiveSessions(page) }
+    // Hold the database writer so no save can finish. Leaving the page releases it.
+    await page.evaluate(() => new Promise<void>((held) => {
+      void navigator.locks.request('cubelab-db-writer', () => {
+        held()
+        return new Promise(() => {})
+      })
+    }))
+    await page.getByTestId('settings-button').click()
+    await page.getByTestId('settings-category-appearance').click()
+    await chooseTestOption(page, 'theme-setting', 'light')
+    await chooseTestOption(page, 'theme-setting', 'dark')
+    await page.getByTestId('settings-done').click()
+    await page.getByTestId('new-session').click()
+    const dialog = page.getByRole('dialog', { name: 'Create new session' })
+    await chooseTestOption(page, 'session-setup-event', '222')
+    await dialog.getByRole('textbox', { name: 'Session name' }).fill('Before reload')
+    await dialog.getByRole('button', { name: 'Create session', exact: true }).click()
+    await expect(page.getByTestId('session-select')).toContainText('Before reload')
+
+    let next = page
+    if (ending === 'reload') await page.reload()
+    else {
+      await page.close()
+      next = await context.newPage()
+      await next.goto('/')
+    }
+    await expect(next.getByTestId('session-select')).toContainText('Before reload', { timeout: 30_000 })
+    await expect(next.locator('html')).toHaveAttribute('data-theme', 'dark')
+    const settings = await readLiveSettings(next)
+    const sessions = await readLiveSessions(next)
+    expect(settings).toEqual({ ...before.settings, settings: { ...before.settings!.settings, theme: 'dark' } })
+    expect(sessions!.sessions).toHaveLength(before.sessions!.sessions.length + 1)
+    expect(sessions!.sessions.find((session) => session.id === sessions!.activeSessionId))
+      .toMatchObject({ name: 'Before reload', event: '222', solves: [] })
+
+    // The recovered copies are used once.
+    await next.reload()
+    await expect(next.getByTestId('session-select')).toContainText('Before reload', { timeout: 30_000 })
+    expect(await readLiveSettings(next)).toEqual(settings)
+    expect(await readLiveSessions(next)).toEqual(sessions)
+    expect(await next.evaluate(() => Object.keys(localStorage)
+      .filter((key) => key.startsWith('cubelab:pending-edits')))).toEqual([])
+  })
+}
