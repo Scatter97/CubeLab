@@ -1,18 +1,18 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.17.261229:0`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.18.261229:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Solve tags — 2026-12-29 (not released)
+## Solve tags — 2026-12-29 (0.18.261229:0)
 
 A solve can carry up to 10 tags, such as "new cube" or "lockup". Add or remove them in the
 solve menu, the solve card, the phone's **Note** button or the csTimer solve window; tags
 already in use are suggested. The solve list, its search, the CSV files and the Analytics
 solve lists show them. Analytics gains a **Tags** filter, with or without the chosen tags,
 once a solve has one. It applies to every analysis, including both sides of a comparison and
-the solve breakdown. The weekly recap always counts every solve.
+the solve breakdown. The weekly recap ignores the Analytics filters, as before.
 
 Tags are stored on the solve, so sessions move to schema **v10**; older data and backups load
 unchanged. The safety review is in `tests/fixtures/storage/README.md`, and
@@ -20,17 +20,18 @@ unchanged. The safety review is in `tests/fixtures/storage/README.md`, and
 menu is now as tall as its contents, so every action shows when the window has room, and it
 moves up when the tag editor opens in it.
 
-**Verification** — typecheck, lint and `check:data` (413) pass. Full Vitest: 2,414 of 2,417.
-Two failures were scramble generation timeouts on a busy computer. Alone, one of them passed
-and "every supported event" passed one run of three; this change does not touch scrambles.
-The third was a race in a `SolveDetailsDialog` focus test, which now waits. Chromium, 146 of
-147: `solve-tags`, `analytics`, `analytics-layout`, `cstimer-solves`, `session-csv`,
-`quick-comment`, `phone-layout`, `accessibility`, `experimental-ui`, `phased-sessions`,
-`full-backup`, `backup-large`, `import-conflict`, `storage-safety`, `single-tab`,
-`session-management`, `cstimer-migration` and `cross-tab-timing`. The failure is the desktop
-Training loading skeleton case, which also fails about half the time without this change.
-`solve-tags` and `session-csv` pass in Firefox and WebKit. Not run: the full Playwright suite
-and a real Google Drive backup.
+**Verification** — on the release: typecheck, lint (0 errors), `check:data` (414) and a
+production build pass. The full Vitest suite (2,587) passed just before the last change, which
+only touched the height of the solve menu. Chromium, 368 of 368: `solve-tags`, `analytics`,
+`analytics-layout`, `solve-breakdown`, `weekly-recap`, `pb-card`, `cstimer-solves`,
+`session-csv`, `quick-comment`, `phone-layout`, `timer-swipes`, `experimental-ui`,
+`accessibility`, `phased-sessions`, `about`, `statistics`, `full-backup`, `backup-large`,
+`import-conflict`, `storage-safety`, `single-tab`, `session-management`, `cstimer-migration`,
+`cross-tab-timing` and `timer`. `solve-tags`, `analytics`, `analytics-layout`,
+`solve-breakdown`, `pb-card`, `session-csv` and `quick-comment` also pass in Firefox and
+WebKit (55 each; the clipboard case needs Chromium). The solve menu, and the
+comparison, breakdown and recap with a tag filter on, were looked at in headless Chromium.
+Not run: the rest of the Playwright suite and a real Google Drive backup.
 
 ## Swipes on the phone timer — 2026-12-29 (0.17.261229:0)
 

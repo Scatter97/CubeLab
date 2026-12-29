@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.18.261229:0",
+    "title": "Solve tags",
+    "changes": [
+      "Added tags for solves, such as new cube or lockup. Open a solve and choose Add tags, or use Note on a phone. CubeLab suggests the tags you already use.",
+      "Added a Tags filter to Analytics, which appears once a solve has a tag. See only the solves with a tag, or only those without it, also in Comparison and Solve breakdown.",
+      "Added tags to the solve list, CSV files and backups. The search in the csTimer table finds them too.",
+      "Made the solve menu show all its actions without scrolling when the window has room."
+    ]
+  },
+  {
     "version": "0.17.261229:0",
     "title": "Swipes on the phone timer",
     "changes": [
