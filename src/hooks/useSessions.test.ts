@@ -1023,6 +1023,22 @@ describe('useSessions indexedDB acknowledgement', () => {
     expect(await reload()).toEqual(solves)
   })
 
+  it('keeps the phase times of a solve the page closed on', async () => {
+    const { result, repository, reload } = await openHook()
+    vi.spyOn(repository, 'saveSessions').mockReturnValue(new Promise(() => {}))
+    // Neither the new session nor its solve reached the database.
+    act(() => {
+      const id = result.current.createSession('Phases', false, '333', undefined, undefined, undefined, ['Cross', 'F2L', 'LL'])
+      result.current.selectSession(id!)
+    })
+    act(() => {
+      result.current.addSolve({ rawMs: 9_000, penalty: 'none', scramble: 'R U', phaseSplitsMs: [1_500, 6_000] })
+    })
+    expect((await reload()).find((entry) => entry.rawMs === 9_000)).toMatchObject({ phaseSplitsMs: [1_500, 6_000] })
+    expect(getApplicationRepository()!.getSessionsData().sessions.find((entry) => entry.kind === 'phased'))
+      .toMatchObject({ phases: ['Cross', 'F2L', 'LL'] })
+  })
+
   it('drops the kept copy once the solve is saved, so later edits stand', async () => {
     const { result, reload } = await openHook()
     let added: Solve | undefined
