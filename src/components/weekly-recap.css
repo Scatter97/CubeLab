@@ -41,6 +41,11 @@
   overscroll-behavior: contain;
 }
 
+.weekly-recap-body:focus-visible {
+  /* The dialog clips an outline drawn outside. */
+  outline-offset: -2px;
+}
+
 .weekly-recap-tiles {
   display: grid;
   grid-template-columns: 1fr 1fr 1.7fr;

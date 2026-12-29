@@ -29,7 +29,7 @@ function formatWeek(start: number, now: number): string {
   const date = (timestamp: number, withYear: boolean) => new Date(timestamp).toLocaleDateString(undefined, {
     month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}),
   })
-  return `${date(start, year(start) !== year(end))} – ${date(end, year(end) !== year(now) || year(start) !== year(end))}`
+  return `${date(start, false)} – ${date(end, year(end) !== year(now))}`
 }
 
 function SolvesByDay({ recap }: { recap: WeeklyRecap }) {
@@ -129,6 +129,12 @@ export function WeeklyRecapDialog({ sessions, statistics, precision, onClose }: 
   const recap = useWeeklyRecap(sessions, week, statistics)
   const { previous, next } = useMemo(() => weeksAround(sessions, week), [sessions, week])
   const { show } = useWeeklyRecapNoticeState()
+  // Close the native dialog while it is still connected. It then gives the
+  // focus back, and WebKit does not leave the page behind it inert.
+  const close = () => {
+    dialogRef.current?.close()
+    onClose()
+  }
 
   return (
     <dialog
@@ -139,16 +145,16 @@ export function WeeklyRecapDialog({ sessions, statistics, precision, onClose }: 
       onKeyDown={handleKeyDown}
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        close()
       }}
       onClick={(event) => {
-        if (event.target === dialogRef.current) onClose()
+        if (event.target === dialogRef.current) close()
       }}
     >
       <div className="dialog-content settings-content">
         <header className="settings-header about-dialog-header">
           <h2 id={titleId} className="about-dialog-title">Weekly recap</h2>
-          <Button type="button" className="icon-button settings-close" aria-label="Close weekly recap" title="Close weekly recap" onClick={onClose}>
+          <Button type="button" className="icon-button settings-close" aria-label="Close weekly recap" title="Close weekly recap" onClick={close}>
             <CloseIcon size={16} />
           </Button>
         </header>
@@ -166,7 +172,7 @@ export function WeeklyRecapDialog({ sessions, statistics, precision, onClose }: 
             <ArrowRightIcon size={16} />
           </Button>
         </div>
-        <div className="weekly-recap-body" aria-busy={recap === null}>
+        <div className="weekly-recap-body" role="region" aria-label="Week details" tabIndex={0} aria-busy={recap === null}>
           {recap ? <RecapBody recap={recap} precision={precision} /> : null}
         </div>
         <footer className="settings-footer weekly-recap-footer">
@@ -174,7 +180,7 @@ export function WeeklyRecapDialog({ sessions, statistics, precision, onClose }: 
             <Checkbox checked={show} onCheckedChange={(next) => changeWeeklyRecapNotice({ show: next })} />
             <span>Show on the timer each new week</span>
           </label>
-          <Button type="button" className="button button-primary" autoFocus onClick={onClose}>Done</Button>
+          <Button type="button" className="button button-primary" onClick={close}>Done</Button>
         </footer>
       </div>
     </dialog>

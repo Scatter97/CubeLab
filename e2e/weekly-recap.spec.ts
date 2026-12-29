@@ -74,7 +74,7 @@ test('opens the recap once, and Analytics opens it again', async ({ page }) => {
   expect(violations).toEqual([])
 
   // Space belongs to the window, not to the timer behind it.
-  await expect(dialog.getByRole('button', { name: 'Done' })).toBeFocused()
+  await expect(dialog.getByRole('button', { name: 'Close weekly recap' })).toBeFocused()
   await page.keyboard.press('Space')
   await expect(dialog).toHaveCount(0)
   await expect(page.getByTestId(NOTICE)).toHaveCount(0)

@@ -1620,8 +1620,8 @@ A week runs from Monday to Sunday in local time, as in Analytics, and leaves out
   a mark to beat. A best counts in the week of its newest solve.
 - **Biggest improvement** is the event whose average fell by the largest share since the
   week before. The average uses your trimming setting and leaves out DNFs. An event
-  needs 12 completed solves in both weeks. FMC, Multi-Blind, N×N×N and MISC are not
-  compared, because their solves differ in kind or are not scored by time.
+  needs 12 completed solves in both weeks. 3×3 FM, 3×3 MBLD, N×N and MISC are not compared,
+  because their solves differ in kind or are not scored by time.
 
 ## Getting started
 
