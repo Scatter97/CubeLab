@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.15.261229:0",
+    "title": "Side-by-side comparison",
+    "changes": [
+      "Added side-by-side comparison to Analytics. Pick two sessions, two events or two months, such as one cube against another.",
+      "Added a summary of the two sides: how often one beats the other, and whether the gap could be chance. A table and two charts show the details.",
+      "Renamed Session comparison to Comparison. The table of all your sessions is now under Every session."
+    ]
+  },
+  {
     "version": "0.14.261229:1",
     "title": "Real cube colors in PLL pictures",
     "changes": [

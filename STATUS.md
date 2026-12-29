@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.14.261229:1`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.15.261229:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Side-by-side comparison in Analytics — 2026-12-29 (not released)
+## Side-by-side comparison in Analytics — 2026-12-29 (0.15.261229:0)
 
 Owner request: put two sessions, events or months side by side, such as one cube
 against another. **Session comparison** in Analytics is now **Comparison**, with
@@ -14,14 +14,17 @@ table, unchanged). The math is in `src/lib/comparison.ts` and the view in
 `src/components/AnalyticsComparison.tsx`. The section keeps its stored `sessions` ID,
 so no solve, setting or schema changed. The picked sides are not stored.
 
-**Verification** — on top of 0.11.261229:4: typecheck, lint, the full Vitest suite
-(2,410, which includes the `check:data` files) and a normal production build pass.
-`analytics` and `analytics-layout` pass in Chromium, Firefox and WebKit (36 each),
-including a new case for the three modes and their width at 1280, 390 and 320 pixels.
-Viewed in headless Chromium at 1600, 1440, 1280, 390, 360 and 320 pixels wide, in light,
-dark, the csTimer layout and the component-library interface. With 100,000 solves the
-comparison takes about as long as the page's own statistics (0.3 to 0.6 s on a busy
-computer). Not run: the rest of the Playwright suite.
+**Verification** — on the release: typecheck, lint (0 errors), the full Vitest suite
+(2,495, which includes the `check:data` files) and a production build pass.
+`analytics`, `analytics-layout`, `solve-breakdown` and `weekly-recap` pass in Chromium,
+Firefox and WebKit (50 each), including a new case for the three modes and their width at
+1280, 390 and 320 pixels. Chromium also passed the other specs that touch Analytics or the
+version: `about`, `experimental-ui`, `cstimer-layout`, `phone-layout`, `competition`,
+`crash-screen`, `timer-footer` and `statistics` (137 in all). Before the last rebase the
+view was looked at in headless Chromium from 320 to 1600 pixels wide, in light, dark, the
+csTimer layout and the component-library interface, and with 100,000 solves the comparison
+took 0.3 to 0.6 s on a busy computer, about as long as the page's own statistics. Not run:
+the rest of the Playwright suite, including the Training specs.
 
 ## PLL picture colors — 2026-12-29 (0.14.261229:1)
 
