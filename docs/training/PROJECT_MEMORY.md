@@ -5141,6 +5141,7 @@ the feature is reimplemented. Current behavior:
 - The same record keeps corrected results (as one value), presets, a finished
   calibration and attempts brought back by Undo. Each passes the ordinary
   `saveTraining` rules at startup; a restored attempt gets a save of its own.
+  A save WebKit rejects while the page is left does not record the deletion again.
 - Training stays at schema v1. Session begin, continue and end, and deletions,
   have no recovery copy.
 

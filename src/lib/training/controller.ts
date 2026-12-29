@@ -10,7 +10,7 @@ import { appendTrainingAttempt, correctTrainingAttribution, correctTrainingResul
 import { acknowledgeTrainingReport, activeTrainingSession, beginTrainingSession, continueTrainingSession, transitionTrainingVisit, type TrainingVisitEvent } from './visits'
 import { getTrainingDomainSettings } from './settings'
 import { bufferTrainingAttempt, correctBufferedTrainingAttempt, releaseTrainingAttempts } from './pendingAttempts'
-import { createPendingEditLog } from '../pendingEdits'
+import { createPendingEditLog, isLeavingPage } from '../pendingEdits'
 import { trainingOutcome } from './results'
 import { algorithmSnapshot, availableAlgorithm, prepareTrainingSetup } from './runtime'
 import { preferredAlgorithmSnapshot, resolveCapturedAlgorithm } from './algorithmSelection'
@@ -120,6 +120,7 @@ export class TrainingController {
   private namedActivityAt: number | null = null
   private attemptDeletion: AttemptDeletion | null = null
   private pendingOperation: PendingOperation | null = null
+  private readonly savedOperations = new WeakSet<PendingOperation>()
   private trainingChain: Promise<void> = Promise.resolve()
   private readonly unsavedEdits = createPendingEditLog('training')
   constructor(options: Options = {}) {
@@ -266,20 +267,22 @@ export class TrainingController {
     if (shown) this.unsavedEdits.record(shown, data, operation?.restoredAttempt)
     const edits = this.unsavedEdits.mark()
     const run = this.trainingChain.then(async () => {
+      // A change made before this operation was saved carries it too, but it applies once.
+      const pending = operation && !this.savedOperations.has(operation) ? operation : undefined
       const saved = saveTraining(
         data,
         this.expectedRaw,
         trainingScratch(this.expectedRaw),
-        operation?.restoredAttempt,
-        operation?.archiveDeleteId,
-        operation?.continueId,
+        pending?.restoredAttempt,
+        pending?.archiveDeleteId,
+        pending?.continueId,
       )
       if (!saved.ok) {
         this.patch({ pendingSave: true, error: saved.error })
         return false
       }
       const ok = await repository.persistTraining(data, saved.raw, this.savedData ?? undefined,
-        operation?.restoredAttempt, operation?.archiveDeleteId, operation?.continueId)
+        pending?.restoredAttempt, pending?.archiveDeleteId, pending?.continueId)
       if (!ok) {
         const changed = await repository.trainingChangedOutside()
         this.patch({
@@ -298,7 +301,10 @@ export class TrainingController {
       if (this.state.data === data && this.savedData !== data) this.patch({ data: this.savedData })
       if (this.pendingOperation === operation) this.pendingOperation = null
       this.patch({ pendingSave: false, error: null })
-      operation?.onSaved()
+      if (pending) {
+        this.savedOperations.add(pending)
+        pending.onSaved()
+      }
       return true
     })
     this.trainingChain = run.then(
@@ -932,7 +938,7 @@ export class TrainingController {
     })
     if (typeof saved !== 'boolean') {
       return saved.then((ok) => {
-        if (!ok) this.deletionLedger.recordAttemptDeletion(attempt)
+        if (!ok && !isLeavingPage()) this.deletionLedger.recordAttemptDeletion(attempt)
         return ok
       })
     }
@@ -1013,7 +1019,7 @@ export class TrainingController {
     })
     if (typeof saved !== 'boolean') {
       return saved.then((ok) => {
-        if (!ok) this.deletionLedger.recordPresetDeletion(preset)
+        if (!ok && !isLeavingPage()) this.deletionLedger.recordPresetDeletion(preset)
         return ok
       })
     }

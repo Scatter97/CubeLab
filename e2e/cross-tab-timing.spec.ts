@@ -254,6 +254,11 @@ test('a committed cross-tab replacement waits for a running solve and preserves 
     .poll(() => selectedSessionName(pageA))
     .toBe('Original A')
 
+  // The solve is on screen before its save commits.
+  await expect
+    .poll(async () => (await storedSessions(pageA))?.sessions
+      .find((session: { id: string }) => session.id === 'replacement-a')?.solves.length)
+    .toBe(1)
   const stored = await storedSessions(pageA)
   expect(stored?.activeSessionId).toBe('replacement-a')
   expect(

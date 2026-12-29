@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:13`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:14`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Event changes, corrected results and Undo lost by a quick reload — 2026-12-28 (unreleased)
+## Event changes, corrected results and Undo lost by a quick reload — 2026-12-28 (0.09.261228:14)
 
 - The copies from the section below now also keep a changed session event,
   corrected Training results, Undo of a deleted attempt or preset, new and edited
@@ -15,6 +15,12 @@ and immediate work queue. [README.md](README.md) describes the product;
   back by Undo returns to its old place and is not counted again.
 - Training edits are checked one by one at startup, so one that no longer fits
   cannot hold back the others.
+- WebKit rejects the saves still waiting when the page is left, while the page
+  can still run code. The Training Undo took that for a failed save and recorded
+  the deletion again. It no longer does while the page is being left
+  (`isLeavingPage()`); a save that really fails still keeps the deletion.
+- An older bug in the same path is fixed: a change made before a Training Undo
+  was saved failed to save, because it applied the Undo a second time.
 - **Safety review:**
   - *Version:* no schema changed. The copies stay at version 1 with extra record
     types, frozen in `pending-edits-v1-training-records.json`.
@@ -30,11 +36,23 @@ and immediate work queue. [README.md](README.md) describes the product;
   deleted record is still there. No result is lost.
 
 **Verification** — `npm run typecheck`, `npm run lint` (0 errors), `npm run check:data`
-and 120 Vitest files (1,653). The new cases in `pendingTrainingEdits.test.ts` and
-`pendingEdits.test.ts` fail with the replay disabled. The new browser cases in
-`session-management.spec.ts` and `training.spec.ts` have not been run yet.
+and the full Vitest suite (2,186), on top of 0.09.261228:13. The new cases in
+`pendingTrainingEdits.test.ts` and `pendingEdits.test.ts` fail with the replay
+disabled. Playwright, four workers, one browser at a time:
 
-## Settings and session changes lost by a quick reload — 2026-12-28 (unreleased)
+- All nine new and related reload, closed-tab and replacement cases for the three
+  sections below and this one pass in Chromium, Firefox and WebKit (Ubuntu 24.04
+  userland). The six cases for these fixes fail in Chromium on 0.09.261228:13.
+- Chromium: 17 spec files covering sessions, settings, Training, storage, backup,
+  tabs, competition, typed entry, Bluetooth and the Experimental UI passed. The
+  Training, storage, tab and site reset files ran again after the Undo correction.
+- WebKit: `training.spec.ts` and `training-integrated.spec.ts` (41) passed.
+
+One case in `cross-tab-timing.spec.ts` read the database before the solve was
+saved. It failed 1 run in 40 on 0.09.261228:13 and 2 in 40 here; it now waits and
+passed 40 of 40. The full Playwright suite was not run.
+
+## Settings and session changes lost by a quick reload — 2026-12-28 (0.09.261228:14)
 
 - Settings, session and Training case or preference changes also showed before
   their IndexedDB save committed, and leaving the page lost them.
@@ -72,7 +90,7 @@ Chromium, Firefox and WebKit with it. Chromium also passed `session-management`,
 failed about 1 run in 6 with and without this change because it read the database
 before the save; it now waits. The full Playwright suite was not run.
 
-## Training attempts lost by a reload right after stopping — 2026-12-28 (unreleased)
+## Training attempts lost by a reload right after stopping — 2026-12-28 (0.09.261228:14)
 
 - Training attempts had the gap fixed for solves below: they were on screen
   before their IndexedDB save committed, and leaving the page lost them.

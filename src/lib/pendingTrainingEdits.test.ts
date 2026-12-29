@@ -119,6 +119,49 @@ describe('recovery copies of Training records', () => {
     expect(copies()).toEqual([])
   })
 
+  it('recovers an Undo when the browser rejects its save because the page is left', async () => {
+    const { controller, restart, repository, shown } = await start()
+    await controller.savePreset('Mine')
+    const preset = shown().presets[0]!
+    let undo: (() => unknown) | undefined
+    expect(await controller.deletePreset(preset.id)).toEqual(preset)
+    await controller.deleteAttempt('a1', token => { undo = () => controller.undoDeleteAttempt(token) })
+    vi.spyOn(repository, 'persistTraining').mockResolvedValue(false)
+    const undone = [undo!(), controller.restorePreset(preset)]
+    window.dispatchEvent(new Event('pagehide'))
+    // Leaving also saves the practice time, before the saves above are rejected.
+    void controller.correctResult('a0', 'dnf')
+    await Promise.all(undone)
+    window.dispatchEvent(new Event('pageshow'))
+    const next = await restart()
+    expect(next.attempts.map(attempt => attempt.id)).toEqual(['a0', 'a1', 'a2'])
+    expect(next.attempts[0]!.result).toMatchObject({ penalty: 'dnf' })
+    expect(next.presets).toEqual([preset])
+    expect(copies()).toEqual([])
+  })
+
+  it('keeps the deletion when the save of an Undo fails', async () => {
+    const { controller, restart, repository } = await start()
+    let undo: (() => unknown) | undefined
+    await controller.deleteAttempt('a1', token => { undo = () => controller.undoDeleteAttempt(token) })
+    vi.spyOn(repository, 'persistTraining').mockResolvedValue(false)
+    expect(await undo!()).toBe(false)
+    expect((await restart()).attempts.map(attempt => attempt.id)).toEqual(['a0', 'a2'])
+    expect(copies()).toEqual([])
+  })
+
+  it('saves another change made before an Undo is saved', async () => {
+    const { controller, stored, shown } = await start()
+    let undo: (() => unknown) | undefined
+    await controller.deleteAttempt('a1', token => { undo = () => controller.undoDeleteAttempt(token) })
+    const undone = undo!()
+    const corrected = controller.correctResult('a0', 'dnf')
+    expect(await Promise.all([undone, corrected])).toEqual([true, true])
+    expect(controller.getSnapshot()).toMatchObject({ pendingSave: false, error: null })
+    expect((await stored()).attempts).toEqual(shown().attempts)
+    expect(shown().attempts.map(attempt => attempt.id)).toEqual(['a0', 'a1', 'a2'])
+  })
+
   it('does not bring back an attempt that was deleted again', async () => {
     const { controller, hold, restart, repository, shown } = await start()
     let undo: (() => unknown) | undefined

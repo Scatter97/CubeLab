@@ -95,6 +95,17 @@ function browserStorage(): Storage | null {
 }
 
 /** One tab's unsaved edits of one kind. Nothing is stored until the first edit. */
+let leaving = false
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => { leaving = true })
+  window.addEventListener('pageshow', () => { leaving = false })
+}
+/**
+ * WebKit rejects the saves that are still waiting when the page is left, and the
+ * page can still run code then. Those edits are not refused: startup applies them.
+ */
+export const isLeavingPage = () => leaving
+
 export function createPendingEditLog<K extends Kind>(kind: K) {
   const key = `${PENDING_EDITS_PREFIX}${kind}:${createId()}`
   let edits: PendingEdits | null = null
@@ -121,6 +132,7 @@ export function createPendingEditLog<K extends Kind>(kind: K) {
           ? changesById('', (before as SessionsData).sessions, (after as SessionsData).sessions) : [])]
       for (const { id, before: previous, after: record } of changed) {
         if (!previous) {
+          if (next.created.some(known => known.id === id)) continue
           next.created.push(kind === 'sessions' ? { ...record as Session, solves: [] } : { id, value: record })
           continue
         }
