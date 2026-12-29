@@ -42,6 +42,17 @@ async function open(page: Page, settings: Record<string, unknown> = {}, solves =
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
 }
 
+/** The window fades and slides in. Colors and sizes are right only after that. */
+async function openedDialog(page: Page) {
+  const dialog = page.getByTestId(DIALOG)
+  await expect(dialog).toBeVisible()
+  await expect(page.getByTestId('weekly-recap-event-table')).toBeAttached()
+  await dialog.evaluate(async (node) => {
+    await Promise.all(node.getAnimations({ subtree: true }).map(({ finished }) => finished))
+  })
+  return dialog
+}
+
 const wideness = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
 
 for (const timerLayout of ['separate', 'merged', 'cstimer']) {
@@ -64,7 +75,7 @@ for (const timerLayout of ['separate', 'merged', 'cstimer']) {
 test('opens the recap once, and Analytics opens it again', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: 'See recap' }).click()
-  const dialog = page.getByTestId(DIALOG)
+  const dialog = await openedDialog(page)
   await expect(page.getByTestId(WEEK)).toHaveText('Last weekDec 21 – Dec 27')
   await expect(page.getByTestId('weekly-recap-solves')).toContainText('1212 the week before')
   await expect(page.getByTestId('weekly-recap-improvement')).toContainText('1.00 s faster3×3 average 11.00, was 12.00')
@@ -142,14 +153,13 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
     await expect(page.getByTestId(NOTICE)).toBeVisible()
     expect(await wideness(page)).toBe(0)
     await page.getByRole('button', { name: 'See recap' }).click()
-    await expect(page.getByTestId('weekly-recap-event-table')).toBeAttached()
+    const dialog = await openedDialog(page)
     await expect(page.getByRole('button', { name: 'Done' })).toBeInViewport({ ratio: 1 })
     await expect(page.getByRole('button', { name: 'Close weekly recap' })).toBeInViewport({ ratio: 1 })
-    const extra = await page.getByTestId(DIALOG).evaluate((dialog) => {
-      const body = dialog.querySelector('.weekly-recap-body')!
-      return [dialog.scrollHeight - dialog.clientHeight, body.scrollWidth - body.clientWidth]
-    })
-    expect(extra).toEqual([0, 0])
+    expect(await dialog.evaluate((node) => {
+      const body = node.querySelector('.weekly-recap-body')!
+      return [node.scrollHeight - node.clientHeight, body.scrollWidth - body.clientWidth]
+    })).toEqual([0, 0])
     await page.getByRole('button', { name: 'Done' }).click()
     await page.getByTestId('analytics-nav').click()
     await expect(page.getByTestId('weekly-recap-open')).toBeInViewport({ ratio: 1 })
