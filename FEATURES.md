@@ -538,8 +538,8 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
 - **Letter Pairs** shows a memo with the fewest letters for the saved buffers, choosing
   pairs with easy words where that costs no letter. For a 4×4, which has no fixed
   centers, it also picks the hold that needs the fewest.
-- **Today** shows the practice goal and the daily mix, or **Set a goal**. Its buttons
-  are off while a solve is timed.
+- **Today** shows the practice goal and the daily mix, or **Set a goal** in that panel.
+  Its buttons are off while a solve is timed.
 - **Metronome** covers csTimer's metronome (tempo, volume, Start/Stop and
   timed "beep at" times) with an interval in place of BPM. The interval
   (100–10,000 ms) is set by typing, **−** / **+** steps of 10 ms (hold to

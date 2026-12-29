@@ -259,10 +259,15 @@ test('Desktop Training Hub fits one page and only Recent sessions scrolls', asyn
     // Nothing in the left column is cut off, and Recent sessions is beside it to the bottom.
     expect(await hub.locator('.training-hub-panel').evaluateAll(panels =>
       panels.filter(el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).map(el => el.className)), size).toEqual([])
-    const [setup, activity, sessions] = await Promise.all(['setup', 'activity-panel', 'recent']
-      .map(async name => (await hub.locator(`.training-hub-${name}`).boundingBox())!))
+    const [setup, activity, sessions, today] = await Promise.all([
+      hub.locator('.training-hub-setup').boundingBox(),
+      hub.locator('.training-hub-activity-panel').boundingBox(),
+      hub.locator('.training-hub-recent').boundingBox(),
+      hub.locator('.today-panel').boundingBox(),
+    ])
     expect(sessions!.x, size).toBeGreaterThan(setup!.x + setup!.width)
-    expect(sessions!.y, size).toBeCloseTo(setup!.y, 0)
+    expect(today!.y, size).toBeCloseTo(setup!.y, 0)
+    expect(sessions!.y, size).toBeGreaterThan(today!.y + today!.height)
     expect(sessions!.y + sessions!.height, size).toBeCloseTo(activity!.y + activity!.height, 0)
     expect((await hub.locator('.training-activity-cell').first().boundingBox())!.height, size).toBeGreaterThan(8)
   }

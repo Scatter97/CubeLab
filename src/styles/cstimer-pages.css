@@ -58,7 +58,7 @@
   justify-content: flex-end;
 }
 
-/* Keeps the buttons and the csTimer layout's tag at the right, also on a second line. */
+/* Keeps the csTimer layout's tag at the right, also on a second line. */
 .training-hub-header > h1 {
   margin-right: auto;
 }

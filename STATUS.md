@@ -5,6 +5,21 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Set a goal in the Today panel — 2026-12-29 (unreleased)
+
+**Set a goal** now lives in the Today panel. With no goal, the Training Hub
+keeps that panel in the same place the filled Today card uses: above Recent
+sessions on desktop, and under the Hub heading on a phone and in the csTimer
+layout. The Timer's Today tool uses the same panel. Sessions, settings and
+Training schemas are unchanged.
+
+**Verification** — typecheck, lint (0 errors), and Vitest `practice`,
+`ToolPanel` and `ContentSkeletons` (42) pass. Chromium `practice-goal` and
+`training-hub` passed 13 of 13. The empty Today panel, the goal window, the
+filled card, the Timer Today tool, and the separate, csTimer and phone Hub
+layouts were checked in the browser. Not run: Firefox, WebKit, and the rest of
+the Playwright suite.
+
 ## Blindfolded tab — 2026-12-29 (0.25.261229:0)
 
 First-run setup asks whether to turn on blindfolded training. When it is on, a

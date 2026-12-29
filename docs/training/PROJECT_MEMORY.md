@@ -5205,6 +5205,9 @@ it"). The details below are Claude's design unless marked as Joshua's.
   every official solve of the event by date with the person's trimming. A single is
   measured by the best one. Reached means the first average under the target whose
   newest solve came after the goal was set.
+- **Today panel.** Joshua asked on 2026-12-29 to move **Set a goal** into the Today
+  panel. With no goal, that panel stays on the Hub and in the Timer's Today tool,
+  with **Set a goal** inside it.
 - **Daily mix** (`src/lib/dailyMix.ts`): cross 1/6, weak cases 1/3, solves 1/2 of the
   minutes, for 3×3 and 3×3 OH; other events get solves only. Amounts follow the median
   gap between records over 30 days (at least 10 gaps, breaks over 5 minutes left out),
@@ -5223,6 +5226,7 @@ it"). The details below are Claude's design unless marked as Joshua's.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-29 | Moved **Set a goal** into the Today panel. With no goal, the Hub keeps that panel in the same place as the filled Today card. Training stays at v1. |
 | 2026-11-11 | Completed overhaul O8 integrated verification and documentation. Added `e2e/training-integrated.spec.ts` covering legacy and named history through Begin, End, required report, reload, archive review, typed deletion and Algorithms, plus 285-attempt chart rendering at desktop/narrow widths, both themes, keyboard, synthetic touch and axe. Fixed the Algorithms revision-toggle accessible name. Recorded measurements, gaps and release state in [STATUS.md](../../STATUS.md#training-overhaul-o8--2026-11-11) and E16.10. No commit/push/publication. |
 | 2026-11-11 | Completed overhaul O1. Recorded the compatible session representation and checked lifecycle in [E16.1](#e161-o1-persistence-decision--2026-11-11). O2a is queued. |
 | 2026-11-10 | Implemented the owner-authorized built-in default OLL/PLL catalog (E13): 57 Heroor-based OLL defaults with the E9 OLL 45/56 corrections and 21 first-listed Tao PLL defaults, excluding the 37 extra variants. Added read-only stable-ID/versioned records, provenance/correction/frame metadata, preference resolution (stored choice first, then built-in, then verified custom), custom revision links, Edit Cases visibility/switch controls, and no storage copying. Existing Training v1 data/history is unchanged. All 78 defaults pass structural/cube-state validation and 624 setup combinations; Chromium Training 15/15; all 78 SVGs remain byte-identical. Third-party redistribution permission remains unestablished; the catalog uses an independently assembled functional-sequence approach with explicit provenance. No commit/push/publication. |

@@ -15,7 +15,7 @@ import type { AnalyticsSectionSetting } from '../types'
 import { AppVersion } from './AppVersion'
 import './face-toggles.css'
 import { CubeMark } from './Icons'
-import { SetGoalButton, TodayCard, type TodayProps } from './practice/TodayCard'
+import { TodayCard, type TodayProps } from './practice/TodayCard'
 import { DEFAULT_STATS_SPLIT } from './SidebarSplit'
 import { trainingModeNote } from './training/trainingSelectionPresentation'
 
@@ -226,12 +226,11 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true,
   const header = (
     <header className="training-hub-header">
       <h1>Training Hub</h1>
-      {today ? <SetGoalButton today={today} /> : null}
       {cstimerLayout ? <span className="training-hub-mode-tag">{content.caption}</span> : null}
     </header>
   )
   // The goal and the solves are already loaded, so this card is the real one.
-  const todayPanel = today?.goal ? <Card className="panel training-hub-panel today-panel"><TodayCard today={today} /></Card> : null
+  const todayPanel = today ? <Card className="panel training-hub-panel today-panel"><TodayCard today={today} /></Card> : null
   const headline = content.hasAttempts ? (
     <div className="training-activity-headline">
       <p className="training-activity-cadence"><Skeleton className="skeleton-block is-cadence" /></p>

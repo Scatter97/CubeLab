@@ -1,5 +1,9 @@
 # CubeLab Training — Current Status
 
+**2026-12-29 Set a goal in the Today panel (unreleased)** —
+With no goal, the Training Hub keeps the Today panel and puts **Set a goal**
+inside it. The Timer's Today tool uses the same panel. Training stays at v1.
+
 **2026-12-29 Blindfolded tab (0.25.261229:0)** —
 First-run setup asks whether to turn on blindfolded training. When it is on, a
 **Blindfolded** tab opens letter pair, memo and timed-solve practice on its own

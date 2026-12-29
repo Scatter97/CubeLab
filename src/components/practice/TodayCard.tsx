@@ -25,14 +25,6 @@ export interface TodayProps {
   onStartTraining: (block: MixTrainingBlock, dayStart: number) => void
 }
 
-export function SetGoalButton({ today, small = true }: { today: TodayProps; small?: boolean }) {
-  return today.goal ? null : (
-    <Button type="button" className={`button button-secondary${small ? ' button-small' : ''}`} disabled={today.disabled} onClick={today.onEditGoal}>
-      Set a goal
-    </Button>
-  )
-}
-
 function progressNote({ current, solvesNeeded, toGoMs, changeMs }: GoalProgress, goal: PracticeGoal): string {
   if (solvesNeeded) return goal.average === 'single' ? 'No solves yet' : `${formatSolveCount(solvesNeeded)} until your first ${goal.average}`
   if (current?.status !== 'value') return `${formatTime(goal.targetMs)} to beat`
@@ -53,9 +45,26 @@ function blocksOf(mix: DailyMix): { id: MixBlockId; name: string; target: number
 }
 const counts = ({ target, done }: MixTrainingBlock) => ({ target, done })
 
-/** The goal and today's practice. Renders nothing until a goal is set. */
+/** The goal and today's practice, or the way to set a goal. */
 export function TodayCard({ today }: { today: TodayProps }) {
-  return today.goal ? <Today today={today} goal={today.goal} /> : null
+  return today.goal ? <Today today={today} goal={today.goal} /> : <TodayEmpty today={today} />
+}
+
+function TodayEmpty({ today }: { today: TodayProps }) {
+  const titleId = useId()
+  return (
+    <section className="today-card is-empty" aria-labelledby={titleId} data-testid="today-card">
+      <div className="today-goal">
+        <header className="today-header">
+          <h2 id={titleId}>Today</h2>
+        </header>
+        <p className="today-note">Set a time to beat, and today's practice will show here.</p>
+        <Button type="button" className="button button-secondary today-set-goal" disabled={today.disabled} onClick={today.onEditGoal}>
+          Set a goal
+        </Button>
+      </div>
+    </section>
+  )
 }
 
 function Today({ today, goal }: { today: TodayProps; goal: PracticeGoal }) {

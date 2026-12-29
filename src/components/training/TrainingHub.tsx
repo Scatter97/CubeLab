@@ -12,7 +12,7 @@ import { trainingStatistics } from '../../lib/training/stats'
 import { defaultTrainingSetPreferences } from '../../lib/training/setPreferences'
 import { hasRecognition, TRAINING_SETS, trainingCategory, type TrainingCaseId, type TrainingData } from '../../lib/training/types'
 import { FaceToggles } from '../FaceToggles'
-import { SetGoalButton, TodayCard, type TodayProps } from '../practice/TodayCard'
+import { TodayCard, type TodayProps } from '../practice/TodayCard'
 import { CaseSelectionDialog } from './CaseSelectionDialog'
 import { selectedTrainingCasesLabel, trainingModeNote, trainingSelectionMessage } from './trainingSelectionPresentation'
 import { TrainingSaveRecovery, TrainingSaveRecoveryProvider } from './TrainingSaveRecovery'
@@ -71,7 +71,6 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
   const header = (
     <header className="training-hub-header">
       <h1 id="training-hub-title">Training Hub</h1>
-      {today ? <SetGoalButton today={today} /> : null}
       {cstimerLayout ? <span className="training-hub-mode-tag">{trainingCategoryCaption(categoryId)}</span> : null}
     </header>
   )
@@ -94,7 +93,7 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
           : <TrainingArchiveRows data={data} visits={shown} onReview={onOpenHistory} onContinue={onContinue} />}
     </Card>
   )
-  const todayPanel = today?.goal ? <Card className="panel training-hub-panel today-panel"><TodayCard today={today} /></Card> : null
+  const todayPanel = today ? <Card className="panel training-hub-panel today-panel"><TodayCard today={today} /></Card> : null
   const recovery = pendingSave ? { error, retry: controller.retrySave, download: () => downloadTrainingRecovery(controller) } : null
   return <TrainingSaveRecoveryProvider recovery={recovery}>
     <main className={`training-hub${cstimerLayout ? ' is-cstimer' : ''}${onePage ? ' is-one-page' : ''}`} aria-labelledby="training-hub-title" hidden={hidden}>

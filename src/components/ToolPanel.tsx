@@ -58,7 +58,7 @@ import { ScrambleSheetTool } from './ScrambleSheetTool'
 import { CrossSolverTool } from './CrossSolverTool'
 import { LetterPairsTool } from './blind/LetterPairsTool'
 import { MemoCheckTool } from './blind/MemoCheckTool'
-import { SetGoalButton, TodayCard, type TodayProps } from './practice/TodayCard'
+import { TodayCard, type TodayProps } from './practice/TodayCard'
 import { SeededScramblesTool } from './SeededScramblesTool'
 import { useExperimentalUi } from '../hooks/useExperimentalUi'
 import {
@@ -829,7 +829,7 @@ export function ToolPanel({
           <LetterPairsTool scramble={scramble} event={event} solves={solves} disabled={timerActive}
             setup={blindSetup} onSetup={onBlindSetup} onOpenSetup={onOpenBlindSetup} />
         ) : activeTool === 'today' && today ? (
-          <div className="tool-today today-panel"><SetGoalButton today={today} small={false} /><TodayCard today={today} /></div>
+          <div className="tool-today today-panel"><TodayCard today={today} /></div>
         ) : null)}
       </div>
       {!children ? <footer className="scramble-draw-footer">

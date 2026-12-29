@@ -5,7 +5,7 @@ import type { PracticeGoal } from '../../lib/practiceGoal'
 import { createEmptyTrainingData } from '../../lib/training/storage'
 import type { Session, Solve } from '../../types'
 import GoalDialog from './GoalDialog'
-import { SetGoalButton, TodayCard, type TodayProps } from './TodayCard'
+import { TodayCard, type TodayProps } from './TodayCard'
 
 const NOW = new Date(2026, 11, 29, 12).getTime()
 const GOAL: PracticeGoal = { event: '333', average: 'ao5', targetMs: 15_000, minutes: 30, setAt: NOW - 3_600_000 }
@@ -26,17 +26,18 @@ beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ['Date'] }) })
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
 describe('Today', () => {
-  it('is only a button until a goal is set', () => {
+  it('asks for a goal until one is set', () => {
     const props = today({ goal: null })
-    render(<><SetGoalButton today={props} /><TodayCard today={props} /></>)
-    expect(screen.queryByTestId('today-card')).toBeNull()
+    render(<TodayCard today={props} />)
+    const card = screen.getByRole('region', { name: 'Today' })
+    expect(card.textContent).toContain("Set a time to beat, and today's practice will show here.")
     fireEvent.click(screen.getByRole('button', { name: 'Set a goal' }))
     expect(props.onEditGoal).toHaveBeenCalledOnce()
   })
 
   it('shows the goal, the average and the three blocks', () => {
     const props = today()
-    render(<><SetGoalButton today={props} /><TodayCard today={props} /></>)
+    render(<TodayCard today={props} />)
     expect(screen.queryByRole('button', { name: 'Set a goal' })).toBeNull()
     const card = screen.getByRole('region', { name: 'Today' })
     expect(card.textContent).toContain('3×3 ao5 under 15.00')

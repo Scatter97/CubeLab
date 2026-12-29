@@ -275,9 +275,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   **+N** button. The click track stops when the tool closes. Its settings stay
   on this browser.
 
-- **Today** shows your practice goal and a daily mix. **Set a goal** in the Training Hub
-  or the Timer's Today tool: an event, a single, ao5, ao12 or ao100, a time to beat and
-  the minutes you practice each day. The goal counts every official solve of the event
+- **Today** shows your practice goal and a daily mix. **Set a goal** in the Training Hub's
+  Today panel, or the Timer's Today tool: an event, a single, ao5, ao12 or ao100, a time
+  to beat and the minutes you practice each day. The goal counts every official solve of the event
   across sessions, with your trimming, and shows the current average, the time to go and
   the change over 30 days. It is reached the first time the average is under the target
   after you set it. The mix has crosses, five weak OLL or PLL cases (they take turns by
@@ -992,7 +992,7 @@ and wider).
 | Set your letters, buffers or words | Open **Settings → Timer → Blindfolded lettering and buffers** |
 | Practice letter pairs or a memo | Turn on **Blindfolded training** in setup or **Settings → Timer**, then open **Blindfolded** |
 | Turn on the Blindfolded tab | In first-run setup, turn on **Blindfolded training**, or later in **Settings → Timer** |
-| Set a practice goal | Select **Set a goal** in the Training Hub, or **Function → Today** on the Timer |
+| Set a practice goal | Select **Set a goal** in the Training Hub's Today panel, or **Function → Today** on the Timer |
 | Practice only the cross | In **Training**, choose **Cross**, pick your colors, then **Begin training** |
 | Start a metronome | Select **Function → Metronome**, set the interval (type, slide or **Tap tempo**) and volume, then **Start** |
 | Beep at set times during a solve | Select **Function → Metronome**, add the times in seconds under **Time cues**, then turn on the **Time cues** switch |

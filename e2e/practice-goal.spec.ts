@@ -61,7 +61,8 @@ async function endSession(page: Page) {
 test('a goal shows its progress in the Hub and starts each part of the mix', async ({ page }) => {
   await openWithSolves(page)
   await openHub(page)
-  await expect(card(page)).toHaveCount(0)
+  await expect(card(page)).toBeVisible()
+  await expect(card(page).getByRole('button', { name: 'Set a goal' })).toBeVisible()
   await setGoal(page, '16')
   const dialog = page.getByRole('dialog', { name: 'Set a goal' })
   await expect(dialog.getByRole('alert')).toHaveText('Your ao100 is already 15.62. Choose a faster time.')
@@ -113,8 +114,8 @@ test('a goal shows its progress in the Hub and starts each part of the mix', asy
   await expect(card(page)).toContainText('3×3 ao100 under 15.00')
   await card(page).getByRole('button', { name: 'Edit goal' }).click()
   await page.getByRole('dialog', { name: 'Edit goal' }).getByRole('button', { name: 'Remove goal' }).click()
-  await expect(card(page)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Set a goal' })).toBeVisible()
+  await expect(card(page).getByRole('button', { name: 'Set a goal' })).toBeVisible()
+  await expect(card(page)).not.toContainText('3×3 ao100 under 15.00')
 })
 
 const GOAL = { event: '333', average: 'ao5', targetMs: 15_000, minutes: 15, setAt: Date.now() - DAY } as const
