@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.23.261229:0`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.24.261229:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Drag to rotate 3D Draw Scramble — 2026-12-29
+## Drag to rotate 3D Draw Scramble — 2026-12-29 (0.24.261229:0)
 
 Owner request: a setting that, when on, lets a drag on the 3D Draw Scramble
 rotate the view. The switch is **Settings → Appearance → Drag to rotate 3D Draw
