@@ -298,6 +298,35 @@ test.describe('session management', () => {
     }).toMatchObject({ name: 'MISC', event: 'misc' })
   })
 
+  test('a changed session event survives a reload before its database save finishes', async ({ page }) => {
+    await seed(page)
+    await page.goto('/')
+    await waitForApp(page)
+    const before = await stored(page)
+    // Hold the database writer so the save cannot finish. Leaving the page releases it.
+    await page.evaluate(() => new Promise<void>((held) => {
+      void navigator.locks.request('cubelab-db-writer', () => {
+        held()
+        return new Promise(() => {})
+      })
+    }))
+    await page.getByTestId('session-settings').click()
+    await chooseTestOption(page, 'session-event-select', '222')
+    await page.getByTestId('confirm-session-event').click()
+    await expect(page.getByTestId('session-event-select')).toContainText('2×2')
+    expect(await stored(page)).toEqual(before)
+
+    await page.reload()
+    await waitForApp(page)
+    const { solves, ...morning } = (await stored(page))!.sessions.find((session) => session.id === 'a')!
+    const old = before!.sessions.find((session) => session.id === 'a')!.solves
+    expect(morning).toMatchObject({ name: 'Morning', event: '222' })
+    expect(solves.map(({ id, event, rawMs, penalty, scramble }) => ({ id, event, rawMs, penalty, scramble })))
+      .toEqual(old.map(({ id, rawMs, penalty, scramble }) => ({ id, event: '222', rawMs, penalty, scramble })))
+    expect(await page.evaluate(() => Object.keys(localStorage)
+      .filter((key) => key.startsWith('cubelab:pending-edits')))).toEqual([])
+  })
+
   test('corrects a solved session event with explicit confirmation and preserves every solve field', async ({
     page,
   }) => {

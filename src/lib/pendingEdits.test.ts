@@ -4,6 +4,7 @@ import fixture from '../../tests/fixtures/storage/pending-edits-v1.json'
 import { useSessions } from '../hooks/useSessions'
 import { useSettings } from '../hooks/useSettings'
 import type { Settings } from '../types'
+import { reassignSessionsEvent } from './customEvents'
 import { recordDeletion } from './localDeletions'
 import { applyPendingEdits, createPendingEditLog, PENDING_EDITS_PREFIX as PREFIX } from './pendingEdits'
 import { applyPendingCompletionToRepository, bufferAcceptedSolve } from './pendingCompletion'
@@ -33,6 +34,8 @@ async function setup() {
   if (first.status !== 'needs-migration') throw Error('expected new database')
   expect((await migrateLocalStorageInto(first.database, localStorage)).ok).toBe(true)
   const open = async () => {
+    // Let a held save start first, or it would run for real on the next repository.
+    await new Promise(resolve => setTimeout(resolve))
     installApplicationRepository(null)
     expect((await openLocalRepository(db)).status).toBe('active')
     return getApplicationRepository()!
@@ -42,9 +45,9 @@ async function setup() {
 
 /** What the next page load shows. */
 async function restart(open: () => ReturnType<Awaited<ReturnType<typeof setup>>['open']>) {
+  await open()
   cleanup()
   vi.restoreAllMocks()
-  await open()
   await applyPendingEdits()
   const repository = await open()
   const settings = repository.settingsSnapshot()
@@ -97,6 +100,29 @@ describe('recovery copies through the application hooks', () => {
     expect(next.data.sessions).toEqual(shown)
     expect(next.data.sessions.map(session => session.name)).toEqual(['Newer name', 'Main'])
     expect(next.data.activeSessionId).toBe(original)
+    expect(copies()).toEqual([])
+  })
+
+  it('recovers a changed session event together with its solves', async () => {
+    const { open } = await setup()
+    const base = (await open()).getSessionsData()
+    const id = base.activeSessionId
+    const solve = (key: string) => ({ id: key, event: '333' as const, rawMs: 9000, createdAt: 1, penalty: 'none' as const, scramble: 'R', comment: '' })
+    expect(await (await open()).saveSessions(addSolve(addSolve(base, solve('one')), solve('two')))).toBe(true)
+    const repository = await open()
+    vi.spyOn(repository, 'saveSessions').mockImplementation(never)
+    const { result } = renderHook(() => useSessions(repository.sessionsSnapshot()))
+    act(() => { result.current.renameSession(id, 'Main') })
+    act(() => { expect(result.current.setSessionEvent(id, '444')).toBe(true) })
+    act(() => { expect(result.current.setSessionEvent(id, '222')).toBe(true) })
+    const shown = result.current.sessions
+    expect(shown[0]).toMatchObject({ event: '222', solves: [{ event: '222' }, { event: '222' }] })
+    expect((await open()).getSessionsData().sessions[0]!.event ?? '333').toBe('333')
+
+    const next = await restart(open)
+    expect(next.data.sessions[0]).toMatchObject({ name: 'Main', event: '222', updatedAt: shown[0]!.updatedAt, fieldUpdates: shown[0]!.fieldUpdates })
+    expect(next.data.sessions[0]!.solves.map(({ id, event, rawMs }) => ({ id, event, rawMs })))
+      .toEqual(shown[0]!.solves.map(({ id, event, rawMs }) => ({ id, event, rawMs })))
     expect(copies()).toEqual([])
   })
 
@@ -176,6 +202,21 @@ describe('startup replay', () => {
     const next = await restart(open)
     expect(next.data.sessions.map(session => [session.name, session.solves.length])).toEqual(expect.arrayContaining([['Mine', 0], ['Theirs', 1]]))
     expect(next.data.activeSessionId).toBe('theirs')
+  })
+
+  it('leaves the event alone when another tab added a solve', async () => {
+    const { open } = await setup()
+    const base = (await open()).getSessionsData()
+    const id = base.activeSessionId
+    const log = createPendingEditLog('sessions')
+    const renamed = renameSession(base, id, 'Mine', 5)!
+    log.record(base, renamed)
+    log.record(renamed, reassignSessionsEvent(renamed, [id], '222', 6)!)
+    expect(await (await open()).saveSessions(addSolve(base, { id: 'theirs', event: '333', rawMs: 9000, createdAt: 1, penalty: 'none', scramble: 'R', comment: '' }))).toBe(true)
+    const next = (await restart(open)).data.sessions[0]!
+    expect(next).toMatchObject({ name: 'Mine', solves: [{ id: 'theirs', event: '333' }] })
+    expect([next.event ?? '333', Object.keys(next.fieldUpdates!)]).toEqual(['333', ['name']])
+    expect(copies()).toEqual([])
   })
 
   it('reads everything again when another tab saves while the replay waits', async () => {

@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "kind": "training",
+  "dataVersion": 1,
+  "at": 1790000005000,
+  "generation": null,
+  "revision": 0,
+  "created": [
+    {
+      "id": "preset:fixture-preset",
+      "value": {
+        "version": 1,
+        "id": "fixture-preset",
+        "name": "Made before reload",
+        "setId": "oll",
+        "caseIds": [
+          "oll:27"
+        ],
+        "includeSetupMoves": false,
+        "kind": "user",
+        "createdAt": 1790000004000,
+        "updatedAt": 1790000004000
+      }
+    },
+    {
+      "id": "calibration:fixture-calibration",
+      "value": {
+        "version": 1,
+        "protocol": "fixed-inverse-precursor:v1",
+        "id": "fixture-calibration",
+        "setId": "oll",
+        "precursorId": "oll:fr-insertion:v1",
+        "precursorNotation": "U R U' R'",
+        "samplesMs": [
+          600,
+          700,
+          800,
+          900,
+          1000,
+          1100,
+          1200
+        ],
+        "medianMs": 900,
+        "measuredAt": 1789999999000,
+        "recognitionAttemptsAtMeasurement": 0,
+        "renewal": {
+          "days": 7,
+          "recognitionAttempts": 100
+        },
+        "source": "initial",
+        "invalidSampleCount": 2
+      }
+    },
+    {
+      "id": "attempt:fixture-restored",
+      "value": {
+        "version": 1,
+        "rulesVersion": 1,
+        "id": "fixture-restored",
+        "setId": "oll",
+        "mode": "execution",
+        "categoryId": "oll:execution",
+        "caseId": "oll:27",
+        "createdAt": 1790000000150,
+        "visitId": "visit",
+        "rawMs": 2500,
+        "result": {
+          "status": "valid",
+          "penalty": "none"
+        },
+        "preferredAlgorithmAtStart": null,
+        "algorithmTracking": false,
+        "attribution": {
+          "kind": "unknown",
+          "markedAt": null
+        },
+        "setup": {
+          "version": 1,
+          "generatedAt": 1790000000000,
+          "generatorVersion": "fixture-v1",
+          "generatorAlgorithm": {
+            "id": "oll:27:generator",
+            "revision": 1,
+            "notation": null
+          },
+          "generated": {
+            "setId": "oll",
+            "caseId": "oll:27",
+            "mode": "execution",
+            "auf": "",
+            "scramble": "R U R'",
+            "targetAlgorithmId": "oll:27:generator",
+            "targetAlgorithmNotation": "R U R'",
+            "precursor": null,
+            "targetHidden": false,
+            "verification": {
+              "identity": "oll:27",
+              "canonicalSignature": "0222|0000",
+              "targetF2lSolved": true,
+              "targetIsStandardFrame": true,
+              "targetMatchesCase": true,
+              "exactTargetReached": true,
+              "algorithmSolvesTargetUpToAuf": true,
+              "recognition": null
+            }
+          }
+        },
+        "precursorId": null,
+        "calibration": null,
+        "estimatedRecognitionExecutionMs": null
+      }
+    }
+  ],
+  "records": {
+    "preset:fixture-preset": {
+      "name": {
+        "from": [
+          [
+            "Made before reload"
+          ]
+        ],
+        "to": [
+          "Renamed before reload"
+        ]
+      },
+      "updatedAt": {
+        "from": [
+          [
+            1790000004000
+          ]
+        ],
+        "to": [
+          1790000004500
+        ]
+      }
+    },
+    "attempt:a0": {
+      "correction": {
+        "from": [
+          [
+            {
+              "result": {
+                "status": "valid",
+                "penalty": "none"
+              },
+              "attribution": {
+                "kind": "unknown",
+                "markedAt": null
+              },
+              "estimatedRecognitionExecutionMs": null
+            }
+          ]
+        ],
+        "to": [
+          {
+            "result": {
+              "status": "valid",
+              "penalty": "dnf"
+            },
+            "attribution": {
+              "kind": "unknown",
+              "markedAt": null
+            },
+            "estimatedRecognitionExecutionMs": null,
+            "resultCorrectedAt": 1790000005000
+          }
+        ]
+      }
+    }
+  }
+}

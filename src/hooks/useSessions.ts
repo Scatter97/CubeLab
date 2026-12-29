@@ -680,10 +680,10 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     (id: string, value: PuzzleEvent): boolean => {
       const now = Date.now()
       if (!reassignSessionsEventInData(dataRef.current, [id], value, now, editorId)) return false
-      commit((current) => reassignSessionsEventInData(current, [id], value, now, editorId) ?? current)
+      commitEdit((current) => reassignSessionsEventInData(current, [id], value, now, editorId) ?? current)
       return true
     },
-    [commit, editorId],
+    [commitEdit, editorId],
   )
 
   const mergeSessions = useCallback(
@@ -885,10 +885,10 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     (sessionIds: readonly string[], event: PuzzleEvent): boolean => {
       const now = Date.now()
       if (!reassignSessionsEventInData(dataRef.current, sessionIds, event, now, editorId)) return false
-      commit((current) => reassignSessionsEventInData(current, sessionIds, event, now, editorId) ?? current)
+      commitEdit((current) => reassignSessionsEventInData(current, sessionIds, event, now, editorId) ?? current)
       return true
     },
-    [commit, editorId],
+    [commitEdit, editorId],
   )
 
   const correctImportedEvents = useCallback((): number => {

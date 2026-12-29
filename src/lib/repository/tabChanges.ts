@@ -75,13 +75,14 @@ export function sessionChanges(base: SessionsData, edit: SessionsData, current: 
   return result
 }
 
-export function trainingChanges(base: TrainingData, edit: TrainingData, current: TrainingData): TrainingData {
+export function trainingChanges(base: TrainingData, edit: TrainingData, current: TrainingData, restoredId?: string): TrainingData {
   if (base === current) return edit
   // A starting tab may already have saved this edit's new attempt from its
   // recovery copy. It is counted there, so it must not be counted again.
   const known = new Set(base.attempts.map(a => a.id))
   const live = new Set(current.attempts.map(a => a.id))
-  const counted = edit.attempts.filter(a => !known.has(a.id) && live.has(a.id) &&
+  // Undo never counts an attempt again.
+  const counted = edit.attempts.filter(a => a.id !== restoredId && !known.has(a.id) && live.has(a.id) &&
     a.mode === 'recognition' && trainingOutcome(a.result) !== 'unsupported')
   const counts = (set: 'oll' | 'pll') => Math.max(0, (current.recognitionCounts?.[set] ?? 0)
     + (edit.recognitionCounts?.[set] ?? 0) - (base.recognitionCounts?.[set] ?? 0)

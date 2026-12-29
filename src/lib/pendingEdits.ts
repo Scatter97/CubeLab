@@ -1,29 +1,33 @@
 /**
- * Recovery copies of settings, session and Training preference edits.
+ * Recovery copies of settings, session and Training edits.
  *
  * These edits are on screen before IndexedDB commits them, so a reload or closed
  * tab in between would lose them. Each tab keeps the fields it changed, with the
  * values they had before. Startup applies a field only while the saved value is
- * still one of those, so a newer change from another tab always wins.
+ * still one of those, so a newer change from another tab always wins. New solves
+ * and new Training attempts have recovery copies of their own.
  */
-import type { Session, SessionsData, Settings } from '../types'
+import type { PuzzleEvent, Session, SessionsData, Settings } from '../types'
 import { createId } from './id'
 import { isActiveTombstone, loadLocalDeletionsChecked } from './localDeletions'
 import { getApplicationRepository } from './repository/authority'
 import type { ApplicationRepository } from './repository/repository'
 import { same } from './repository/tabChanges'
+import { reassignSessionsEvent } from './customEvents'
 import { sortSessionsByOrder } from './sessions'
 import { isSiteResetInProgress } from './siteReset'
 import { parseSessionsData, parseSettingsData, SESSIONS_VERSION, SETTINGS_STORAGE_VERSION } from './storage'
+import { recognitionCount } from './training/calibration'
 import { saveTraining, TRAINING_STORAGE_KEY } from './training/storage'
-import type { TrainingData, TrainingPreferences } from './training/types'
+import type { TrainingAttempt, TrainingData } from './training/types'
+import { isTrainingRecordDeleted, loadTrainingDeletions, type TrainingDeletionState } from './trainingDeletion'
 
 export const PENDING_EDITS_PREFIX = 'cubelab:pending-edits:v1:'
 export const PENDING_EDITS_VERSION = 1
 
 const DATA_VERSIONS = { sessions: SESSIONS_VERSION, settings: SETTINGS_STORAGE_VERSION, training: 1 } as const
 type Kind = keyof typeof DATA_VERSIONS
-interface KindData { sessions: SessionsData; settings: Settings; training: TrainingPreferences }
+interface KindData { sessions: SessionsData; settings: Settings; training: TrainingData }
 
 /** One value, or nothing when the field was absent. JSON has no `undefined`. */
 type Slot = readonly [] | readonly [unknown]
@@ -40,19 +44,45 @@ interface PendingEdits {
   /** The saved data the first edit started from. A later restore or import voids the edits. */
   generation: string | null
   revision: number
-  created: Session[]
-  /** Field edits by session ID or Training set ID; '' holds the top level. */
+  /** New sessions without solves, or new and restored Training records by the IDs below. */
+  created: (Session | { id: string; value: unknown })[]
+  /**
+   * Field edits by session ID, Training set ID, or `preset:`, `calibration:` or
+   * `attempt:` and the record's ID; '' holds the top level.
+   */
   records: Record<string, RecordEdits>
 }
 
-// Solves have their own recovery copies, and an event change also rewrites solves.
-const NOT_KEPT = new Set(['id', 'solves', 'event', 'sessions', 'sessionTransfers', 'customEvents', 'sets'])
+// Solves have their own recovery copies. An event change also rewrites solves, so it is replayed as a whole.
+const NOT_KEPT = new Set(['id', 'solves', 'sessions', 'sessionTransfers', 'customEvents', 'sets'])
+const NOT_A_FIELD = new Set([...NOT_KEPT, 'event'])
 
-function recordsOf<K extends Kind>(kind: K, data: KindData[K]): Map<string, object> {
-  const records = new Map<string, object>([['', data]])
-  if (kind === 'sessions') for (const session of (data as SessionsData).sessions) records.set(session.id, session)
-  if (kind === 'training') for (const [id, set] of Object.entries((data as TrainingPreferences).sets)) records.set(id, set)
-  return records
+/** What a result correction changes. It is kept and applied as one value. */
+const CORRECTION_FIELDS = ['result', 'resultCorrectedAt', 'attribution', 'estimatedRecognitionExecutionMs',
+  'estimateUnavailableReason'] as const
+const correctionOf = (attempt: TrainingAttempt) => ({ correction: Object.fromEntries(CORRECTION_FIELDS
+  .filter(field => attempt[field] !== undefined).map(field => [field, attempt[field]])) })
+
+interface Change { readonly id: string; readonly before: object | undefined; readonly after: object }
+
+function changesById(prefix: string, before: readonly { id: string }[], after: readonly { id: string }[]): Change[] {
+  if (before === after) return []
+  const old = new Map(before.map(item => [item.id, item]))
+  return after.map(item => ({ id: prefix + item.id, before: old.get(item.id), after: item }))
+}
+
+function trainingRecordChanges(before: TrainingData, after: TrainingData, restored?: TrainingAttempt): Change[] {
+  const old = before.preferences, next = after.preferences
+  return [
+    { id: '', before: old, after: next },
+    ...(['oll', 'pll'] as const).map(id => ({ id, before: old.sets[id], after: next.sets[id] })),
+    ...changesById('preset:', before.presets, after.presets),
+    ...changesById('calibration:', before.calibrations, after.calibrations),
+    // A new attempt has its own recovery copy. An attempt brought back by Undo is kept here.
+    ...changesById('attempt:', before.attempts, after.attempts).flatMap(({ id, before: was, after: now }) =>
+      was && was !== now ? [{ id, before: correctionOf(was as TrainingAttempt), after: correctionOf(now as TrainingAttempt) }] : []),
+    ...(restored ? [{ id: `attempt:${restored.id}`, before: undefined, after: restored }] : []),
+  ]
 }
 
 const slot = (record: object, field: string): Slot => {
@@ -77,7 +107,7 @@ export function createPendingEditLog<K extends Kind>(kind: K) {
   }
   return {
     /** Call when the edit is shown, before its save starts. */
-    record(before: KindData[K], after: KindData[K]): void {
+    record(before: KindData[K], after: KindData[K], restored?: TrainingAttempt): void {
       const repository = getApplicationRepository()
       if (!repository || isSiteResetInProgress()) return
       count++
@@ -85,11 +115,13 @@ export function createPendingEditLog<K extends Kind>(kind: K) {
         version: PENDING_EDITS_VERSION, kind, dataVersion: DATA_VERSIONS[kind], at: Date.now(),
         generation: repository.dataGeneration(), revision: repository.contentRevision(), created: [], records: {},
       }
-      const old = recordsOf(kind, before)
-      for (const [id, record] of recordsOf(kind, after)) {
-        const previous = old.get(id)
+      const changed = kind === 'training'
+        ? trainingRecordChanges(before as TrainingData, after as TrainingData, restored)
+        : [{ id: '', before, after }, ...(kind === 'sessions'
+          ? changesById('', (before as SessionsData).sessions, (after as SessionsData).sessions) : [])]
+      for (const { id, before: previous, after: record } of changed) {
         if (!previous) {
-          next.created.push({ ...record as Session, solves: [] })
+          next.created.push(kind === 'sessions' ? { ...record as Session, solves: [] } : { id, value: record })
           continue
         }
         const known = next.records[id]
@@ -154,7 +186,7 @@ function storedEdits(storage: Storage, kind: Kind): StoredEdits[] {
 function applyFields<T extends object>(record: T, edits: RecordEdits | undefined): T {
   let next: Fields | null = null
   for (const [field, { from, to }] of Object.entries(edits ?? {})) {
-    if (NOT_KEPT.has(field)) continue
+    if (NOT_A_FIELD.has(field)) continue
     const saved = slot(record, field)
     if (same(saved, to) || !from.some(value => same(value, saved))) continue
     next ??= { ...record } as Fields
@@ -172,22 +204,98 @@ function applySettings(settings: Settings, edits: PendingEdits): Settings {
   return parsed && same(parsed, next) ? next : settings
 }
 
-function applyTraining(preferences: TrainingPreferences, edits: PendingEdits): TrainingPreferences {
-  const next = applyFields(preferences, edits.records[''])
-  const oll = applyFields(next.sets.oll, edits.records.oll)
-  const pll = applyFields(next.sets.pll, edits.records.pll)
-  return oll === next.sets.oll && pll === next.sets.pll ? next : { ...next, sets: { ...next.sets, oll, pll } }
+type FitsTraining = (next: TrainingData, restored?: TrainingAttempt) => boolean
+
+/** Applies each edit on its own, so one that no longer fits cannot hold back the others. */
+function applyTraining(data: TrainingData, edits: PendingEdits, deletions: TrainingDeletionState, fits: FitsTraining): TrainingData {
+  let next = data
+  const apply = (candidate: TrainingData) => { if (candidate !== next && fits(candidate)) next = candidate }
+  const created = new Map((edits.created as { id: string; value: unknown }[]).map(item => [item.id, item.value]))
+  const missing = <T extends { id: string }>(prefix: string, saved: readonly T[]) => [...created]
+    .filter(([id]) => id.startsWith(prefix) && !saved.some(item => prefix + item.id === id)).map(([, value]) => value as T)
+
+  for (const calibration of missing('calibration:', next.calibrations)) {
+    // The renewal rules count from the attempts recorded when it was measured.
+    const recognitionCounts = { oll: recognitionCount(next, 'oll'), pll: recognitionCount(next, 'pll') }
+    apply({ ...next, recognitionCounts, calibrations: [...next.calibrations, calibration] })
+  }
+  for (const preset of missing('preset:', next.presets)) {
+    if (!isTrainingRecordDeleted(deletions, 'preset', preset.id)) apply({ ...next, presets: [...next.presets, preset] })
+  }
+  for (const preset of next.presets) {
+    const edited = applyFields(preset, edits.records[`preset:${preset.id}`])
+    if (edited !== preset) apply({ ...next, presets: next.presets.map(item => item.id === preset.id ? edited : item) })
+  }
+  for (const attempt of next.attempts) {
+    const corrected = applyCorrection(attempt, edits)
+    if (corrected !== attempt) apply({ ...next, attempts: next.attempts.map(item => item === attempt ? corrected : item) })
+  }
+  const { sets } = next.preferences
+  for (const setId of ['oll', 'pll'] as const) {
+    const edited = applyFields(sets[setId], edits.records[setId])
+    if (edited !== sets[setId]) apply({ ...next, preferences: { ...next.preferences, sets: { ...next.preferences.sets, [setId]: edited } } })
+  }
+  const preferences = applyFields(next.preferences, edits.records[''])
+  if (preferences !== next.preferences) apply({ ...next, preferences })
+  return next
+}
+
+function applyCorrection(attempt: TrainingAttempt, edits: PendingEdits): TrainingAttempt {
+  const records = edits.records[`attempt:${attempt.id}`]
+  const saved = correctionOf(attempt)
+  const next = records ? applyFields(saved, records) : saved
+  if (next === saved) return attempt
+  const kept = Object.fromEntries(Object.entries(attempt).filter(([field]) => !(CORRECTION_FIELDS as readonly string[]).includes(field)))
+  return { ...kept, ...next.correction } as unknown as TrainingAttempt
+}
+
+/** Puts one attempt back where Undo showed it. Each needs a save of its own. */
+function restoreAttempt(data: TrainingData, current: readonly PendingEdits[], deletions: TrainingDeletionState, fits: FitsTraining) {
+  for (const edits of current) for (const item of edits.created as { id: string; value: TrainingAttempt }[]) {
+    if (!item.id.startsWith('attempt:')) continue
+    if (data.attempts.some(attempt => attempt.id === item.value.id) || isTrainingRecordDeleted(deletions, 'attempt', item.value.id)) continue
+    const restored = applyCorrection(item.value, edits)
+    const index = data.attempts.findIndex(attempt => attempt.createdAt > restored.createdAt)
+    const attempts = data.attempts.toSpliced(index < 0 ? data.attempts.length : index, 0, restored)
+    const next = { ...data, attempts, visits: data.visits.map(visit => visit.id === restored.visitId && !(visit.session && visit.endedAt !== null)
+      ? { ...visit, attemptIds: attempts.filter(attempt => attempt.visitId === visit.id).map(attempt => attempt.id) } : visit) }
+    if (fits(next, restored)) return { next, restored }
+  }
+  return null
+}
+
+/**
+ * Changes a session's event and its solves together, only while the session is
+ * as this tab saw it: another tab's newer solve must keep its own event.
+ */
+function applyEvent(saved: Session, next: Session, edits: PendingEdits): Session {
+  const { event, updatedAt } = edits.records[saved.id] ?? {}
+  if (!event?.to.length) return next
+  // An absent event means 3×3.
+  if (!event.from.some(([value = '333']) => value === (saved.event ?? '333')) ||
+    !updatedAt?.from.some(value => same(value, slot(saved, 'updatedAt')))) {
+    // The event stays as saved, and so does the note of who changed it.
+    const { event: _unused, ...stamps } = next.fieldUpdates ?? {}
+    const stamp = saved.fieldUpdates?.event
+    return next.fieldUpdates ? { ...next, fieldUpdates: { ...stamps, ...(stamp ? { event: stamp } : {}) } } : next
+  }
+  const by = next.fieldUpdates?.event
+  const changed = reassignSessionsEvent({ activeSessionId: next.id, sessions: [next] }, [next.id], event.to[0] as PuzzleEvent,
+    by?.updatedAt ?? next.updatedAt, by?.editorId)?.sessions[0]
+  return changed ? { ...changed, updatedAt: next.updatedAt, ...(next.fieldUpdates ? { fieldUpdates: next.fieldUpdates } : {}) } : next
 }
 
 function applySessions(data: SessionsData, edits: PendingEdits, deleted: ReadonlySet<string>): SessionsData {
   const saved = new Set(data.sessions.map(session => session.id))
-  const sessions = [...data.sessions, ...edits.created.filter(session => !saved.has(session.id) && !deleted.has(session.id))]
+  const created = (edits.created as Session[]).filter(session => !saved.has(session.id) && !deleted.has(session.id))
+  const sessions = [...data.sessions, ...created]
     .flatMap(session => {
-      const next = applyFields(session, edits.records[session.id])
+      const next = applyEvent(session, applyFields(session, edits.records[session.id]), edits)
       if (next === session && saved.has(session.id)) return session
       // The parser drops or replaces invalid details. Solves are not involved.
       const parsed = parseSessionsData({ activeSessionId: next.id, sessions: [{ ...next, solves: [] }] })?.sessions[0]
-      const valid = parsed && Object.keys(edits.records[session.id] ?? {}).every(field => same(slot(parsed, field), slot(next, field)))
+      const valid = parsed && Object.keys(edits.records[session.id] ?? {}).every(field =>
+        same(slot(session, field), slot(next, field)) || same(slot(parsed, field), slot(next, field)))
       if (saved.has(session.id)) return valid ? next : session
       return valid ? parsed : []
     })
@@ -205,7 +313,9 @@ function applySessions(data: SessionsData, edits: PendingEdits, deleted: Readonl
 
 async function replay(repository: ApplicationRepository, storage: Storage, kind: Kind): Promise<void> {
   // Another tab's save changes the revision; read everything again then.
-  for (let tries = 0; tries < 5; tries++) {
+  // Attempts brought back by Undo follow the other edits, one save each.
+  let restoring = false
+  for (let refused = 0; refused < 5;) {
     const stored = storedEdits(storage, kind)
     if (!stored.length) return
     const replaced = await repository.readMeta('tabReplacement')
@@ -231,18 +341,28 @@ async function replay(repository: ApplicationRepository, storage: Storage, kind:
     } else {
       const loaded = repository.readTrainingLoad()
       if (!loaded.ok) return
-      const preferences = current.reduce(applyTraining, loaded.data.preferences)
-      if (preferences !== loaded.data.preferences) {
-        const next: TrainingData = { ...loaded.data, preferences }
-        const checked = saveTraining(next, loaded.raw, {
-          getItem: key => key === TRAINING_STORAGE_KEY ? loaded.raw : null, setItem: () => undefined,
-        })
+      const deletions = loadTrainingDeletions(storage)
+      if (!deletions) return
+      const check = (next: TrainingData, restored?: TrainingAttempt) => saveTraining(next, loaded.raw, {
+        getItem: key => key === TRAINING_STORAGE_KEY ? loaded.raw : null, setItem: () => undefined,
+      }, restored)
+      const fits: FitsTraining = (next, restored) => check(next, restored).ok
+      const undone = restoring ? restoreAttempt(loaded.data, current, deletions, fits) : null
+      const next = restoring ? undone?.next ?? loaded.data
+        : current.reduce((data, edits) => applyTraining(data, edits, deletions, fits), loaded.data)
+      if (next !== loaded.data) {
+        const checked = check(next, undone?.restored)
         if (!checked.ok) return
         saved = await repository.saveTrainingIfRevision(next, checked.raw, revision)
       }
     }
     if (saved === false) {
       if (repository.contentRevision() === revision) return
+      refused++
+      continue
+    }
+    if (kind === 'training' && (saved || !restoring)) {
+      restoring = true
       continue
     }
     // A tab that is still open may have added an edit since; keep its entry.

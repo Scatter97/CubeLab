@@ -5,6 +5,35 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Event changes, corrected results and Undo lost by a quick reload — 2026-12-28 (unreleased)
+
+- The copies from the section below now also keep a changed session event,
+  corrected Training results, Undo of a deleted attempt or preset, new and edited
+  presets, and a finished calibration.
+- An event change is replayed with its solves, and only if no other tab changed
+  that session. A correction is applied whole or not at all. An attempt brought
+  back by Undo returns to its old place and is not counted again.
+- Training edits are checked one by one at startup, so one that no longer fits
+  cannot hold back the others.
+- **Safety review:**
+  - *Version:* no schema changed. The copies stay at version 1 with extra record
+    types, frozen in `pending-edits-v1-training-records.json`.
+  - *Never over newer data:* a record deleted again is not brought back, a newer
+    correction or calibration stands, and every replay passes the ordinary
+    Training save rules.
+  - *Two tabs:* if a starting tab replays an Undo first, the first tab's own save
+    still succeeds and the attempt is stored and counted once.
+  - *Failures:* a refused write or a damaged deletion record keeps the copy.
+  - *Recovery, backup, Drive and rollback:* as in the section below.
+- Beginning, continuing or ending a Training session and deleting Training
+  records have no copy. After a quick reload the session asks to resume, or the
+  deleted record is still there. No result is lost.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors), `npm run check:data`
+and 120 Vitest files (1,653). The new cases in `pendingTrainingEdits.test.ts` and
+`pendingEdits.test.ts` fail with the replay disabled. The new browser cases in
+`session-management.spec.ts` and `training.spec.ts` have not been run yet.
+
 ## Settings and session changes lost by a quick reload — 2026-12-28 (unreleased)
 
 - Settings, session and Training case or preference changes also showed before
@@ -32,9 +61,6 @@ and immediate work queue. [README.md](README.md) describes the product;
   - *Recovery, backup and Drive:* the emergency recovery package includes the
     copies. Native and Drive backups do not, and their formats are unchanged.
   - *Rollback:* an older release ignores the copies and leaves them in place.
-- Changing a session's event also rewrites its solves and still has the gap. See
-  [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
-
 **Verification** — `npm run typecheck`, `npm run lint` (0 errors), `npm run build`,
 `npm run check:data` (355, now including `pendingEdits.test.ts`) and 62 affected
 Vitest files (715). The two `useSessions` cases for edits made during a deletion
@@ -68,9 +94,6 @@ before the save; it now waits. The full Playwright suite was not run.
   - *Recovery, backup and Drive:* the emergency recovery package includes the
     copies. Native and Drive backups do not, and their formats are unchanged.
   - *Rollback:* an older release ignores the copies and leaves them in place.
-- Corrected results, Undo and calibration still have the gap. See
-  [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
-
 **Verification** — `npm run typecheck`, `npm run lint` (0 errors),
 `npm run check:data` (340, now including the new test file) and 38 affected
 Vitest files (421) covering Training, the repository, recovery and backup. Four

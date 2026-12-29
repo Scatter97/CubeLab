@@ -8,7 +8,7 @@
 import { getApplicationRepository } from '../repository/authority'
 import { isSiteResetInProgress } from '../siteReset'
 import type { StorageLike } from '../storage'
-import { isTrainingAttemptDeleted, loadTrainingDeletions } from '../trainingDeletion'
+import { isTrainingRecordDeleted, loadTrainingDeletions } from '../trainingDeletion'
 import { appendTrainingAttempt } from './records'
 import { validateTrainingAttempt } from './schema'
 import { saveTraining, TRAINING_STORAGE_KEY } from './storage'
@@ -60,6 +60,13 @@ export function bufferTrainingAttempt(attempt: TrainingAttempt): void {
   }
 }
 
+/** A correction made before the attempt itself is saved belongs in the attempt's copy. */
+export function correctBufferedTrainingAttempt(attempt: TrainingAttempt): void {
+  try {
+    if (browserStorage()?.getItem(PENDING_TRAINING_ATTEMPT_PREFIX + attempt.id)) bufferTrainingAttempt(attempt)
+  } catch { /* The normal save continues. */ }
+}
+
 /** Drops the copies of attempts the committed history now holds. */
 export function releaseTrainingAttempts(committed: TrainingData): void {
   const storage = browserStorage()
@@ -100,7 +107,7 @@ export async function applyPendingTrainingAttempts(): Promise<void> {
       let next = loaded.data
       const settled: PendingAttempt[] = []
       for (const entry of pending) {
-        if (!isTrainingAttemptDeleted(deletions, entry.attempt.id) &&
+        if (!isTrainingRecordDeleted(deletions, 'attempt', entry.attempt.id) &&
           !next.attempts.some(attempt => attempt.id === entry.attempt.id)) {
           try { next = appendTrainingAttempt(next, entry.attempt) } catch { continue }
         }

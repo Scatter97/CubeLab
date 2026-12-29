@@ -2,8 +2,8 @@
 
 **2026-12-28 attempts survive a quick reload (unreleased)** — A new attempt is
 copied to its own local key when the timer stops and dropped once IndexedDB has
-it. Startup adds a leftover copy by attempt ID. Case choices and preferences are
-kept field by field until saved. Training stays at v1. See
+it. Startup adds a leftover copy by attempt ID. Case choices, preferences,
+presets, calibrations, corrected results and Undo are kept until saved too. Training stays at v1. See
 [E21](./PROJECT_MEMORY.md#e21-recovery-copy-of-an-unsaved-attempt--2026-12-28).
 
 **2026-12-28 storage conflict guard (0.09.261228:3)** — Training saves again refuse

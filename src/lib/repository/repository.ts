@@ -556,9 +556,11 @@ export class ApplicationRepository {
     if (isSiteResetInProgress()) return Promise.resolve(false)
     return this.enqueue(async () => {
       if (!(await this.storedTrainingMatches())) return false
-      const merged = trainingChanges(base, next, this.training)
+      const merged = trainingChanges(base, next, this.training, restored?.id)
       if (continueId === undefined && merged === next) return this.writeTraining(next, raw)
-      const checked = saveTraining(merged, this.trainingRaw, scratchStorage(this.trainingRaw), restored, archiveId, continueId)
+      // A starting tab may already have restored this attempt from its recovery copy.
+      const missing = this.training.attempts.some(attempt => attempt.id === restored?.id) ? undefined : restored
+      const checked = saveTraining(merged, this.trainingRaw, scratchStorage(this.trainingRaw), missing, archiveId, continueId)
       return checked.ok && this.writeTraining(merged, checked.raw)
     }).catch(() => false)
   }

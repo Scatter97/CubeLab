@@ -18,12 +18,12 @@ These are current boundaries; dated repair details are in the
   tab cannot lose it unless the browser also refuses that buffer write. A new
   Training attempt is kept the same way. If another tab ends its session before
   the replay, the kept attempt cannot be added and stays in browser storage.
-  Settings, new, renamed, reordered or adjusted sessions, and Training case
-  choices and preferences keep a copy of the changed fields. It is not applied
-  over a newer change from another tab, and a CubeLab update that changes the
-  data format drops it. Changing a session's event, corrected Training results,
-  Undo and calibration have no copy: leaving the page within about 50 ms of the
-  change can lose it.
+  Settings, session changes, Training case choices, preferences, presets,
+  calibrations, corrected results and Undo keep a copy of what changed. It is not
+  applied over a newer change from another tab, and a CubeLab update that changes
+  the data format drops it. Beginning, continuing or ending a Training session
+  and deleting Training records have no copy: leaving the page within about 50 ms
+  can undo them, but no result is lost.
   Penalties, comments, deletions, merges and splits appear only after they are
   saved. If another tab is saving a solve at the moment a Drive backup starts,
   that backup can stop with a retryable message; the solve is still saved.

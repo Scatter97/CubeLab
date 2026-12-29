@@ -5138,8 +5138,11 @@ the feature is reimplemented. Current behavior:
 - Case choices and preferences are kept field by field in
   `cubelab:pending-edits:v1:training:<random ID>` (`src/lib/pendingEdits.ts`).
   Startup applies a field only while the saved value is one the tab started from.
-- Training stays at schema v1. Corrected results, Undo and calibration have no
-  recovery copy.
+- The same record keeps corrected results (as one value), presets, a finished
+  calibration and attempts brought back by Undo. Each passes the ordinary
+  `saveTraining` rules at startup; a restored attempt gets a save of its own.
+- Training stays at schema v1. Session begin, continue and end, and deletions,
+  have no recovery copy.
 
 ## K. Change log
 
