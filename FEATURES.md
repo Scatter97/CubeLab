@@ -680,6 +680,18 @@ Owners: [Analytics page](src/components/AnalyticsPage.tsx),
 [charts](src/components/AnalyticsCharts.tsx), [calculations](src/lib/analytics.ts),
 [saved Analytics preferences](src/lib/analyticsSettings.ts).
 
+### Weekly recap
+
+- A row above the timer sums up last week (Monday to Sunday): solves, personal bests
+  and biggest improvement. **See recap** or **Dismiss** ends it until the next week.
+  It appears only after a week with solves and never takes a key from the timer.
+- The window shows solves per day, new and old bests, and each event's average beside
+  the week before. Arrows step to the other weeks with solves, this week included.
+- **Weekly recap** in Analytics opens it at any time. **Show on the timer each new
+  week** (on by default) is device-local.
+- Owners: [calculation](src/lib/weeklyRecap.ts), [row state](src/hooks/useWeeklyRecap.ts),
+  [window](src/components/WeeklyRecapDialog.tsx).
+
 ## Complete settings reference
 
 ### Global application settings

@@ -1,0 +1,171 @@
+.weekly-recap-dialog.confirm-dialog {
+  width: min(520px, calc(100vw - 24px));
+  overflow: hidden;
+}
+
+.weekly-recap-dialog .settings-content {
+  /* The dialog's own limit, less its border. */
+  max-height: calc((100svh - 24px) / var(--ui-dialog-scale, 1) - 2px);
+}
+
+.weekly-recap-week {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.weekly-recap-week p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  align-items: baseline;
+  justify-content: center;
+}
+
+.weekly-recap-week strong {
+  font-size: var(--type-body-lg);
+}
+
+.weekly-recap-body {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  /* Weeks differ in length. A steady height keeps the arrows in place. */
+  height: min(500px, 60svh);
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.weekly-recap-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.7fr;
+  gap: 12px 16px;
+  margin: 0;
+}
+
+.weekly-recap-tile dt {
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.weekly-recap-tile dd {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 0;
+}
+
+.weekly-recap-tile strong {
+  font-size: 1.3rem;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.weekly-recap-tile span {
+  font-size: var(--type-sm);
+  color: var(--text-muted);
+}
+
+.weekly-recap-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding: 0;
+  margin: 0;
+  font-size: var(--type-sm);
+  color: var(--text-muted);
+  text-align: center;
+  list-style: none;
+}
+
+.weekly-recap-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 84px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.weekly-recap-count {
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-soft);
+}
+
+.weekly-recap-fill {
+  width: min(24px, 80%);
+  /* The tallest bar leaves room for its count. */
+  height: calc((100% - 20px) * var(--share));
+  background: var(--accent);
+  border-radius: 4px 4px 0 0;
+}
+
+.weekly-recap-table {
+  width: 100%;
+  font-size: var(--type-body);
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+
+.weekly-recap-table caption {
+  padding-bottom: 4px;
+  font-size: var(--type-body-lg);
+  font-weight: 650;
+  color: var(--text);
+  text-align: left;
+}
+
+.weekly-recap-table :is(th, td) {
+  padding: 5px 0;
+  font-weight: 400;
+  text-align: right;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.weekly-recap-table :is(th:first-child, td:first-child) {
+  text-align: left;
+}
+
+.weekly-recap-table thead th {
+  font-size: var(--type-sm);
+  color: var(--text-muted);
+}
+
+.weekly-recap-table .is-new {
+  font-weight: 650;
+}
+
+.weekly-recap-empty {
+  align-self: center;
+  text-align: center;
+}
+
+.weekly-recap-footer {
+  justify-content: space-between;
+}
+
+.weekly-recap-footer label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--type-body);
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .weekly-recap-tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .weekly-recap-tile:last-child {
+    grid-column: 1 / -1;
+  }
+}

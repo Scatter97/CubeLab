@@ -17,6 +17,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { DriveSignInNotice } from './components/DriveSignInNotice'
+import { WeeklyRecapNotice } from './components/WeeklyRecapNotice'
 import { AboutDialog } from './components/AboutDialog'
 import { backupProgressLabel, transferPercent } from './lib/transferProgress'
 import { AppHeader, type AppView } from './components/AppHeader'
@@ -86,6 +87,7 @@ import { useBluetoothTimer } from './hooks/useBluetoothTimer'
 import { BluetoothTimerDialog } from './components/BluetoothTimerDialog'
 import { bluetoothSupport } from './lib/bluetooth/support'
 import { loadBluetoothInput, saveBluetoothInput } from './lib/bluetooth/inputMode'
+import { useWeeklyRecapNotice } from './hooks/useWeeklyRecap'
 import { useWelcomeRoute } from './hooks/useWelcomeRoute'
 import { useAfterFirstPaint, usePostPaintValue } from './hooks/usePostPaintValue'
 import { useToast } from './hooks/useToast'
@@ -165,6 +167,11 @@ const FullDriveBackupDialog = lazy(() =>
 const MergeSessionsDialog = lazy(() =>
   import('./components/MergeSessionsDialog').then((module) => ({
     default: module.MergeSessionsDialog,
+  })),
+)
+const WeeklyRecapDialog = lazy(() =>
+  import('./components/WeeklyRecapDialog').then((module) => ({
+    default: module.WeeklyRecapDialog,
   })),
 )
 const SplitSessionDialog = lazy(() =>
@@ -370,6 +377,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
+  const [recapOpen, setRecapOpen] = useState(false)
   const [reorderingColumns, setReorderingColumns] = useState(false)
   const savedTrainingData = training.controller.getSavedData()
   const trainingBackupSnapshot = training.controller.getBackupSnapshot()
@@ -784,6 +792,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     onboarding !== null ||
     settingsOpen ||
     aboutOpen ||
+    recapOpen ||
     reorderingColumns ||
     sessionSettingsOpen ||
     removal.confirming ||
@@ -916,6 +925,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     () => getSessionStats(insightSolves, visibleAverageSizes, averageTrimming, { averageBests }),
     [insightSolves, visibleAverageSizes, averageTrimming, averageBests],
   )
+  const recapStatistics = useMemo(
+    () => ({ averageSizes: visibleAverageSizes, mo3: settings.statVisibility.mo3, trimming: averageTrimming }),
+    [averageTrimming, settings.statVisibility.mo3, visibleAverageSizes],
+  )
+  const weeklyRecap = useWeeklyRecapNotice(sessions, recapStatistics, timerActive || onboarding !== null || !averageBests)
   const previousStats = useRef({ sessionId: activeSessionId, stats })
   useEffect(() => {
     if (insightSolves !== solves) return
@@ -1592,6 +1606,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       trainingData={savedTrainingData}
       onStartTraining={() => routeTo('training')}
       onHistory={setTrainingArchive}
+      onOpenRecap={() => setRecapOpen(true)}
     />
   )
 
@@ -1912,6 +1927,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
       {driveBackup.signInNotice ? <DriveSignInNotice {...driveBackup.signInNotice}
         onSignIn={driveBackup.signInNow} onDismiss={driveBackup.dismissSignInNotice} /> : null}
+      {weeklyRecap.recap && view === 'timer' ? <WeeklyRecapNotice recap={weeklyRecap.recap} precision={settings.statPrecision}
+        disabled={timerActive} onDismiss={weeklyRecap.dismiss} onOpen={() => {
+          weeklyRecap.dismiss()
+          setRecapOpen(true)
+        }} /> : null}
       <TrainingNotices
         view={view}
         state={training.state}
@@ -2036,6 +2056,17 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       />
 
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
+
+      {recapOpen ? (
+        <Suspense fallback={<DialogLoadingFallback />}>
+          <WeeklyRecapDialog
+            sessions={sessions}
+            statistics={recapStatistics}
+            precision={settings.statPrecision}
+            onClose={() => setRecapOpen(false)}
+          />
+        </Suspense>
+      ) : null}
 
       <SessionSettingsDialog
         open={sessionSettingsOpen}

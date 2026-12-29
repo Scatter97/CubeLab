@@ -78,6 +78,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Display release version, version history and release commands | `src/release.json`, `src/versionHistory.json`, `src/lib/version.ts`, `src/lib/versionHistory.ts`, `src/components/VersionHistory.tsx`, `scripts/release.mjs` |
 | Statistics, trimming, session summaries and trend data | `src/lib/stats.ts`, `src/lib/averageTrimming.ts`, `src/lib/timeTrend.ts`, `src/lib/sessions.ts` |
 | Analytics dashboard, filters and reporting | `src/lib/analytics.ts`, `src/lib/analyticsSettings.ts`, `src/components/AnalyticsPage.tsx`, `src/components/AnalyticsCharts.tsx` |
+| Weekly recap row and window | `src/lib/weeklyRecap.ts`, `src/lib/weeklyRecapNotice.ts`, `src/hooks/useWeeklyRecap.ts`, `src/components/WeeklyRecapDialog.tsx`, `e2e/weekly-recap.spec.ts` |
 | OLL/PLL Training workspace, calibration, reports and persistence | `src/lib/training/`, `src/hooks/useTraining.ts`, `src/components/TrainingPage.tsx`, `src/components/training/` |
 | Events, official scrambles, pasted lists and visualizations | `src/lib/events.ts`, `src/lib/scramble.ts`, `src/lib/scrambleList.ts`, `src/components/ToolPanel.tsx`, `src/components/ConfirmTimeTool.tsx` |
 | Repeatable (seeded) scrambles and their version | `src/lib/scrambleSeed.ts`, `src/lib/seededRandom.ts`, `src/lib/seededSearchWorker.ts`, `src/hooks/useScrambleSeed.ts`, `src/components/SeededScramblesTool.tsx`, `e2e/scramble-seed.spec.ts` |

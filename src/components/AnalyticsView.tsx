@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Toggle } from '@/components/ui/controls'
+import { Button } from '@/components/ui/elements'
 import type { TrainingData } from '../lib/training/types'
 import type { PuzzleEvent, Session, Settings } from '../types'
 import { AnalyticsSkeleton } from './ContentSkeletons'
@@ -22,6 +23,7 @@ interface AnalyticsViewProps {
   trainingData: TrainingData | null
   onStartTraining: () => void
   onHistory: (request: TrainingArchiveRequest) => void
+  onOpenRecap: () => void
 }
 
 /** The Solves and Algorithms views of Analytics, and the switch between them. */
@@ -36,6 +38,7 @@ export function AnalyticsView({
   trainingData,
   onStartTraining,
   onHistory,
+  onOpenRecap,
 }: AnalyticsViewProps) {
   return (
     <>
@@ -44,6 +47,8 @@ export function AnalyticsView({
           onClick={() => onModeChange('solves')}>Solves</Toggle>
         <Toggle type="button" className="button button-secondary button-small" aria-pressed={mode === 'algorithms'}
           onClick={() => onModeChange('algorithms')}>Algorithms</Toggle>
+        <Button type="button" className="button button-secondary button-small weekly-recap-open" onClick={onOpenRecap}
+          data-testid="weekly-recap-open">Weekly recap</Button>
       </nav>
       <Suspense
         fallback={mode === 'algorithms' ? <AnalyticsSkeleton algorithms /> : (

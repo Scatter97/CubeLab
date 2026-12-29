@@ -337,6 +337,13 @@ including interaction rules, settings defaults, session overrides and persistenc
   Recognition by OLL/PLL and date to see case performance, measured time
   progression, practice volume and DNF rate. Open filtered Practice history
   or return to the Hub with **Start new session**.
+- **Weekly recap.** After a week with solves, a row above the timer shows that week's
+  solves, personal bests and biggest improvement. **See recap** opens the details:
+  solves per day, each new best with the old one, and each event's average beside the
+  week before. Arrows step through other weeks. The row takes no keys, stays until it is
+  opened or dismissed, and comes back after the next week. The recap opens at any time
+  from **Analytics → Weekly recap**, and its checkbox turns the row off. See
+  [how the recap counts](#weekly-recap).
 - **CubeLab-themed dropdowns** replace native select menus in the established Timer and Analytics flows,
   including Settings, session and event pickers, Analytics filters, import and
   Drive dialogs, and tool controls. They match both themes, support arrow keys,
@@ -887,6 +894,7 @@ and wider).
 | Inspect a Time Trend solve or PB | Hover the plot or a PB marker; tap to pin the card and press **Escape** or tap outside to dismiss it |
 | Inspect Time Trend with the keyboard | Focus the chart, then use <kbd>←</kbd>/<kbd>→</kbd> for solves and <kbd>Home</kbd>/<kbd>End</kbd> for first/latest |
 | Open Analytics | Use the header **Analytics** tab; it is unavailable while the timer is active |
+| See the weekly recap | Use **See recap** in the row above the timer, or **Weekly recap** at the top of Analytics |
 | Filter Analytics | Use the event, session-type, session, date-range, latest-count, and penalty controls above the dashboard |
 | Choose a custom Analytics date range | Pick **Custom…**, then choose the range in the floating calendar |
 | Inspect an Analytics point | Point at a chart for values, or focus it and use the arrow keys; press **Enter** to open the solve details |
@@ -1602,6 +1610,19 @@ full matching history to keep sample sizes explicit.
 Sub-X targets are configurable per puzzle event and stored in the synchronized
 settings record. The estimate is a statistical approximation, not a guarantee.
 
+### Weekly recap
+
+A week runs from Monday to Sunday in local time, as in Analytics, and leaves out
+**Unofficial** sessions.
+
+- **Personal bests** are the single and the averages shown in Statistics. As
+  elsewhere, an average belongs to one session, and the first result of a kind is only
+  a mark to beat. A best counts in the week of its newest solve.
+- **Biggest improvement** is the event whose average fell by the largest share since the
+  week before. The average uses your trimming setting and leaves out DNFs. An event
+  needs 12 completed solves in both weeks. FMC, Multi-Blind, N×N×N and MISC are not
+  compared, because their solves differ in kind or are not scored by time.
+
 ## Getting started
 
 Requirements: Node.js 22.22.2+ (22.x), 24.15+, or 26+ and npm. The
@@ -1818,6 +1839,9 @@ src/
   components/AnalyticsPage.tsx  Lazy analytics dashboard, filters, drill-down,
                                 solve-list details, Sub-X split and customization
   components/AnalyticsCharts.tsx Interactive SVG line, histogram, heatmap and zoom group
+  lib/weeklyRecap.ts     One week's solves, personal bests and biggest improvement
+  hooks/useWeeklyRecap.ts Works the recap out in short turns; when the row shows
+  components/WeeklyRecapDialog.tsx The recap window (the row is WeeklyRecapNotice.tsx)
   release.json           Single source of the released display version
   versionHistory.json    Title and change log of every release, newest first
   lib/version.ts         Formats the release record for display
@@ -1924,6 +1948,8 @@ the migration source and are not written again as the live collection.
 - `cubelab:metronome:v1` — the Metronome tool's interval, volume, time-cue
   switch and cue times. Device-local: it is not part of a native backup or a
   complete Drive backup, and Reset All Site Data removes it.
+- `cubelab:weekly-recap:v1` — whether the weekly recap row is on, and the newest week it
+  was opened or dismissed for. Device-local, like the Metronome's settings.
 - `cubelab:crossSolver:v1` — the Cross Solver's choice of cross or x-cross and its
   color. Device-local, like the Metronome's settings.
 - `cubelab:toolPanelLayout:v1` — the first tool panel's

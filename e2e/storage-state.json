@@ -13,6 +13,10 @@
           "value": "1"
         },
         {
+          "name": "cubelab:weekly-recap:v1",
+          "value": "{\"version\":1,\"show\":false}"
+        },
+        {
           "name": "cubelab:settings:v1",
           "value": "{\"version\":12,\"settings\":{\"inspectionEnabled\":false}}"
         }
