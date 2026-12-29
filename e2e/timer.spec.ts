@@ -2387,6 +2387,8 @@ test.describe('an oversized export', () => {
       inflated += 1
       await route.fulfill({
         response,
+        // WebKit would otherwise reuse this copy after the route is removed.
+        headers: { ...response.headers(), 'cache-control': 'no-store' },
         body: `{
           const Original = self.TextEncoder
           self.TextEncoder = class extends Original {
