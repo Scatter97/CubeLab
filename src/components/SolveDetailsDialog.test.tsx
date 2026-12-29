@@ -197,3 +197,25 @@ it('opens a single and a mean on the report, without trimming, and exports only 
   expect(screen.getByRole('textbox', { name: 'Solve statistics' })).toHaveValue('Single\n\n#4  13.00  R U')
   expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
 })
+
+it('offers a PB card on a personal best, in the details and in the report', () => {
+  const solves = [13_000, 12_000, 11_000].map((rawMs, i) => ({
+    id: `s${3 - i}`, event: '333' as const, rawMs, scramble: 'R U', penalty: 'none' as const, comment: '', createdAt: 100 - i,
+  }))
+  const onOpenPbCard = vi.fn()
+  const props = {
+    solves, event: '333' as const, trimming: DEFAULT_AVERAGE_TRIMMING, precision: 'centiseconds' as const, index: 0,
+    onNotify: vi.fn(), onSetPenalty: vi.fn(), onSetComment: vi.fn(), onDelete: vi.fn(), onReplay: vi.fn(), onClose: vi.fn(),
+  }
+  const { rerender } = render(<SolveDetailsDialog {...props} size={1} />)
+  expect(screen.queryByRole('button', { name: 'PB card' })).toBeNull()
+  rerender(<SolveDetailsDialog {...props} size={1} onOpenPbCard={onOpenPbCard} />)
+  fireEvent.click(screen.getByRole('button', { name: 'PB card' }))
+  // The one-solve report has a Back button to the details, which already offer it.
+  fireEvent.click(screen.getByRole('button', { name: '1-solve stat.' }))
+  expect(screen.queryByRole('button', { name: 'PB card' })).toBeNull()
+  cleanup()
+  render(<SolveDetailsDialog {...props} size={3} mean onOpenPbCard={onOpenPbCard} />)
+  fireEvent.click(screen.getByRole('button', { name: 'PB card' }))
+  expect(onOpenPbCard).toHaveBeenCalledTimes(2)
+})

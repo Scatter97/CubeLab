@@ -17,6 +17,7 @@ import {
   latestPersonalBest,
   panTrendAxis,
   trendAxis,
+  trendAxisTime,
   trendOutlierLimit,
   trendPath,
   trendViewAxis,
@@ -49,9 +50,6 @@ const AVERAGE_BUCKET_PX = 2
 type Selection = { kind: 'solve' | 'pb'; index: number }
 
 const color = (key: 'single' | 'ao5' | 'ao12' | 'pb') => `var(--trend-${key})`
-const axisTime = (ms: number) => ms >= 60000
-  ? formatTime(Math.round(ms / 10) * 10).replace(/\.00$/, '')
-  : `${Number((ms / 1000).toFixed(2))}`
 const shortDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 const averageValue = (point: TrendPoint, key: (typeof AVERAGE_KEYS)[number]) => point.averages[key] ?? null
 const effectiveLabel = (point: TrendPoint) => point.singleMs === null
@@ -327,7 +325,7 @@ export const TimeTrend = memo(function TimeTrend({
     () => trendViewAxis(effectiveYAxis, yView, tickTarget),
     [effectiveYAxis, yView, tickTarget],
   )
-  const labelWidth = yAxis.ticks.reduce((max, tick) => Math.max(max, axisTime(tick).length * 6.2 + 8), 0)
+  const labelWidth = yAxis.ticks.reduce((max, tick) => Math.max(max, trendAxisTime(tick).length * 6.2 + 8), 0)
   const margin = { top: 10, right: 10, bottom: 10, left: Math.max(width < 220 ? 32 : 44, labelWidth) }
   const plotW = Math.max(1, width - margin.left - margin.right)
   const plotH = Math.max(1, height - margin.top - margin.bottom)
@@ -702,7 +700,7 @@ export const TimeTrend = memo(function TimeTrend({
               <g key={tick}>
                 <line className="time-trend-grid" x1={margin.left} y1={yScale(tick)} x2={width - margin.right} y2={yScale(tick)} />
                 <text className="time-trend-axis-label" x={margin.left - 6} y={yScale(tick) + 3} textAnchor="end" data-testid="time-trend-y-tick">
-                  {axisTime(tick)}
+                  {trendAxisTime(tick)}
                 </text>
               </g>
             ))}

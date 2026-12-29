@@ -36,6 +36,8 @@ interface Props {
   onReplay: (text: string) => void
   /** Saves the reported solves, given newest first, as a CSV file. */
   onExportCsv?: (solves: Solve[]) => void
+  /** Set when this result is a personal best. */
+  onOpenPbCard?: () => void
   onNotify: (message: string) => void
   notification?: ReactNode
   onClose: () => void
@@ -131,7 +133,7 @@ function SolveDetails(
   const { busy, setBusy } = props
   const content = useRef<HTMLDivElement>(null)
   const commentRef = useRef<HTMLTextAreaElement>(null)
-  const { solves, solve, size, mean, startWithReport, onExportCsv, index, onSetPenalty, onSetComment, onDelete, onClose, onCloseFromComment, onReplay, phases } = props
+  const { solves, solve, size, mean, startWithReport, onExportCsv, onOpenPbCard, index, onSetPenalty, onSetComment, onDelete, onClose, onCloseFromComment, onReplay, phases } = props
   const { draft, setDraft, flush, failed } = useCommentAutosave(solve, onSetComment, props.onNotify)
   const [report, setReport] = useState(size > 1 || !!startWithReport)
   const [deleting, setDeleting] = useState(false)
@@ -193,6 +195,9 @@ function SolveDetails(
           {size > 1 && !mean && <p>Parentheses mark results excluded from the average.</p>}
           <ButtonGroup className="dialog-actions">
             {size === 1 && !startWithReport && <Button type="button" className="button button-secondary" onClick={() => setReport(false)}>Back</Button>}
+            {onOpenPbCard && (size > 1 || startWithReport) && (
+              <Button type="button" className="button button-secondary" onClick={onOpenPbCard}>PB card</Button>
+            )}
             {onExportCsv && <Button type="button" className="button button-secondary"
               onClick={() => onExportCsv(solves.slice(index, index + size))}>Export CSV</Button>}
             <Button type="button" className="button button-secondary" onClick={() => void copy(text,
@@ -255,6 +260,9 @@ function SolveDetails(
           <ButtonGroup className="dialog-actions">
             <Button type="button" className="button button-secondary" disabled={busy}
               onClick={() => finish(() => setReport(true))}>1-solve stat.</Button>
+            {onOpenPbCard && (
+              <Button type="button" className="button button-secondary" disabled={busy} onClick={onOpenPbCard}>PB card</Button>
+            )}
             {solve.event === props.event && !isUnscrambledEvent(props.event) && solve.scramble.trim() && (
               <Button type="button" className="button button-secondary" disabled={busy}
                 onClick={() => finish(() => { onReplay(solve.scramble); onClose() })}>Retry</Button>

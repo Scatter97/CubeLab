@@ -380,4 +380,22 @@ describe('one-line Solves views', () => {
     expect(plusTwoButton).toHaveClass('is-active')
     expect(plusTwoButton).toHaveAttribute('title', 'Remove +2 penalty')
   })
+
+  it.each([undefined, 'averages'] as const)('offers a PB card only for a personal best (%s)', view => {
+    const best = { id: '1', size: 1, mean: false }
+    const findBests = vi.fn((id: string) => id === '1' ? [best] : [])
+    const onOpenPbCard = vi.fn()
+    const solves = ['2', '1'].map(id => ({ ...solve, id }))
+    const { rerender } = render(<SolveHistory {...props} solves={solves.slice(1)} view={view} findBests={findBests} onOpenPbCard={onOpenPbCard} />)
+    expect(findBests).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId(view ? 'latest-main' : 'history-main'))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'PB card' }))
+    expect(onOpenPbCard).toHaveBeenCalledWith([best])
+    expect(screen.queryByRole('menu')).toBeNull()
+
+    rerender(<SolveHistory {...props} solves={solves} view={view} findBests={findBests} onOpenPbCard={onOpenPbCard} />)
+    fireEvent.click(screen.getAllByTestId(view ? 'latest-main' : 'history-main')[0]!)
+    expect(screen.getByRole('menu', { name: 'Solve 2 actions' })).toBeVisible()
+    expect(screen.queryByRole('menuitem', { name: 'PB card' })).toBeNull()
+  })
 })

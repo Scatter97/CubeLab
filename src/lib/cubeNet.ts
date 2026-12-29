@@ -21,6 +21,20 @@ export interface CubeNet {
 
 export const CUBE_FACES: readonly CubeFace[] = ['U', 'L', 'F', 'R', 'B', 'D']
 
+/** Top-left cell of each face in the standard U / L F R B / D net. */
+export const CUBE_NET_ORIGIN: Record<CubeFace, { col: number; row: number }> = {
+  U: { col: 1, row: 0 },
+  L: { col: 0, row: 1 },
+  F: { col: 1, row: 1 },
+  R: { col: 2, row: 1 },
+  B: { col: 3, row: 1 },
+  D: { col: 1, row: 2 },
+}
+
+/** Gaps in the drawn net, measured in sticker widths. */
+export const CUBE_NET_FACE_GAP = 0.55
+export const CUBE_NET_STICKER_GAP = 0.045
+
 type Axis = 'x' | 'y' | 'z'
 type Vec3 = readonly [number, number, number]
 

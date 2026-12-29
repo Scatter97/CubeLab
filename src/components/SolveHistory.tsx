@@ -1,6 +1,7 @@
 import { Input, Label, Textarea } from '@/components/ui/elements'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { ImageIcon } from 'lucide-react'
 import type { AverageTrimming, CompetitionFormat, Penalty, Solve, SolvesView, StatPrecision } from '../types'
 import {
   competitionFormatLabel,
@@ -25,6 +26,7 @@ import { ScrambleMoves } from './ScrambleMoves'
 import { HistoryPanel, HistoryRow } from './HistoryPanel'
 import { solvePace, solveTableData, type SolveColumn, type SolveSort } from '../lib/solveTable'
 import { roundAggregateMs } from '../lib/stats'
+import type { StatWindow } from '../lib/statWindows'
 import { MAX_SOLVE_COMMENT_LENGTH, type SessionSummary } from '../lib/sessions'
 import {
   CloseIcon,
@@ -46,6 +48,9 @@ interface SolveHistoryProps {
   sessionName?: string
   showProgress?: boolean
   onOpenDetails?: (id: string, size: 1 | 5 | 12) => void
+  /** The personal bests this solve set. Asked only for an open solve. */
+  findBests?: (id: string) => readonly StatWindow[]
+  onOpenPbCard?: (bests: readonly StatWindow[]) => void
   solves: readonly Solve[]
   /** The session's phases, when it is phased. */
   phases?: readonly string[]
@@ -304,6 +309,8 @@ export const SolveHistory = memo(function SolveHistory({
   sessionName,
   showProgress = false,
   onOpenDetails,
+  findBests,
+  onOpenPbCard,
   solves,
   phases,
   timerActive = false,
@@ -524,6 +531,16 @@ export const SolveHistory = memo(function SolveHistory({
     ? `Effective ${formatEffectiveSolveTime(solve)}`
     : solve?.penalty === 'dnf' ? `Raw ${formatTime(solve.rawMs)}` : null
 
+  const bests = useMemo(() => openMenuId && findBests ? findBests(openMenuId) : [], [findBests, openMenuId])
+  const pbCardAction = bests.length > 0 && onOpenPbCard ? (
+    <HistoryMenuAction icon={<ImageIcon size={14} aria-hidden="true" />} onClick={() => {
+      closeMenu()
+      onOpenPbCard(bests)
+    }}>
+      PB card
+    </HistoryMenuAction>
+  ) : null
+
   const details = lineView && openMenu && solve ? (
     <HistoryActionMenu
       menuRef={menuRef} rect={openMenu.rect} className="solve-card"
@@ -566,6 +583,7 @@ export const SolveHistory = memo(function SolveHistory({
           onClick={() => void handleCopy(`${solveTimeText(solve)} — ${solve.scramble}`, 'Solve copied to clipboard')}>
           Copy solve
         </HistoryMenuAction>
+        {pbCardAction}
       </div>
     </HistoryActionMenu>
   ) : null
@@ -608,6 +626,7 @@ export const SolveHistory = memo(function SolveHistory({
         onClick={() => void handleCopy(`${solveTimeText(solve)} — ${solve.scramble}`, 'Solve copied to clipboard')}>
         Copy solve text
       </HistoryMenuAction>
+      {pbCardAction}
       <HistoryMenuAction icon={<PencilIcon size={14} />} onClick={() => setCommentEditing(editing => !editing)}>
         {solve.comment ? 'Edit comment' : 'Add comment'}
       </HistoryMenuAction>

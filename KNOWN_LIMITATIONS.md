@@ -585,7 +585,14 @@ These are current boundaries; dated repair details are in the
   backup that contains one. Solves are not affected. Reload every open tab after
   updating.
 - **Unofficial applies to Analytics only.** The Timer's statistics and the
-  all-time PB messages in the logo still count unofficial sessions.
+  all-time PB messages in the logo still count unofficial sessions, and so do PB
+  cards.
+- **PB cards trust the recorded dates.** Earlier results in other sessions are found
+  by date, so a wrong device clock or an import without dates can change which old
+  results count as personal bests. Results without a date count as earlier.
+- **A PB card shows a 2D net only where Draw Scramble has one.** Other puzzles, relays
+  and multi-blind show the scramble as text. The text of a very large N×N scramble is
+  cut short.
 - **Session order is last-writer-wins, not review-gated.** Concurrent reorders
   converge deterministically and never remove sessions, but the losing order is
   not surfaced as a manual conflict. Equal-timestamp ties use editor-ID and

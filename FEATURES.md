@@ -413,6 +413,11 @@ Owners: [sessions](src/lib/sessions.ts),
   metadata stay readable.
 - Menu supports add/remove +2, mark/clear DNF, copy scramble, copy time, copy
   full solve text, add/edit/save/cancel a comment, and delete.
+- A solve that was an all-time single, ao5 or ao12 best for its event when it was
+  set also offers **PB card**, and so does the report of a mean or average that was.
+  A new best from the timer or typed entry offers it in a message. The card is a
+  1080 × 1080 PNG with the time, improvement, graph and scramble, to save, copy or
+  share.
 - Penalties are mutually exclusive; toggling the current penalty clears it.
   Raw time stays intact; effective time and statistics recalculate.
 - Comments persist and are limited to 500 characters.
@@ -426,6 +431,7 @@ Owners: [sessions](src/lib/sessions.ts),
 
 Owners: [solve history](src/components/SolveHistory.tsx),
 [solve dialog](src/components/SolveDetailsDialog.tsx),
+[PB card](src/components/PbCardDialog.tsx),
 [session mutations](src/hooks/useSessions.ts), [formatting](src/lib/format.ts).
 
 ## Statistics and calculation behavior
@@ -1029,6 +1035,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 | Sessions/settings/summaries | [session rules](src/lib/sessions.test.ts), [Settings UI](src/components/SettingsDialog.test.tsx), [session settings UI](src/components/SessionSettingsDialog.test.tsx), [session browser flows](e2e/session-management.spec.ts) |
 | MISC/imports | [event rules](src/lib/events.test.ts), [csTimer parser](src/lib/csTimerImport.test.ts), [tools flow](e2e/tools.spec.ts) |
 | Statistics/trimming | [statistics](src/lib/stats.test.ts), [trimming](src/lib/averageTrimming.test.ts), [format](src/lib/format.test.ts), [browser trimming](e2e/average-trimming.spec.ts) |
+| PB cards | [personal bests](src/lib/personalBests.test.ts), [card contents](src/lib/pbCard.test.ts), [browser flow](e2e/pb-card.spec.ts) |
 | Scramble/tools/trends | [scrambles](src/lib/scramble.test.ts), [tool panel](src/components/ToolPanel.test.tsx), [tool selection](src/hooks/useToolPanels.test.ts), [Time Trend](src/components/TimeTrend.test.tsx), [trend calculations](src/lib/timeTrend.test.ts), [trend browser flows](e2e/time-trend.spec.ts), [tool browser flows](e2e/tools.spec.ts) |
 | Analytics | [calculations](src/lib/analytics.test.ts), [settings](src/lib/analyticsSettings.test.ts), [page](src/components/AnalyticsPage.test.tsx), [browser flows](e2e/analytics.spec.ts) |
 | Training | [domain modules](src/lib/training/), [page tests](src/components/TrainingPage.test.tsx), [deletion provenance](src/lib/trainingDeletion.test.ts), [native backup section](src/lib/training/backupSection.ts), [browser flows](e2e/training.spec.ts), [integrated flows](e2e/training-integrated.spec.ts), [native backup flows](e2e/training-backup.spec.ts) |

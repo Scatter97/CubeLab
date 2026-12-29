@@ -1,5 +1,5 @@
 import type { CubeFace, CubeNet } from '../lib/cubeNet'
-import { CUBE_FACES } from '../lib/cubeNet'
+import { CUBE_FACES, CUBE_NET_FACE_GAP as FACE_GAP, CUBE_NET_ORIGIN, CUBE_NET_STICKER_GAP as STICKER_GAP } from '../lib/cubeNet'
 
 const FACE_FILL: Record<CubeFace, string> = {
   U: 'var(--cube-face-u)',
@@ -9,20 +9,6 @@ const FACE_FILL: Record<CubeFace, string> = {
   R: 'var(--cube-face-r)',
   L: 'var(--cube-face-l)',
 }
-
-/** Top-left cell of each face in the standard U / L F R B / D net. */
-const FACE_ORIGIN: Record<CubeFace, { col: number; row: number }> = {
-  U: { col: 1, row: 0 },
-  L: { col: 0, row: 1 },
-  F: { col: 1, row: 1 },
-  R: { col: 2, row: 1 },
-  B: { col: 3, row: 1 },
-  D: { col: 1, row: 2 },
-}
-
-/** Gap between faces, measured in sticker widths. */
-const FACE_GAP = 0.55
-const STICKER_GAP = 0.045
 
 interface Props {
   net: CubeNet
@@ -50,7 +36,7 @@ export function ScrambleNet({ net, className }: Props) {
       data-size={size}
     >
       {CUBE_FACES.map((face) => {
-        const origin = FACE_ORIGIN[face]
+        const origin = CUBE_NET_ORIGIN[face]
         const offsetX = origin.col * (size + FACE_GAP)
         const offsetY = origin.row * (size + FACE_GAP)
 

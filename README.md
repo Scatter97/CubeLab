@@ -125,6 +125,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   original round incomplete. Competition solves count normally in Analytics and
   PBs. Conversion to practice is one-way and flattens rounds; practice sessions
   can never become competition sessions, including through split.
+- **PB cards** turn a personal best into a square picture with the time, how much
+  faster it was, a graph of every result so far, the scramble and its 2D net. An
+  average lists its solves instead. See [PB cards](#pb-cards).
 - **Unofficial sessions** keep their solves out of Analytics. Check
   **Unofficial** when creating a session, or at any time in **Session settings**.
 - **Merge and split sessions** from **Session settings**. Merge one or more
@@ -942,6 +945,7 @@ and wider).
 | Choose count-down or count-up inspection | Open **Settings → Timer → Inspection timer** |
 | Show 8-second or 12-second warnings | Open **Settings → Timer → Inspection warnings** |
 | Save one session or every session as a spreadsheet file | Open **Backup & restore**, choose what to save under **Spreadsheet**, then **Export CSV** |
+| Make a picture of a personal best | Choose **PB card** in the message after the solve, in that solve’s menu or window, or in its statistics report |
 | Hear "8 seconds" and "12 seconds" | Turn on **Settings → Timer → Say 8 and 12 seconds aloud** |
 | Tune timer updates, hold time, scramble layout, and display scaling | Open **Settings**, then adjust **Timer**, **Display**, or **Scramble** |
 | Choose solve/DNF and inspection feedback | Open **Settings → Timer** and choose visual, sound, haptic, or a combination |
@@ -1607,6 +1611,27 @@ are included in JSON backups and in complete Drive snapshots. They are not a sep
 
 ![Average trimming settings](docs/cubelab-average-trimming.png)
 
+### PB cards
+
+After a timed or typed solve sets a new single, ao5 or ao12 personal best, a message
+offers its **PB card**. The first result of its kind only sets a baseline, so it gets
+no message. The message waits until no other message or window is open.
+
+The same button is in the menu or window of any solve that was a personal best when it
+was set, including old ones, and in the report of any mean or average that was. A
+personal best beats every earlier result of its kind for that event in all your sessions,
+unofficial ones included; a tie does not count. Each N×N size is its own puzzle.
+
+The card shows the time, the improvement, the date, and a graph with every earlier
+result and the best so far. A single adds its scramble, with a 2D net for cubes and the
+FTO. An average up to ao5 lists each time with its scramble when they fit, up to ao25
+the times, and a longer one its fastest and slowest solve. If the solve set more than
+one best, choose which one to show.
+
+**Save** downloads a 1080 × 1080 PNG. **Copy** and **Share** appear where the browser
+supports them for pictures. The picture uses the colors on screen. It is drawn in the
+browser and goes nowhere unless you share it.
+
 ## Analytics
 
 The Analytics page is read-only and reuses the same effective-time, recorded
@@ -1807,6 +1832,9 @@ src/
   lib/competition.ts     Competition format registry, round assignment/grouping/results and normalization
   components/competition/ Round lists and post-round attempt summary presentation
   lib/sessionCsv.ts      CSV export of one session or every session
+  lib/personalBests.ts   Which results were all-time bests when set, and their history
+  lib/pbCard.ts          What a PB card says; lib/pbCardImage.ts draws it as a PNG
+  components/PbCardDialog.tsx  PB card preview with Save, Copy and Share
   lib/sessionTransfers.ts Durable partial-split ownership and redirect-aware resolution
   components/MergeSessionsDialog.tsx  Multi-source same-event merge preview and confirmation
   components/SplitSessionDialog.tsx   Solve/range selection, large-list windowing and split preview

@@ -117,6 +117,8 @@ import { getEventLabel, isBlindfoldedEvent, isUnscrambledEvent } from './lib/eve
 import { formatSolveCount, formatStatValue, formatTime } from './lib/format'
 import { countSolves, getSessionSummary } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
+import { personalBests, solveWindows, windowLabel, type PersonalBest } from './lib/personalBests'
+import type { PbCardRequest } from './components/PbCardDialog'
 import { resultLabel, type ShortcutAction } from './lib/shortcuts'
 import { calculateAverage, getSessionStats, type StatResult } from './lib/stats'
 import {
@@ -180,6 +182,7 @@ const SplitSessionDialog = lazy(() =>
     default: module.SplitSessionDialog,
   })),
 )
+const PbCardDialog = lazy(() => import('./components/PbCardDialog'))
 const Onboarding = lazy(() =>
   import('./components/Onboarding').then((module) => ({
     default: module.Onboarding,
@@ -373,6 +376,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     sessionId: string
     id: string
   } | null>(null)
+  const [pbCard, setPbCard] = useState<PbCardRequest | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [recapOpen, setRecapOpen] = useState(false)
@@ -405,6 +409,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   // Only newly timed solves can trigger a logo record. Imports, edits and
   // session changes also refresh the statistics but never set this marker.
   const pendingRecord = useRef<string | null>(null)
+  const pendingBest = useRef<string | null>(null)
+  const [pbOffer, setPbOffer] = useState<{ sessionId: string; event: PuzzleEvent; bests: PersonalBest[] } | null>(null)
   const handleSolve = useCallback(
     (completion: TimerCompletion, typedScramble?: string) => {
       // A typed entry passes the scramble of the render it was confirmed in.
@@ -423,6 +429,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       )
 
       pendingRecord.current = settings.timerLayout === 'cstimer' && !phone ? recorded.id : null
+      pendingBest.current = recorded.id
+      setPbOffer(null)
       if (completion.penalty === 'dnf') {
         setAnnouncement('Solve recorded. DNF.')
       } else if (completion.penalty === '+2') {
@@ -783,6 +791,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const modalOpen =
     bluetoothAsks ||
     solveDetails !== null ||
+    pbCard !== null ||
     quickComment !== null ||
     trainingArchive !== null ||
     trainingLifecycleLocked ||
@@ -933,12 +942,49 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     if (insightSolves !== solves) return
     const previous = previousStats.current
     previousStats.current = { sessionId: activeSessionId, stats }
+    const recordedId = pendingBest.current
+    pendingBest.current = null
+    if (recordedId && recordedId === solves[0]?.id && view === 'timer') {
+      // The first result of its kind only sets a baseline.
+      const bests = personalBests(sessions, activeSessionId, solveWindows(recordedId), averageTrimming)
+        .filter(best => best.previousMs !== null)
+      if (bests.length) setPbOffer({ sessionId: activeSessionId, event: solves[0].event, bests })
+    }
     const id = pendingRecord.current
     pendingRecord.current = null
     if (!id || id !== solves[0]?.id || previous.sessionId !== activeSessionId || view !== 'timer') return
     const hints = recordMessages(previous.stats, stats, activeSession, sessions, settings)
     for (const hint of hints) publishLogoHint(hint)
-  }, [activeSession, activeSessionId, insightSolves, sessions, solves, stats, settings, view])
+  }, [activeSession, activeSessionId, averageTrimming, insightSolves, sessions, solves, stats, settings, view])
+  const openPbCard = (sessionId: string, windows: readonly StatWindow[]) => {
+    // A penalty or a deletion can come between the offer and the click.
+    const bests = personalBests(sessions, sessionId, windows, averageTrimming)
+    if (bests.length) setPbCard({ sessions, sessionId, windows: bests, trimming: averageTrimming })
+    else showToast({ message: 'This is no longer a personal best' })
+  }
+  const openPbCardRef = useRef(openPbCard)
+  useEffect(() => { openPbCardRef.current = openPbCard })
+  const openSessionPbCard = useCallback(
+    (windows: readonly StatWindow[]) => openPbCardRef.current(activeSessionId, windows), [activeSessionId])
+  const findBests = useCallback(
+    (id: string) => personalBests(sessions, activeSessionId, solveWindows(id), averageTrimming),
+    [activeSessionId, averageTrimming, sessions])
+  const detailBests = useMemo(() => !solveDetails ? [] : solveDetails.size === 1
+    ? findBests(solveDetails.id)
+    : personalBests(sessions, activeSessionId, [{ id: solveDetails.id, size: solveDetails.size, mean: !!solveDetails.mean }], averageTrimming),
+  [activeSessionId, averageTrimming, findBests, sessions, solveDetails])
+  const shownOffer = useRef(pbOffer)
+  useEffect(() => {
+    // Wait for a free screen, so the offer never covers an Undo or sits behind a window.
+    if (!pbOffer || shownOffer.current === pbOffer || toast || modalOpen || timerActive || view !== 'timer') return
+    shownOffer.current = pbOffer
+    const { sessionId, event, bests } = pbOffer
+    showToast({
+      message: `New ${getEventLabel(event)} PB: ${bests.map(best => `${formatTime(best.ms)} ${windowLabel(best)}`).join(', ')}`,
+      actionLabel: 'PB card',
+      onAction: () => openPbCardRef.current(sessionId, bests),
+    })
+  }, [modalOpen, pbOffer, showToast, timerActive, toast, view])
   // The readout below the timer has its own switches and keeps a dash until a
   // full window exists. Hidden Statistics rows are not in stats.averages.
   const showAo5 = settings.showTimerAo5
@@ -1851,6 +1897,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               trimming={averageTrimming}
               csTimerSolveMenu={settings.csTimerSolveMenu && !phone}
               onOpenDetails={openSolveDetails}
+              findBests={findBests}
+              onOpenPbCard={openSessionPbCard}
               solves={insightSolves}
               phases={phases ?? undefined}
               timerActive={timerActive}
@@ -1985,6 +2033,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         mean={solveDetails?.mean}
         startWithReport={solveDetails?.report}
         onExportCsv={handleExportSolvesCsv}
+        onOpenPbCard={detailBests.length ? () => openSessionPbCard(detailBests) : undefined}
         event={activeEvent}
         phases={phases ?? undefined}
         trimming={averageTrimming}
@@ -1997,6 +2046,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         notification={notifyInSolveDialog ? notification : null}
         onClose={() => setSolveDetails(null)}
       />
+      {pbCard ? (
+        <Suspense fallback={<DialogLoadingFallback />}>
+          <PbCardDialog request={pbCard} onClose={() => setPbCard(null)} />
+        </Suspense>
+      ) : null}
       <QuickCommentDialog
         solve={quickCommentSolve}
         solveNumber={quickCommentIndex >= 0 ? solves.length - quickCommentIndex : 0}

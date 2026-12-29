@@ -1,0 +1,40 @@
+.pb-card-dialog.confirm-dialog {
+  width: min(500px, calc(100vw - 24px));
+}
+
+.pb-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.pb-card-header h2 {
+  margin: 0;
+  font-size: 0.94rem;
+}
+
+.pb-card-kinds {
+  margin-bottom: 12px;
+}
+
+/* Square like the picture, so the dialog keeps its size while it is drawn. */
+.pb-card-picture {
+  width: min(100%, 100svh - 220px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--timer-bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.pb-card-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pb-card-dialog [role='status']:not(:empty) {
+  margin-top: 10px;
+}

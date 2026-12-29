@@ -29,7 +29,7 @@ function seconds(ms: number, digits: 2 | 3): string {
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
-function localDate(date: Date): string {
+export function localDate(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
@@ -104,8 +104,12 @@ export function allSessionsCsv(sessions: readonly Session[]): string {
   return csv(sessions, true)
 }
 
+/** Drops characters that Windows, macOS or Linux do not allow in a file name. */
+export function safeFileName(name: string): string {
+  return name.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).trim()
+}
+
 export function sessionCsvFileName(name: string, now = new Date()): string {
-  // Characters that Windows, macOS or Linux do not allow in a file name.
-  const safe = name.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).trim()
+  const safe = safeFileName(name)
   return `CubeLab ${safe || 'session'} ${localDate(now)}.csv`
 }

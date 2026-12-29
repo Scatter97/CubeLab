@@ -70,6 +70,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Every global setting: default and parsing | `src/lib/settingsDefinitions.ts` (types in `src/types.ts`) |
 | MISC/legacy event migration, csTimer event mapping | `src/lib/events.ts`, `src/lib/customEvents.ts` (legacy rules), `src/lib/csTimerImport.ts` |
 | Session CSV export | `src/lib/sessionCsv.ts`, `src/components/CsvExportPanel.tsx` |
+| PB cards | `src/lib/personalBests.ts`, `src/lib/pbCard.ts`, `src/lib/pbCardImage.ts`, `src/components/PbCardDialog.tsx`, `e2e/pb-card.spec.ts` |
 | Phased sessions | `src/lib/phases.ts`, `src/timer/machine.ts`, `src/components/PhaseFields.tsx`, `src/components/PhaseStrip.tsx`, `src/components/PhaseTimes.tsx`, `e2e/phased-sessions.spec.ts` |
 | Backup and csTimer parsing | `src/lib/backup.ts`, `src/lib/portableBackup.ts`, `src/lib/training/backupSection.ts`, `src/lib/csTimerImport.ts` |
 | Training deletion records | `src/lib/trainingDeletion.ts` |

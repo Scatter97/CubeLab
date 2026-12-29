@@ -1,5 +1,6 @@
 import { calculateAverage, calculateMeanOf3, calculateRollingAverages, effectiveTimeMs } from './stats'
 import { DEFAULT_AVERAGE_TRIMMING } from './averageTrimming'
+import { formatTime } from './format'
 import type { AverageTrimming, Solve, TimeTrendCutoff } from '../types'
 
 export type SeriesId = 'single' | 'ao5' | 'ao12' | 'ao25' | 'ao50' | 'ao100' | 'ao200' | 'ao500' | 'ao1000' | 'custom'
@@ -156,6 +157,13 @@ export function trendAxis(
     return { min, max: Math.max(max, pair[1]!), ticks: pair }
   }
   return { min, max, ticks }
+}
+
+/** An axis label, without decimals that are zero. */
+export function trendAxisTime(ms: number): string {
+  return ms >= 60_000
+    ? formatTime(Math.round(ms / 10) * 10).replace(/\.00$/, '')
+    : `${Number((ms / 1000).toFixed(2))}`
 }
 
 type ChartPoint = { x: number; y: number }
