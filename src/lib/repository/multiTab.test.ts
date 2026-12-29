@@ -1,5 +1,8 @@
-import { afterEach, expect, it, vi } from 'vitest'
-import { addSolve, removeSolve, setSolveComment, setSolvePenalty } from '../sessions'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { SessionsData } from '../../types'
+import { recordDeletion } from '../localDeletions'
+import { applyPendingCompletionToRepository, bufferAcceptedSolve, loadPendingCompletion } from '../pendingCompletion'
+import { addSolve, removeSolve, setSolveComment, setSolvePenalty, splitSession } from '../sessions'
 import { getApplicationRepository, installApplicationRepository } from './authority'
 import { solveBlockKey } from './blocks'
 import { createMemoryIdb } from './memoryIdb'
@@ -267,6 +270,67 @@ it('counts only timer commits across tabs and keeps solves during an upload', as
   await b.saveSessions(append(base, 'later'), base, new Set(['later']))
   await a.changeSchedule(completeOpenBackupSeal)
   expect((await b.readSchedule()).pending).toBe(1)
+})
+
+describe('startup replay of a solve another tab is still saving', () => {
+  const solveIds = (data: SessionsData) => data.sessions.map(session => session.solves.map(solve => solve.id))
+
+  async function twoTabs() {
+    const { open } = await setup()
+    const a = await open()
+    const before = a.getSessionsData()
+    const after = append(before, 'new')
+    expect(bufferAcceptedSolve(after, 'new')).toBe(true)
+    const b = await open()
+    return { open, a, b, before, after }
+  }
+
+  it('saves it once when the second tab goes first', async () => {
+    const { open, a, b, before, after } = await twoTabs()
+    const { setBackupScheduleMode } = await import('../backupSchedule')
+    await b.changeSchedule(store => setBackupScheduleMode('25', store))
+    expect(await applyPendingCompletionToRepository()).toEqual({ ok: true })
+    expect(await a.saveSessions(after, before, new Set(['new']))).toBe(true)
+    expect(solveIds((await open()).getSessionsData())).toEqual([['new']])
+    expect((await b.readSchedule()).pending).toBe(1)
+  })
+
+  it('keeps the edited copy when the first tab saved and edited it', async () => {
+    const { open, a, before, after } = await twoTabs()
+    await a.saveSessions(after, before, new Set(['new']))
+    await a.saveSessions(setSolvePenalty(a.getSessionsData(), 'new', '+2', Date.now() + 1))
+    expect(await applyPendingCompletionToRepository()).toEqual({ ok: true })
+    const saved = (await open()).getSessionsData()
+    expect(solveIds(saved)).toEqual([['new']])
+    expect(saved.sessions[0]!.solves[0]!.penalty).toBe('+2')
+    expect(loadPendingCompletion().status).toBe('none')
+  })
+
+  it('does not copy it back after the first tab moved it to another session', async () => {
+    const { open, a, before, after } = await twoTabs()
+    await a.saveSessions(after, before, new Set(['new']))
+    const split = splitSession(a.getSessionsData(), a.getSessionsData().activeSessionId, 'Moved', ['new'])!
+    expect(await a.saveSessions(split.data)).toBe(true)
+    expect(await applyPendingCompletionToRepository()).toEqual({ ok: true })
+    const saved = (await open()).getSessionsData()
+    expect(solveIds(saved).flat()).toEqual(['new'])
+    expect(saved.sessions.find(session => session.solves.length)!.name).toBe('Moved')
+    expect(loadPendingCompletion().status).toBe('none')
+  })
+
+  it('does not bring it back when it is deleted while the replay waits', async () => {
+    const { open, a, b, before, after } = await twoTabs()
+    const save = b.saveSessionsIfRevision.bind(b)
+    vi.spyOn(b, 'saveSessionsIfRevision').mockImplementationOnce(async (...args) => {
+      await a.saveSessions(after, before, new Set(['new']))
+      recordDeletion('solve', 'new', a.getSessionsData().activeSessionId)
+      await a.saveSessions(removeSolve(a.getSessionsData(), 'new')!.data)
+      return save(...args)
+    })
+    expect(await applyPendingCompletionToRepository()).toEqual({ ok: true })
+    expect(solveIds((await open()).getSessionsData()).flat()).toEqual([])
+    expect(loadPendingCompletion().status).toBe('none')
+  })
 })
 
 it('blocks a stale tab even if it missed the native replacement notification', async () => {

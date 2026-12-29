@@ -53,8 +53,10 @@ import { notePersonalBests } from '../lib/personalBestBackup'
 import { loadReplacementJournal } from '../lib/replacement'
 import {
   acknowledgePendingCompletionForData,
+  bufferAcceptedSolve,
   loadPendingCompletion,
   recordPendingCompletion,
+  releaseSavedSolves,
 } from '../lib/pendingCompletion'
 
 // Shared so consumers' memo dependencies stay stable when no custom events
@@ -351,6 +353,7 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
         }
         return false
       }
+      releaseSavedSolves(repository.getSessionsData(), ids)
       notePersonalBests(repository, ids)
       if (generation === persistGeneration.current) {
         lastPersistedRevisionRef.current = repository.contentRevision()
@@ -524,6 +527,8 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
       if (getApplicationRepository()) timerIds.current.set(solve.id, holdShared(ACTIVITY_LOCK))
       else watchTimerSolve(solve.id)
       commit((current) => addSolveToData(current, solve, undefined, editorId))
+      // In the same task as the stop, before the solve can be painted.
+      if (getApplicationRepository()) bufferAcceptedSolve(dataRef.current, solve.id)
       return solve
     },
     [commit, editorId],

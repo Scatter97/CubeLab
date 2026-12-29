@@ -13,6 +13,14 @@ These are current boundaries; dated repair details are in the
   privacy software, profile deletion, catastrophic quota/filesystem failure or
   browser defects. Persistence is advisory and does not protect against clearing
   site data.
+- **Some changes show just before they are saved.** A new solve is kept in the
+  local completion buffer until its IndexedDB save commits, so a reload or closed
+  tab cannot lose it unless the browser also refuses that buffer write. Training
+  attempts, settings, and new, renamed, reordered or adjusted sessions have no
+  such copy: leaving the page within about 50 ms of the change can lose it.
+  Penalties, comments, deletions, merges and splits appear only after they are
+  saved. If another tab is saving a solve at the moment a Drive backup starts,
+  that backup can stop with a retryable message; the solve is still saved.
 - **Migration recovery is local.** The pre-upgrade archive is not uploaded
   automatically. A user who clears all browser storage loses the local archive
   unless they downloaded an emergency recovery package or native/Drive backup.
@@ -625,7 +633,7 @@ These are current boundaries; dated repair details are in the
   Solves accepted while a candidate is still staged use a local-only completion
   buffer, which is applied before hooks mount on reload. New buffers write one
   local key per solve so competing appends are not overwritten, and cleanup
-  acknowledges only exact durable solve versions; the older single-record buffer
+  acknowledges only solves that are durable in the same or a later version; the older single-record buffer
   remains readable and its cleanup is still a read/check/write sequence. The
   journal and completion buffer are local-only and are not part of remote
   envelopes, and the separate keys are not a cross-key transaction. Clearing this
