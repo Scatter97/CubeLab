@@ -5,6 +5,27 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## PB cards — 2026-12-29 (not released, branch `claude/pb-card`)
+
+A new single, ao5 or ao12 personal best offers a square picture with the time, the
+improvement, a graph of every result so far, and the scramble with its net. The solve
+menu, the solve window and the statistics report offer it for any result that was a best
+when it was set. `src/lib/personalBests.ts` decides what was a best, `src/lib/pbCard.ts`
+what the card says and `src/lib/pbCardImage.ts` draws it on a canvas. The message after a
+best has no switch. No stored data, settings or schemas changed, and nothing is uploaded.
+
+**Verification** — typecheck and lint pass. Full Vitest: 2,406 of 2,407; the every-event
+scramble case timed out on a busy computer and passed alone. `pb-card.spec.ts` passes in
+Chromium (5), Firefox and WebKit (4 each; reading the clipboard is Chromium only), and axe
+finds nothing in the card window. Of 412 cases in the 27 Chromium files that time, list or
+draw solves, two still fail: the tools panel stacking case in `cstimer-layout` and the
+Training loading skeleton in `phone-layout`. Both fail as often on 0.11.261229:4 (4 of 6
+and 10 of 18 runs there, 5 of 6 and 10 of 18 here). A `cross-tab-timing` case read
+IndexedDB before the save landed and now waits for it (12 of 12). Two tool panel drags
+failed once or twice under load, then passed 20 of 20 on both versions. The timer and
+statistics files ran before the last fix, which lets a newer PB message replace an older
+one. Not run: the full Playwright suite.
+
 ## Side-by-side comparison in Analytics — 2026-12-29 (0.15.261229:0)
 
 Owner request: put two sessions, events or months side by side, such as one cube
@@ -137,7 +158,6 @@ suite.
 The oversized export case in `timer.spec.ts` (2382) failed in WebKit because
 of the test itself: WebKit kept using the altered worker it was given. Only the test
 changed.
-
 
 ## CSV export in Backup & restore — 2026-12-29 (0.11.261229:4)
 

@@ -120,12 +120,10 @@ test('cross-tab timing is not redirected and reconciles when idle', async ({
     .toBe('Morning')
   await expect(pageA.getByTestId('solve-count')).toHaveText('1')
 
-  // The solve stays with the original session.
-  const stored = await storedSessions(pageA)
-  const morning = stored?.sessions.find(
+  // The solve stays with the original session. The count shows it before the save lands.
+  await expect.poll(async () => (await storedSessions(pageA))?.sessions.find(
     (session: { id: string }) => session.id === 'session-1',
-  )
-  expect(morning?.solves).toHaveLength(1)
+  )?.solves.length).toBe(1)
 
   expect(pageErrors).toEqual([])
   await context.close()
