@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.21.261229:0`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.22.261229:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## PB celebrations, and a choice of bests — 2026-12-29 (branch `claude/pb-celebration`, not released)
+## PB celebrations, and a choice of bests — 2026-12-29 (0.22.261229:0)
 
 A new best single, ao5 or ao12 sets off confetti in the cube's colors, small tumbling cubes, a
 gold flash and one firework for each solve in the result, for about six seconds. A gold label
@@ -26,6 +26,18 @@ with the graphics card (also at 3840×2160; 1.3 ms at a phone's size), and witho
 Chromium and Firefox and 21–26 ms in WebKit. In each browser, nine holds pressed during the
 confetti removed it before the timer changed color. That change came up to two frames later than
 without confetti, but the times saved were as exact.
+
+**Verification** — on the release: typecheck, lint (0 errors), `check:data` (420), the full
+Vitest suite (2,778 in 225 files) and a production build pass. Chromium, 415 of 415:
+`pb-celebration`, `pb-card`, `timer`, `timer-response`, `timer-stability`, `solve-delta`,
+`typed-entry`, `statistics`, `timer-averages`, `timer-swipes`, `settings-redesign`,
+`accessibility`, `phone-layout`, `cstimer-layout`, `responsive-timer`, `shortcuts`,
+`quick-comment`, `phased-sessions`, `weekly-recap`, `experimental-ui`, `appearance-extras`,
+`about`, `full-backup`, `storage-safety`, `solve-tags`, `timer-footer`, `practice-goal`,
+`blind-tools` and `tools`. `pb-celebration`, `pb-card`, `typed-entry` and `settings-redesign`
+also pass in Firefox and WebKit (30 each, one skipped). It was looked at in headless Chromium
+in light and dark, on phones and desktop, and in every timer layout. Not run: the rest of the
+Playwright suite, a real Google Drive backup, a real phone and a real Bluetooth timer.
 
 ## A sign that time cues are on — 2026-12-29 (0.21.261229:0)
 

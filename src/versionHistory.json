@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.22.261229:0",
+    "title": "PB celebrations",
+    "changes": [
+      "Added a celebration for a new best single, ao5 or ao12: confetti in your cube colors, small tumbling cubes and fireworks. A gold label above the time says how much faster you were. Starting your next solve ends it at once.",
+      "Added switches for the celebration and for the PB card message to Settings, under Timer. Choose single, ao5 and ao12 for each of them, and use Preview to see the celebration.",
+      "Devices set to show less motion only get the gold label."
+    ]
+  },
+  {
     "version": "0.21.261229:0",
     "title": "A sign that time cues are on",
     "changes": [
