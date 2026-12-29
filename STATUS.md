@@ -1,6 +1,6 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.09.261228:10`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.09.261228:11`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
@@ -46,6 +46,48 @@ Eleven of the 13 failures also occur on release `0.09.261228:8` when repeated:
 The other two failed once in a full run and not again: `training` 440 timed out,
 then passed 40 repeats. In `single-tab` 13 a comment did not reach the second tab
 within five seconds, then the test passed 104 repeats. The cause is not known.
+
+## Solves lost by a reload right after stopping — 2026-12-28 (0.09.261228:11)
+
+- A solve is on screen before its IndexedDB save commits. Leaving the page in
+  between lost it. In Chromium, reloading as the solve appeared lost 10 of 10
+  solves, 10 ms later 5 of 10, and 50 ms later 0 of 10.
+- The completion buffer missed it because it was written only during a
+  replacement or after a save was refused, never while a normal save was still
+  running.
+- Each new solve now goes into that buffer in the same task as the stop, and
+  leaves it once the committed collection holds the solve. Startup replays by
+  solve ID, so a solve already saved is not added again.
+- The replay now writes only if no other tab saved since it read the data;
+  otherwise it reads everything again. A solve another tab has meanwhile saved,
+  edited, moved or deleted is left as that tab left it. Replayed solves count
+  toward the automatic backup.
+- Cleanup now also clears a buffered solve whose saved copy is newer. An exact
+  match was required before, which would have left the entry behind and blocked
+  Drive restores.
+- The same gap remains for Training attempts (reproduced), settings (reproduced),
+  and new, renamed, reordered or adjusted sessions. See
+  [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+- **Safety review:** no schema, stored record, backup or journal format changed,
+  so no migration or fixture is needed. The buffer keeps its version 1 records
+  and keys, which earlier releases already replay at startup, so a rollback
+  still recovers them. The recovery package already includes them. Backups and
+  restores keep their existing checks for a pending solve. If the browser
+  refuses the buffer write, the normal save continues as before.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors),
+`npm run check:data` (329), and 20 affected Vitest files (449) covering sessions,
+the repository, multi-tab saves, backup, restore, replacement and the timer. The
+new cases fail with the fix disabled. Chromium Playwright, four workers:
+timer-response, timer, cross-tab-timing, session-management, storage-safety,
+full-backup, typed-entry, single-tab, site-reset and competition. All passed
+except two intermittent `timer.spec.ts` cases (withheld animation frames, line
+2136, and scramble Retry, line 2460), which also fail without this change.
+Several others passed only on a rerun: the first run used another port than some
+tests expect, and the machine was busy. The two new reload and closed-tab cases
+fail in Chromium without the fix. They also pass in Firefox, and all of
+`timer-response` passes in WebKit (Ubuntu 24.04 userland). The full Playwright
+suite was not run.
 
 ## Scramble seeds — 2026-12-28 (0.09.261228:10)
 

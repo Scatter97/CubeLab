@@ -1108,8 +1108,11 @@ and replayed by stable solve ID. Replay reuses the original owner only when its
 event still matches; a removed or reclassified owner receives a labelled
 same-event recovery session, and replacement and buffered MISC solves are both retained. The buffer stores each solve under its own local
 key so competing appends do not overwrite each other, and acknowledgement removes
-only the exact solve versions that became durable (or were superseded by a
-deliberate deletion). Newer appends remain for idempotent replay. The buffer is
+only solves that became durable in the same or a later version (or were
+superseded by a deliberate deletion). Newer appends remain for idempotent replay.
+Every new solve is also placed in this buffer the moment it is accepted and
+removed once its IndexedDB save commits, so a reload or closed tab in between
+does not lose it. The buffer is
 applied and saved before normal hooks mount after reload. The journal and
 completion buffer are local-only and the individual local-storage keys are not an
 atomic transaction. A native import or Drive restore is blocked while an Undo
