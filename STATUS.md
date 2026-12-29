@@ -5,6 +5,25 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Version history in About — 2026-12-28 (not released)
+
+- **Versions** in the About window and in **Settings → About** opens to every main
+  version, 0.01 to 0.10. Each opens to its change log and its patches, newest first.
+- `src/versionHistory.json` holds all 155 releases that `src/release.json` has
+  recorded. The texts were written from the commits, this file and the diffs, then
+  checked against them a second time. It loads when **Versions** is first opened and
+  is part of the offline files.
+- About also opens from the CubeLab name in the header of the separate, merged and
+  phone layouts, and from the version label in every layout. Both are locked with
+  the other navigation while the timer runs. A sideways phone has no header, so only
+  the label and Settings open it there.
+- The About window now starts near the top of the screen, so it grows downward and
+  the row under the pointer stays in place.
+- Every release needs its own entry; `src/lib/versionHistory.test.ts` fails without it.
+- No storage, settings or backup format changed.
+
+**Verification** — VERIFICATION_PENDING
+
 ## Cross Solver tool — 2026-12-28 (0.11.261228:0)
 
 Owner request: a tool that shows the cross or x-cross of the current scramble. Written

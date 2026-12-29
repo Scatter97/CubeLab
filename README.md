@@ -325,7 +325,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   chart. Analytics is lazy loaded, calculation results are memoized, large lines
   are downsampled, and no analytics calculation runs while the timer is active.
   A subtle display version in the bottom-right footer identifies the running
-  build.
+  build and opens **About**.
 - **Analytics → Algorithms** reads Training history. Filter Execution or
   Recognition by OLL/PLL and date to see case performance, measured time
   progression, practice volume and DNF rate. Open filtered Practice history
@@ -582,8 +582,7 @@ across Timer, Analytics, and Training. The upper-left six-button square and logo
 stay in the same position across all three tabs to switch views or open Settings,
 Backup, and Tools (Tools is active on Timer). The non-selectable CubeLab logo
 switches to **ABOUT** on hover like csTimer (cancelling any active logo hint)
-and opens an About dialog with the same version and legal information as
-**Settings → About**. Analytics places its Analysis rail
+and opens the [About window](#display-version-and-releases). Analytics places its Analysis rail
 or Algorithms Practice summary below the square, Training Hub places category
 statistics and **Practice activity** there, and an active Training session places its setup bar, resizable
 sidebar, and selected timer font over the tinted canvas. The session sets the
@@ -947,8 +946,13 @@ behavior.
 
 ### Display version and releases
 
-A subtle version label appears in the bottom-right footer; the current release
-record renders as `0.07.261215:2`. The format is `MAJOR.FEATURE.YYMMDD:PATCH`,
+The **About** window shows the version, a **Versions** list and the legal links.
+Open it from the version label in the bottom-right footer, from the CubeLab name
+in the header, or from the logo in the csTimer layout. **Settings → About** shows
+the same information. **Versions** opens to every main version, and each of those
+to its change log and its patches, newest first.
+
+The version label shows the current release record, such as `0.07.261215:2`. The format is `MAJOR.FEATURE.YYMMDD:PATCH`,
 and the date is the intentional release date in `America/Toronto`.
 
 [`src/release.json`](src/release.json) is the single source of release
@@ -956,6 +960,11 @@ information; [`src/lib/version.ts`](src/lib/version.ts) formats the footer and
 About labels from it. Ordinary builds, tests, development-server runs and commits
 do not change the version. Unreleased work keeps the last released version. Every
 production push records a release.
+
+[`src/versionHistory.json`](src/versionHistory.json) holds the change logs, one
+entry for each release. Every release adds its own entry at the top: the version,
+a short title and one or more short sentences on what changed for the person using
+CubeLab. A unit test fails while the current release has no entry.
 
 ```bash
 npm run release:patch -- --dry-run    # preview a production patch
@@ -1788,6 +1797,7 @@ src/
                                 solve-list details, Sub-X split and customization
   components/AnalyticsCharts.tsx Interactive SVG line, histogram, heatmap and zoom group
   release.json           Single source of the released display version
+  versionHistory.json    Title and change log of every release, newest first
   lib/version.ts         Formats the release record for display
   lib/averageTrimming.ts Trim presets, validation, counts, and labels
   lib/storage.ts         Versioned localStorage validation and migration
@@ -1839,6 +1849,7 @@ e2e/timer.spec.ts        Production browser and offline tests
 e2e/analytics.spec.ts    Analytics filtering, drill-down, large history, responsive layout
 e2e/responsive-timer.spec.ts  Small portrait/landscape timer layout and touch actions
 e2e/training-backup.spec.ts  Training native backup/restore and compressed large-file coverage
+e2e/about.spec.ts        About window and its version history in every layout
 e2e/legal.spec.ts        Public legal page URLs, content, links, themes and PWA navigation
 ```
 

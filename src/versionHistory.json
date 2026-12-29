@@ -1,0 +1,1306 @@
+[
+  {
+    "version": "0.10.261228:0",
+    "title": "Phased sessions, scramble tools and shortcuts",
+    "changes": [
+      "Added phased sessions that time 2 to 10 steps of a solve. csTimer solves with phase times import into them.",
+      "Added scramble lists. Paste several scrambles into the scramble box to solve them in order.",
+      "Added a Scramble Sheet tool that makes up to 200 scrambles to copy or print.",
+      "Added keyboard shortcuts to mark the last solve OK, +2 or DNF, delete it, undo that, or change the scramble.",
+      "Added Cube colors and a Background picture under Appearance, and Export CSV in Session settings.",
+      "Added two settings, off by default: Say 8 and 12 seconds aloud, and No inspection for blindfolded events."
+    ]
+  },
+  {
+    "version": "0.09.261228:14",
+    "title": "More changes survive a quick reload",
+    "changes": [
+      "Fixed new Training attempts being lost when the page was reloaded or closed right after stopping.",
+      "Fixed changes to settings, session details and a session's event being lost the same way.",
+      "Fixed corrected Training results, Undo, presets and calibrations being lost the same way.",
+      "Fixed new sessions, renames and event changes being undone when made while a deletion was being saved."
+    ]
+  },
+  {
+    "version": "0.09.261228:13",
+    "title": "Internal code cleanup",
+    "changes": [
+      "Cleaned up internal code without changing how CubeLab looks or works.",
+      "Linked three more settings to their descriptions for screen readers."
+    ]
+  },
+  {
+    "version": "0.09.261228:12",
+    "title": "GAN Bluetooth timers",
+    "changes": [
+      "Added a Bluetooth timer choice to Add solves by, for the GAN Halo and GAN Smart Timer.",
+      "Made the Bluetooth timer start and stop each solve. CubeLab saves the time the timer measured.",
+      "Added notifications for when the timer connects or is lost.",
+      "Limited it to browsers with Bluetooth support, such as Chrome and Edge. Smart cubes are not included."
+    ]
+  },
+  {
+    "version": "0.09.261228:11",
+    "title": "New solves survive a quick reload",
+    "changes": [
+      "Fixed a new solve being lost when the page was reloaded or closed right after the timer stopped."
+    ]
+  },
+  {
+    "version": "0.09.261228:10",
+    "title": "Scramble seeds",
+    "changes": [
+      "Added a sprout button in the scramble bar that starts, restarts, copies and stops a seed.",
+      "Made everyone who enters the same seed get the same scrambles in the same order.",
+      "Made CubeLab refuse a seed code from a version whose scrambles differ."
+    ]
+  },
+  {
+    "version": "0.09.261228:9",
+    "title": "Column width handle in every desktop layout",
+    "changes": [
+      "Added the csTimer layout's width handle for Sessions, Statistics and Solves to the other desktop layouts.",
+      "Added the same handle to Training's sidebar beside the timer.",
+      "Made a long time shrink to fit beside a widened column."
+    ]
+  },
+  {
+    "version": "0.09.261228:8",
+    "title": "Internal code update",
+    "changes": [
+      "Replaced outdated internal code. Nothing changes in use on current browsers."
+    ]
+  },
+  {
+    "version": "0.09.261228:7",
+    "title": "False backup cleanup warning",
+    "changes": [
+      "Fixed a false message that an older Google Drive backup could not be removed.",
+      "Removed the Retry cleanup button. CubeLab tries again after the next successful backup."
+    ]
+  },
+  {
+    "version": "0.09.261228:6",
+    "title": "Faster, clearer backup and restore",
+    "changes": [
+      "Fixed file restore and csTimer import failing when the solve history was very large.",
+      "Added progress and Cancel to Google Drive backups and restores. Transfers that stall for 30 seconds stop.",
+      "Made backups get prepared in the background, so they no longer freeze the page.",
+      "Fixed the csTimer layout width handle in Safari and event menus jumping to the first group. Hid Reorder columns on phones."
+    ]
+  },
+  {
+    "version": "0.09.261228:5",
+    "title": "Crash screen instead of a blank page",
+    "changes": [
+      "Added a screen with a reload button for when CubeLab cannot display the page.",
+      "Made it explain that saved solves are kept, and show the error details."
+    ]
+  },
+  {
+    "version": "0.09.261228:4",
+    "title": "Safer session and settings saves",
+    "changes": [
+      "Made session and settings saves stop instead of overwriting stored data that changed unexpectedly.",
+      "Added a notice that asks for a reload when that happens.",
+      "Made new timer solves carry over that reload. Other unsaved edits are not kept."
+    ]
+  },
+  {
+    "version": "0.09.261228:3",
+    "title": "Safer Training saves",
+    "changes": [
+      "Fixed Training saves overwriting stored data that had changed unexpectedly.",
+      "Made CubeLab keep the unsaved attempt and show a warning when that happens."
+    ]
+  },
+  {
+    "version": "0.09.261228:2",
+    "title": "Solve menu stays on the clicked solve",
+    "changes": [
+      "Fixed an open solve menu jumping to any row the pointer passed over, in Solves and Training."
+    ]
+  },
+  {
+    "version": "0.09.261228:1",
+    "title": "Easier access to the latest solve",
+    "changes": [
+      "Made the empty space beside the latest solve's time open its solve card in the averages and pace views."
+    ]
+  },
+  {
+    "version": "0.09.261227:13",
+    "title": "Solves heading alignment",
+    "changes": [
+      "Fixed the solve count beside the Solves heading sitting too high in the averages and pace views."
+    ]
+  },
+  {
+    "version": "0.09.261227:12",
+    "title": "Option to hide the Confirm Time comment box",
+    "changes": [
+      "Added a Confirm Time comment box setting, on by default.",
+      "Made Confirm Time show only OK, +2 and DNF when the setting is off."
+    ]
+  },
+  {
+    "version": "0.09.261227:11",
+    "title": "Double-tap guard after a solve",
+    "changes": [
+      "Made Timer and Training ignore new presses for a quarter of a second after a solve stops.",
+      "Extended the optional Experimental UI components to buttons, switches, sliders, text fields and tabs."
+    ]
+  },
+  {
+    "version": "0.09.261227:10",
+    "title": "Menu highlight, +2 and DNF, and version footer",
+    "changes": [
+      "Fixed the highlight staying on a menu option after the pointer left the menu.",
+      "Made the +2 and DNF buttons in the one-line solve card keep their short names when active.",
+      "Made the timer footer setting hide the version on Analytics and Training too."
+    ]
+  },
+  {
+    "version": "0.09.261227:9",
+    "title": "Clearer experimental menus",
+    "changes": [
+      "Made the experimental event menu highlight only the selected event when it opens.",
+      "Made group headings in the experimental menus larger and bolder."
+    ]
+  },
+  {
+    "version": "0.09.261227:8",
+    "title": "Experimental interface controls",
+    "changes": [
+      "Added an Experimental UI components setting under Appearance, off by default.",
+      "Made it swap in redesigned dropdowns, Session picker and tool Function menu when turned on.",
+      "Added a search box to the event menus in that mode."
+    ]
+  },
+  {
+    "version": "0.09.261227:7",
+    "title": "New look for the quick comment box",
+    "changes": [
+      "Redesigned the Type to comment box as a wider card near the top of the page.",
+      "Added a character count, and turned the hint text into key labels for Enter, Shift+Enter and Esc."
+    ]
+  },
+  {
+    "version": "0.09.261227:6",
+    "title": "Type to comment on the Timer page",
+    "changes": [
+      "Added a Type to comment setting for the Timer page, off by default.",
+      "Made typing while the timer is idle open a comment box for the latest solve when the setting is on.",
+      "Made Enter, Escape or a click outside save the comment and close the box."
+    ]
+  },
+  {
+    "version": "0.09.261227:5",
+    "title": "Quieter startup",
+    "changes": [
+      "Removed the \"Opening CubeLab\" card from normal starts.",
+      "Added a plain \"Loading your saved data\" line that appears only when startup is slow."
+    ]
+  },
+  {
+    "version": "0.09.261227:4",
+    "title": "Automatic Drive sign-in in the Firefox Android app",
+    "changes": [
+      "Made the installed app open Google's sign-in page once at launch when the Drive sign-in has expired.",
+      "Made a cancelled sign-in show the Sign in message instead of opening Google's page again."
+    ]
+  },
+  {
+    "version": "0.09.261227:3",
+    "title": "Fixes for the installed Firefox Android app",
+    "changes": [
+      "Fixed the system bars staying white. They now follow the device's light or dark mode.",
+      "Made Google Drive sign-in use a full page there instead of a pop-up."
+    ]
+  },
+  {
+    "version": "0.09.261227:2",
+    "title": "No leftover highlight after a comment",
+    "changes": [
+      "Fixed the solve staying highlighted after Enter closed its comment, which let a second Enter reopen it."
+    ]
+  },
+  {
+    "version": "0.09.261227:1",
+    "title": "Faster solve comments",
+    "changes": [
+      "Made typing go straight into the comment box while a solve's menu is open.",
+      "Made Enter save the comment and close the menu. Shift+Enter still starts a new line.",
+      "Fixed typed time entry taking digits away from an open solve menu."
+    ]
+  },
+  {
+    "version": "0.09.261225:3",
+    "title": "Event menu and Sessions filter fixes",
+    "changes": [
+      "Fixed event menus in dialogs opening away from their button when the interface is zoomed.",
+      "Made the Sessions filter in Analytics the same height as the other filters on short windows."
+    ]
+  },
+  {
+    "version": "0.09.261225:2",
+    "title": "Analytics date range button placement",
+    "changes": [
+      "Moved the custom date range button right beside the Date range menu in Analytics. On phones it fills the row."
+    ]
+  },
+  {
+    "version": "0.09.261225:1",
+    "title": "UFO event retired",
+    "changes": [
+      "Removed UFO from the event menus.",
+      "Moved existing UFO sessions and their solves to MISC, with their history kept."
+    ]
+  },
+  {
+    "version": "0.09.261225:0",
+    "title": "43 new practice events",
+    "changes": [
+      "Added big cubes from 8×8 to 11×11, and an N×N event with a size selector from 2 to 25.",
+      "Added cuboids, Kilominx, Gigaminx, Master Pyraminx, Square-2, sliding puzzles and other twisty puzzles.",
+      "Added relays timed as one solve, from five 3×3s to Mini Guildford. Draw Scramble steps through the legs.",
+      "Added novelty events such as 1×1×1, LOL and Derrick Eide.",
+      "Made Draw Scramble show flat drawings of cubes up to 25×25.",
+      "Matched csTimer imports to the new events, including unedited sessions already imported as MISC."
+    ]
+  },
+  {
+    "version": "0.08.261225:6",
+    "title": "FTO sessions recovered from csTimer imports",
+    "changes": [
+      "Fixed older csTimer FTO imports staying in MISC. They move to FTO at startup if every solve is marked as FTO.",
+      "Gave those sessions FTO scrambles and the FTO drawing in Draw Scramble."
+    ]
+  },
+  {
+    "version": "0.08.261225:5",
+    "title": "Centered time without the footer",
+    "changes": [
+      "Centered the time and its averages in the timer area when Show timer footer is off.",
+      "Kept the csTimer layout as it was."
+    ]
+  },
+  {
+    "version": "0.08.261225:4",
+    "title": "Total time in the Statistics heading",
+    "changes": [
+      "Moved the session's total time out of the Solves heading, where it wrapped onto a second line."
+    ]
+  },
+  {
+    "version": "0.08.261225:3",
+    "title": "Optional timer footer",
+    "changes": [
+      "Added Show timer footer, on by default; turning it off hides the version and gives the timer that space.",
+      "Moved the session's solve count and total time from the footer to the Solves heading."
+    ]
+  },
+  {
+    "version": "0.08.261225:2",
+    "title": "Training Hub fits on one page",
+    "changes": [
+      "Stacked setup, statistics and Practice activity on the left in the standard desktop layouts.",
+      "Turned Recent sessions into a table on the right that scrolls on its own and lists 20 sessions at a time.",
+      "Kept the previous Hub in the csTimer layout and on phones."
+    ]
+  },
+  {
+    "version": "0.08.261225:1",
+    "title": "Simpler Analytics heading",
+    "changes": [
+      "Removed the View solves button; the solve list still opens from a bar in Solve time distribution."
+    ]
+  },
+  {
+    "version": "0.08.261223:6",
+    "title": "Tool panels stay where you drop them",
+    "changes": [
+      "Removed the snapping that moved panels off the time; they are now only kept inside the timer area."
+    ]
+  },
+  {
+    "version": "0.08.261223:5",
+    "title": "Google sign-in opens by itself only on page load",
+    "changes": [
+      "Stopped Google's sign-in window from opening by itself while the page is idle or when you return to the tab."
+    ]
+  },
+  {
+    "version": "0.08.261223:4",
+    "title": "Panel sizes saved per session",
+    "changes": [
+      "Made each session remember its own Scramble height in each layout.",
+      "Made each session remember its own Times width in the csTimer layout."
+    ]
+  },
+  {
+    "version": "0.08.261223:3",
+    "title": "One ao5/ao12 style for every layout",
+    "changes": [
+      "Made every layout show ao5 and ao12 in two large rows, like the csTimer layout.",
+      "Added an ao5/ao12 style setting that switches every layout to one small line instead."
+    ]
+  },
+  {
+    "version": "0.08.261223:2",
+    "title": "Help with blocked pop-ups",
+    "changes": [
+      "Added a How? button to the Google sign-in row with steps for allowing pop-ups in your browser."
+    ]
+  },
+  {
+    "version": "0.08.261223:1",
+    "title": "Faster Drive backups and easier sign-in",
+    "changes": [
+      "Made Google Drive backups finish sooner, with shorter freezes while they are prepared.",
+      "Made Google's window open once by itself when the sign-in expires, or a Sign in row appear if it is blocked.",
+      "Kept a valid sign-in through network errors and page reloads.",
+      "Fixed failed or interrupted uploads stopping the backups made every 25 or 100 solves."
+    ]
+  },
+  {
+    "version": "0.08.261222:8",
+    "title": "Averages below the time, hideable running time",
+    "changes": [
+      "Moved ao5 and ao12 from the footer to directly below the time in the separate and merged layouts and on phones.",
+      "Added None to Running timer display, now called Timer update is:, to show only \"Solve\" while timing."
+    ]
+  },
+  {
+    "version": "0.08.261222:7",
+    "title": "Comments in Confirm Time",
+    "changes": [
+      "Added a comment box for the latest solve to Confirm Time; just start typing while the tool is open.",
+      "Fixed open tools flashing each time a comment saved."
+    ]
+  },
+  {
+    "version": "0.08.261222:6",
+    "title": "Long scrambles fit without resizing",
+    "changes": [
+      "Made 7×7, Megaminx and other long scrambles shrink to fit in the csTimer layout instead of scrolling.",
+      "Fixed Megaminx moves such as D-- splitting across two lines."
+    ]
+  },
+  {
+    "version": "0.08.261222:5",
+    "title": "Whole scramble fits in resized csTimer panels",
+    "changes": [
+      "Made text shrink to fit in a resized Scramble panel and a resized Training Setup panel.",
+      "Fixed the Times column covering the left edge of tall scrambles."
+    ]
+  },
+  {
+    "version": "0.08.261222:4",
+    "title": "Resizable Scramble panel in more layouts",
+    "changes": [
+      "Added a handle on the Scramble panel's bottom edge in the separate and merged desktop layouts.",
+      "Made the text grow with the panel, but only as far as the whole scramble still fits."
+    ]
+  },
+  {
+    "version": "0.08.261222:3",
+    "title": "Sortable Daily Statistics",
+    "changes": [
+      "Made the Day, Solves, Best and Mean headings sort the table; a second click reverses the order."
+    ]
+  },
+  {
+    "version": "0.08.261222:2",
+    "title": "Heat Map becomes its own tool",
+    "changes": [
+      "Split Daily Stats into two tools, Daily Statistics and Heat Map.",
+      "Removed the table that compared sessions by day, week, month or year.",
+      "Made Daily Statistics show valid and total solves for each day."
+    ]
+  },
+  {
+    "version": "0.08.261222:1",
+    "title": "Averages and Pace styles for Solves",
+    "changes": [
+      "Added a Panel style setting for Solves: Detailed list, Averages, Pace or csTimer table.",
+      "Made Averages show ao5 and ao12 on each line, and Pace show how far each solve is from the session mean.",
+      "Pinned the latest solve with +2 and DNF buttons in both new styles.",
+      "Kept the detailed list as the default and on phones."
+    ]
+  },
+  {
+    "version": "0.08.261221:28",
+    "title": "Daily Stats table and heat map",
+    "changes": [
+      "Added a Daily Stats table of each session's valid and total solves by day, week, month or year.",
+      "Added a heat map of solves per day that you can filter by session or event.",
+      "Moved the daily best and mean to a Times view inside the tool."
+    ]
+  },
+  {
+    "version": "0.08.261221:27",
+    "title": "Separate PB backup switches",
+    "changes": [
+      "Split Back up after a PB into switches for single, ao5 and ao12, all on by default.",
+      "Applied a choice saved with the old switch to all three."
+    ]
+  },
+  {
+    "version": "0.08.261221:26",
+    "title": "Easier tool panel resizing",
+    "changes": [
+      "Made each tool panel's resize handle face the middle of the timer, switching sides as you move the panel."
+    ]
+  },
+  {
+    "version": "0.08.261221:25",
+    "title": "Several tools open at once",
+    "changes": [
+      "Made the wrench button, and Tools in the csTimer layout, add another tool panel with each press.",
+      "Gave each panel its own close button, tool menu and saved position; each tool can be open only once.",
+      "Made a panel come to the front when you click it."
+    ]
+  },
+  {
+    "version": "0.08.261221:24",
+    "title": "PB backups on by default",
+    "changes": [
+      "Turned Back up after a PB on for everyone who had not used the switch; a saved off choice stays off.",
+      "Added the switch to the Backup step of setup; nothing uploads until Google Drive is connected."
+    ]
+  },
+  {
+    "version": "0.08.261221:23",
+    "title": "Drive backup after a personal best",
+    "changes": [
+      "Added a Back up after a PB switch, off by default, for a PB single, ao5 or ao12.",
+      "Made PBs count per event across all sessions; the first result only sets the mark to beat."
+    ]
+  },
+  {
+    "version": "0.08.261221:22",
+    "title": "Three-button Confirm Time",
+    "changes": [
+      "Reduced Confirm Time to large OK, +2 and DNF buttons that fill the panel.",
+      "Removed its time, date, comment, scramble, copy and delete controls; the solve menu still has them."
+    ]
+  },
+  {
+    "version": "0.08.261221:21",
+    "title": "Danger Zone tucked away",
+    "changes": [
+      "Moved the reset and delete-all buttons in Data & backups into a Danger Zone section that starts closed."
+    ]
+  },
+  {
+    "version": "0.08.261221:20",
+    "title": "Slimmer, wider Settings search",
+    "changes": [
+      "Reduced the search box's height and made it nearly twice as wide on desktop."
+    ]
+  },
+  {
+    "version": "0.08.261221:19",
+    "title": "Tools stay readable at small sizes",
+    "changes": [
+      "Set larger minimum sizes for Time Trend, Statistics, Daily Stats and Confirm Time.",
+      "Made the Time Trend chart draw at its real size instead of shrinking in small panels.",
+      "Made Statistics fit all eight results without scrolling.",
+      "Made tool panels you have not resized wider on phones."
+    ]
+  },
+  {
+    "version": "0.08.261221:18",
+    "title": "Centered Settings search",
+    "changes": [
+      "Moved the search box to the middle of the Settings window; on phones it fills the space beside the title."
+    ]
+  },
+  {
+    "version": "0.08.261221:17",
+    "title": "Comments save themselves",
+    "changes": [
+      "Removed the Save button for solve comments; they save shortly after you stop typing.",
+      "Fixed comments being lost when you closed the csTimer solve dialog or began a solve with Confirm Time open.",
+      "Added a Try again button for when a comment fails to save; your text is kept."
+    ]
+  },
+  {
+    "version": "0.08.261221:16",
+    "title": "New look for Confirm Time",
+    "changes": [
+      "Centered the time and made it grow with the panel.",
+      "Turned OK, +2 and DNF into one sliding control, with icon buttons for copy and delete.",
+      "Made everything fit at the default panel size, with buttons that stay in place when the result changes."
+    ]
+  },
+  {
+    "version": "0.08.261221:15",
+    "title": "Menus that show every option",
+    "changes": [
+      "Made dropdown menus, such as the event menu, use several columns so you rarely need to scroll.",
+      "Added Left and Right arrow keys for moving between menu columns.",
+      "Fixed menus in dialogs opening in the wrong place when the interface zoom is not 100%."
+    ]
+  },
+  {
+    "version": "0.08.261221:14",
+    "title": "Long menus follow your selection",
+    "changes": [
+      "Fixed long dropdown menus so they scroll to the selected option on opening and follow the keyboard."
+    ]
+  },
+  {
+    "version": "0.08.261221:13",
+    "title": "Unofficial sessions",
+    "changes": [
+      "Added an Unofficial checkbox, for new sessions and in Session settings, that keeps their solves out of Analytics.",
+      "Kept unofficial sessions counting in the Timer's statistics and PB messages."
+    ]
+  },
+  {
+    "version": "0.08.261221:12",
+    "title": "Blindfolded and fewest-moves events",
+    "changes": [
+      "Added 3×3 BLD, 4×4 BLD, 5×5 BLD, 3×3 MBLD and 3×3 FM with official scrambles; FM and MBLD record times only.",
+      "Made MBLD give five numbered cubes at once; Draw Scramble shows one cube at a time.",
+      "Set new competition sessions to bo3 for blindfolded events and mo3 for FM by default.",
+      "Made csTimer sessions of these types import as the new events, and moved ones already in MISC."
+    ]
+  },
+  {
+    "version": "0.08.261221:11",
+    "title": "FTO event",
+    "changes": [
+      "Added FTO as a built-in event with random-state scrambles.",
+      "Added 2D and 3D FTO drawings to Draw Scramble, with matching colors.",
+      "Made csTimer FTO sessions import as FTO, and moved ones imported earlier as MISC to the new event."
+    ]
+  },
+  {
+    "version": "0.08.261221:10",
+    "title": "Typed time box on the timer's spot",
+    "changes": [
+      "Moved the typed time box to exactly where the timer's digits are, in every layout.",
+      "Moved the averages shown with the box back to their usual place in the csTimer layout."
+    ]
+  },
+  {
+    "version": "0.08.261221:9",
+    "title": "Typed time box centered in the csTimer layout",
+    "changes": [
+      "Moved the typed time box and averages to the middle of the space beside Times.",
+      "Fixed the Times column having the wrong width in Firefox when the interface was zoomed."
+    ]
+  },
+  {
+    "version": "0.08.261221:8",
+    "title": "Slightly lighter ao5 red in the dark theme",
+    "changes": [
+      "Raised the contrast of the ao5 color in charts a little; the difference is hard to see."
+    ]
+  },
+  {
+    "version": "0.08.261221:7",
+    "title": "Typed times and a tidier Metronome",
+    "changes": [
+      "Added an Add solves by setting; choose Typing instead of Timer to get a box where Enter records each time.",
+      "Made the box accept times like 12.34, 1:23.45, 1234, 12.34+ and DNF(12.34).",
+      "Reworked the Metronome with larger buttons and a layout that never scrolls.",
+      "Renamed Solve beeps to Time cues and added a list for editing every cue time."
+    ]
+  },
+  {
+    "version": "0.08.261221:6",
+    "title": "Type your own scramble",
+    "changes": [
+      "Added a pencil button after Next scramble that lets you type or paste a scramble and press Enter.",
+      "Made your next solve keep the typed scramble; Next scramble goes back to generated ones."
+    ]
+  },
+  {
+    "version": "0.08.261221:5",
+    "title": "Fuller Metronome tool",
+    "changes": [
+      "Added a volume slider, a tempo slider and Tap tempo to the Metronome.",
+      "Added Solve beeps, off by default, which sound at times you choose during a solve, even with the tool closed.",
+      "Made clicks evenly spaced, and let you change the interval and volume while it runs."
+    ]
+  },
+  {
+    "version": "0.08.261221:4",
+    "title": "Online Battle removed",
+    "changes": [
+      "Removed the Online Battle tool, which rarely worked outside one network.",
+      "Made devices that had it selected open Draw Scramble instead.",
+      "Removed the Online Battle sections from the Privacy Policy and Terms."
+    ]
+  },
+  {
+    "version": "0.08.261221:3",
+    "title": "Smaller personal best labels in Time Trend",
+    "changes": [
+      "Made pointing at a personal best show only its time. Click or tap it for the full card.",
+      "Removed the ring and larger dot from the latest personal best."
+    ]
+  },
+  {
+    "version": "0.08.261221:2",
+    "title": "Analytics stays still on short windows",
+    "changes": [
+      "Fixed the Analytics page shifting and cutting off its last rows in short desktop windows."
+    ]
+  },
+  {
+    "version": "0.08.261221:1",
+    "title": "Easier to read Time Trend and progress charts",
+    "changes": [
+      "Made singles thin and faint, and gave ao5 and ao12 clearly different colors.",
+      "Made ao12 a smooth line on top in long sessions instead of a filled band.",
+      "Made grid lines fall on round times such as 5, 10 or 30 seconds.",
+      "Made Time Trend show the full range by default. A saved Auto choice is kept."
+    ]
+  },
+  {
+    "version": "0.08.261220:5",
+    "title": "Accent color in every menu",
+    "changes": [
+      "Fixed the session picker and other menus staying green when you chose a blue, violet or amber accent."
+    ]
+  },
+  {
+    "version": "0.08.261220:4",
+    "title": "Timer layout shown while the page reloads",
+    "changes": [
+      "Made reloading show your last Timer layout, locked, while saved solves are checked.",
+      "Made best averages fill in just after the page appears.",
+      "Fixed the Training loading screen, which now matches the page that is about to open."
+    ]
+  },
+  {
+    "version": "0.08.261220:3",
+    "title": "Delete button removed from the phone timer",
+    "changes": [
+      "Removed Delete from the row below the timer. You can still delete from a solve's details, with Undo."
+    ]
+  },
+  {
+    "version": "0.08.261220:2",
+    "title": "Simpler results on a sideways phone",
+    "changes": [
+      "Added four cards beside the timer for Single, mo3, ao5 and ao12, each with current and best.",
+      "Added a list of the 30 newest solves with their ao5. Tap one to open its details."
+    ]
+  },
+  {
+    "version": "0.08.261220:1",
+    "title": "csTimer panels stay off phones",
+    "changes": [
+      "Fixed the csTimer statistics table, Solves table and solve menu showing up in the phone layout.",
+      "Kept your saved choices for larger screens and marked these settings Desktop only."
+    ]
+  },
+  {
+    "version": "0.08.261220:0",
+    "title": "New phone layout",
+    "changes": [
+      "Added one phone layout for every Timer layout, with a bottom bar for Timer, Solves, Analytics and Training.",
+      "Made the Timer tab fit the screen, with the scramble, timer and last five results.",
+      "Added +2, DNF, Note and Delete buttons for the latest solve below the timer.",
+      "Added a Solves tab with Statistics, Time Trend and the full solve list.",
+      "Made the bar sit on the left side when a phone is held sideways.",
+      "Made every bar and panel hide while you time a solve on a phone."
+    ]
+  },
+  {
+    "version": "0.07.261220:5",
+    "title": "ao5 and ao12 always below the timer",
+    "changes": [
+      "Made ao5 and ao12 show below the timer from the first solve, with a dash until they are complete.",
+      "Added separate switches in Settings to hide each one without changing Statistics."
+    ]
+  },
+  {
+    "version": "0.07.261220:4",
+    "title": "Hold to confirm instead of typing",
+    "changes": [
+      "Made clearing, deleting, merging or splitting sessions, and resets, need a 1.5 second hold instead of a typed phrase.",
+      "Made letting go early, or a plain click, cancel without changing anything.",
+      "Made the hold work with a mouse, touch, Space or Enter."
+    ]
+  },
+  {
+    "version": "0.07.261220:3",
+    "title": "Difference from the previous solve in every layout",
+    "changes": [
+      "Made the faster or slower difference beside the time appear in every layout and on phones.",
+      "Added a Difference from previous solve switch in Settings to hide it."
+    ]
+  },
+  {
+    "version": "0.07.261220:2",
+    "title": "Smoother resizing of Times in Firefox",
+    "changes": [
+      "Fixed choppy dragging of the Times edge in Firefox.",
+      "Made some text in Times wait until you let go before it changes size."
+    ]
+  },
+  {
+    "version": "0.07.261220:1",
+    "title": "Smoother resizing of Times",
+    "changes": [
+      "Fixed choppy movement when dragging the edge of Times in the csTimer layout."
+    ]
+  },
+  {
+    "version": "0.07.261219:16",
+    "title": "Timer fonts, solve search and inspection options",
+    "changes": [
+      "Added search, sortable columns and highlighted session bests to the csTimer Solves table.",
+      "Added a Timer font choice: CubeLab, csTimer seven-segment, sans or serif. CubeLab is now the default in every layout.",
+      "Added separate switches for the hold and inspection progress bars.",
+      "Added optional csTimer inspection colors and 8s! and Go! cues."
+    ]
+  },
+  {
+    "version": "0.07.261219:15",
+    "title": "Training Hub panels aligned",
+    "changes": [
+      "Made Practice activity end level with Recent sessions in the csTimer layout."
+    ]
+  },
+  {
+    "version": "0.07.261219:14",
+    "title": "Practice activity in the Training Hub",
+    "changes": [
+      "Added a Practice activity card that counts your OLL and PLL practice together.",
+      "Added a 12-week calendar of practice days, with details when you point at a day.",
+      "Added current and longest streaks, attempts in the last 7 days and the last practice day."
+    ]
+  },
+  {
+    "version": "0.07.261219:13",
+    "title": "Tools panel stays on top in the csTimer layout",
+    "changes": [
+      "Made the floating Tools panel stay above every other panel, with a solid background.",
+      "Made it possible to drag the panel down over the bottom footer."
+    ]
+  },
+  {
+    "version": "0.07.261219:12",
+    "title": "Resizable Scramble panel in the csTimer layout",
+    "changes": [
+      "Added a drag handle under Scramble that changes its height and scales the text with it.",
+      "Added the same handle to the Setup panel in Training sessions.",
+      "Made double-click or Enter return a panel to its automatic height.",
+      "Fixed the logo sometimes missing that the pointer had left it."
+    ]
+  },
+  {
+    "version": "0.07.261219:11",
+    "title": "About window behind the csTimer layout logo",
+    "changes": [
+      "Made the CubeLab logo a button in the csTimer layout. It shows ABOUT when you point at it.",
+      "Added an About window with the same version and legal details as Settings."
+    ]
+  },
+  {
+    "version": "0.07.261219:10",
+    "title": "csTimer layout for Analytics and Training",
+    "changes": [
+      "Added the csTimer layout to Analytics, the Training Hub and Training sessions.",
+      "Made the buttons and logo stay in the same place on Timer, Analytics and Training.",
+      "Added the segmented clock and the resizable sidebar to Training sessions in this layout.",
+      "Fixed the Draw Scramble title pushing the 2D/3D switch out of a narrow panel."
+    ]
+  },
+  {
+    "version": "0.07.261219:9",
+    "title": "Aligned columns in narrow Time Distribution",
+    "changes": [
+      "Made Range, Count and Streak/Total stay side by side even in the smallest panel.",
+      "Made tight panels drop thousands separators and wrap long ranges when needed."
+    ]
+  },
+  {
+    "version": "0.07.261219:8",
+    "title": "Copy notices match the rest of the app",
+    "changes": [
+      "Made copying in the solve dialog show the usual short notice, or a logo message for scrambles in the csTimer layout.",
+      "Kept the dialog open, with any unsaved comment, while you copy."
+    ]
+  },
+  {
+    "version": "0.07.261219:7",
+    "title": "Quieter penalty changes in the solve dialog",
+    "changes": [
+      "Removed the Penalty saved message. The chosen penalty stays highlighted, and errors still show."
+    ]
+  },
+  {
+    "version": "0.07.261219:6",
+    "title": "No underline on the solve dialog scramble",
+    "changes": [
+      "Removed the underline from the scramble. It still changes color when you point at it."
+    ]
+  },
+  {
+    "version": "0.07.261219:5",
+    "title": "Scramble as clickable text in the solve dialog",
+    "changes": [
+      "Made the scramble plain text instead of a box, underlined while you point at it. A click still copies it."
+    ]
+  },
+  {
+    "version": "0.07.261219:4",
+    "title": "Simpler copying in the solve dialog",
+    "changes": [
+      "Removed the time's copy icon and the separate copy button. Clicking the digits still copies the time."
+    ]
+  },
+  {
+    "version": "0.07.261219:3",
+    "title": "csTimer solve menu independent of the table",
+    "changes": [
+      "Made the csTimer solve menu switch alone decide which menu opens, in both the table and classic rows."
+    ]
+  },
+  {
+    "version": "0.07.261219:2",
+    "title": "Experimental csTimer Solves table",
+    "changes": [
+      "Added an optional compact Solves table with ao5 and ao12 columns. Select an average to see its solves.",
+      "Added a centered solve dialog for penalties, comments, copying and deleting. Classic rows can use it too.",
+      "Added Retry, which brings back a solve's scramble and keeps the next one waiting.",
+      "Left both options off by default."
+    ]
+  },
+  {
+    "version": "0.07.261219:1",
+    "title": "Time Distribution without scrolling",
+    "changes": [
+      "Made the table fit its panel. When space runs out, the slowest ranges hide first.",
+      "Made text stay at a readable minimum size, with Streak/Total on its own line in narrow panels."
+    ]
+  },
+  {
+    "version": "0.07.261218:4",
+    "title": "Commas between records in logo messages",
+    "changes": [
+      "Added commas between record names when the logo announces several at once."
+    ]
+  },
+  {
+    "version": "0.07.261218:3",
+    "title": "csTimer layout left margin aligned",
+    "changes": [
+      "Made the buttons and Times in the csTimer layout use the same left margin as the default layout."
+    ]
+  },
+  {
+    "version": "0.07.261218:2",
+    "title": "Experimental csTimer layout",
+    "changes": [
+      "Added a csTimer layout for the desktop Timer, with a large seven-segment clock behind the panels.",
+      "Added a block of buttons for Settings, Backup, Tools, Timer, Analytics and Training.",
+      "Made Scramble and Times close separately, and Times resizable by dragging its edge.",
+      "Added logo messages for session bests, personal bests and copied scrambles, each with its own switch."
+    ]
+  },
+  {
+    "version": "0.07.261218:1",
+    "title": "Type to search in Settings",
+    "changes": [
+      "Made typing anywhere in Settings start a search, unless you are in a text field or dropdown."
+    ]
+  },
+  {
+    "version": "0.07.261217:8",
+    "title": "Experimental merged workspace",
+    "changes": [
+      "Added Merged workspace in Settings, which draws scramble, timer, session, statistics and solves as one panel.",
+      "Kept the floating tools panel in its own frame. The option is off by default."
+    ]
+  },
+  {
+    "version": "0.07.261217:7",
+    "title": "Streaks and totals in Time Distribution",
+    "changes": [
+      "Added a Streak/Total column: your current run and overall count of solves under each time.",
+      "Made the time ranges start at round numbers and left out ranges with no solves.",
+      "Added a compact arrangement for phones."
+    ]
+  },
+  {
+    "version": "0.07.261217:6",
+    "title": "Compact scramble bar",
+    "changes": [
+      "Moved the puzzle badge, scramble and its buttons into one bar on the Timer.",
+      "Made the moves wrap below the badge and buttons on narrow screens."
+    ]
+  },
+  {
+    "version": "0.07.261217:5",
+    "title": "Fullscreen timer border flash fixed",
+    "changes": [
+      "Fixed a near-white border that flashed in Dark Blue when leaving the fullscreen timer after a solve."
+    ]
+  },
+  {
+    "version": "0.07.261217:4",
+    "title": "Backups and search results inside Settings",
+    "changes": [
+      "Moved backup files, Google Drive, csTimer import and recovery directly into Data & backups.",
+      "Added Restore latest and an Older backups list. Both ask for a review before anything is downloaded.",
+      "Made toggles and dropdowns editable right in the Settings search results.",
+      "Made group results, such as Visible rows, jump to their section and highlight it briefly."
+    ]
+  },
+  {
+    "version": "0.07.261217:3",
+    "title": "Settings redesigned as one scrolling list",
+    "changes": [
+      "Made Settings one scrolling list, with category shortcuts that follow your position.",
+      "Moved scramble, statistics panel and Time Trend options from separate pages into the list, and unfolded the color options.",
+      "Made search also find the subheadings."
+    ]
+  },
+  {
+    "version": "0.07.261217:2",
+    "title": "Smoother column reordering on the Timer",
+    "changes": [
+      "Moved Reorder columns to Settings. It now highlights the Statistics panel while the rest of the page dims.",
+      "Made columns follow the pointer and slide into place. Select Done or press Escape to finish.",
+      "Removed the settings buttons from Statistics and Time Trend. Open Settings from the header instead."
+    ]
+  },
+  {
+    "version": "0.07.261217:1",
+    "title": "Reorder the statistics table columns",
+    "changes": [
+      "Added Reorder columns to the csTimer statistics table: drag a header by mouse or touch to move it.",
+      "Made this browser remember the order. It is not part of backups."
+    ]
+  },
+  {
+    "version": "0.07.261216:5",
+    "title": "Clearer solve time distribution labels",
+    "changes": [
+      "Moved the mean and median labels above the bars, made them larger and matched them to their line colors.",
+      "Removed the dashed border from the csTimer statistics table."
+    ]
+  },
+  {
+    "version": "0.07.261216:4",
+    "title": "Mean and median placed correctly in Analytics",
+    "changes": [
+      "Fixed the mean and median markers on the solve time distribution so they line up with the bars."
+    ]
+  },
+  {
+    "version": "0.07.261216:3",
+    "title": "Quicker end and Continue in Training",
+    "changes": [
+      "Made End session finish Training right away, without a second question.",
+      "Added Continue in the Training Hub to reopen your latest session with its cases and attempts.",
+      "Made the session report leave out breaks between ending and continuing.",
+      "Made leaving for Timer or Analytics ask with a single Confirm to end session button."
+    ]
+  },
+  {
+    "version": "0.07.261216:2",
+    "title": "Statistics that appear when they are useful",
+    "changes": [
+      "Made Single appear after the first solve, and averages one solve before they can be completed.",
+      "Made the statistics fill the resized panel instead of scrolling inside it.",
+      "Made Target treat the first valid average as a new record.",
+      "Removed the solve count from Statistics and the session name, event and inspection state from the header."
+    ]
+  },
+  {
+    "version": "0.07.261216:1",
+    "title": "Optional csTimer statistics table",
+    "changes": [
+      "Added an experimental compact table that can replace the statistics cards on the Timer.",
+      "Made the table use the same rows, metrics, precision and trimming choices as the cards."
+    ]
+  },
+  {
+    "version": "0.07.261215:3",
+    "title": "Milliseconds, Settings search and hold presets",
+    "changes": [
+      "Added Use milliseconds, which shows the final time on the timer with three decimals. It is off by default.",
+      "Added a search box to Settings that jumps to the matching setting.",
+      "Added the Quick, Standard and Deliberate hold time presets from welcome setup to Settings.",
+      "Made Escape and Reset during inspection skip to the next scramble without saving a solve."
+    ]
+  },
+  {
+    "version": "0.07.261215:2",
+    "title": "Mouse timing and whole seconds",
+    "changes": [
+      "Added a Timer input setting. Keyboard is the default, so mouse timing now needs Mouse or Both. Touch always works.",
+      "Made Whole seconds show no decimals while the timer runs.",
+      "Removed WPA from the mo3 row, where it was always a DNF.",
+      "Changed new setups: MISC can't be the Main Event, and connecting Google Drive no longer offers a restore."
+    ]
+  },
+  {
+    "version": "0.07.261215:1",
+    "title": "Scramble navigation and a simpler Solves list",
+    "changes": [
+      "Added a Last scramble button to go back to earlier ones. Next scramble replaces the New scramble button.",
+      "Made a click or tap on the scramble copy it, and removed the separate copy button.",
+      "Removed the preferences button beside the scramble. Its options remain in Appearance settings.",
+      "Removed the scrollbar and the Show all solves button from Solves. The list still scrolls."
+    ]
+  },
+  {
+    "version": "0.07.261214:0",
+    "title": "Use CubeLab in several tabs at once",
+    "changes": [
+      "Added support for several open tabs. Before, a second tab had to wait until the first one closed.",
+      "Gave each tab its own timer, scramble and session, with shared solve history and settings.",
+      "Made tabs that are not timing pick up solves and changes saved in other tabs."
+    ]
+  },
+  {
+    "version": "0.06.261214:1",
+    "title": "Shorter contact sections on legal pages",
+    "changes": [
+      "Removed a technical note from the Contact sections of the Privacy and Terms pages."
+    ]
+  },
+  {
+    "version": "0.06.261213:4",
+    "title": "Privacy and Terms pages that match CubeLab",
+    "changes": [
+      "Restyled both pages and kept a Back to timer link in view while you scroll.",
+      "Added links at the top to switch between the two pages, and a section menu for phones."
+    ]
+  },
+  {
+    "version": "0.06.261213:3",
+    "title": "Welcome page and simpler timer footer",
+    "changes": [
+      "Moved first-time setup to its own welcome address and rewrote its introduction.",
+      "Removed the Privacy and Terms links from the timer footer. They remain in setup and About."
+    ]
+  },
+  {
+    "version": "0.06.261213:2",
+    "title": "Centered averages below the timer",
+    "changes": [
+      "Centered the current ao5 and ao12 in the timer footer.",
+      "Turned on Session solve progress by default. Saved choices are kept.",
+      "Removed the timer color preview from Appearance."
+    ]
+  },
+  {
+    "version": "0.06.261213:1",
+    "title": "Tidier Timer settings",
+    "changes": [
+      "Removed the extra Timing and inspection heading and its WCA badge. The options are unchanged."
+    ]
+  },
+  {
+    "version": "0.06.261213:0",
+    "title": "Tenths while running and optional progress bars",
+    "changes": [
+      "Made Every 0.1 seconds show one decimal while the timer runs. Stopped times keep hundredths.",
+      "Added a Timer progress bars switch to hide the hold and inspection bars.",
+      "Applied both choices to the Training timer too."
+    ]
+  },
+  {
+    "version": "0.05.261212:0",
+    "title": "Fullscreen timer",
+    "changes": [
+      "Made the timer fill the browser window during inspection and solving. Training keeps its layout.",
+      "Added a Fullscreen timer switch to the Timer settings to go back to the original layout."
+    ]
+  },
+  {
+    "version": "0.04.261211:0",
+    "title": "Automatic event matching for csTimer imports",
+    "changes": [
+      "Moved csTimer sessions from MISC to their real event on startup when CubeLab supports that event.",
+      "Kept sessions in MISC when their puzzle type is mixed or unclear, or when you edited the event."
+    ]
+  },
+  {
+    "version": "0.03.261211:4",
+    "title": "Customize Analytics in place",
+    "changes": [
+      "Moved the show and hide checkboxes from a separate panel into the page, with drag handles instead of arrows.",
+      "Added Cancel and Done, so layout changes are saved only when you choose Done."
+    ]
+  },
+  {
+    "version": "0.03.261211:3",
+    "title": "Analytics filters and case table scrolling",
+    "changes": [
+      "Fixed filter menus so they use your accent color, and matched the filter heights.",
+      "Made the Case performance table in Algorithms scroll on its own with a fixed header row.",
+      "Renamed the default session type filter to All types."
+    ]
+  },
+  {
+    "version": "0.03.261211:2",
+    "title": "Better Analytics loading screen",
+    "changes": [
+      "Made the loading screen follow your section order and the averages your sessions can show.",
+      "Added a separate loading layout for Algorithms."
+    ]
+  },
+  {
+    "version": "0.03.261211:1",
+    "title": "Clearer 2D and 3D switch in Draw Scramble",
+    "changes": [
+      "Restyled the 2D and 3D buttons as one rounded switch that highlights the current view."
+    ]
+  },
+  {
+    "version": "0.03.261211:0",
+    "title": "Simpler first-time setup",
+    "changes": [
+      "Replaced the color fields in setup with theme cards and four accent colors.",
+      "Replaced the Sync step with an optional Backup step for Google Drive and automatic backups.",
+      "Added a way to view and restore existing backups from that step.",
+      "Shortened the final setup screen from 2 seconds to 1.5 seconds."
+    ]
+  },
+  {
+    "version": "0.02.261211:2",
+    "title": "Google Drive stays connected after a reload",
+    "changes": [
+      "Made a reload in the same tab reuse your Google sign-in until it expires, without a new popup."
+    ]
+  },
+  {
+    "version": "0.02.261211:1",
+    "title": "Remembered Google Drive connection",
+    "changes": [
+      "Made CubeLab remember your Google Drive account and try to reconnect after a reload.",
+      "Added a Reconnect Google Drive button for when Google needs you to sign in again.",
+      "Updated the support email address on the Privacy and Terms pages."
+    ]
+  },
+  {
+    "version": "0.02.261210:5",
+    "title": "Live Google Drive status on the backup button",
+    "changes": [
+      "Added a status light to the backup button: connected, backing up, saved or needs attention.",
+      "Added file import, file export and csTimer import directly to the backup window.",
+      "Moved the list of backups behind a Restore backup button."
+    ]
+  },
+  {
+    "version": "0.02.261210:4",
+    "title": "Centered backup buttons",
+    "changes": [
+      "Centered the heading and buttons in the backup window and evened out the button sizes."
+    ]
+  },
+  {
+    "version": "0.02.261210:3",
+    "title": "Smaller backup window with clearer status",
+    "changes": [
+      "Made the backup window more compact and added a badge that shows if Google Drive is connected.",
+      "Shortened the automatic backup progress to a count, such as 12 / 25 solves."
+    ]
+  },
+  {
+    "version": "0.02.261210:2",
+    "title": "Quicker way to Google Drive backups",
+    "changes": [
+      "Made the backup button open the Google Drive controls directly, with a Local files button in the same window."
+    ]
+  },
+  {
+    "version": "0.02.261210:1",
+    "title": "Separate backup window on the timer page",
+    "changes": [
+      "Made the backup button open its own window with Google Drive and local files, not Settings.",
+      "Removed the note about automatic saving from the bottom of Settings."
+    ]
+  },
+  {
+    "version": "0.02.261210:0",
+    "title": "Complete Google Drive backups and new Settings",
+    "changes": [
+      "Replaced Google Drive sync with complete backups of solves, sessions, settings and Training.",
+      "Added automatic backup every 25 or 100 solves. It is off by default.",
+      "Added a restore window that shows current and backup counts before anything is replaced.",
+      "Split Settings into Timer, Appearance, Statistics, Training, Data & backups and About.",
+      "Added a backup button to the header and 2D and 3D buttons to Draw Scramble.",
+      "Removed Hide even seconds, Limit scramble height and Click scramble action from Settings."
+    ]
+  },
+  {
+    "version": "0.01.261123:2",
+    "title": "Privacy Policy and Terms pages",
+    "changes": [
+      "Added Privacy Policy and Terms of Service pages, linked from setup, the timer footer and About.",
+      "Added solve comments to the summary shown after a competition round.",
+      "Made the Analytics loading screen match the layout of the finished page."
+    ]
+  },
+  {
+    "version": "0.01.261123:1",
+    "title": "Safer saved data and scramble recovery",
+    "changes": [
+      "Added a recovery screen for unreadable saved data. You can download a copy or restore an older saved one.",
+      "Added storage status and a recovery copy download to the Data section of Settings.",
+      "Fixed scrambles that stayed stuck after a failed load, and added Reload to recover.",
+      "Fixed Space deleting another solve right after you used Delete in Confirm Time.",
+      "Fixed the timer staying armed when focus moved while Space was held.",
+      "Fixed the header layout on small screens and typing custom color codes."
+    ]
+  },
+  {
+    "version": "0.01.261121:3",
+    "title": "Compact Time Trend focused on PBs",
+    "changes": [
+      "Replaced the expanded Time Trend view with one compact chart of time, ao5, ao12 and PBs.",
+      "Changed PB details from a window to a small card with improvement, previous PB and averages.",
+      "Added Y scale and Auto Y cutoff settings, so one very slow solve no longer flattens the chart.",
+      "Made the selected tool stay selected after a reload."
+    ]
+  },
+  {
+    "version": "0.01.261121:2",
+    "title": "New Confirm Time and smoother tool resizing",
+    "changes": [
+      "Changed Confirm Time from typing in a time to checking your latest solve: OK, +2, DNF, comment, copy or delete.",
+      "Changed the first Draw Scramble prompt to a 2D or 3D switch with a Confirm button.",
+      "Made tools redraw as you resize the panel (3D view on release), and kept the Function menu from being cut off.",
+      "Made Training settings save automatically."
+    ]
+  },
+  {
+    "version": "0.01.261121:1",
+    "title": "Training, competition sessions and new tools",
+    "changes": [
+      "Added Training for all 57 OLL and 21 PLL cases, with named sessions, reports and case statistics.",
+      "Added first-time setup: start fresh, import from csTimer or restore from Google Drive.",
+      "Added competition sessions with ao5, ao12, ao50, mo3 or bo3 rounds, plus session merge, split and drag to reorder.",
+      "Added Confirm Time, Statistics, Time Distribution, Daily Stats, Metronome and Online Battle tools.",
+      "Added optional Target, BPA and WPA to Statistics, custom colors, and a MISC event in place of custom events.",
+      "Limited CubeLab to one open tab at a time. A second tab waits until the first one closes."
+    ]
+  },
+  {
+    "version": "0.01.261104:1",
+    "title": "First version with timer, sessions and Analytics",
+    "changes": [
+      "Added a timer with official scrambles for 12 WCA events and optional WCA inspection.",
+      "Added named sessions, solve history with +2, DNF and comments, and averages up to ao10000.",
+      "Added the Analytics page with charts, filters, PB history and session comparison.",
+      "Added the Draw Scramble and Time Trend tools.",
+      "Added backup files, csTimer import and optional Google Drive sync.",
+      "Added light, dark and system themes, custom events, and offline use as an installed app."
+    ]
+  }
+]

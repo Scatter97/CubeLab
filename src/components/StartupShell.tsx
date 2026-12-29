@@ -254,6 +254,7 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
             sessionSlot={phoneSessionInHeader ? sessionPanel : null}
             inspectionEnabled={hint.inspectionEnabled}
             onOpenSettings={noop}
+            onOpenAbout={noop}
             onOpenBackups={noop}
             backupState={{ connected: false, backingUp: false, error: false, lastBackupAt: null }}
             settingsLocked={false}

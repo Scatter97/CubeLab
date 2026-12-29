@@ -4,6 +4,7 @@ import { useModalDialog } from '../hooks/useModalDialog'
 import { CUBELAB_VERSION } from '../lib/version'
 import { CloseIcon, InfoIcon } from './Icons'
 import { LegalLinks } from './LegalLinks'
+import { VersionHistory } from './VersionHistory'
 
 interface AboutInfoProps {
   headingId: string
@@ -23,6 +24,7 @@ export function AboutInfo({ headingId, headingLevel = 'h4' }: AboutInfoProps) {
           <dd>{CUBELAB_VERSION}</dd>
         </div>
       </dl>
+      <VersionHistory />
       <p className="legal-links">
         <a href="/third-party-licenses.txt" target="_blank" rel="noopener noreferrer">
           Open-source notices

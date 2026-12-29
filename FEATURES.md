@@ -745,7 +745,8 @@ group such as Visible rows scrolls to it and temporarily highlights the group.
 Data & backups shows storage status, CubeLab export and restore, Google Drive,
 csTimer import, recovery tools, setup and data resets in a single scrolling
 section. Solve reset, session deletion and full site reset each require a held
-confirmation. About identifies the application.
+confirmation. About identifies the application and lists every version with its
+change log.
 
 ### Session-specific settings
 

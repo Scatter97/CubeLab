@@ -1,4 +1,4 @@
-import { cleanup, render, screen, act } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, act } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppHeader } from './AppHeader'
 
@@ -9,6 +9,7 @@ function renderHeader() {
     <AppHeader
       inspectionEnabled={false}
       onOpenSettings={vi.fn()}
+      onOpenAbout={vi.fn()}
       settingsLocked={false}
       storageOk
       view="timer"
@@ -34,7 +35,7 @@ describe('AppHeader', () => {
 
 it('shows actual Drive connection, backup activity, success, and error without locking the timer controls', () => {
   vi.useFakeTimers()
-  const props = { inspectionEnabled: false, onOpenSettings: vi.fn(), onOpenBackups: vi.fn(), settingsLocked: false, storageOk: true, view: 'timer' as const, onNavigate: vi.fn() }
+  const props = { inspectionEnabled: false, onOpenSettings: vi.fn(), onOpenAbout: vi.fn(), onOpenBackups: vi.fn(), settingsLocked: false, storageOk: true, view: 'timer' as const, onNavigate: vi.fn() }
   const state = { connected: false, backingUp: false, error: false, lastBackupAt: null as number | null }
   const { rerender } = render(<AppHeader {...props} backupState={state}/>)
   const button = screen.getByTestId('home-backups-button')
@@ -54,7 +55,7 @@ it('shows actual Drive connection, backup activity, success, and error without l
 })
 
 it('drops the tabs and swaps the brand for the session picker in the phone layout', () => {
-  const props = { inspectionEnabled: false, onOpenSettings: vi.fn(), settingsLocked: false, storageOk: true, view: 'timer' as const, onNavigate: vi.fn() }
+  const props = { inspectionEnabled: false, onOpenSettings: vi.fn(), onOpenAbout: vi.fn(), settingsLocked: false, storageOk: true, view: 'timer' as const, onNavigate: vi.fn() }
   const { container, rerender } = render(<AppHeader {...props} phone sessionSlot={<button type="button">Main 3x3</button>} />)
   expect(screen.queryByRole('navigation', { name: 'Main views' })).toBeNull()
   expect(container.querySelector('.brand')).toBeNull()
@@ -63,4 +64,14 @@ it('drops the tabs and swaps the brand for the session picker in the phone layou
   rerender(<AppHeader {...props} view="analytics" phone />)
   expect(container.querySelector('.brand')).not.toBeNull()
   expect(screen.queryByRole('navigation', { name: 'Main views' })).toBeNull()
+})
+
+it('opens About from the brand unless the timer locks it', () => {
+  const props = { inspectionEnabled: false, onOpenSettings: vi.fn(), onOpenAbout: vi.fn(), settingsLocked: false, storageOk: true, view: 'timer' as const, onNavigate: vi.fn() }
+  const { rerender } = render(<AppHeader {...props} />)
+  const brand = screen.getByRole('button', { name: 'About CubeLab' })
+  fireEvent.click(brand)
+  expect(props.onOpenAbout).toHaveBeenCalledOnce()
+  rerender(<AppHeader {...props} settingsLocked />)
+  expect(brand).toBeDisabled()
 })

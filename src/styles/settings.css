@@ -237,8 +237,18 @@
   border-top: 1px solid var(--line-soft);
 }
 
+/* Anchored at the top, so opening a version grows the window downward and the
+   row under the pointer stays there. */
 .about-dialog.confirm-dialog {
-  width: min(440px, calc(100vw - 24px));
+  --about-top: calc(max(12px, 12svh) / var(--ui-dialog-scale, 1));
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc((100svh - 12px) / var(--ui-dialog-scale, 1) - var(--about-top));
+  margin-top: var(--about-top);
+  overflow: hidden;
+}
+
+.about-dialog .settings-content {
+  max-height: inherit;
 }
 
 .about-dialog-header {
@@ -260,7 +270,10 @@
 }
 
 .about-dialog-body {
+  min-height: 0;
   padding: 16px 20px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .about-dialog .settings-section {
@@ -270,6 +283,109 @@
 
 .about-dialog .settings-subheading {
   padding: 0 0 10px;
+}
+
+.version-history {
+  margin: 12px 0;
+  font-size: var(--type-body);
+  color: var(--text-soft);
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+}
+
+.version-history summary {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.version-history summary::-webkit-details-marker {
+  display: none;
+}
+
+.version-history summary::after {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  content: '';
+  border-right: 1.5px solid currentcolor;
+  border-bottom: 1.5px solid currentcolor;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.version-history details[open] > summary::after,
+.version-history[open] > summary::after {
+  transform: translateY(1px) rotate(225deg);
+}
+
+.version-history summary:hover {
+  background: var(--surface-soft);
+}
+
+.version-history summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.version-main {
+  border-top: 1px solid var(--line-soft);
+}
+
+.version-main > :not(summary) {
+  margin-inline: 12px;
+}
+
+.version-history .version-number {
+  font-family: var(--font-mono);
+  font-size: var(--type-sm);
+  color: var(--text-muted);
+}
+
+.version-main > .version-number {
+  padding-top: 8px;
+}
+
+.version-main > summary .version-number {
+  flex: none;
+  color: var(--accent-strong);
+}
+
+.version-history .version-title {
+  font-size: var(--type-body);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.version-changes {
+  padding-left: 16px;
+  margin: 2px 0 12px;
+  line-height: 1.5;
+  list-style: disc;
+}
+
+.version-history .version-patches-heading {
+  padding-top: 10px;
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: var(--text);
+  border-top: 1px solid var(--line-soft);
+}
+
+.version-patches {
+  padding: 0;
+  list-style: none;
+}
+
+.version-history .version-status {
+  padding: 4px 12px 10px;
 }
 
 .settings-footer {

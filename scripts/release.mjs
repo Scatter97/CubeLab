@@ -80,4 +80,6 @@ if (dryRun) {
 
 writeFileSync(releasePath, `${JSON.stringify(next.value, null, 2)}\n`)
 console.log(`Released ${nextVersion} (was ${previousVersion}).`)
-console.log(`Updated ${releaseFile}. Commit and publish this release explicitly.`)
+console.log(
+  `Updated ${releaseFile}. Add ${nextVersion} at the top of src/versionHistory.json, then commit and publish this release explicitly.`,
+)

@@ -8,6 +8,7 @@ export type AppView = 'timer' | 'analytics' | 'training'
 interface AppHeaderProps {
   inspectionEnabled: boolean
   onOpenSettings: () => void
+  onOpenAbout: () => void
   onOpenBackups?: () => void
   backupState?: { connected: boolean; backingUp: boolean; reconnecting?: boolean; percent?: number | null; error: boolean; lastBackupAt: number | string | null }
   settingsLocked: boolean
@@ -23,6 +24,7 @@ interface AppHeaderProps {
 export function AppHeader({
   inspectionEnabled,
   onOpenSettings,
+  onOpenAbout,
   onOpenBackups,
   backupState,
   settingsLocked,
@@ -50,7 +52,16 @@ export function AppHeader({
 
   return (
     <header className={`app-header${phone ? ' is-phone' : ''}`} data-view={view}>
-      {sessionSlot ? <div className="header-session">{sessionSlot}</div> : <div className="brand">
+      {sessionSlot ? <div className="header-session">{sessionSlot}</div> : <button
+        type="button"
+        className="brand"
+        aria-label="About CubeLab"
+        aria-haspopup="dialog"
+        disabled={settingsLocked}
+        title={settingsLocked ? 'Finish or reset the current timer before opening About' : 'About CubeLab'}
+        onClick={onOpenAbout}
+        data-testid="brand-about"
+      >
         <span className="brand-mark">
           <CubeMark size={40} />
         </span>
@@ -61,7 +72,7 @@ export function AppHeader({
           </span>
 
         </span>
-      </div>}
+      </button>}
 
       {phone ? null : <nav className="app-nav" aria-label="Main views">
         <Button

@@ -169,7 +169,7 @@ export function AnalyticsSkeleton(props: SkeletonProps) {
       </section>
       {visible.some(section => section.id === 'overview') && <Overview count={count} />}
       <Analysis tabs={visible.filter(section => section.id !== 'overview')} empty={!count} />
-      {showFooter ? <footer className="analytics-footer" aria-hidden="true"><AppVersion /></footer> : null}
+      {showFooter ? <footer className="analytics-footer" aria-hidden="true"><AppVersion placeholder /></footer> : null}
     </main>
   )
 }
@@ -326,7 +326,7 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true 
           {onePage ? recentPanel : null}
         </div>
         {onePage ? null : recentPanel}
-        {cstimerLayout && showFooter ? <footer className="training-hub-footer"><AppVersion /></footer> : null}
+        {cstimerLayout && showFooter ? <footer className="training-hub-footer"><AppVersion placeholder /></footer> : null}
       </div>
     </main>
   )
@@ -371,7 +371,7 @@ function TrainingWorkspaceSkeleton({ content, cstimerLayout, showFooter = true }
         <div className="session-caption">
           <span>{content.caption}</span>
           {content.attemptsLabel ? <span className="session-footer-summary">{content.attemptsLabel}</span> : null}
-          {showFooter ? <AppVersion /> : null}
+          {showFooter ? <AppVersion placeholder /> : null}
         </div>
       </div>
       <aside className="side-column training-sidebar" aria-hidden="true">

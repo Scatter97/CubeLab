@@ -684,6 +684,32 @@
   white-space: nowrap;
 }
 
+button.app-version {
+  position: relative;
+  padding: 0;
+  pointer-events: auto;
+  background: none;
+  border: 0;
+}
+
+/* The label is small, so its press area reaches past the text. */
+button.app-version::after {
+  position: absolute;
+  inset: -7px -8px;
+  content: '';
+}
+
+button.app-version:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+button.app-version:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .session-caption > .app-version {
   grid-area: version;
   justify-self: end;

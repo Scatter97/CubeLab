@@ -75,7 +75,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Training deletion records | `src/lib/trainingDeletion.ts` |
 | Complete Drive backup, schedule, replacement recovery and local deletions | `src/lib/fullBackup.ts`, `src/lib/fullBackupDrive.ts`, `src/lib/backupSchedule.ts`, `src/lib/personalBestBackup.ts`, `src/hooks/useFullDriveBackup.ts`, `src/lib/driveTransport.ts`, `src/lib/driveSignIn.ts`, `src/lib/replacement.ts`, `src/lib/localDeletions.ts`, `src/lib/startupRecovery.ts`, `src/lib/pendingCompletion.ts` |
 | Recovery copies of settings, session and Training edits and new Training attempts not saved yet | `src/lib/pendingEdits.ts`, `src/lib/training/pendingAttempts.ts` |
-| Display release version and release commands | `src/release.json`, `src/lib/version.ts`, `scripts/release.mjs` |
+| Display release version, version history and release commands | `src/release.json`, `src/versionHistory.json`, `src/lib/version.ts`, `src/lib/versionHistory.ts`, `src/components/VersionHistory.tsx`, `scripts/release.mjs` |
 | Statistics, trimming, session summaries and trend data | `src/lib/stats.ts`, `src/lib/averageTrimming.ts`, `src/lib/timeTrend.ts`, `src/lib/sessions.ts` |
 | Analytics dashboard, filters and reporting | `src/lib/analytics.ts`, `src/lib/analyticsSettings.ts`, `src/components/AnalyticsPage.tsx`, `src/components/AnalyticsCharts.tsx` |
 | OLL/PLL Training workspace, calibration, reports and persistence | `src/lib/training/`, `src/hooks/useTraining.ts`, `src/components/TrainingPage.tsx`, `src/components/training/` |
@@ -306,7 +306,9 @@ patch is `:1`. If no release is made on a day, the record keeps the previous
 release date and patch. Do not increment `MAJOR` without explicit administrator
 approval. Update the release record (and therefore the footer plus Settings →
 About) whenever a release is recorded; ordinary commits, tests and builds do not
-otherwise bump it.
+otherwise bump it. Every release also adds its entry at the top of
+`src/versionHistory.json`: the version, a short title and a change log in plain
+words for people who use CubeLab. `src/lib/versionHistory.test.ts` fails without it.
 
 ## Documentation and delivery
 

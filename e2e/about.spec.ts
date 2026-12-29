@@ -1,0 +1,72 @@
+import { expect, test, type Page } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+
+// Synthetic history only; each test runs in a fresh browser context.
+async function openTimer(page: Page, timerLayout: string) {
+  await page.addInitScript(timerLayout => {
+    if (sessionStorage.getItem('seeded-about')) return
+    sessionStorage.setItem('seeded-about', '1')
+    localStorage.setItem('cubelab:settings:v1', JSON.stringify({ version: 21, settings: { inspectionEnabled: false, timerLayout } }))
+  }, timerLayout)
+  await page.goto('/')
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+}
+
+for (const { name, layout, width, height, opener } of [
+  { name: 'separate', layout: 'separate', width: 1440, height: 900, opener: 'brand-about' },
+  { name: 'merged', layout: 'merged', width: 1440, height: 900, opener: 'brand-about' },
+  { name: 'csTimer version label', layout: 'cstimer', width: 1440, height: 900, opener: 'app-version' },
+  { name: 'phone', layout: 'separate', width: 390, height: 844, opener: 'app-version' },
+  { name: 'phone landscape', layout: 'separate', width: 844, height: 390, opener: 'app-version' },
+]) {
+  test(`About opens with every version: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await openTimer(page, layout)
+    const surface = page.getByTestId('timer-surface')
+    const open = page.getByTestId(opener)
+    const current = await page.getByTestId('app-version').textContent()
+
+    await open.click()
+    const about = page.getByRole('dialog', { name: 'About' })
+    await expect(about).toBeVisible()
+    await expect(surface).toHaveAttribute('data-phase', 'idle')
+
+    // Main versions first, each with its own patches inside.
+    await about.getByText('Versions', { exact: true }).click()
+    const versions = about.locator('.version-main')
+    await expect(versions.first()).toContainText(current!)
+    const numbers = await versions.locator('summary .version-number').allTextContents()
+    expect(numbers.slice(-3)).toEqual(['0.03', '0.02', '0.01'])
+    const main = versions.filter({ has: page.locator('summary', { hasText: '0.09' }) })
+    const patch = main.getByText('0.09.261225:1', { exact: true })
+    await expect(patch).toBeHidden()
+    await main.locator('summary').click()
+    await patch.scrollIntoViewIfNeeded()
+    await expect(patch).toBeInViewport()
+    await expect(about.getByTestId('about-done')).toBeInViewport({ ratio: 1 })
+    expect(await about.evaluate(dialog => dialog.scrollWidth - dialog.clientWidth)).toBe(0)
+    const { violations } = await new AxeBuilder({ page }).include('[data-testid="about-dialog"]').analyze()
+    expect(violations.map(({ id }) => id)).toEqual([])
+
+    // Closing gives the focus back, and Space times the next solve from there.
+    await page.keyboard.press('Escape')
+    await expect(about).toBeHidden()
+    await expect(open).toBeFocused()
+    await page.keyboard.down('Space')
+    await expect(surface).toHaveAttribute('data-phase', 'ready')
+    await page.keyboard.up('Space')
+    await expect(surface).toHaveAttribute('data-phase', 'running')
+    await page.keyboard.press('Space')
+    await expect(surface).toHaveAttribute('data-phase', 'idle')
+    await expect(about).toBeHidden()
+  })
+}
+
+test('Settings lists the versions too, and its search opens them', async ({ page }) => {
+  await openTimer(page, 'separate')
+  await page.getByTestId('settings-button').click()
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  await settings.getByPlaceholder('Search').fill('changelog')
+  await settings.getByRole('button', { name: /Versions/ }).click()
+  await expect(settings.locator('.version-main').first()).toBeVisible()
+})

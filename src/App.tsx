@@ -65,6 +65,7 @@ import { useScrambleSeed } from './hooks/useScrambleSeed'
 import { useSessions } from './hooks/useSessions'
 import { useSettings } from './hooks/useSettings'
 import { ExperimentalUiProvider } from './hooks/useExperimentalUi'
+import { OpenAboutContext } from './hooks/useOpenAbout'
 import { useTheme } from './hooks/useTheme'
 import { useToolPanels } from './hooks/useToolPanels'
 import { readShowUpcomingCase, saveTrainingPresentation, TRAINING_UPCOMING_CASE_KEY } from './lib/training/statisticsPreferences'
@@ -739,6 +740,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   )
 
   const timerActive = timer.state.status !== 'idle'
+  const settingsLocked = timerActive || Boolean(requiredReport) || trainingIdle
   // Typed entry replaces the Timer view's timer. Training always uses the
   // timer, and a solve that is somehow in flight keeps its timer to the end.
   // Phase times come only from the timer, so a phased session always uses it.
@@ -1868,6 +1870,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   return (
     <ExperimentalUiProvider enabled={settings.experimentalUiComponents}>
+    <OpenAboutContext value={settingsLocked ? null : handleOpenAbout}>
     <div
       className={appShellClassName}
       data-accent={settings.appearance.accent ? 'custom' : settings.accentColor}
@@ -1881,9 +1884,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         sessionSlot={phoneSessionInHeader && view === 'timer' ? sessionPanel : null}
         inspectionEnabled={activeInspectionEnabled}
         onOpenSettings={handleOpenSettings}
+        onOpenAbout={handleOpenAbout}
         onOpenBackups={handleOpenHomeBackups}
         backupState={{ connected: driveBackup.connected, backingUp: driveBackup.backingUp, percent: transferPercent(driveBackup.progress), reconnecting: driveBackup.reconnecting, error: Boolean(driveBackup.error || (driveBackup.remembered && !driveBackup.connected)), lastBackupAt: driveBackup.status.lastBackupAt }}
-        settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
+        settingsLocked={settingsLocked}
         storageOk={storageHealthy}
         view={view}
         onNavigate={handleNavigate}
@@ -1910,7 +1914,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             addToolRef={addToolRef}
             allToolsOpen={tools.allOpen}
             toolsDisabled={view !== 'timer'}
-            settingsLocked={timerActive || Boolean(requiredReport) || trainingIdle}
+            settingsLocked={settingsLocked}
             storageOk={storageHealthy}
             backupLabel={driveBackup.reconnecting ? 'Reconnecting Google Drive' : driveBackup.backingUp ? backupProgressLabel(transferPercent(driveBackup.progress)) : driveBackup.error || (driveBackup.remembered && !driveBackup.connected) ? 'Backup needs attention' : driveBackup.connected ? 'Google Drive connected' : 'Google Drive not connected'}
             timerActive={timerActive}
@@ -1929,7 +1933,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           view={view}
           pane={phonePane}
           rail={phoneLandscape}
-          locked={timerActive || Boolean(requiredReport) || trainingIdle}
+          locked={settingsLocked}
           onNavigate={handlePhoneNavigate}
           onOpenSettings={handleOpenSettings}
         />
@@ -2136,6 +2140,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
       {!notifyInSolveDialog && (trainingToastHost ? createPortal(notification, trainingToastHost) : notification)}
     </div>
+    </OpenAboutContext>
     </ExperimentalUiProvider>
   )
 }
