@@ -519,6 +519,8 @@ test('built-in defaults work immediately for a new user and survive refresh with
 })
 
 test('desktop/mobile light/dark Training and dialogs expose accessible controls without horizontal overflow', async ({ page }) => {
+  // Nine full audits take about 30 seconds in Firefox.
+  test.slow()
   await seed(page); await begin(page); await attempt(page)
   await page.getByTestId('settings-button').click()
   await chooseTestOption(page,'theme-setting','system')

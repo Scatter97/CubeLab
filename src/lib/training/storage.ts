@@ -5,30 +5,22 @@ import { isUsableTrainingCalibration, recognitionCount } from './calibration'
 import { trainingOutcome } from './results'
 import { continueTrainingSession } from './visits'
 import { removeArchivedTrainingSession } from './records'
-import { OLL_STANDARD_CASES, PLL_NAMED_CASES } from './catalog/standardCases'
 import { assertTrainingData } from './schema'
 import { stripRetiredAlgorithmTracking } from './retiredAlgorithmTracking'
 import { getApplicationRepository } from '../repository/authority'
 import { isSiteResetInProgress } from '../siteReset'
-import type { TrainingCaseId, TrainingData, TrainingPreferences, TrainingSetPreferences } from './types'
+import { defaultTrainingSetPreferences } from './setPreferences'
+import { TRAINING_SETS, type TrainingData, type TrainingPreferences } from './types'
 
 export const TRAINING_STORAGE_KEY = 'cubelab:training:v1'
 export const TRAINING_SCHEMA_VERSION = 1
-
-function setDefaults(caseIds: readonly string[]): TrainingSetPreferences {
-  return {
-    enabledCaseIds: [...caseIds] as TrainingCaseId[], difficultCaseIds: [],
-    includeSetupMoves: false, selectedPresetId: null,
-    recognition: { renewalDays: 7, renewalAttempts: 100 },
-  }
-}
 
 export function createTrainingPreferences(): TrainingPreferences {
   return {
     version: 1, selectedSetId: 'oll', domain: { ...DEFAULT_TRAINING_DOMAIN_SETTINGS, baseline: { ...DEFAULT_TRAINING_DOMAIN_SETTINGS.baseline } },
     sets: {
-      oll: setDefaults(OLL_STANDARD_CASES.map((c) => c.id)),
-      pll: setDefaults(PLL_NAMED_CASES.map((c) => c.id)),
+      oll: defaultTrainingSetPreferences('oll'),
+      pll: defaultTrainingSetPreferences('pll'),
     },
     preferredAlgorithms: [],
     categories: {
@@ -181,7 +173,7 @@ export function saveTraining(
         !(nextAttribution.kind === 'user-corrected' || (nextAttribution.kind === 'unknown' && nextAttribution.markedAt !== null))) ||
         (resultChanged && !explicitResult)) return { ok: false, reason: 'invalid', error: 'An existing attempt needs an explicit attribution/result correction; captured timing and snapshots are immutable.' }
     }
-    for (const setId of ['oll', 'pll'] as const) {
+    for (const setId of TRAINING_SETS) {
       const added = data.attempts.filter((a) => a.id !== restoredId && !previousAttempts.has(a.id) && a.setId === setId && a.mode === 'recognition' && trainingOutcome(a.result) !== 'unsupported').length
       const required = recognitionCount(current.data, setId) + added
       if ((data.recognitionCounts?.[setId] ?? recognitionCount(data, setId)) < required) return { ok: false, reason: 'invalid', error: 'Recognition high-water counts cannot decrease or omit new completions.' }

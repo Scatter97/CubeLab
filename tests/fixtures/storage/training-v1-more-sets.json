@@ -1,0 +1,632 @@
+{
+  "version": 1,
+  "preferences": {
+    "version": 1,
+    "selectedSetId": "zbll",
+    "domain": {
+      "version": 1,
+      "requireRecalibrationWhenDue": false,
+      "baseline": {
+        "kind": "days",
+        "count": 90
+      },
+      "trimPercent": 5,
+      "inactivityMinutes": 15
+    },
+    "sets": {
+      "oll": {
+        "enabledCaseIds": [
+          "oll:1",
+          "oll:2",
+          "oll:3",
+          "oll:4",
+          "oll:5",
+          "oll:6",
+          "oll:7",
+          "oll:8",
+          "oll:9",
+          "oll:10",
+          "oll:11",
+          "oll:12",
+          "oll:13",
+          "oll:14",
+          "oll:15",
+          "oll:16",
+          "oll:17",
+          "oll:18",
+          "oll:19",
+          "oll:20",
+          "oll:21",
+          "oll:22",
+          "oll:23",
+          "oll:24",
+          "oll:25",
+          "oll:26",
+          "oll:27",
+          "oll:28",
+          "oll:29",
+          "oll:30",
+          "oll:31",
+          "oll:32",
+          "oll:33",
+          "oll:34",
+          "oll:35",
+          "oll:36",
+          "oll:37",
+          "oll:38",
+          "oll:39",
+          "oll:40",
+          "oll:41",
+          "oll:42",
+          "oll:43",
+          "oll:44",
+          "oll:45",
+          "oll:46",
+          "oll:47",
+          "oll:48",
+          "oll:49",
+          "oll:50",
+          "oll:51",
+          "oll:52",
+          "oll:53",
+          "oll:54",
+          "oll:55",
+          "oll:56",
+          "oll:57"
+        ],
+        "difficultCaseIds": [],
+        "includeSetupMoves": false,
+        "selectedPresetId": null,
+        "recognition": {
+          "renewalDays": 7,
+          "renewalAttempts": 100
+        }
+      },
+      "pll": {
+        "enabledCaseIds": [
+          "pll:aa",
+          "pll:ab",
+          "pll:e",
+          "pll:f",
+          "pll:ga",
+          "pll:gb",
+          "pll:gc",
+          "pll:gd",
+          "pll:h",
+          "pll:ja",
+          "pll:jb",
+          "pll:na",
+          "pll:nb",
+          "pll:ra",
+          "pll:rb",
+          "pll:t",
+          "pll:ua",
+          "pll:ub",
+          "pll:v",
+          "pll:y",
+          "pll:z"
+        ],
+        "difficultCaseIds": [],
+        "includeSetupMoves": false,
+        "selectedPresetId": null,
+        "recognition": {
+          "renewalDays": 7,
+          "renewalAttempts": 100
+        }
+      },
+      "f2l": {
+        "enabledCaseIds": [
+          "f2l:4",
+          "f2l:37"
+        ],
+        "difficultCaseIds": [],
+        "includeSetupMoves": false,
+        "selectedPresetId": null,
+        "recognition": {
+          "renewalDays": 7,
+          "renewalAttempts": 100
+        }
+      },
+      "coll": {
+        "enabledCaseIds": [
+          "coll:t1",
+          "coll:as6"
+        ],
+        "difficultCaseIds": [],
+        "includeSetupMoves": true,
+        "selectedPresetId": null,
+        "recognition": {
+          "renewalDays": 7,
+          "renewalAttempts": 100
+        }
+      },
+      "zbll": {
+        "enabledCaseIds": [
+          "zbll:t1-07",
+          "zbll:h4-02"
+        ],
+        "difficultCaseIds": [
+          "zbll:t1-07"
+        ],
+        "includeSetupMoves": false,
+        "selectedPresetId": null,
+        "recognition": {
+          "renewalDays": 7,
+          "renewalAttempts": 100
+        }
+      }
+    },
+    "preferredAlgorithms": [],
+    "categories": {
+      "oll:execution": {
+        "recognitionMetric": "raw"
+      },
+      "oll:recognition": {
+        "recognitionMetric": "raw"
+      },
+      "pll:execution": {
+        "recognitionMetric": "raw"
+      },
+      "pll:recognition": {
+        "recognitionMetric": "raw"
+      }
+    },
+    "reportSettings": {}
+  },
+  "recognitionCounts": {
+    "oll": 0,
+    "pll": 0,
+    "coll": 1
+  },
+  "attempts": [
+    {
+      "version": 1,
+      "rulesVersion": 1,
+      "id": "fixture-1",
+      "setId": "f2l",
+      "mode": "execution",
+      "categoryId": "f2l:execution",
+      "caseId": "f2l:37",
+      "createdAt": 1798526090519.5,
+      "visitId": "fixture-2",
+      "rawMs": 1830.5,
+      "result": {
+        "status": "valid",
+        "penalty": "none"
+      },
+      "preferredAlgorithmAtStart": null,
+      "algorithmTracking": false,
+      "attribution": {
+        "kind": "unknown",
+        "markedAt": null
+      },
+      "setup": {
+        "version": 1,
+        "generatedAt": 1798526027360,
+        "generatorVersion": "verified-built-in-setup:v1",
+        "generatorAlgorithm": {
+          "id": "f2l:37:alg:default-v1",
+          "revision": 1,
+          "notation": "R U' R U2 F R2 F' U2 R2"
+        },
+        "generated": {
+          "mode": "execution",
+          "caseId": "f2l:37",
+          "setId": "f2l",
+          "auf": "",
+          "scramble": "F' U F' U2 R' F2 R U2 F2",
+          "targetAlgorithmId": "f2l:37:alg:default-v1",
+          "targetAlgorithmNotation": "R U' R U2 F R2 F' U2 R2",
+          "precursor": null,
+          "targetHidden": false,
+          "verification": {
+            "identity": "f2l:37",
+            "canonicalSignature": "s0|s1",
+            "targetF2lSolved": false,
+            "targetIsStandardFrame": true,
+            "targetMatchesCase": true,
+            "exactTargetReached": true,
+            "algorithmSolvesTargetUpToAuf": true,
+            "recognition": null
+          }
+        }
+      },
+      "precursorId": null,
+      "calibration": null,
+      "estimatedRecognitionExecutionMs": null
+    },
+    {
+      "version": 1,
+      "rulesVersion": 1,
+      "id": "fixture-3",
+      "setId": "f2l",
+      "mode": "execution",
+      "categoryId": "f2l:execution",
+      "caseId": "f2l:4",
+      "createdAt": 1798526095429.5,
+      "visitId": "fixture-2",
+      "rawMs": 2410,
+      "result": {
+        "status": "valid",
+        "penalty": "dnf"
+      },
+      "preferredAlgorithmAtStart": null,
+      "algorithmTracking": false,
+      "attribution": {
+        "kind": "unknown",
+        "markedAt": null
+      },
+      "setup": {
+        "version": 1,
+        "generatedAt": 1798526027925,
+        "generatorVersion": "verified-built-in-setup:v1",
+        "generatorAlgorithm": {
+          "id": "f2l:4:alg:default-v1",
+          "revision": 1,
+          "notation": "R U R'"
+        },
+        "generated": {
+          "mode": "execution",
+          "caseId": "f2l:4",
+          "setId": "f2l",
+          "auf": "U",
+          "scramble": "U R L U' R2 U L' U' R",
+          "targetAlgorithmId": "f2l:4:alg:default-v1",
+          "targetAlgorithmNotation": "R U R'",
+          "precursor": null,
+          "targetHidden": false,
+          "verification": {
+            "identity": "f2l:4",
+            "canonicalSignature": "01|20",
+            "targetF2lSolved": false,
+            "targetIsStandardFrame": true,
+            "targetMatchesCase": true,
+            "exactTargetReached": true,
+            "algorithmSolvesTargetUpToAuf": true,
+            "recognition": null
+          }
+        }
+      },
+      "precursorId": null,
+      "calibration": null,
+      "estimatedRecognitionExecutionMs": null,
+      "resultCorrectedAt": 1798526095429.5
+    },
+    {
+      "version": 1,
+      "rulesVersion": 1,
+      "id": "fixture-4",
+      "setId": "coll",
+      "mode": "recognition",
+      "categoryId": "coll:recognition",
+      "caseId": "coll:as6",
+      "createdAt": 1798526168349.75,
+      "visitId": "fixture-5",
+      "rawMs": 3120.25,
+      "result": {
+        "status": "valid",
+        "penalty": "none"
+      },
+      "preferredAlgorithmAtStart": null,
+      "algorithmTracking": false,
+      "attribution": {
+        "kind": "unknown",
+        "markedAt": null
+      },
+      "setup": {
+        "version": 1,
+        "generatedAt": 1798526029138,
+        "generatorVersion": "verified-built-in-setup:v1",
+        "generatorAlgorithm": {
+          "id": "coll:as6:alg:default-v1",
+          "revision": 1,
+          "notation": "R' U' R U' L U' R' U L' U2 R"
+        },
+        "generated": {
+          "mode": "recognition",
+          "caseId": "coll:as6",
+          "setId": "coll",
+          "auf": "U",
+          "scramble": "U R' U2 R U R' U2 F U' F' U' R F U2 F' U' R U R' U'",
+          "targetAlgorithmId": "coll:as6:alg:default-v1",
+          "targetAlgorithmNotation": "R' U' R U' L U' R' U L' U2 R",
+          "precursor": "U R U' R'",
+          "targetHidden": true,
+          "verification": {
+            "identity": "coll:as6",
+            "canonicalSignature": "0111|0321",
+            "targetF2lSolved": true,
+            "targetIsStandardFrame": true,
+            "targetMatchesCase": true,
+            "exactTargetReached": true,
+            "algorithmSolvesTargetUpToAuf": true,
+            "recognition": {
+              "precursor": "U R U' R'",
+              "preStateF2lSolved": false,
+              "preStateThreeSlotsSolved": true,
+              "preStateMatchesRequiredConfiguration": true,
+              "precursorReturnsTargetExactly": true,
+              "preStateIsNotPllOriented": null
+            }
+          }
+        }
+      },
+      "precursorId": "coll:fr-insertion:v1",
+      "calibration": {
+        "version": 1,
+        "protocol": "fixed-inverse-precursor:v1",
+        "id": "fixture-6",
+        "setId": "coll",
+        "precursorId": "coll:fr-insertion:v1",
+        "precursorNotation": "U R U' R'",
+        "samplesMs": [
+          610,
+          640,
+          655,
+          670,
+          700,
+          720,
+          745
+        ],
+        "medianMs": 670,
+        "measuredAt": 1798526162729.5,
+        "recognitionAttemptsAtMeasurement": 0,
+        "renewal": {
+          "days": 7,
+          "recognitionAttempts": 100
+        },
+        "source": "initial",
+        "invalidSampleCount": 0
+      },
+      "estimatedRecognitionExecutionMs": 2450.25
+    },
+    {
+      "version": 1,
+      "rulesVersion": 1,
+      "id": "fixture-7",
+      "setId": "zbll",
+      "mode": "execution",
+      "categoryId": "zbll:execution",
+      "caseId": "zbll:t1-07",
+      "createdAt": 1798526234799.75,
+      "visitId": "fixture-8",
+      "rawMs": 2950,
+      "result": {
+        "status": "valid",
+        "penalty": "none"
+      },
+      "preferredAlgorithmAtStart": null,
+      "algorithmTracking": false,
+      "attribution": {
+        "kind": "unknown",
+        "markedAt": null
+      },
+      "setup": {
+        "version": 1,
+        "generatedAt": 1798526030002,
+        "generatorVersion": "verified-built-in-algorithm:v1",
+        "generatorAlgorithm": {
+          "id": "zbll:t1-07:alg:default-v1",
+          "revision": 1,
+          "notation": "R U2 R' U' R U' R' U R U R' U R U2 R'"
+        },
+        "generated": {
+          "mode": "execution",
+          "caseId": "zbll:t1-07",
+          "setId": "zbll",
+          "auf": "U'",
+          "scramble": "U' R U2 R' U' R U' R' U' R U R' U R U2 R'",
+          "targetAlgorithmId": "zbll:t1-07:alg:default-v1",
+          "targetAlgorithmNotation": "R U2 R' U' R U' R' U R U R' U R U2 R'",
+          "precursor": null,
+          "targetHidden": false,
+          "verification": {
+            "identity": "zbll:t1-07",
+            "canonicalSignature": "0021|0123|0312",
+            "targetF2lSolved": true,
+            "targetIsStandardFrame": true,
+            "targetMatchesCase": true,
+            "exactTargetReached": true,
+            "algorithmSolvesTargetUpToAuf": true,
+            "recognition": null
+          }
+        }
+      },
+      "precursorId": null,
+      "calibration": null,
+      "estimatedRecognitionExecutionMs": null
+    }
+  ],
+  "visits": [
+    {
+      "version": 1,
+      "id": "fixture-2",
+      "startedAt": 1798526086189,
+      "endedAt": 1798526096429.5,
+      "startedCategoryId": "f2l:execution",
+      "categoryIds": [
+        "f2l:execution"
+      ],
+      "attemptIds": [
+        "fixture-1",
+        "fixture-3"
+      ],
+      "summaryId": null,
+      "lifecycle": {
+        "version": 1,
+        "lastActivityAt": 1798526095429.5,
+        "baseline": {
+          "kind": "days",
+          "count": 90
+        },
+        "inactivityMinutes": 15,
+        "endReason": "navigation",
+        "reportPending": false,
+        "reportDestination": "timer"
+      },
+      "session": {
+        "version": 1,
+        "name": "Pairs",
+        "cases": [
+          {
+            "caseId": "f2l:4",
+            "algorithm": {
+              "id": "f2l:4:alg:default-v1",
+              "revision": 1,
+              "notation": "R U R'"
+            }
+          },
+          {
+            "caseId": "f2l:37",
+            "algorithm": {
+              "id": "f2l:37:alg:default-v1",
+              "revision": 1,
+              "notation": "R U' R U2 F R2 F' U2 R2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": 1,
+      "id": "fixture-5",
+      "startedAt": 1798526162729.5,
+      "endedAt": 1798526169349.75,
+      "startedCategoryId": "coll:recognition",
+      "categoryIds": [
+        "coll:recognition"
+      ],
+      "attemptIds": [
+        "fixture-4"
+      ],
+      "summaryId": null,
+      "lifecycle": {
+        "version": 1,
+        "lastActivityAt": 1798526168349.75,
+        "baseline": {
+          "kind": "days",
+          "count": 90
+        },
+        "inactivityMinutes": 15,
+        "endReason": "navigation",
+        "reportPending": false,
+        "reportDestination": "timer"
+      },
+      "session": {
+        "version": 1,
+        "name": "Corners",
+        "cases": [
+          {
+            "caseId": "coll:t1",
+            "algorithm": {
+              "id": "coll:t1:alg:default-v1",
+              "revision": 1,
+              "notation": "R U2 R' U' R U' R2 U2 R U R' U R"
+            }
+          },
+          {
+            "caseId": "coll:as6",
+            "algorithm": {
+              "id": "coll:as6:alg:default-v1",
+              "revision": 1,
+              "notation": "R' U' R U' L U' R' U L' U2 R"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": 1,
+      "id": "fixture-8",
+      "startedAt": 1798526229349.75,
+      "endedAt": 1798526235799.75,
+      "startedCategoryId": "zbll:execution",
+      "categoryIds": [
+        "zbll:execution"
+      ],
+      "attemptIds": [
+        "fixture-7"
+      ],
+      "summaryId": null,
+      "lifecycle": {
+        "version": 1,
+        "lastActivityAt": 1798526234799.75,
+        "baseline": {
+          "kind": "days",
+          "count": 90
+        },
+        "inactivityMinutes": 15,
+        "endReason": "navigation",
+        "reportPending": false,
+        "reportDestination": "timer"
+      },
+      "session": {
+        "version": 1,
+        "name": "Last layer",
+        "cases": [
+          {
+            "caseId": "zbll:t1-07",
+            "algorithm": {
+              "id": "zbll:t1-07:alg:default-v1",
+              "revision": 1,
+              "notation": "R U2 R' U' R U' R' U R U R' U R U2 R'"
+            }
+          },
+          {
+            "caseId": "zbll:h4-02",
+            "algorithm": {
+              "id": "zbll:h4-02:alg:default-v1",
+              "revision": 1,
+              "notation": "R' U L' U' L U' F2 R' F2 R2 U' R' U2 R"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "presets": [
+    {
+      "version": 1,
+      "id": "fixture-9",
+      "name": "Hard ZBLL",
+      "setId": "zbll",
+      "caseIds": [
+        "zbll:t1-07"
+      ],
+      "includeSetupMoves": false,
+      "kind": "user",
+      "createdAt": 1798526295799.75,
+      "updatedAt": 1798526295799.75
+    }
+  ],
+  "customAlgorithms": [],
+  "calibrations": [
+    {
+      "version": 1,
+      "protocol": "fixed-inverse-precursor:v1",
+      "id": "fixture-6",
+      "setId": "coll",
+      "precursorId": "coll:fr-insertion:v1",
+      "precursorNotation": "U R U' R'",
+      "samplesMs": [
+        610,
+        640,
+        655,
+        670,
+        700,
+        720,
+        745
+      ],
+      "medianMs": 670,
+      "measuredAt": 1798526162729.5,
+      "recognitionAttemptsAtMeasurement": 0,
+      "renewal": {
+        "days": 7,
+        "recognitionAttempts": 100
+      },
+      "source": "initial",
+      "invalidSampleCount": 0
+    }
+  ],
+  "activeVisitId": null
+}

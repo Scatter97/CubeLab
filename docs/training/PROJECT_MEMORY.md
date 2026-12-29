@@ -5145,6 +5145,45 @@ the feature is reimplemented. Current behavior:
 - Training stays at schema v1. Session begin, continue and end, and deletions,
   have no recovery copy.
 
+### E22. F2L, COLL and ZBLL — 2026-12-29
+
+Joshua asked for more training sets: F2L first, then COLL and ZBLL.
+
+- `TRAINING_SETS` in `src/lib/training/types.ts` is `f2l`, `oll`, `pll`, `coll`,
+  `zbll`. There are 41, 57, 21, 40 and 472 cases. ZBLL has the families T, U, L,
+  Pi, Sune and Antisune (72 each) and H (40).
+- **Case lists are derived.** `catalog/zbllCases.ts` lists every last-layer state
+  with oriented edges and unoriented corners, up to a U turn before and after.
+  COLL is the same without the edges. F2L is every position of one corner and
+  edge pair for the front-right slot. Identity comes from the cube state.
+- **Names.** F2L and COLL use the common public numbers. ZBLL has no shared
+  numbering, so `ZBLL T1-07` is case 7 of COLL T1 in CubeLab's own order. Stored
+  IDs such as `zbll:t1-07` must never be renumbered.
+- **Algorithms are CubeLab's own.** `scripts/training/generate-algorithms.mjs`
+  searches for them and writes `catalog/moreAlgorithms.ts`. No published list was
+  copied, so F12 does not apply to them. They are not shown in the UI. F2L and
+  COLL setups carry `verified-built-in-setup:v1`; ZBLL setups carry
+  `verified-built-in-algorithm:v1`, as in OLL and PLL.
+- **Setups.** `setupNotation` undoes a different algorithm for the same case. F2L
+  has eight per case, each with its own last layer. COLL uses the algorithm of
+  every ZBLL case with those corners. Each setup
+  is still checked to reach the case, and the target algorithm to finish it.
+- **Goals.** F2L stops when the first two layers are solved, COLL when the corners
+  are solved, ZBLL when the cube is solved. The setup check accepts a last U turn in COLL and
+  ZBLL. The practice help counts that turn in ZBLL, as in PLL, and not in COLL.
+- **Recognition** exists for COLL and ZBLL with the OLL insertion `U R U' R'`, each
+  with its own calibration, renewal and count. F2L is execution only: the pair
+  itself is the target, so a precursor would not hide it.
+- **Defaults.** Every F2L and COLL case; the T family for ZBLL.
+- **Diagrams.** `scripts/training/generate-sprites.mjs` writes nine static sprite
+  files. F2L shows three faces with a gray last layer. COLL and ZBLL show the top
+  with side stickers, and COLL leaves its edges gray. They use a standard cube with yellow on
+  top and green in front, so orange is on the right. The 78 approved OLL and PLL
+  files are unchanged; the PLL files still show red on the right, a mirror image.
+- **Storage** stays at v1. New sets are optional and absent until used. The safety
+  review, including downgrades, is in
+  [tests/fixtures/storage/README.md](../../tests/fixtures/storage/README.md).
+
 ## K. Change log
 
 | Date | Change |

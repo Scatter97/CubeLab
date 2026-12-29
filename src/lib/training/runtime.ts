@@ -1,12 +1,15 @@
 /** Runtime chooses read-only built-in defaults or user algorithms and verifies every setup. */
-import { STANDARD_CASE_BY_ID } from './catalog/standardCases'
+import { setupAlgorithms } from './catalog/trainingAlgorithms'
+import { trainingCase } from './catalog/trainingCases'
 import type { TrainingAlgorithmRecord } from './catalog/types'
-import type {
-  TrainingCaseId,
-  TrainingCategoryId,
-  TrainingCustomAlgorithm,
-  TrainingData,
-  TrainingSetupSnapshot,
+import { trainingSetPreferences } from './setPreferences'
+import {
+  trainingSetOf,
+  type TrainingCaseId,
+  type TrainingCategoryId,
+  type TrainingCustomAlgorithm,
+  type TrainingData,
+  type TrainingSetupSnapshot,
 } from './types'
 import { createId } from '../id'
 import { loadCube3Model, AUF_ALGS } from './cube3'
@@ -38,7 +41,7 @@ export async function verifyCustomAlgorithm(
   notation: string,
   previous?: Pick<TrainingCustomAlgorithm, 'id' | 'version'>,
 ): Promise<TrainingCustomAlgorithm> {
-  const definition = STANDARD_CASE_BY_ID.get(caseId)
+  const definition = trainingCase(caseId)
   if (!definition) throw Error('Unknown Training case.')
   const { verifyAlgorithmForCase } = await import('./algorithms')
   const verified = verifyAlgorithmForCase({
@@ -72,10 +75,10 @@ export async function prepareTrainingSetup(
   previousCase: string | null,
   retryCase?: TrainingCaseId,
 ): Promise<TrainingSetupSnapshot> {
-  const setId = category.startsWith('oll') ? 'oll' : 'pll'
+  const setId = trainingSetOf(category)
   const mode = category.endsWith('recognition') ? 'recognition' : 'execution'
   const session = activeTrainingSession(data)?.session
-  const enabled = session?.cases.map(choice => choice.caseId) ?? data.preferences.sets[setId].enabledCaseIds
+  const enabled = session?.cases.map(choice => choice.caseId) ?? trainingSetPreferences(data.preferences, setId).enabledCaseIds
   // Missing generators constrain eligibility explicitly; never substitute a different case after a verification failure.
   const available = session ? enabled : enabled.filter((id) => availableAlgorithm(data, id))
   if (available.length < (mode === 'recognition' ? 2 : 1)) {
@@ -99,8 +102,9 @@ export async function prepareTrainingSetup(
   const captured = session?.cases.find(choice => choice.caseId === caseId)?.algorithm
   const selected = captured ? resolveCapturedAlgorithm(data, caseId, captured) : resolvePreferredAlgorithm(data, caseId)
   if (!selected) throw Error('This case has no usable verified algorithm.')
-  const caseDefinition = STANDARD_CASE_BY_ID.get(caseId)!
+  const caseDefinition = trainingCase(caseId)!
   const { generateTrainingSetup } = await import('./setupGeneration')
+  const setups = setupAlgorithms(caseId)
   const generated = generateTrainingSetup({
     model: await loadCube3Model(),
     caseDefinition: {
@@ -109,6 +113,7 @@ export async function prepareTrainingSetup(
       generatorAlgorithmId: selected.record.id,
     },
     algorithms: [selected.record],
+    setupNotation: setups[Math.floor(Math.random() * setups.length)],
     mode,
     auf: AUF_ALGS[Math.floor(Math.random() * AUF_ALGS.length)],
   })
@@ -116,7 +121,9 @@ export async function prepareTrainingSetup(
     version: 1,
     generatedAt: Date.now(),
     generatorVersion:
-      selected.source === 'built-in'
+      setups.length
+        ? 'verified-built-in-setup:v1'
+        : selected.source === 'built-in'
         ? 'verified-built-in-algorithm:v1'
         : 'verified-user-algorithm:v2',
     generatorAlgorithm: selected.snapshot,

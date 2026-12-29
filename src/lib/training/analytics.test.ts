@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { buildTrainingAnalytics } from './analytics'
 import { calibration, NOW, setup } from './persistenceFixtures.test-support'
 import { createTrainingAttempt } from './records'
-import type { TrainingMode, TrainingSetId } from './types'
+import { hasRecognition, type TrainingMode, type TrainingSetId } from './types'
 
 function attempt(setId: TrainingSetId, mode: TrainingMode, id: string, rawMs: number, time: number, dnf = false) {
   return createTrainingAttempt({
     id, visitId: id, rawMs, createdAt: time, setup: { ...setup(setId, mode), generatedAt: time },
-    calibration: mode === 'recognition' ? calibration(setId) : null,
+    calibration: mode === 'recognition' && hasRecognition(setId) ? calibration(setId) : null,
     result: { status: 'valid', penalty: dnf ? 'dnf' : 'none' },
   })
 }

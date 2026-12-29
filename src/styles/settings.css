@@ -69,19 +69,6 @@
   margin-bottom: 8px;
 }
 
-.settings-badge {
-  padding: 2px 5px;
-  font-family: var(--font-mono);
-  font-size: var(--type-xs);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: 0.06em;
-  color: var(--accent-strong);
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-line);
-  border-radius: 2px;
-}
-
 .settings-row {
   display: flex;
   gap: 16px;

@@ -70,7 +70,8 @@ import { OpenAboutContext } from './hooks/useOpenAbout'
 import { useTheme } from './hooks/useTheme'
 import { useToolPanels } from './hooks/useToolPanels'
 import { readShowUpcomingCase, saveTrainingPresentation, TRAINING_UPCOMING_CASE_KEY } from './lib/training/statisticsPreferences'
-import type { TrainingDomainSettings, TrainingSetId } from './lib/training/types'
+import type { TrainingRenewals } from './lib/training/controller'
+import type { TrainingDomainSettings } from './lib/training/types'
 import { useTraining } from './hooks/useTraining'
 import { useLocalDeletions } from './hooks/useLocalDeletions'
 import { useFullDriveBackup } from './hooks/useFullDriveBackup'
@@ -274,10 +275,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const handleUpdateTrainingSettings = useCallback(
     (
       domain: TrainingDomainSettings,
-      renewals: Record<
-        TrainingSetId,
-        { renewalDays: number; renewalAttempts: number }
-      >,
+      renewals: TrainingRenewals,
     ) => {
       return training.controller.updateGlobalSettings(domain, renewals)
     },

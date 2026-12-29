@@ -411,6 +411,18 @@ These are current boundaries; dated repair details are in the
   copied compilation or artwork. Written permission or legal review remains
   advisable before broader redistribution. See
   [Training memory E13](docs/training/PROJECT_MEMORY.md#e13-built-in-default-ollpll-catalog--2026-11-10).
+- **F2L, COLL and ZBLL.** The algorithms come from CubeLab's own search, so they
+  are short but not chosen for finger tricks and may differ from published ones.
+  They are stored for checking setups and are not shown. F2L and COLL use the
+  common public case numbers. ZBLL has no shared numbering, so its numbers are
+  CubeLab's own. Each case is practiced from one angle, F2L only in the
+  front-right slot with eight last layers per case. Each session of all 472 ZBLL
+  cases adds about 125 KB to the local database, and saving slows as such sessions
+  build up: about three times the time of OLL sessions after 100 of them. One
+  family at a time stays close to OLL. After a session, calibration or preset of a
+  new set is saved, builds from before this feature cannot open any local CubeLab
+  data, the Timer included, or a backup of it. The data stays intact. A tab still
+  running such a build cannot save until it is reloaded.
 
 ## Onboarding
 

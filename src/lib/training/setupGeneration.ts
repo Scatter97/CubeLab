@@ -21,7 +21,9 @@ import {
   isF2lSolved,
   isFixedOllPreInsertionState,
   isIdentical,
+  invertState,
   isStandardFrame,
+  isLastLayerInU,
   type Auf,
   type Cube3Model,
   type Cube3State,
@@ -32,11 +34,12 @@ import {
   verifyAlgorithmRecordForCase,
   type VerifiedAlgorithm,
 } from './algorithms'
-import { assertCaseState, type CaseIdentity } from './caseState'
+import { assertCaseState, lastLayerOf, type CaseIdentity } from './caseState'
 import type {
   TrainingAlgorithmRecord,
   TrainingCaseDefinition,
 } from './catalog/types'
+import { normalizeAlgorithmFrame } from './frame'
 import { invertAlgorithm, normalizeCatalogAlgorithm } from './notation'
 
 export type TrainingSetupMode = 'execution' | 'recognition'
@@ -48,6 +51,11 @@ export interface GenerateTrainingSetupInput {
   readonly mode: TrainingSetupMode
   /** Pre-AUF variation (U^k before the selected case state). */
   readonly auf?: Auf
+  /**
+   * Another algorithm for the same case, whose inverse sets it up. It changes only what
+   * the case leaves open: the last layer for F2L, the last-layer edges for COLL.
+   */
+  readonly setupNotation?: string
   /** Bounded number of candidate algorithms to try. */
   readonly maxCandidateAttempts?: number
   readonly verifiedAt?: string
@@ -136,7 +144,7 @@ function recognitionVerification(
   }
 
   // The case kind decides which prescribed precursor is mandatory.
-  if (caseKind === 'oll-orientation') {
+  if (caseKind === 'oll-orientation' || caseKind === 'coll-corners' || caseKind === 'zbll-last-layer') {
     const analysis = analyzeOllInsertion(target)
     if (!analysis.ok) {
       throw new SetupGenerationError(
@@ -221,6 +229,14 @@ function recognitionVerification(
   }
 }
 
+/** True when the case's own goal is reached. */
+function reachesGoal(kind: TrainingCaseDefinition['kind'], state: Cube3State): boolean {
+  if (kind === 'f2l-pair') return isStandardFrame(state) && isF2lSolved(state) && isLastLayerInU(state)
+  if (kind !== 'coll-corners') return solvesUpToAuf(state)
+  const { corners, twists } = lastLayerOf(state)
+  return twists.every((twist) => twist === 0) && corners.every((piece, index) => piece === (corners[0]! + index) % 4)
+}
+
 function tryCandidate(
   input: GenerateTrainingSetupInput,
   algorithm: TrainingAlgorithmRecord,
@@ -239,8 +255,9 @@ function tryCandidate(
     input.verifiedAt ?? 'runtime',
   )
 
-  const target = applyPreAuf(verified.caseState, auf)
-  const setupBase = invertAlgorithm(verified.frame.frameNormalized)
+  const source = input.setupNotation === undefined ? verified.frame : normalizeAlgorithmFrame(input.model, input.setupNotation)
+  const target = applyPreAuf(invertState(source.generatedState), auf)
+  const setupBase = invertAlgorithm(source.frameNormalized)
   const setup = joinAlgorithms(auf, setupBase)
   const actualTarget = applyAlgorithm(input.model.solved, setup)
 
@@ -265,14 +282,15 @@ function tryCandidate(
     )
   }
 
-  if (!isF2lSolved(actualTarget)) {
+  const targetF2lSolved = isF2lSolved(actualTarget)
+  if (targetF2lSolved === (input.caseDefinition.kind === 'f2l-pair')) {
     throw new SetupGenerationError(
-      `Algorithm ${algorithm.id} setup target does not have a solved F2L.`,
+      `Algorithm ${algorithm.id} setup target has the wrong F2L state.`,
     )
   }
 
   const applied = applyAlgorithm(actualTarget, verified.frame.frameNormalized)
-  const algorithmSolvesTargetUpToAuf = solvesUpToAuf(applied)
+  const algorithmSolvesTargetUpToAuf = reachesGoal(input.caseDefinition.kind, applied)
   if (!algorithmSolvesTargetUpToAuf) {
     throw new SetupGenerationError(
       `Algorithm ${algorithm.id} does not solve its generated target up to AUF.`,
@@ -309,7 +327,7 @@ function tryCandidate(
     verification: {
       identity: input.caseDefinition.id,
       canonicalSignature: identity.canonicalSignature,
-      targetF2lSolved: true,
+      targetF2lSolved,
       targetIsStandardFrame: true,
       targetMatchesCase: true,
       exactTargetReached: true,

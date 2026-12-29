@@ -3,10 +3,10 @@ import { isDateTimestamp } from '../dates'
 import { trainingOutcome } from './results'
 import { assertBaselinePolicy, assertTrainingDomainSettings } from './settings'
 import type { TrainingBaselinePolicy, TrainingDomainSettings } from './types'
-import { STANDARD_CASE_BY_ID } from './catalog/standardCases'
-import { BUILT_IN_ALGORITHM_BY_ID } from './catalog/defaultAlgorithms'
+import { builtInAlgorithm } from './catalog/trainingAlgorithms'
+import { trainingCase } from './catalog/trainingCases'
 import { normalizeCatalogAlgorithm } from './notation'
-import { TRAINING_CATEGORIES, TRAINING_PRECURSORS, type TrainingAlgorithmSnapshot, type TrainingCategoryId, type TrainingData, type TrainingSetId } from './types'
+import { hasRecognition, TRAINING_CATEGORIES, TRAINING_PRECURSORS, TRAINING_SETS, TRAINING_STORED_SETS, trainingSetOf, type TrainingAlgorithmSnapshot, type TrainingCategoryId, type TrainingData, type TrainingSetId } from './types'
 
 export class TrainingValidationError extends Error {
   constructor(path: string, detail: string) {
@@ -59,8 +59,8 @@ function version(value: unknown, path: string): void {
 }
 
 function set(value: unknown, path: string): TrainingSetId {
-  check(value === 'oll' || value === 'pll', path)
-  return value
+  check((TRAINING_SETS as readonly unknown[]).includes(value), path)
+  return value as TrainingSetId
 }
 
 function category(value: unknown, path: string): asserts value is TrainingCategoryId {
@@ -69,7 +69,7 @@ function category(value: unknown, path: string): asserts value is TrainingCatego
 
 function caseId(value: unknown, path: string, setId?: TrainingSetId): string {
   const id = text(value, path)
-  const definition = STANDARD_CASE_BY_ID.get(id)
+  const definition = trainingCase(id)
   check(definition && (!setId || definition.setId === setId), path, 'unknown, skip or wrong-set case')
   return id
 }
@@ -112,13 +112,20 @@ function algorithmSnapshot(value: unknown, path: string): Record<string, unknown
   return a
 }
 
+/** Every session keeps an algorithm per case, so the same few hundred notations are checked over and over. */
+const checkedNotations = new Set<string>()
+
 function notation(value: unknown, path: string): string {
   const result = text(value, path)
+  if (checkedNotations.has(result)) return result
   try { normalizeCatalogAlgorithm(result) } catch { throw new TrainingValidationError(path, 'invalid algorithm notation') }
+  if (checkedNotations.size >= 5000) checkedNotations.clear()
+  checkedNotations.add(result)
   return result
 }
 
 function precursor(setId: TrainingSetId, id: unknown, alg: unknown, path: string): void {
+  check(hasRecognition(setId), path, 'this set has no recognition training')
   check(id === TRAINING_PRECURSORS[setId].id && alg === TRAINING_PRECURSORS[setId].notation, path, 'wrong fixed precursor')
 }
 
@@ -160,13 +167,15 @@ export function validateTrainingSetup(value: unknown, path = 'setup'): void {
   check(g.targetAlgorithmId === generator.id, `${path}.generatorAlgorithm`, 'generator ID mismatch')
   check(g.targetHidden === (g.mode === 'recognition'), `${path}.generated.targetHidden`)
   const v = object(g.verification, `${path}.generated.verification`)
-  check(v.identity === id && v.canonicalSignature === STANDARD_CASE_BY_ID.get(id)!.canonicalSignature, `${path}.verification`, 'case verification identity mismatch')
-  for (const key of ['targetF2lSolved', 'targetIsStandardFrame', 'targetMatchesCase', 'exactTargetReached', 'algorithmSolvesTargetUpToAuf']) {
+  check(v.identity === id && v.canonicalSignature === trainingCase(id)!.canonicalSignature, `${path}.verification`, 'case verification identity mismatch')
+  check(v.targetF2lSolved === (setId !== 'f2l'), `${path}.verification.targetF2lSolved`, 'setup verification failed')
+  for (const key of ['targetIsStandardFrame', 'targetMatchesCase', 'exactTargetReached', 'algorithmSolvesTargetUpToAuf']) {
     check(v[key] === true, `${path}.verification.${key}`, 'setup verification failed')
   }
   if (g.mode === 'execution') {
     check(g.precursor === null && v.recognition === null, path, 'execution cannot have a precursor')
   } else {
+    check(hasRecognition(setId), path, 'this set has no recognition training')
     check(g.precursor === TRAINING_PRECURSORS[setId].notation, `${path}.precursor`)
     const r = object(v.recognition, `${path}.verification.recognition`)
     check(r.precursor === g.precursor, path, 'recognition precursor mismatch')
@@ -184,6 +193,7 @@ export function validateTrainingAttempt(value: unknown, path = 'attempt'): void 
   text(a.id, `${path}.id`)
   const setId = set(a.setId, `${path}.setId`)
   check(a.mode === 'execution' || a.mode === 'recognition', `${path}.mode`)
+  category(a.categoryId, `${path}.categoryId`)
   check(a.categoryId === `${setId}:${a.mode}`, `${path}.categoryId`, 'category is permanent and must match set/mode')
   caseId(a.caseId, `${path}.caseId`, setId)
   const at = date(a.createdAt, `${path}.createdAt`)
@@ -227,6 +237,7 @@ export function validateTrainingAttempt(value: unknown, path = 'attempt'): void 
   if (a.mode === 'execution') {
     check(a.precursorId === null && a.calibration === null && a.estimatedRecognitionExecutionMs === null, path, 'execution cannot contain calibration or estimated recognition time')
   } else {
+    check(hasRecognition(setId), path, 'this set has no recognition training')
     check(a.precursorId === TRAINING_PRECURSORS[setId].id, `${path}.precursorId`)
     if (a.calibration !== null) {
       validateTrainingCalibration(a.calibration, `${path}.calibration`)
@@ -299,7 +310,7 @@ export function validateTrainingVisit(value: unknown, path = 'visit'): void {
     text(session.name, `${sessionPath}.name`)
     const lifecycle = object(v.lifecycle, `${path}.lifecycle`)
     check(!lifecycle.reportPending || ids.length > 0, `${path}.lifecycle.reportPending`, 'empty session has no report')
-    const setId = v.startedCategoryId.startsWith('oll:') ? 'oll' : 'pll'
+    const setId = trainingSetOf(v.startedCategoryId)
     const cases = list(session.cases, `${sessionPath}.cases`)
     check(cases.length >= (v.startedCategoryId.endsWith(':recognition') ? 2 : 1), `${sessionPath}.cases`, 'insufficient captured cases')
     unique(cases.map((value, index) => {
@@ -317,13 +328,17 @@ function matchesAlgorithm(actual: TrainingAlgorithmSnapshot, captured: TrainingA
   return actual.id === captured.id && actual.revision === captured.revision && actual.notation === captured.notation
 }
 
+const STORED_CATEGORIES = TRAINING_CATEGORIES.filter((id) => (TRAINING_STORED_SETS as readonly string[]).includes(trainingSetOf(id)))
+
 function validatePreferences(value: unknown): void {
   const p = object(value, 'preferences')
   if (p.algorithmTracking !== undefined) boolean(p.algorithmTracking, 'preferences.algorithmTracking')
   version(p.version, 'preferences.version')
   set(p.selectedSetId, 'preferences.selectedSetId')
   const sets = object(p.sets, 'preferences.sets')
-  for (const setId of ['oll', 'pll'] as const) {
+  for (const setId of TRAINING_SETS) {
+    // A set that was never used is not stored.
+    if (sets[setId] === undefined && !(TRAINING_STORED_SETS as readonly string[]).includes(setId)) continue
     const s = object(sets[setId], `preferences.sets.${setId}`)
     caseIds(s.enabledCaseIds, 'enabledCaseIds', setId)
     caseIds(s.difficultCaseIds, 'difficultCaseIds', setId)
@@ -342,7 +357,7 @@ function validatePreferences(value: unknown): void {
   unique(cases, 'preferredAlgorithms')
   const categories = object(p.categories, 'preferences.categories')
   check(Object.keys(categories).length === 4, 'preferences.categories', 'exactly four categories required')
-  for (const id of TRAINING_CATEGORIES) {
+  for (const id of STORED_CATEGORIES) {
     const settings = object(categories[id], `preferences.categories.${id}`)
     check(settings.recognitionMetric === 'raw' || settings.recognitionMetric === 'estimated', `preferences.categories.${id}.recognitionMetric`)
     check(!id.endsWith(':execution') || settings.recognitionMetric === 'raw', `preferences.categories.${id}`, 'execution uses raw time')
@@ -387,8 +402,9 @@ export function assertTrainingData(value: unknown): asserts value is TrainingDat
   validatePreferences(d.preferences)
   if (d.recognitionCounts !== undefined) {
     const counts = object(d.recognitionCounts, 'recognitionCounts')
-    integer(counts.oll, 'recognitionCounts.oll')
-    integer(counts.pll, 'recognitionCounts.pll')
+    for (const setId of TRAINING_SETS) {
+      if (counts[setId] !== undefined || (TRAINING_STORED_SETS as readonly string[]).includes(setId)) integer(counts[setId], `recognitionCounts.${setId}`)
+    }
   }
   const arrays = ['attempts', 'visits', 'calibrations', 'customAlgorithms', 'presets'] as const
   for (const key of arrays) {
@@ -403,10 +419,11 @@ export function assertTrainingData(value: unknown): asserts value is TrainingDat
     check(['initial', 'manual', 'due'].includes(c.source), `calibrations[${i}].source`)
     integer(c.invalidSampleCount, `calibrations[${i}].invalidSampleCount`)
   })
-  if (data.recognitionCounts) for (const setId of ['oll', 'pll'] as const) {
-    check(data.recognitionCounts[setId] >= data.attempts.filter((a) => a.setId === setId && a.mode === 'recognition' && trainingOutcome(a.result) !== 'unsupported').length, 'recognitionCounts', 'counter is below retained completions')
+  if (data.recognitionCounts) for (const setId of TRAINING_SETS) {
+    const count = data.recognitionCounts[setId] ?? 0
+    check(count >= data.attempts.filter((a) => a.setId === setId && a.mode === 'recognition' && trainingOutcome(a.result) !== 'unsupported').length, 'recognitionCounts', 'counter is below retained completions')
     for (const c of [...data.calibrations, ...data.attempts.flatMap((a) => a.calibration ? [a.calibration] : [])]) {
-      if (c.setId === setId) check(data.recognitionCounts[setId] >= c.recognitionAttemptsAtMeasurement, 'recognitionCounts', 'counter is below captured calibration offset')
+      if (c.setId === setId) check(count >= c.recognitionAttemptsAtMeasurement, 'recognitionCounts', 'counter is below captured calibration offset')
     }
   }
   data.customAlgorithms.forEach((a, i) => validateCustomAlgorithm(a, `customAlgorithms[${i}]`))
@@ -421,8 +438,8 @@ export function assertTrainingData(value: unknown): asserts value is TrainingDat
     check(date(p.updatedAt, `${path}.updatedAt`) >= date(p.createdAt, `${path}.createdAt`), path)
   })
   const presets = new Map(data.presets.map((p) => [p.id, p]))
-  for (const setId of ['oll', 'pll'] as const) {
-    const id = data.preferences.sets[setId].selectedPresetId
+  for (const setId of TRAINING_SETS) {
+    const id = data.preferences.sets[setId]?.selectedPresetId ?? null
     check(id === null || presets.get(id)?.setId === setId, 'selectedPresetId', 'missing or wrong-set preset')
   }
   const algorithms = new Map(data.customAlgorithms.map((a) => [a.id, a]))
@@ -432,7 +449,7 @@ export function assertTrainingData(value: unknown): asserts value is TrainingDat
       if (previous) {
         check(previous.caseId === a.caseId && previous.version < a.version, 'customAlgorithms.replacesAlgorithmId', 'invalid revision link; retain previous revisions')
       } else {
-        const builtIn = BUILT_IN_ALGORITHM_BY_ID.get(a.replacesAlgorithmId)
+        const builtIn = builtInAlgorithm(a.replacesAlgorithmId)
         check(builtIn && builtIn.caseId === a.caseId && builtIn.version < a.version, 'customAlgorithms.replacesAlgorithmId', 'invalid built-in replacement link')
       }
     }
@@ -442,7 +459,7 @@ export function assertTrainingData(value: unknown): asserts value is TrainingDat
     if (a) {
       check(a.caseId === p.caseId && a.version === p.algorithm.revision && (p.algorithm.notation === null || p.algorithm.notation === a.notation), 'preferredAlgorithms', 'custom algorithm reference mismatch')
     } else {
-      const builtIn = BUILT_IN_ALGORITHM_BY_ID.get(p.algorithm.id)
+      const builtIn = builtInAlgorithm(p.algorithm.id)
       if (builtIn) {
         check(builtIn.caseId === p.caseId && builtIn.version === p.algorithm.revision && (p.algorithm.notation === null || p.algorithm.notation === builtIn.notation), 'preferredAlgorithms', 'built-in algorithm reference mismatch')
       }

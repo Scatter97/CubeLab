@@ -10,6 +10,7 @@ import {
   EDGE_PIECES,
   isOllState,
   isPllState,
+  isStandardFrame,
   type CornerPiece,
   type Cube3Model,
   type Cube3State,
@@ -25,6 +26,8 @@ import {
   canonicalOllSignature,
   OLL_SKIP_ORIENTATION_SIGNATURE,
 } from './caseSignature'
+import { f2lSignature, parseF2lSignature } from './catalog/f2lCases'
+import { collSignature, parseLastLayerSignature, zbllSignature, type LastLayerSignature } from './catalog/zbllCases'
 import { pllDoubleCosetSignature } from './pllIdentity'
 
 export interface CaseIdentity {
@@ -123,6 +126,16 @@ export function buildCaseRepresentativeState(
       edgePieces: [...edgePieces, 4, 5, 6, 7, 8, 9, 10, 11],
       edgeOrientations: new Array<number>(12).fill(0),
     })
+  } else if (definition.kind === 'f2l-pair') {
+    state = f2lRepresentative(model, definition.representativeSignature!)
+  } else if (definition.kind === 'coll-corners' || definition.kind === 'zbll-last-layer') {
+    const { corners, twists, edges } = parseLastLayerSignature(definition.representativeSignature!)
+    state = model.createState({
+      cornerPieces: [...corners, 4, 5, 6, 7],
+      cornerOrientations: [...twists, 0, 0, 0, 0],
+      edgePieces: [...edges, 4, 5, 6, 7, 8, 9, 10, 11],
+      edgeOrientations: new Array<number>(12).fill(0),
+    })
   } else {
     throw new Cube3StateError(
       `Unsupported case kind "${definition.kind}".`,
@@ -131,6 +144,59 @@ export function buildCaseRepresentativeState(
 
   assertCaseState(state, definition)
   return state
+}
+
+const FR_CORNER = CORNER_PIECES.indexOf('DFR')
+const FR_EDGE = EDGE_PIECES.indexOf('FR')
+
+/** The pair where the case shows it. The last-layer pieces fill the other places in some legal order. */
+function f2lRepresentative(model: Cube3Model, signature: string): Cube3State {
+  const { corner, twist, edge, flip } = parseF2lSignature(signature)
+  const cornerPieces = CORNER_PIECES.map((_, index) => index)
+  const cornerOrientations = cornerPieces.map(() => 0)
+  const edgePieces = EDGE_PIECES.map((_, index) => index)
+  const edgeOrientations = edgePieces.map(() => 0)
+  const cornerAt = corner === 'slot' ? FR_CORNER : corner
+  const edgeAt = edge === 'slot' ? FR_EDGE : edge
+  cornerPieces[FR_CORNER] = cornerAt
+  cornerPieces[cornerAt] = FR_CORNER
+  cornerOrientations[cornerAt] = twist
+  edgePieces[FR_EDGE] = edgeAt
+  edgePieces[edgeAt] = FR_EDGE
+  edgeOrientations[edgeAt] = flip
+  // One last-layer corner and edge take up the twist and flip, and a swap the parity.
+  cornerOrientations[cornerAt === 2 ? 1 : 2] = (3 - twist) % 3
+  edgeOrientations[edgeAt === 2 ? 1 : 2] = flip
+  if ((corner === 'slot') !== (edge === 'slot')) {
+    [cornerPieces[1], cornerPieces[2]] = [cornerPieces[2]!, cornerPieces[1]!]
+  }
+  return model.createState({ cornerPieces, cornerOrientations, edgePieces, edgeOrientations })
+}
+
+function f2lStateSignature(state: Cube3State): string {
+  const corners = state.patternData.CORNERS!
+  const edges = state.patternData.EDGES!
+  const home = (orbit: typeof corners, index: number) => orbit.pieces[index] === index && orbit.orientation[index] === 0
+  if (!isStandardFrame(state) || ![5, 6, 7].every((index) => home(corners, index)) ||
+    ![4, 5, 6, 7, 9, 10, 11].every((index) => home(edges, index))) {
+    throw new Cube3StateError('F2L case identity requires a solved cross and the other three slots solved.')
+  }
+  const corner = corners.pieces.indexOf(FR_CORNER)
+  const edge = edges.pieces.indexOf(FR_EDGE)
+  return f2lSignature({
+    corner: corner === FR_CORNER ? 'slot' : corner, twist: corners.orientation[corner]!,
+    edge: edge === FR_EDGE ? 'slot' : edge, flip: edges.orientation[edge]!,
+  })
+}
+
+/** The last layer of a COLL or ZBLL state. */
+export function lastLayerOf(state: Cube3State): LastLayerSignature {
+  const corners = state.patternData.CORNERS!
+  const edges = state.patternData.EDGES!
+  if (!isOllState(state) || edges.orientation.slice(0, 4).some((value) => value !== 0)) {
+    throw new Cube3StateError('COLL and ZBLL case identity requires a solved F2L and oriented last-layer edges.')
+  }
+  return { corners: corners.pieces.slice(0, 4), twists: corners.orientation.slice(0, 4), edges: edges.pieces.slice(0, 4) }
 }
 
 /** Identifies a valid case state using the set's standard identity. */
@@ -173,6 +239,19 @@ export function identifyCaseState(
       canonicalSignature,
       isSkip: definition.id === PLL_SKIP_CASE_ID,
       namedCaseId: definition.id,
+    }
+  }
+
+  if (kind === 'f2l-pair') {
+    const canonicalSignature = f2lStateSignature(state)
+    return { kind, canonicalSignature, isSkip: canonicalSignature === 's0|s0', namedCaseId: null }
+  }
+
+  if (kind === 'coll-corners' || kind === 'zbll-last-layer') {
+    const layer = lastLayerOf(state)
+    return {
+      kind, canonicalSignature: kind === 'coll-corners' ? collSignature(layer) : zbllSignature(layer),
+      isSkip: layer.twists.every((twist) => twist === 0), namedCaseId: null,
     }
   }
 

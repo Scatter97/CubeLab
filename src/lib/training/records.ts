@@ -1,11 +1,11 @@
 /** Detached Training records and explicit corrections; no application side effects. */
 import { createId } from '../id'
-import { estimateRecognitionTime, isUsableTrainingCalibration, recognitionCount } from './calibration'
+import { estimateRecognitionTime, isUsableTrainingCalibration, recognitionCounts } from './calibration'
 import { DEFAULT_TRAINING_DOMAIN_SETTINGS, assertTrainingDomainSettings } from './settings'
 import { trainingOutcome } from './results'
 import type { TrainingDomainSettings } from './types'
 import { assertTrainingData, assertTrainingJson, validateTrainingAttempt, validateTrainingVisit } from './schema'
-import { TRAINING_CATEGORIES, TRAINING_PRECURSORS, type TrainingAlgorithmSnapshot, type TrainingAttempt, type TrainingCompletedResult, type TrainingCalibrationSnapshot, type TrainingCategoryId, type TrainingData, type TrainingReportDestination, type TrainingSetupSnapshot, type TrainingVisit, type TrainingVisitEndReason } from './types'
+import { hasRecognition, TRAINING_CATEGORIES, TRAINING_PRECURSORS, TRAINING_SETS, type TrainingAlgorithmSnapshot, type TrainingAttempt, type TrainingCompletedResult, type TrainingCalibrationSnapshot, type TrainingCategoryId, type TrainingData, type TrainingReportDestination, type TrainingSetId, type TrainingSetupSnapshot, type TrainingVisit, type TrainingVisitEndReason } from './types'
 
 function detached<T>(value: T): T {
   assertTrainingJson(value)
@@ -26,18 +26,19 @@ export interface CreateTrainingAttemptInput {
   readonly estimatedRecognitionExecutionMs?: number | null
 }
 
-/** OLL stops manually after orientation (PLL may remain); PLL stops after PLL/AUF. */
+/** The solver stops the timer when the set's own goal is reached, such as orientation for OLL. */
 export function createTrainingAttempt(input: CreateTrainingAttemptInput): TrainingAttempt {
   const g = input.setup.generated
-  if (g.setId !== 'oll' && g.setId !== 'pll') throw new Error('Unknown Training set')
+  if (!(TRAINING_SETS as readonly string[]).includes(g.setId)) throw new Error('Unknown Training set')
+  const setId = g.setId as TrainingSetId
   const preferred = input.algorithmTracking === false ? null : input.preferredAlgorithm ?? null
   const result = input.result ?? { status: 'valid', penalty: 'none' } as const
   if (trainingOutcome(result) === 'unsupported') throw new Error('Training supports only success or DNF; no +2 or invalid attempts')
   if ('inspection' in input || 'inspectionMs' in input) throw new Error('Training has no inspection')
   const createdAt = input.createdAt ?? Date.now()
   const c = input.calibration ?? null
-  if (g.mode === 'recognition' && !isUsableTrainingCalibration(c, g.setId, createdAt)) throw new Error('Recognition needs valid calibration')
-  const estimate = g.mode === 'recognition' ? estimateRecognitionTime(input.rawMs, result, c, g.setId, createdAt, c!.recognitionAttemptsAtMeasurement) : null
+  if (g.mode === 'recognition' && !isUsableTrainingCalibration(c, setId, createdAt)) throw new Error('Recognition needs valid calibration')
+  const estimate = g.mode === 'recognition' ? estimateRecognitionTime(input.rawMs, result, c, setId, createdAt, c!.recognitionAttemptsAtMeasurement) : null
   if (input.estimatedRecognitionExecutionMs !== undefined && input.estimatedRecognitionExecutionMs !== estimate?.estimateMs && !(estimate === null && input.estimatedRecognitionExecutionMs === null)) throw new Error('Estimate must match the captured calibration calculation')
   const record = {
     version: 1, rulesVersion: 1, id: input.id ?? createId(), setId: g.setId, mode: g.mode,
@@ -47,7 +48,7 @@ export function createTrainingAttempt(input: CreateTrainingAttemptInput): Traini
     ...(input.algorithmTracking === undefined ? {} : { algorithmTracking: input.algorithmTracking }),
     attribution: preferred ? { kind: 'assumed-preferred', algorithm: preferred } : { kind: 'unknown', markedAt: null },
     setup: input.setup,
-    precursorId: g.mode === 'recognition' ? TRAINING_PRECURSORS[g.setId].id : null,
+    precursorId: g.mode === 'recognition' && hasRecognition(setId) ? TRAINING_PRECURSORS[setId].id : null,
     calibration: input.calibration ?? null,
     estimatedRecognitionExecutionMs: estimate?.estimateMs ?? null,
     ...(estimate?.status === 'below-calibration' || estimate?.status === 'dnf' ? { estimateUnavailableReason: estimate.status } : {}),
@@ -88,8 +89,9 @@ export function appendTrainingAttempt(data: TrainingData, attempt: TrainingAttem
   if (!visit || visit.endedAt !== null || data.activeVisitId !== visit.id) throw new Error('Attempt needs the current open practice visit')
   if (visit.lifecycle && visit.startedCategoryId !== attempt.categoryId) throw new Error('Category switch needs a new practice visit')
   if (attempt.rulesVersion !== 1) throw new Error('New attempts must use current Training rules')
-  const counts = { oll: recognitionCount(data, 'oll'), pll: recognitionCount(data, 'pll') }
-  if (attempt.mode === 'recognition' && trainingOutcome(attempt.result) !== 'unsupported') counts[attempt.setId]++
+  const saved = recognitionCounts(data)
+  const counts = attempt.mode === 'recognition' && trainingOutcome(attempt.result) !== 'unsupported'
+    ? { ...saved, [attempt.setId]: (saved[attempt.setId] ?? 0) + 1 } : saved
   const next: TrainingData = {
     ...data, recognitionCounts: counts, attempts: [...data.attempts, detached(attempt)],
     visits: data.visits.map((v) => v.id === visit.id ? {
@@ -129,14 +131,14 @@ export function removeArchivedTrainingSession(data: TrainingData, id: string): T
   if (!visit?.session || visit.endedAt === null || visit.lifecycle?.reportPending || !visit.attemptIds.length) return null
   return {
     ...data,
-    recognitionCounts: { ...data.recognitionCounts, oll: recognitionCount(data, 'oll'), pll: recognitionCount(data, 'pll') },
+    recognitionCounts: recognitionCounts(data),
     visits: data.visits.filter(item => item.id !== id),
     attempts: data.attempts.filter(attempt => attempt.visitId !== id),
   }
 }
 
 export interface TrainingAttemptFilter {
-  /** Required so callers cannot accidentally mix the four statistics categories. */
+  /** Required so callers cannot accidentally mix statistics categories. */
   readonly categoryId: TrainingCategoryId
   readonly caseId?: string
   readonly visitId?: string

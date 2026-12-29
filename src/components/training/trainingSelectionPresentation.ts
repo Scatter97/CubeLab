@@ -1,3 +1,8 @@
+import { hasRecognition, type TrainingSetId } from '../../lib/training/types'
+
+export const trainingModeNote = (setId: TrainingSetId) => hasRecognition(setId)
+  ? 'Recognition includes setup moves.' : `${setId.toUpperCase()} has execution practice only.`
+
 export function selectedTrainingCasesLabel(count: number) {
   return `${count} ${count === 1 ? 'case' : 'cases'} selected`
 }

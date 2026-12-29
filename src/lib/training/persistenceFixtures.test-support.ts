@@ -1,17 +1,19 @@
-import { STANDARD_CASE_BY_ID } from './catalog/standardCases'
 import { algorithmSnapshotFor } from './algorithmSelection'
-import { builtInAlgorithmForCase } from './catalog/defaultAlgorithms'
+import { builtInAlgorithmOf } from './catalog/trainingAlgorithms'
+import { trainingCase } from './catalog/trainingCases'
 import { appendTrainingAttempt, createTrainingAttempt, finishTrainingVisit } from './records'
 import { createEmptyTrainingData } from './storage'
 import { acknowledgeTrainingReport, beginTrainingSession } from './visits'
-import { TRAINING_PRECURSORS, type TrainingCalibration, type TrainingData, type TrainingSetId, type TrainingSetupSnapshot, type TrainingMode } from './types'
+import { hasRecognition, TRAINING_PRECURSORS, type TrainingCalibration, type TrainingRecognitionSetId, type TrainingData, type TrainingSetId, type TrainingSetupSnapshot, type TrainingMode } from './types'
 
 export const NOW = 1_790_000_000_000
 
+export const FIXTURE_CASE = { f2l: 'f2l:1', oll: 'oll:27', pll: 'pll:ua', coll: 'coll:t1', zbll: 'zbll:t1-01' } as const satisfies Record<TrainingSetId, string>
+
 /** Synthetic structural persistence fixtures, not cube-verification evidence. */
 export function setup(setId: TrainingSetId = 'oll', mode: TrainingMode = 'execution'): TrainingSetupSnapshot {
-  const caseId = setId === 'oll' ? 'oll:27' : 'pll:ua'
-  const precursor = mode === 'recognition' ? TRAINING_PRECURSORS[setId].notation : null
+  const caseId = FIXTURE_CASE[setId]
+  const precursor = mode === 'recognition' && hasRecognition(setId) ? TRAINING_PRECURSORS[setId].notation : null
   return {
     version: 1, generatedAt: NOW, generatorVersion: 'fixture-v1',
     generatorAlgorithm: { id: `${caseId}:generator`, revision: 1, notation: null },
@@ -19,8 +21,8 @@ export function setup(setId: TrainingSetId = 'oll', mode: TrainingMode = 'execut
       setId, caseId, mode, auf: '', scramble: "R U R'", targetAlgorithmId: `${caseId}:generator`,
       targetAlgorithmNotation: "R U R'", precursor, targetHidden: mode === 'recognition',
       verification: {
-        identity: caseId, canonicalSignature: STANDARD_CASE_BY_ID.get(caseId)!.canonicalSignature,
-        targetF2lSolved: true, targetIsStandardFrame: true, targetMatchesCase: true,
+        identity: caseId, canonicalSignature: trainingCase(caseId)!.canonicalSignature,
+        targetF2lSolved: setId !== 'f2l', targetIsStandardFrame: true, targetMatchesCase: true,
         exactTargetReached: true, algorithmSolvesTargetUpToAuf: true,
         recognition: precursor ? {
           precursor, preStateF2lSolved: setId === 'pll', preStateThreeSlotsSolved: true,
@@ -32,7 +34,7 @@ export function setup(setId: TrainingSetId = 'oll', mode: TrainingMode = 'execut
   }
 }
 
-export function calibration(setId: TrainingSetId = 'oll'): TrainingCalibration {
+export function calibration(setId: TrainingRecognitionSetId = 'oll'): TrainingCalibration {
   return {
     version: 1, protocol: 'fixed-inverse-precursor:v1', id: `calibration-${setId}`, setId,
     precursorId: TRAINING_PRECURSORS[setId].id,
@@ -48,8 +50,8 @@ export function calibration(setId: TrainingSetId = 'oll'): TrainingCalibration {
  * Structural fixture only: it does not assert cube-state verification.
  */
 export function closedTrainingHistory(setId: TrainingSetId = 'oll'): TrainingData {
-  const caseId = setId === 'oll' ? 'oll:27' : 'pll:ua'
-  const algorithm = algorithmSnapshotFor(builtInAlgorithmForCase(caseId)!)
+  const caseId = FIXTURE_CASE[setId]
+  const algorithm = algorithmSnapshotFor(builtInAlgorithmOf(caseId)!)
   const categoryId = `${setId}:execution` as const
   const baseSetup = setup(setId, 'execution')
   const attemptSetup = {
@@ -83,5 +85,5 @@ export function closedTrainingHistory(setId: TrainingSetId = 'oll'): TrainingDat
   )
   data = finishTrainingVisit(data, 'fixture-session', NOW + 4_000, 'manual')
   data = acknowledgeTrainingReport(data, 'fixture-session', 'session')
-  return { ...data, calibrations: [calibration(setId)] }
+  return { ...data, calibrations: hasRecognition(setId) ? [calibration(setId)] : [] }
 }

@@ -11,7 +11,8 @@ import { PHONE_QUERY } from '../hooks/usePhoneLayout'
 import { DEFAULT_SETTINGS } from '../lib/storage'
 import type { Settings } from '../types'
 import { createEmptyTrainingData } from '../lib/training/storage'
-import type { TrainingDomainSettings, TrainingSetId } from '../lib/training/types'
+import type { TrainingRenewals } from '../lib/training/controller'
+import type { TrainingDomainSettings } from '../lib/training/types'
 
 beforeEach(() => {
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
@@ -47,10 +48,7 @@ function renderSettings(overrides: {
   trainingData?: ReturnType<typeof createEmptyTrainingData> | null
   onUpdateTrainingSettings?: (
     domain: TrainingDomainSettings,
-    renewals: Record<
-      TrainingSetId,
-      { renewalDays: number; renewalAttempts: number }
-    >,
+    renewals: TrainingRenewals,
   ) => boolean
 } = {}) {
   return render(
@@ -101,10 +99,7 @@ describe('Training settings', () => {
     const onUpdateTrainingSettings = vi.fn(
       (
         _domain: TrainingDomainSettings,
-        _renewals: Record<
-          TrainingSetId,
-          { renewalDays: number; renewalAttempts: number }
-        >,
+        _renewals: TrainingRenewals,
       ) => true,
     )
     renderSettings({

@@ -2,7 +2,8 @@ import { Checkbox } from '@/components/ui/controls'
 import { Button, Card } from '@/components/ui/elements'
 import { pendingTrainingReports } from '../../lib/training/visits'
 import type { TrainingController, TrainingControllerState } from '../../lib/training/controller'
-import type { TrainingData, TrainingSetId } from '../../lib/training/types'
+import { trainingSetPreferences } from '../../lib/training/setPreferences'
+import { hasRecognition, TRAINING_SETS, trainingCategory, type TrainingData, type TrainingSetId } from '../../lib/training/types'
 import { TrainingActions } from './TrainingActions'
 import { Select } from '../Select'
 import { AdaptiveSelect } from '../ShadcnSelectAdapter'
@@ -21,13 +22,13 @@ interface Props {
 export function TrainingSetSelect({ setId, onChange }: { setId: TrainingSetId; onChange: (setId: TrainingSetId) => void }) {
   return <Select className="compact-select training-select" value={setId} testId="training-set-select"
     ariaLabel="Algorithm set"
-    options={[{ value: 'oll', label: 'OLL' }, { value: 'pll', label: 'PLL' }]}
+    options={TRAINING_SETS.map(id => ({ value: id, label: id.toUpperCase() }))}
     onChange={value => onChange(value as TrainingSetId)} />
 }
 
 export function TrainingSetup({ data, state, controller, eligible, locked, openCases, openReports }: Props) {
   const setId = data.preferences.selectedSetId
-  const prefs = data.preferences.sets[setId]
+  const prefs = trainingSetPreferences(data.preferences, setId)
   const count = prefs.enabledCaseIds.length
   const selectedCases = selectedTrainingCasesLabel(count)
   const reports = pendingTrainingReports(data).length
@@ -70,14 +71,14 @@ export function TrainingSetup({ data, state, controller, eligible, locked, openC
           <label>
             <span className="sr-only">Algorithm set</span>
             <TrainingSetSelect setId={setId} onChange={next => {
-              void controller.selectCategory(`${next}:${data.preferences.sets[next].includeSetupMoves ? 'recognition' : 'execution'}`)
+              void controller.selectCategory(trainingCategory(next, trainingSetPreferences(data.preferences, next).includeSetupMoves))
             }} />
           </label>
-          <label className="settings-checkbox">
+          {hasRecognition(setId) ? <label className="settings-checkbox">
             <Checkbox checked={prefs.includeSetupMoves} onCheckedChange={next => {
-              void controller.selectCategory(`${setId}:${next ? 'recognition' : 'execution'}`)
+              void controller.selectCategory(trainingCategory(setId, next))
             }} /> Include setup moves
-          </label>
+          </label> : null}
         </div>
         <Button type="button" className="text-button training-selected-cases" aria-label={`${selectedCases}, edit cases`} onClick={openCases}>
           {selectedCases}

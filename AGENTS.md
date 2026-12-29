@@ -47,7 +47,7 @@ The implemented product includes 18 WCA events and 42 practice events plus a MIS
 events are retired and migrate to MISC),
 first-run onboarding, inspection, named sessions, solve comments/actions,
 configurable trimmed statistics, the compact Time Trend/PB cards, the lazy
-Analytics dashboard, the OLL/PLL Training workspace, floating scramble/chart
+Analytics dashboard, the Training workspace (F2L, OLL, PLL, COLL, ZBLL), floating scramble/chart
 tools, native JSON/checked-gzip backup, additive csTimer import, optional solve
 and Training Drive sync, light/dark/system themes and an offline-capable PWA.
 Sessions use schema **v9**; settings use **v35**; Training remains **v1**. Storage-key
@@ -79,7 +79,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Statistics, trimming, session summaries and trend data | `src/lib/stats.ts`, `src/lib/averageTrimming.ts`, `src/lib/timeTrend.ts`, `src/lib/sessions.ts` |
 | Analytics dashboard, filters and reporting | `src/lib/analytics.ts`, `src/lib/analyticsSettings.ts`, `src/components/AnalyticsPage.tsx`, `src/components/AnalyticsCharts.tsx` |
 | Weekly recap row and window | `src/lib/weeklyRecap.ts`, `src/lib/weeklyRecapNotice.ts`, `src/hooks/useWeeklyRecap.ts`, `src/components/WeeklyRecapDialog.tsx`, `e2e/weekly-recap.spec.ts` |
-| OLL/PLL Training workspace, calibration, reports and persistence | `src/lib/training/`, `src/hooks/useTraining.ts`, `src/components/TrainingPage.tsx`, `src/components/training/` |
+| Training workspace, calibration, reports and persistence | `src/lib/training/`, `src/hooks/useTraining.ts`, `src/components/TrainingPage.tsx`, `src/components/training/` |
 | Events, official scrambles, pasted lists and visualizations | `src/lib/events.ts`, `src/lib/scramble.ts`, `src/lib/scrambleList.ts`, `src/components/ToolPanel.tsx`, `src/components/ConfirmTimeTool.tsx` |
 | Repeatable (seeded) scrambles and their version | `src/lib/scrambleSeed.ts`, `src/lib/seededRandom.ts`, `src/lib/seededSearchWorker.ts`, `src/hooks/useScrambleSeed.ts`, `src/components/SeededScramblesTool.tsx`, `e2e/scramble-seed.spec.ts` |
 | Scramble sheet tool | `src/lib/scrambleSheet.ts`, `src/components/ScrambleSheetTool.tsx` |

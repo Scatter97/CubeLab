@@ -5,7 +5,7 @@ import { MAX_SESSION_NAME_LENGTH, resolveSessionName, sessionNameKey, suggestSes
 import { getApplicationRepository } from '../repository/authority'
 import { loadTraining, saveTraining, deserializeTrainingData, TRAINING_STORAGE_KEY } from './storage'
 import { assertTrainingData } from './schema'
-import { addCalibrationSample, beginCalibration, completeCalibration, decideTrainingActivation, isUsableTrainingCalibration, latestTrainingCalibration, recognitionCount, type CalibrationDraft } from './calibration'
+import { addCalibrationSample, beginCalibration, completeCalibration, decideTrainingActivation, isUsableTrainingCalibration, latestTrainingCalibration, recognitionCount, recognitionCounts, type CalibrationDraft } from './calibration'
 import { appendTrainingAttempt, correctTrainingAttribution, correctTrainingResult, createTrainingAttempt, finishTrainingVisit, removeArchivedTrainingSession } from './records'
 import { acknowledgeTrainingReport, activeTrainingSession, beginTrainingSession, continueTrainingSession, transitionTrainingVisit, type TrainingVisitEvent } from './visits'
 import { getTrainingDomainSettings } from './settings'
@@ -15,8 +15,9 @@ import { trainingOutcome } from './results'
 import { algorithmSnapshot, availableAlgorithm, prepareTrainingSetup } from './runtime'
 import { preferredAlgorithmSnapshot, resolveCapturedAlgorithm } from './algorithmSelection'
 import { browserTrainingDeletionLedger, type TrainingDeletionLedger } from '../trainingDeletion'
-import type { TrainingAlgorithmOverrides, TrainingAlgorithmSnapshot, TrainingAttempt, TrainingCalibrationSnapshot, TrainingCaseId, TrainingCategoryId, TrainingCustomAlgorithm, TrainingData, TrainingDomainSettings, TrainingPreset, TrainingReportDestination, TrainingSessionConfiguration, TrainingSetId, TrainingSetupSnapshot } from './types'
-import { STANDARD_CASE_BY_ID } from './catalog/standardCases'
+import { trainingSetPreferences, withSetPreferences, mapStoredSets } from './setPreferences'
+import { hasRecognition, TRAINING_SETS, trainingCategory, trainingSetOf, type TrainingAlgorithmOverrides, type TrainingAlgorithmSnapshot, type TrainingAttempt, type TrainingCalibrationSnapshot, type TrainingCaseId, type TrainingCategoryId, type TrainingCustomAlgorithm, type TrainingData, type TrainingDomainSettings, type TrainingPreset, type TrainingRecognitionSetId, type TrainingReportDestination, type TrainingSessionConfiguration, type TrainingSetId, type TrainingSetPreferences, type TrainingSetupSnapshot } from './types'
+import { trainingCase } from './catalog/trainingCases'
 
 function trainingScratch(raw: string | null): StorageLike {
   const values = new Map<string, string>()
@@ -43,6 +44,9 @@ export function trainingCategoryName(category: TrainingCategoryId) {
   const [set, mode] = category.split(':')
   return `${set!.toUpperCase()} ${mode === 'recognition' ? 'Recognition' : 'Execution'}`
 }
+
+/** Recognition limits from Settings. A set that is left out keeps its own. */
+export type TrainingRenewals = Readonly<Partial<Record<TrainingRecognitionSetId, TrainingSetPreferences['recognition']>>>
 
 export interface TrainingControllerState {
   readonly data: TrainingData | null
@@ -368,8 +372,8 @@ export class TrainingController {
     return transition.data === this.state.data || this.commit(transition.data)
   }
   private activation(category: TrainingCategoryId, event: 'select-mode' | 'begin-attempt') {
-    const data = this.state.data!, setId: TrainingSetId = category.startsWith('oll') ? 'oll' : 'pll'
-    return decideTrainingActivation({ event, categoryId: category, caseIds: data.preferences.sets[setId].enabledCaseIds,
+    const data = this.state.data!, setId = trainingSetOf(category)
+    return decideTrainingActivation({ event, categoryId: category, caseIds: trainingSetPreferences(data.preferences, setId).enabledCaseIds,
       calibration: latestTrainingCalibration(data, setId), now: this.now(), recognitionCount: recognitionCount(data, setId), settings: getTrainingDomainSettings(data.preferences) })
   }
   private gate(category: TrainingCategoryId, event: 'select-mode' | 'begin-attempt') {
@@ -378,7 +382,7 @@ export class TrainingController {
       this.patch({ error: decision.reason === 'recognition-needs-two-cases' ? 'Select at least two cases for recognition.' : 'Select a case for execution.', setup: null }); return false
     }
     if (decision.state === 'calibration-required') {
-      const setId = category.startsWith('oll') ? 'oll' : 'pll'
+      const setId = trainingSetOf(category)
       this.calibrationSource = decision.reason === 'renewal-due' ? 'due' : 'initial'
       this.calibrationId = createId()
       this.patch({ calibration: beginCalibration(setId), sample: null, setup: null, error: null }); return false
@@ -390,7 +394,7 @@ export class TrainingController {
     const { data } = this.state
     if (this.busy || !data || !this.writable() || this.pendingBegin || data.activeVisitId) return
     if (data.visits.some(visit => visit.session && visit.lifecycle?.reportPending)) return
-    const setId = categoryId.startsWith('oll:') ? 'oll' : 'pll'
+    const setId = trainingSetOf(categoryId)
     const names = data.visits.flatMap(visit => visit.session ? [visit.session.name] : [])
     const resolved = resolveSessionName(name, suggestSessionName(trainingCategoryName(categoryId), names))
     if (resolved.length > MAX_SESSION_NAME_LENGTH || names.some(existing => sessionNameKey(existing) === sessionNameKey(resolved))) {
@@ -399,7 +403,7 @@ export class TrainingController {
     }
     const cases: TrainingSessionConfiguration['cases'][number][] = []
     for (const caseId of new Set(caseIds)) {
-      if (STANDARD_CASE_BY_ID.get(caseId)?.setId !== setId) continue
+      if (trainingCase(caseId)?.setId !== setId) continue
       const algorithm = preferredAlgorithmSnapshot(data, caseId)
       if (algorithm) cases.push({ caseId, algorithm })
     }
@@ -420,11 +424,11 @@ export class TrainingController {
 
   private async saveBegin(data: TrainingData) {
     const { categoryId, session } = this.pendingBegin!
-    const setId = categoryId.startsWith('oll:') ? 'oll' : 'pll'
-    const preferences = { ...data.preferences, selectedSetId: setId, sets: { ...data.preferences.sets,
-      [setId]: { ...data.preferences.sets[setId], enabledCaseIds: session.cases.map(choice => choice.caseId),
-        includeSetupMoves: categoryId.endsWith(':recognition'), selectedPresetId: null },
-    } } as const
+    const setId = trainingSetOf(categoryId)
+    const preferences = withSetPreferences({ ...data.preferences, selectedSetId: setId }, setId, {
+      enabledCaseIds: session.cases.map(choice => choice.caseId),
+      includeSetupMoves: categoryId.endsWith(':recognition'), selectedPresetId: null,
+    })
     const next = beginTrainingSession({ ...data, preferences }, { id: createId(), at: this.now(), categoryId, session })
     this.pendingBegin = null
     this.retryTarget = undefined
@@ -590,9 +594,8 @@ export class TrainingController {
     this.patch({ idlePrompt: null, category: null, needsContinuity: false, setup: null, preparing: false, calibration: null, sample: null, lastResultId: null })
   }
   private async activateCategory(data: TrainingData, category: TrainingCategoryId, retryCase?: TrainingCaseId) {
-    const setId: TrainingSetId = category.startsWith('oll') ? 'oll' : 'pll'
-    const preferences = { ...data.preferences, selectedSetId: setId,
-      sets: { ...data.preferences.sets, [setId]: { ...data.preferences.sets[setId], includeSetupMoves: category.endsWith('recognition') } } }
+    const setId = trainingSetOf(category)
+    const preferences = withSetPreferences({ ...data.preferences, selectedSetId: setId }, setId, { includeSetupMoves: category.endsWith('recognition') })
     const transition = transitionTrainingVisit({ ...data, preferences }, {
       type: 'select-category', categoryId: category, newVisitId: createId(), at: this.now(),
     })
@@ -621,8 +624,8 @@ export class TrainingController {
       await this.prepare(caseId)
       return true
     }
-    const setId = caseId.startsWith('oll') ? 'oll' : 'pll'
-    if (!data.preferences.sets[setId].enabledCaseIds.includes(caseId) || !availableAlgorithm(data, caseId)) {
+    const setId = trainingCase(caseId)?.setId as TrainingSetId | undefined
+    if (!setId || !trainingSetPreferences(data.preferences, setId).enabledCaseIds.includes(caseId) || !availableAlgorithm(data, caseId)) {
       return false
     }
     await this.activateCategory(data, `${setId}:execution`, caseId)
@@ -636,13 +639,13 @@ export class TrainingController {
     const version = ++this.generation
     this.patch({ preparing: false, setup: null, error: null })
     if (!visit && !this.gate(category, 'begin-attempt')) return
-    const setId = category.startsWith('oll') ? 'oll' : 'pll'
+    const setId = trainingSetOf(category)
     const recognition = category.endsWith('recognition')
     if (visit && recognition && !isUsableTrainingCalibration(latestTrainingCalibration(data, setId), setId, this.now())) {
       this.patch({ error: 'This session’s calibration is unavailable. End the session and begin a new one.' })
       return
     }
-    const eligible = visit?.session?.cases.map(choice => choice.caseId) ?? data.preferences.sets[setId].enabledCaseIds.filter(id => availableAlgorithm(data, id))
+    const eligible = visit?.session?.cases.map(choice => choice.caseId) ?? trainingSetPreferences(data.preferences, setId).enabledCaseIds.filter(id => availableAlgorithm(data, id))
     if (eligible.length < (recognition ? 2 : 1)) {
       this.patch({ error: recognition ? 'Select two cases with usable algorithms.' : 'Select a case with a usable algorithm.' })
       return
@@ -750,8 +753,10 @@ export class TrainingController {
   }
   startCalibration = () => {
     if (this.busy || !this.writable() || !this.state.category || activeTrainingSession(this.state.data)) return
+    const setId = trainingSetOf(this.state.category)
+    if (!hasRecognition(setId)) return
     this.calibrationSource = 'manual'; this.calibrationId = createId(); this.generation++
-    this.patch({ calibration: beginCalibration(this.state.category.startsWith('oll') ? 'oll' : 'pll'), sample: null, setup: null, preparing: false })
+    this.patch({ calibration: beginCalibration(setId), sample: null, setup: null, preparing: false })
   }
   navigate = (destination: 'timer' | 'analytics') => {
     if (this.busy) return false
@@ -792,16 +797,18 @@ export class TrainingController {
   setEnabledCases = async (setId: TrainingSetId, ids: readonly TrainingCaseId[]) => {
     if (this.busy || !this.writable()) return
     const data = this.state.data!
-    const saved = this.commit({ ...data, preferences: { ...data.preferences, sets: { ...data.preferences.sets, [setId]: { ...data.preferences.sets[setId], enabledCaseIds: [...ids], selectedPresetId: null } } } })
+    const saved = this.commit({ ...data, preferences: withSetPreferences(data.preferences, setId, { enabledCaseIds: [...ids], selectedPresetId: null }) })
     if (saved === false || (typeof saved !== 'boolean' && !await saved)) return
     this.activity()
-    if (!activeTrainingSession(data) && this.state.category?.startsWith(setId) && !this.state.calibration) await this.prepare()
+    if (!activeTrainingSession(data) && this.state.category && trainingSetOf(this.state.category) === setId && !this.state.calibration) await this.prepare()
   }
   toggleDifficult = (caseId: TrainingCaseId) => {
     if (this.busy || !this.writable()) return
-    const data = this.state.data!, setId = caseId.startsWith('oll') ? 'oll' : 'pll', prefs = data.preferences.sets[setId]
+    const setId = trainingCase(caseId)?.setId as TrainingSetId | undefined
+    if (!setId) return
+    const data = this.state.data!, prefs = trainingSetPreferences(data.preferences, setId)
     const difficultCaseIds = prefs.difficultCaseIds.includes(caseId) ? prefs.difficultCaseIds.filter(id => id !== caseId) : [...prefs.difficultCaseIds, caseId]
-    this.commit({ ...data, preferences: { ...data.preferences, sets: { ...data.preferences.sets, [setId]: { ...prefs, difficultCaseIds } } } })
+    this.commit({ ...data, preferences: withSetPreferences(data.preferences, setId, { difficultCaseIds }) })
   }
   saveAlgorithm = async (algorithm: TrainingCustomAlgorithm) => {
     if (this.busy || !this.writable()) return
@@ -825,23 +832,25 @@ export class TrainingController {
   updateSettings = (domain: TrainingDomainSettings, renewal: { renewalDays: number; renewalAttempts: number }, setId: TrainingSetId, algorithmTracking?: boolean) => {
     if (this.busy || !this.writable()) return
     const data = this.state.data!
-    const saved = this.commit({ ...data, preferences: { ...data.preferences, domain,
-      ...(algorithmTracking === undefined ? {} : { algorithmTracking: false }), sets: {
-      ...data.preferences.sets, [setId]: { ...data.preferences.sets[setId], recognition: renewal },
-    } } })
+    const saved = this.commit({ ...data, preferences: withSetPreferences({ ...data.preferences, domain,
+      ...(algorithmTracking === undefined ? {} : { algorithmTracking: false }) }, setId, { recognition: renewal }) })
     this.activity()
     return saved
   }
-  /** Commit both set renewals and domain settings in one checked write. */
-  updateGlobalSettings = (domain: TrainingDomainSettings, renewals: Record<TrainingSetId, { renewalDays: number; renewalAttempts: number }>) => {
+  /** Commit every changed set renewal and the domain settings in one checked write. */
+  updateGlobalSettings = (domain: TrainingDomainSettings, renewals: TrainingRenewals) => {
     if (this.busy || !this.writable()) return false
     const data = this.state.data!
-    const saved = this.commit({ ...data, preferences: { ...data.preferences, domain,
-      algorithmTracking: false, sets: {
-      ...data.preferences.sets,
-      oll: { ...data.preferences.sets.oll, recognition: renewals.oll },
-      pll: { ...data.preferences.sets.pll, recognition: renewals.pll },
-    } } })
+    let preferences = { ...data.preferences, domain, algorithmTracking: false }
+    for (const setId of TRAINING_SETS.filter(hasRecognition)) {
+      const { renewalDays, renewalAttempts } = trainingSetPreferences(preferences, setId).recognition
+      const recognition = renewals[setId]
+      if (!recognition) continue
+      if (recognition.renewalDays !== renewalDays || recognition.renewalAttempts !== renewalAttempts) {
+        preferences = withSetPreferences(preferences, setId, { recognition })
+      }
+    }
+    const saved = this.commit({ ...data, preferences })
     this.activity()
     return saved
   }
@@ -880,7 +889,7 @@ export class TrainingController {
     let counters: Pick<TrainingData, 'recognitionCounts'> = {}
     try {
       if (attempt.mode === 'recognition' && trainingOutcome(attempt.result) !== 'unsupported') {
-        counters = { recognitionCounts: { ...data.recognitionCounts, oll: recognitionCount(data, 'oll'), pll: recognitionCount(data, 'pll') } }
+        counters = { recognitionCounts: recognitionCounts(data) }
       }
     } catch (error) {
       this.patch({ error: error instanceof Error ? error.message : 'Training attempt could not be deleted.' })
@@ -953,7 +962,7 @@ export class TrainingController {
   }
   savePreset = (name: string, id?: string, draft?: { setId: TrainingSetId; caseIds: readonly TrainingCaseId[]; includeSetupMoves: boolean }) => {
     if (this.busy || !this.writable() || !name.trim()) return
-    const data = this.state.data!, setId = draft?.setId ?? data.preferences.selectedSetId, p = data.preferences.sets[setId], previous = data.presets.find(p => p.id === id)
+    const data = this.state.data!, setId = draft?.setId ?? data.preferences.selectedSetId, p = trainingSetPreferences(data.preferences, setId), previous = data.presets.find(p => p.id === id)
     const preset = { version: 1 as const, id: previous?.id ?? createId(), name: name.trim(), setId,
       caseIds: [...(draft?.caseIds ?? p.enabledCaseIds)], includeSetupMoves: draft?.includeSetupMoves ?? p.includeSetupMoves,
       kind: 'user' as const, createdAt: previous?.createdAt ?? this.now(), updatedAt: this.now() }
@@ -970,9 +979,8 @@ export class TrainingController {
       return null
     }
     this.pendingOperation = { beforeRetry: recordDeletion, onSaved: () => undefined }
-    const saved = this.commit({ ...data, presets: data.presets.filter(p => p.id !== id), preferences: { ...data.preferences, sets: {
-      oll: { ...data.preferences.sets.oll, selectedPresetId: null }, pll: { ...data.preferences.sets.pll, selectedPresetId: null },
-    } } })
+    const saved = this.commit({ ...data, presets: data.presets.filter(p => p.id !== id), preferences: { ...data.preferences,
+      sets: mapStoredSets(data.preferences.sets, prefs => prefs.selectedPresetId === id ? { ...prefs, selectedPresetId: null } : prefs) } })
     if (typeof saved !== 'boolean') {
       return saved.then((ok) => {
         if (!ok) {
@@ -999,23 +1007,9 @@ export class TrainingController {
     const saved = this.commit({
       ...data,
       presets: [...data.presets, preset],
-      preferences: {
-        ...data.preferences,
-        sets: {
-          oll: {
-            ...data.preferences.sets.oll,
-            selectedPresetId:
-              data.preferences.sets.oll.selectedPresetId ??
-              (preset.setId === 'oll' ? preset.id : null),
-          },
-          pll: {
-            ...data.preferences.sets.pll,
-            selectedPresetId:
-              data.preferences.sets.pll.selectedPresetId ??
-              (preset.setId === 'pll' ? preset.id : null),
-          },
-        },
-      },
+      preferences: withSetPreferences(data.preferences, preset.setId, {
+        selectedPresetId: trainingSetPreferences(data.preferences, preset.setId).selectedPresetId ?? preset.id,
+      }),
     })
     if (typeof saved !== 'boolean') {
       return saved.then((ok) => {
@@ -1032,9 +1026,7 @@ export class TrainingController {
     const preset = data.presets.find(p => p.id === id)
     if (!preset) return
     const { setId } = preset
-    const preferences = { ...data.preferences, sets: { ...data.preferences.sets,
-      [setId]: { ...data.preferences.sets[setId], enabledCaseIds: [...preset.caseIds], selectedPresetId: preset.id },
-    } }
-    await this.activateCategory({ ...data, preferences }, `${setId}:${preset.includeSetupMoves ? 'recognition' : 'execution'}`)
+    const preferences = withSetPreferences(data.preferences, setId, { enabledCaseIds: [...preset.caseIds], selectedPresetId: preset.id })
+    await this.activateCategory({ ...data, preferences }, trainingCategory(setId, preset.includeSetupMoves))
   }
 }

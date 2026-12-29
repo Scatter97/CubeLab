@@ -17,9 +17,10 @@ import { reassignSessionsEvent } from './customEvents'
 import { sortSessionsByOrder } from './sessions'
 import { isSiteResetInProgress } from './siteReset'
 import { parseSessionsData, parseSettingsData, SESSIONS_VERSION, SETTINGS_STORAGE_VERSION } from './storage'
-import { recognitionCount } from './training/calibration'
+import { recognitionCounts } from './training/calibration'
+import { trainingSetPreferences, withSetPreferences } from './training/setPreferences'
 import { saveTraining, TRAINING_STORAGE_KEY } from './training/storage'
-import type { TrainingAttempt, TrainingData } from './training/types'
+import { TRAINING_SETS, type TrainingAttempt, type TrainingData } from './training/types'
 import { isTrainingRecordDeleted, loadTrainingDeletions, type TrainingDeletionState } from './trainingDeletion'
 
 export const PENDING_EDITS_PREFIX = 'cubelab:pending-edits:v1:'
@@ -75,7 +76,7 @@ function trainingRecordChanges(before: TrainingData, after: TrainingData, restor
   const old = before.preferences, next = after.preferences
   return [
     { id: '', before: old, after: next },
-    ...(['oll', 'pll'] as const).map(id => ({ id, before: old.sets[id], after: next.sets[id] })),
+    ...TRAINING_SETS.map(id => ({ id, before: trainingSetPreferences(old, id), after: trainingSetPreferences(next, id) })),
     ...changesById('preset:', before.presets, after.presets),
     ...changesById('calibration:', before.calibrations, after.calibrations),
     // A new attempt has its own recovery copy. An attempt brought back by Undo is kept here.
@@ -228,8 +229,7 @@ function applyTraining(data: TrainingData, edits: PendingEdits, deletions: Train
 
   for (const calibration of missing('calibration:', next.calibrations)) {
     // The renewal rules count from the attempts recorded when it was measured.
-    const recognitionCounts = { oll: recognitionCount(next, 'oll'), pll: recognitionCount(next, 'pll') }
-    apply({ ...next, recognitionCounts, calibrations: [...next.calibrations, calibration] })
+    apply({ ...next, recognitionCounts: recognitionCounts(next), calibrations: [...next.calibrations, calibration] })
   }
   for (const preset of missing('preset:', next.presets)) {
     if (!isTrainingRecordDeleted(deletions, 'preset', preset.id)) apply({ ...next, presets: [...next.presets, preset] })
@@ -242,10 +242,10 @@ function applyTraining(data: TrainingData, edits: PendingEdits, deletions: Train
     const corrected = applyCorrection(attempt, edits)
     if (corrected !== attempt) apply({ ...next, attempts: next.attempts.map(item => item === attempt ? corrected : item) })
   }
-  const { sets } = next.preferences
-  for (const setId of ['oll', 'pll'] as const) {
-    const edited = applyFields(sets[setId], edits.records[setId])
-    if (edited !== sets[setId]) apply({ ...next, preferences: { ...next.preferences, sets: { ...next.preferences.sets, [setId]: edited } } })
+  for (const setId of TRAINING_SETS) {
+    const saved = trainingSetPreferences(next.preferences, setId)
+    const edited = applyFields(saved, edits.records[setId])
+    if (edited !== saved) apply({ ...next, preferences: withSetPreferences(next.preferences, setId, edited) })
   }
   const preferences = applyFields(next.preferences, edits.records[''])
   if (preferences !== next.preferences) apply({ ...next, preferences })

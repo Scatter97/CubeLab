@@ -6,9 +6,10 @@ import { availableAlgorithm } from '../../lib/training/algorithmSelection'
 import { trainingCategoryName, type TrainingController } from '../../lib/training/controller'
 import { trainingTime } from '../../lib/training/format'
 import { trainingStatistics } from '../../lib/training/stats'
-import type { TrainingCaseId, TrainingData } from '../../lib/training/types'
+import { defaultTrainingSetPreferences } from '../../lib/training/setPreferences'
+import { hasRecognition, TRAINING_SETS, trainingCategory, type TrainingCaseId, type TrainingData } from '../../lib/training/types'
 import { CaseSelectionDialog } from './CaseSelectionDialog'
-import { selectedTrainingCasesLabel, trainingSelectionMessage } from './trainingSelectionPresentation'
+import { selectedTrainingCasesLabel, trainingModeNote, trainingSelectionMessage } from './trainingSelectionPresentation'
 import { TrainingSaveRecovery, TrainingSaveRecoveryProvider } from './TrainingSaveRecovery'
 import { RECENT_SESSION_PAGE, RECENT_SESSION_SHORT, recentTrainingSessions } from '../../lib/training/recentSessions'
 import { TrainingArchiveRows } from './TrainingArchiveRows'
@@ -35,15 +36,14 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
   const onePage = !cstimerLayout && !phone
   const [name, setName] = useState('')
   const [setId, setSetId] = useState(data.preferences.selectedSetId)
-  const [sets, setSets] = useState(() => ({
-    oll: data.preferences.sets.oll,
-    pll: data.preferences.sets.pll,
-  }))
+  const [sets, setSets] = useState(data.preferences.sets)
   const [limit, setLimit] = useState(RECENT_SESSION_PAGE)
   const [dialog, setDialog] = useState<'cases' | null>(null)
-  const { includeSetupMoves, enabledCaseIds } = sets[setId]
+  const chosen = sets[setId] ?? defaultTrainingSetPreferences(setId)
+  const { enabledCaseIds } = chosen
+  const includeSetupMoves = chosen.includeSetupMoves && hasRecognition(setId)
   const mode = includeSetupMoves ? 'recognition' : 'execution'
-  const categoryId = `${setId}:${mode}` as const
+  const categoryId = trainingCategory(setId, includeSetupMoves)
   const categoryName = trainingCategoryName(categoryId)
   const suggestion = useMemo(() => suggestSessionName(
     categoryName, data.visits.flatMap(visit => visit.session ? [visit.session.name] : []),
@@ -56,7 +56,7 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
   const selectionMessage = trainingSelectionMessage(enabledCaseIds.length, usableCount, includeSetupMoves)
 
   function applyCases(caseIds: readonly TrainingCaseId[], recognition: boolean) {
-    setSets(previous => ({ ...previous, [setId]: { ...previous[setId], enabledCaseIds: caseIds, includeSetupMoves: recognition } }))
+    setSets(previous => ({ ...previous, [setId]: { ...(previous[setId] ?? defaultTrainingSetPreferences(setId)), enabledCaseIds: caseIds, includeSetupMoves: recognition } }))
     setDialog(null)
   }
 
@@ -106,7 +106,7 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
               <fieldset className="training-hub-switch">
                 <legend>Algorithm set</legend>
                 <ButtonGroup className="competition-kind-toggle">
-                  {(['oll', 'pll'] as const).map(option => (
+                  {TRAINING_SETS.map(option => (
                     <Toggle type="button" key={option} className={`button button-secondary button-small${setId === option ? ' is-active' : ''}`}
                       aria-pressed={setId === option} onClick={() => setSetId(option)}>
                       {option.toUpperCase()}
@@ -119,11 +119,11 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
                 <ButtonGroup className="competition-kind-toggle">
                   {(['execution', 'recognition'] as const).map(option => (
                     <Toggle type="button" key={option} className={`button button-secondary button-small${mode === option ? ' is-active' : ''}`}
-                      aria-pressed={mode === option}
+                      aria-pressed={mode === option} disabled={option === 'recognition' && !hasRecognition(setId)}
                       aria-describedby="training-hub-mode-description"
                       onClick={() => {
                         setSets(previous => ({
-                          ...previous, [setId]: { ...previous[setId], includeSetupMoves: option === 'recognition' },
+                          ...previous, [setId]: { ...(previous[setId] ?? defaultTrainingSetPreferences(setId)), includeSetupMoves: option === 'recognition' },
                         }))
                       }}>
                       {option === 'execution' ? 'Execution' : 'Recognition (BETA)'}
@@ -132,7 +132,7 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
                 </ButtonGroup>
               </fieldset>
             </div>
-            <p className={onePage ? 'sr-only' : 'training-muted'} id="training-hub-mode-description">Recognition includes setup moves.</p>
+            <p className={onePage ? 'sr-only' : 'training-muted'} id="training-hub-mode-description">{trainingModeNote(setId)}</p>
             <div className={onePage ? 'training-hub-start' : 'training-hub-cases'}>
               <span>{selectedTrainingCasesLabel(enabledCaseIds.length)}</span>
               <Button type="button" className="button button-secondary" disabled={locked} onClick={() => setDialog('cases')}>Edit cases</Button>

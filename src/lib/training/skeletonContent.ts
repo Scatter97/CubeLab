@@ -3,8 +3,9 @@ import { RECENT_SESSION_PAGE, recentSessionType, recentTrainingSessions } from '
 import {
   DEFAULT_TRAINING_STATISTICS, parseTrainingStatisticsPreferences, TRAINING_STAT_BY_ID,
 } from './statisticsPreferences'
+import { defaultTrainingSetPreferences, trainingSetPreferences } from './setPreferences'
 import { activeTrainingSession } from './visits'
-import type { TrainingCategoryId, TrainingData, TrainingSetId } from './types'
+import { trainingCategory, trainingSetOf, type TrainingCategoryId, type TrainingData, type TrainingSetId } from './types'
 
 /**
  * What the Training loading skeleton can show before the Training chunks
@@ -53,9 +54,9 @@ export function trainingSkeletonContent({ data, category, statistics, split }: {
   statistics: string | null
   split: string | null
 }): TrainingSkeletonContent {
-  const setId: TrainingSetId = category ? (category.startsWith('oll:') ? 'oll' : 'pll') : data?.preferences.selectedSetId ?? 'oll'
-  const selected: TrainingCategoryId = `${setId}:${data?.preferences.sets[setId].includeSetupMoves ? 'recognition' : 'execution'}`
-  const shown = category ?? selected
+  const setId: TrainingSetId = category ? trainingSetOf(category) : data?.preferences.selectedSetId ?? 'oll'
+  const setPreferences = data ? trainingSetPreferences(data.preferences, setId) : defaultTrainingSetPreferences(setId)
+  const shown = category ?? trainingCategory(setId, setPreferences.includeSetupMoves)
   const recognition = shown.endsWith(':recognition')
   const open = activeTrainingSession(data)
   const preferences = parseTrainingStatisticsPreferences(statistics)[shown] ?? DEFAULT_TRAINING_STATISTICS
@@ -65,7 +66,7 @@ export function trainingSkeletonContent({ data, category, statistics, split }: {
     caption: `${setId.toUpperCase()} · ${MODE_LABEL[recognition ? 'recognition' : 'execution']}`,
     setId,
     recognition,
-    casesLabel: plural(data?.preferences.sets[setId].enabledCaseIds.length ?? 0, 'case') + ' selected',
+    casesLabel: plural(data ? setPreferences.enabledCaseIds.length : 0, 'case') + ' selected',
     hasAttempts: Boolean(data?.attempts.length),
     recent: data ? recentTrainingSessions(data).slice(0, RECENT_SESSION_PAGE).map(visit => ({
       name: visit.session!.name, type: recentSessionType(visit), attempts: visit.attemptIds.length,

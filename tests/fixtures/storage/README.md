@@ -17,6 +17,7 @@ tests. Do not present them as verified historical samples.
 | `cstimer-fto-misc-v7.json` | MISC practice session with legacy `fto` and explicit `ftoso` solves. Tests conversion to FTO on startup and persistence across reloads. |
 | `sessions-v7-bld-fm.json` | Sessions v7 with the `333bf`, `333fm`, `444bf`, `555bf` and `333mbf` events, each with one local and one csTimer solve. MBLD scrambles contain line breaks. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
+| `training-v1-more-sets.json` | Training v1 with F2L, COLL and ZBLL sessions, a COLL calibration, a ZBLL preset and a difficult case. |
 | `training-pending-attempt-v1.json` | Recovery copy v1 of one unsaved Training attempt (`cubelab:training-pending-attempt:v1:<attempt ID>`). |
 | `pending-edits-v1.json` | Recovery copies v1 of unsaved settings, session and Training preference edits (`cubelab:pending-edits:v1:<kind>:<random ID>`). `[]` marks an absent value. |
 | `pending-edits-v1-training-records.json` | The same record with a new preset, a calibration, a corrected result and an attempt brought back by Undo. |
@@ -559,3 +560,29 @@ compatibility, migration, recovery and checked-adoption suites.
 - Connections close after each request, so Reset All Site Data can delete the
   database, which it lists by name. Older builds ignore it, and their reset
   removes it in browsers that can list databases.
+
+## Training v1 safety review — F2L, COLL and ZBLL
+
+- Training stays at schema v1. `f2l`, `coll` and `zbll` are optional members of
+  `preferences.sets` and, for COLL and ZBLL, of `recognitionCounts` and
+  `calibrations`. Case, category and precursor IDs for the new sets are accepted
+  where OLL and PLL IDs were. `preferences.categories` keeps its four keys.
+- No migration. A set is absent until it is used, and loading writes nothing, so
+  a history with only OLL and PLL keeps its exact bytes and still opens in an
+  older build.
+- Validation stays strict. An unknown set, case or category, an F2L recognition
+  attempt, a calibration for another set, or a setup that does not reach its case
+  makes the store unreadable. The original bytes are kept and nothing is written.
+- `training-v1-more-sets.json` freezes a history made by the real controller.
+  `src/lib/training/moreSets.test.ts` covers the round trip, a native backup,
+  each rejected damage and two tabs changing different sets. `check:data` covers
+  failed writes, recovery and startup.
+- Recovery archives, IndexedDB blocks, pending copies and generations store
+  Training as before. Native and complete Drive v1 backups carry the new sets in
+  the same Training section.
+- Export before downgrading. Once a session, calibration or preset of a new set is
+  saved, an older build blocks the whole local database, solves and settings
+  included, keeps the bytes and writes nothing. A tab still running the older build
+  cannot save solves or settings until it is reloaded. An older build also rejects a
+  backup that holds a new set. If only preferences of a new set are stored, it opens
+  and may drop them. Use a build with these sets to recover.

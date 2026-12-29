@@ -122,6 +122,11 @@ function assertDisplayableState(state: Cube3State): void {
  */
 export function fullFacelets(state: Cube3State): readonly Facelet[] {
   assertDisplayableState(state)
+  return cubeFacelets(state)
+}
+
+/** The same 54 facelets for any state, such as an F2L case. */
+export function cubeFacelets(state: Cube3State): readonly Facelet[] {
   const corners = state.patternData.CORNERS!
   const edges = state.patternData.EDGES!
   const facelets: Facelet[] = []

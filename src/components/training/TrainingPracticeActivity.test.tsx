@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { calibration, setup } from '../../lib/training/persistenceFixtures.test-support'
 import { createTrainingAttempt } from '../../lib/training/records'
-import type { TrainingMode, TrainingSetId } from '../../lib/training/types'
+import { hasRecognition, type TrainingMode, type TrainingSetId } from '../../lib/training/types'
 import { TrainingPracticeActivity } from './TrainingPracticeActivity'
 
 function attemptAt(
@@ -20,7 +20,7 @@ function attemptAt(
     rawMs: 2200,
     createdAt: time,
     setup: { ...setup(setId, mode), generatedAt: time },
-    calibration: mode === 'recognition' ? calibration(setId) : null,
+    calibration: mode === 'recognition' && hasRecognition(setId) ? calibration(setId) : null,
   })
 }
 

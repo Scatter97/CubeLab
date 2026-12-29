@@ -252,7 +252,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   **+N** button. The click track stops when the tool closes. Its settings stay
   on this browser.
 
-- **OLL / PLL Training** opens the **Training Hub**. It restores the saved set,
+- **Training** covers F2L, OLL, PLL, COLL and ZBLL. It opens the **Training Hub**, which restores the saved set,
   practice type, and cases. Edit the session name and case selection as a
   draft, see statistics for the selected category, and inspect **Practice
   activity** across all Training categories (7-day cadence, streak badge,
@@ -260,8 +260,13 @@ including interaction rules, settings defaults, session overrides and persistenc
   longest streaks, 7-day attempts, and last practiced date). Opening the Hub or
   applying a case edit leaves practice history and saved preferences intact.
   **Begin training** saves a named session with the chosen category and a
-  verified built-in algorithm for each selected case. All 57 OLL and 21 PLL
-  cases work immediately without configuration. Algorithm revision tracking is
+  verified built-in algorithm for each selected case. All 41 F2L, 57 OLL, 21 PLL,
+  40 COLL and 472 ZBLL cases work immediately without configuration. F2L starts
+  with every case and has execution practice only. COLL starts with every case.
+  ZBLL starts with the T family. In **Edit cases**, **Use filtered cases**
+  replaces the selection and **Add filtered cases** adds to it. F2L cases use the
+  front-right slot, each with eight different last layers. COLL cases vary the
+  last-layer edges. Algorithm revision tracking is
   temporarily retired: attempts are always recorded case-only, and stored
   custom algorithms, preferred revisions and historical attribution are erased
   at load while timing, setups, visits and case statistics remain. Every
@@ -269,7 +274,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   Execution needs one enabled case with a verified algorithm; recognition needs
   two. **Show upcoming case** in the main Settings dialog defaults on and
   controls the name and diagram for both execution modes. Recognition hides the target
-  until completion and uses the fixed FR insertion or Sune. Initial recognition calibration times seven repetitions of
+  until completion and uses the fixed FR insertion (OLL, COLL and ZBLL) or Sune (PLL). Initial recognition calibration times seven repetitions of
   the fixed precursor. Missing or due calibration is required at Begin for
   the selected set. Invalid repetitions can be retried, and cancelling returns
   to the Hub draft. Once practice starts, renewal waits for the next session.
@@ -334,9 +339,10 @@ including interaction rules, settings defaults, session overrides and persistenc
   A subtle display version in the bottom-right footer identifies the running
   build and opens **About**.
 - **Analytics → Algorithms** reads Training history. Filter Execution or
-  Recognition by OLL/PLL and date to see case performance, measured time
+  Recognition by algorithm set and date to see case performance, measured time
   progression, practice volume and DNF rate. Open filtered Practice history
-  or return to the Hub with **Start new session**.
+  or return to the Hub with **Start new session**. ZBLL lists only the cases
+  practiced in the range.
 - **Weekly recap.** After a week with solves, a row above the timer shows that week's
   solves, personal bests and biggest improvement. **See recap** opens the details:
   solves per day, each new best with the old one, and each event's average beside the
@@ -1848,7 +1854,7 @@ src/
   lib/averageTrimming.ts Trim presets, validation, counts, and labels
   lib/storage.ts         Versioned localStorage validation and migration
   lib/settingsDefinitions.ts  Every setting: its default and how it is read back
-  lib/training/          OLL/PLL mathematics, approved static diagrams and isolated
+  lib/training/          F2L and last-layer case mathematics, static diagrams and isolated
                          v1 records/storage, calibration, statistics and pure
                          visits/reports and the checked Training controller/runtime
   hooks/useTraining.ts    Training startup continuity, inactivity and unsaved-exit protection
@@ -2110,7 +2116,7 @@ legal-content step exists.
 The delivered baseline includes the timer, WCA inspection and penalties, eighteen
 built-in events plus MISC, named sessions, solve comments/actions,
 configurable trimmed statistics, compact Time Trend/PB cards, the Analytics dashboard,
-the OLL/PLL Training workspace, native JSON/checked-gzip backup, additive csTimer
+the Training workspace, native JSON/checked-gzip backup, additive csTimer
 import, optional Google Drive synchronization, light/dark/system themes, floating
 scramble/chart tools, first-run onboarding, and the offline-capable PWA.
 

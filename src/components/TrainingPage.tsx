@@ -7,8 +7,9 @@ import type { TimerController } from '../hooks/useTimer'
 import type { TimerInput } from '../timer/machine'
 import { PRESENTATION_RESTORED_EVENT } from '../lib/presentationBackup'
 import { trainingCategoryName, type TrainingController, type TrainingControllerState } from '../lib/training/controller'
-import type { TrainingAttempt, TrainingCategoryId } from '../lib/training/types'
-import { STANDARD_CASE_BY_ID } from '../lib/training/catalog/standardCases'
+import { trainingSetPreferences } from '../lib/training/setPreferences'
+import { trainingCategory, trainingSetOf, type TrainingAttempt, type TrainingCategoryId } from '../lib/training/types'
+import { trainingCase } from '../lib/training/catalog/trainingCases'
 import { getTrainingDomainSettings } from '../lib/training/settings'
 import { trainingOutcome } from '../lib/training/results'
 import { availableAlgorithm } from '../lib/training/runtime'
@@ -98,11 +99,11 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
   const currentSession = activeTrainingSession(savedData)
   const currentSessionId = currentSession ? String(currentSession.id) : undefined
   const session = currentSession?.session
-  const setId = category ? (category.startsWith('oll:') ? 'oll' : 'pll') : data?.preferences.selectedSetId ?? 'oll'
-  const prefs = data?.preferences.sets[setId]
-  const selectedCategory: TrainingCategoryId = `${setId}:${prefs?.includeSetupMoves ? 'recognition' : 'execution'}`
+  const setId = category ? trainingSetOf(category) : data?.preferences.selectedSetId ?? 'oll'
+  const prefs = data ? trainingSetPreferences(data.preferences, setId) : undefined
+  const selectedCategory = trainingCategory(setId, prefs?.includeSetupMoves ?? false)
   const displayedCategory = category ?? selectedCategory
-  const savedMetric = data?.preferences.categories[displayedCategory].recognitionMetric ?? 'raw'
+  const savedMetric = (data?.preferences.categories as Partial<Record<TrainingCategoryId, { recognitionMetric: TrainingMetric }>> | undefined)?.[displayedCategory]?.recognitionMetric ?? 'raw'
   const preferences = useMemo(() => statisticsByCategory[displayedCategory] ?? {
     ...DEFAULT_TRAINING_STATISTICS, metric: savedMetric,
   }, [displayedCategory, savedMetric, statisticsByCategory])
@@ -175,9 +176,9 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
   const ready = !locked && !lifecycleLocked && (calibration ? calibration.status === 'collecting' && sample === null : Boolean(setup && data.activeVisitId))
   const visit = sessionFlow ? currentSession : latestCategoryVisit(savedData?.visits ?? [], displayedCategory)
   const visitCount = visit && visit.id === savedData?.activeVisitId ? visit.attemptIds.length : null
-  const retryCategory = last ? `${last.setId}:execution` : null
+  const retryCategory = last ? trainingCategory(last.setId, false) : null
   const canRetry = last && (session ? session.cases.some(choice => choice.caseId === last.caseId)
-    : data.preferences.sets[last.setId].enabledCaseIds.includes(last.caseId) && availableAlgorithm(data, last.caseId))
+    : trainingSetPreferences(data.preferences, last.setId).enabledCaseIds.includes(last.caseId) && availableAlgorithm(data, last.caseId))
   const canPrepare = (session?.cases.length ?? eligible) >= (displayedCategory.endsWith(':recognition') ? 2 : 1)
   const trim = getTrainingDomainSettings(data.preferences).trimPercent
   const recovery = state.pendingSave ? {
@@ -242,7 +243,7 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
             <div className="training-last-content" data-timer-space-ignore>
               <CaseDiagram caseId={last.caseId} size={64} decorative />
               <div>
-                <strong>{STANDARD_CASE_BY_ID.get(last.caseId)?.name}</strong>
+                <strong>{trainingCase(last.caseId)?.name}</strong>
                 <p className="training-last-time">{trainingOutcome(last.result) === 'dnf' ? `DNF · Raw ${trainingTime(last.rawMs)}` : `Raw ${trainingTime(last.rawMs)}`}
                   {last.mode === 'recognition' && storedTrainingEstimate(last) !== null ? ` · Est. ${trainingTime(storedTrainingEstimate(last))}` : ''}
                 </p>
@@ -254,7 +255,7 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
                   {displayedCategory === retryCategory ? 'Retry case' : `Retry in ${last.setId.toUpperCase()} execution`}
                 </Button> : null}
                 <Toggle type="button" className="button button-secondary button-small" disabled={locked}
-                  aria-pressed={data.preferences.sets[last.setId].difficultCaseIds.includes(last.caseId)}
+                  aria-pressed={trainingSetPreferences(data.preferences, last.setId).difficultCaseIds.includes(last.caseId)}
                   onClick={() => controller.toggleDifficult(last.caseId)}>Mark difficult</Toggle>
                 <Button type="button" className="button button-secondary button-small" disabled={locked}
                   onClick={() => setDetailId(last.id)}>Attempt details</Button>

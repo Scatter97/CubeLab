@@ -1,6 +1,7 @@
 import { Input, Table } from '@/components/ui/elements'
 import { useId, useMemo, useState } from 'react'
-import { STANDARD_CASES } from '../../lib/training/catalog/standardCases'
+import { trainingCasesOf } from '../../lib/training/catalog/trainingCases'
+import { trainingSetPreferences } from '../../lib/training/setPreferences'
 import { trainingStatistics, type TrainingMetric } from '../../lib/training/stats'
 import {
   compareTrainingVisit,
@@ -8,12 +9,13 @@ import {
   trainingPercentage,
 } from '../../lib/training/statisticsView'
 import { trainingTime } from '../../lib/training/format'
-import type {
-  TrainingAttempt,
-  TrainingCaseId,
-  TrainingCategoryId,
-  TrainingData,
-  TrainingVisit,
+import {
+  trainingSetOf,
+  type TrainingAttempt,
+  type TrainingCaseId,
+  type TrainingCategoryId,
+  type TrainingData,
+  type TrainingVisit,
 } from '../../lib/training/types'
 import { CaseDiagram } from './CaseDiagram'
 import { TrainingDialog } from './TrainingDialog'
@@ -46,15 +48,15 @@ export function TrainingDetailedStatistics({
   onClose,
 }: Props) {
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState('all')
+  const setId = trainingSetOf(category)
+  const [filter, setFilter] = useState(setId === 'zbll' ? 'practiced' : 'all')
   const [order, setOrder] = useState('case')
   const id = useId()
   const recognition = category.endsWith(':recognition')
-  const setId = category.startsWith('oll:') ? 'oll' : 'pll'
-  const difficult = data.preferences.sets[setId].difficultCaseIds
+  const difficult = trainingSetPreferences(data.preferences, setId).difficultCaseIds
 
   const entries = useMemo(() => {
-    const cases = STANDARD_CASES.filter((record) => record.setId === setId)
+    const cases = trainingCasesOf(setId)
     const groups = new Map<string, TrainingAttempt[]>()
     for (const attempt of attempts) {
       const group = groups.get(attempt.caseId)

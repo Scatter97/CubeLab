@@ -1,23 +1,27 @@
 /** Fixed reference-state calibration, activation decisions and immutable estimates. No UI. */
 import { OLL_INSERTION_INVERSE, PLL_PRECURSOR_INVERSE } from './cube3'
-import { STANDARD_CASE_BY_ID } from './catalog/standardCases'
+import { trainingCase } from './catalog/trainingCases'
 import { assertTrainingData, validateTrainingCalibration } from './schema'
+import { trainingSetPreferences } from './setPreferences'
 import { assertTrainingDomainSettings, assertTrainingTimestamp, TRAINING_DAY_MS } from './settings'
 import { trainingOutcome } from './results'
-import { TRAINING_CATEGORIES, TRAINING_PRECURSORS, type TrainingAttemptResult, type TrainingCalibration, type TrainingCalibrationSnapshot, type TrainingCategoryId, type TrainingData, type TrainingDomainSettings, type TrainingSetId } from './types'
+import { hasRecognition, TRAINING_CATEGORIES, TRAINING_PRECURSORS, TRAINING_SETS, trainingSetOf, type PerTrainingSet, type TrainingAttemptResult, type TrainingCalibration, type TrainingCalibrationSnapshot, type TrainingCategoryId, type TrainingData, type TrainingDomainSettings, type TrainingRecognitionSetId, type TrainingSetId } from './types'
 
+const LAST_PAIR = Object.freeze({ version: 'fixed-inverse-precursor:v1', scramble: OLL_INSERTION_INVERSE, precursor: TRAINING_PRECURSORS.oll.notation })
 export const CALIBRATION_PROTOCOLS = Object.freeze({
-  oll: Object.freeze({ version: 'fixed-inverse-precursor:v1', scramble: OLL_INSERTION_INVERSE, precursor: TRAINING_PRECURSORS.oll.notation }),
+  oll: LAST_PAIR,
   pll: Object.freeze({ version: 'fixed-inverse-precursor:v1', scramble: PLL_PRECURSOR_INVERSE, precursor: TRAINING_PRECURSORS.pll.notation }),
+  coll: LAST_PAIR,
+  zbll: LAST_PAIR,
 })
 export interface CalibrationDraft {
-  readonly setId: TrainingSetId
+  readonly setId: TrainingRecognitionSetId
   readonly status: 'collecting' | 'complete' | 'cancelled'
   readonly samplesMs: readonly number[]
   readonly invalidSampleCount: number
 }
 export function beginCalibration(setId: TrainingSetId): CalibrationDraft {
-  if (setId !== 'oll' && setId !== 'pll') throw new Error('Unknown Training set')
+  if (!hasRecognition(setId)) throw new Error('This Training set has no recognition training')
   return { setId, status: 'collecting', samplesMs: [], invalidSampleCount: 0 }
 }
 export function addCalibrationSample(draft: CalibrationDraft, ms: number, successful = true): CalibrationDraft {
@@ -64,6 +68,16 @@ export function recognitionCount(data: TrainingData, setId: TrainingSetId): numb
   return total
 }
 
+/** The totals to save: OLL, PLL and every other set with recognition history. */
+export function recognitionCounts(data: TrainingData): PerTrainingSet<number> {
+  const counts: Partial<Record<TrainingSetId, number>> = { ...data.recognitionCounts }
+  for (const setId of TRAINING_SETS) {
+    const count = recognitionCount(data, setId)
+    if (count || setId in counts || setId === 'oll' || setId === 'pll') counts[setId] = count
+  }
+  return counts as PerTrainingSet<number>
+}
+
 export function completeCalibration(data: TrainingData, draft: CalibrationDraft, input: { readonly id: string; readonly at: number; readonly source?: TrainingCalibration['source'] }): TrainingData {
   assertTrainingData(data)
   assertTrainingTimestamp(input.at)
@@ -71,7 +85,7 @@ export function completeCalibration(data: TrainingData, draft: CalibrationDraft,
   if (data.calibrations.some((c) => c.id === input.id)) throw new Error('Calibration ID already recorded')
   const setId = draft.setId
   if (data.calibrations.some((c) => c.setId === setId && c.measuredAt > input.at) || data.attempts.some((a) => a.setId === setId && a.createdAt > input.at)) throw new Error('Calibration cannot predate recorded set activity')
-  const preferences = data.preferences.sets[setId].recognition
+  const preferences = trainingSetPreferences(data.preferences, setId).recognition
   const c: TrainingCalibration = {
     version: 1, protocol: 'fixed-inverse-precursor:v1', id: input.id, setId,
     precursorId: TRAINING_PRECURSORS[setId].id, precursorNotation: TRAINING_PRECURSORS[setId].notation,
@@ -80,7 +94,7 @@ export function completeCalibration(data: TrainingData, draft: CalibrationDraft,
     renewal: { days: preferences.renewalDays, recognitionAttempts: preferences.renewalAttempts },
     source: input.source ?? (data.calibrations.some((c) => c.setId === setId) ? 'manual' : 'initial'), invalidSampleCount: draft.invalidSampleCount,
   }
-  const next = { ...data, calibrations: [...data.calibrations, c], recognitionCounts: { oll: recognitionCount(data, 'oll'), pll: recognitionCount(data, 'pll') } }
+  const next = { ...data, calibrations: [...data.calibrations, c], recognitionCounts: recognitionCounts(data) }
   assertTrainingData(next)
   return next
 }
@@ -122,9 +136,9 @@ export function decideTrainingActivation(input: { readonly event: 'open-training
   if (input.event === 'cancel-calibration') return { state: 'mode-selection' }
   assertTrainingDomainSettings(input.settings)
   if (!(TRAINING_CATEGORIES as readonly string[]).includes(input.categoryId)) return { state: 'invalid-selection', reason: 'unknown-category' }
-  const setId = input.categoryId.startsWith('oll:') ? 'oll' : 'pll'
+  const setId = trainingSetOf(input.categoryId)
   const recognition = input.categoryId.endsWith(':recognition')
-  if (input.caseIds.some((id) => STANDARD_CASE_BY_ID.get(id)?.setId !== setId || (input.enabledCaseIds && !input.enabledCaseIds.includes(id)))) return { state: 'invalid-selection', reason: 'wrong-or-disabled-case' }
+  if (input.caseIds.some((id) => trainingCase(id)?.setId !== setId || (input.enabledCaseIds && !input.enabledCaseIds.includes(id)))) return { state: 'invalid-selection', reason: 'wrong-or-disabled-case' }
   if (new Set(input.caseIds).size < (recognition ? 2 : 1)) return { state: 'invalid-selection', reason: recognition ? 'recognition-needs-two-cases' : 'execution-needs-one-case' }
   if (!recognition) return { state: 'ready', renewalRecommended: false }
   const state = calibrationState(input.calibration, setId, input.now, input.recognitionCount)

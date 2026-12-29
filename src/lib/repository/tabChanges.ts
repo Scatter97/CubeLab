@@ -1,5 +1,5 @@
 import type { Session, SessionsData, Solve } from '../../types'
-import type { TrainingData } from '../training/types'
+import { TRAINING_SETS, type PerTrainingSet, type TrainingData, type TrainingSetId } from '../training/types'
 import { trainingOutcome } from '../training/results'
 import { canonicalJson } from './blocks'
 
@@ -84,9 +84,11 @@ export function trainingChanges(base: TrainingData, edit: TrainingData, current:
   // Undo never counts an attempt again.
   const counted = edit.attempts.filter(a => a.id !== restoredId && !known.has(a.id) && live.has(a.id) &&
     a.mode === 'recognition' && trainingOutcome(a.result) !== 'unsupported')
-  const counts = (set: 'oll' | 'pll') => Math.max(0, (current.recognitionCounts?.[set] ?? 0)
+  const count = (set: TrainingSetId) => Math.max(0, (current.recognitionCounts?.[set] ?? 0)
     + (edit.recognitionCounts?.[set] ?? 0) - (base.recognitionCounts?.[set] ?? 0)
     - counted.filter(a => a.setId === set).length)
+  const counts = Object.fromEntries(TRAINING_SETS.filter(set => current.recognitionCounts?.[set] !== undefined ||
+    edit.recognitionCounts?.[set] !== undefined).map(set => [set, count(set)])) as unknown as PerTrainingSet<number>
   const attempts = byId([...base.attempts].reverse(), [...edit.attempts].reverse(),
     [...current.attempts].reverse()).reverse()
   const visits = byId(base.visits, edit.visits, current.visits, (old, next, live) => {
@@ -102,11 +104,14 @@ export function trainingChanges(base: TrainingData, edit: TrainingData, current:
   return {
     ...current,
     activeVisitId: base.activeVisitId === edit.activeVisitId ? current.activeVisitId : edit.activeVisitId,
-    ...(edit.recognitionCounts ? { recognitionCounts: { oll: counts('oll'), pll: counts('pll') } } : {}),
-    preferences: fields(base.preferences, edit.preferences, current.preferences),
+    ...(edit.recognitionCounts ? { recognitionCounts: counts } : {}),
+    preferences: { ...fields(base.preferences, edit.preferences, current.preferences),
+      sets: fields(base.preferences.sets, edit.preferences.sets, current.preferences.sets) },
     attempts,
     visits,
-    calibrations: byId(base.calibrations, edit.calibrations, current.calibrations),
+    // Saved calibrations stay in completion order, so a new one goes last.
+    calibrations: byId([...base.calibrations].reverse(), [...edit.calibrations].reverse(),
+      [...current.calibrations].reverse()).reverse(),
     presets: byId(base.presets, edit.presets, current.presets),
     customAlgorithms: byId(base.customAlgorithms, edit.customAlgorithms, current.customAlgorithms),
   }

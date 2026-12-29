@@ -1,5 +1,12 @@
 # CubeLab Training — Current Status
 
+**2026-12-29 F2L, COLL and ZBLL (0.13.261229:0)** —
+Training has five sets. All cases have a checked algorithm from CubeLab's own
+search, varied setups and a static diagram. COLL and ZBLL have recognition with
+their own calibration; F2L is execution only. Training stays at v1, and new sets
+are stored only after use. See
+[E22](./PROJECT_MEMORY.md#e22-f2l-coll-and-zbll--2026-12-29).
+
 **2026-12-29 clean session start (0.12.261229:0)** — Starting a session no longer flashes
 "Finish your previous Training visit before starting a session." while the new session
 is saved, and the loading screen shows the session name and attempt count at once. Saved

@@ -4,10 +4,7 @@
  * default, while an explicit stored choice is preserved across reloads.
  */
 
-import {
-  BUILT_IN_ALGORITHM_BY_ID,
-  builtInAlgorithmForCase,
-} from './catalog/defaultAlgorithms'
+import { builtInAlgorithm, builtInAlgorithmOf } from './catalog/trainingAlgorithms'
 import type { TrainingAlgorithmRecord } from './catalog/types'
 import type {
   TrainingAlgorithmSnapshot,
@@ -97,7 +94,7 @@ export function resolveCapturedAlgorithm(
   caseId: string,
   capture: TrainingAlgorithmSnapshot,
 ): ResolvedTrainingAlgorithm | null {
-  const builtIn = BUILT_IN_ALGORITHM_BY_ID.get(capture.id)
+  const builtIn = builtInAlgorithm(capture.id)
   if (builtIn?.caseId === caseId && builtIn.version === capture.revision) {
     return capture.notation === null || capture.notation === builtIn.notation ? resolved(builtIn, 'built-in') : null
   }
@@ -119,7 +116,7 @@ export function resolvePreferredAlgorithm(
   )?.algorithm
 
   if (stored) {
-    const builtIn = BUILT_IN_ALGORITHM_BY_ID.get(stored.id)
+    const builtIn = builtInAlgorithm(stored.id)
     if (
       builtIn &&
       builtIn.caseId === caseId &&
@@ -136,7 +133,7 @@ export function resolvePreferredAlgorithm(
     if (custom) return resolved(customAlgorithmRecord(custom), 'custom')
   }
 
-  const defaultAlgorithm = builtInAlgorithmForCase(caseId)
+  const defaultAlgorithm = builtInAlgorithmOf(caseId)
   if (defaultAlgorithm) return resolved(defaultAlgorithm, 'built-in')
 
   const custom = [...data.customAlgorithms]
@@ -177,7 +174,7 @@ export function availableAlgorithms(
   }
 
   if (preferred) add(preferred)
-  const builtIn = builtInAlgorithmForCase(caseId)
+  const builtIn = builtInAlgorithmOf(caseId)
   if (builtIn) add(resolved(builtIn, 'built-in'))
   for (const algorithm of [...data.customAlgorithms].reverse()) {
     if (

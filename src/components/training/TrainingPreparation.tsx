@@ -2,7 +2,7 @@ import { Alert, Button, Card } from '@/components/ui/elements'
 import type { ReactNode } from 'react'
 import type { TrainingController, TrainingControllerState } from '../../lib/training/controller'
 import { CALIBRATION_PROTOCOLS } from '../../lib/training/calibration'
-import { STANDARD_CASE_BY_ID } from '../../lib/training/catalog/standardCases'
+import { trainingCase } from '../../lib/training/catalog/trainingCases'
 import type { TrainingCategoryId, TrainingSetId } from '../../lib/training/types'
 import { CaseDiagram } from './CaseDiagram'
 import { TrainingActions } from './TrainingActions'
@@ -18,13 +18,21 @@ interface Props {
   resizeHandle?: ReactNode
 }
 
+const STOP_WHEN: Readonly<Record<TrainingSetId, string>> = {
+  f2l: 'Stop when the front-right pair is in its slot. The last layer can remain unsolved.',
+  oll: 'Stop after OLL orientation. PLL can remain unsolved.',
+  pll: 'Stop after PLL, including AUF if needed.',
+  coll: 'Stop after COLL. A last U turn and the edges can remain unsolved.',
+  zbll: 'Stop after ZBLL, including AUF if needed.',
+}
+
 export function TrainingPreparation({ state, controller, selectedCategory, setId, locked, eligible, showUpcomingCase, resizeHandle }: Props) {
   const { category, setup, calibration, preparing, pendingSave, error } = state
   const generated = setup?.generated
   const matchesCategory = generated && category === `${generated.setId}:${generated.mode}`
   const target = showUpcomingCase && matchesCategory && !preparing && !pendingSave
     && generated.mode === 'execution' && generated.targetHidden === false
-    ? STANDARD_CASE_BY_ID.get(generated.caseId) : null
+    ? trainingCase(generated.caseId) : null
   const protocol = calibration ? CALIBRATION_PROTOCOLS[calibration.setId] : null
   const visitActive = Boolean(state.data?.activeVisitId)
   const activated = Boolean(category && visitActive)
@@ -41,7 +49,7 @@ export function TrainingPreparation({ state, controller, selectedCategory, setId
         <div className="training-setup-toolbar">
           <TrainingActions label="Practice help" symbol="?">{() => <div className="training-practice-help">
             {calibration ? <p>Repeat from solved each time. Keep seven valid samples.</p> : <>
-              <p>{setId === 'oll' ? 'Stop after OLL orientation. PLL can remain unsolved.' : 'Stop after PLL, including AUF if needed.'}</p>
+              <p>{STOP_WHEN[setId]}</p>
               {selectedCategory.endsWith(':recognition') ? <p>Start before doing the fixed precursor. The target is revealed after the attempt.</p> : null}
               <p>Training has no inspection or +2. Mark a DNF in Attempt details.</p>
             </>}

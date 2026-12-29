@@ -1,5 +1,5 @@
 import { trainingTime, trainingWindowCell } from '../../lib/training/format'
-import { STANDARD_CASE_BY_ID } from '../../lib/training/catalog/standardCases'
+import { trainingCase } from '../../lib/training/catalog/trainingCases'
 import { trainingOutcome } from '../../lib/training/results'
 import { storedTrainingEstimate, trainingTimingWindows, type TrainingMetric, type TrainingTimingWindow } from '../../lib/training/stats'
 import type { TrainingAttempt } from '../../lib/training/types'
@@ -28,7 +28,7 @@ export function TrainingTimingDetails({ label, size, trim, metric, attempts, onC
               const outcome = trainingOutcome(attempt.result)
               return (
                 <li key={attempt.id}>
-                  <span>{STANDARD_CASE_BY_ID.get(attempt.caseId)?.name ?? attempt.caseId}</span>
+                  <span>{trainingCase(attempt.caseId)?.name ?? attempt.caseId}</span>
                   <strong>{outcome === 'dnf' ? 'DNF' : outcome === 'unsupported' ? 'Legacy result' : trainingTime(metric === 'raw' ? attempt.rawMs : storedTrainingEstimate(attempt))}</strong>
                 </li>
               )

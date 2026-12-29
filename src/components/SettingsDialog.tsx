@@ -34,8 +34,9 @@ import { SettingRow, SettingSelect, SettingToggle } from './SettingRow'
 import { ShortcutSettings } from './ShortcutSettings'
 import { StorageHealthPanel } from './StorageHealthPanel'
 import type { CustomAverageSetting, Settings } from '../types'
-import type { TrainingData, TrainingSetId } from '../lib/training/types'
-import type { TrainingDomainSettings } from '../lib/training/types'
+import type { TrainingRenewals } from '../lib/training/controller'
+import { trainingSetPreferences } from '../lib/training/setPreferences'
+import { hasRecognition, TRAINING_SETS, type TrainingData, type TrainingDomainSettings } from '../lib/training/types'
 import {
   assertTrainingDomainSettings,
   getTrainingDomainSettings,
@@ -262,7 +263,7 @@ interface SettingsDialogProps {
   onShowUpcomingCaseChange?: (value: boolean) => boolean
   onUpdateTrainingSettings?: (
     domain: TrainingDomainSettings,
-    renewals: Record<TrainingSetId, { renewalDays: number; renewalAttempts: number }>,
+    renewals: TrainingRenewals,
   ) => boolean | Promise<boolean>
   onClose: () => void
 }
@@ -1492,13 +1493,15 @@ function CustomAverageRow({
   )
 }
 
+const RECOGNITION_SETS = TRAINING_SETS.filter(hasRecognition)
+
 interface TrainingSettingsSectionProps {
   data: TrainingData
   showUpcomingCase: boolean
   onShowUpcomingCaseChange?: (value: boolean) => boolean
   onUpdate: (
     domain: TrainingDomainSettings,
-    renewals: Record<TrainingSetId, { renewalDays: number; renewalAttempts: number }>,
+    renewals: TrainingRenewals,
   ) => boolean | Promise<boolean>
 }
 
@@ -1511,22 +1514,17 @@ function TrainingSettingsSection({
   const [domain, setDomain] = useState(() =>
     getTrainingDomainSettings(data.preferences),
   )
-  const [renewals, setRenewals] = useState(() => ({
-    oll: data.preferences.sets.oll.recognition,
-    pll: data.preferences.sets.pll.recognition,
-  }))
+  const [renewals, setRenewals] = useState(() => Object.fromEntries(RECOGNITION_SETS.map(setId =>
+    [setId, trainingSetPreferences(data.preferences, setId).recognition])) as Required<TrainingRenewals>)
   const [error, setError] = useState('')
 
   const persist = async (
     nextDomain: TrainingDomainSettings,
-    nextRenewals: Record<
-      TrainingSetId,
-      { renewalDays: number; renewalAttempts: number }
-    >,
+    nextRenewals: Required<TrainingRenewals>,
   ): Promise<boolean> => {
     try {
       assertTrainingDomainSettings(nextDomain)
-      for (const renewal of [nextRenewals.oll, nextRenewals.pll]) {
+      for (const renewal of Object.values(nextRenewals)) {
         if (
           !Number.isSafeInteger(renewal.renewalDays) ||
           renewal.renewalDays < 1 ||
@@ -1565,12 +1563,7 @@ function TrainingSettingsSection({
     persist(next, renewals)
   }
 
-  const changeRenewals = (
-    next: Record<
-      TrainingSetId,
-      { renewalDays: number; renewalAttempts: number }
-    >,
-  ) => {
+  const changeRenewals = (next: Required<TrainingRenewals>) => {
     setRenewals(next)
     persist(domain, next)
   }
@@ -1579,7 +1572,6 @@ function TrainingSettingsSection({
     <section className="settings-section" aria-labelledby="settings-training-title">
       <div className="settings-section-heading">
         <h4 className="settings-subheading" id="settings-training-title">Practice preferences</h4>
-        <span className="settings-badge">OLL / PLL</span>
       </div>
 
       {onShowUpcomingCaseChange ? (
@@ -1655,9 +1647,9 @@ function TrainingSettingsSection({
 
       <Table className="training-renewal-table">
         <caption>Recognition recalibration thresholds</caption>
-        <thead><tr><th scope="col">Renew after</th><th scope="col">OLL</th><th scope="col">PLL</th></tr></thead>
+        <thead><tr><th scope="col">Renew after</th>{RECOGNITION_SETS.map(setId => <th key={setId} scope="col">{setId.toUpperCase()}</th>)}</tr></thead>
         <tbody>{([{ key: 'renewalDays', label: 'Days' }, { key: 'renewalAttempts', label: 'Attempts' }] as const).map(({ key, label }) => (
-          <tr key={key}><th scope="row">{label}</th>{(['oll', 'pll'] as const).map(setId => (
+          <tr key={key}><th scope="row">{label}</th>{RECOGNITION_SETS.map(setId => (
             <td key={setId}><Input type="number" min={1} aria-label={`${setId.toUpperCase()} recalibration after ${label.toLowerCase()}`} value={renewals[setId][key]}
               onChange={event => changeRenewals({ ...renewals, [setId]: { ...renewals[setId], [key]: Number(event.target.value) } })}/></td>
           ))}</tr>

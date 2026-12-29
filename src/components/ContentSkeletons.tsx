@@ -6,11 +6,12 @@ import { trainingSkeletonContent, type TrainingSkeletonContent } from '../lib/tr
 import {
   readTrainingPresentation, TRAINING_SPLIT_KEY, TRAINING_STATISTICS_KEY,
 } from '../lib/training/statisticsPreferences'
-import type { TrainingCategoryId, TrainingData } from '../lib/training/types'
+import { TRAINING_SETS, type TrainingCategoryId, type TrainingData } from '../lib/training/types'
 import type { AnalyticsSectionSetting } from '../types'
 import { AppVersion } from './AppVersion'
 import { CubeMark } from './Icons'
 import { DEFAULT_STATS_SPLIT } from './SidebarSplit'
+import { trainingModeNote } from './training/trainingSelectionPresentation'
 
 const filters = [
   ['Event', 'is-event'], ['Session type', 'is-kind'], ['Sessions', 'analytics-multiselect'],
@@ -273,7 +274,7 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true 
             <div className="training-hub-field">Session name<Skeleton className="skeleton-block is-input" /></div>
             <div className="training-hub-category">
               {([
-                ['Algorithm set', [['OLL', content.setId === 'oll'], ['PLL', content.setId === 'pll']]],
+                ['Algorithm set', TRAINING_SETS.map(id => [id.toUpperCase(), content.setId === id] as const)],
                 ['Practice type', [['Execution', !content.recognition], ['Recognition (BETA)', content.recognition]]],
               ] as const).map(([legend, options]) => (
                 <fieldset className="training-hub-switch" key={legend}>
@@ -288,7 +289,7 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true 
                 </fieldset>
               ))}
             </div>
-            {onePage ? null : <p className="training-muted">Recognition includes setup moves.</p>}
+            {onePage ? null : <p className="training-muted">{trainingModeNote(content.setId)}</p>}
             <div className={onePage ? 'training-hub-start' : 'training-hub-cases'}>
               <span>{content.casesLabel}</span>
               <span className="button button-secondary">Edit cases</span>

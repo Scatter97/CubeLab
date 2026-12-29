@@ -1,7 +1,7 @@
-import { STANDARD_CASES } from './catalog/standardCases'
+import { trainingCasesOf } from './catalog/trainingCases'
 import { trainingAlgorithmKey } from './algorithmSelection'
 import { trainingStatistics } from './stats'
-import type { TrainingAlgorithmSnapshot, TrainingAttempt, TrainingCategoryId } from './types'
+import { trainingSetOf, type TrainingAlgorithmSnapshot, type TrainingAttempt, type TrainingCategoryId } from './types'
 
 export function trainingPracticeDays(attempts: readonly TrainingAttempt[], categoryId: TrainingCategoryId) {
   const byDay = new Map<number, TrainingAttempt[]>()
@@ -46,10 +46,9 @@ export function buildTrainingAnalytics(attempts: readonly TrainingAttempt[], cat
     if (group) group.push(attempt)
     else byCase.set(attempt.caseId, [attempt])
   }
-  const set = categoryId.startsWith('oll:') ? 'oll' : 'pll'
   return {
     statistics: trainingStatistics(selected, filter, 0),
-    cases: STANDARD_CASES.filter(item => item.setId === set).map(item => {
+    cases: trainingCasesOf(trainingSetOf(categoryId)).map(item => {
       const attempts = byCase.get(item.id) ?? []
       return { caseId: item.id, name: item.name, statistics: trainingStatistics(attempts, filter, 0), revisions: revisionStatistics(attempts, categoryId) }
     }),

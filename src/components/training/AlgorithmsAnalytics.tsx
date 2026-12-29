@@ -6,7 +6,7 @@ import { buildTrainingAnalytics } from '../../lib/training/analytics'
 import { trainingTime } from '../../lib/training/format'
 import { trainingPercentage } from '../../lib/training/statisticsView'
 import type { TrainingArchiveRequest } from './TrainingArchive'
-import type { TrainingData, TrainingMode, TrainingSetId } from '../../lib/training/types'
+import { hasRecognition, trainingCategory, type TrainingData, type TrainingMode, type TrainingSetId } from '../../lib/training/types'
 import { useLocalDayRefresh } from '../../hooks/useLocalDayRefresh'
 import { AnalyticsLineChart } from '../AnalyticsCharts'
 import { TrainingSetSelect } from './TrainingSetup'
@@ -21,12 +21,15 @@ export default function AlgorithmsAnalytics({ data, hidden, onStart, onHistory }
   onHistory: (request: TrainingArchiveRequest) => void
 }) {
   const [set, setSet] = useState<TrainingSetId>(() => data?.preferences.selectedSetId ?? 'oll')
-  const [mode, setMode] = useState<TrainingMode>('execution')
+  const [chosenMode, setMode] = useState<TrainingMode>('execution')
+  const mode = hasRecognition(set) ? chosenMode : 'execution'
   const [range, setRange] = useState(90)
   const day = useLocalDayRefresh()
   const since = range ? addLocalDays(day, 1 - range) : undefined
-  const category = `${set}:${mode}` as const
+  const category = trainingCategory(set, mode === 'recognition')
   const analytics = useMemo(() => data ? buildTrainingAnalytics(data.attempts, category, since) : null, [category, data, since])
+  // Most of the 472 ZBLL cases would be empty rows.
+  const rows = analytics?.cases.filter(row => set !== 'zbll' || row.statistics.recordedAttempts > 0) ?? []
   const dates = analytics?.days.map(point => point.date) ?? []
   const showYear = analyticsSpansMultipleYears(dates)
   const dateLabel = (index: number) => formatAnalyticsAxisDate(dates[index] ?? day, showYear)
@@ -43,7 +46,8 @@ export default function AlgorithmsAnalytics({ data, hidden, onStart, onHistory }
         <div className="panel training-algorithms-filters">
           <div role="group" aria-label="Practice type" className="training-actions">
             {(['execution', 'recognition'] as const).map(option => <Toggle type="button" key={option}
-              className="button button-secondary button-small" aria-pressed={mode === option} onClick={() => setMode(option)}>
+              className="button button-secondary button-small" aria-pressed={mode === option}
+              disabled={option === 'recognition' && !hasRecognition(set)} onClick={() => setMode(option)}>
               {option === 'execution' ? 'Execution' : 'Recognition (BETA)'}</Toggle>)}
           </div>
           <label>Algorithm set <TrainingSetSelect setId={set} onChange={setSet} /></label>
@@ -88,9 +92,9 @@ export default function AlgorithmsAnalytics({ data, hidden, onStart, onHistory }
       </div>
       <Card className="panel training-algorithms-section training-algorithms-cases" aria-labelledby="algorithms-case-title">
         <h2 id="algorithms-case-title">Case performance</h2>
-        <div key={category} className="training-table-wrap" tabIndex={0} role="region" aria-label="Case performance table">
+        {rows.length ? <div key={category} className="training-table-wrap" tabIndex={0} role="region" aria-label="Case performance table">
           <Table><thead><tr><th>Case</th><th>Attempts</th><th>DNF rate</th><th>Mean measured</th><th>Best measured</th></tr></thead>
-            <tbody>{analytics.cases.map(row => {
+            <tbody>{rows.map(row => {
               const { caseId, name, statistics } = row
               return <tr key={caseId}>
                 <th scope="row">{name}</th>
@@ -98,7 +102,7 @@ export default function AlgorithmsAnalytics({ data, hidden, onStart, onHistory }
                 <td>{trainingTime(statistics.raw.meanMs)}</td><td>{trainingTime(statistics.raw.bestMs)}</td>
               </tr>
             })}</tbody></Table>
-        </div>
+        </div> : <p className="training-muted">Cases you practice in this range appear here.</p>}
       </Card>
     </> : <p>Training history is unavailable.</p>}
   </main>

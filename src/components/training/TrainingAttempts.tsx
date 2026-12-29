@@ -4,7 +4,7 @@ import { useHistoryMenu } from '../../hooks/useHistoryMenu'
 import { copyText } from '../../lib/clipboard'
 import { formatRelativeTime } from '../../lib/format'
 import { dateTimeAttribute } from '../../lib/dates'
-import { STANDARD_CASE_BY_ID } from '../../lib/training/catalog/standardCases'
+import { trainingCase } from '../../lib/training/catalog/trainingCases'
 import { trainingTime } from '../../lib/training/format'
 import { trainingOutcome } from '../../lib/training/results'
 import { storedTrainingEstimate } from '../../lib/training/stats'
@@ -33,7 +33,7 @@ export const TrainingAttempts = memo(function TrainingAttempts({
   const attempt = openMenu?.item
   const outcome = attempt ? trainingOutcome(attempt.result) : null
   const time = attempt ? outcome === 'dnf' ? 'DNF' : trainingTime(attempt.rawMs) : ''
-  const name = attempt ? STANDARD_CASE_BY_ID.get(attempt.caseId)?.name ?? attempt.caseId : ''
+  const name = attempt ? trainingCase(attempt.caseId)?.name ?? attempt.caseId : ''
   const setup = attempt?.setup.generated.scramble ?? ''
 
   const copy = async (text: string, message: string) => {
@@ -52,7 +52,7 @@ export const TrainingAttempts = memo(function TrainingAttempts({
         const selected = menuOpen || selectedId === attempt.id
         const outcome = trainingOutcome(attempt.result)
         const time = outcome === 'dnf' ? 'DNF' : trainingTime(attempt.rawMs)
-        const name = STANDARD_CASE_BY_ID.get(attempt.caseId)?.name ?? attempt.caseId
+        const name = trainingCase(attempt.caseId)?.name ?? attempt.caseId
         const estimate = showEstimated ? storedTrainingEstimate(attempt) : null
         return (
           <HistoryRow key={attempt.id} rowId={attempt.id} selected={selected} time={time}

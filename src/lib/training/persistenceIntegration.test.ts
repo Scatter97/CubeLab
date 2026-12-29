@@ -1,13 +1,14 @@
 // @vitest-environment node
 import { beforeAll, expect, it } from 'vitest'
 import { loadCube3Model, type Cube3Model } from './cube3'
-import { STANDARD_CASE_BY_ID } from './catalog/standardCases'
+import { builtInAlgorithmOf } from './catalog/trainingAlgorithms'
+import { trainingCase } from './catalog/trainingCases'
 import type { TrainingAlgorithmRecord } from './catalog/types'
 import { generateTrainingSetup } from './setupGeneration'
 import { appendTrainingAttempt, createTrainingAttempt, createTrainingVisit } from './records'
 import { createEmptyTrainingData, deserializeTrainingData, loadTraining, saveTraining, serializeTrainingData } from './storage'
-import { TRAINING_CATEGORIES } from './types'
-import { NOW, calibration } from './persistenceFixtures.test-support'
+import { hasRecognition, TRAINING_CATEGORIES, trainingSetOf } from './types'
+import { FIXTURE_CASE, NOW, calibration } from './persistenceFixtures.test-support'
 import { builtInAlgorithmForCase } from './catalog/defaultAlgorithms'
 import { algorithmSnapshotFor, availableAlgorithm } from './algorithmSelection'
 import { verifyCustomAlgorithm, algorithmSnapshot } from './runtime'
@@ -17,24 +18,24 @@ let model: Cube3Model
 beforeAll(async () => { model = await loadCube3Model() })
 
 it.each(TRAINING_CATEGORIES)('persists actual verified generator output for %s', (categoryId) => {
-  const setId = categoryId.startsWith('oll:') ? 'oll' : 'pll'
+  const setId = trainingSetOf(categoryId)
   const mode = categoryId.endsWith(':recognition') ? 'recognition' : 'execution'
-  const caseId = setId === 'oll' ? 'oll:27' : 'pll:ua'
+  const caseId = FIXTURE_CASE[setId]
   // Existing mathematical test examples, not a default algorithm dataset.
-  const notation = setId === 'oll' ? "R U R' U R U2 R'" : "M2 U M U2 M' U M2"
+  const notation = setId === 'oll' ? "R U R' U R U2 R'" : setId === 'pll' ? "M2 U M U2 M' U M2" : builtInAlgorithmOf(caseId)!.notation
   const algorithm: TrainingAlgorithmRecord = {
     id: `${caseId}:fixture`, version: 1, caseId, setId, source: 'user',
     notation, normalizedNotation: notation, immutable: true,
     provenance: { sourceKind: 'user', normalizedNotation: notation, redistribution: 'not-applicable' },
     verification: { status: 'verified', method: 'cube-state', verifiedAt: 'fixture', frameNormalized: true, solvesCase: true, checkedAufs: [''] },
   }
-  const definition = { ...STANDARD_CASE_BY_ID.get(caseId)!, generatorAlgorithmId: algorithm.id }
+  const definition = { ...trainingCase(caseId)!, generatorAlgorithmId: algorithm.id }
   const generated = generateTrainingSetup({ model, caseDefinition: definition, algorithms: [algorithm], mode, auf: 'U2' })
   const visit = createTrainingVisit(categoryId, NOW)
   const attempt = createTrainingAttempt({
     setup: { version: 1, generatedAt: NOW, generatorVersion: 'phase-2b', generatorAlgorithm: { id: algorithm.id, revision: algorithm.version, notation }, generated },
     preferredAlgorithm: { id: 'user:preferred', revision: 2, notation },
-    calibration: mode === 'recognition' ? calibration(setId) : null,
+    calibration: mode === 'recognition' && hasRecognition(setId) ? calibration(setId) : null,
     visitId: visit.id, rawMs: 2345.6789, createdAt: NOW + 100,
   })
   const data = appendTrainingAttempt({ ...createEmptyTrainingData(), visits: [visit], activeVisitId: visit.id }, attempt)
@@ -73,7 +74,7 @@ it('strips retired custom algorithms and preferences while keeping built-in defa
 it('sanitizes a stored preferred revision and historical attribution snapshot', async () => {
   const caseId = 'oll:27' as const
   const algorithm = builtInAlgorithmForCase(caseId)!
-  const definition = { ...STANDARD_CASE_BY_ID.get(caseId)!, defaultAlgorithmId: algorithm.id, generatorAlgorithmId: algorithm.id }
+  const definition = { ...trainingCase(caseId)!, defaultAlgorithmId: algorithm.id, generatorAlgorithmId: algorithm.id }
   const generated = generateTrainingSetup({ model, caseDefinition: definition, algorithms: [algorithm], mode: 'execution', auf: '' })
   const visit = createTrainingVisit('oll:execution', NOW)
   const attempt = createTrainingAttempt({

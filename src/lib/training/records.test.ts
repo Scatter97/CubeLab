@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createTrainingAttempt, createTrainingVisit, appendTrainingAttempt, finishTrainingVisit, correctTrainingAttribution, selectTrainingAttempts } from './records'
 import { createEmptyTrainingData, deserializeTrainingData, serializeTrainingData } from './storage'
-import { TRAINING_CATEGORIES, type TrainingAttempt } from './types'
+import { hasRecognition, TRAINING_CATEGORIES, trainingSetOf, type TrainingAttempt } from './types'
 import { NOW, setup, calibration } from './persistenceFixtures.test-support'
 
 function attempt(overrides: Partial<Parameters<typeof createTrainingAttempt>[0]> = {}) {
@@ -31,15 +31,15 @@ describe('Training attempt records and visits', () => {
     expect(original.attribution.kind).toBe('assumed-preferred')
   })
 
-  it('keeps all four categories separate in a readable legacy multi-category visit', () => {
+  it('keeps every category separate in a readable legacy multi-category visit', () => {
     let data = createEmptyTrainingData()
     const { lifecycle: _lifecycle, ...visit } = createTrainingVisit('oll:execution', NOW, 'visit-1')
     data = { ...data, visits: [visit], activeVisitId: visit.id }
     const records: TrainingAttempt[] = []
     for (const category of TRAINING_CATEGORIES) {
-      const setId = category.startsWith('oll:') ? 'oll' : 'pll'
+      const setId = trainingSetOf(category)
       const mode = category.endsWith(':recognition') ? 'recognition' : 'execution'
-      const a = attempt({ setup: setup(setId, mode), calibration: mode === 'recognition' ? calibration(setId) : null })
+      const a = attempt({ setup: setup(setId, mode), calibration: mode === 'recognition' && hasRecognition(setId) ? calibration(setId) : null })
       records.push(a)
       data = appendTrainingAttempt(data, a)
     }

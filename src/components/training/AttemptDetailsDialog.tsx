@@ -5,7 +5,7 @@ import type { TrainingController } from '../../lib/training/controller'
 import { copyText } from '../../lib/clipboard'
 import { dateTimeAttribute } from '../../lib/dates'
 import { trainingOutcome } from '../../lib/training/results'
-import { STANDARD_CASE_BY_ID } from '../../lib/training/catalog/standardCases'
+import { trainingCase } from '../../lib/training/catalog/trainingCases'
 import { TrainingDialog } from './TrainingDialog'
 import { CaseDiagram } from './CaseDiagram'
 import { storedTrainingEstimate } from '../../lib/training/stats'
@@ -52,7 +52,7 @@ export function AttemptDetailsDialog({
       <div className="training-attempt-summary">
         <CaseDiagram caseId={attempt.caseId} size={64} decorative />
         <div className="training-attempt-case">
-          <h3>{STANDARD_CASE_BY_ID.get(attempt.caseId)?.name ?? attempt.caseId}</h3>
+          <h3>{trainingCase(attempt.caseId)?.name ?? attempt.caseId}</h3>
           <p>{trainingCategoryLabel(attempt.categoryId)}</p>
           <time dateTime={dateTimeAttribute(attempt.createdAt)}>
             {attemptDate.format(attempt.createdAt)}

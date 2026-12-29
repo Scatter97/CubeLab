@@ -1,12 +1,14 @@
 import { Checkbox, Toggle } from '@/components/ui/controls'
 import { Button, Input } from '@/components/ui/elements'
-import { useState } from 'react'
-import { STANDARD_CASES } from '../../lib/training/catalog/standardCases'
-import type {
-  TrainingCaseId,
-  TrainingData,
-  TrainingPreset,
-  TrainingSetId,
+import { useDeferredValue, useState } from 'react'
+import { trainingCasesOf } from '../../lib/training/catalog/trainingCases'
+import { trainingSetPreferences } from '../../lib/training/setPreferences'
+import {
+  hasRecognition,
+  type TrainingCaseId,
+  type TrainingData,
+  type TrainingPreset,
+  type TrainingSetId,
 } from '../../lib/training/types'
 import type { TrainingController } from '../../lib/training/controller'
 import { TrainingDialog } from './TrainingDialog'
@@ -39,23 +41,28 @@ export function CaseSelectionDialog({
   draft,
 }: CaseSelectionProps) {
   const [search, setSearch] = useState('')
-  const [family, setFamily] = useState('')
+  const query = useDeferredValue(search.trim().toLowerCase())
+  const [chosenFamily, setFamily] = useState<string | null>(null)
   const [difficultOnly, setDifficultOnly] = useState(false)
   const [presetName, setPresetName] = useState('')
   const [editingPreset, setEditingPreset] = useState('')
   const [deletedPreset, setDeletedPreset] = useState<TrainingPreset | null>(null)
-  const prefs = data.preferences.sets[setId]
+  const prefs = trainingSetPreferences(data.preferences, setId)
   const [draftIds, setDraftIds] = useState(() => draft?.caseIds ?? [])
   const [draftRecognition, setDraftRecognition] = useState(
     () => draft?.includeSetupMoves ?? false,
   )
   const selected = draft ? draftIds : prefs.enabledCaseIds
-  const all = STANDARD_CASES.filter((c) => c.setId === setId)
+  const all = trainingCasesOf(setId)
+  // Drawing all 472 ZBLL cases at once is slow, so it opens on one family. A
+  // search or filter still looks through every case until a family is chosen.
+  const [firstFamily] = useState(() => setId === 'zbll' ? all.find((c) => c.id === selected[0])?.groupId ?? 'T' : '')
+  const family = chosenFamily ?? (query || difficultOnly ? '' : firstFamily)
   const visible = all.filter(
     (c) =>
       (!family || c.groupId === family) &&
       (!difficultOnly || prefs.difficultCaseIds.includes(c.id as TrainingCaseId)) &&
-      c.name.toLowerCase().includes(search.toLowerCase()),
+      c.name.toLowerCase().includes(query),
   )
 
   const choose = (ids: readonly TrainingCaseId[]) => {
@@ -117,10 +124,18 @@ export function CaseSelectionDialog({
         <Button
           type="button"
           className="button button-secondary"
-          disabled={locked}
+          disabled={locked || !visible.length}
           onClick={() => choose(visible.map((c) => c.id as TrainingCaseId))}
         >
           Use filtered cases
+        </Button>
+        <Button
+          type="button"
+          className="button button-secondary"
+          disabled={locked || !visible.length}
+          onClick={() => choose([...new Set([...selected, ...visible.map((c) => c.id as TrainingCaseId)])])}
+        >
+          Add filtered cases
         </Button>
         <Button
           type="button"
@@ -145,15 +160,18 @@ export function CaseSelectionDialog({
           <Button type="button" className="button button-secondary" onClick={onClose}>
             Cancel
           </Button>
-          <label>
-            <Checkbox
-              checked={draftRecognition}
-              onCheckedChange={next => setDraftRecognition(next)}
-            />{' '}
-            Recognition session (BETA)
-          </label>
+          {hasRecognition(setId) ? (
+            <label>
+              <Checkbox
+                checked={draftRecognition}
+                onCheckedChange={next => setDraftRecognition(next)}
+              />{' '}
+              Recognition session (BETA)
+            </label>
+          ) : null}
         </div>
       ) : null}
+      {visible.length ? null : <p className="training-muted" role="status">No cases match.</p>}
       <div className="training-case-grid">
         {visible.map((c) => {
           const id = c.id as TrainingCaseId
