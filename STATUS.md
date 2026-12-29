@@ -13,16 +13,26 @@ and immediate work queue. [README.md](README.md) describes the product;
   recorded. The texts were written from the commits, this file and the diffs, then
   checked against them a second time. It loads when **Versions** is first opened and
   is part of the offline files.
-- About also opens from the CubeLab name in the header of the separate, merged and
-  phone layouts, and from the version label in every layout. Both are locked with
-  the other navigation while the timer runs. A sideways phone has no header, so only
-  the label and Settings open it there.
+- About also opens from the CubeLab name in the header of the separate and merged
+  layouts, and from the version label wherever it is shown. Both are locked with the
+  other navigation while the timer runs. Phones show the name on Analytics and
+  Training when held upright, and the label on the Timer tab. The Solves tab has
+  neither, so there **Settings → About** is the way in.
 - The About window now starts near the top of the screen, so it grows downward and
   the row under the pointer stays in place.
 - Every release needs its own entry; `src/lib/versionHistory.test.ts` fails without it.
 - No storage, settings or backup format changed.
 
-**Verification** — VERIFICATION_PENDING
+**Verification** — typecheck and lint pass. Vitest: 2,317 of 2,321 passed in one full
+run on a busy computer; the other four timed out and passed when their files were run
+again. `e2e/about.spec.ts` passes in Chromium, Firefox and WebKit (9 cases each). In
+Chromium, 286 of 288 other cases passed across the csTimer layout, footer, Settings,
+legal, phone, accessibility, Analytics, Training, timer and onboarding specs. The two
+failures also happen on `0.10.261228:0` without this change: the Training loading
+skeleton in `phone-layout.spec.ts` when the random scramble wraps to another line (5 of
+24 runs there, 10 of 24 here, same element and sizes), and "scramble Retry starts a
+fresh worker" in `timer.spec.ts` (8 of 8 there and here under load). The other specs
+were not run in Firefox or WebKit. `check:data` was not run, as no stored format changed.
 
 ## Cross Solver tool — 2026-12-28 (0.11.261228:0)
 

@@ -725,7 +725,7 @@ storage keys to the user; keys here make the inventory auditable.
 | Time Trend Auto cutoff / `timeTrendCutoff` | Standard (`balanced`) | Gentle (`max(Q3 + 4×IQR, 1.75×Q3)`), Standard (`max(Q3 + 3×IQR, 1.5×Q3)`), Strong (`max(Q3 + 2×IQR, 1.25×Q3)`). Disabled under Full range. |
 | Better trim / `averageTrimBetter` | 5% | 0, 1, 1%, 5%, 10%, 20%, median. |
 | Worse trim / `averageTrimWorse` | Auto | Auto matches better side; otherwise same individual choices. |
-| Show timer footer / `showTimerFooter` | On | Shows the version below the timer; off gives the timer that space. Timer tab only. |
+| Show timer footer / `showTimerFooter` | On | Shows the version below the timer; off gives the timer that space and also hides the version on Analytics and Training. |
 | Session solve progress / `showSessionSolveProgress` | On | Completed/total in the Solves heading, including accessible count labels. |
 | Session total time / `showSessionTotalTime` | Off | Completed post-penalty recorded time in the Statistics heading, formatted in hours. |
 | Analytics / `analytics` | All sections visible | Ordered `sections` entries (`id`, `visible`, legacy `wide`) and `subXTargetsMs` per event; edited on Analytics. |

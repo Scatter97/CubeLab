@@ -550,12 +550,11 @@
     left: var(--workspace-gutter);
   }
 
+  /* Relative, so the label's press area stays around the label. */
   .training-workspace.is-cstimer .session-caption > .app-version {
-    position: static;
+    position: relative;
+    inset: auto;
     height: auto;
-  }
-
-  .training-workspace.is-cstimer .session-caption > .app-version {
     margin-left: auto;
   }
 

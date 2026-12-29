@@ -204,15 +204,15 @@
   },
   {
     "version": "0.09.261227:4",
-    "title": "Automatic Drive sign-in in the Firefox Android app",
+    "title": "Automatic Drive sign-in when installed from Firefox",
     "changes": [
-      "Made the installed app open Google's sign-in page once at launch when the Drive sign-in has expired.",
+      "Made CubeLab installed from Firefox on Android open Google's sign-in page once at launch when the sign-in has expired.",
       "Made a cancelled sign-in show the Sign in message instead of opening Google's page again."
     ]
   },
   {
     "version": "0.09.261227:3",
-    "title": "Fixes for the installed Firefox Android app",
+    "title": "Fixes for CubeLab installed from Firefox on Android",
     "changes": [
       "Fixed the system bars staying white. They now follow the device's light or dark mode.",
       "Made Google Drive sign-in use a full page there instead of a pop-up."
@@ -368,7 +368,7 @@
     "title": "Averages below the time, hideable running time",
     "changes": [
       "Moved ao5 and ao12 from the footer to directly below the time in the separate and merged layouts and on phones.",
-      "Added None to Running timer display, now called Timer update is:, to show only \"Solve\" while timing."
+      "Added a None choice that shows only \"Solve\" while timing, and renamed Running timer display to \"Timer update is:\"."
     ]
   },
   {
@@ -944,7 +944,7 @@
     "version": "0.07.261217:5",
     "title": "Fullscreen timer border flash fixed",
     "changes": [
-      "Fixed a near-white border that flashed in Dark Blue when leaving the fullscreen timer after a solve."
+      "Fixed a near-white border that flashed in the dark theme when leaving the fullscreen timer after a solve."
     ]
   },
   {

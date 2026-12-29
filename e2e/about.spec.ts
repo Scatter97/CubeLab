@@ -70,3 +70,33 @@ test('Settings lists the versions too, and its search opens them', async ({ page
   await settings.getByRole('button', { name: /Versions/ }).click()
   await expect(settings.locator('.version-main').first()).toBeVisible()
 })
+
+test('a csTimer layout Training session opens About from the version label only', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openTimer(page, 'cstimer')
+  await page.getByTestId('training-nav').click()
+  await page.getByRole('button', { name: 'Begin training' }).click()
+  const workspace = page.locator('.training-workspace:not(.training-skeleton)')
+  const label = workspace.getByTestId('app-version')
+  await expect(label).toBeVisible()
+  // The rest of the footer row belongs to the timer behind it.
+  const row = (await workspace.locator('.session-caption').boundingBox())!
+  expect(await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('.app-version')),
+    { x: row.x + row.width / 2, y: row.y + row.height / 2 })).toBe(false)
+  await label.click()
+  await expect(page.getByRole('dialog', { name: 'About' })).toBeVisible()
+})
+
+for (const layout of ['separate', 'merged']) {
+  test(`the version label adds no scrolling to a Training session: ${layout}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openTimer(page, layout)
+    await page.getByTestId('training-nav').click()
+    await page.getByRole('button', { name: 'Begin training' }).click()
+    const column = page.locator('.training-workspace:not(.training-skeleton) .primary-column')
+    await expect(column.getByRole('button', { name: /^CubeLab version/ })).toBeVisible()
+    expect(await column.evaluate(element => [
+      element.scrollWidth - element.clientWidth, element.scrollHeight - element.clientHeight,
+    ])).toEqual([0, 0])
+  })
+}

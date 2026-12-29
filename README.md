@@ -947,9 +947,11 @@ behavior.
 ### Display version and releases
 
 The **About** window shows the version, a **Versions** list and the legal links.
-Open it from the version label in the bottom-right footer, from the CubeLab name
-in the header, or from the logo in the csTimer layout. **Settings → About** shows
-the same information. **Versions** opens to every main version, and each of those
+Open it from the CubeLab name in the header, from the logo in the csTimer layout,
+or from the version label in the bottom-right footer. An upright phone shows the
+session picker instead of the name on Timer and Solves, and a sideways phone has no
+header; use the label on the Timer tab there. **Settings → About** shows the same
+information everywhere. **Versions** opens to every main version, and each of those
 to its change log and its patches, newest first.
 
 The version label shows the current release record, such as `0.07.261215:2`. The format is `MAJOR.FEATURE.YYMMDD:PATCH`,
@@ -1507,7 +1509,7 @@ Turning off **Show timer footer** in **Settings → Appearance** (on by default)
 version below the timer in every layout and on phones, and gives
 the timer that space. In the csTimer layout the clock already fills the window, so
 the tool panels and Times width handle reach the bottom edge instead. The version
-remains in Settings → About. Training keeps its own footer.
+remains in About. The setting also hides the version on Analytics and Training.
 
 Optional session summaries are enabled independently in **Settings → Appearance**
 and appear in the sidebar headings: progress in Solves, in place of its plain count,

@@ -692,10 +692,11 @@ button.app-version {
   border: 0;
 }
 
-/* The label is small, so its press area reaches past the text. */
+/* The label is small, so its press area reaches past the text, but not past the
+   caption: a Training column would get scrollbars. */
 button.app-version::after {
   position: absolute;
-  inset: -7px -8px;
+  inset: -7px -2px -3px -8px;
   content: '';
 }
 
