@@ -1,9 +1,27 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.20.261229:0`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.21.261229:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## A sign that time cues are on — 2026-12-29 (0.21.261229:0)
+
+Time cues beep during solves with the Metronome closed, and nothing showed it. An alarm
+clock button now appears on the Timer page while they are on and the panel is closed:
+beside the add-tool button, or in the corner of **Tools** in the csTimer layout. It opens
+the Metronome in the panel that last held it, and cannot be pressed during a solve. The
+click track has no sign because it stops when its panel closes (owner decision). The code
+is `src/components/TimeCuesIndicator.tsx`. No stored data, settings or schemas changed.
+
+**Verification** — on the release: typecheck, lint (0 errors), the full Vitest suite
+(2,760 in 223 files) and a production build pass. `tools`, `cstimer-layout`,
+`phone-layout`, `accessibility`, `about`, `practice-goal`, `experimental-ui`,
+`scramble-list` and `scramble-seed` pass in Chromium (109). Before it was combined with
+0.18 to 0.20, `tools`, `cstimer-layout` and `phone-layout` also passed in Firefox (52,
+one skipped) and WebKit (53). It was looked at in the separate, merged and csTimer
+layouts and in both phone orientations, in the light theme only. Not run: the rest of the
+Playwright suite.
 
 ## Cross practice, goals and the daily mix — 2026-12-29 (0.20.261229:0)
 

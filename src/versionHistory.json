@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.21.261229:0",
+    "title": "A sign that time cues are on",
+    "changes": [
+      "Added an alarm clock button that shows when time cues are on and the Metronome is closed. It sits beside the add-tool button, or on Tools in the csTimer layout.",
+      "Point at the button to see your cue times, or press it to open the Metronome."
+    ]
+  },
+  {
     "version": "0.20.261229:0",
     "title": "Cross practice and goals",
     "changes": [
