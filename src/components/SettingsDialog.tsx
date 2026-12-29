@@ -245,6 +245,8 @@ interface SettingsDialogProps {
   solveCount: number
   drawScrambleMode: DrawScrambleMode
   onDrawScrambleModeChange: (mode: DrawScrambleMode) => void
+  drawScrambleRotate: boolean
+  onDrawScrambleRotateChange: (enabled: boolean) => void
   onChange: (next: Partial<Settings>) => void
   /** Timing with a Bluetooth timer, which is kept on this device only. */
   bluetooth?: { active: boolean; status: string; onChoose: (on: boolean) => void }
@@ -284,6 +286,8 @@ export function SettingsDialog({
   solveCount,
   drawScrambleMode,
   onDrawScrambleModeChange,
+  drawScrambleRotate,
+  onDrawScrambleRotateChange,
   onChange,
   bluetooth,
   swipes,
@@ -354,6 +358,8 @@ export function SettingsDialog({
           solveCount={solveCount}
           drawScrambleMode={drawScrambleMode}
           onDrawScrambleModeChange={onDrawScrambleModeChange}
+          drawScrambleRotate={drawScrambleRotate}
+          onDrawScrambleRotateChange={onDrawScrambleRotateChange}
           onChange={onChange}
           bluetooth={bluetooth}
           swipes={swipes}
@@ -389,6 +395,8 @@ function SettingsContent({
   solveCount,
   drawScrambleMode,
   onDrawScrambleModeChange,
+  drawScrambleRotate,
+  onDrawScrambleRotateChange,
   onChange,
   bluetooth,
   swipes,
@@ -881,6 +889,13 @@ function SettingsContent({
               options={DRAW_SCRAMBLE_OPTIONS}
               value={drawScrambleMode}
               onChange={onDrawScrambleModeChange} />
+
+            <SettingToggle id="scramble-draw-rotate" testId="scramble-draw-rotate"
+              label="Drag to rotate 3D Draw Scramble"
+              keywords="3d cube orbit camera drag rotate view"
+              description="When this is on, drag the 3D scramble drawing to turn the view. The scramble itself stays the same."
+              checked={drawScrambleRotate}
+              onChange={onDrawScrambleRotateChange} />
           </section>
 
           <section className="settings-section" aria-labelledby="settings-display-title">

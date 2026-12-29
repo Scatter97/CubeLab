@@ -137,6 +137,10 @@ These are current boundaries; dated repair details are in the
   bring it forward. Each tool can be open once. The 3D Draw Scramble renderer is intentionally frozen during
   a resize gesture and adopts the new size when the handle is released, avoiding
   repeated renderer resizing.
+- **3D Draw Scramble rotation is optional and camera-only.** Dragging the 3D
+  drawing orbits the view only after **Drag to rotate 3D Draw Scramble** is
+  turned on. Face turns stay disabled so the displayed scramble cannot change.
+  The preference stays on this device and is not restored from a backup.
 - **3D viewer lifecycle is fixed for the shared-renderer path.** The player is
   retained across navigation, tool switching and event changes, so repeated
   Timer/Analytics round trips no longer create additional vantages or enter the

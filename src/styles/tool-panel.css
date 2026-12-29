@@ -315,12 +315,21 @@
   pointer-events: none;
 }
 
+.scramble-draw-3d-floating-host.is-rotatable {
+  pointer-events: auto;
+  touch-action: none;
+}
+
 body:has(.is-timer-fullscreen) .scramble-draw-3d-floating-host {
   visibility: hidden;
 }
 
 body:has(.tool-panel[data-tool='drawScramble'] .scramble-tool-menu) .scramble-draw-3d-floating-host {
   display: none !important;
+}
+
+body:has(dialog[open]) .scramble-draw-3d-floating-host.is-rotatable {
+  pointer-events: none;
 }
 
 .scramble-draw-3d-floating-host twisty-player {

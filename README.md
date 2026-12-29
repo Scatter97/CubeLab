@@ -172,6 +172,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   Its 3D view uses the same colours. An MBLD scramble is drawn one cube at a time;
   arrows above the drawing choose the cube or relay leg. Practice events
   without a matching diagram display an unavailable message in that mode. The 2D/3D choice lives in the drawing tool header or Scramble preferences.
+  **Drag to rotate 3D Draw Scramble** is off until you turn it on in Scramble preferences. When it is on, drag the 3D drawing to turn the view. The scramble itself stays the same. Turning the setting off returns the standard view.
 - **Time Trend tool** selected in the panel's **Function** menu. It is
   compact-only: a fixed legend (time, ao5, ao12 and PB), a bordered plot card
   with solid horizontal gridlines, five icon-only viewport buttons and the panel
@@ -992,6 +993,7 @@ and wider).
 | Start a metronome | Select **Function → Metronome**, set the interval (type, slide or **Tap tempo**) and volume, then **Start** |
 | Beep at set times during a solve | Select **Function → Metronome**, add the times in seconds under **Time cues**, then turn on the **Time cues** switch |
 | Choose the Draw Scramble 2D net or 3D puzzle | Use the **2D / 3D** buttons in the Draw Scramble tool header |
+| Drag the 3D Draw Scramble to rotate it | Turn on **Settings → Appearance → Drag to rotate 3D Draw Scramble**, then drag the 3D drawing |
 | Choose your own sticker colors | Open **Settings → Appearance → Cube colors** and click a color. **Reset** brings back the standard ones |
 | Put a picture behind the timer | Open **Settings → Appearance → Background picture**, choose a picture and set its strength |
 | Open Settings | Use the gear button in the header; it is unavailable while timing |
@@ -2092,6 +2094,9 @@ the migration source and are not written again as the live collection.
   existing 3×3 solves into **Session 1**.
 - `cubelab:drawScrambleMode:v1` — the local Draw Scramble visualization
   preference (`net` or `3d`). It is included in a complete Drive backup.
+- `cubelab:drawScrambleRotate:v1` — whether dragging the 3D Draw Scramble
+  rotates the view. Off until turned on. Device-local: it is not part of a
+  native backup or a complete Drive backup, and Reset All Site Data removes it.
 - `cubelab:currentTool:v1` and `cubelab:toolPanelOpen:v1` store the first
   panel’s selected tool and visibility. Complete Drive backups include both.
   Native session files omit them.

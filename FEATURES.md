@@ -282,7 +282,8 @@ Owners: [timer machine](src/timer/machine.ts), [timer hook](src/hooks/useTimer.t
   the reason, and a seed that an update ends is reported. Scrambles are random
   again after **Stop**.
 - The floating Draw Scramble tool follows the current event and scramble.
-  Settings chooses 2D net or 3D puzzle.
+  Settings chooses 2D net or 3D puzzle. Dragging the 3D drawing to rotate the
+  view is off until **Drag to rotate 3D Draw Scramble** is turned on.
 - 2D nets are scramble-derived for N×N cubes; colors are U white, D yellow,
   F green, B blue, R red, L orange. The FTO has a two-square net (front half,
   back half) with L purple, BR gray and BL orange. MBLD draws one
@@ -837,6 +838,7 @@ session-summary display and Analytics preferences remain global.
 | Preference | Initial behavior | Scope |
 | --- | --- | --- |
 | Draw Scramble visualization | 2D net (`net`); alternative `3d` | Local `cubelab:drawScrambleMode:v1`, edited in Settings → Appearance → Scramble preferences; outside `Settings`, native backup and settings sync. |
+| Drag to rotate 3D Draw Scramble | Off | Local `cubelab:drawScrambleRotate:v1`, edited in Settings → Appearance → Scramble preferences; outside every backup. When on, drag the 3D drawing to orbit the camera. The scramble is unchanged. |
 | Swipes on the timer | On | Local `cubelab:timerSwipes:v1`, edited in Settings → Timer in the phone layout; outside every backup. On the stopped timer, left deletes the last solve, up adds or removes +2 and down brings a new scramble. |
 | Scramble seed | Off, random scrambles | Local `cubelab:scrambleSeed:v1`: the seed, its version and the next number for each event. Outside every backup. |
 | Floating panel visibility | Closed | Local `cubelab:toolPanelOpen:v1`. |

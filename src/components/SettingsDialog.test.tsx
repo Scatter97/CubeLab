@@ -61,6 +61,8 @@ function renderSettings(overrides: {
       solveCount={overrides.solveCount ?? 4}
       drawScrambleMode="net"
       onDrawScrambleModeChange={vi.fn()}
+      drawScrambleRotate={false}
+      onDrawScrambleRotateChange={vi.fn()}
       onChange={overrides.onChange ?? vi.fn()}
       backupContent={<div>File and Drive actions</div>}
       onOpenOnboarding={overrides.onOpenOnboarding ?? vi.fn()}
@@ -186,6 +188,8 @@ describe('Developer settings', () => {
         solveCount={4}
         drawScrambleMode="net"
         onDrawScrambleModeChange={vi.fn()}
+        drawScrambleRotate={false}
+        onDrawScrambleRotateChange={vi.fn()}
         onChange={vi.fn()}
         backupContent={<div>File and Drive actions</div>}
         onOpenOnboarding={vi.fn()}
@@ -397,6 +401,8 @@ it('shows inline Appearance preferences alongside the other settings', () => {
   expect(appearance.getByLabelText('Custom accent hex value')).toBeVisible()
   expect(appearance.getByTestId('scramble-alignment')).toBeVisible()
   expect(appearance.getByTestId('scramble-draw-mode')).toBeVisible()
+  expect(appearance.getByTestId('scramble-draw-rotate')).toBeVisible()
+  expect(appearance.getByTestId('scramble-draw-rotate')).not.toBeChecked()
   expect(screen.queryByTestId('hide-even-seconds')).toBeNull()
   expect(screen.queryByTestId('scramble-action')).toBeNull()
 })

@@ -5,6 +5,21 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Drag to rotate 3D Draw Scramble — 2026-12-29
+
+Owner request: a setting that, when on, lets a drag on the 3D Draw Scramble
+rotate the view. The switch is **Settings → Appearance → Drag to rotate 3D Draw
+Scramble**, off by default, stored as `cubelab:drawScrambleRotate:v1` on this
+device only. Face turns stay off, so the scramble does not change. Sessions,
+settings and Training schemas are unchanged.
+
+**Verification** — typecheck, lint (0 errors), and Vitest
+`useDrawScrambleRotate`, `SettingsDialog` and `ToolPanel` (70) pass. Chromium
+`draw-scramble` passed 22 of 22, including the new rotate and timer-isolation
+cases; the CDP canvas check is Chromium-only. The production preview showed the
+Appearance toggle, Settings search, 3D drawing and the off state. Not run: the
+rest of the Playwright suite, Firefox and WebKit, and a physical touch drag.
+
 ## Weekly recap button, PB drops and average changes — 2026-12-29 (0.23.261229:0)
 
 Owner request: no bar above the timer, and two separate changes in the recap. A **Weekly

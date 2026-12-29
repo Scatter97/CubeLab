@@ -965,3 +965,157 @@ test('variable cubes resize the net and relays draw each leg with its own puzzle
   await useMode(page, '3d')
   await expect(page.getByTestId('draw-scramble-player')).toHaveAttribute('puzzle', 'pyraminx')
 })
+
+async function setDrawScrambleRotate(
+  page: import('@playwright/test').Page,
+  enabled: boolean,
+) {
+  await page.getByTestId('settings-button').click()
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  await expect(settings).toBeVisible()
+  const toggle = settings.getByTestId('scramble-draw-rotate')
+  if (await toggle.isChecked() !== enabled) await toggle.click()
+  await expect(toggle).toBeChecked({ checked: enabled })
+  await settings.getByRole('button', { name: 'Close settings' }).click()
+  await expect(settings).toHaveCount(0)
+}
+
+async function readOrbit(page: import('@playwright/test').Page) {
+  return page.evaluate(async () => {
+    const player = document.querySelector('twisty-player') as HTMLElement & {
+      experimentalModel: {
+        twistySceneModel: {
+          orbitCoordinates: {
+            get: () => Promise<{ latitude: number; longitude: number; distance: number }>
+          }
+        }
+      }
+    }
+    return player.experimentalModel.twistySceneModel.orbitCoordinates.get()
+  })
+}
+
+async function dragPlayer(
+  page: import('@playwright/test').Page,
+  dx: number,
+  dy: number,
+) {
+  const player = page.getByTestId('draw-scramble-player')
+  const box = await player.boundingBox()
+  expect(box).not.toBeNull()
+  if (!box) return
+  const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move(start.x + dx, start.y + dy, { steps: 8 })
+  await page.mouse.up()
+  await page.waitForTimeout(600)
+}
+
+test('3D Draw Scramble stays still until drag-to-rotate is turned on', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== 'chromium',
+    'CDP shadow-DOM inspection is Chromium-only',
+  )
+
+  await openToolPanel(page)
+  await useMode(page, '3d')
+  const panel = page.getByTestId('tool-panel')
+  const player = page.getByTestId('draw-scramble-player')
+  await expect(player).toHaveCount(1, { timeout: 30_000 })
+  await expect(panel).not.toHaveAttribute('data-rotate')
+  await expect(player).toHaveAttribute('experimental-drag-input', 'none')
+
+  const beforePanel = await panel.boundingBox()
+  const scramble = await page.locator('.scramble-text').innerText()
+  const beforeOrbit = await readOrbit(page)
+  await dragPlayer(page, 70, 40)
+  const afterOff = await readOrbit(page)
+  expect(afterOff.latitude).toBeCloseTo(beforeOrbit.latitude, 1)
+  expect(afterOff.longitude).toBeCloseTo(beforeOrbit.longitude, 1)
+  expect(await panel.boundingBox()).toEqual(beforePanel)
+
+  await setDrawScrambleRotate(page, true)
+  await expect(panel).toHaveAttribute('data-rotate', 'true')
+  await expect(player).toHaveAttribute('experimental-drag-input', 'auto')
+  await expect
+    .poll(async () => (await readOrbit(page)).longitude, { timeout: 5_000 })
+    .toBeCloseTo(beforeOrbit.longitude, 1)
+
+  await dragPlayer(page, 80, -30)
+  const afterOn = await readOrbit(page)
+  expect(
+    Math.abs(afterOn.longitude - beforeOrbit.longitude) +
+      Math.abs(afterOn.latitude - beforeOrbit.latitude),
+  ).toBeGreaterThan(5)
+  expect(await panel.boundingBox()).toEqual(beforePanel)
+  await expect(page.locator('.scramble-text')).toHaveText(scramble)
+  await expect(player).toHaveAttribute('alg', scramble)
+
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('DOM.enable')
+  const { root } = await cdp.send('DOM.getDocument', {
+    depth: -1,
+    pierce: true,
+  })
+  let canvasId: number | null = null
+  const findCanvas = (node: {
+    nodeName: string
+    nodeId: number
+    children?: unknown[]
+    shadowRoots?: unknown[]
+  }) => {
+    if (node.nodeName === 'CANVAS') canvasId = node.nodeId
+    for (const child of (node.children ?? []) as typeof node[]) {
+      findCanvas(child)
+    }
+    for (const shadow of (node.shadowRoots ?? []) as typeof node[]) {
+      findCanvas(shadow)
+    }
+  }
+  findCanvas(root as Parameters<typeof findCanvas>[0])
+  expect(canvasId).not.toBeNull()
+  const { model } = await cdp.send('DOM.getBoxModel', { nodeId: canvasId! })
+  expect(model.width).toBeGreaterThan(0)
+  expect(model.height).toBeGreaterThan(0)
+
+  await page.reload()
+  await openToolPanel(page)
+  await expect(page.getByTestId('tool-panel')).toHaveAttribute('data-mode', '3d')
+  await expect(page.getByTestId('tool-panel')).toHaveAttribute('data-rotate', 'true')
+
+  await setDrawScrambleRotate(page, false)
+  await expect(page.getByTestId('tool-panel')).not.toHaveAttribute('data-rotate')
+  await expect
+    .poll(async () => (await readOrbit(page)).longitude, { timeout: 5_000 })
+    .toBeCloseTo(beforeOrbit.longitude, 1)
+})
+
+test('dragging a rotatable 3D Draw Scramble does not arm the timer', async ({
+  page,
+}) => {
+  await openToolPanel(page)
+  await useMode(page, '3d')
+  await setDrawScrambleRotate(page, true)
+  await page.getByTestId('settings-button').click()
+  await chooseTestOption(page, 'timer-input-mode', 'both')
+  await page.getByTestId('settings-done').click()
+
+  const player = page.getByTestId('draw-scramble-player')
+  await expect(player).toHaveCount(1, { timeout: 30_000 })
+  const timer = page.locator('[data-testid="timer-surface"]')
+  const box = await player.boundingBox()
+  expect(box).not.toBeNull()
+  if (!box) return
+
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.waitForTimeout(700)
+  await expect(timer).toHaveAttribute('data-phase', 'idle')
+  await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 20, { steps: 4 })
+  await page.mouse.up()
+  await expect(timer).toHaveAttribute('data-phase', 'idle')
+})

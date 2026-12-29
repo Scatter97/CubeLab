@@ -46,6 +46,7 @@ import type { TodayProps } from './components/practice/TodayCard'
 import { AnalyticsView, type AnalyticsMode } from './components/AnalyticsView'
 import { TrainingSkeleton } from './components/ContentSkeletons'
 import { useDrawScrambleMode } from './hooks/useDrawScrambleMode'
+import { useDrawScrambleRotate } from './hooks/useDrawScrambleRotate'
 import { SessionPanel } from './components/SessionPanel'
 import { AppVersion } from './components/AppVersion'
 import { SessionSettingsDialog } from './components/SessionSettingsDialog'
@@ -419,6 +420,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const setBlindSetup = useCallback((blind: BlindSetup) => updateSettings({ blind }), [updateSettings])
   const addToolRef = useRef<HTMLButtonElement>(null)
   const [drawScrambleMode, setDrawScrambleMode] = useDrawScrambleMode()
+  const [drawScrambleRotate, setDrawScrambleRotate] = useDrawScrambleRotate()
   const [sessionSettingsOpen, setSessionSettingsOpen] = useState(false)
 
   const [createSessionOpen, setCreateSessionOpen] = useState(false)
@@ -1962,6 +1964,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 seedNumber={seedNumber}
                 mode={drawScrambleMode}
                 onSelectMode={setDrawScrambleMode}
+                rotate3d={drawScrambleRotate}
                 activeTool={tool}
                 onSelectTool={next => tools.select(slot, next)}
                 solves={insightSolves}
@@ -2249,6 +2252,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         solveCount={totalSolveCount}
         drawScrambleMode={drawScrambleMode}
         onDrawScrambleModeChange={setDrawScrambleMode}
+        drawScrambleRotate={drawScrambleRotate}
+        onDrawScrambleRotateChange={setDrawScrambleRotate}
         onChange={updateSettings}
         bluetooth={{
           active: bluetoothInput,

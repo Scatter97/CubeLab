@@ -74,6 +74,11 @@ import { ChevronUpIcon } from 'lucide-react'
 
 interface TwistyPlayerElement extends HTMLElement {
   pause?: () => void
+  experimentalModel?: {
+    twistySceneModel: {
+      orbitCoordinatesRequest: { set: (value: 'auto') => void }
+    }
+  }
 }
 
 // cubing.js allocates dedicated WebGL renderers for only the first two 3D
@@ -99,22 +104,38 @@ function ensureFloatingTwistyHost(): HTMLDivElement {
   return host
 }
 
+function applyTwistyRotate(enabled: boolean) {
+  const host = floatingTwistyHost
+  if (host) host.classList.toggle('is-rotatable', enabled)
+  const player = floatingTwistyPlayer
+  if (!player) return
+  player.setAttribute('experimental-drag-input', enabled ? 'auto' : 'none')
+  player.setAttribute('experimental-move-press-input', 'none')
+  if (!enabled) player.experimentalModel?.twistySceneModel.orbitCoordinatesRequest.set('auto')
+}
+
 function TwistyCube({
   scramble,
   puzzle,
   applyColors,
+  rotate,
+  onActivate,
 }: {
   scramble: string
   puzzle: string
   /** Recolours the shared geometry to match the 2D net; `null` keeps cubing.js' palette. */
   applyColors: ((geometry: PuzzleGeometryColors) => void) | null
+  rotate: boolean
+  onActivate?: () => void
 }) {
   const targetRef = useRef<HTMLDivElement | null>(null)
   const scrambleRef = useRef(scramble)
+  const rotateRef = useRef(rotate)
   const colors = useSyncExternalStore(subscribeCubeColors, activeCubeColors)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
 
   useEffect(() => { scrambleRef.current = scramble }, [scramble])
+  useEffect(() => { rotateRef.current = rotate }, [rotate])
 
   useLayoutEffect(() => {
     const target = targetRef.current
@@ -209,7 +230,8 @@ function TwistyCube({
           nextPlayer.setAttribute('visualization', 'PG3D')
           nextPlayer.setAttribute('background', 'none')
           nextPlayer.setAttribute('control-panel', 'none')
-          nextPlayer.setAttribute('experimental-drag-input', 'auto')
+          nextPlayer.setAttribute('experimental-drag-input', rotateRef.current ? 'auto' : 'none')
+          nextPlayer.setAttribute('experimental-move-press-input', 'none')
           nextPlayer.style.display = 'grid'
           nextPlayer.style.width = '100%'
           nextPlayer.style.height = '100%'
@@ -228,6 +250,7 @@ function TwistyCube({
         floatingTwistyColors = colors
         nextPlayer.setAttribute('puzzle', puzzle)
         nextPlayer.setAttribute('alg', scrambleRef.current)
+        applyTwistyRotate(rotateRef.current)
         host.style.display = 'block'
         if (!cancelled) setStatus('ready')
       } catch {
@@ -238,6 +261,7 @@ function TwistyCube({
     return () => {
       cancelled = true
       host.style.display = 'none'
+      host.classList.remove('is-rotatable')
     }
   }, [puzzle, applyColors, colors])
 
@@ -245,6 +269,18 @@ function TwistyCube({
     const player = floatingTwistyPlayer
     if (player) player.setAttribute('alg', scramble)
   }, [scramble])
+
+  useEffect(() => {
+    applyTwistyRotate(rotate)
+  }, [rotate, status])
+
+  useEffect(() => {
+    const host = floatingTwistyHost
+    if (!host || !rotate || !onActivate) return
+    const activate = () => onActivate()
+    host.addEventListener('pointerdown', activate)
+    return () => host.removeEventListener('pointerdown', activate)
+  }, [rotate, onActivate, status])
 
   return (
     <div className="scramble-draw-3d">
@@ -280,6 +316,8 @@ interface Props {
   seedNumber?: number | null
   mode: DrawScrambleMode
   onSelectMode?: (mode: DrawScrambleMode) => void
+  /** When on, dragging the 3D drawing orbits the camera. */
+  rotate3d?: boolean
   activeTool: CurrentTool
   onSelectTool: (tool: CurrentTool) => void
   sessions?: readonly Session[]
@@ -320,7 +358,7 @@ interface InteractionState {
 
 export function ToolPanel({
   slot = 0, rows = 1, inFront, onActivate, onClose, openTools = [],
-  scramble, event, cubeSize, seed, seedNumber = null, mode, onSelectMode, activeTool, onSelectTool,
+  scramble, event, cubeSize, seed, seedNumber = null, mode, onSelectMode, rotate3d = false, activeTool, onSelectTool,
   sessions = [], activeSessionId = '', solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING,
   timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty, onSetComment, onNotify,
   showConfirmTimeComment = true, commentRef, today,
@@ -634,6 +672,7 @@ export function ToolPanel({
       aria-label={title ?? `${toolLabel(activeTool)} tool panel`}
       data-testid={panelId ?? 'tool-panel'}
       data-mode={mode}
+      data-rotate={mode === '3d' && rotate3d ? 'true' : undefined}
       data-tool={activeTool}
       data-scramble={scramble ?? ''}
       data-interaction={interaction ?? undefined}
@@ -743,6 +782,8 @@ export function ToolPanel({
               scramble={drawnScramble ?? ''}
               puzzle={puzzle}
               applyColors={isFto ? applyFtoFaceColors : size !== null ? applyCubeFaceColors : null}
+              rotate={rotate3d}
+              onActivate={onActivate}
             />
           )
         ) : activeTool === 'seededScrambles' ? (
