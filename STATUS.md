@@ -20,10 +20,39 @@ recap** opens the details. **Analytics → Weekly recap** opens them at any time
 - `e2e/storage-state.json` turns the row off, so the other specs do not depend on the
   day of the week.
 
-**Verification** — typecheck, lint (0 errors), a mock-Drive build, and the affected
-Vitest files (71 tests, 21 of them new). The row and window were looked at in the
-separate, merged, csTimer, phone and landscape layouts. **Not run yet:** every
-Playwright spec, including the new `e2e/weekly-recap.spec.ts`, and the full Vitest suite.
+**Verification** — typecheck, lint (0 errors) and the full Vitest suite (2,400, 21 of
+them new) pass on 0.11.261229:4. Playwright, four workers, one browser at a time:
+`weekly-recap` 10 of 10 in Chromium, Firefox and WebKit. Chromium `timer`,
+`drive-sign-in`, `analytics`, `analytics-layout`, `cstimer-layout`, `phone-layout`,
+`onboarding`, `accessibility`, `site-reset` and `experimental-ui`: 263 of 265. The two
+failures were older bugs, fixed in the next entry. The row and window were looked at in
+the separate, merged, csTimer, phone and landscape layouts. Not run: the full Playwright
+suite, and the existing specs in Firefox and WebKit.
+
+## Training start, tools panel and logo name — 2026-12-29 (on `claude/weekly-recap`, not released)
+
+Four older bugs, found because they made browser tests fail:
+
+- Starting a Training session showed "Finish your previous Training visit before
+  starting a session." for up to 0.4 s, until the session was saved, and moved the page
+  down by 44 to 71 px. This, not a wrapped scramble, was why the Training loading
+  skeleton cases in `phone-layout` failed about half the time.
+- The loading screen for the same start left out the session name and attempt count until
+  then, and grew by 10 to 13 px.
+- In the csTimer layout, a tools panel over the side panels slipped behind them while a
+  scramble loaded, because dimming the whole timer stage made it a stacking context. Only
+  the timer is dimmed now. This was the random tools panel failure in `cstimer-layout`.
+- The logo's spoken name left out "Beta", which is part of its visible text. The
+  accessibility case in `training.spec.ts` (521) had failed since the logo became a
+  button in 0.11.261228:1.
+
+**Verification** — typecheck, lint (0 errors) and the unit files of the changed parts
+pass, with 2 new cases. The skeleton and tools panel cases passed 40 of 40 repeats in
+Chromium and 32 of 32 in WebKit. Chromium `cstimer-layout`, `phone-layout`, `tools`,
+`draw-scramble`, `weekly-recap` and the four Training specs: 132 of 133, the other being
+the logo's name before its fix. After it, that case, `about`, `accessibility`,
+`cstimer-layout` and `weekly-recap` passed (46 of 46). Not run: the full Playwright
+suite, and the full Vitest suite after these four fixes.
 
 ## CSV export in Backup & restore — 2026-12-29 (0.11.261229:4)
 

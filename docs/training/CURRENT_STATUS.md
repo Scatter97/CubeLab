@@ -1,5 +1,11 @@
 # CubeLab Training — Current Status
 
+**2026-12-29 clean session start (unreleased)** — Starting a session no longer flashes
+"Finish your previous Training visit before starting a session." while the new session
+is saved, and the loading screen shows the session name and attempt count at once. Saved
+data trails the shown data until a save finishes, so check the shown data
+(`state.data`) for the open visit. Training stays at v1.
+
 **2026-12-28 attempts survive a quick reload (unreleased)** — A new attempt is
 copied to its own local key when the timer stops and dropped once IndexedDB has
 it. Startup adds a leftover copy by attempt ID. Case choices, preferences,
