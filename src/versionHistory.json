@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.261228:5",
+    "title": "Clickable statistics times",
+    "changes": [
+      "Made the current and best times in the csTimer statistics table open the solves behind them, ready to copy.",
+      "Added Export CSV to the window that lists those solves, also when it opens from the Solves panel."
+    ]
+  },
+  {
     "version": "0.11.261228:4",
     "title": "About on the logo, tidier Versions",
     "changes": [

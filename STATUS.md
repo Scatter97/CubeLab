@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.11.261228:4`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.11.261228:5`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Clickable values in the csTimer statistics table — 2026-12-28 (not released)
+## Clickable values in the csTimer statistics table — 2026-12-28 (0.11.261228:5)
 
 **current** and **best** values in the csTimer statistics table open the solves behind
 them, as in csTimer: the report opens with its text selected, with **Export CSV**,
@@ -15,7 +15,11 @@ setting or schema changed.
 
 **Verification** — `npm run typecheck`, `npm run lint` (0 errors), the affected Vitest
 files (35), `statistics.spec.ts` with `cstimer-solves.spec.ts` in Chromium and WebKit
-(25 each), and the new case in Firefox. Not run: the full suites and `npm run check:data`.
+(25 each), and the new case in Firefox. Repeated on top of
+0.11.261228:4 with `about.spec.ts` in Chromium (35) and the new case in Firefox and
+WebKit; the full Vitest suite (2,374, which includes the `check:data` files) passed. Not
+run: the full Playwright suite.
+
 ## WebKit test fixes — 2026-12-28 (0.11.261228:4, tests only)
 
 Two WebKit failures came from the tests, not the app.
