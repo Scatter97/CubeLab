@@ -983,13 +983,16 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     if (!pbOffer || shownOffer.current === pbOffer || (toast && toast.actionLabel !== PB_CARD_ACTION)
       || modalOpen || timerActive || view !== 'timer') return
     shownOffer.current = pbOffer
-    const { sessionId, event, bests } = pbOffer
+    const { sessionId, event } = pbOffer
+    // The solve can be deleted or get a penalty while its offer waits.
+    const bests = personalBests(sessions, sessionId, pbOffer.bests, averageTrimming)
+    if (!bests.length) return
     showToast({
       message: `New ${getEventLabel(event)} PB: ${bests.map(best => `${formatTime(best.ms)} ${windowLabel(best)}`).join(', ')}`,
       actionLabel: PB_CARD_ACTION,
       onAction: () => openPbCardRef.current(sessionId, bests),
     })
-  }, [modalOpen, pbOffer, showToast, timerActive, toast, view])
+  }, [averageTrimming, modalOpen, pbOffer, sessions, showToast, timerActive, toast, view])
   // The readout below the timer has its own switches and keeps a dash until a
   // full window exists. Hidden Statistics rows are not in stats.averages.
   const showAo5 = settings.showTimerAo5

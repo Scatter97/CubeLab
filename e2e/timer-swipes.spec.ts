@@ -180,6 +180,28 @@ test('taps and holds still time a solve', async ({ page, browserName }) => {
   await expect(recent(page)).toHaveCount(4)
 })
 
+test('a new best that was swiped away offers no card', async ({ page, browserName }) => {
+  await open(page)
+  const timer = page.locator(TIMER)
+  await swipe(page, browserName, -150, 0)
+  await expect(toast(page)).toContainText('Solve deleted')
+  await page.keyboard.down('Space')
+  await expect(timer).toHaveAttribute('data-phase', 'ready')
+  await page.keyboard.up('Space')
+  await expect(timer).toHaveAttribute('data-phase', 'running')
+  await page.waitForTimeout(100)
+  await page.keyboard.press('Space')
+  await expect(recent(page)).toHaveCount(3)
+  // The offer waits behind Undo. Swipes count again half a second after a stop.
+  await page.waitForTimeout(600)
+  await swipe(page, browserName, -150, 0)
+  await expect(recent(page)).toHaveCount(2)
+  await expect(toast(page)).toContainText('Solve deleted')
+  await toast(page).getByRole('button', { name: 'Dismiss notification' }).click()
+  await page.waitForTimeout(300)
+  await expect(toast(page)).toHaveCount(0)
+})
+
 test('Settings lists the swipes and turns them off on this device', async ({ page, browserName }) => {
   await open(page)
   await page.getByTestId('settings-button').click()
