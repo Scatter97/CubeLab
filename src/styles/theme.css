@@ -12,6 +12,17 @@
   --trend-ao1000: #5550ac;
   --trend-custom: #53606c;
   --trend-pb: #916000;
+  /* The steps of a phased solve, in order. Neighbors stay apart with color blindness. */
+  --step-1: #257de0;
+  --step-2: #e6601e;
+  --step-3: #00a287;
+  --step-4: #c28a00;
+  --step-5: #dd5c98;
+  --step-6: #0a8520;
+  --step-7: #6a4ce2;
+  --step-8: #e03e42;
+  --step-9: #53606c;
+  --step-10: #7d8a97;
   --solve-record: #c33e0d;
   --surface: #ffffff;
   --surface-soft: #f7f9fb;
@@ -100,6 +111,16 @@
   --trend-ao1000: #b0a9ff;
   --trend-custom: #c3ceda;
   --trend-pb: #f3ba63;
+  --step-1: #338ced;
+  --step-2: #e76624;
+  --step-3: #00a888;
+  --step-4: #d28e05;
+  --step-5: #e24d8b;
+  --step-6: #0aac23;
+  --step-7: #9887ef;
+  --step-8: #eb6263;
+  --step-9: #c3ceda;
+  --step-10: #6f7d8b;
   --solve-record: #ff9569;
   --surface: #151b23;
   --surface-soft: #1a222c;

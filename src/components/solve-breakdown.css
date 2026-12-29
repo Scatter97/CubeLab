@@ -1,0 +1,168 @@
+.solve-breakdown > * {
+  flex: 0 0 auto;
+}
+
+.solve-breakdown .compact-select,
+.solve-breakdown .analytics-chart-toolbar label {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.solve-breakdown-practice {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  max-width: 78ch;
+}
+
+.solve-breakdown-practice h3,
+.solve-breakdown-practice p {
+  margin: 0;
+}
+
+.solve-breakdown-practice h3 {
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.solve-breakdown-practice p {
+  font-size: var(--type-body);
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.solve-breakdown-practice b {
+  color: var(--text);
+}
+
+.solve-breakdown-bars {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 10px;
+  align-items: center;
+  font-size: var(--type-sm);
+  color: var(--text-muted);
+}
+
+.solve-breakdown-bars strong {
+  font-family: var(--font-mono);
+  font-size: var(--type-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  text-align: right;
+}
+
+.solve-breakdown-bar {
+  display: flex;
+  gap: 2px;
+}
+
+/* Taller than the color it holds, so a thin step is still easy to point at. */
+.solve-breakdown-bar > span {
+  flex: 0 1 0;
+  min-width: 2px;
+  padding: 7px 0;
+}
+
+.solve-breakdown-bar i {
+  display: block;
+  height: 10px;
+}
+
+.solve-breakdown-bar > span:first-child i {
+  border-radius: 4px 0 0 4px;
+}
+
+.solve-breakdown-bar > span:last-child i {
+  border-radius: 0 4px 4px 0;
+}
+
+.solve-breakdown-bar > span:hover i {
+  filter: brightness(1.12);
+}
+
+.solve-breakdown-main {
+  display: grid;
+  gap: 12px 18px;
+  min-width: 0;
+}
+
+.solve-breakdown-main .analytics-table-wrap {
+  align-self: start;
+}
+
+.solve-breakdown-table th:not(:first-child),
+.solve-breakdown-table td {
+  text-align: right;
+}
+
+.solve-breakdown-table tbody th {
+  font-family: var(--font-ui);
+}
+
+.solve-breakdown-table tbody th i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 2px;
+}
+
+.solve-breakdown-table tbody tr:last-child > * {
+  font-weight: 650;
+  color: var(--text);
+}
+
+.solve-breakdown-table td.is-most {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.solve-breakdown-table tbody td.is-faster {
+  font-weight: 650;
+  color: var(--accent-strong);
+}
+
+.solve-breakdown-table tbody td.is-slower {
+  font-weight: 650;
+  color: var(--danger);
+}
+
+.solve-breakdown-table tbody td.is-same {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+@media (min-width: 1101px) {
+  .solve-breakdown > .solve-breakdown-main.has-chart {
+    flex: 1 0 auto;
+  }
+
+  .solve-breakdown-main.has-chart {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  /* The row is as tall as the table, or the room left in the panel. */
+  .analytics-analysis-content .solve-breakdown-main .analytics-chart-plot {
+    flex-basis: 0;
+  }
+
+  .solve-breakdown-main:not(.has-chart) {
+    max-width: 640px;
+  }
+}
+
+@media (max-width: 680px) {
+  .solve-breakdown-table .is-before {
+    display: none;
+  }
+
+  .solve-breakdown-table.analytics-table th,
+  .solve-breakdown-table.analytics-table td {
+    padding: 6px;
+  }
+
+  .solve-breakdown-table.analytics-table tbody th {
+    white-space: normal;
+  }
+}

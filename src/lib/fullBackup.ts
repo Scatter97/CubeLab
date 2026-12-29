@@ -223,6 +223,17 @@ function settingsComparable(original: Record<string, unknown>): Record<string, u
       subXTargetsMs: { ...DEFAULT_SUB_X_TARGETS_MS, ...original.analytics.subXTargetsMs },
     }
   }
+  // Solve breakdown came after backups. The parser adds it last. Any other
+  // missing section still counts as damage.
+  if (
+    isRecord(filled.analytics) && Array.isArray(filled.analytics.sections) &&
+    !filled.analytics.sections.some((section) => isRecord(section) && section.id === 'breakdown')
+  ) {
+    filled.analytics = {
+      ...filled.analytics,
+      sections: [...filled.analytics.sections, { id: 'breakdown', visible: true, wide: false }],
+    }
+  }
   return filled
 }
 

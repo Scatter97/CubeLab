@@ -66,6 +66,7 @@ export function AnalyticsView({
           initialEvent={event}
           settings={settings}
           onChange={onChange}
+          onStartTraining={onStartTraining}
           hidden={mode !== 'solves'}
         /> : null}
         {opened.algorithms ? <AlgorithmsAnalytics data={trainingData} hidden={mode !== 'algorithms'}

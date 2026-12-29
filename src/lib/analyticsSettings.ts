@@ -16,6 +16,7 @@ export const ANALYTICS_SECTION_IDS: readonly AnalyticsSectionId[] = [
   'sessions',
   'activity',
   'advanced',
+  'breakdown',
 ]
 
 export const ANALYTICS_SECTION_LABELS: Record<AnalyticsSectionId, string> = {
@@ -29,6 +30,7 @@ export const ANALYTICS_SECTION_LABELS: Record<AnalyticsSectionId, string> = {
   sessions: 'Session comparison',
   activity: 'Practice activity',
   advanced: 'Advanced analytics',
+  breakdown: 'Solve breakdown',
 }
 
 /**

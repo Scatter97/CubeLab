@@ -35,6 +35,13 @@ describe('analytics settings', () => {
     })
   })
 
+  it('adds Solve breakdown after a layout saved without it', () => {
+    const saved = createDefaultAnalyticsSettings().sections
+      .filter((section) => section.id !== 'breakdown')
+      .reverse()
+    expect(normalizeAnalyticsSections(saved)).toEqual([...saved, { id: 'breakdown', visible: true, wide: false }])
+  })
+
   it('ignores retired Solve explorer settings and keeps the remaining layout', () => {
     const sections = normalizeAnalyticsSections([
       { id: 'progression', visible: false, wide: true },

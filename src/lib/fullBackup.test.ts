@@ -125,6 +125,7 @@ describe('complete backup format', () => {
     delete resealed.data.settings.cubeColors
     expect(resealed.data.settings.experimentalUiComponents).toBe(false)
     delete resealed.data.settings.experimentalUiComponents
+    expect(resealed.data.settings.analytics.sections.pop()).toEqual({ id: 'breakdown', visible: true, wide: false })
     expect(resealed.data).toEqual(file.data)
     expect(await sha256Hex(new TextEncoder().encode(canonicalJson(resealed.data))))
       .toBe('df001ea220e92661fc6abaf687f74b734f68db2ef0359b7e7703091e9e338c38')
@@ -213,6 +214,28 @@ describe('complete backup format', () => {
     file.integrity.digest = await sha256Hex(new TextEncoder().encode(canonicalJson(file.data)))
     const parsed = await parseFullBackup(JSON.stringify(file))
     expect(parsed).toMatchObject({ ok: false, error: expect.stringContaining('sessions includes data this version cannot preserve') })
+  })
+
+  it('adds only the Solve breakdown section to an older snapshot, and keeps a changed one', async () => {
+    const sealed = await sealedFixture()
+    if (!sealed.ok) throw new Error(sealed.error)
+    const file = JSON.parse(new TextDecoder().decode(await gunzipBytes(sealed.bytes)))
+    const sections = file.data.settings.analytics.sections
+    const reseal = async () => {
+      file.integrity.digest = await sha256Hex(new TextEncoder().encode(canonicalJson(file.data)))
+      return parseFullBackup(JSON.stringify(file))
+    }
+    const breakdown = { id: 'breakdown', visible: true, wide: false }
+    file.data.settings.analytics.sections = sections.filter((section: { id: string }) => section.id !== 'breakdown')
+    const older = await reseal()
+    if (!older.ok) throw new Error(older.error)
+    expect(older.backup.settings.analytics.sections).toEqual([...file.data.settings.analytics.sections, breakdown])
+    file.data.settings.analytics.sections = [{ ...breakdown, visible: false }, ...file.data.settings.analytics.sections]
+    const changed = await reseal()
+    if (!changed.ok) throw new Error(changed.error)
+    expect(changed.backup.settings.analytics.sections).toEqual(file.data.settings.analytics.sections)
+    file.data.settings.analytics.sections = sections.filter((section: { id: string }) => section.id !== 'averages')
+    expect((await reseal()).ok).toBe(false)
   })
 
   it('reads an intact older snapshot that selected the removed Online Battle tool', async () => {

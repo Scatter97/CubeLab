@@ -439,6 +439,21 @@ compatibility, migration, recovery and checked-adoption suites.
   backup that contains it, without changing data. Before downgrading, choose
   another tool in the first panel.
 
+## Solve breakdown section ID safety review
+
+- `analytics.sections` in the settings gains the ID `breakdown`. No key, field or
+  schema version changes, and no migration or new frozen fixture is needed. A layout
+  saved without it gains it last and visible, as missing sections always have, and
+  every saved position and choice stays. `analyticsSettings.test.ts` covers this.
+- A complete backup made before it opens with the section added last. Any other
+  missing section still counts as damage. `fullBackup.test.ts` covers both, and
+  `full-backup-v1-complete.json` still reproduces its digest without the new entry.
+- Older builds drop the unknown ID from saved layouts and native backups, so hiding or
+  moving the analysis is forgotten there. They reject a complete backup that contains
+  it, without changing data. Export a native backup before downgrading.
+- Sessions v9, settings v35, Training v1, IndexedDB, recovery archives and deletion
+  records do not change. The breakdown only reads phase times.
+
 ## Settings v29 safety review — ao5/ao12 style
 
 - Add `timerAverageStyle`: `stacked` (default) or `inline`. Missing and invalid

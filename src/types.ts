@@ -247,6 +247,7 @@ export type AnalyticsSectionId =
   | 'sessions'
   | 'activity'
   | 'advanced'
+  | 'breakdown'
 
 export interface AnalyticsSectionSetting {
   id: AnalyticsSectionId

@@ -14,6 +14,7 @@ import {
 } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { AnalyticsSectionEditor } from './AnalyticsSectionEditor'
+import { PhaseTimes } from './PhaseTimes'
 import { ScrambleMoves } from './ScrambleMoves'
 import { RangeCalendar } from './RangeCalendar'
 import {
@@ -69,6 +70,7 @@ import { useLocalDayRefresh } from '../hooks/useLocalDayRefresh'
 import { AppVersion } from './AppVersion'
 import { ResetIcon, SlidersIcon } from './Icons'
 import { Select } from './Select'
+import { SolveBreakdown } from './SolveBreakdown'
 import {
   formatEventOptionLabel,
   getEventLabel,
@@ -362,6 +364,7 @@ function SolveDetailsDialog({ solve, onClose }: SolveDetailsDialogProps) {
               Raw {formatTime(solve.rawMs)}
             </span>
           </div>
+          <PhaseTimes solve={solve} phases={solve.phases} />
           <section aria-label="Scramble">
             <h3>Scramble</h3>
             <p className="time-trend-scramble">
@@ -1785,6 +1788,7 @@ interface AnalyticsPageProps {
   initialEvent: PuzzleEvent
   settings: Settings
   onChange: (next: Partial<Settings>) => void
+  onStartTraining?: () => void
   hidden?: boolean
 }
 
@@ -1793,6 +1797,7 @@ export default function AnalyticsPage({
   initialEvent,
   settings,
   onChange,
+  onStartTraining,
   hidden,
 }: AnalyticsPageProps) {
   const localDay = useLocalDayRefresh()
@@ -2207,6 +2212,14 @@ export default function AnalyticsPage({
           trend={trend}
           now={localDay}
           onSelectSolve={setSelectedSolve}
+        />
+      )
+    : selectedAnalysis.id === 'breakdown' ? (
+        <SolveBreakdown
+          solves={filtered}
+          hasPhasedSession={sessions.some((session) => session.kind === 'phased')}
+          onSelectSolve={setSelectedSolve}
+          onStartTraining={onStartTraining}
         />
       )
     : (

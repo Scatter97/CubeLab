@@ -123,6 +123,23 @@ afterEach(() => {
 })
 
 describe('AnalyticsPage', () => {
+  it('breaks down phased solves and shows the step times of the one opened', () => {
+    const phases = ['Cross', 'F2L', 'Last layer']
+    render(<Harness data={[...sessions, {
+      id: 'steps', name: 'Steps', event: '333', kind: 'phased', phases, createdAt: NOW, updatedAt: NOW,
+      solves: Array.from({ length: 24 }, (_, index) => ({
+        ...solve(`step-${index}`, 12_000 + (index % 3) * 100, -10_000 - index), phaseSplitsMs: [2_000, 9_000],
+      })),
+    }]} />)
+    selectAnalysis('Solve breakdown')
+    expect(screen.getByTestId('solve-breakdown-table')).toHaveTextContent('F2L7.00')
+    expect(screen.getByRole('heading', { name: 'Practice Last layer' })).toBeVisible()
+    const chart = within(screen.getByTestId('solve-breakdown-chart')).getByRole('group', { name: /^Mean of 12 solves/ })
+    fireEvent.keyDown(chart, { key: 'ArrowRight' })
+    fireEvent.keyDown(chart, { key: 'Enter' })
+    expect(screen.getByTestId('solve-phases')).toHaveTextContent('Cross2.00F2L7.00Last layer3.00')
+  })
+
   it('keeps the overview visible and shows one selected analysis at a time', () => {
     render(<Harness />)
     expect(screen.getByRole('heading', { name: 'Analytics' })).toBeVisible()

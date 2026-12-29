@@ -320,14 +320,14 @@ including interaction rules, settings defaults, session overrides and persistenc
   session, date-range, latest-count, and penalty filters drive overview cards,
   time and average progression, historical PBs, a clickable distribution,
   consistency and Sub-X analysis, session comparison, practice activity,
-  advanced percentiles/rankings, and a filtered solve-list dialog. Charts support
+  advanced percentiles/rankings, a step-by-step solve breakdown, and a filtered solve-list dialog. Charts support
   hover, keyboard inspection, zoom, pan, and reset; solve points and list rows
   open a read-only detail dialog. Time progression fits its axis to the usual
   times, so a few very slow solves run off the top; **Full range** shows them all. The Statistics overview stays at the top and a
   left analysis list (or narrow-screen dropdown) shows one analysis at a time;
   on narrow screens the filter controls collapse behind a **Filters** button
   that shows the active-filter count. **Customize** shows inline checkboxes for
-  the pinned overview and all nine analyses, including hidden ones. Drag a grip
+  the pinned overview and all ten analyses, including hidden ones. Drag a grip
   or focus it and press Up/Down to reorder analyses. On narrow screens the list
   replaces the analysis dropdown while editing. **Reset layout** previews the
   defaults, **Cancel** discards layout edits and **Done** saves visibility and
@@ -790,6 +790,17 @@ replace that list with an accessible **Analysis** dropdown.
 
 ![CubeLab Analytics dashboard](docs/cubelab-analytics.png)
 
+**Solve breakdown** uses the phase times of [phased sessions](#sessions). It
+joins sessions with the same event and step names, and a **Steps** menu switches
+between sets of steps. It compares the latest half of the solves, up to 50, with
+every earlier one: two bars, a table and a chart show the mean time of each step, its
+share of the solve and what changed. **To gain** is what a typical solve would save if
+a step took as long as in your fastest quarter, the difference between its median and
+its 25th percentile. The step with the most to gain is the one to practice. A change is
+colored when it is more than two standard errors. A suggestion needs 12 solves and a
+comparison 24. DNFs, the extra 2 seconds of a +2 and solves without phase times are
+left out. Opening a phased solve anywhere in Analytics lists its phase times.
+
 On desktop the dashboard fits the available viewport instead of scrolling the
 whole page. The overview and selected analysis use bounded internal scrolling;
 the selected chart flexes to the remaining height, and longer tables remain
@@ -1050,7 +1061,7 @@ Only phased sessions record phases, and their solves always come from the timer:
 typed entry is off there. The phases and the session type cannot change after the
 session is created. Phase times do not include a +2. Statistics, personal bests
 and Analytics use the whole solve, and Analytics counts these sessions as
-Practice.
+Practice. **Analytics → Solve breakdown** uses the phase times: see below.
 
 **Unofficial** in the create dialog and in **Session settings** leaves every
 solve in the session, past and future, out of Analytics. Uncheck it to bring
@@ -1842,8 +1853,10 @@ src/
   lib/analytics.ts       Pure analytics filtering, rolling series, PB, distribution,
                          consistency, Sub-X, comparison, activity, and percentiles
   lib/analyticsSettings.ts Analytics section layout and per-event Sub-X targets
+  lib/solveBreakdown.ts  Phase times by step, comparison and practice suggestion
   components/AnalyticsPage.tsx  Lazy analytics dashboard, filters, drill-down,
                                 solve-list details, Sub-X split and customization
+  components/SolveBreakdown.tsx  The Solve breakdown analysis
   components/AnalyticsCharts.tsx Interactive SVG line, histogram, heatmap and zoom group
   lib/weeklyRecap.ts     One week's solves, personal bests and biggest improvement
   hooks/useWeeklyRecap.ts Works the recap out in short turns; when the row shows
@@ -1898,6 +1911,7 @@ src/
   styles/theme.css       Tokenized light/dark palettes and page defaults
   styles/                Styles by screen, plus responsive and phone layouts
 e2e/timer.spec.ts        Production browser and offline tests
+e2e/solve-breakdown.spec.ts  Solve breakdown, older saved layouts, narrow screens
 e2e/analytics.spec.ts    Analytics filtering, drill-down, large history, responsive layout
 e2e/responsive-timer.spec.ts  Small portrait/landscape timer layout and touch actions
 e2e/training-backup.spec.ts  Training native backup/restore and compressed large-file coverage

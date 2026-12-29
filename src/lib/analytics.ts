@@ -1,4 +1,5 @@
 import type { AverageTrimming, PuzzleEvent, Session, Solve } from '../types'
+import { sessionPhases } from './phases'
 import {
   calculateAverage,
   calculateRollingAverages,
@@ -50,6 +51,8 @@ export function createAnalyticsFilters(
 export interface AnalyticsSolve extends Solve {
   readonly sessionId: string
   readonly sessionName: string
+  /** Step names, for a solve in a phased session. */
+  readonly phases?: readonly string[]
 }
 
 function startOfLocalDay(timestamp: number): number {
@@ -140,6 +143,7 @@ export function filterAnalyticsSolves(
   let order = 0
 
   for (const session of sessions) {
+    const phases = sessionPhases(session)
     // Stored solves are newest-first. Walk backward so the fallback order for
     // equal timestamps inside one session is the original chronological order.
     for (let solveIndex = session.solves.length - 1; solveIndex >= 0; solveIndex -= 1) {
@@ -157,6 +161,7 @@ export function filterAnalyticsSolves(
         ...solve,
         sessionId: session.id,
         sessionName: session.name,
+        ...(phases ? { phases } : {}),
         order: recordOrder,
       })
     }
@@ -313,7 +318,7 @@ function medianSorted(sorted: readonly number[]): number | null {
     : (sorted[middle - 1]! + sorted[middle]!) / 2
 }
 
-function percentileSorted(
+export function percentileSorted(
   sorted: readonly number[],
   fraction: number,
 ): number | null {

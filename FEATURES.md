@@ -592,7 +592,7 @@ Owners: [tool panel](src/components/ToolPanel.tsx),
 
 ### Scope, navigation and persistence
 
-- Statistics overview plus **nine analysis destinations** below it; desktop
+- Statistics overview plus **ten analysis destinations** below it; desktop
   index selects one analysis at a time, narrow screens use Analysis dropdown.
   Tabs support arrows, Home/End and focus-following selection.
 - Global filters: event (initial active event or all events), session type
@@ -668,6 +668,7 @@ Owners: [tool panel](src/components/ToolPanel.tsx),
 | Session comparison | Two-or-more-session table for mean, median, best single, best ao5/ao12/ao50, SD, DNF and Sub-X rates; overlaid ao5 progression. Fewer sessions use a compact prompt. |
 | Practice activity | Timed practice, active days/frequency, streaks, weekly volume, most active days and best/hardest practice days. The daily intensity heatmap covers one bounded calendar window at a time (about one year); Earlier/Later and Earliest/Latest navigate the full filtered history. Empty dates stay visible, and labels include years when the range spans multiple years. |
 | Advanced analytics | 5th/25th/50th/75th/95th percentiles, single-PB count/rate/per-month frequency, improvement, estimated target probability, moving median over the latest 25 attempt slots, fastest/slowest solve rankings and detail links. DNFs occupy moving-window slots but have no valid median value. |
+| Solve breakdown | Phased sessions only, joined by event and step names, with a menu for other sets of steps. Latest solves (half, up to 50) against every earlier one: mean per step on two bars of one scale, before, change, share, and time to gain (median minus 25th percentile). Names the step to practice with a tip, links OLL and PLL to Training, and names a step that clearly slowed. Mean-of-12 chart per step with point drill-down. A suggestion needs 12 solves, a comparison 24. Without phased solves it explains how to record them. |
 
 - Analytics line charts provide hover/per-series values, keyboard left/right
   inspection and Enter detail activation where supported, wheel zoom, drag pan,

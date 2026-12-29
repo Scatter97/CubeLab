@@ -783,7 +783,12 @@ These are current boundaries; dated repair details are in the
   pasted text becomes a scramble. Skip it with **Next scramble**.
 - **Phases cannot be changed after a session is created**, and phase times cannot be
   edited. Phased sessions merge only with the same number of phases. A solve that
-  missed a press must be deleted or marked DNF. Analytics has no phase charts.
+  missed a press must be deleted or marked DNF.
+- **Solve breakdown only knows your own solves.** It does not compare steps with other
+  cubers. The step with the most to gain is often the longest one, and easy or skipped
+  last-layer cases count toward your fastest quarter. Sessions with other step names,
+  such as csTimer's "Phase 1", are listed apart; merge them into a session with the
+  names you want to join them.
 - **An older CubeLab version loses phases.** It shows a phased session as practice
   and drops the phase times from records it saves. The solves and their total
   times stay. Export a backup before going back to an older version.

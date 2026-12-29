@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import css from '../styles/theme.css?raw'
 import { CUBE_FACE_COLORS, FTO_FACE_COLORS } from './cubeColors'
 import { FTO_FACES } from './ftoNet'
+import { MAX_PHASES } from './phases'
 import { CUBE_FACES } from './cubeNet'
 import { resolveTheme } from './theme'
 
@@ -206,6 +207,14 @@ describe('theme palette contrast', () => {
     }
     for (const [foreground, background] of ACCENT_PAIRS) {
       expectContrast(palette, foreground, background, 4.5)
+    }
+  })
+
+  it('keeps the colors of solve steps visible against the surface', () => {
+    for (const palette of [lightRoot, darkRoot]) {
+      for (let step = 1; step <= MAX_PHASES; step += 1) {
+        expectContrast(palette, `--step-${step}`, '--surface', 3)
+      }
     }
   })
 
