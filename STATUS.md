@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.11.261228:3`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.11.261228:4`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## WebKit test fixes — 2026-12-28 (tests only, not released)
+## WebKit test fixes — 2026-12-28 (0.11.261228:4, tests only)
 
 Two WebKit failures came from the tests, not the app.
 
@@ -21,7 +21,7 @@ the computer set to UTC or Asia/Tokyo. `analytics`, `analytics-layout`, `backup-
 `onboarding` and `training-hub`: 56 of 56 in Chromium and Firefox and 55 of 56 in
 WebKit, before the accessibility case was fixed. It then passed 4 of 4 in each engine.
 
-## Logo hover and Versions — 2026-12-28 (not released)
+## Logo hover and Versions — 2026-12-28 (0.11.261228:4)
 
 - The CubeLab name in the header changes to **ABOUT** under the mouse pointer, like
   the csTimer layout's logo. Nothing beside it moves, and a locked logo keeps its name.
@@ -29,8 +29,14 @@ WebKit, before the accessibility case was fixed. It then passed 4 of 4 in each e
 
 **Verification** — typecheck, lint and the affected Vitest files (17 tests). `about`
 passes in Chromium, Firefox and WebKit (10 each), and `timer-footer`,
-`settings-redesign` and `cstimer-layout` in Chromium (46). Not run: the full Vitest and
-browser suites.
+`settings-redesign` and `cstimer-layout` in Chromium (46).
+
+Repeated on top of 0.11.261228:3 with the WebKit test fixes: typecheck, lint, the full
+Vitest suite (2,369; the "every supported event" scramble case timed out on a busy
+computer and passed when its file ran alone) and a normal production build. `about`,
+`scramble-seed`, `onboarding`, `analytics` and `settings-redesign` in Chromium (84),
+`about` in Firefox (10), and `about`, `onboarding` and `analytics` in WebKit (47) all
+passed. Not run: `check:data`, as no stored format changed, and the full browser suite.
 
 ## Seeded Scrambles tool — 2026-12-28 (0.11.261228:3)
 

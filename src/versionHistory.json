@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.11.261228:4",
+    "title": "About on the logo, tidier Versions",
+    "changes": [
+      "Made the CubeLab name at the top change to ABOUT under the mouse pointer, like in the csTimer layout.",
+      "Fixed versions staying open inside Versions after it was closed. They now start closed when you reopen it."
+    ]
+  },
+  {
     "version": "0.11.261228:3",
     "title": "Seeded Scrambles tool",
     "changes": [
