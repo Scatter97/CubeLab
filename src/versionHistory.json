@@ -1,5 +1,30 @@
 [
   {
+    "version": "0.11.261228:1",
+    "title": "Version history",
+    "changes": [
+      "Added Versions to About, with a title and change log for every release since 0.01.",
+      "Made About open from the CubeLab name or the version number, not only in the csTimer layout."
+    ]
+  },
+  {
+    "version": "0.11.261228:0",
+    "title": "Cross Solver",
+    "changes": [
+      "Added a Cross Solver tool that shows the shortest cross or x-cross for the current 3×3 scramble.",
+      "Added a choice of Cross or X-cross and of cross color, remembered on this device.",
+      "Made X-cross list a solution for each of the four pairs, shortest first.",
+      "Made it work for 3×3, OH, BLD and FM, also offline."
+    ]
+  },
+  {
+    "version": "0.10.261228:1",
+    "title": "Safer imports",
+    "changes": [
+      "Fixed importing a file overwriting changes just made in another tab. CubeLab now asks again instead."
+    ]
+  },
+  {
     "version": "0.10.261228:0",
     "title": "Phased sessions, scramble tools and shortcuts",
     "changes": [

@@ -1,18 +1,18 @@
 # CubeLab status
 
-**Updated:** 2026-12-28. Release `0.11.261228:0`. This is the current implementation/verification record
+**Updated:** 2026-12-28. Release `0.11.261228:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Version history in About — 2026-12-28 (not released)
+## Version history in About — 2026-12-28 (0.11.261228:1)
 
 - **Versions** in the About window and in **Settings → About** opens to every main
-  version, 0.01 to 0.10. Each opens to its change log and its patches, newest first.
-- `src/versionHistory.json` holds all 155 releases that `src/release.json` has
-  recorded. The texts were written from the commits, this file and the diffs, then
-  checked against them a second time. It loads when **Versions** is first opened and
-  is part of the offline files.
+  version, 0.01 to 0.11. Each opens to its change log and its patches, newest first.
+- `src/versionHistory.json` holds all 158 releases that `src/release.json` has
+  recorded. The first 155 texts were written from the commits, this file and the
+  diffs, then checked against them a second time. The file loads when **Versions** is
+  first opened and is part of the offline files.
 - About also opens from the CubeLab name in the header of the separate and merged
   layouts, and from the version label wherever it is shown. Both are locked with the
   other navigation while the timer runs. Phones show the name on Analytics and
@@ -32,7 +32,13 @@ failures also happen on `0.10.261228:0` without this change: the Training loadin
 skeleton in `phone-layout.spec.ts` when the random scramble wraps to another line (5 of
 24 runs there, 10 of 24 here, same element and sizes), and "scramble Retry starts a
 fresh worker" in `timer.spec.ts` (8 of 8 there and here under load). The other specs
-were not run in Firefox or WebKit. `check:data` was not run, as no stored format changed.
+were not run in Firefox or WebKit.
+
+Repeated on top of 0.11.261228:0: typecheck, lint, `npm run check:data` (402), the full
+Vitest suite (2,361; two timed out on a busy computer and passed when run again), a
+normal production build, and `about`, `tools`, `cross-solver`, `timer-footer`,
+`cstimer-layout`, `settings-redesign`, `import-conflict` and `phone-layout` in Chromium
+(91 passed). `about` passed again in Firefox and WebKit (9 each).
 
 ## Cross Solver tool — 2026-12-28 (0.11.261228:0)
 
