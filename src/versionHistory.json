@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.13.261229:0",
+    "title": "F2L, COLL and ZBLL training",
+    "changes": [
+      "Added F2L, COLL and ZBLL to Training: 41, 40 and 472 cases, each with setups, a diagram, statistics and history.",
+      "Added recognition practice for COLL and ZBLL, each with its own calibration.",
+      "Added Add filtered cases to Edit cases, which adds the cases you see to your selection.",
+      "Tidied the algorithm set and practice type choices in the Training Hub, also on phones.",
+      "Fixed a second Training calibration that could not be saved with CubeLab open in two tabs."
+    ]
+  },
+  {
     "version": "0.12.261229:0",
     "title": "Weekly recap",
     "changes": [

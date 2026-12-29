@@ -1,6 +1,6 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.12.261229:0`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.13.261229:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
@@ -16,23 +16,20 @@ Also fixed: a second calibration could not be saved after another tab had saved
 anything. A new calibration was put before the saved ones, which the save check refuses.
 This was already possible with OLL and PLL.
 
-**Verification** — on 0.11.261229:4: typecheck, a production build, and the full Vitest
-suite: 2,421 of 2,422. The other one, a focus check in `SolveDetailsDialog.test.tsx`,
-failed on a busy computer and passed three times alone. The five Training specs: 57 of 57
-in Chromium, Firefox and WebKit, counting reruns. Chromium also ran `cstimer-layout`,
-`experimental-ui`, `settings-redesign` and `phone-layout`: one failure.
+**Verification** — on the release: typecheck, lint (0 errors), a production build, the full
+Vitest suite (2,445) and `check:data` (403) pass. The five Training specs: 57 of 57 in
+Chromium and Firefox, 55 of 57 in WebKit. Chromium also passed `weekly-recap`, `about`,
+`accessibility`, `experimental-ui`, `settings-redesign`, `cstimer-layout` and
+`phone-layout` (124 with Training).
 
-- The accessibility case in `training.spec.ts` failed in all three on the header logo's
-  spoken name, as on the live version. It passes with the name fixed, and has more time
-  now, because its nine audits take about 30 seconds in Firefox.
-- "tools panel stays above every workspace panel" in `cstimer-layout.spec.ts` failed 3 of
-  4 repeats here and 5 of 6 on the live version. Not fixed.
-- "chart-heavy legacy and active history" sometimes fails its WebKit contrast audit just
-  after a theme switch: 1 of 6 repeats here and 1 of 6 on the live version. In Firefox it
-  timed out once and passed twice alone.
+- WebKit "five sets fit at 1280px" caught a button while it was fading in. All three
+  widths then passed 12 of 12 repeats.
+- WebKit "chart-heavy legacy and active history" fails its contrast audit after quick theme
+  switches. It failed 7 of 8 repeats on this release and 7 of 8 on 0.12.261229:0. Not fixed.
+- The accessibility case in `training.spec.ts` has more time now, because its nine audits
+  take about 30 seconds in Firefox.
 
-Before the merges: both diagram checks, and the previous release's code against new and
-old data. Not run: the rest of the Playwright suite.
+Not run: the rest of the Playwright suite.
 
 ## Weekly recap — 2026-12-29 (0.12.261229:0)
 
