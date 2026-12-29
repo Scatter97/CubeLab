@@ -231,3 +231,15 @@
   color: var(--text-faint);
   border-top: 1px solid var(--line-soft);
 }
+
+.scramble-seed {
+  display: inline-flex;
+  gap: 4px;
+  font-family: var(--font-mono);
+}
+
+.scramble-seed-code {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

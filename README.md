@@ -70,9 +70,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   accumulate, and if repeated retries still fail, an explicit **Reload to
   recover** action appears and is disabled while a solve is active or local data
   is not saved.
-- **Scramble seeds** let people race on the same scrambles. Everyone presses the
-  sprout button, enters the same word, and gets the same scrambles in the same
-  order. Nothing is sent anywhere. Seeds work only between copies of CubeLab with the same
+- **Scramble seeds** let people race on the same scrambles. Everyone opens the
+  **Seeded Scrambles** tool, enters the same word, and gets the same scrambles in the
+  same order. Nothing is sent anywhere. Seeds work only between copies of CubeLab with the same
   seed version, which is the number at the end of a code such as `friday.1`.
 - **[Practice events](#practice-events)** include big cubes, cuboids, relays,
   other twisty puzzles, sliding tiles and novelty scrambles.
@@ -140,9 +140,10 @@ including interaction rules, settings defaults, session overrides and persistenc
   the csTimer dock. Each press adds a panel. The first starts at bottom right,
   the second at bottom left, and more panels stack above them. Each panel
   remembers its tool, size and position. Reopening a closed spot uses its
-  previous tool if available. Otherwise it shows the first unused tool.
+  previous tool if available. Otherwise it shows the first unused tool,
+  with **Seeded Scrambles** last.
   Choose a tool from **Function** in the panel footer. Tools in use are marked
-  **Open**. You can have one panel per tool, up to ten. Click a panel to
+  **Open**. You can have one panel per tool, up to eleven. Click a panel to
   bring it forward or use its **×** to close just that panel.
   Drag the header to move a panel. As the panel's center crosses the middle
   of the timer area, the resize handle switches to the top corner facing
@@ -224,6 +225,11 @@ including interaction rules, settings defaults, session overrides and persistenc
   2000 onward. Scroll horizontally or use the mouse wheel. Hover or tap a
   day or month for its count, or focus a month and use the arrow keys.
   Color levels represent 0, 1–9, 10–29, 30–99 and 100+ attempts.
+- **Seeded Scrambles** starts, restarts, copies and stops a scramble seed. Enter a seed
+  and the scramble number to start at, then press **Start**. The number follows the
+  current scramble until you type one. The seed keeps running when you close the panel
+  or choose another tool, and its code and number stay beside the event in the
+  scramble bar. The buttons and fields wait while a solve is being timed.
 - **Scramble Sheet** makes up to 200 scrambles at once for any event with
   scrambles, starting with the session's event. **Copy** puts them on the
   clipboard as a numbered list that the scramble box can read back, and **Print**
@@ -895,6 +901,7 @@ and wider).
 | Confirm the latest solve | Select **Function → Confirm Time**, then choose **OK**, **+2** or **DNF** |
 | Comment on the latest solve | With **Confirm Time** open, the comment box shown, and the timer stopped, start typing; <kbd>Enter</kbd> or <kbd>Escape</kbd> saves and gives <kbd>Space</kbd> back to the timer. With **Add solves by → Typing**, click the box first. Hide the box with **Settings → Timer → Confirm Time comment box** |
 | Review session statistics or distribution | Select **Function → Statistics**, **Time Distribution**, **Daily Statistics**, or **Heat Map** |
+| Share scrambles with a seed | Select **Function → Seeded Scrambles**, enter a seed and press **Start**. **Copy** gives the code to share, and **Stop** returns to random scrambles |
 | Make a sheet of scrambles | Select **Function → Scramble Sheet**, choose the event and how many, then **Make**. **Copy** or **Print** the result |
 | See the cross or x-cross of the scramble | Select **Function → Cross Solver**, then choose **Cross** or **X-cross** and a color. The choice is remembered |
 | Start a metronome | Select **Function → Metronome**, set the interval (type, slide or **Tap tempo**) and volume, then **Start** |
@@ -1780,6 +1787,7 @@ src/
   components/SessionTools.tsx  Statistics, Time Distribution and Daily Statistics
   components/HeatMapTool.tsx  Heat Map tool and its scope filter
   lib/heatMap.ts         Heat map months and color levels
+  components/SeededScramblesTool.tsx Starts, copies and stops a scramble seed
   components/ScrambleSheetTool.tsx Sheet of scrambles to copy or print
   components/CrossSolverTool.tsx Cross and x-cross solutions for the current scramble
   lib/crossSolver.ts     Shortest cross and x-cross search
@@ -1915,7 +1923,7 @@ the migration source and are not written again as the live collection.
 - The background picture is a JPEG copy, at most 2,560 pixels on its longer side
   and 2 MB, in its own IndexedDB database, `cubelab-background`, with its strength.
   Device-local: it is in no backup, and Reset All Site Data removes it.
-- Panels 2–10 use the same three key names with a numbered suffix, such as
+- Panels 2–11 use the same three key names with a numbered suffix, such as
   `cubelab:toolPanelLayout:v1:2`. These preferences stay local, survive reload
   and are removed by Reset All Site Data. A restored first panel takes
   priority if another panel was using the same tool.

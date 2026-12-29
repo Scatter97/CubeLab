@@ -6,7 +6,7 @@ import {
   TOOL_PANEL_OPEN_STORAGE_KEY,
 } from '../lib/presentationBackup'
 import { isSiteResetInProgress } from '../lib/siteReset'
-import { isCurrentTool, toolPanelKey, TOOL_OPTIONS, type CurrentTool } from '../lib/tools'
+import { isCurrentTool, NEW_PANEL_TOOLS, toolPanelKey, TOOL_OPTIONS, type CurrentTool } from '../lib/tools'
 
 interface Panel {
   slot: number
@@ -36,7 +36,7 @@ function availableTool(panels: Panel[], slot: number) {
   const free = (tool: CurrentTool) => !panels.some(panel => panel.tool === tool)
   return isCurrentTool(saved) && free(saved)
     ? saved
-    : TOOL_OPTIONS.find(option => free(option.id))?.id
+    : NEW_PANEL_TOOLS.find(free)
 }
 
 function loadPanels() {

@@ -7,7 +7,6 @@ import type { ScrambleListPosition } from '../hooks/useScramble'
 import { parseScrambles, SCRAMBLE_LIST_MAX_LENGTH } from '../lib/scrambleList'
 import { CloseIcon, WrenchIcon, ArrowLeftIcon, ArrowRightIcon, PencilIcon } from './Icons'
 import { ScrambleMoves } from './ScrambleMoves'
-import { ScrambleSeedButton } from './ScrambleSeedButton'
 import type { ScrambleSeedController } from '../hooks/useScrambleSeed'
 import type { ScrambleAlignment, PuzzleEvent } from '../types'
 import { getEventLabel } from '../lib/events'
@@ -39,8 +38,8 @@ interface ScramblePanelProps {
   onEnter: (scrambles: string[]) => void
   list?: ScrambleListPosition | null
   onLeaveList?: () => void
-  /** Shared seed controls. Absent where seeds are not offered. */
-  seed?: ScrambleSeedController
+  /** The seed named beside the event. The Seeded Scrambles tool controls it. */
+  seed?: Pick<ScrambleSeedController, 'code' | 'endedCode'>
   /** The displayed scramble's place in the seed. */
   seedNumber?: number | null
   alignment?: ScrambleAlignment
@@ -283,16 +282,6 @@ export function ScramblePanel({
         >
           <PencilIcon size={17} />
         </Toggle>
-        {seed && (
-          <ScrambleSeedButton
-            seed={seed}
-            event={event}
-            cubeSize={cubeSize}
-            number={seedNumber}
-            disabled={!canEnter}
-            onNotify={onNotify}
-          />
-        )}
         {closeButton ?? (
           <Button
             type="button"

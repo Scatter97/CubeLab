@@ -5,6 +5,33 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Seeded Scrambles tool — 2026-12-28 (not released)
+
+Owner request: scramble seeds move from the sprout button in the scramble bar to a
+tool, second in the **Function** menu. The code and number stay in the scramble bar,
+and closing or switching the tool does not stop the seed. Scramble generation,
+`SEED_VERSION`, the saved seed and every schema are unchanged, so a running seed
+carries on. As with earlier tools, a complete backup can now name `seededScrambles` as
+its first panel's tool, which an older CubeLab refuses to restore. An older CubeLab on
+the same device opens Draw Scramble instead.
+
+**Verification** — on top of 0.11.261228:1: `npm run typecheck`, `npm run lint`
+(0 errors) and a production build. Full Vitest passed 2,366 of 2,367; the scramble
+generation case for every event timed out on a busy computer and passed when its file
+ran alone. Playwright, four workers, one browser at a time:
+
+- Chromium, 110 of 113: `scramble-seed`, `tools`, `draw-scramble`, `cross-solver`,
+  `cstimer-layout`, `phone-layout`, `experimental-ui`, `scramble-list` and
+  `accessibility`. The three failures are the Training loading skeleton in
+  `phone-layout.spec.ts` (278), which also fails at random without this change
+  (7 of 18 runs there, 11 of 18 here, same element).
+- Firefox (47) and WebKit (48): `scramble-seed` and `tools` passed.
+
+The resize test in `tools.spec.ts` now drags 3 px per tool instead of 4, because
+eleven tools at 4 px reach the smallest panel width. The tool was inspected in the
+default, dark csTimer and phone layouts (390 and 320 px). Not checked: a real phone,
+and the full browser suite.
+
 ## Time progression fits the usual times — 2026-12-28 (0.11.261228:2)
 
 Analytics **Time progression** used the full range, so a few slow solves flattened
@@ -409,8 +436,8 @@ suite was not run.
 
 ## Scramble seeds — 2026-12-28 (0.09.261228:10)
 
-- The owner chose seeds over a copyable scramble list. The sprout button in the
-  scramble bar starts, restarts, copies and stops a seed.
+- The owner chose seeds over a copyable scramble list. A button in the scramble bar
+  started, restarted, copied and stopped a seed until the tool above replaced it.
 - A seeded scramble runs the ordinary cubing.js generator in a separate worker
   whose random numbers come from the seed, event and scramble number. cubing.js's
   own `experimentalDeriveScrambleForEvent` was not used: in 0.66.1 it repeats

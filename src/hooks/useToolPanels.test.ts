@@ -43,7 +43,9 @@ describe('floating tool panels', () => {
     const { result } = renderHook(useToolPanels)
     for (let i = 0; i <= TOOL_OPTIONS.length; ++i) act(() => result.current.add())
     expect(result.current.allOpen).toBe(true)
-    expect(result.current.panels.map(p => p.tool)).toEqual(TOOL_OPTIONS.map(t => t.id))
+    expect(result.current.panels.map(p => p.tool)).toEqual([
+      ...TOOL_OPTIONS.map(t => t.id).filter(id => id !== 'seededScrambles'), 'seededScrambles',
+    ])
     act(() => result.current.select(1, 'drawScramble'))
     expect(result.current.panels[1]?.tool).toBe('timeTrend')
     expect(capturePresentation(localStorage)).toMatchObject({

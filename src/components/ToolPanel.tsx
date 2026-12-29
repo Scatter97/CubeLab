@@ -30,6 +30,7 @@ import {
   type StageSize,
   type ToolPanelLayout,
 } from '../lib/toolPanelLayout'
+import type { ScrambleSeedController } from '../hooks/useScrambleSeed'
 import type { DrawScrambleMode } from '../hooks/useDrawScrambleMode'
 import {
   hasChosenDrawScrambleMode,
@@ -55,6 +56,7 @@ import {
 import { MetronomeTool } from './MetronomeTool'
 import { ScrambleSheetTool } from './ScrambleSheetTool'
 import { CrossSolverTool } from './CrossSolverTool'
+import { SeededScramblesTool } from './SeededScramblesTool'
 import { useExperimentalUi } from '../hooks/useExperimentalUi'
 import {
   DropdownMenu,
@@ -269,6 +271,10 @@ interface Props {
   onToggleMinimized?: () => void
   scramble: string | null
   event: PuzzleEvent
+  cubeSize?: number
+  /** Shared seed controls, and the displayed scramble's place in the seed. */
+  seed?: ScrambleSeedController
+  seedNumber?: number | null
   mode: DrawScrambleMode
   onSelectMode?: (mode: DrawScrambleMode) => void
   activeTool: CurrentTool
@@ -304,7 +310,7 @@ interface InteractionState {
 
 export function ToolPanel({
   slot = 0, rows = 1, inFront, onActivate, onClose, openTools = [],
-  scramble, event, mode, onSelectMode, activeTool, onSelectTool,
+  scramble, event, cubeSize, seed, seedNumber = null, mode, onSelectMode, activeTool, onSelectTool,
   sessions = [], activeSessionId = '', solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING,
   timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty, onSetComment, onNotify,
   showConfirmTimeComment = true, commentRef,
@@ -727,6 +733,9 @@ export function ToolPanel({
               applyColors={isFto ? applyFtoFaceColors : size !== null ? applyCubeFaceColors : null}
             />
           )
+        ) : activeTool === 'seededScrambles' ? (
+          seed && <SeededScramblesTool seed={seed} event={event} cubeSize={cubeSize} number={seedNumber}
+            disabled={timerActive} onNotify={onNotify} />
         ) : activeTool === 'timeTrend' ? (
           <TimeTrend
             solves={solves}

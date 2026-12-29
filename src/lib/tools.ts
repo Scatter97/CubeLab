@@ -1,5 +1,6 @@
 export type CurrentTool =
   | 'drawScramble'
+  | 'seededScrambles'
   | 'timeTrend'
   | 'confirmTime'
   | 'statistics'
@@ -28,6 +29,11 @@ export const TOOL_OPTIONS: readonly ToolOption[] = [
     id: 'drawScramble',
     label: 'Draw Scramble',
     description: 'Show the current scramble as a cube diagram',
+  },
+  {
+    id: 'seededScrambles',
+    label: 'Seeded Scrambles',
+    description: 'Get the same scrambles as everyone with the same seed',
   },
   {
     id: 'timeTrend',
@@ -74,6 +80,15 @@ export const TOOL_OPTIONS: readonly ToolOption[] = [
     label: 'Cross Solver',
     description: 'Shortest cross or x-cross for the current scramble',
   },
+]
+
+/**
+ * The order in which new panels pick an unused tool. Seeds are something to
+ * choose, so they come after the tools that work by themselves.
+ */
+export const NEW_PANEL_TOOLS: readonly CurrentTool[] = [
+  ...TOOL_OPTIONS.map((option) => option.id).filter((id) => id !== 'seededScrambles'),
+  'seededScrambles',
 ]
 
 const TOOL_IDS: ReadonlySet<string> = new Set(TOOL_OPTIONS.map((option) => option.id))

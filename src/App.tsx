@@ -1728,6 +1728,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 rows={tools.rows}
                 scramble={scramble}
                 event={activeEvent}
+                cubeSize={cubeSize}
+                seed={scrambleSeed}
+                seedNumber={seedNumber}
                 mode={drawScrambleMode}
                 onSelectMode={setDrawScrambleMode}
                 activeTool={tool}

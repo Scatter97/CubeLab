@@ -263,7 +263,7 @@ Owners: [timer machine](src/timer/machine.ts), [timer hook](src/hooks/useTimer.t
   and a configured activation action: nothing, copy, or next scramble.
 - A separate next/regenerate control advances the scramble without recording a
   solve; retry controls recover from generation failure.
-- **Scramble seeds** (the sprout button) give everyone who enters the same seed the
+- **Scramble seeds** (the **Seeded Scrambles** tool) give everyone who enters the same seed the
   same scrambles, for every event that has a generator. The scramble bar shows
   the full code, such as `friday.1`, and the scramble's number. Each event counts
   separately, and a seed can start at any number, so skipping or changing event
@@ -295,7 +295,7 @@ Owners: [timer machine](src/timer/machine.ts), [timer hook](src/hooks/useTimer.t
 
 Owners: [events](src/lib/events.ts), [pasted lists](src/lib/scrambleList.ts), [scramble queue](src/hooks/useScramble.ts),
 [scramble component](src/components/ScramblePanel.tsx),
-[scramble seeds](src/lib/scrambleSeed.ts),
+[scramble seeds](src/lib/scrambleSeed.ts), [seed tool](src/components/SeededScramblesTool.tsx),
 [tool panel](src/components/ToolPanel.tsx).
 
 ## Sessions and MISC events
@@ -469,7 +469,7 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   at bottom right and bottom left. Further panels stack above them. Click a
   panel to bring it forward. Close it with **×**. Each tool can be open once.
 - The **Function** selector offers **Draw
-  Scramble**, **Time Trend**, **Confirm Time**, **Statistics**, **Time
+  Scramble**, **Seeded Scrambles**, **Time Trend**, **Confirm Time**, **Statistics**, **Time
   Distribution**, **Daily Statistics**, **Heat Map**, **Metronome**,
   **Scramble Sheet** and **Cross Solver**;
   Draw Scramble is the default when no valid selection is stored. The first Draw
@@ -482,13 +482,18 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   constrained to the timer area; saved position/size is committed at the end of
   the gesture.
 - Open state, geometry and the selected tool persist for each panel. Complete
-  Drive backups carry only the first panel. Panels 2–10 use the same local keys
-  with an extra numbered suffix (`:2` to `:10`).
+  Drive backups carry only the first panel. Panels 2–11 use the same local keys
+  with an extra numbered suffix (`:2` to `:11`).
 - Pointer activity inside the panel is isolated from timer gestures.
 - **Daily Statistics** lists the current session's valid solves over total
   attempts, best and mean for each local calendar day.
 - **Heat Map** shows day and month solve counts on a calendar for the current
   session, all sessions, one session or an event.
+- **Seeded Scrambles** holds the seed, the number to start at, **Start** or
+  **Restart**, **Stop** and **Copy**. The start number follows the scramble, event and
+  cube size until a number is typed. Closing or switching the tool does not stop the
+  seed. The controls are off while a solve is timed and for MISC. A new panel picks
+  this tool by itself only when every other tool is open.
 - **Scramble Sheet** makes 1–200 scrambles for a chosen event, one after another,
   with **Stop** to end early. It pauses while a solve is armed, inspected or
   timed. **Copy** writes a numbered list, or blank lines between scrambles that

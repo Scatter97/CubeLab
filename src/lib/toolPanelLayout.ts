@@ -41,6 +41,7 @@ const DEFAULT_MINIMUM: ToolPanelMinimum = {
 
 /** Tools whose content needs more room than the shared minimum to be readable. */
 const TOOL_MINIMUMS: Partial<Record<CurrentTool, ToolPanelMinimum>> = {
+  seededScrambles: { width: 180, height: 220 },
   timeTrend: { width: 180, height: 200 },
   statistics: { width: 180, height: 200 },
   dailyStats: { width: 180, height: 200 },

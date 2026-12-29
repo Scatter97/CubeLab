@@ -20,9 +20,21 @@ async function useEvent(page: Page, id: string) {
   await page.getByTestId('session-settings-done').click()
 }
 
+async function openTool(page: Page) {
+  const form = page.getByTestId('seeded-scrambles-tool')
+  if (await form.count()) return form
+  if (!await page.getByTestId('tool-panel').count()) await page.getByTestId('current-tool-button').click()
+  await selectTool(page, 'Seeded Scrambles')
+  return form
+}
+
+async function selectTool(page: Page, name: string) {
+  await page.getByTestId('tool-select-button').click()
+  await page.getByRole('menuitemradio', { name, exact: true }).click()
+}
+
 async function startSeed(page: Page, seed: string, number = 1) {
-  await page.getByRole('button', { name: 'Scramble seed' }).click()
-  const form = page.getByRole('dialog', { name: 'Scramble seed' })
+  const form = await openTool(page)
   await form.getByLabel('Seed', { exact: true }).fill(seed)
   await form.getByLabel(/^Start at/).fill(String(number))
   await form.getByRole('button', { name: /^(Start|Restart)$/ }).click()
@@ -109,12 +121,13 @@ test('stopping returns to random scrambles', async ({ page }) => {
   await open(page)
   await startSeed(page, golden.seed)
   const seeded = await scrambleAt(page, 1)
-  await page.getByRole('button', { name: 'Scramble seed' }).click()
-  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+  const form = await openTool(page)
+  await form.getByRole('button', { name: 'Stop' }).click()
   await expect(marker(page)).toHaveCount(0)
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
   expect(await page.locator('.scramble-text').innerText()).not.toBe(seeded)
-  await expect(page.getByRole('button', { name: 'Scramble seed' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(form.getByRole('button', { name: 'Start' })).toBeVisible()
+  await expect(form.getByRole('button', { name: 'Stop' })).toHaveCount(0)
 })
 
 test('a code from another version is refused with a reason', async ({ page }) => {
@@ -132,8 +145,66 @@ test('a seed ended by an update says so instead of going random silently', async
   }, [SEED_STORAGE_KEY, SEED_VERSION])
   await open(page)
   await expect(page.locator('.scramble-badge')).toContainText('Seed stopped')
-  await page.getByRole('button', { name: 'Scramble seed' }).click()
+  await openTool(page)
   await expect(page.getByRole('status').filter({ hasText: `friday.${SEED_VERSION - 1} stopped` })).toBeVisible()
   await page.getByRole('button', { name: 'Dismiss' }).click()
   await expect(page.locator('.scramble-badge')).not.toContainText('Seed stopped')
+})
+
+test('the seed keeps running after its tool is switched or closed', async ({ page }) => {
+  await open(page)
+  await startSeed(page, golden.seed, 2)
+  const second = await scrambleAt(page, 2)
+  await selectTool(page, 'Statistics')
+  await expect(page.getByTestId('seeded-scrambles-tool')).toHaveCount(0)
+  expect(await scrambleAt(page, 2)).toBe(second)
+  await page.getByTestId('tool-panel-close').click()
+  await page.getByRole('button', { name: 'Next scramble' }).click()
+  await scrambleAt(page, 3)
+  const form = await openTool(page)
+  await expect(form.getByLabel('Seed', { exact: true })).toHaveValue(code)
+  await expect(form.getByLabel(/^Start at/)).toHaveValue('3')
+  await expect(form.getByRole('button', { name: 'Restart' })).toBeVisible()
+})
+
+test('the start number follows the scramble, event and cube size', async ({ page }) => {
+  test.setTimeout(90_000)
+  await open(page)
+  const form = await startSeed(page, golden.seed, 4)
+  const start = form.getByLabel(/^Start at/)
+  await scrambleAt(page, 4)
+  await page.getByRole('button', { name: 'Next scramble' }).click()
+  await expect(start).toHaveValue('5')
+  await start.fill('40')
+  await page.getByRole('button', { name: 'Next scramble' }).click()
+  await scrambleAt(page, 6)
+  await expect(start).toHaveValue('40')
+  await useEvent(page, 'cubennn')
+  await expect(start).toHaveValue('1')
+  await page.getByRole('button', { name: 'Next scramble' }).click()
+  await expect(start).toHaveValue('2')
+  await page.getByLabel('Cube size', { exact: true }).selectOption('13')
+  await expect(start).toHaveValue('1')
+})
+
+test('typing in the tool never times, and Space times again after Start', async ({ page }) => {
+  await open(page)
+  const timer = page.getByTestId('timer-surface')
+  const form = await openTool(page)
+  await form.getByLabel('Seed', { exact: true }).click()
+  await page.keyboard.type('my seed 1')
+  await expect(form.getByLabel('Seed', { exact: true })).toHaveValue('my seed 1')
+  await form.getByLabel(/^Start at/).press('Space')
+  await expect(timer).toHaveAttribute('data-phase', 'idle')
+  await form.getByLabel('Seed', { exact: true }).press('Enter')
+  await expect(marker(page)).toContainText(`my-seed-1.${SEED_VERSION} #1`)
+  await scrambleAt(page, 1)
+  await page.keyboard.down('Space')
+  await page.waitForTimeout(700)
+  await page.keyboard.up('Space')
+  await expect(timer).toHaveAttribute('data-phase', 'running')
+  await page.keyboard.press('Space')
+  await expect(timer).toHaveAttribute('data-phase', 'idle')
+  await expect(marker(page)).toContainText('#2')
+  await expect(form.getByLabel(/^Start at/)).toHaveValue('2')
 })
