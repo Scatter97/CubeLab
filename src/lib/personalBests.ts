@@ -65,11 +65,16 @@ function ownResults(session: Session, window: StatWindow, trimming: AverageTrimm
   return ms === null ? null : { newest, solves, results: own, ms }
 }
 
-/** Another session's results, without any set after this one. Undated ones count as earlier. */
+/**
+ * Another session's results, without any set after this one. Undated ones count as earlier.
+ * Importing a file twice makes copies, and a copy of the solve itself is not an earlier tie.
+ */
 function earlierResults(other: Session, newest: Solve, window: StatWindow, trimming: AverageTrimming) {
   const solves = sameKind(other.solves, newest)
   const dated = isDateTimestamp(newest.createdAt)
-  const later = ({ createdAt }: Solve) => dated && isDateTimestamp(createdAt) && createdAt > newest.createdAt
+  const later = ({ createdAt, rawMs, scramble }: Solve) => dated && isDateTimestamp(createdAt)
+    && (createdAt > newest.createdAt
+      || (createdAt === newest.createdAt && rawMs === newest.rawMs && scramble === newest.scramble))
   return {
     solves,
     results: results(solves, window, trimming).map((result, index) => later(solves[index]!) ? null : result),

@@ -51,12 +51,13 @@ type Context = CanvasRenderingContext2D
 
 function write(
   context: Context, text: string, x: number, y: number,
-  { font, color, align = 'left' }: { font: string; color: string; align?: CanvasTextAlign },
+  { font, color, align = 'left', width }: { font: string; color: string; align?: CanvasTextAlign; width?: number },
 ) {
   context.font = font
   context.fillStyle = color
   context.textAlign = align
-  context.fillText(text, x, y)
+  // The browser narrows text that is wider than this.
+  context.fillText(text, x, y, width)
 }
 
 /** Breaks between moves. A line break in the scramble, as in Megaminx, stays. */
@@ -140,10 +141,10 @@ function drawGraph(context: Context, card: PbCard, look: Look, box: Box) {
     context.globalAlpha = 1
   }
   // Past this many, the dots cover each other and only cost time.
-  const every = Math.ceil(history.length / 8_000)
+  const step = Math.ceil(history.length / 8_000)
   times.forEach((ms, index) => {
     // The slowest outliers are above the scale, as in Time Trend.
-    if (ms !== null && ms <= axis.max && index % every === 0) drawDot(x(index), y(ms), dots)
+    if (ms !== null && ms <= axis.max && index % step === 0) drawDot(x(index), y(ms), dots)
   })
 
   // The best so far holds level until a faster result replaces it.
@@ -185,8 +186,9 @@ function drawGraph(context: Context, card: PbCard, look: Look, box: Box) {
   context.lineTo(right, baseline - 8)
   context.stroke()
   right -= 34 + 30
-  write(context, `Every ${card.kind}`, right, baseline, { ...caption, align: 'right' })
-  drawDot(right - context.measureText(`Every ${card.kind}`).width - 20, baseline - 8, { radius: 6, alpha: 0.7 })
+  const every = card.solves.length === 1 ? 'Every solve' : `Every ${card.kind}`
+  write(context, every, right, baseline, { ...caption, align: 'right' })
+  drawDot(right - context.measureText(every).width - 20, baseline - 8, { radius: 6, alpha: 0.7 })
 }
 
 function drawNet(context: Context, net: ScrambleDrawing, look: Look, box: Box) {
@@ -295,7 +297,7 @@ export function drawPbCard(context: Context, card: PbCard, look: Look): void {
     write(context, card.date, PB_CARD_SIZE - MARGIN, 92, { font: `28px ${look.ui}`, color: look.color('--text-muted'), align: 'right' })
   }
 
-  write(context, `Personal best ${card.name}`, MARGIN, 184, { font: `600 44px ${look.ui}`, color: look.color('--accent') })
+  write(context, `Personal best ${card.name}`, MARGIN, 184, { font: `600 44px ${look.ui}`, color: look.color('--accent'), width: WIDTH })
   context.font = `600 200px ${look.mono}`
   const timeSize = Math.floor(Math.min(200, 200 * WIDTH / context.measureText(card.time).width))
   // The digits have space on their left. Pull them back to line up with the text.

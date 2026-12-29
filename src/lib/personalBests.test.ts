@@ -65,6 +65,16 @@ describe('personalBests', () => {
     expect(found(sessions, 'a', single('a-1'))).toEqual([])
   })
 
+  it('is not hidden by a copy of its own session', () => {
+    const original = session('a', [16_000, 15_000, 14_000, 13_000, 12_000, 11_000])
+    const copy = { ...original, id: 'b', solves: original.solves.map(solve => ({ ...solve, id: `copy-${solve.id}` })) }
+    expect(found([original, copy], 'a')).toEqual(found([original], 'a'))
+    expect(found([original, copy], 'a')).toHaveLength(2)
+    // Another solve with the same time and date is still a tie.
+    copy.solves[0]!.scramble = 'U R U'
+    expect(found([original, copy], 'a', single('a-0'))).toEqual([])
+  })
+
   it('treats a result without a date as earlier', () => {
     const undated = session('b', [8_000])
     undated.solves[0]!.createdAt = Number.NaN

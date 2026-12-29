@@ -30,7 +30,7 @@ export interface PbCard {
   date: string | null
   /** The solves behind it, oldest first. */
   solves: PbCardSolve[]
-  /** Fastest and slowest counted solve, for windows too long to list. */
+  /** Fastest and slowest solve that is not a DNF, for windows too long to list. */
   range: { fastest: string; slowest: string } | null
   net: ScrambleDrawing | null
   /** Every result of this kind up to this one, oldest first. */
@@ -77,7 +77,7 @@ export function buildPbCards(
     const date = isDateTimestamp(newest.createdAt) ? cardDate(newest.createdAt) : null
     const since = history.find(point => isDateTimestamp(point.createdAt))?.createdAt
     const count = `${history.length.toLocaleString()} ${best.size > 1 ? `${kind} result${history.length === 1 ? '' : 's'}` : history.length === 1 ? 'solve' : 'solves'}`
-    const counted = solves.flatMap(solve => effectiveTimeMs(solve) ?? [])
+    const finished = solves.flatMap(solve => effectiveTimeMs(solve) ?? [])
     const name = `${event} ${kind}`
     return {
       kind,
@@ -92,8 +92,8 @@ export function buildPbCards(
         excluded: excluded.has(solve),
         scramble: solve.scramble.replaceAll('\\n', '\n').trim(),
       })),
-      range: counted.length > 1
-        ? { fastest: formatTime(Math.min(...counted)), slowest: formatTime(Math.max(...counted)) }
+      range: finished.length > 1
+        ? { fastest: formatTime(Math.min(...finished)), slowest: formatTime(Math.max(...finished)) }
         : null,
       net: best.size === 1 ? drawScramble(newest.event, newest.scramble) : null,
       history,
