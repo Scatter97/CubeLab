@@ -306,9 +306,11 @@ patch is `:1`. If no release is made on a day, the record keeps the previous
 release date and patch. Do not increment `MAJOR` without explicit administrator
 approval. Update the release record (and therefore the footer plus Settings →
 About) whenever a release is recorded; ordinary commits, tests and builds do not
-otherwise bump it. Every release also adds its entry at the top of
-`src/versionHistory.json`: the version, a short title and a change log in plain
-words for people who use CubeLab. `src/lib/versionHistory.test.ts` fails without it.
+otherwise bump it. Every release, patches included, also adds its entry at the top
+of `src/versionHistory.json` in the release commit (owner decision 2026-12-28): the
+version, a short title and a change log in plain words for people who use CubeLab.
+Run `npm test -- src/lib/versionHistory.test.ts` before the push; it fails without
+the entry.
 
 ## Documentation and delivery
 
