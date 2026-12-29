@@ -6,6 +6,7 @@ import {
 } from 'react-dom'
 import {
   memo,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -13,6 +14,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
+import { ComparisonSection } from './AnalyticsComparison'
 import { AnalyticsSectionEditor } from './AnalyticsSectionEditor'
 import { PhaseTimes } from './PhaseTimes'
 import { ScrambleMoves } from './ScrambleMoves'
@@ -56,6 +58,7 @@ import {
   getSubXTargetMs,
   normalizeAnalyticsSections,
 } from '../lib/analyticsSettings'
+import { DEFAULT_COMPARISON } from '../lib/comparison'
 import { trendOutlierLimit } from '../lib/timeTrend'
 import { useDismissablePopover } from '../hooks/useDismissablePopover'
 import { useExperimentalUi } from '../hooks/useExperimentalUi'
@@ -1561,7 +1564,6 @@ function ActivitySection({
           }
           formatValue={(value) => value.toLocaleString()}
           formatTick={(value) => Math.round(value).toLocaleString()}
-          showControls
           emptyMessage="No practice activity yet."
           testId="analytics-activity-chart"
         />
@@ -1841,6 +1843,7 @@ export default function AnalyticsPage({
     () => new Set(['single', 'ao5', 'ao12']),
   )
   const [progressXAxis, setProgressXAxis] = useState<'solve' | 'date'>('solve')
+  const [comparison, setComparison] = useState(DEFAULT_COMPARISON)
   const customizeButton = useRef<HTMLButtonElement>(null)
   const [subXChartPercent, setSubXChartPercent] = useState(58)
   const sessionsTriggerRef = useRef<HTMLButtonElement>(null)
@@ -1910,7 +1913,11 @@ export default function AnalyticsPage({
     (filters.penalty === 'all' ? 0 : 1) +
     (filters.sessionKind === 'all' ? 0 : 1)
   const activeTargetEvent = filters.event === 'all' ? initialEvent : filters.event
-  const targetMs = getSubXTargetMs(analyticsSettings, activeTargetEvent)
+  const targetFor = useCallback(
+    (event: PuzzleEvent | null) => getSubXTargetMs(analyticsSettings, event ?? activeTargetEvent),
+    [analyticsSettings, activeTargetEvent],
+  )
+  const targetMs = targetFor(activeTargetEvent)
   const selectedAnalysis =
     visibleAnalysisSections.find((section) => section.id === activeAnalysis) ??
     visibleAnalysisSections[0] ??
@@ -2198,13 +2205,27 @@ export default function AnalyticsPage({
           onSelectSolve={setSelectedSolve}
         />
       )
-    : selectedAnalysis.id === 'sessions' ? (
-        <SessionsSection
+    : selectedAnalysis.id === 'sessions' ? overview.count === 0 ? (
+        <p className="analytics-empty">No solves match the current filters.</p>
+      ) : (
+        <ComparisonSection
           sessions={sessions}
           filters={filters}
           trimming={trimming}
-          targetMs={targetMs}
+          targetFor={targetFor}
           now={localDay}
+          event={activeTargetEvent}
+          state={comparison}
+          onChange={setComparison}
+          allSessions={
+            <SessionsSection
+              sessions={sessions}
+              filters={filters}
+              trimming={trimming}
+              targetMs={targetMs}
+              now={localDay}
+            />
+          }
         />
       )
     : selectedAnalysis.id === 'activity' ? (

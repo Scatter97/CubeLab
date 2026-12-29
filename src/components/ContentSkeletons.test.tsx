@@ -20,7 +20,7 @@ it('reserves only available averages and skips the plot for an empty event', () 
 it('reflects customized sections and keeps algorithm loading separate', () => {
   const custom = sections.map(section => ({ ...section, visible: section.id === 'sessions' }))
   const html = renderToStaticMarkup(<AnalyticsSkeleton count={10} sections={custom} />)
-  expect(html).toContain('Session comparison')
+  expect(html).toContain('Comparison')
   expect(html).not.toContain('Statistics overview')
   expect(html).not.toContain('Time progression')
   const algorithms = renderToStaticMarkup(<AnalyticsSkeleton algorithms />)

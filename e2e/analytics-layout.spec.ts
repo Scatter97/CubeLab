@@ -101,7 +101,7 @@ const ANALYSIS_NAMES = [
   'Solve time distribution',
   'Consistency',
   'Sub-X analysis',
-  'Session comparison',
+  'Comparison',
   'Practice activity',
   'Advanced analytics',
   'Solve breakdown',

@@ -55,7 +55,8 @@ interface LineChartProps {
   markers?: readonly { index: number; value: number; label: string }[]
   markerColor?: string
   testId?: string
-  showControls?: boolean
+  /** Always show the whole range, for a chart whose points are not solves. */
+  fixedView?: boolean
   /** Top of the time axis. Slower values run past the edge; hover still reads them. */
   upperLimit?: number | null
 }
@@ -97,7 +98,7 @@ export const AnalyticsLineChart = memo(function AnalyticsLineChart({
   markers = [],
   markerColor = 'var(--trend-pb)',
   testId = 'analytics-line-chart',
-  showControls = true,
+  fixedView = false,
   upperLimit = null,
 }: LineChartProps) {
   const clipId = useId()
@@ -181,7 +182,7 @@ export const AnalyticsLineChart = memo(function AnalyticsLineChart({
   // Native non-passive wheel handling keeps page zoom/scroll out of the plot.
   useEffect(() => {
     const host = hostRef.current
-    if (!host || !hasValues || count < 3) return
+    if (!host || !hasValues || count < 3 || fixedView) return
     const wheel = (event: WheelEvent) => {
       const svg = host.querySelector('svg')
       if (!svg) return
@@ -197,7 +198,7 @@ export const AnalyticsLineChart = memo(function AnalyticsLineChart({
     }
     host.addEventListener('wheel', wheel, { passive: false })
     return () => host.removeEventListener('wheel', wheel)
-  }, [count, hasValues, margin.left, maxZoom, plotW, width])
+  }, [count, fixedView, hasValues, margin.left, maxZoom, plotW, width])
 
   const indexAt = (clientX: number): number => {
     const svg = hostRef.current?.querySelector('svg')
@@ -240,13 +241,13 @@ export const AnalyticsLineChart = memo(function AnalyticsLineChart({
 
   return (
     <div className="analytics-chart analytics-line-chart" data-testid={testId}>
-      {(title || showControls) && (
+      {(title || !fixedView) && (
         <div className="analytics-chart-heading">
           <div>
             <h3 className={hideHeading ? 'sr-only' : undefined}>{title}</h3>
             {description && !hideHeading ? <p>{description}</p> : null}
           </div>
-          {showControls && count > 2 && hasValues ? (
+          {!fixedView && count > 2 && hasValues ? (
             <div
               className="chart-zoom-controls"
               role="group"

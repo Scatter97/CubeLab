@@ -641,7 +641,7 @@ describe('AnalyticsPage', () => {
     expect(screen.queryByRole('tab', { name: 'Consistency' })).toBeNull()
     const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent)
     expect(tabs.indexOf('Practice activity')).toBeLessThan(
-      tabs.indexOf('Session comparison'),
+      tabs.indexOf('Comparison'),
     )
   })
 
@@ -696,7 +696,7 @@ describe('AnalyticsPage', () => {
       'Solve time distribution',
       'Consistency',
       'Sub-X analysis',
-      'Session comparison',
+      'Comparison',
       'Practice activity',
       'Advanced analytics',
     ]
@@ -714,6 +714,75 @@ describe('AnalyticsPage', () => {
       screen.getByRole('tab', { name: 'Solve time distribution' }),
     ).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByTestId('analytics-section-distribution')).toBeVisible()
+  })
+
+  describe('comparison', () => {
+    const summary = () => screen.getByTestId('analytics-compare-summary').textContent
+    const row = (name: string) => within(screen.getByRole('row', { name: new RegExp(`^${name}`) }))
+      .getAllByRole('cell').map((cell) => cell.textContent)
+    const mode = (name: string) => fireEvent.click(
+      within(screen.getByRole('group', { name: 'What to compare' })).getByRole('button', { name }),
+    )
+
+    it('puts two sessions side by side and swaps them', () => {
+      render(<Harness />)
+      selectAnalysis('Comparison')
+      expect(row('Mean')).toEqual(['19.50', '11.37 (better)', '8.13'])
+      expect(row('DNF rate')).toEqual(['0.0% (better)', '20.0%', '20.0%'])
+      expect(summary()).toMatch(/^Morning is 8\.13 s faster on average \(41\.7%\)/)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Swap sides' }))
+      expect(row('Mean')).toEqual(['11.37 (better)', '19.50', '8.13'])
+      // Picking what the other side shows swaps them back.
+      chooseOption('analytics-compare-left', 'b')
+      expect(row('Mean')).toEqual(['19.50', '11.37 (better)', '8.13'])
+    })
+
+    it('compares events by ratio and keeps the choice in another analysis', () => {
+      render(<Harness />)
+      selectAnalysis('Comparison')
+      mode('Two events')
+      expect(row('Solves')).toEqual(['7', '1', '6'])
+      expect(row('Mean')).toEqual(['14.08', '4.00', '3.52×'])
+      expect(screen.queryByText('(better)')).toBeNull()
+      expect(screen.queryByTestId('analytics-compare-under')).toBeNull()
+      expect(screen.getAllByTestId('analytics-compare-average')).toHaveLength(2)
+
+      selectAnalysis('Consistency')
+      selectAnalysis('Comparison')
+      expect(row('Mean')).toEqual(['14.08', '4.00', '3.52×'])
+    })
+
+    it('compares months across the whole history and says so', () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(NOW)
+      render(<Harness data={[{
+        ...sessions[0]!,
+        solves: [
+          solve('m3', 10_000, -1_000),
+          solve('m2', 12_000, -30 * 86_400_000),
+          solve('m1', 14_000, -62 * 86_400_000),
+        ],
+      }]} />)
+      chooseOption('analytics-date-range', '7d')
+      selectAnalysis('Comparison')
+      expect(screen.getByText(/Only one session here has solves/)).toBeVisible()
+      mode('Two months')
+      expect(row('Mean')).toEqual(['12.00', '10.00 (better)', '2.00'])
+      expect(screen.getByText(/The date range above does not apply here/)).toBeVisible()
+      chooseOption('analytics-compare-left', '2026-09')
+      expect(row('Mean')).toEqual(['14.00', '10.00 (better)', '4.00'])
+    })
+
+    it('still has the table of every session', () => {
+      render(<Harness />)
+      selectAnalysis('Comparison')
+      mode('Every session')
+      expect(screen.queryByTestId('analytics-compare-summary')).toBeNull()
+      const headings = screen.getAllByRole('columnheader').map((cell) => cell.textContent)
+      expect(headings.some((text) => text?.startsWith('Morning'))).toBe(true)
+      expect(headings.some((text) => text?.startsWith('Evening'))).toBe(true)
+    })
   })
 
   it('keeps every Sub-X session visible in a scrollable breakdown', () => {

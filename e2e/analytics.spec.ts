@@ -298,6 +298,42 @@ test.describe('analytics dashboard', () => {
     ).toBeVisible()
   })
 
+  test('compares two sessions, events and months side by side', async ({ page }) => {
+    await seed(page)
+    await openAnalytics(page)
+    await page.getByRole('tab', { name: 'Comparison' }).click()
+    const section = page.getByTestId('analytics-section-sessions')
+    const row = (name: string) => section.getByRole('row', { name: new RegExp(`^${name}`) }).getByRole('cell')
+    const swap = section.getByRole('button', { name: 'Swap sides' })
+
+    await expect(page.getByTestId('analytics-compare-left')).toHaveText('Evening (3)')
+    await expect(page.getByTestId('analytics-compare-right')).toHaveText('Morning (6)')
+    await expect(row('Mean')).toHaveText(['20.00', '11.60 (better)', '8.40'])
+    await expect(section.getByTestId('analytics-compare-under')).toBeVisible()
+    await swap.click()
+    await expect(row('Mean')).toHaveText(['11.60 (better)', '20.00', '8.40'])
+
+    await section.getByRole('button', { name: 'Two events' }).click()
+    await expect(row('Solves')).toHaveText(['9', '2', '7'])
+    await expect(section.getByTestId('analytics-compare-average')).toHaveCount(2)
+
+    await section.getByRole('button', { name: 'Two months' }).click()
+    await expect(section.getByTestId('analytics-compare-summary')).toBeVisible()
+
+    for (const [width, height] of [[1280, 720], [390, 844], [320, 568]]) {
+      await page.setViewportSize({ width: width!, height: height! })
+      await expect(swap).toBeVisible()
+      expect(await page.evaluate(() => {
+        const box = document.querySelector('.analytics-compare')!
+        return [
+          document.documentElement.scrollWidth <= innerWidth,
+          box.scrollWidth <= box.clientWidth,
+          ...Array.from(box.querySelectorAll('.analytics-table-wrap'), (wrap) => wrap.scrollWidth <= wrap.clientWidth),
+        ]
+      })).toEqual([true, true, true])
+    }
+  })
+
   test('refreshes relative dates and streaks across local midnight without data changes', async ({
     page,
   }) => {

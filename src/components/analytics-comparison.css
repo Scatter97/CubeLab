@@ -1,0 +1,128 @@
+.analytics-chart-stack > .analytics-compare {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.analytics-compare-pickers {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) auto minmax(0, 260px);
+  gap: 8px;
+  align-items: center;
+  justify-content: start;
+}
+
+.analytics-compare-pickers .analytics-compare-select {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+.analytics-compare-pickers .analytics-action {
+  padding: 0 8px;
+}
+
+.analytics-compare-summary {
+  margin: 0;
+  font-size: var(--type-body-lg);
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.analytics-compare-body,
+.analytics-compare-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+}
+
+.analytics-compare-pair {
+  table-layout: fixed;
+}
+
+.analytics-compare-pair th:first-child {
+  width: 32%;
+}
+
+.analytics-compare-pair th:last-child {
+  width: 20%;
+}
+
+.analytics-compare-pair tbody th {
+  font-family: inherit;
+  white-space: normal;
+}
+
+.analytics-compare-pair thead th {
+  vertical-align: top;
+}
+
+.analytics-compare-pair .analytics-column-note {
+  letter-spacing: 0;
+  white-space: normal;
+}
+
+.analytics-compare-name {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+  letter-spacing: 0;
+  color: var(--text);
+  text-transform: none;
+}
+
+.analytics-compare-name i {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.analytics-compare-name span {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Weight as well as color, so the better result does not rely on color. */
+.analytics-compare-pair td.is-better {
+  font-weight: 750;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+@container (min-width: 780px) {
+  .analytics-compare-body {
+    grid-template-columns: minmax(400px, 5fr) minmax(0, 6fr);
+    gap: 18px;
+  }
+}
+
+@container (max-width: 460px) {
+  .analytics-compare-pair th,
+  .analytics-compare-pair td {
+    padding-inline: 6px;
+  }
+
+  .analytics-compare-pair th:first-child {
+    width: 26%;
+  }
+
+  .analytics-compare-pair th:last-child {
+    width: 25%;
+  }
+
+  .analytics-compare-pair thead th {
+    letter-spacing: 0;
+  }
+}

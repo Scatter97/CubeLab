@@ -27,7 +27,7 @@ export const ANALYTICS_SECTION_LABELS: Record<AnalyticsSectionId, string> = {
   distribution: 'Solve time distribution',
   consistency: 'Consistency',
   subX: 'Sub-X analysis',
-  sessions: 'Session comparison',
+  sessions: 'Comparison',
   activity: 'Practice activity',
   advanced: 'Advanced analytics',
   breakdown: 'Solve breakdown',
