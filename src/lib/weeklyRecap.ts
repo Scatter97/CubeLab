@@ -1,6 +1,5 @@
-import type { AverageTrimming, PuzzleEvent, Session, Solve, StatPrecision } from '../types'
+import type { AverageTrimming, PuzzleEvent, Session, Solve } from '../types'
 import { addLocalDays, officialSessions } from './analytics'
-import { formatTimeWithPrecision } from './format'
 import {
   calculateAverageFromTimes,
   calculateBestAverage,
@@ -16,9 +15,10 @@ const BLOCK = 2_000
 /** Puzzles that differ from solve to solve, or whose result is not the time. */
 const TIMES_NOT_COMPARABLE: ReadonlySet<string> = new Set(['333fm', '333mbf', 'cubennn', 'misc'])
 
-export interface RecapBest {
+/** A time beside the earlier one it is compared with. */
+export interface RecapChange {
   readonly event: PuzzleEvent
-  /** `single`, `mo3` or an average such as `ao5`. */
+  /** `single`, `mo3`, an average such as `ao5`, or `average` for a whole week. */
   readonly label: string
   readonly ms: number
   readonly previousMs: number
@@ -42,9 +42,11 @@ export interface WeeklyRecap {
   readonly days: readonly number[]
   /** Most solved first. */
   readonly events: readonly RecapEvent[]
-  readonly bests: readonly RecapBest[]
-  /** The event whose average fell by the largest share, if any got faster. */
-  readonly improvement: RecapEvent | null
+  readonly bests: readonly RecapChange[]
+  /** The new best that took off the most time. */
+  readonly biggestDrop: RecapChange | null
+  /** Faster or slower: the most solved event both weeks have enough solves of. */
+  readonly averageChange: RecapChange | null
 }
 
 /** Local midnight on the Monday of this week. Analytics counts weeks the same way. */
@@ -52,13 +54,9 @@ export function weekStart(timestamp: number): number {
   return addLocalDays(timestamp, -((new Date(timestamp).getDay() + 6) % 7))
 }
 
-export function solvesBetween(sessions: readonly Session[], start: number, end: number): number {
-  let count = 0
-  for (const session of sessions) {
-    if (session.unofficial) continue
-    for (const { createdAt } of session.solves) if (createdAt >= start && createdAt < end) count += 1
-  }
-  return count
+export function hasSolvesBetween(sessions: readonly Session[], start: number, end: number): boolean {
+  return sessions.some(({ unofficial, solves }) =>
+    !unofficial && solves.some(({ createdAt }) => createdAt >= start && createdAt < end))
 }
 
 /** The nearest weeks before and after this one that have solves. */
@@ -121,9 +119,9 @@ function trimmedAverage(solves: readonly Solve[], trimming: AverageTrimming): nu
 }
 
 /**
- * Solves, personal bests and the biggest improvement of the week that starts at
- * `start`. Leaves out unofficial sessions, as Analytics does. Yields between
- * short pieces of work, so a long history never holds up the page.
+ * Solves, personal bests and averages of the week that starts at `start`. Leaves
+ * out unofficial sessions, as Analytics does. Yields between short pieces of
+ * work, so a long history never holds up the page.
  */
 export function* recapSteps(
   sessions: readonly Session[], start: number, averageSizes: readonly number[], trimming: AverageTrimming, mo3 = true,
@@ -158,18 +156,17 @@ export function* recapSteps(
     })),
   ]
   const events: RecapEvent[] = []
-  const bests: RecapBest[] = []
+  const bests: RecapChange[] = []
+  let averageChange: RecapChange | null = null
   for (const [event, solves] of [...week].sort((a, b) => b[1].length - a[1].length)) {
     const earlier = weekBefore.get(event) ?? []
     const completed = (list: readonly Solve[]) => list.filter((solve) => solve.penalty !== 'dnf').length
     const comparable = !TIMES_NOT_COMPARABLE.has(event) &&
       Math.min(completed(solves), completed(earlier)) >= RECAP_COMPARE_MIN
-    events.push({
-      event,
-      solves: solves.length,
-      averageMs: trimmedAverage(solves, trimming),
-      previousMs: comparable ? trimmedAverage(earlier, trimming) : null,
-    })
+    const averageMs = trimmedAverage(solves, trimming)
+    const previousMs = comparable ? trimmedAverage(earlier, trimming) : null
+    events.push({ event, solves: solves.length, averageMs, previousMs })
+    if (averageMs !== null && previousMs !== null) averageChange ??= { event, label: 'average', ms: averageMs, previousMs }
     yield
 
     const histories = official
@@ -186,11 +183,7 @@ export function* recapSteps(
     }
   }
 
-  const gain = ({ averageMs, previousMs }: RecapEvent) =>
-    averageMs === null || previousMs === null ? 0 : (previousMs - averageMs) / previousMs
-  const improvement = events.reduce<RecapEvent | null>(
-    (top, event) => gain(event) > (top ? gain(top) : 0) ? event : top, null)
-
+  const drop = ({ ms, previousMs }: RecapChange) => previousMs - ms
   return {
     start,
     solves: days.reduce((total, count) => total + count, 0),
@@ -198,15 +191,9 @@ export function* recapSteps(
     days,
     events,
     bests,
-    improvement,
+    biggestDrop: bests.reduce<RecapChange | null>((top, best) => top && drop(top) >= drop(best) ? top : best, null),
+    averageChange,
   }
-}
-
-/** How much faster the week's average was, such as `0.43 s`. */
-export function formatGain({ averageMs, previousMs }: RecapEvent, precision: StatPrecision): string {
-  const ms = (previousMs ?? 0) - (averageMs ?? 0)
-  // Tenths are for reading a time. A smaller gain would show as 0.0.
-  return `${formatTimeWithPrecision(ms, ms < 1_000 ? 'centiseconds' : precision)}${ms < 60_000 ? ' s' : ''}`
 }
 
 /** Runs the work in short turns. `onDone` comes at once when the first turn is enough. */

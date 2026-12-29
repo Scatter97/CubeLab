@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/elements'
 import { useEffect, useRef, useState } from 'react'
 import { BetaBadge } from './BetaBadge'
-import { SettingsIcon, StopwatchIcon, BarChartIcon, CubeIcon } from './Icons'
+import { SettingsIcon, StopwatchIcon, BarChartIcon, CubeIcon, WeekChartIcon } from './Icons'
 
 import { logoHintDurationMs, subscribeLogoHint } from '../lib/cstimerLayout'
 import type { AppView } from './AppHeader'
@@ -14,10 +14,13 @@ interface CsTimerDockProps {
   settingsLocked: boolean
   storageOk: boolean
   backupLabel: string
+  /** Last week's recap has not been opened yet. */
+  recapReady?: boolean
   timerActive: boolean
   view: AppView
   onOpenSettings: () => void
   onOpenBackups: () => void
+  onOpenRecap: () => void
   onOpenAbout: () => void
   onAddToolPanel: () => void
   onNavigate: (view: AppView, anchor: HTMLButtonElement) => void
@@ -33,10 +36,12 @@ export function CsTimerDock({
   settingsLocked,
   storageOk,
   backupLabel,
+  recapReady = false,
   timerActive,
   view,
   onOpenSettings,
   onOpenBackups,
+  onOpenRecap,
   onOpenAbout,
   onAddToolPanel,
   onNavigate,
@@ -73,6 +78,21 @@ export function CsTimerDock({
       >
         <BackupGlyph />
         <span>Backup</span>
+      </button>
+      <button
+        type="button"
+        className="cstimer-dock-button"
+        style={{ gridArea: 'recap' }}
+        aria-label={recapReady ? 'Weekly recap. A new week is ready.' : 'Weekly recap'}
+        aria-haspopup="dialog"
+        disabled={settingsLocked}
+        data-new={recapReady}
+        data-testid="recap-button"
+        title={settingsLocked ? 'Finish or reset the current timer before opening the weekly recap' : 'Weekly recap'}
+        onClick={onOpenRecap}
+      >
+        <WeekChartIcon size={18} />
+        <span>Recap</span>
       </button>
       <LogoMessages
         key={logoKey}

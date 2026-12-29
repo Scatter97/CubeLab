@@ -6,6 +6,7 @@ import {
   formatSolveTime,
   formatStatValue,
   formatTime,
+  formatTimeChange,
 } from './format'
 
 describe('time formatting', () => {
@@ -20,6 +21,10 @@ describe('time formatting', () => {
     expect(formatTime(60_000)).toBe('1:00.00')
     expect(formatTime(83_456)).toBe('1:23.45')
     expect(formatTime(3_723_456)).toBe('62:03.45')
+  })
+
+  it('signs a change in time', () => {
+    expect([-390, 40, 0, 61_230].map(formatTimeChange)).toEqual(['−0.39', '+0.04', '0.00', '+1:01.23'])
   })
 
   it('defends against invalid values', () => {

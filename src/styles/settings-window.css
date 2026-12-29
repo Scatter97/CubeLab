@@ -274,6 +274,42 @@
 .training-renewal-table input { width: 100%; max-width: 84px; min-width: 0; color: var(--text); background: var(--surface-soft); border: 1px solid var(--line); padding: 6px; border-radius: 4px; }
 .scramble-body { overflow-wrap: anywhere; }
 
+/* Weekly recap. A new week shows the button's name, or a dot where the name has no room. */
+.recap-shortcut[data-new='true'] {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  width: auto;
+  padding: 0 10px;
+  font-size: var(--type-body);
+  font-weight: 600;
+  color: var(--accent-strong);
+  white-space: nowrap;
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+.app-header.is-phone .recap-shortcut {
+  position: relative;
+  justify-content: center;
+  padding: 0;
+}
+
+.app-header.is-phone .recap-shortcut-label {
+  display: none;
+}
+
+:is(.app-header.is-phone .recap-shortcut, .cstimer-dock-button)[data-new='true']::after {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  content: '';
+  background: var(--accent);
+  border-radius: 50%;
+}
+
 /* Backup centre: provider identity above balanced action tiles. */
 .backup-shortcut { position: relative; }
 .backup-shortcut-indicator {

@@ -75,3 +75,20 @@ it('opens About from the brand unless the timer locks it', () => {
   rerender(<AppHeader {...props} settingsLocked />)
   expect(brand).toBeDisabled()
 })
+
+it('shows the name of the recap button only for a new week, on the Timer page', () => {
+  const props = { inspectionEnabled: false, onOpenSettings: vi.fn(), onOpenAbout: vi.fn(), onOpenRecap: vi.fn(), settingsLocked: false, storageOk: true, view: 'timer' as const, onNavigate: vi.fn() }
+  const { rerender } = render(<AppHeader {...props} recapReady />)
+  const button = screen.getByRole('button', { name: 'Weekly recap. A new week is ready.' })
+  expect(button).toHaveTextContent('Weekly recap')
+  fireEvent.click(button)
+  expect(props.onOpenRecap).toHaveBeenCalledOnce()
+  rerender(<AppHeader {...props} />)
+  // The same button, so the focus comes back to it when the recap closes.
+  expect(screen.getByRole('button', { name: 'Weekly recap' })).toBe(button)
+  expect(button.textContent).toBe('')
+  rerender(<AppHeader {...props} settingsLocked />)
+  expect(button).toBeDisabled()
+  rerender(<AppHeader {...props} view="analytics" />)
+  expect(screen.queryByTestId('recap-button')).toBeNull()
+})

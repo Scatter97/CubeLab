@@ -256,6 +256,7 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
             onOpenSettings={noop}
             onOpenAbout={noop}
             onOpenBackups={noop}
+            onOpenRecap={noop}
             backupState={{ connected: false, backingUp: false, error: false, lastBackupAt: null }}
             settingsLocked={false}
             storageOk
@@ -273,6 +274,7 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
               view="timer"
               onOpenSettings={noop}
               onOpenBackups={noop}
+              onOpenRecap={noop}
               onOpenAbout={noop}
               onAddToolPanel={noop}
               onNavigate={noop}

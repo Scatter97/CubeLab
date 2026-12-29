@@ -54,6 +54,15 @@ export function BarChartIcon(props: IconProps) {
   )
 }
 
+/** A calendar page with a chart: the weekly recap. */
+export function WeekChartIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 5h16v15H4zM8 3v4m8-4v4M8.5 16.5v-2.5m3.5 2.5v-6m3.5 6v-4" />
+    </Icon>
+  )
+}
+
 export function DatabaseIcon(props: IconProps) {
   return (
     <Icon {...props}>

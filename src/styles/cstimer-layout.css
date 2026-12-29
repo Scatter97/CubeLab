@@ -1,5 +1,5 @@
 /* Experimental csTimer workspace layout. The button square replaces the app
-   header across Timer, Analytics and Training while keeping the top-left 6
+   header across Timer, Analytics and Training while keeping the top-left 7
    buttons and logo fixed in the same spot. On Timer and active Training, the
    clock fills the workspace behind the setup/scramble and sidebar panels. */
 .cstimer-shell {
@@ -19,10 +19,11 @@
 
 .cstimer-dock {
   display: grid;
-  grid-template-areas: "settings backup tools"
-    "logo logo logo"
-    "timer analytics training";
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Four boxes above the logo and three below it. */
+  grid-template-areas: "settings settings settings backup backup backup recap recap recap tools tools tools"
+    "logo logo logo logo logo logo logo logo logo logo logo logo"
+    "timer timer timer timer analytics analytics analytics analytics training training training training";
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: 1px;
   width: 296px;

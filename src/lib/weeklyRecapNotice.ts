@@ -1,8 +1,8 @@
 import { isSiteResetInProgress } from './siteReset'
 
 /**
- * Device-local record of the weekly recap row: whether it is wanted, and the
- * newest week it was opened or dismissed for. It is not part of a backup.
+ * Device-local record of the weekly recap button: whether a new week highlights
+ * it, and the newest week that was opened. It is not part of a backup.
  */
 export const WEEKLY_RECAP_KEY = 'cubelab:weekly-recap:v1'
 const CHANGED = 'cubelab:weekly-recap'

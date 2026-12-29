@@ -48,7 +48,7 @@
 
 .weekly-recap-tiles {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.7fr;
+  grid-template-columns: 1.1fr 0.85fr 1.1fr 1.1fr;
   gap: 12px 16px;
   margin: 0;
 }
@@ -72,7 +72,7 @@
   color: var(--text);
 }
 
-.weekly-recap-tile span {
+.weekly-recap-tile dd > span {
   font-size: var(--type-sm);
   color: var(--text-muted);
 }
@@ -148,6 +148,14 @@
   font-weight: 650;
 }
 
+.weekly-recap-body .is-faster {
+  color: var(--accent-strong);
+}
+
+.weekly-recap-body .is-slower {
+  color: var(--danger);
+}
+
 .weekly-recap-empty {
   align-self: center;
   text-align: center;
@@ -170,7 +178,12 @@
     grid-template-columns: 1fr 1fr;
   }
 
-  .weekly-recap-tile:last-child {
-    grid-column: 1 / -1;
+  /* Equal columns are too narrow for times of ten minutes. */
+  .weekly-recap-table {
+    table-layout: auto;
+  }
+
+  .weekly-recap-table :is(th, td) + * {
+    padding-left: 6px;
   }
 }

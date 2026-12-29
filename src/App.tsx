@@ -17,7 +17,6 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { DriveSignInNotice } from './components/DriveSignInNotice'
-import { WeeklyRecapNotice } from './components/WeeklyRecapNotice'
 import { AboutDialog } from './components/AboutDialog'
 import { backupProgressLabel, transferPercent } from './lib/transferProgress'
 import { AppHeader, type AppView } from './components/AppHeader'
@@ -95,7 +94,7 @@ import { BluetoothTimerDialog } from './components/BluetoothTimerDialog'
 import { bluetoothSupport } from './lib/bluetooth/support'
 import { loadBluetoothInput, saveBluetoothInput } from './lib/bluetooth/inputMode'
 import { loadTimerSwipes, saveTimerSwipes } from './lib/timerSwipes'
-import { useWeeklyRecapNotice } from './hooks/useWeeklyRecap'
+import { useNewWeeklyRecap } from './hooks/useWeeklyRecap'
 import { useWelcomeRoute } from './hooks/useWelcomeRoute'
 import { useAfterFirstPaint, usePostPaintValue } from './hooks/usePostPaintValue'
 import { useToast } from './hooks/useToast'
@@ -975,7 +974,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     () => ({ averageSizes: visibleAverageSizes, mo3: settings.statVisibility.mo3, trimming: averageTrimming }),
     [averageTrimming, settings.statVisibility.mo3, visibleAverageSizes],
   )
-  const weeklyRecap = useWeeklyRecapNotice(sessions, recapStatistics, timerActive || onboarding !== null || !averageBests)
+  const { ready: recapReady, markSeen: markRecapSeen } = useNewWeeklyRecap(sessions)
   const previousStats = useRef({ sessionId: activeSessionId, stats })
   useEffect(() => {
     if (insightSolves !== solves) return
@@ -1120,6 +1119,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     if (timer.state.status !== 'idle') return
     setAboutOpen(true)
   }, [timer.state.status])
+
+  const handleOpenRecap = useCallback(() => {
+    if (timer.state.status !== 'idle') return
+    markRecapSeen()
+    setRecapOpen(true)
+  }, [markRecapSeen, timer.state.status])
 
   const routeTo = useCallback((next: AppView, analyticsTarget: AnalyticsMode = 'solves') => {
     setTrainingArchive(null)
@@ -1782,7 +1787,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       trainingData={savedTrainingData}
       onStartTraining={openTrainingHub}
       onHistory={setTrainingArchive}
-      onOpenRecap={() => setRecapOpen(true)}
+      onOpenRecap={handleOpenRecap}
     />
   )
 
@@ -2120,6 +2125,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onOpenSettings={handleOpenSettings}
         onOpenAbout={handleOpenAbout}
         onOpenBackups={handleOpenHomeBackups}
+        onOpenRecap={handleOpenRecap}
+        recapReady={recapReady}
         backupState={{ connected: driveBackup.connected, backingUp: driveBackup.backingUp, percent: transferPercent(driveBackup.progress), reconnecting: driveBackup.reconnecting, error: Boolean(driveBackup.error || (driveBackup.remembered && !driveBackup.connected)), lastBackupAt: driveBackup.status.lastBackupAt }}
         settingsLocked={settingsLocked}
         storageOk={storageHealthy}
@@ -2129,11 +2136,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
       {driveBackup.signInNotice ? <DriveSignInNotice {...driveBackup.signInNotice}
         onSignIn={driveBackup.signInNow} onDismiss={driveBackup.dismissSignInNotice} /> : null}
-      {weeklyRecap.recap && view === 'timer' ? <WeeklyRecapNotice recap={weeklyRecap.recap} precision={settings.statPrecision}
-        disabled={timerActive} onDismiss={weeklyRecap.dismiss} onOpen={() => {
-          weeklyRecap.dismiss()
-          setRecapOpen(true)
-        }} /> : null}
       <TrainingNotices
         view={view}
         blindTrainer={blindTrainerOpen && !trainingWorkspace}
@@ -2161,6 +2163,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             view={view}
             onOpenSettings={handleOpenSettings}
             onOpenBackups={handleOpenHomeBackups}
+            onOpenRecap={handleOpenRecap}
+            recapReady={recapReady}
             onOpenAbout={handleOpenAbout}
             onAddToolPanel={tools.add}
             timeCuesIndicator={view === 'timer' ? timeCuesIndicator('is-dock') : null}

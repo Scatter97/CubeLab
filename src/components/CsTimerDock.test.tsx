@@ -22,6 +22,7 @@ function renderDock(overrides: Partial<React.ComponentProps<typeof CsTimerDock>>
       view="timer"
       onOpenSettings={vi.fn()}
       onOpenBackups={vi.fn()}
+      onOpenRecap={vi.fn()}
       onOpenAbout={onOpenAbout}
       onAddToolPanel={onAddToolPanel}
       onNavigate={onNavigate}
@@ -39,6 +40,16 @@ describe('csTimer dock', () => {
     fireEvent.click(button)
     fireEvent.click(button)
     expect(onAddToolPanel).toHaveBeenCalledTimes(2)
+  })
+
+  it('opens the weekly recap and says when a new week is ready', () => {
+    const onOpenRecap = vi.fn()
+    renderDock({ onOpenRecap, recapReady: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Weekly recap. A new week is ready.' }))
+    expect(onOpenRecap).toHaveBeenCalledOnce()
+    cleanup()
+    renderDock({ settingsLocked: true })
+    expect(screen.getByRole('button', { name: 'Weekly recap' })).toBeDisabled()
   })
 
   it('scrolls a status message through the brand badge and offers the other views', () => {
@@ -69,11 +80,12 @@ describe('csTimer dock', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 
-  it.each(['analytics', 'training'] as const)('keeps all six buttons and the logo intact on %s with Tools disabled', view => {
+  it.each(['analytics', 'training'] as const)('keeps all seven buttons and the logo intact on %s with Tools disabled', view => {
     const { onNavigate, onAddToolPanel } = renderDock({ view, toolsDisabled: true })
     expect(screen.getByTestId('cstimer-logo')).toHaveTextContent('CubeLab')
     expect(screen.getByTestId('settings-button')).toBeEnabled()
     expect(screen.getByTestId('home-backups-button')).toBeEnabled()
+    expect(screen.getByTestId('recap-button')).toBeEnabled()
     expect(screen.getByTestId('cstimer-tools-toggle')).toBeDisabled()
     expect(screen.getByTestId('cstimer-tools-toggle')).not.toHaveAttribute('aria-pressed')
     expect(screen.getByTestId(`${view}-nav`)).toHaveAttribute('aria-current', 'page')

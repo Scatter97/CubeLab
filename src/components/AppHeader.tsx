@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/elements'
 import { useEffect, useState, type ReactNode } from 'react'
 import { backupProgressLabel } from '../lib/transferProgress'
 import { BetaBadge } from './BetaBadge'
-import { CubeMark, SettingsIcon } from './Icons'
+import { CubeMark, SettingsIcon, WeekChartIcon } from './Icons'
 export type AppView = 'timer' | 'analytics' | 'training'
 
 interface AppHeaderProps {
@@ -10,6 +10,9 @@ interface AppHeaderProps {
   onOpenSettings: () => void
   onOpenAbout: () => void
   onOpenBackups?: () => void
+  onOpenRecap?: () => void
+  /** Last week's recap has not been opened yet. */
+  recapReady?: boolean
   backupState?: { connected: boolean; backingUp: boolean; reconnecting?: boolean; percent?: number | null; error: boolean; lastBackupAt: number | string | null }
   settingsLocked: boolean
   storageOk: boolean
@@ -26,6 +29,8 @@ export function AppHeader({
   onOpenSettings,
   onOpenAbout,
   onOpenBackups,
+  onOpenRecap,
+  recapReady = false,
   backupState,
   settingsLocked,
   storageOk,
@@ -114,6 +119,12 @@ export function AppHeader({
           </span>
         ) : null}
 
+        {view === 'timer' && onOpenRecap ? <button type="button" className="settings-button recap-shortcut" aria-label={recapReady ? 'Weekly recap. A new week is ready.' : 'Weekly recap'}
+          aria-haspopup="dialog" title={settingsLocked ? 'Finish or reset the current timer before opening the weekly recap' : 'Weekly recap'} data-new={recapReady}
+          disabled={settingsLocked} onClick={onOpenRecap} data-testid="recap-button">
+          <WeekChartIcon size={17} />
+          {recapReady ? <span className="recap-shortcut-label">Weekly recap</span> : null}
+        </button> : null}
         {view === 'timer' && onOpenBackups ? <button type="button" className="settings-button backup-shortcut" aria-label="Backup & restore" aria-haspopup="dialog" title={`Backup & restore — ${backupLabel}`} aria-description={backupLabel} data-backup-state={backupIndicator} disabled={settingsLocked} onClick={onOpenBackups} data-testid="home-backups-button">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16v13H4zM3 3h18v4H3zM10 11h4"/></svg>
           <span className="backup-shortcut-indicator" aria-hidden="true">{backupIndicator === 'success' ? '✓' : backupIndicator === 'error' ? '!' : null}</span>

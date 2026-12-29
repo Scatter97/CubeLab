@@ -54,6 +54,11 @@ export function formatTimeWithPrecision(
   return precision === 'tenths' ? formatTimeTenths(ms) : formatTime(ms)
 }
 
+/** A change in time, such as `−0.39` or `+0.04`. Most are small, so it keeps the hundredths. */
+export function formatTimeChange(ms: number): string {
+  return `${ms < 0 ? '−' : ms > 0 ? '+' : ''}${formatTime(Math.abs(ms))}`
+}
+
 export function formatStatValue(
   result: StatResult,
   precision: StatPrecision = 'centiseconds',

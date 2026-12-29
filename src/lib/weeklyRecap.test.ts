@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Session, Solve } from '../types'
 import { DEFAULT_AVERAGE_TRIMMING } from './averageTrimming'
-import { recapSteps, runInTurns, solvesBetween, weekStart, weeksAround, type WeeklyRecap } from './weeklyRecap'
+import { hasSolvesBetween, recapSteps, runInTurns, weekStart, weeksAround, type WeeklyRecap } from './weeklyRecap'
 
 // Local times, so the tests hold in every time zone.
 const at = (day: number, hour = 12, month = 11) => new Date(2026, month, day, hour).getTime()
@@ -46,7 +46,8 @@ describe('weekly recap', () => {
   it('leaves out unofficial sessions', () => {
     const sessions = [session(times(15, [12_000])), session([...times(16, [11_000]), ...times(22, [9_000])], { unofficial: true })]
     expect(recap(sessions)).toMatchObject({ solves: 0, previousSolves: 1, bests: [] })
-    expect(solvesBetween(sessions, WEEK, at(28, 0))).toBe(0)
+    expect(hasSolvesBetween(sessions, WEEK, at(28, 0))).toBe(false)
+    expect(hasSolvesBetween(sessions, at(14, 0), WEEK)).toBe(true)
   })
 
   it('lists a best only when it beats every earlier week, in any session', () => {
@@ -92,29 +93,44 @@ describe('weekly recap', () => {
     expect(labels(recap([mixed], WEEK, []))).toEqual([['222', 'single', 3_000, 4_000]])
   })
 
-  it('names the event that improved by the largest share', () => {
-    const steady = (ms: number) => Array.from({ length: 12 }, () => ms)
-    const sessions = [
-      session([...times(15, steady(20_000)), ...times(22, [...steady(18_000), 18_000])]),
-      session([...times(15, steady(5_000), { event: '222' }), ...times(22, steady(4_000), { event: '222' })]),
-      session([...times(15, steady(60_000), { event: '444' }), ...times(22, steady(66_000), { event: '444' })]),
-    ]
-    const result = recap(sessions)
-    expect(result.improvement).toMatchObject({ event: '222', averageMs: 4_000, previousMs: 5_000 })
-    expect(result.events.map(({ event, solves }) => [event, solves])).toEqual([['333', 13], ['222', 12], ['444', 12]])
+  it('names the new best that took off the most time', () => {
+    const result = recap([
+      session([...times(8, [12_000, 12_000, 12_000]), ...times(22, [11_500, 11_500, 11_500])]),
+      session([...times(8, [60_000], { event: '444' }), ...times(22, [59_100], { event: '444' })]),
+      session([...times(8, [4_000], { event: '222' }), ...times(22, [3_200], { event: '222' })]),
+    ])
+    expect(labels(result)).toHaveLength(4)
+    expect(result.biggestDrop).toEqual({ event: '444', label: 'single', ms: 59_100, previousMs: 60_000 })
+    expect(recap([session([...times(8, [9_000]), ...times(22, [9_500])])]).biggestDrop).toBeNull()
+  })
+
+  it('compares the average of the most solved event, faster or slower', () => {
+    const steady = (count: number, ms: number) => Array.from({ length: count }, () => ms)
+    const small = session([...times(15, steady(12, 5_000), { event: '222' }), ...times(22, steady(12, 4_000), { event: '222' })])
+    const main = (before: number, now: number) =>
+      session([...times(15, steady(before, 17_170)), ...times(22, steady(now, 17_210))])
+    const slower = recap([small, main(12, 13)])
+    expect(slower.averageChange).toEqual({ event: '333', label: 'average', ms: 17_210, previousMs: 17_170 })
+    expect(slower.events.map(({ event, solves }) => [event, solves])).toEqual([['333', 13], ['222', 12]])
+    // A slower week can still hold a best.
+    expect(slower.biggestDrop).toMatchObject({ event: '222', ms: 4_000 })
+    // The most solved event needs twelve solves in both weeks too.
+    expect(recap([small, main(11, 13)]).averageChange).toMatchObject({ event: '222', ms: 4_000, previousMs: 5_000 })
   })
 
   it('compares only events with twelve completed solves in both weeks and comparable times', () => {
     const steady = (count: number, ms: number) => Array.from({ length: count }, () => ms)
     const few = session([...times(15, steady(11, 20_000)), ...times(15, [20_000], { penalty: 'dnf' }), ...times(22, steady(12, 10_000))])
-    expect(recap([few])).toMatchObject({ improvement: null, events: [{ averageMs: 10_000, previousMs: null }] })
+    expect(recap([few])).toMatchObject({ averageChange: null, events: [{ averageMs: 10_000, previousMs: null }] })
     for (const event of ['333mbf', '333fm', 'cubennn', 'misc']) {
-      expect(recap([session([...times(15, steady(12, 20_000), { event }), ...times(22, steady(12, 10_000), { event })])]).improvement).toBeNull()
+      expect(recap([session([...times(15, steady(12, 20_000), { event }), ...times(22, steady(12, 10_000), { event })])]).averageChange).toBeNull()
     }
   })
 
-  it('has no average for a week of DNFs and no improvement for a slower week', () => {
-    expect(recap([session(times(22, [9_000, 9_000, 9_000], { penalty: 'dnf' }))])).toMatchObject({ solves: 3, bests: [], improvement: null, events: [{ averageMs: null }] })
+  it('has no average for a week of DNFs', () => {
+    expect(recap([session(times(22, [9_000, 9_000, 9_000], { penalty: 'dnf' }))])).toMatchObject({
+      solves: 3, bests: [], biggestDrop: null, averageChange: null, events: [{ averageMs: null }],
+    })
   })
 
   it('finds the nearest weeks with solves', () => {

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Button, Table } from '@/components/ui/elements'
 import type { AnalyticsSolve } from '../lib/analytics'
 import { getEventLabel } from '../lib/events'
-import { formatSolveCount, formatTime } from '../lib/format'
+import { formatSolveCount, formatTime, formatTimeChange } from '../lib/format'
 import {
   BREAKDOWN_MIN_SOLVES,
   breakdownGroups,
@@ -230,7 +230,7 @@ const formatStep = (ms: number) => formatTime(ms)
 function ChangeCell({ change, ms }: { change: StepChange; ms: number }) {
   return (
     <td className={`is-${change}`} title={CHANGE_LABELS[change]}>
-      {ms === 0 ? '' : ms < 0 ? '−' : '+'}{formatTime(Math.abs(ms))}
+      {formatTimeChange(ms)}
       <span className="sr-only"> {CHANGE_LABELS[change]}</span>
     </td>
   )

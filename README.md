@@ -382,13 +382,13 @@ including interaction rules, settings defaults, session overrides and persistenc
   progression, practice volume and DNF rate. Open filtered Practice history
   or return to the Hub with **Start new session**. ZBLL lists only the cases
   practiced in the range.
-- **Weekly recap.** After a week with solves, a row above the timer shows that week's
-  solves, personal bests and biggest improvement. **See recap** opens the details:
-  solves per day, each new best with the old one, and each event's average beside the
-  week before. Arrows step through other weeks. The row takes no keys, stays until it is
-  opened or dismissed, and comes back after the next week. The recap opens at any time
-  from **Analytics → Weekly recap**, and its checkbox turns the row off. See
-  [how the recap counts](#weekly-recap).
+- **Weekly recap.** A calendar button beside Backup and Settings opens the recap of last
+  week: solves per day, the biggest PB drop, how your average changed, every new best
+  with the old one, and each event's average beside the week before. Arrows step through
+  other weeks. In the csTimer layout the button is called **Recap**. After a week with
+  solves it is highlighted until you open the recap; a checkbox in the recap turns that
+  off. **Analytics → Weekly recap** opens it too, also on a phone on its side, which has
+  no header. See [how the recap counts](#weekly-recap).
 - **CubeLab-themed dropdowns** replace native select menus in the established Timer and Analytics flows,
   including Settings, session and event pickers, Analytics filters, import and
   Drive dialogs, and tool controls. They match both themes, support arrow keys,
@@ -639,9 +639,9 @@ layout and one for the others.
 
 Choose **Settings → Appearance → Timer layout → csTimer layout (experimental)**
 to float the desktop panels over a fixed clock and use the same workspace layout
-across Timer, Analytics, and Training. The upper-left six-button square and logo
+across Timer, Analytics, and Training. The upper-left seven-button square and logo
 stay in the same position across all three tabs to switch views or open Settings,
-Backup, and Tools (Tools is active on Timer). The non-selectable CubeLab logo
+Backup, Recap, and Tools (Tools is active on Timer). The non-selectable CubeLab logo
 switches to **ABOUT** on hover like csTimer (cancelling any active logo hint)
 and opens the [About window](#display-version-and-releases). Analytics places its Analysis rail
 or Algorithms Practice summary below the square, Training Hub places category
@@ -923,8 +923,8 @@ layout. A bottom bar switches **Timer**, **Solves**, **Analytics** and
   in Typing mode. **Settings → Timer → Swipes on the timer** turns them off on
   this device.
 - **Solves** shows Statistics, Time Trend and the full solve list. The header
-  keeps the session picker and Settings and swaps Backup for **New session**
-  and the session gear.
+  keeps the session picker and Settings and swaps Weekly recap and Backup for
+  **New session** and the session gear.
 - While you hold, inspect or time, every bar and panel hides and the whole
   screen stops the timer, whatever **Fullscreen timer** is set to. A solve
   started from the keyboard on Solves returns to Timer.
@@ -964,7 +964,7 @@ and wider).
 | Inspect a Time Trend solve or PB | Hover the plot or a PB marker; tap to pin the card and press **Escape** or tap outside to dismiss it |
 | Inspect Time Trend with the keyboard | Focus the chart, then use <kbd>←</kbd>/<kbd>→</kbd> for solves and <kbd>Home</kbd>/<kbd>End</kbd> for first/latest |
 | Open Analytics | Use the header **Analytics** tab; it is unavailable while the timer is active |
-| See the weekly recap | Use **See recap** in the row above the timer, or **Weekly recap** at the top of Analytics |
+| See the weekly recap | Press the calendar button beside Backup, **Recap** in the csTimer layout, or **Weekly recap** at the top of Analytics |
 | Filter Analytics | Use the event, session-type, session, date-range, latest-count, penalty, and tag controls above the dashboard |
 | Choose a custom Analytics date range | Pick **Custom…**, then choose the range in the floating calendar |
 | Inspect an Analytics point | Point at a chart for values, or focus it and use the arrow keys; press **Enter** to open the solve details |
@@ -1750,8 +1750,10 @@ A week runs from Monday to Sunday in local time, as in Analytics, and leaves out
 - **Personal bests** are the single and the averages shown in Statistics. As
   elsewhere, an average belongs to one session, and the first result of a kind is only
   a mark to beat. A best counts in the week of its newest solve.
-- **Biggest improvement** is the event whose average fell by the largest share since the
-  week before. The average uses your trimming setting and leaves out DNFs. An event
+- **Biggest PB drop** is the new best that took off the most time.
+- **Average change** compares the average of the event you solved most with the week
+  before: `−0.39` is faster and `+0.04` is slower. The **Averages** table has the change
+  of every event. The average uses your trimming setting and leaves out DNFs. An event
   needs 12 completed solves in both weeks. 3×3 FM, 3×3 MBLD, N×N and MISC are not compared,
   because their solves differ in kind or are not scored by time.
 
@@ -1986,9 +1988,9 @@ src/
                                 solve-list details, Sub-X split and customization
   components/SolveBreakdown.tsx  The Solve breakdown analysis
   components/AnalyticsCharts.tsx Interactive SVG line, histogram, heatmap and zoom group
-  lib/weeklyRecap.ts     One week's solves, personal bests and biggest improvement
-  hooks/useWeeklyRecap.ts Works the recap out in short turns; when the row shows
-  components/WeeklyRecapDialog.tsx The recap window (the row is WeeklyRecapNotice.tsx)
+  lib/weeklyRecap.ts     One week's solves, personal bests and average changes
+  hooks/useWeeklyRecap.ts Works the recap out in short turns; when a week is new
+  components/WeeklyRecapDialog.tsx The recap window (AppHeader and CsTimerDock open it)
   release.json           Single source of the released display version
   versionHistory.json    Title and change log of every release, newest first
   lib/version.ts         Formats the release record for display
@@ -2096,8 +2098,8 @@ the migration source and are not written again as the live collection.
 - `cubelab:metronome:v1` — the Metronome tool's interval, volume, time-cue
   switch and cue times. Device-local: it is not part of a native backup or a
   complete Drive backup, and Reset All Site Data removes it.
-- `cubelab:weekly-recap:v1` — whether the weekly recap row is on, and the newest week it
-  was opened or dismissed for. Device-local, like the Metronome's settings.
+- `cubelab:weekly-recap:v1` — whether a new week highlights the weekly recap button, and
+  the newest week that was opened. Device-local, like the Metronome's settings.
 - `cubelab:crossSolver:v1` — the Cross Solver's choice of cross or x-cross and its
   color. Device-local, like the Metronome's settings.
 - `cubelab:blindTrainer:v1` — the blindfolded trainer's results: times and misses for

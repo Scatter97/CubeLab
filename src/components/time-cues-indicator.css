@@ -7,15 +7,17 @@
   opacity: 1;
 }
 
-/* In the csTimer dock it sits in the corner of the Tools button. */
+/* In the csTimer dock it sits in the corner of the Tools button, and shrinks
+   with a small dock to stay clear of the wrench. */
 .time-cues-indicator.is-dock {
   z-index: 1;
   display: grid;
   grid-area: tools;
   place-items: center;
   place-self: start end;
-  width: 18px;
-  height: 18px;
+  width: min(18px, 30%);
+  height: auto;
+  aspect-ratio: 1;
   margin: 2px;
   padding: 0;
   border: 1px solid var(--accent-line);
@@ -24,8 +26,8 @@
 }
 
 .cstimer-dock .time-cues-indicator.is-dock svg {
-  width: 12px;
-  height: 12px;
+  width: 66%;
+  height: auto;
 }
 
 .time-cues-indicator:disabled {

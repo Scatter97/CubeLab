@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { addLocalDays } from '../lib/analytics'
-import { recapSteps, runInTurns, solvesBetween, weekStart, type WeeklyRecap } from '../lib/weeklyRecap'
+import { hasSolvesBetween, recapSteps, runInTurns, weekStart, type WeeklyRecap } from '../lib/weeklyRecap'
 import {
   changeWeeklyRecapNotice,
   parseWeeklyRecapNotice,
@@ -17,26 +17,26 @@ export interface RecapStatistics {
   trimming: AverageTrimming
 }
 
-/** The recap of one week, or null until it is ready. Never works while `paused`. */
+/** The recap of one week, or null until it is ready. */
 export function useWeeklyRecap(
-  sessions: readonly Session[], week: number | null, { averageSizes, mo3, trimming }: RecapStatistics, paused = false,
+  sessions: readonly Session[], week: number, { averageSizes, mo3, trimming }: RecapStatistics,
 ): WeeklyRecap | null {
   const request = useMemo(
-    () => week === null ? null : { sessions, week, averageSizes, mo3, trimming },
+    () => ({ sessions, week, averageSizes, mo3, trimming }),
     [averageSizes, mo3, sessions, trimming, week],
   )
   const [done, setDone] = useState<{ request: typeof request; recap: WeeklyRecap } | null>(null)
   const ready = done?.request === request
   // Before paint: a short history shows no empty frame.
   useLayoutEffect(() => {
-    if (!request || paused || ready) return
+    if (ready) return
     return runInTurns(
       recapSteps(request.sessions, request.week, request.averageSizes, request.trimming, request.mo3),
       (recap) => setDone({ request, recap }),
     )
-  }, [paused, ready, request])
+  }, [ready, request])
   // A later edit keeps the numbers on screen until the new ones are ready.
-  return week !== null && done?.recap.start === week ? done.recap : null
+  return done?.recap.start === week ? done.recap : null
 }
 
 const lastWeek = () => addLocalDays(weekStart(Date.now()), -7)
@@ -46,11 +46,11 @@ export function useWeeklyRecapNoticeState() {
 }
 
 /**
- * Last week's recap until it is opened or dismissed. The week is read when
- * CubeLab opens and when someone comes back to it, not at midnight, so a new
- * week never moves the page in the middle of a session.
+ * Whether last week has solves and its recap has not been opened. The week is
+ * read when CubeLab opens and when someone comes back to it, not at midnight, so
+ * the button never changes in the middle of a session.
  */
-export function useWeeklyRecapNotice(sessions: readonly Session[], statistics: RecapStatistics, paused: boolean) {
+export function useNewWeeklyRecap(sessions: readonly Session[]) {
   const [week, setWeek] = useState(lastWeek)
   useEffect(() => {
     const refresh = () => { if (document.visibilityState === 'visible') setWeek(lastWeek()) }
@@ -65,16 +65,8 @@ export function useWeeklyRecapNotice(sessions: readonly Session[], statistics: R
   }, [])
 
   const { show, seen } = useWeeklyRecapNoticeState()
-  // Stays set through later pauses, so the row does not blink around a solve.
-  const [started, setStarted] = useState(false)
-  if (!paused && !started) setStarted(true)
-  const due = started && show && (seen === null || seen < weekKey(week))
-  // New solves belong to this week. The work is done again only when last week's
-  // count changes, as after an import, a restore or a deletion.
-  const count = useMemo(() => due ? solvesBetween(sessions, week, addLocalDays(week, 7)) : 0, [due, sessions, week])
-  // oxlint-disable-next-line react-hooks/exhaustive-deps
-  const counted = useMemo(() => sessions, [count, week])
-  const recap = useWeeklyRecap(counted, count > 0 ? week : null, statistics, paused)
-  const dismiss = useCallback(() => changeWeeklyRecapNotice({ seen: weekKey(week) }), [week])
-  return { recap: due ? recap : null, dismiss }
+  const due = show && (seen === null || seen < weekKey(week))
+  const ready = useMemo(() => due && hasSolvesBetween(sessions, week, addLocalDays(week, 7)), [due, sessions, week])
+  const markSeen = useCallback(() => changeWeeklyRecapNotice({ seen: weekKey(week) }), [week])
+  return { ready, markSeen }
 }
