@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.16.261229:0",
+    "title": "PB cards",
+    "changes": [
+      "Added PB cards. After a new best single, ao5 or ao12, a message offers a picture with your time, how much faster it was, a graph of every result so far, and the scramble or the solves of the average.",
+      "Added PB card to older bests too, in the menu or window of the solve, and in the solves behind a mean or average.",
+      "Added Save, Copy and Share for the picture, where your browser supports them. It stays on your device unless you share it."
+    ]
+  },
+  {
     "version": "0.15.261229:0",
     "title": "Side-by-side comparison",
     "changes": [

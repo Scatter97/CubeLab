@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.15.261229:0`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.16.261229:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## PB cards — 2026-12-29 (not released, branch `claude/pb-card`)
+## PB cards — 2026-12-29 (0.16.261229:0)
 
 A new single, ao5 or ao12 personal best offers a square picture with the time, the
 improvement, a graph of every result so far, and the scramble with its net. The solve
@@ -14,17 +14,23 @@ when it was set. `src/lib/personalBests.ts` decides what was a best, `src/lib/pb
 what the card says and `src/lib/pbCardImage.ts` draws it on a canvas. The message after a
 best has no switch. No stored data, settings or schemas changed, and nothing is uploaded.
 
-**Verification** — typecheck and lint pass. Full Vitest: 2,406 of 2,407; the every-event
-scramble case timed out on a busy computer and passed alone. `pb-card.spec.ts` passes in
-Chromium (5), Firefox and WebKit (4 each; reading the clipboard is Chromium only), and axe
-finds nothing in the card window. Of 412 cases in the 27 Chromium files that time, list or
-draw solves, two still fail: the tools panel stacking case in `cstimer-layout` and the
-Training loading skeleton in `phone-layout`. Both fail as often on 0.11.261229:4 (4 of 6
-and 10 of 18 runs there, 5 of 6 and 10 of 18 here). A `cross-tab-timing` case read
-IndexedDB before the save landed and now waits for it (12 of 12). Two tool panel drags
-failed once or twice under load, then passed 20 of 20 on both versions. The timer and
-statistics files ran before the last fix, which lets a newer PB message replace an older
-one. Not run: the full Playwright suite.
+**Verification** — on the release: typecheck, lint (0 errors) and a production build pass.
+The full Vitest suite, which includes the `check:data` files, passed 2,522 of 2,523. The
+other, a focus test of the solve window, read the focus before the window had closed. It
+fails now and then on 0.15.261229:0 too, and passed 16 of 16 once it waited.
+
+`pb-card`, `weekly-recap`, `statistics`, `cstimer-solves`, `time-trend` and
+`timer-averages` pass in Chromium, Firefox and WebKit; the clipboard case runs in Chromium
+only. With `about` and the other files that time, list or draw solves, Chromium passed 400
+of 401 cases in 26 files. The other, "scramble Retry starts a fresh worker", counted the
+workers before the next scramble was ready. It failed 8 of 24 runs on 0.15.261229:0 and
+18 of 36 here, and passed 10 of 10 once it waited. In a silent headless Chromium a timed
+solve gave the message, the picture and a 1080 × 1080 file next to the weekly recap row.
+
+Before the last rebase, axe found nothing in the card window, and two older cases failed
+as often on 0.11.261229:4 as here: tools panel stacking in `cstimer-layout` (since fixed)
+and the Training loading skeleton in `phone-layout` (passed this time). Not run: the rest
+of the Playwright suite, and the wider files in Firefox and WebKit.
 
 ## Side-by-side comparison in Analytics — 2026-12-29 (0.15.261229:0)
 
