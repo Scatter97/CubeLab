@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.19.261229:0",
+    "title": "Blindfolded trainer",
+    "changes": [
+      "Added a blindfolded trainer to Training. Practice letter pairs and remembering a whole cube, or time solves with memo and execution measured separately.",
+      "Added Memo Check, a tool for blindfolded sessions. Type your memo as letters or words, and it says if it is right or which letter is wrong.",
+      "Added Letter Pairs, a tool that shows the shortest memo for the scramble with a word for each pair. In blindfolded sessions it stays hidden until you ask.",
+      "Added your lettering and buffers to Settings, under Timer. Start from Old Pochmann, M2 or 3-style, then change any letter, buffer or word."
+    ]
+  },
+  {
     "version": "0.18.261229:0",
     "title": "Solve tags",
     "changes": [
