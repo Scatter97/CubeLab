@@ -320,8 +320,11 @@ test.describe('analytics dashboard', () => {
     await seed(page, midnightData)
     await openAnalytics(page)
     await page.clock.install({
-      time: new Date(dayStart + 23 * 60 * 60 * 1000 + 59 * 60 * 1000 + 50_000),
+      time: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 50),
     })
+    // The page must share the test's time zone, or its midnight is another one.
+    expect(await page.evaluate(() => [new Date().getDate(), new Date().getHours()]))
+      .toEqual([now.getDate(), 23])
     await chooseTestOption(page, 'analytics-date-range', 'today')
     await expect(page.getByText('2 matching solves')).toBeVisible()
     await page.getByRole('tab', { name: 'Practice activity' }).click()

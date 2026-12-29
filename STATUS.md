@@ -5,6 +5,22 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## WebKit test fixes — 2026-12-28 (tests only, not released)
+
+Two WebKit failures came from the tests, not the app.
+
+- "refreshes relative dates and streaks across local midnight" worked out dates in
+  Toronto time while the browser ran in UTC, because the Ubuntu userland has no time
+  zone data. `playwright.config.ts` now sets America/Toronto for both Node and the page
+  in every spec, and the test checks that they agree.
+- The onboarding accessibility case read colors before WebKit finished switching
+  theme. It now uses `settleColors`, as the Training specs do.
+
+**Verification** — the midnight case passes in Chromium, Firefox and WebKit, also with
+the computer set to UTC or Asia/Tokyo. `analytics`, `analytics-layout`, `backup-large`,
+`onboarding` and `training-hub`: 56 of 56 in Chromium and Firefox and 55 of 56 in
+WebKit, before the accessibility case was fixed. It then passed 4 of 4 in each engine.
+
 ## Logo hover and Versions — 2026-12-28 (not released)
 
 - The CubeLab name in the header changes to **ABOUT** under the mouse pointer, like

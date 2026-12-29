@@ -8,6 +8,11 @@ Object.assign(process.env, {
   ALSA_CONFIG_PATH: '/dev/null',
 })
 
+// Tests work out dates in Node and compare them with the page, so both must use
+// one time zone. A browser without time zone data would otherwise fall back to UTC.
+const timezoneId = 'America/Toronto'
+process.env.TZ = timezoneId
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -22,6 +27,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:4173',
     storageState: 'e2e/storage-state.json',
+    timezoneId,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

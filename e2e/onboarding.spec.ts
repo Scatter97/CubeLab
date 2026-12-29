@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { settleColors } from './interactions'
 import AxeBuilder from '@axe-core/playwright'
 import { readLiveSessions, readLiveSettings } from './liveRepository'
 
@@ -602,6 +603,7 @@ test('onboarding screens have no serious accessibility violations in light and d
   await page.getByTestId('onboarding-settings-continue').click()
   await page.getByTestId('onboarding-theme-card-dark').click()
   await page.getByRole('heading', { name: 'Make it yours' }).waitFor()
+  await settleColors(page)
   expect(await serious()).toEqual([])
   await page.getByTestId('onboarding-appearance-continue').click()
   await page.getByRole('heading', { name: 'Protect your progress' }).waitFor()
