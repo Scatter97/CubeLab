@@ -77,6 +77,10 @@ import type { TrainingArchiveRequest } from './components/training/TrainingArchi
 import { useTimer } from './hooks/useTimer'
 import { useInspectionWarnings, useTimerAlerts } from './hooks/useTimerAlerts'
 import { useTimerKeyboard } from './hooks/useTimerKeyboard'
+import { useBluetoothTimer } from './hooks/useBluetoothTimer'
+import { BluetoothTimerDialog } from './components/BluetoothTimerDialog'
+import { bluetoothSupport } from './lib/bluetooth/support'
+import { loadBluetoothInput, saveBluetoothInput } from './lib/bluetooth/inputMode'
 import { useWelcomeRoute } from './hooks/useWelcomeRoute'
 import { useAfterFirstPaint, usePostPaintValue } from './hooks/usePostPaintValue'
 import { useToast } from './hooks/useToast'
@@ -116,6 +120,7 @@ import {
   createPendingSolveRestore,
   removePendingSolveRestore,
 } from './lib/solveRecovery'
+import type { ExternalTimerEvent } from './timer/external'
 import {
   loadReplacementJournal,
   pendingReplacementMessage,
@@ -469,10 +474,16 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   }), [activeEvent, activeInspectionEnabled, activeSession.id, activeSession.name, onboarding, settings, shellAlignment, shellDecimalSmall])
   useEffect(() => writeStartupShellHint(startupShellHint), [startupShellHint])
 
+  // Add solves by → Bluetooth timer. Browsers forget the timer on each load and
+  // only show their list after a click or key press, so a window asks for one.
+  const [bluetoothInput, setBluetoothInput] = useState(loadBluetoothInput)
+  const [bluetoothPrompt, setBluetoothPrompt] = useState(() => bluetoothInput && onboarding === null)
+
   const timer = useTimer({
     inspectionEnabled: view === 'training' ? false : activeInspectionEnabled,
     holdDurationMs: view === 'training' ? settings.holdDurationMs : effectiveSettings.holdDurationMs,
     onStart: view === 'training' ? training.controller.beginAttempt : undefined,
+    onExternalRefused: () => bluetoothTimer.refused(),
     onSolve: (completion) => {
       if (view === 'training') {
         const outcome = training.controller.completeAttempt(completion.rawMs)
@@ -724,6 +735,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     if (!timerActive) setSolveDetails({ sessionId: activeSession.id, id, size })
   }, [activeSession.id, timerActive])
   const modalOpen =
+    bluetoothPrompt ||
     solveDetails !== null ||
     quickComment !== null ||
     trainingArchive !== null ||
@@ -752,9 +764,23 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     if (!running) training.controller.cancelAttempt()
   }, [advanceScramble, cancelTimerBase, training.controller])
   const timerPressBase = timer.press
+  const bluetoothConnected = useRef(false)
+  const askForBluetooth = useRef(() => {})
+  const bluetoothTap = useRef(false)
   const timerPress = useCallback(
     (input: TimerInput) => {
       const at = performance.now()
+      if (bluetoothInput && view === 'timer') {
+        // The Bluetooth timer starts and stops. A press here only asks for it
+        // to be connected, or starts inspection.
+        if (!bluetoothConnected.current) {
+          // A touch only counts as a click for the browser once it ends.
+          if (input === 'pointer') bluetoothTap.current = true
+          else askForBluetooth.current()
+          return
+        }
+        if (timerStatusRef.current !== 'idle' || !activeInspectionEnabled) return
+      }
       if (
         settings.alertChannel.includes('sound') ||
         getMetronomePrefs().beepEnabled
@@ -763,13 +789,64 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       }
       timerPressBase(input, at)
     },
-    [settings.alertChannel, timerPressBase],
+    [activeInspectionEnabled, bluetoothInput, settings.alertChannel, timerPressBase, view],
   )
-  const timerRelease = timer.release
+  const timerReleaseBase = timer.release
+  const timerRelease = useCallback((input: TimerInput) => {
+    if (input === 'pointer' && bluetoothTap.current) {
+      bluetoothTap.current = false
+      askForBluetooth.current()
+      return
+    }
+    timerReleaseBase(input)
+  }, [timerReleaseBase])
   const canStart = view === 'training'
     ? trainingWorkspace && !!training.state.data && !training.state.pendingSave && !training.state.needsContinuity && !modalOpen &&
       (training.state.calibration ? training.state.calibration.status === 'collecting' && training.state.sample === null : Boolean(training.state.setup && training.state.data.activeVisitId))
     : !trainingLifecycleLocked && scramble !== null
+  const externalBase = timer.external
+  const bluetoothTimer = useBluetoothTimer({
+    external: useCallback((event: ExternalTimerEvent) => {
+      externalBase(event)
+      // A solve that ends without a time also ends its Training attempt.
+      if (event.type === 'reset') training.controller.cancelAttempt()
+    }, [externalBase, training.controller]),
+    blocked: () => {
+      if (timerStatusRef.current === 'running') return 'CubeLab is already timing a solve.'
+      if (view !== 'timer' && !(view === 'training' && trainingWorkspace)) return 'The Timer page is not open.'
+      if (modalOpen) return 'A window is open in CubeLab.'
+      return canStart ? null : view === 'training' ? 'Training is not ready.' : 'The scramble is not ready.'
+    },
+    notify: message => {
+      setAnnouncement(message)
+      showToast({ message })
+    },
+    onConnected: () => setBluetoothPrompt(false),
+    onProblem: () => setBluetoothPrompt(true),
+    onStranded: () => setBluetoothPrompt(true),
+  })
+  useLayoutEffect(() => {
+    const { status, solving } = bluetoothTimer
+    bluetoothConnected.current = status === 'connected'
+    askForBluetooth.current = () => {
+      if (bluetoothSupport() !== 'ready' || status === 'lost' || solving) setBluetoothPrompt(true)
+      else if (status === 'gone') bluetoothTimer.reconnect()
+      else if (status === 'off') bluetoothTimer.connect()
+    }
+  })
+  const bluetoothStage = bluetoothInput
+    ? { connected: bluetoothTimer.status === 'connected', hands: bluetoothTimer.hands } : null
+  const chooseBluetoothInput = (on: boolean) => {
+    setBluetoothInput(on)
+    saveBluetoothInput(on)
+    if (on) {
+      setSettingsOpen(false)
+      askForBluetooth.current()
+    } else {
+      setBluetoothPrompt(false)
+      bluetoothTimer.disconnect()
+    }
+  }
   const visibleAverageSizes = useMemo(() => {
     const sizes: number[] = []
     for (const definition of BUILT_IN_STAT_DEFINITIONS) {
@@ -1537,8 +1614,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 onEmptySubmit={isUnscrambledEvent(activeEvent) ? undefined : handleRegenerate}
               />
             ) : undefined}
+            bluetooth={bluetoothStage}
             onPress={timerPress}
-            onRelease={timer.release}
+            onRelease={timerRelease}
             onCancel={handleCancel}
             overlay={tools.panels.map(({ slot, tool }) => (
               <ToolPanel
@@ -1686,7 +1764,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         <TrainingPage controller={training.controller} state={training.state} timer={timer} sessionFlow
         settings={settings} onPress={timerPress} onCancel={handleCancel} onModalChange={setTrainingModalOpen} onNotify={handleNotify} onDeleteAttempt={handleDeleteTrainingAttempt} showUpcomingCase={trainingShowUpcomingCase}
         onRequestEnd={() => endTrainingSession('training')} lifecycleLocked={trainingLifecycleLocked}
-        toastHostRef={setTrainingToastHost} cstimerLayout={cstimerLayout} />
+        toastHostRef={setTrainingToastHost} cstimerLayout={cstimerLayout} bluetooth={bluetoothStage?.connected ? bluetoothStage : null} />
       ) : null}
     </Suspense>
   ) : cstimerLayout ? (
@@ -1808,6 +1886,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         drawScrambleMode={drawScrambleMode}
         onDrawScrambleModeChange={setDrawScrambleMode}
         onChange={updateSettings}
+        bluetooth={{
+          active: bluetoothInput,
+          status: bluetoothTimer.status === 'connected' ? `${bluetoothTimer.name} is connected.`
+            : bluetoothTimer.status === 'lost' ? `Lost ${bluetoothTimer.name}. Reconnecting…` : 'No timer is connected.',
+          onChoose: chooseBluetoothInput,
+        }}
         backupContent={<Suspense fallback={<p role="status">Loading backup controls…</p>}>{localFiles}</Suspense>}
         backupBusy={localBackupBusy || driveBusy}
         closeLocked={localBackupBusy || (driveBusy && !driveBackup.backingUp)}
@@ -1822,6 +1906,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onShowUpcomingCaseChange={handleTrainingUpcomingCaseChange}
         onUpdateTrainingSettings={handleUpdateTrainingSettings}
         onClose={() => setSettingsOpen(false)}
+      />
+
+      <BluetoothTimerDialog
+        open={bluetoothPrompt}
+        timer={bluetoothTimer}
+        onClose={() => setBluetoothPrompt(false)}
+        onUseKeyboard={() => chooseBluetoothInput(false)}
       />
 
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />

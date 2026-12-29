@@ -61,6 +61,7 @@ const SOLVES_VIEW_HELP = {
 const SOLVE_ENTRY_OPTIONS = [
   { value: 'timer', label: 'Timer' },
   { value: 'typing', label: 'Typing' },
+  { value: 'bluetooth', label: 'Bluetooth timer' },
 ] as const
 
 const TIMER_INPUT_OPTIONS = [
@@ -236,6 +237,8 @@ interface SettingsDialogProps {
   drawScrambleMode: DrawScrambleMode
   onDrawScrambleModeChange: (mode: DrawScrambleMode) => void
   onChange: (next: Partial<Settings>) => void
+  /** Timing with a Bluetooth timer, which is kept on this device only. */
+  bluetooth?: { active: boolean; status: string; onChoose: (on: boolean) => void }
   backupContent: ReactNode
   backupBusy?: boolean
   /** False lets this window close although a backup is running. */
@@ -270,6 +273,7 @@ export function SettingsDialog({
   drawScrambleMode,
   onDrawScrambleModeChange,
   onChange,
+  bluetooth,
   backupContent,
   backupBusy = false,
   closeLocked = backupBusy,
@@ -334,6 +338,7 @@ export function SettingsDialog({
           drawScrambleMode={drawScrambleMode}
           onDrawScrambleModeChange={onDrawScrambleModeChange}
           onChange={onChange}
+          bluetooth={bluetooth}
           backupContent={backupContent}
           backupBusy={backupBusy}
           closeLocked={closeLocked}
@@ -366,6 +371,7 @@ function SettingsContent({
   drawScrambleMode,
   onDrawScrambleModeChange,
   onChange,
+  bluetooth,
   backupContent,
   backupBusy = false,
   closeLocked = backupBusy,
@@ -686,10 +692,17 @@ function SettingsContent({
           <section className="settings-section" aria-labelledby="settings-controls-title">
             <h4 className="settings-subheading" id="settings-controls-title">Timer controls</h4>
             <SettingSelect testId="solve-entry-mode" ariaLabel="Add solves by" label="Add solves by"
-              keywords="timer typing typed type input inputted inputed manual enter entering times text box keyboard csTimer"
-              description="Typing swaps the timer for a text box: type a time and press Enter. Training always uses the timer."
+              keywords="timer typing typed type input inputted inputed manual enter entering times text box keyboard csTimer gan halo smart timer wireless"
+              description={bluetooth?.active
+                ? `${bluetooth.status} Your timer starts and stops each solve. Press Space or tap the timer to connect. When connected, Space starts inspection.`
+                : 'Typing swaps the timer for a text box: type a time and press Enter. Training always uses the timer. Bluetooth timer uses a GAN Halo or GAN Smart Timer.'}
               options={SOLVE_ENTRY_OPTIONS}
-              {...choice('solveEntryMode')} />
+              value={bluetooth?.active ? 'bluetooth' : settings.solveEntryMode}
+              onChange={(value) => {
+                const mode = value === 'bluetooth' ? 'timer' : value
+                if (mode !== settings.solveEntryMode) onChange({ solveEntryMode: mode })
+                if ((value === 'bluetooth') !== Boolean(bluetooth?.active)) bluetooth?.onChoose(value === 'bluetooth')
+              }} />
 
             <SettingSelect testId="timer-input-mode" ariaLabel="Timer input" label="Timer input"
               keywords={optionLabels(TIMER_INPUT_OPTIONS)}

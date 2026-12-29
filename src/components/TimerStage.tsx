@@ -61,6 +61,8 @@ interface TimerStageProps {
   inspectionWarningVisualScope?: InspectionWarningVisualScope
   /** Presentation-only overlay anchored inside the timer stage. */
   overlay?: ReactNode
+  /** Set while a Bluetooth timer does the timing. */
+  bluetooth?: { connected: boolean; hands: 'off' | 'on' | 'ready' } | null
   /**
    * Typed solve entry. When given it takes the timer surface's place, so no
    * press, hold or pointer gesture can reach the timer.
@@ -134,6 +136,7 @@ export function TimerStage({
   alert = null,
   inspectionWarningVisualScope = 'timer',
   overlay = null,
+  bluetooth = null,
   entry = null,
   averages = [],
   onPress,
@@ -214,7 +217,9 @@ export function TimerStage({
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (disabled) return
-    if (event.pointerType === 'mouse' && (timerInputMode === 'keyboard' || event.button !== 0)) return
+    // A click may always ask for the Bluetooth timer.
+    const asks = bluetooth !== null && !bluetooth.connected
+    if (event.pointerType === 'mouse' && ((timerInputMode === 'keyboard' && !asks) || event.button !== 0)) return
     if (activePointer.current !== null) return
 
     event.preventDefault()
@@ -244,6 +249,11 @@ export function TimerStage({
 
   const accessibleLabel = (() => {
     if (disabled) return `Timer unavailable: ${disabledHint}`
+    if (bluetooth) {
+      if (isRunning) return 'Timer running. Stop it on your Bluetooth timer.'
+      const last = result && !inspection ? ` Last solve ${mainValue}${suffix ? ` ${suffix}` : ''}.` : ''
+      return bluetooth.connected ? `Timer ready.${last} Start it on your Bluetooth timer.` : `Bluetooth timer not connected.${last} Press Space or tap to connect.`
+    }
     const press = timerInputMode === 'mouse' ? 'Click or tap' : timerInputMode === 'both' ? 'Press Space, click or tap' : 'Press Space or tap'
     const hold = timerInputMode === 'mouse' ? 'Press and hold the timer' : 'Hold Space or press and hold the timer'
     if (isRunning) return `Timer running${hidesRunningTime ? '' : ` at ${mainValue}`}. ${press} to stop.`
@@ -275,9 +285,13 @@ export function TimerStage({
     ? splitDecimalTime(mainValue)
     : mainValue
 
+  // Hands on the timer's pads look like holding Space.
+  const hands = bluetooth && !isRunning ? bluetooth.hands : 'off'
+  const phase = hands === 'ready' ? 'ready' : hands === 'on' ? 'holding' : state.status
+
   const stageClass = [
     'timer-stage',
-    `phase-${state.status}`,
+    `phase-${phase}`,
     toneClass,
     inspection ? 'is-inspecting' : '',
     inspection && csTimerInspectionColors ? 'is-inspection-colored' : '',
@@ -308,6 +322,7 @@ export function TimerStage({
         className="timer-surface"
         data-testid="timer-surface"
         data-phase={state.status}
+        data-hands={bluetooth?.hands}
         data-input-mode={timerInputMode}
         disabled={disabled}
         aria-label={accessibleLabel}

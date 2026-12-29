@@ -1,0 +1,234 @@
+import { expect, test, type Page } from '@playwright/test'
+import { readLiveSessions } from './liveRepository'
+
+const TIMER = '[data-testid="timer-surface"]'
+
+/** Puts a pretend GAN timer in the browser. `window.halo` presses its buttons. */
+async function addTimer(page: Page) {
+  await page.addInitScript(() => {
+    const state = Object.assign(new EventTarget(), {
+      value: null as DataView | null,
+      startNotifications: async () => undefined,
+    })
+    const device = Object.assign(new EventTarget(), {
+      name: 'GAN-STA90',
+      reachable: true,
+      gatt: {
+        connected: false,
+        async connect() {
+          if (!device.reachable) throw new DOMException('Out of range', 'NetworkError')
+          device.gatt.connected = true
+        },
+        disconnect() {
+          if (!device.gatt.connected) return
+          device.gatt.connected = false
+          device.dispatchEvent(new Event('gattserverdisconnected'))
+        },
+        getPrimaryService: async () => ({ getCharacteristic: async () => state }),
+      },
+    })
+    Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => device } })
+    Object.assign(window, {
+      halo: {
+        say(kind: number, ...time: number[]) {
+          const body = [1, kind, ...time]
+          let crc = 0xffff
+          for (const byte of body) {
+            crc ^= byte << 8
+            for (let bit = 0; bit < 8; bit += 1) crc = (crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1) & 0xffff
+          }
+          state.value = new DataView(Uint8Array.of(0xfe, body.length + 2, ...body, crc & 255, crc >> 8).buffer)
+          state.dispatchEvent(new Event('characteristicvaluechanged'))
+        },
+        reach(reachable: boolean) {
+          device.reachable = reachable
+          if (!reachable) device.gatt.disconnect()
+        },
+      },
+    })
+  })
+}
+
+interface Halo { say(kind: number, ...time: number[]): void; reach(reachable: boolean): void }
+const say = (page: Page, kind: number, ...time: number[]) =>
+  page.evaluate(([k, ...t]) => (window as unknown as { halo: Halo }).halo.say(k!, ...t), [kind, ...time])
+const reach = (page: Page, on: boolean) =>
+  page.evaluate((value) => (window as unknown as { halo: Halo }).halo.reach(value), on)
+
+async function open(page: Page) {
+  await page.goto('/')
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+}
+
+async function choose(page: Page) {
+  await page.getByTestId('settings-button').click()
+  // Choosing it closes Settings and opens the browser's own list.
+  await page.getByTestId('solve-entry-mode').click()
+  await page.getByRole('option', { name: 'Bluetooth timer' }).click()
+}
+
+async function connect(page: Page) {
+  await choose(page)
+  await expect(page.locator('.toast')).toHaveText(/GAN-STA90 connected/)
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
+}
+
+async function solves(page: Page) {
+  const data = (await readLiveSessions(page)) as {
+    activeSessionId: string
+    sessions: { id: string; solves: { rawMs: number; penalty: string; scramble: string }[] }[]
+  } | null
+  return data?.sessions.find(({ id }) => id === data.activeSessionId)?.solves ?? []
+}
+
+test('a Bluetooth timer starts, stops and saves each solve once with its own time', async ({ page }) => {
+  await addTimer(page)
+  await open(page)
+  await connect(page)
+  const timer = page.locator(TIMER)
+  const stage = page.locator('.timer-stage')
+  const count = page.getByTestId('solve-count')
+
+  // A solve behind an open window is not saved, and says so.
+  await page.getByTestId('settings-button').click()
+  await say(page, 3)
+  await say(page, 4, 0, 5, 0, 0)
+  await page.getByTestId('settings-done').click()
+  await expect(page.locator('.toast')).toContainText('5.000 on your timer was not saved')
+  await expect(count).toHaveText('0')
+
+  const scramble = await page.locator('.scramble-text').innerText()
+  await say(page, 6)
+  await expect(stage).toHaveClass(/phase-holding/)
+  await say(page, 1)
+  await expect(stage).toHaveClass(/phase-ready/)
+  await say(page, 3)
+  await expect(timer).toHaveAttribute('data-phase', 'running')
+  // Only the timer itself can stop it.
+  await page.keyboard.press('Space')
+  await expect(timer).toHaveAttribute('data-phase', 'running')
+  await say(page, 4, 0, 12, 0x22, 0x01)
+  await say(page, 4, 0, 12, 0x22, 0x01)
+  await say(page, 5)
+  await expect(timer).toHaveAttribute('data-phase', 'idle')
+  await expect(count).toHaveText('1')
+  await expect(page.locator('.scramble-text')).not.toHaveText(scramble)
+  await expect.poll(() => solves(page)).toMatchObject([{ rawMs: 12_290, penalty: 'none', scramble }])
+
+  // The choice is kept, so a window asks for the timer after a reload. Enter is enough.
+  await page.reload()
+  const dialog = page.getByTestId('bluetooth-timer-dialog')
+  await expect(dialog.getByRole('button', { name: 'Connect' })).toBeFocused({ timeout: 30_000 })
+  await expect(count).toHaveText('1')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.toast')).toHaveText(/GAN-STA90 connected/)
+  await expect(dialog).toBeHidden()
+  await expect(timer).toHaveAttribute('data-phase', 'idle')
+})
+
+test('a Bluetooth solve survives a reload before its database save finishes', async ({ page }) => {
+  await addTimer(page)
+  await open(page)
+  await connect(page)
+  await say(page, 3)
+  // Hold the database writer so the save cannot finish. Leaving the page releases it.
+  await page.evaluate(() => new Promise<void>((held) => {
+    void navigator.locks.request('cubelab-db-writer', () => {
+      held()
+      return new Promise(() => {})
+    })
+  }))
+  await say(page, 4, 0, 12, 0x22, 0x01)
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+  await page.reload()
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+  await expect.poll(() => solves(page)).toMatchObject([{ rawMs: 12_290, penalty: 'none' }])
+  await page.reload()
+  await expect(page.getByTestId('solve-count')).toHaveText('1')
+  expect(await solves(page)).toHaveLength(1)
+})
+
+test('closing the list offers to connect again or use the keyboard timer', async ({ page }) => {
+  await addTimer(page)
+  await open(page)
+  await page.evaluate(() => {
+    const { bluetooth } = navigator as unknown as { bluetooth: { requestDevice: () => Promise<unknown> } }
+    const pick = bluetooth.requestDevice
+    let closed = 0
+    bluetooth.requestDevice = async () => {
+      if (closed++ < 2) throw new DOMException('Closed', 'NotFoundError')
+      return pick()
+    }
+  })
+  const dialog = page.getByTestId('bluetooth-timer-dialog')
+  const again = dialog.getByRole('button', { name: 'Connect again' })
+  await choose(page)
+  await expect(dialog).toContainText('No timer was connected')
+  await expect(again).toBeFocused()
+  await again.click()
+  await expect(again).toBeFocused()
+  await again.click()
+  await expect(dialog).toBeHidden()
+  await expect(page.locator('.toast')).toHaveText(/GAN-STA90 connected/)
+
+  // Inspection is off in this profile, so Space does nothing once connected.
+  await page.keyboard.press('Space', { delay: 500 })
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+  await expect(page.getByTestId('solve-count')).toHaveText('0')
+
+  await page.reload()
+  await dialog.getByRole('button', { name: 'Use keyboard timer' }).click()
+  await expect(dialog).toBeHidden()
+  await page.getByTestId('settings-button').click()
+  await expect(page.getByTestId('solve-entry-mode')).not.toContainText('Bluetooth')
+  await page.reload()
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+  await expect(dialog).toBeHidden()
+})
+
+test('a solve survives a lost connection and can be discarded', async ({ page }) => {
+  await addTimer(page)
+  await open(page)
+  await connect(page)
+  const count = page.getByTestId('solve-count')
+
+  await say(page, 3)
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'running')
+  await reach(page, false)
+  await page.keyboard.press('Space')
+  const dialog = page.getByTestId('bluetooth-timer-dialog')
+  await expect(dialog).toContainText('Lost GAN-STA90')
+  await reach(page, true)
+  await expect(dialog).toBeHidden({ timeout: 10_000 })
+  await say(page, 4, 0, 9, 0, 0)
+  await expect(count).toHaveText('1')
+
+  await say(page, 3)
+  await reach(page, false)
+  await page.keyboard.press('Space')
+  await dialog.getByRole('button', { name: 'Discard solve' }).click()
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+  await expect(count).toHaveText('1')
+})
+
+for (const [name, userAgent, text] of [
+  ['a browser without Bluetooth explains itself', 'Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0', 'Use Chrome or Edge'],
+  ['Chrome on Linux explains the setting it needs', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36', 'chrome://flags/#enable-experimental-web-platform-features'],
+] as const) {
+  test(name, async ({ page }) => {
+    await page.addInitScript((value) => {
+      Object.defineProperty(navigator, 'bluetooth', { value: undefined })
+      Object.defineProperty(navigator, 'userAgent', { value })
+    }, userAgent)
+    await open(page)
+    await choose(page)
+    const dialog = page.getByTestId('bluetooth-timer-dialog')
+    await expect(dialog).toContainText(text)
+    await expect(dialog.getByRole('button', { name: 'Connect' })).toHaveCount(0)
+    // Closing goes back to a timer that works.
+    await page.keyboard.press('Escape')
+    await page.getByTestId('settings-button').click()
+    await expect(page.getByTestId('solve-entry-mode')).toContainText('Timer')
+    await expect(page.getByTestId('solve-entry-mode')).not.toContainText('Bluetooth')
+  })
+}
