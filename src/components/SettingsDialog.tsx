@@ -32,6 +32,7 @@ import { CubeColorSettings } from './CubeColorSettings'
 import { InspectionVoiceSetting } from './InspectionVoiceSetting'
 import { SettingRow, SettingSelect, SettingToggle } from './SettingRow'
 import { ShortcutSettings } from './ShortcutSettings'
+import { SwipeSettings } from './SwipeSettings'
 import { StorageHealthPanel } from './StorageHealthPanel'
 import type { CustomAverageSetting, Settings } from '../types'
 import type { TrainingRenewals } from '../lib/training/controller'
@@ -244,6 +245,8 @@ interface SettingsDialogProps {
   onChange: (next: Partial<Settings>) => void
   /** Timing with a Bluetooth timer, which is kept on this device only. */
   bluetooth?: { active: boolean; status: string; onChoose: (on: boolean) => void }
+  /** Swipes on the phone timer, which are kept on this device only. */
+  swipes?: { enabled: boolean; onChange: (enabled: boolean) => void }
   backupContent: ReactNode
   backupBusy?: boolean
   /** False lets this window close although a backup is running. */
@@ -279,6 +282,7 @@ export function SettingsDialog({
   onDrawScrambleModeChange,
   onChange,
   bluetooth,
+  swipes,
   backupContent,
   backupBusy = false,
   closeLocked = backupBusy,
@@ -344,6 +348,7 @@ export function SettingsDialog({
           onDrawScrambleModeChange={onDrawScrambleModeChange}
           onChange={onChange}
           bluetooth={bluetooth}
+          swipes={swipes}
           backupContent={backupContent}
           backupBusy={backupBusy}
           closeLocked={closeLocked}
@@ -377,6 +382,7 @@ function SettingsContent({
   onDrawScrambleModeChange,
   onChange,
   bluetooth,
+  swipes,
   backupContent,
   backupBusy = false,
   closeLocked = backupBusy,
@@ -770,7 +776,7 @@ function SettingsContent({
               {...toggle('timerTypeToComment')} />
           </section>
 
-          {phone ? null : (
+          {phone ? swipes && <SwipeSettings {...swipes} /> : (
             <ShortcutSettings
               enabled={settings.keyboardShortcuts}
               onChange={next => onChange({ keyboardShortcuts: next })}

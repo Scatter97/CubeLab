@@ -82,12 +82,14 @@ import { useInspectionVoice } from './hooks/useInspectionVoice'
 import { useSolveShortcuts } from './hooks/useSolveShortcuts'
 import { useSolveUndo } from './hooks/useSolveUndo'
 import { useTimer } from './hooks/useTimer'
+import type { TimerSwipes } from './hooks/useTimerSwipe'
 import { useInspectionWarnings, useTimerAlerts } from './hooks/useTimerAlerts'
 import { useTimerKeyboard } from './hooks/useTimerKeyboard'
 import { useBluetoothTimer } from './hooks/useBluetoothTimer'
 import { BluetoothTimerDialog } from './components/BluetoothTimerDialog'
 import { bluetoothSupport } from './lib/bluetooth/support'
 import { loadBluetoothInput, saveBluetoothInput } from './lib/bluetooth/inputMode'
+import { loadTimerSwipes, saveTimerSwipes } from './lib/timerSwipes'
 import { useWeeklyRecapNotice } from './hooks/useWeeklyRecap'
 import { useWelcomeRoute } from './hooks/useWelcomeRoute'
 import { useAfterFirstPaint, usePostPaintValue } from './hooks/usePostPaintValue'
@@ -152,6 +154,7 @@ import type {
   Solve,
 } from './types'
 import { activeInspectionStartedAt, type TimerCompletion, type TimerInput } from './timer/machine'
+import type { SwipeAction } from './timer/swipe'
 
 const TrainingPage = lazy(() => import('./components/TrainingPage'))
 const TrainingHub = lazy(() => import('./components/training/TrainingHub'))
@@ -301,6 +304,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   }, [view])
   const { phone, landscape: phoneLandscape } = usePhoneLayout()
   const [phonePane, setPhonePane] = useState<PhonePane>('timer')
+  const [swipesOn, setSwipesOn] = useState(loadTimerSwipes)
   const [analyticsMode, setAnalyticsMode] = useState<AnalyticsMode>('solves')
   const [analyticsOpened, setAnalyticsOpened] = useState(() => ({ solves: view === 'analytics', algorithms: false }))
   const showAnalyticsMode = useCallback((mode: AnalyticsMode) => {
@@ -825,8 +829,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const askForBluetooth = useRef(() => {})
   const bluetoothTap = useRef(false)
   const timerPress = useCallback(
-    (input: TimerInput) => {
-      const at = performance.now()
+    (input: TimerInput, at = performance.now()) => {
       if (bluetoothTiming && view === 'timer') {
         // The Bluetooth timer starts and stops. A press here only asks for it
         // to be connected, or starts inspection.
@@ -1148,10 +1151,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   )
 
   const handleSetPenalty = useCallback(
-    (id: string, penalty: Penalty, savedMessage?: string) => {
-      whenSettled(setPenaltyWithUndo(id, penalty), (saved) => {
-        if (saved) {
-          if (savedMessage) showToast({ message: savedMessage })
+    (id: string, penalty: Penalty, saved?: { message: string; actionLabel?: string; onAction?: () => void }) => {
+      whenSettled(setPenaltyWithUndo(id, penalty), (ok) => {
+        if (ok) {
+          if (saved) showToast(saved)
           return
         }
         showToast({
@@ -1304,13 +1307,36 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       handleDelete(latestSolveId)
       return
     }
-    handleSetPenalty(latestSolveId, action.penalty, `Last solve: ${resultLabel(action.penalty)}`)
+    handleSetPenalty(latestSolveId, action.penalty, { message: `Last solve: ${resultLabel(action.penalty)}` })
   }, [canChangeScramble, dismissToast, handleDelete, handleRegenerate, handleSetPenalty, hasPrevious, latestSolveId, previousScramble, showToast, undoStack])
   useSolveShortcuts(
     settings.keyboardShortcuts && view === 'timer' && !timerActive && !modalOpen,
     timeEntryRef,
     handleShortcut,
   )
+
+  const latestPenalty = solves[0]?.penalty
+  const swipeLabel = (action: SwipeAction): string | null => {
+    if (action === 'scramble') return canChangeScramble ? 'New scramble' : null
+    if (!latestPenalty) return null
+    return action === 'delete' ? 'Delete solve' : latestPenalty === '+2' ? 'Remove +2' : '+2'
+  }
+  const handleSwipe = (action: SwipeAction) => {
+    if (action === 'scramble') handleRegenerate()
+    else if (latestSolveId && latestPenalty) {
+      if (action === 'delete') handleDelete(latestSolveId)
+      else {
+        const penalty = latestPenalty === '+2' ? 'none' : '+2'
+        handleSetPenalty(latestSolveId, penalty, {
+          message: `Last solve: ${resultLabel(penalty)}`,
+          actionLabel: 'Undo',
+          onAction: () => handleSetPenalty(latestSolveId, latestPenalty),
+        })
+      }
+    }
+  }
+  const swipes: TimerSwipes | undefined = phone && swipesOn && !modalOpen
+    ? { label: swipeLabel, run: handleSwipe, takeBackPress: timer.cancel } : undefined
 
   const handleOpenSiteReset = useCallback(() => {
     if (timer.state.status !== 'idle') return
@@ -1789,6 +1815,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               />
             ) : undefined}
             bluetooth={bluetoothStage}
+            swipes={swipes}
             onPress={timerPress}
             onRelease={timerRelease}
             onCancel={handleCancel}
@@ -2085,6 +2112,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           status: bluetoothTimer.status === 'connected' ? `${bluetoothTimer.name} is connected.`
             : bluetoothTimer.status === 'lost' ? `Lost ${bluetoothTimer.name}. Reconnecting…` : 'No timer is connected.',
           onChoose: chooseBluetoothInput,
+        }}
+        swipes={{
+          enabled: swipesOn,
+          onChange: on => {
+            setSwipesOn(on)
+            saveTimerSwipes(on)
+          },
         }}
         backupContent={<Suspense fallback={<p role="status">Loading backup controls…</p>}>{localFiles}</Suspense>}
         backupBusy={localBackupBusy || driveBusy}

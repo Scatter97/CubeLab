@@ -1,6 +1,7 @@
 import { useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { InspectionCountDirection, InspectionWarningVisualScope, Settings, Solve, TimerUpdateMode } from '../types'
 import { useRunningElapsed } from '../hooks/useRunningElapsed'
+import { useTimerSwipe, type TimerSwipes } from '../hooks/useTimerSwipe'
 import type { AlertTone } from '../lib/alerts'
 import { formatSolveTime, formatTimeWithPrecision } from '../lib/format'
 import {
@@ -11,8 +12,11 @@ import {
   type TimerState,
 } from '../timer/machine'
 import { SegmentClock, SolveDelta } from './SegmentClock'
-import { ResetIcon } from './Icons'
+import { RefreshIcon, ResetIcon, TrashIcon } from './Icons'
 import { averageAt, StageAverages, type TimerAverage } from './TimerAverages'
+import './timer-swipe.css'
+
+const SWIPE_ICONS = { delete: TrashIcon, plus2: null, scramble: RefreshIcon }
 
 function splitDecimalTime(value: string): ReactNode {
   const index = value.lastIndexOf('.')
@@ -74,7 +78,10 @@ interface TimerStageProps {
   runningAction?: string
   /** Current averages drawn below the digits. Typed entry draws its own. */
   averages?: TimerAverage[]
-  onPress: (input: TimerInput) => void
+  /** Swipes that act on the last solve and the scramble. Only phones give these. */
+  swipes?: TimerSwipes
+  /** `at` is when a touch landed, if the press was kept back to rule out a swipe. */
+  onPress: (input: TimerInput, at?: number) => void
   onRelease: (input: TimerInput) => void
   onCancel: () => void
 }
@@ -145,6 +152,7 @@ export function TimerStage({
   phaseStrip = null,
   runningAction = 'stop',
   averages = [],
+  swipes,
   onPress,
   onRelease,
   onCancel,
@@ -152,6 +160,19 @@ export function TimerStage({
   const result = latestResult ?? latestSolve
   const activePointer = useRef<number | null>(null)
   const pressedAverage = useRef<string | null>(null)
+  const surface = useRef<HTMLButtonElement>(null)
+  const swipe = useTimerSwipe({
+    swipes,
+    state,
+    disabled,
+    onRelease,
+    onPress: (input, at) => {
+      onPress(input, at)
+      // After the release, if the finger has already lifted. A swipe leaves focus alone.
+      queueMicrotask(() => surface.current?.focus({ preventScroll: true }))
+    },
+  })
+  const SwipeIcon = swipe.shown && SWIPE_ICONS[swipe.shown.action]
   const hidesRunningTime = timerUpdateMode === 'none'
   const elapsedMs = useRunningElapsed(
     state.status === 'running' && !hidesRunningTime ? state.startedAt : null, timerUpdateMode)
@@ -224,22 +245,34 @@ export function TimerStage({
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     pressedAverage.current = null
-    if (disabled) return
+    if (disabled && !swipes) return
+    if (activePointer.current !== null) {
+      // A finger resting on an average is not on the timer, so this one is the first.
+      if (!swipe.secondTouch()) return
+      activePointer.current = null
+    }
     // Pressing an average opens its solves. During a solve every press stops it.
-    if (state.status === 'idle' && event.button === 0 && activePointer.current === null) {
+    if (!disabled && state.status === 'idle' && event.button === 0) {
       pressedAverage.current = averageAt(event.currentTarget, event.clientX, event.clientY)
-      if (pressedAverage.current) return
+      if (pressedAverage.current) {
+        // A swipe may begin there too.
+        if (swipe.begin(event, false)) activePointer.current = event.pointerId
+        return
+      }
     }
     // A click may always ask for the Bluetooth timer.
     const asks = bluetooth !== null && !bluetooth.connected
     if (event.pointerType === 'mouse' && ((timerInputMode === 'keyboard' && !asks) || event.button !== 0)) return
-    if (activePointer.current !== null) return
 
+    const mayBeSwipe = swipe.begin(event)
+    // Capture the timing event before focus can force browser layout work.
+    if (!mayBeSwipe) {
+      if (disabled) return
+      onPress('pointer')
+    }
     event.preventDefault()
     activePointer.current = event.pointerId
-    // Capture the timing event before focus can force browser layout work.
-    onPress('pointer')
-    event.currentTarget.focus({ preventScroll: true })
+    if (!mayBeSwipe) event.currentTarget.focus({ preventScroll: true })
     try {
       event.currentTarget.setPointerCapture(event.pointerId)
     } catch {
@@ -250,8 +283,8 @@ export function TimerStage({
   const handlePointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (activePointer.current !== event.pointerId) return
     activePointer.current = null
-    event.preventDefault()
-    onRelease('pointer')
+    if (!pressedAverage.current) event.preventDefault()
+    if (!swipe.end(event)) onRelease('pointer')
   }
 
   const handleClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
@@ -261,8 +294,9 @@ export function TimerStage({
     averages.find(({ label }) => label === pressed)?.onOpen?.()
   }
 
-  // The rows are drawn inside one button, so it shows which one is hovered.
   const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (activePointer.current === event.pointerId) swipe.move(event)
+    // The rows are drawn inside one button, so it shows which one is hovered.
     if (event.pointerType !== 'mouse' || state.status !== 'idle') return
     const hovered = averageAt(event.currentTarget, event.clientX, event.clientY)
     if (hovered) event.currentTarget.dataset.hoveredAverage = hovered
@@ -273,7 +307,7 @@ export function TimerStage({
     pressedAverage.current = null
     if (activePointer.current !== event.pointerId) return
     activePointer.current = null
-    onCancel()
+    if (!swipe.cancel()) onCancel()
   }
 
   const accessibleLabel = (() => {
@@ -347,18 +381,22 @@ export function TimerStage({
         </span>
       ) : null}
       {entry ?? <button
+        ref={surface}
         type="button"
         className="timer-surface"
         data-testid="timer-surface"
         data-phase={state.status}
         data-hands={bluetooth?.hands}
         data-input-mode={timerInputMode}
-        disabled={disabled}
+        // A disabled button gets no touches, and the last solve can still be
+        // changed while the next scramble loads.
+        disabled={disabled && !swipes}
+        aria-disabled={disabled || undefined}
         aria-label={accessibleLabel}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
-        onPointerMove={averages.length ? handlePointerMove : undefined}
+        onPointerMove={averages.length || swipes ? handlePointerMove : undefined}
         onPointerLeave={event => { delete event.currentTarget.dataset.hoveredAverage }}
         // A click on an average leaves focus where it was.
         onMouseDown={event => { if (pressedAverage.current) event.preventDefault() }}
@@ -427,6 +465,17 @@ export function TimerStage({
           <ResetIcon size={14} />
           Reset
         </button>
+      ) : null}
+
+      {swipe.shown ? (
+        <span
+          className={`timer-swipe is-${swipe.shown.action}${swipe.shown.commits ? ' is-ready' : ''}`}
+          data-testid="timer-swipe"
+          aria-hidden="true"
+        >
+          {SwipeIcon && <SwipeIcon size={18} />}
+          {swipe.shown.label}
+        </span>
       ) : null}
 
       {overlay}

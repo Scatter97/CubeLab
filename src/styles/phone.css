@@ -296,6 +296,24 @@
   color: var(--solve-record);
 }
 
+/* Undo is the way back from a swipe on the timer, so it has to fit a thumb. */
+.is-phone .toast {
+  padding: 4px 4px 4px 12px;
+  font-size: 0.85rem;
+}
+
+.is-phone .toast-action {
+  min-width: 60px;
+  min-height: 44px;
+  font-size: 0.85rem;
+}
+
+.is-phone .toast-dismiss {
+  width: 44px;
+  height: 44px;
+  font-size: 1.2rem;
+}
+
 /* Landscape: left rail, clock in the middle, session column on the right. */
 .app-shell.is-phone-landscape {
   padding-left: calc(76px + env(safe-area-inset-left));

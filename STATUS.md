@@ -5,6 +5,28 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Swipes on the phone timer — 2026-12-29 (not released)
+
+On the stopped timer in the phone layout, a swipe left deletes the last solve, up adds or
+removes its +2 and down brings a new scramble. A label names the action and fills once
+letting go will run it. A touch is kept from the timer for up to 150 ms, or 300 ms while
+it moves, and then passed on with the time it landed, so holds and inspection keep their
+length. Stops are never delayed, and a hold that is long enough always starts. A swipe
+may begin on ao5 or ao12, which still open on a tap. **Settings → Timer → Swipes on the
+timer** is saved on the device, so no schema changed. The text, **Undo** and **×** in every
+phone message are larger.
+
+**Verification** — typecheck and lint pass, and so does the full Vitest suite (2,404).
+`timer-swipes` passes in Chromium (7) and in Firefox and WebKit (6 each; the case with real
+touches only runs in Chromium). Chromium `phone-layout`, `responsive-timer`, `timer`,
+`timer-response`, `timer-averages`, `bluetooth-timer`, `typed-entry`, `settings-redesign`,
+`shortcuts`, `accessibility` and `single-tab`: 243 of 245. `phone-layout`,
+`responsive-timer` and `timer-averages`: 40 of 41 in Firefox and 38 of 41 in WebKit. The
+failures are the known Training loading skeleton cases in `phone-layout` (278), and the
+mobile 3×3 FM case in `timer`, which waited more than 30 seconds for its first scramble.
+It passed 4 of 6 repeats; the desktop case, which has no swipes, needed 26 seconds. Not
+run: the full Playwright suite. Not tried on a physical phone.
+
 ## PB cards — 2026-12-29 (0.16.261229:0)
 
 A new single, ao5 or ao12 personal best offers a square picture with the time, the

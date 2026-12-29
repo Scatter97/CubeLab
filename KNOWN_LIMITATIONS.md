@@ -123,6 +123,11 @@ These are current boundaries; dated repair details are in the
   and 360 × 640, not on a physical phone, and Analytics and Training keep
   their existing narrow layouts.
 
+- **Swipes on the timer need the phone layout and a touch screen.** A phone
+  whose landscape viewport is wider than 900 px gets the desktop layout and so
+  has none. Typing mode and Training have none either. They were tested with
+  simulated touches, not on a physical phone.
+
 - **Floating tools can cover the readout.** Tool panels do not
   participate in the readout's layout, so opening, dragging, resizing, or
   switching tools cannot move the timer. A panel stays where it is

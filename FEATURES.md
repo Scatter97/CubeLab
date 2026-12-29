@@ -802,6 +802,7 @@ session-summary display and Analytics preferences remain global.
 | Preference | Initial behavior | Scope |
 | --- | --- | --- |
 | Draw Scramble visualization | 2D net (`net`); alternative `3d` | Local `cubelab:drawScrambleMode:v1`, edited in Settings → Appearance → Scramble preferences; outside `Settings`, native backup and settings sync. |
+| Swipes on the timer | On | Local `cubelab:timerSwipes:v1`, edited in Settings → Timer in the phone layout; outside every backup. On the stopped timer, left deletes the last solve, up adds or removes +2 and down brings a new scramble. |
 | Scramble seed | Off, random scrambles | Local `cubelab:scrambleSeed:v1`: the seed, its version and the next number for each event. Outside every backup. |
 | Floating panel visibility | Closed | Local `cubelab:toolPanelOpen:v1`. |
 | Floating panel geometry | Default position/size constrained to stage | Local `cubelab:toolPanelLayout:v1`; end-of-gesture persistence. |

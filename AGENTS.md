@@ -62,6 +62,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Global timer keys, timer alerts and inspection warnings | `src/hooks/useTimerKeyboard.ts`, `src/lib/keyboardTargets.ts`, `src/hooks/useTimerAlerts.ts` |
 | Timer transitions and inspection penalties | `src/timer/machine.ts`, `src/hooks/useTimer.ts` |
 | Keyboard shortcuts and undo for the last solve | `src/lib/shortcuts.ts`, `src/hooks/useSolveShortcuts.ts`, `src/hooks/useSolveUndo.ts`, `src/components/ShortcutSettings.tsx`, `e2e/shortcuts.spec.ts` |
+| Phone swipes on the stopped timer | `src/timer/swipe.ts`, `src/hooks/useTimerSwipe.ts`, `src/lib/timerSwipes.ts`, `src/components/SwipeSettings.tsx`, `e2e/timer-swipes.spec.ts` |
 | Spoken inspection calls | `src/lib/inspectionVoice.ts`, `src/assets/voice/`, `src/hooks/useInspectionVoice.ts`, `src/components/InspectionVoiceSetting.tsx`, `e2e/inspection-voice.spec.ts` |
 | Bluetooth timers and events from outside timers | `src/timer/external.ts`, `src/lib/bluetooth/`, `src/hooks/useBluetoothTimer.ts`, `src/components/BluetoothTimerDialog.tsx`, `e2e/bluetooth-timer.spec.ts` |
 | Typed solve entry (Add solves by → Typing) | `src/lib/timeEntry.ts`, `src/components/TimeEntry.tsx`, `e2e/typed-entry.spec.ts` |

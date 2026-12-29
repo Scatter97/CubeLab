@@ -1,0 +1,39 @@
+/* What a swipe on the phone timer will do. It stays above the finger, and fills
+   with its color once letting go runs the action. */
+.timer-swipe {
+  --swipe: var(--accent);
+  --swipe-text: var(--accent-strong);
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 3;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 16px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--swipe-text);
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  transform: translateX(-50%);
+}
+
+.timer-swipe.is-plus2 {
+  --swipe: var(--warning);
+  --swipe-text: var(--warning);
+}
+
+.timer-swipe.is-delete {
+  --swipe: var(--danger);
+  --swipe-text: var(--danger);
+}
+
+.timer-swipe.is-ready {
+  color: var(--on-accent);
+  background: var(--swipe);
+  border-color: var(--swipe);
+}

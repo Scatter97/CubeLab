@@ -873,6 +873,15 @@ layout. A bottom bar switches **Timer**, **Solves**, **Analytics** and
   **Note** for the latest solve and its last five results. A second tap on +2
   or DNF clears it. Note and any recent result open the solve's details, where
   the trash button deletes it with the usual Undo.
+- **Swipe on the timer** while it is stopped: left deletes the last solve, up
+  adds or removes its +2 (on a DNF it changes the result to +2) and down brings
+  a new scramble. A label says what letting go will do, and sliding back cancels.
+  The message after a delete or +2 has **Undo**; **Last scramble** brings the
+  previous scramble back. Holding still for the timer works as before, and a
+  hold that is ready always starts, however far the finger then moves. Swipes do
+  nothing during inspection, a solve or the half second after one, and nothing
+  in Typing mode. **Settings → Timer → Swipes on the timer** turns them off on
+  this device.
 - **Solves** shows Statistics, Time Trend and the full solve list. The header
   keeps the session picker and Settings and swaps Backup for **New session**
   and the session gear.
@@ -902,6 +911,7 @@ and wider).
 | Set the last solve to OK, +2 or DNF | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> |
 | Delete the last solve | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Backspace</kbd> |
 | Undo a result change or deletion | <kbd>Ctrl</kbd>+<kbd>Z</kbd> |
+| Delete the last solve, add or remove its +2, or get a new scramble on a phone | Swipe left, up or down on the stopped timer |
 | Last or next scramble | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> or <kbd>→</kbd> |
 | Enter your own scramble | Click the pencil button beside **Next scramble**, type or paste the scramble, and press <kbd>Enter</kbd>. <kbd>Esc</kbd> or the pencil again cancels. The text is used as typed (extra spaces and line breaks collapse); it is not checked against the event's notation. **Next scramble** returns to the generated queue. |
 | Solve a list of scrambles in order | Click the pencil button and paste the list, one scramble on each line, then press <kbd>Enter</kbd>. Numbers in front are ignored. <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line. The label above the scramble shows your place, such as **3 of 12**, and its **×** skips the rest. Generated scrambles return after the last one |
