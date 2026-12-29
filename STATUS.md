@@ -13,6 +13,13 @@ the phase times already saved (`src/lib/solveBreakdown.ts`), and solve details i
 Analytics list them. The analysis is added last to saved layouts. No schema changed;
 older complete backups still open (see `tests/fixtures/storage/README.md`).
 
+**Verification** — typecheck and lint pass. Full Vitest: 2,397 of 2,398; "every supported
+event" timed out on a busy computer, also alone, and a separate pass then generated every
+event (up to 18 seconds for one). `solve-breakdown`, `analytics` and `analytics-layout`:
+39 of 39 in Chromium, Firefox and WebKit. `phased-sessions`, `full-backup` and
+`experimental-ui`: 13 of 13 in Chromium. With 100,000 made-up phased solves the breakdown
+takes about 0.15 seconds to work out. Not run: the full Playwright suite.
+
 ## F2L, COLL and ZBLL Training — 2026-12-29 (0.13.261229:0)
 
 Training has five sets: F2L (41 cases), OLL, PLL, COLL (40) and ZBLL (472). Behavior is
