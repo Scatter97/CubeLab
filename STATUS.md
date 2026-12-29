@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.16.261229:0`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.17.261229:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Swipes on the phone timer — 2026-12-29 (not released)
+## Swipes on the phone timer — 2026-12-29 (0.17.261229:0)
 
 On the stopped timer in the phone layout, a swipe left deletes the last solve, up adds or
 removes its +2 and down brings a new scramble. A label names the action and fills once
@@ -14,18 +14,21 @@ it moves, and then passed on with the time it landed, so holds and inspection ke
 length. Stops are never delayed, and a hold that is long enough always starts. A swipe
 may begin on ao5 or ao12, which still open on a tap. **Settings → Timer → Swipes on the
 timer** is saved on the device, so no schema changed. The text, **Undo** and **×** in every
-phone message are larger.
+phone message are larger. A PB card offer that waits behind an **Undo** is dropped when its
+solve is deleted meanwhile; it used to appear anyway.
 
-**Verification** — typecheck and lint pass, and so does the full Vitest suite (2,404).
-`timer-swipes` passes in Chromium (7) and in Firefox and WebKit (6 each; the case with real
-touches only runs in Chromium). Chromium `phone-layout`, `responsive-timer`, `timer`,
-`timer-response`, `timer-averages`, `bluetooth-timer`, `typed-entry`, `settings-redesign`,
-`shortcuts`, `accessibility` and `single-tab`: 243 of 245. `phone-layout`,
-`responsive-timer` and `timer-averages`: 40 of 41 in Firefox and 38 of 41 in WebKit. The
-failures are the known Training loading skeleton cases in `phone-layout` (278), and the
-mobile 3×3 FM case in `timer`, which waited more than 30 seconds for its first scramble.
-It passed 4 of 6 repeats; the desktop case, which has no swipes, needed 26 seconds. Not
-run: the full Playwright suite. Not tried on a physical phone.
+**Verification** — on the release: typecheck, lint (0 errors), the full Vitest suite
+(2,548, which includes the `check:data` files) and a production build pass.
+`timer-swipes`, `phone-layout`, `responsive-timer`, `timer-averages`, `pb-card` and
+`weekly-recap` pass in Chromium (64), Firefox and WebKit (62 each; two cases need
+Chromium). Just before the PB card fix, Chromium also passed those and `timer`,
+`timer-response`, `timer-stability`, `bluetooth-timer`, `typed-entry`,
+`settings-redesign`, `shortcuts`, `accessibility`, `single-tab`, `about` and
+`phased-sessions` (292 in all). The new case for that fix failed 3 of 3 times without it.
+At four phone sizes in a silent headless Chromium, the swipes worked with the weekly recap
+row showing, and the PB card message stayed clear of the timer. On screens up to 360
+pixels wide with that row showing, the label covers the top of the time while the finger
+is down. Not run: the rest of the Playwright suite. Not tried on a physical phone.
 
 ## PB cards — 2026-12-29 (0.16.261229:0)
 

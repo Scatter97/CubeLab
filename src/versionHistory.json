@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.17.261229:0",
+    "title": "Swipes on the phone timer",
+    "changes": [
+      "Added swipes on the stopped timer on phones. Swipe left to delete the last solve, up to add or remove +2, and down for a new scramble. A label shows what will happen before you let go, and Undo takes it back.",
+      "Added a switch for the swipes to Settings, under Timer. Each phone keeps its own choice.",
+      "Made pop-up messages larger on phones, so Undo is easier to tap.",
+      "Fixed the PB card message, which could appear for a solve you had already deleted."
+    ]
+  },
+  {
     "version": "0.16.261229:0",
     "title": "PB cards",
     "changes": [
