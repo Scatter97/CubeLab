@@ -55,12 +55,12 @@
   flex-wrap: wrap;
   gap: 8px 12px;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
 }
 
-/* Keeps the button at the right, beside the csTimer layout's tag. */
-.training-hub-header > .button {
-  margin-left: auto;
+/* Keeps the buttons and the csTimer layout's tag at the right, also on a second line. */
+.training-hub-header > h1 {
+  margin-right: auto;
 }
 
 .training-hub-mode-tag {

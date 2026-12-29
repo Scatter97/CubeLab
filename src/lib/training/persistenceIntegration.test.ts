@@ -17,7 +17,7 @@ import { stripRetiredAlgorithmTracking } from './retiredAlgorithmTracking'
 let model: Cube3Model
 beforeAll(async () => { model = await loadCube3Model() })
 
-it.each(TRAINING_CATEGORIES)('persists actual verified generator output for %s', (categoryId) => {
+it.each(TRAINING_CATEGORIES.filter(category => category !== 'cross:execution'))('persists actual verified generator output for %s', (categoryId) => {
   const setId = trainingSetOf(categoryId)
   const mode = categoryId.endsWith(':recognition') ? 'recognition' : 'execution'
   const caseId = FIXTURE_CASE[setId]

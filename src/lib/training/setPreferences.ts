@@ -1,10 +1,16 @@
 /** Per-set preferences and counters. A set that was never used has no stored entry. */
+import { crossCaseId } from './catalog/crossCases'
 import { trainingCasesOf } from './catalog/trainingCases'
+import type { TrainingCaseDefinition } from './catalog/types'
 import { TRAINING_SETS, type PerTrainingSet, type TrainingCaseId, type TrainingPreferences, type TrainingSetId, type TrainingSetPreferences } from './types'
 
+/** ZBLL starts with one family, as all 472 cases at once is not a way to learn it. The cross starts on white. */
+const FIRST_CASES: Readonly<Partial<Record<TrainingSetId, (item: TrainingCaseDefinition) => boolean>>> = {
+  zbll: (item) => item.groupId === 'T', cross: (item) => item.id === crossCaseId(['U']),
+}
+
 function defaults(setId: TrainingSetId): TrainingSetPreferences {
-  // ZBLL starts with one family. All 472 cases at once is not a way to learn it.
-  const cases = trainingCasesOf(setId).filter((item) => setId !== 'zbll' || item.groupId === 'T')
+  const cases = trainingCasesOf(setId).filter(FIRST_CASES[setId] ?? (() => true))
   return {
     enabledCaseIds: cases.map((item) => item.id as TrainingCaseId), difficultCaseIds: [],
     includeSetupMoves: false, selectedPresetId: null,

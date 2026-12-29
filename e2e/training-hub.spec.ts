@@ -53,7 +53,7 @@ for (const width of [1440, 320]) {
 
     const hub = page.getByRole('main', { name: 'Training Hub' })
     await expect(hub).toBeVisible()
-    const set = hub.getByRole('group', { name: 'Algorithm set' })
+    const set = hub.getByRole('group', { name: 'Training set' })
     const mode = hub.getByRole('group', { name: 'Practice type' })
     const name = hub.getByRole('textbox', { name: 'Session name' })
     await expect(set.getByRole('button', { name: 'PLL', exact: true })).toHaveAttribute('aria-pressed', 'true')

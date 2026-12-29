@@ -1,0 +1,163 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { mixCaseSet } from '../src/lib/dailyMix'
+import { DEFAULT_SETTINGS, SESSIONS_VERSION, SETTINGS_STORAGE_VERSION } from '../src/lib/storage'
+import type { TrainingData } from '../src/lib/training/types'
+import type { Settings } from '../src/types'
+import { settleColors } from './interactions'
+import { readLiveRepository } from './liveRepository'
+
+const TIMER = '[data-testid="timer-surface"]'
+const DAY = 86_400_000
+
+/** Two 3×3 sessions with 130 solves from yesterday and before: the ao100 is 15.62 and was 16.02 a month ago. */
+async function openWithSolves(page: Page, settings: Partial<Settings> = {}) {
+  const now = Date.now()
+  const solve = (id: string, rawMs: number, createdAt: number) => ({ id, event: '333', rawMs, penalty: 'none', scramble: 'R U', comment: '', createdAt })
+  const recent = Array.from({ length: 100 }, (_, i) => solve(`n${i}`, 15_620, now - DAY - i * 45_000))
+  const old = Array.from({ length: 100 }, (_, i) => solve(`o${i}`, 16_020, now - 40 * DAY - i * 45_000))
+  const session = (id: string, event: string, solves: unknown[]) => ({ id, name: id, event, createdAt: now - 60 * DAY, updatedAt: now, solves })
+  await page.addInitScript(([sessions, saved]) => {
+    if (localStorage.getItem('cubelab:sessions:v1')) return
+    localStorage.setItem('cubelab:sessions:v1', sessions)
+    localStorage.setItem('cubelab:settings:v1', saved)
+  }, [
+    JSON.stringify({ version: SESSIONS_VERSION, activeSessionId: '2x2', sessions: [session('2x2', '222', []), session('Recent', '333', recent), session('Old', '333', old)] }),
+    JSON.stringify({ version: SETTINGS_STORAGE_VERSION, settings: { ...DEFAULT_SETTINGS, ...settings } }),
+  ] as const)
+  await page.goto('/')
+}
+const openHub = (page: Page) => page.getByTestId('training-nav').click()
+const card = (page: Page) => page.getByRole('region', { name: 'Today', exact: true })
+const row = (page: Page, block: string) => card(page).locator(`[data-block="${block}"]`)
+const training = async (page: Page) => JSON.parse((await readLiveRepository(page)).trainingRaw!) as TrainingData
+
+async function setGoal(page: Page, target: string) {
+  await page.getByRole('button', { name: 'Set a goal' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Set a goal' })
+  await dialog.getByTestId('goal-event').click()
+  await page.getByRole('option', { name: '3×3', exact: true }).click()
+  await dialog.getByRole('textbox', { name: 'Target time' }).fill(target)
+  await dialog.getByRole('button', { name: 'Save goal' }).click()
+}
+
+async function attempt(page: Page) {
+  await expect(page.locator(TIMER)).toBeEnabled({ timeout: 20_000 })
+  await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+  await page.keyboard.down('Space')
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'ready')
+  await page.keyboard.up('Space')
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'running')
+  await page.waitForTimeout(80)
+  await page.keyboard.press('Space')
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+}
+
+async function endSession(page: Page) {
+  await page.getByRole('region', { name: 'Current session' }).getByRole('button', { name: 'End session', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
+}
+
+test('a goal shows its progress in the Hub and starts each part of the mix', async ({ page }) => {
+  await openWithSolves(page)
+  await openHub(page)
+  await expect(card(page)).toHaveCount(0)
+  await setGoal(page, '16')
+  const dialog = page.getByRole('dialog', { name: 'Set a goal' })
+  await expect(dialog.getByRole('alert')).toHaveText('Your ao100 is already 15.62. Choose a faster time.')
+  await dialog.getByRole('textbox', { name: 'Target time' }).fill('15')
+  await dialog.getByRole('button', { name: 'Save goal' }).click()
+
+  await expect(card(page)).toContainText('3×3 ao100 under 15.00')
+  await expect(page.getByTestId('today-current')).toHaveText('15.62')
+  await expect(card(page)).toContainText('0.62 to go · 0.40 faster in 30 days')
+  await expect(row(page, 'cross')).toContainText('0 of 10')
+  await expect(row(page, 'cases')).toContainText('0 of 30')
+  await expect(row(page, 'solves')).toContainText('0 of 20')
+
+  // A cross session, which the mix then continues.
+  await row(page, 'cross').getByRole('button').click()
+  await attempt(page)
+  await expect(page.getByTestId('shortest-cross')).toContainText('Shortest cross')
+  await endSession(page)
+  await expect(row(page, 'cross')).toContainText('1 of 10')
+  await row(page, 'cross').getByRole('button', { name: 'Continue Cross' }).click()
+  await attempt(page)
+  await endSession(page)
+  await expect(row(page, 'cross')).toContainText('2 of 10')
+
+  // Weak cases of today's set. The Hub keeps its own choices.
+  const before = (await training(page)).preferences
+  await row(page, 'cases').getByRole('button').click()
+  await expect.poll(async () => (await training(page)).activeVisitId).not.toBeNull()
+  const data = await training(page)
+  expect(data.visits).toHaveLength(2)
+  const visit = data.visits.at(-1)!
+  const now = new Date()
+  const set = mixCaseSet(new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime())
+  expect(visit.startedCategoryId).toBe(`${set}:execution`)
+  expect(visit.session!.name).toBe(`Daily ${set.toUpperCase()}`)
+  expect(visit.session!.cases).toHaveLength(5)
+  expect(data.preferences).toEqual(before)
+  await attempt(page)
+  await endSession(page)
+  await expect(row(page, 'cases')).toContainText('1 of 30')
+
+  // Solves open the latest 3×3 session on the Timer.
+  await row(page, 'solves').getByRole('button').click()
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+  await expect.poll(async () => (await readLiveRepository(page)).sessions!.activeSessionId).toBe('Recent')
+
+  await page.reload()
+  await openHub(page)
+  await expect(card(page)).toContainText('3×3 ao100 under 15.00')
+  await card(page).getByRole('button', { name: 'Edit goal' }).click()
+  await page.getByRole('dialog', { name: 'Edit goal' }).getByRole('button', { name: 'Remove goal' }).click()
+  await expect(card(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Set a goal' })).toBeVisible()
+})
+
+const GOAL = { event: '333', average: 'ao5', targetMs: 15_000, minutes: 15, setAt: Date.now() - DAY } as const
+
+test('the Timer tool counts solves as they are saved', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('cubelab:currentTool:v1', 'today')
+    localStorage.setItem('cubelab:toolPanelOpen:v1', 'true')
+  })
+  await openWithSolves(page, { practiceGoal: GOAL, inspectionEnabled: false })
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+  // The open session is for the 2×2.
+  await row(page, 'solves').getByRole('button', { name: 'Start Solves' }).click()
+  await expect(row(page, 'solves').getByRole('button')).toHaveCount(0)
+  await expect(row(page, 'solves')).toContainText('0 of 10')
+  // A new panel shows all of it without scrolling.
+  expect(await page.locator('.tool-today').evaluate((tool) => tool.scrollHeight - tool.clientHeight)).toBe(0)
+  await attempt(page)
+  await expect(row(page, 'solves')).toContainText('1 of 10')
+  await page.keyboard.press('Control+Shift+Backspace')
+  await expect(row(page, 'solves')).toContainText('0 of 10')
+  await page.keyboard.press('Control+z')
+  await expect(row(page, 'solves')).toContainText('1 of 10')
+  await row(page, 'cross').getByRole('button').click()
+  await expect(page.getByTestId('training-scramble')).toBeVisible({ timeout: 20_000 })
+})
+
+for (const width of [320, 390, 1280]) for (const timerLayout of ['separate', 'cstimer'] as const) {
+  test(`fits at ${width}px in the ${timerLayout} layout`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 720 })
+    await openWithSolves(page, { practiceGoal: GOAL, timerLayout })
+    await openHub(page)
+    await expect(card(page)).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+    for (const box of await card(page).locator('li, p, header, button').all()) {
+      const fits = await box.evaluate((element) => element.scrollWidth <= element.clientWidth + 4)
+      expect(fits, await box.innerText()).toBe(true)
+    }
+    await settleColors(page)
+    expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([])
+    await card(page).getByRole('button', { name: 'Edit goal' }).click()
+    await expect(page.getByRole('dialog', { name: 'Edit goal' })).toBeVisible()
+    await settleColors(page)
+    expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([])
+  })
+}

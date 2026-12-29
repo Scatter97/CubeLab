@@ -5,7 +5,7 @@ import type { TrainingController } from '../../lib/training/controller'
 import { calculateTrainingReport } from '../../lib/training/reports'
 import { TrainingDialog } from './TrainingDialog'
 import { TrainingSessionReport } from './TrainingSessionReport'
-import { trainingCategoryLabel } from '../../lib/training/statisticsView'
+import { trainingCategoryLabel } from '../../lib/training/names'
 
 export function TrainingReportsDialog({ data, controller, onOpenAttempt, onClose, toastHostRef, requiredId, reviewId, closeDisabled }: { data: TrainingData; controller: TrainingController; onOpenAttempt: (id: string) => void; onClose: () => void; toastHostRef?: RefCallback<HTMLDivElement>; requiredId?: string; reviewId?: string; closeDisabled?: boolean }) {
   const [id, setId] = useState<string | null>(null)

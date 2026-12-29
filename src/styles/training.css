@@ -184,6 +184,9 @@
 .training-last-time { font: 600 var(--type-body) var(--font-mono); }
 .training-last-content .button { min-height: 25px; }
 .training-last-content .training-actions { grid-column: 1 / -1; margin: 2px 0; }
+.training-shortest-cross { display: grid; gap: 2px; min-height: 2.8em; font-size: var(--type-body); }
+.training-shortest-cross small { color: var(--text-muted); font-size: var(--type-sm); }
+.training-last-content .training-shortest-cross { grid-column: 1 / -1; }
 .training-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 10px; margin: 10px 0; }
 .training-stat-grid dt { color: var(--text-muted); font-size: var(--type-sm); }
 .training-stat-grid dd { margin: 3px 0 0; color: var(--text); font-size: .85rem; font-variant-numeric: tabular-nums; }
@@ -569,6 +572,16 @@
   font-weight: 600;
 }
 
+.training-hub-colors {
+  display: grid;
+  gap: 7px;
+  justify-items: start;
+  font-size: var(--type-body);
+}
+
+.training-hub-colors > :first-child { font-weight: 600; }
+.training-hub-colors .face-toggles > * { flex: 0 0 26px; height: 24px; }
+
 .training-hub-panel p {
   margin: 0;
 }
@@ -829,11 +842,19 @@
   min-height: 0;
 }
 
-.is-one-page .training-hub-recent {
+.is-one-page .training-hub-main {
   display: flex;
   flex-direction: column;
   grid-row: 1 / -1;
   grid-column: 2;
+  gap: 12px;
+  min-height: 0;
+}
+
+.is-one-page .training-hub-recent {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
   min-height: 0;
   container: training-recent / inline-size;
 }
@@ -842,7 +863,7 @@
 .is-one-page .training-hub-header h1 { font-size: 1.1rem; }
 .is-one-page .training-hub-category { grid-template-columns: minmax(0, 1fr); }
 
-/* The label sits beside its buttons, so five sets do not take height from the calendar. */
+/* The label sits beside its buttons, so the sets do not take height from the calendar. */
 .is-one-page .training-hub-switch legend {
   float: left;
   width: 94px;
@@ -850,9 +871,17 @@
   line-height: 30px;
 }
 
-.is-one-page .training-hub-switch .competition-kind-toggle { gap: 6px; }
+.is-one-page .training-hub-switch .competition-kind-toggle { gap: 4px; }
 
-.is-one-page .training-hub-switch .button { min-height: 30px; }
+.is-one-page .training-hub-switch .button { min-height: 30px; padding-inline: 6px; }
+
+.is-one-page .training-hub-colors {
+  grid-template-columns: 94px auto;
+  gap: 0;
+  align-items: center;
+  justify-content: start;
+  min-height: 30px;
+}
 
 /* F2L has no recognition practice. */
 .training-hub-switch .button:disabled,

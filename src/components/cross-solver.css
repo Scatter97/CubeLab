@@ -18,33 +18,6 @@
   min-height: 24px;
 }
 
-.cross-solver-colors {
-  display: flex;
-  flex: none;
-  gap: 8px;
-  justify-content: center;
-}
-
-.cross-solver-colors button {
-  flex: 0 1 24px;
-  min-width: 0;
-  height: 20px;
-  padding: 0;
-  border: 1px solid var(--line-strong);
-  border-radius: 4px;
-}
-
-/* A ring with a gap shows on every sticker color. */
-.cross-solver-colors button[aria-pressed='true'] {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
-}
-
-.cross-solver-colors button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .cross-solver-answer {
   display: grid;
   flex: 1;
@@ -58,12 +31,6 @@
   user-select: text;
 }
 
-.cross-solver code {
-  font-family: var(--font-mono);
-  font-weight: 600;
-}
-
-.cross-solver-turn,
 .cross-solver small {
   color: var(--text-muted);
 }
@@ -108,13 +75,4 @@
 .cross-solver-pair i {
   width: 8px;
   height: 12px;
-}
-
-/* Most answers arrive at once, so the text only shows when one does not. */
-.cross-solver-wait {
-  animation: cross-solver-wait 0s 200ms both;
-}
-
-@keyframes cross-solver-wait {
-  from { visibility: hidden; }
 }

@@ -6,7 +6,7 @@ import { calibration, NOW, setup } from './persistenceFixtures.test-support'
 import { stripRetiredAlgorithmTracking } from './retiredAlgorithmTracking'
 import { appendTrainingAttempt, correctTrainingAttribution, createTrainingAttempt, finishTrainingVisit, removeArchivedTrainingSession } from './records'
 import { createEmptyTrainingData, deserializeTrainingData, saveTraining, serializeTrainingData } from './storage'
-import type { TrainingCaseId, TrainingCategoryId, TrainingMode } from './types'
+import type { TrainingCaseId, TrainingCaseSetupSnapshot, TrainingCategoryId, TrainingMode } from './types'
 import { acknowledgeTrainingReport, beginTrainingSession, pendingTrainingReports, transitionTrainingVisit, type TrainingVisitEvent } from './visits'
 
 function chooseCase(caseId: TrainingCaseId) {
@@ -123,16 +123,17 @@ describe('visit-backed Training session foundation', () => {
   it('only accepts attempts prepared with the captured case and revision', () => {
     const active = beginTrainingSession(createEmptyTrainingData(), executionSession())
     const attempt = namedAttempt('execution')
+    const attemptSetup = attempt.setup as TrainingCaseSetupSnapshot
     const differentCase = chooseCase('oll:26')
-    const wrongCase = { ...attempt.setup, generatorAlgorithm: differentCase.algorithm, generated: {
-      ...attempt.setup.generated, caseId: differentCase.caseId, targetAlgorithmId: differentCase.algorithm.id,
+    const wrongCase = { ...attemptSetup, generatorAlgorithm: differentCase.algorithm, generated: {
+      ...attemptSetup.generated, caseId: differentCase.caseId, targetAlgorithmId: differentCase.algorithm.id,
       targetAlgorithmNotation: differentCase.algorithm.notation!, verification: {
-        ...attempt.setup.generated.verification, identity: differentCase.caseId,
+        ...attemptSetup.generated.verification, identity: differentCase.caseId,
         canonicalSignature: STANDARD_CASE_BY_ID.get(differentCase.caseId)!.canonicalSignature,
       },
     } }
-    const wrongGenerator = { ...attempt.setup, generatorAlgorithm: { ...attempt.setup.generatorAlgorithm, revision: 2 } }
-    const wrongNotation = { ...attempt.setup, generatorAlgorithm: { ...attempt.setup.generatorAlgorithm, notation: 'R U' } }
+    const wrongGenerator = { ...attemptSetup, generatorAlgorithm: { ...attemptSetup.generatorAlgorithm, revision: 2 } }
+    const wrongNotation = { ...attemptSetup, generatorAlgorithm: { ...attemptSetup.generatorAlgorithm, notation: 'R U' } }
     expect(() => appendTrainingAttempt(active, namedAttempt('execution', { setup: setup('pll') }))).toThrow()
     expect(() => appendTrainingAttempt(active, namedAttempt('execution', { setup: wrongCase, preferredAlgorithm: differentCase.algorithm }))).toThrow()
     expect(() => appendTrainingAttempt(active, namedAttempt('execution', { setup: wrongGenerator }))).toThrow()

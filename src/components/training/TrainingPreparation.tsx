@@ -19,6 +19,7 @@ interface Props {
 }
 
 const STOP_WHEN: Readonly<Record<TrainingSetId, string>> = {
+  cross: 'Plan for as long as you like. Stop when the cross is solved.',
   f2l: 'Stop when the front-right pair is in its slot. The last layer can remain unsolved.',
   oll: 'Stop after OLL orientation. PLL can remain unsolved.',
   pll: 'Stop after PLL, including AUF if needed.',
@@ -30,7 +31,8 @@ export function TrainingPreparation({ state, controller, selectedCategory, setId
   const { category, setup, calibration, preparing, pendingSave, error } = state
   const generated = setup?.generated
   const matchesCategory = generated && category === `${generated.setId}:${generated.mode}`
-  const target = showUpcomingCase && matchesCategory && !preparing && !pendingSave
+  // The cross color is what to solve, not a case to recognize, so it always shows.
+  const target = (showUpcomingCase || generated?.setId === 'cross') && matchesCategory && !preparing && !pendingSave
     && generated.mode === 'execution' && generated.targetHidden === false
     ? trainingCase(generated.caseId) : null
   const protocol = calibration ? CALIBRATION_PROTOCOLS[calibration.setId] : null

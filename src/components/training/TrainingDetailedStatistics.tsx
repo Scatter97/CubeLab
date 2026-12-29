@@ -1,13 +1,10 @@
 import { Input, Table } from '@/components/ui/elements'
 import { useId, useMemo, useState } from 'react'
-import { trainingCasesOf } from '../../lib/training/catalog/trainingCases'
+import { listsPracticedOnly, trainingCasesOf } from '../../lib/training/catalog/trainingCases'
 import { trainingSetPreferences } from '../../lib/training/setPreferences'
 import { trainingStatistics, type TrainingMetric } from '../../lib/training/stats'
-import {
-  compareTrainingVisit,
-  trainingCategoryLabel,
-  trainingPercentage,
-} from '../../lib/training/statisticsView'
+import { trainingCategoryLabel } from '../../lib/training/names'
+import { compareTrainingVisit, trainingPercentage } from '../../lib/training/statisticsView'
 import { trainingTime } from '../../lib/training/format'
 import {
   trainingSetOf,
@@ -49,7 +46,7 @@ export function TrainingDetailedStatistics({
 }: Props) {
   const [query, setQuery] = useState('')
   const setId = trainingSetOf(category)
-  const [filter, setFilter] = useState(setId === 'zbll' ? 'practiced' : 'all')
+  const [filter, setFilter] = useState(listsPracticedOnly(setId) ? 'practiced' : 'all')
   const [order, setOrder] = useState('case')
   const id = useId()
   const recognition = category.endsWith(':recognition')

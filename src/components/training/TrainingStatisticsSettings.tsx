@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef } from 'react'
 import {
   DEFAULT_TRAINING_STATISTICS, TRAINING_STAT_BY_ID, type TrainingStatId, type TrainingStatisticsPreferences,
 } from '../../lib/training/statisticsPreferences'
-import { trainingCategoryLabel } from '../../lib/training/statisticsView'
+import { trainingCategoryLabel } from '../../lib/training/names'
 import type { TrainingCategoryId } from '../../lib/training/types'
 import { TrainingDialog } from './TrainingDialog'
 

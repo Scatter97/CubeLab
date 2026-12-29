@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createTrainingAttempt, createTrainingVisit, appendTrainingAttempt, finishTrainingVisit, correctTrainingAttribution, selectTrainingAttempts } from './records'
 import { createEmptyTrainingData, deserializeTrainingData, serializeTrainingData } from './storage'
 import { hasRecognition, TRAINING_CATEGORIES, trainingSetOf, type TrainingAttempt } from './types'
-import { NOW, setup, calibration } from './persistenceFixtures.test-support'
+import { NOW, setup, setupFor, calibration } from './persistenceFixtures.test-support'
 
 function attempt(overrides: Partial<Parameters<typeof createTrainingAttempt>[0]> = {}) {
   return createTrainingAttempt({ setup: setup(), visitId: 'visit-1', rawMs: 2500, createdAt: NOW + 100, ...overrides })
@@ -39,7 +39,7 @@ describe('Training attempt records and visits', () => {
     for (const category of TRAINING_CATEGORIES) {
       const setId = trainingSetOf(category)
       const mode = category.endsWith(':recognition') ? 'recognition' : 'execution'
-      const a = attempt({ setup: setup(setId, mode), calibration: mode === 'recognition' && hasRecognition(setId) ? calibration(setId) : null })
+      const a = attempt({ setup: setupFor(setId, mode), algorithmTracking: setId === 'cross' ? false : undefined, calibration: mode === 'recognition' && hasRecognition(setId) ? calibration(setId) : null })
       records.push(a)
       data = appendTrainingAttempt(data, a)
     }

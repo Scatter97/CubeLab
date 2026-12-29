@@ -41,7 +41,7 @@ const FACE_NAMES: Record<CubeFace, readonly [color: string, side: string]> = {
 }
 
 /** What to call a face in the colors being drawn. */
-export const cubeFaceName = (face: CubeFace, colors: Readonly<Record<CubeFace, string>>): string =>
+export const cubeFaceName = (face: CubeFace, colors: Readonly<Record<CubeFace, string>> = active): string =>
   FACE_NAMES[face][colors[face] === CUBE_FACE_COLORS[face] ? 0 : 1]
 
 let active: Readonly<Record<CubeFace, string>> = CUBE_FACE_COLORS
@@ -51,6 +51,9 @@ const listeners = new Set<() => void>()
 export function activeCubeColors(): Readonly<Record<CubeFace, string>> {
   return active
 }
+
+/** The style value that paints with a face's color, the person's own if they chose one. */
+export const cubeFaceFill = (face: CubeFace): string => `var(--cube-face-${face.toLowerCase()})`
 
 export function subscribeCubeColors(listener: () => void): () => void {
   listeners.add(listener)

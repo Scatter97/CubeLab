@@ -1,11 +1,13 @@
-import { trainingCategoryName } from './controller'
+import { crossCaseId, crossFaces } from './catalog/crossCases'
+import { trainingCase } from './catalog/trainingCases'
+import { trainingCategoryCaption, trainingCategoryLabel, trainingCategoryName, trainingSessionDetail } from './names'
 import { RECENT_SESSION_PAGE, recentSessionType, recentTrainingSessions } from './recentSessions'
 import {
   DEFAULT_TRAINING_STATISTICS, parseTrainingStatisticsPreferences, TRAINING_STAT_BY_ID,
 } from './statisticsPreferences'
 import { defaultTrainingSetPreferences, trainingSetPreferences } from './setPreferences'
 import { activeTrainingSession } from './visits'
-import { trainingCategory, trainingSetOf, type TrainingCategoryId, type TrainingData, type TrainingSetId } from './types'
+import { trainingCategory, trainingSetOf, type TrainingCaseId, type TrainingCategoryId, type TrainingData, type TrainingSetId } from './types'
 
 /**
  * What the Training loading skeleton can show before the Training chunks
@@ -19,8 +21,9 @@ export interface TrainingSkeletonContent {
   caption: string
   setId: TrainingSetId
   recognition: boolean
-  /** e.g. "57 cases selected" for the selected set. */
+  /** e.g. "57 cases selected" for the selected set, or "White cross". */
   casesLabel: string
+  enabledCaseIds: readonly TrainingCaseId[]
   hasAttempts: boolean
   /** The Hub's Recent sessions rows: completed named sessions, newest first (the first page). */
   recent: { name: string, type: string, attempts: number, detail: string }[]
@@ -33,13 +36,6 @@ export interface TrainingSkeletonContent {
   best: boolean
   /** Saved Statistics share of the sidebar in percent; null uses the default. */
   split: number | null
-}
-
-const MODE_LABEL = { execution: 'Execution', recognition: 'Recognition' } as const
-
-function archiveLabel(category: TrainingCategoryId) {
-  const [set, mode] = category.split(':')
-  return `${set!.toUpperCase()} ${mode === 'recognition' ? 'recognition + execution' : 'execution'}`
 }
 
 function plural(count: number, noun: string) {
@@ -63,18 +59,20 @@ export function trainingSkeletonContent({ data, category, statistics, split }: {
   const storedSplit = Number(split)
   return {
     categoryName: trainingCategoryName(shown),
-    caption: `${setId.toUpperCase()} · ${MODE_LABEL[recognition ? 'recognition' : 'execution']}`,
+    caption: trainingCategoryCaption(shown),
     setId,
     recognition,
-    casesLabel: plural(data ? setPreferences.enabledCaseIds.length : 0, 'case') + ' selected',
+    casesLabel: setId === 'cross' && setPreferences.enabledCaseIds.length ? trainingCase(crossCaseId(crossFaces(setPreferences.enabledCaseIds)))!.name
+      : plural(data ? setPreferences.enabledCaseIds.length : 0, 'case') + ' selected',
+    enabledCaseIds: setPreferences.enabledCaseIds,
     hasAttempts: Boolean(data?.attempts.length),
     recent: data ? recentTrainingSessions(data).slice(0, RECENT_SESSION_PAGE).map(visit => ({
       name: visit.session!.name, type: recentSessionType(visit), attempts: visit.attemptIds.length,
-      detail: `${visit.categoryIds.map(archiveLabel).join(', ')} · ${plural(visit.attemptIds.length, 'attempt')}`,
+      detail: `${visit.categoryIds.map(trainingCategoryLabel).join(', ')} · ${plural(visit.attemptIds.length, 'attempt')}`,
     })) : [],
     session: open?.session ? {
       name: open.session.name,
-      detail: `${trainingCategoryName(shown)} · ${plural(open.session.cases.length, 'case')}`,
+      detail: trainingSessionDetail(shown, open.session),
     } : null,
     attemptsLabel: open ? `${plural(open.attemptIds.length, 'attempt')} this session` : null,
     sessionAttempts: open ? (data?.attempts ?? [])

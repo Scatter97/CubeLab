@@ -15,7 +15,7 @@ import { collCaseOf, deriveCollCases, deriveZbllCases, zbllSignature } from './z
 let model: Cube3Model
 beforeAll(async () => { model = await loadCube3Model() })
 
-const COUNTS: Record<TrainingSetId, number> = { f2l: 41, oll: 57, pll: 21, coll: 40, zbll: 472 }
+const COUNTS: Record<TrainingSetId, number> = { cross: 63, f2l: 41, oll: 57, pll: 21, coll: 40, zbll: 472 }
 const COLL_CASES = deriveCollCases()
 const ZBLL_CASES = deriveZbllCases()
 const NEW_SETS = ['f2l', 'coll', 'zbll'] as const

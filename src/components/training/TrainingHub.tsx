@@ -2,12 +2,17 @@ import { Toggle } from '@/components/ui/controls'
 import { Alert, Button, ButtonGroup, Card, Input } from '@/components/ui/elements'
 import { useMemo, useState } from 'react'
 import { MAX_SESSION_NAME_LENGTH, suggestSessionName } from '../../lib/sessionNames'
-import { availableAlgorithm } from '../../lib/training/algorithmSelection'
-import { trainingCategoryName, type TrainingController } from '../../lib/training/controller'
+import { canPracticeCase } from '../../lib/training/algorithmSelection'
+import { crossCaseId, crossFaces } from '../../lib/training/catalog/crossCases'
+import { trainingCase } from '../../lib/training/catalog/trainingCases'
+import type { TrainingController } from '../../lib/training/controller'
+import { trainingCategoryCaption, trainingCategoryName, trainingSetName } from '../../lib/training/names'
 import { trainingTime } from '../../lib/training/format'
 import { trainingStatistics } from '../../lib/training/stats'
 import { defaultTrainingSetPreferences } from '../../lib/training/setPreferences'
 import { hasRecognition, TRAINING_SETS, trainingCategory, type TrainingCaseId, type TrainingData } from '../../lib/training/types'
+import { FaceToggles } from '../FaceToggles'
+import { SetGoalButton, TodayCard, type TodayProps } from '../practice/TodayCard'
 import { CaseSelectionDialog } from './CaseSelectionDialog'
 import { selectedTrainingCasesLabel, trainingModeNote, trainingSelectionMessage } from './trainingSelectionPresentation'
 import { TrainingSaveRecovery, TrainingSaveRecoveryProvider } from './TrainingSaveRecovery'
@@ -18,7 +23,7 @@ import { TrainingPracticeActivity } from './TrainingPracticeActivity'
 import { downloadTrainingRecovery } from './downloadTrainingRecovery'
 import { AppVersion } from '../AppVersion'
 
-export default function TrainingHub({ data, controller, locked, error, onOpenHistory, onOpenAlgorithms, onOpenBlind, hidden, pendingSave, cstimerLayout = false, phone = false, showFooter = true }: {
+export default function TrainingHub({ data, controller, locked, error, onOpenHistory, onOpenAlgorithms, onOpenBlind, hidden, pendingSave, cstimerLayout = false, phone = false, showFooter = true, today }: {
   data: TrainingData
   controller: TrainingController
   locked: boolean
@@ -31,6 +36,7 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
   cstimerLayout?: boolean
   phone?: boolean
   showFooter?: boolean
+  today?: TodayProps
 }) {
   // Desktop fits on one page with only Recent sessions scrolling. The csTimer
   // layout and phones keep their own arrangement.
@@ -41,7 +47,9 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
   const [limit, setLimit] = useState(RECENT_SESSION_PAGE)
   const [dialog, setDialog] = useState<'cases' | null>(null)
   const chosen = sets[setId] ?? defaultTrainingSetPreferences(setId)
-  const { enabledCaseIds } = chosen
+  // The colors chosen for a cross make one case.
+  const faces = setId === 'cross' ? crossFaces(chosen.enabledCaseIds) : []
+  const enabledCaseIds = faces.length ? [crossCaseId(faces)] : chosen.enabledCaseIds
   const includeSetupMoves = chosen.includeSetupMoves && hasRecognition(setId)
   const mode = includeSetupMoves ? 'recognition' : 'execution'
   const categoryId = trainingCategory(setId, includeSetupMoves)
@@ -52,8 +60,8 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
   const stats = useMemo(() => trainingStatistics(data.attempts, { categoryId }, 0), [categoryId, data.attempts])
   const recent = useMemo(() => recentTrainingSessions(data), [data])
   const shown = useMemo(() => recent.slice(0, onePage ? limit : RECENT_SESSION_SHORT), [limit, onePage, recent])
-  const usableCount = useMemo(() => enabledCaseIds.filter(id => availableAlgorithm(data, id)).length,
-    [data, enabledCaseIds])
+  const usableCount = useMemo(() => chosen.enabledCaseIds.filter(id => canPracticeCase(data, id)).length,
+    [data, chosen.enabledCaseIds])
   const selectionMessage = trainingSelectionMessage(enabledCaseIds.length, usableCount, includeSetupMoves)
 
   function applyCases(caseIds: readonly TrainingCaseId[], recognition: boolean) {
@@ -64,8 +72,9 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
   const header = (
     <header className="training-hub-header">
       <h1 id="training-hub-title">Training Hub</h1>
+      {today ? <SetGoalButton today={today} /> : null}
       {onOpenBlind ? <Button type="button" className="button button-secondary button-small" onClick={onOpenBlind}>Blindfolded</Button> : null}
-      {cstimerLayout ? <span className="training-hub-mode-tag">{setId.toUpperCase()} · {mode === 'recognition' ? 'Recognition' : 'Execution'}</span> : null}
+      {cstimerLayout ? <span className="training-hub-mode-tag">{trainingCategoryCaption(categoryId)}</span> : null}
     </header>
   )
   const alert = error && !pendingSave ? <Alert role="alert">{error}</Alert> : null
@@ -87,12 +96,14 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
           : <TrainingArchiveRows data={data} visits={shown} onReview={onOpenHistory} onContinue={onContinue} />}
     </Card>
   )
+  const todayPanel = today?.goal ? <Card className="panel training-hub-panel today-panel"><TodayCard today={today} /></Card> : null
   const recovery = pendingSave ? { error, retry: controller.retrySave, download: () => downloadTrainingRecovery(controller) } : null
   return <TrainingSaveRecoveryProvider recovery={recovery}>
     <main className={`training-hub${cstimerLayout ? ' is-cstimer' : ''}${onePage ? ' is-one-page' : ''}`} aria-labelledby="training-hub-title" hidden={hidden}>
       <div className="training-hub-content">
         {onePage ? null : header}
         {!dialog && !hidden ? <TrainingSaveRecovery /> : null}
+        {onePage ? null : todayPanel}
         <div className="training-hub-grid">
           <Card className="panel training-hub-panel training-hub-setup" aria-label="Session setup">
             {onePage ? header : <h2>Session setup</h2>}
@@ -106,17 +117,23 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
             </label>
             <div className="training-hub-category">
               <fieldset className="training-hub-switch">
-                <legend>Algorithm set</legend>
+                <legend>Training set</legend>
                 <ButtonGroup className="competition-kind-toggle">
                   {TRAINING_SETS.map(option => (
                     <Toggle type="button" key={option} className={`button button-secondary button-small${setId === option ? ' is-active' : ''}`}
                       aria-pressed={setId === option} onClick={() => setSetId(option)}>
-                      {option.toUpperCase()}
+                      {trainingSetName(option)}
                     </Toggle>
                   ))}
                 </ButtonGroup>
               </fieldset>
-              <fieldset className="training-hub-switch">
+              {setId === 'cross' ? <div className="training-hub-switch training-hub-colors">
+                <span aria-hidden="true">Cross color</span>
+                <FaceToggles pressed={faces} onPress={face => {
+                  const next = faces.includes(face) ? faces.filter(other => other !== face) : [...faces, face]
+                  if (next.length) applyCases([crossCaseId(next)], false)
+                }} />
+              </div> : <fieldset className="training-hub-switch">
                 <legend>Practice type</legend>
                 <ButtonGroup className="competition-kind-toggle">
                   {(['execution', 'recognition'] as const).map(option => (
@@ -132,12 +149,14 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
                     </Toggle>
                   ))}
                 </ButtonGroup>
-              </fieldset>
+              </fieldset>}
             </div>
             <p className={onePage ? 'sr-only' : 'training-muted'} id="training-hub-mode-description">{trainingModeNote(setId)}</p>
             <div className={onePage ? 'training-hub-start' : 'training-hub-cases'}>
-              <span>{selectedTrainingCasesLabel(enabledCaseIds.length)}</span>
-              <Button type="button" className="button button-secondary" disabled={locked} onClick={() => setDialog('cases')}>Edit cases</Button>
+              {faces.length ? <span>{trainingCase(enabledCaseIds[0]!)!.name}</span> : <>
+                <span>{selectedTrainingCasesLabel(enabledCaseIds.length)}</span>
+                <Button type="button" className="button button-secondary" disabled={locked} onClick={() => setDialog('cases')}>Edit cases</Button>
+              </>}
               {onePage ? begin : null}
             </div>
             {selectionMessage ? <p className="training-muted" role="status">{selectionMessage}</p> : null}
@@ -158,7 +177,7 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
             </Card>
             <TrainingPracticeActivity attempts={data.attempts} inlineHeadline={onePage} />
           </div>
-          {onePage ? recentPanel : null}
+          {onePage ? <div className="training-hub-main">{todayPanel}{recentPanel}</div> : null}
         </div>
         {onePage ? null : recentPanel}
         {cstimerLayout && showFooter ? <footer className="training-hub-footer"><AppVersion /></footer> : null}

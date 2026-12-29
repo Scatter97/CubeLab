@@ -42,6 +42,7 @@ import {
 } from './components/confirmContent'
 import { ScramblePanel } from './components/ScramblePanel'
 import { ToolPanel } from './components/ToolPanel'
+import type { TodayProps } from './components/practice/TodayCard'
 import { AnalyticsView, type AnalyticsMode } from './components/AnalyticsView'
 import { TrainingSkeleton } from './components/ContentSkeletons'
 import { useDrawScrambleMode } from './hooks/useDrawScrambleMode'
@@ -72,7 +73,8 @@ import { useTheme } from './hooks/useTheme'
 import { useToolPanels } from './hooks/useToolPanels'
 import { readShowUpcomingCase, saveTrainingPresentation, TRAINING_UPCOMING_CASE_KEY } from './lib/training/statisticsPreferences'
 import type { TrainingRenewals } from './lib/training/controller'
-import type { TrainingDomainSettings } from './lib/training/types'
+import { trainingSetOf, type TrainingDomainSettings } from './lib/training/types'
+import { trainingSetName } from './lib/training/names'
 import { useTraining } from './hooks/useTraining'
 import { useLocalDeletions } from './hooks/useLocalDeletions'
 import { useFullDriveBackup } from './hooks/useFullDriveBackup'
@@ -117,6 +119,8 @@ import { downloadFile } from './lib/downloadFile'
 import type { StatWindow } from './lib/statWindows'
 import { stageTrainingSnapshot } from './lib/training/storage'
 import { getEventLabel, isBlindfoldedEvent, isUnscrambledEvent } from './lib/events'
+import { mixSessionToContinue, sessionForGoal, type MixTrainingBlock } from './lib/dailyMix'
+import { canHaveGoal } from './lib/practiceGoal'
 import { formatSolveCount, formatStatValue, formatTime } from './lib/format'
 import { countSolves, getSessionSummary } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
@@ -164,6 +168,7 @@ const TrainingPage = lazy(() => import('./components/TrainingPage'))
 const TrainingHub = lazy(() => import('./components/training/TrainingHub'))
 const BlindTrainer = lazy(() => import('./components/blind/BlindTrainer'))
 const BlindSetupDialog = lazy(() => import('./components/blind/BlindSetupDialog'))
+const GoalDialog = lazy(() => import('./components/practice/GoalDialog'))
 const TrainingLifecycleDialog = lazy(() => import('./components/training/TrainingLifecycleDialog'))
 const TrainingArchive = lazy(() => import('./components/training/TrainingArchive'))
 const DataDialog = lazy(() =>
@@ -414,6 +419,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const [sessionSettingsOpen, setSessionSettingsOpen] = useState(false)
 
   const [createSessionOpen, setCreateSessionOpen] = useState(false)
+  const [createSessionEvent, setCreateSessionEvent] = useState<PuzzleEvent | null>(null)
+  const [goalOpen, setGoalOpen] = useState(false)
   const createSessionOpenPrev = useRef(false)
 
   const [announcement, setAnnouncement] = useState('')
@@ -827,6 +834,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     transfers.splitSource !== null ||
     createSessionOpen ||
     blindSetupOpen ||
+    goalOpen ||
     siteReset.blocking
   const cancelTimerBase = timer.cancel
   const timerCancel = useCallback(() => {
@@ -1661,6 +1669,39 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     )
   }
 
+  const trainingBusy = Boolean(requiredReport || training.state.data?.activeVisitId || training.state.needsContinuity || training.state.pendingSave)
+  const goalSession = settings.practiceGoal ? sessionForGoal(sessions, activeSession, settings.practiceGoal) : null
+  const trainingData = savedTrainingData ?? training.state.data
+  const today: TodayProps = {
+    goal: settings.practiceGoal,
+    sessions,
+    training: trainingData,
+    trimming: averageTrimming,
+    disabled: timerActive || insightsBehind || trainingBusy,
+    solvesReady: view === 'timer' && goalSession === activeSession,
+    onEditGoal: () => setGoalOpen(true),
+    onStartSolves: () => {
+      if (goalSession) handleSelectSession(goalSession.id)
+      else {
+        setCreateSessionEvent(settings.practiceGoal!.event)
+        setCreateSessionOpen(true)
+      }
+      handleNavigate('timer')
+      setPhonePane('timer')
+    },
+    onStartTraining: (block: MixTrainingBlock, dayStart: number) => {
+      if (timerActive || !trainingData) return
+      openTrainingHub()
+      const earlier = mixSessionToContinue(trainingData, block, dayStart)
+      if (earlier && training.controller.continueSession(earlier)) return
+      const names = trainingData.visits.flatMap(visit => visit.session ? [visit.session.name] : [])
+      void training.controller.beginSession({
+        name: suggestSessionName(`Daily ${trainingSetName(trainingSetOf(block.categoryId))}`, names),
+        categoryId: block.categoryId, caseIds: block.caseIds, keepSelection: true,
+      })
+    },
+  }
+
   const driveBusy = driveBackup.busy || Boolean(driveBackup.restoreRequest)
   const localFiles = (settingsOpen || driveOpen) && (
     <DataDialog
@@ -1893,6 +1934,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 onSetPenalty={handleSetPenalty}
                 onSetComment={handleSetComment}
                 onNotify={handleNotify}
+                today={today}
                 showConfirmTimeComment={settings.showConfirmTimeComment}
                 commentRef={confirmCommentRef}
                 blindSetup={settings.blind}
@@ -2000,7 +2042,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       </main>
   ) : view === 'training' ? (
     <Suspense fallback={<TrainingSkeleton data={trainingWorkspace ? training.state.data : savedTrainingData ?? training.state.data} category={training.state.category}
-      workspace={trainingWorkspace} cstimerLayout={cstimerLayout} phone={phone} showFooter={settings.showTimerFooter} />}>
+      workspace={trainingWorkspace} cstimerLayout={cstimerLayout} phone={phone} showFooter={settings.showTimerFooter} today={today} />}>
       {blindTrainerOpen && !trainingWorkspace ? (
         <BlindTrainer setup={settings.blind} sessions={sessions} onSetup={setBlindSetup} onOpenSetup={() => setBlindSetupOpen(true)}
           onTimeSolves={handleTimeBlindSolves} onBack={() => setBlindTrainerOpen(false)} />
@@ -2008,10 +2050,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         <TrainingHub key={`training-hub-${training.state.storeEpoch}`}
           data={training.controller.getSavedData() ?? training.state.data} controller={training.controller}
           hidden={trainingWorkspace} pendingSave={training.state.pendingSave}
-          locked={Boolean(requiredReport || training.state.data.activeVisitId || training.state.needsContinuity || training.state.pendingSave)}
+          locked={trainingBusy}
           error={training.state.error} onOpenHistory={reviewId => setTrainingArchive({ reviewId })}
           onOpenAlgorithms={() => routeTo('analytics', 'algorithms')} onOpenBlind={() => setBlindTrainerOpen(true)}
-          cstimerLayout={cstimerLayout} phone={phone} showFooter={settings.showTimerFooter} />
+          cstimerLayout={cstimerLayout} phone={phone} showFooter={settings.showTimerFooter} today={today} />
       ) : null}
       {trainingWorkspace || !training.state.data ? (
         <TrainingPage controller={training.controller} state={training.state} timer={timer} sessionFlow
@@ -2292,13 +2334,32 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         </Suspense>
       ) : null}
 
+      {goalOpen ? (
+        <Suspense fallback={<DialogLoadingFallback />}>
+          <GoalDialog
+            goal={settings.practiceGoal}
+            defaultEvent={canHaveGoal(activeEvent) ? activeEvent : '333'}
+            sessions={sessions}
+            trimming={averageTrimming}
+            onSave={practiceGoal => {
+              updateSettings({ practiceGoal })
+              setGoalOpen(false)
+            }}
+            onClose={() => setGoalOpen(false)}
+          />
+        </Suspense>
+      ) : null}
+
       <SessionSetupDialog
         open={createSessionOpen}
         sessions={sessions}
-        defaultEvent={activeEvent}
+        defaultEvent={createSessionEvent ?? activeEvent}
         defaultInspectionEnabled={settings.inspectionEnabled}
         skipBlindInspection={settings.skipBlindInspection}
-        onClose={() => setCreateSessionOpen(false)}
+        onClose={() => {
+          setCreateSessionOpen(false)
+          setCreateSessionEvent(null)
+        }}
         onCreate={(name, event, preferences, competitionFormat, unofficial, phases) =>
           Boolean(
             handleCreateSession(

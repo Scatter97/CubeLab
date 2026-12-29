@@ -4,14 +4,21 @@ import { trainingCase } from './catalog/trainingCases'
 import { appendTrainingAttempt, createTrainingAttempt, finishTrainingVisit } from './records'
 import { createEmptyTrainingData } from './storage'
 import { acknowledgeTrainingReport, beginTrainingSession } from './visits'
-import { hasRecognition, TRAINING_PRECURSORS, type TrainingCalibration, type TrainingRecognitionSetId, type TrainingData, type TrainingSetId, type TrainingSetupSnapshot, type TrainingMode } from './types'
+import { hasRecognition, TRAINING_PRECURSORS, type TrainingCalibration, type TrainingRecognitionSetId, type TrainingData, type TrainingCaseSetupSnapshot, type TrainingSetId, type TrainingSetupSnapshot, type TrainingMode } from './types'
 
 export const NOW = 1_790_000_000_000
 
-export const FIXTURE_CASE = { f2l: 'f2l:1', oll: 'oll:27', pll: 'pll:ua', coll: 'coll:t1', zbll: 'zbll:t1-01' } as const satisfies Record<TrainingSetId, string>
+export const FIXTURE_CASE = { cross: 'cross:u', f2l: 'f2l:1', oll: 'oll:27', pll: 'pll:ua', coll: 'coll:t1', zbll: 'zbll:t1-01' } as const satisfies Record<TrainingSetId, string>
+
+export function crossSetup(caseId: `cross:${string}` = FIXTURE_CASE.cross, scramble = "R U' F2 D L B'"): TrainingSetupSnapshot {
+  return {
+    version: 1, generatedAt: NOW, generatorVersion: 'fixture-v1', generatorAlgorithm: null,
+    generated: { mode: 'execution', setId: 'cross', caseId, scramble, precursor: null, targetHidden: false },
+  }
+}
 
 /** Synthetic structural persistence fixtures, not cube-verification evidence. */
-export function setup(setId: TrainingSetId = 'oll', mode: TrainingMode = 'execution'): TrainingSetupSnapshot {
+export function setup(setId: Exclude<TrainingSetId, 'cross'> = 'oll', mode: TrainingMode = 'execution'): TrainingCaseSetupSnapshot {
   const caseId = FIXTURE_CASE[setId]
   const precursor = mode === 'recognition' && hasRecognition(setId) ? TRAINING_PRECURSORS[setId].notation : null
   return {
@@ -34,6 +41,9 @@ export function setup(setId: TrainingSetId = 'oll', mode: TrainingMode = 'execut
   }
 }
 
+export const setupFor = (setId: TrainingSetId, mode: TrainingMode): TrainingSetupSnapshot =>
+  setId === 'cross' ? crossSetup() : setup(setId, mode)
+
 export function calibration(setId: TrainingRecognitionSetId = 'oll'): TrainingCalibration {
   return {
     version: 1, protocol: 'fixed-inverse-precursor:v1', id: `calibration-${setId}`, setId,
@@ -51,10 +61,10 @@ export function calibration(setId: TrainingRecognitionSetId = 'oll'): TrainingCa
  */
 export function closedTrainingHistory(setId: TrainingSetId = 'oll'): TrainingData {
   const caseId = FIXTURE_CASE[setId]
-  const algorithm = algorithmSnapshotFor(builtInAlgorithmOf(caseId)!)
+  const algorithm = setId === 'cross' ? null : algorithmSnapshotFor(builtInAlgorithmOf(caseId)!)
   const categoryId = `${setId}:execution` as const
-  const baseSetup = setup(setId, 'execution')
-  const attemptSetup = {
+  const baseSetup = setId === 'cross' ? null : setup(setId, 'execution')
+  const attemptSetup: TrainingSetupSnapshot = algorithm && baseSetup ? {
     ...baseSetup,
     generatorAlgorithm: algorithm,
     generated: {
@@ -62,7 +72,7 @@ export function closedTrainingHistory(setId: TrainingSetId = 'oll'): TrainingDat
       targetAlgorithmId: algorithm.id,
       targetAlgorithmNotation: algorithm.notation!,
     },
-  }
+  } : crossSetup()
   let data = beginTrainingSession(createEmptyTrainingData(), {
     id: 'fixture-session',
     at: NOW,
@@ -81,6 +91,7 @@ export function closedTrainingHistory(setId: TrainingSetId = 'oll'): TrainingDat
       visitId: 'fixture-session',
       rawMs: 1_234,
       createdAt: NOW + 3_000,
+      algorithmTracking: setId === 'cross' ? false : undefined,
     }),
   )
   data = finishTrainingVisit(data, 'fixture-session', NOW + 4_000, 'manual')

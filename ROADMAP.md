@@ -28,7 +28,7 @@ The timer, inspection, named sessions, native backup, optional Drive sync,
 eighteen built-in events plus MISC, first-run onboarding, themes,
 scramble tools, Time Trend/PB details, the Analytics dashboard, configurable
 trimming, csTimer import, competition sessions with derived rounds and the
-Training workspace (F2L, OLL, PLL, COLL and ZBLL) are implemented.
+Training workspace (cross, F2L, OLL, PLL, COLL and ZBLL) are implemented.
 Core phases 2A–4, theme polish, Phase 5 audit remediation and Phase 6a are
 delivered. The first stop-response patch and November 1 selection/import
 regression fixes are also implemented; remaining performance/platform

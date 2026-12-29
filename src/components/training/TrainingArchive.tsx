@@ -2,6 +2,7 @@ import { Alert, Button } from '@/components/ui/elements'
 import { useState } from 'react'
 import type { TrainingController } from '../../lib/training/controller'
 import { trainingArchiveVisits, type TrainingArchiveFilters } from '../../lib/training/archive'
+import { trainingSetName } from '../../lib/training/names'
 import { TRAINING_SETS, type TrainingData, type TrainingVisit } from '../../lib/training/types'
 import { addLocalDays } from '../../lib/analytics'
 import { useLocalDayRefresh } from '../../hooks/useLocalDayRefresh'
@@ -54,7 +55,7 @@ export default function TrainingArchive({ data, controller, request, error, pend
           value={set}
           options={[
             { value: 'all', label: 'All sets' },
-            ...TRAINING_SETS.map(id => ({ value: id, label: id.toUpperCase() })),
+            ...TRAINING_SETS.map(id => ({ value: id, label: trainingSetName(id) })),
           ]}
           onChange={(value) => { setSet(value as typeof set); setLimit(20) }}
         /></label>

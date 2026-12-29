@@ -49,7 +49,7 @@ async function sealedFixture(sessionFile = 'sessions-v10.json') {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
     [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, sessionFile), 'utf8'),
-    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v36.json'), 'utf8'),
+    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v37.json'), 'utf8'),
     [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
   })
   const opened = await openLocalRepository(idb)
@@ -127,6 +127,8 @@ describe('complete backup format', () => {
     delete resealed.data.settings.blind
     expect(resealed.data.settings.experimentalUiComponents).toBe(false)
     delete resealed.data.settings.experimentalUiComponents
+    expect(resealed.data.settings.practiceGoal).toBeNull()
+    delete resealed.data.settings.practiceGoal
     expect(resealed.data.settings.analytics.sections.pop()).toEqual({ id: 'breakdown', visible: true, wide: false })
     expect(resealed.data).toEqual(file.data)
     expect(await sha256Hex(new TextEncoder().encode(canonicalJson(resealed.data))))

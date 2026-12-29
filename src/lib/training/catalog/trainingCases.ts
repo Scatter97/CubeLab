@@ -1,13 +1,14 @@
-/** Every trainable case: the 78 OLL/PLL standard cases and the F2L, COLL and ZBLL cases. */
+/** Every trainable case: the 78 OLL/PLL standard cases, the F2L, COLL and ZBLL cases and the cross colors. */
 
 import type { TrainingSetId } from '../types'
+import { deriveCrossCases } from './crossCases'
 import { F2L_CASES } from './f2lCases'
 import { OLL_STANDARD_CASES, PLL_NAMED_CASES } from './standardCases'
 import type { TrainingCaseDefinition } from './types'
 import { deriveCollCases, deriveZbllCases } from './zbllCases'
 
 const LISTS: Readonly<Record<TrainingSetId, () => readonly TrainingCaseDefinition[]>> = {
-  f2l: () => F2L_CASES, oll: () => OLL_STANDARD_CASES, pll: () => PLL_NAMED_CASES, coll: deriveCollCases, zbll: deriveZbllCases,
+  cross: deriveCrossCases, f2l: () => F2L_CASES, oll: () => OLL_STANDARD_CASES, pll: () => PLL_NAMED_CASES, coll: deriveCollCases, zbll: deriveZbllCases,
 }
 
 const sets = new Map<string, { cases: readonly TrainingCaseDefinition[]; byId: ReadonlyMap<string, TrainingCaseDefinition> }>()
@@ -24,6 +25,9 @@ function trainingSet(setId: TrainingSetId) {
 }
 
 export const trainingCasesOf = (setId: TrainingSetId) => trainingSet(setId).cases
+
+/** Most of the 472 ZBLL cases and 63 cross color choices would be empty rows in a table. */
+export const listsPracticedOnly = (setId: TrainingSetId) => setId === 'zbll' || setId === 'cross'
 
 export function trainingCase(id: string): TrainingCaseDefinition | undefined {
   const setId = id.slice(0, id.indexOf(':'))

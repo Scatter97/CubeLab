@@ -5,19 +5,23 @@ import { OLL_INSERTION, PLL_PRECURSOR } from './cube3'
 import type { GeneratedTrainingSetup, TrainingSetupMode } from './setupGeneration'
 
 /** Every Training set, in the order it is learned and shown. */
-export const TRAINING_SETS = ['f2l', 'oll', 'pll', 'coll', 'zbll'] as const
+export const TRAINING_SETS = ['cross', 'f2l', 'oll', 'pll', 'coll', 'zbll'] as const
 export type TrainingSetId = typeof TRAINING_SETS[number]
 /** Always stored. The other sets stay absent until used, so unused sets never change saved data. */
 export const TRAINING_STORED_SETS = ['oll', 'pll'] as const
 export type TrainingStoredSetId = typeof TRAINING_STORED_SETS[number]
 export type PerTrainingSet<T> = Readonly<Record<TrainingStoredSetId, T> & Partial<Record<TrainingSetId, T>>>
-export type TrainingCaseId = `oll:${number}` | PllStandardCaseId | `f2l:${number}` | `coll:${string}` | `zbll:${string}`
+export type TrainingCaseId = `oll:${number}` | PllStandardCaseId | `f2l:${number}` | `coll:${string}` | `zbll:${string}` | `cross:${string}`
 export type TrainingMode = TrainingSetupMode
 
-/** F2L has no recognition mode: there is no fixed move sequence that leads into every pair. */
+/**
+ * F2L has no recognition mode: there is no fixed move sequence that leads into every pair.
+ * A cross starts from a whole scramble, so it has none either.
+ */
 export const TRAINING_CATEGORIES = [
   'oll:execution', 'oll:recognition', 'pll:execution', 'pll:recognition',
   'f2l:execution', 'coll:execution', 'coll:recognition', 'zbll:execution', 'zbll:recognition',
+  'cross:execution',
 ] as const satisfies readonly `${TrainingSetId}:${TrainingMode}`[]
 export type TrainingCategoryId = typeof TRAINING_CATEGORIES[number]
 
@@ -81,14 +85,26 @@ export interface TrainingCalibration extends TrainingCalibrationSnapshot {
   readonly invalidSampleCount: number
 }
 
-export interface TrainingSetupSnapshot {
+/** A whole scramble. Its case says which colors the cross may have. */
+export interface TrainingCrossSetup {
+  readonly mode: 'execution'
+  readonly setId: 'cross'
+  readonly caseId: string
+  readonly scramble: string
+  readonly precursor: null
+  readonly targetHidden: false
+}
+
+interface SetupSnapshot<Algorithm, Generated> {
   readonly version: 1
   readonly generatedAt: number
   readonly generatorVersion: string
-  /** Generator identity is distinct from the algorithm the user may execute. */
-  readonly generatorAlgorithm: TrainingAlgorithmSnapshot
-  readonly generated: GeneratedTrainingSetup
+  /** Generator identity is distinct from the algorithm the user may execute. A cross has none. */
+  readonly generatorAlgorithm: Algorithm
+  readonly generated: Generated
 }
+export type TrainingCaseSetupSnapshot = SetupSnapshot<TrainingAlgorithmSnapshot, GeneratedTrainingSetup>
+export type TrainingSetupSnapshot = TrainingCaseSetupSnapshot | SetupSnapshot<null, TrainingCrossSetup>
 
 export type TrainingCompletedResult = { readonly status: 'valid'; readonly penalty: 'none' | 'dnf' }
 
@@ -202,7 +218,8 @@ export interface TrainingSessionConfiguration {
   readonly name: string
   readonly cases: readonly {
     readonly caseId: TrainingCaseId
-    readonly algorithm: TrainingAlgorithmSnapshot
+    /** Null for a cross, which has no algorithm. */
+    readonly algorithm: TrainingAlgorithmSnapshot | null
   }[]
 }
 

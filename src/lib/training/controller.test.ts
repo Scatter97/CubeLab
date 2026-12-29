@@ -16,8 +16,8 @@ function fixture(data = createEmptyTrainingData(), generate?: NonNullable<Constr
     const choice = choices?.find(candidate => candidate.caseId !== previous) ?? choices?.[0]
     const caseId = choice?.caseId ?? (previous === 'oll:27' && category.startsWith('oll') ? 'oll:26' : s.generated.caseId)
     return { ...s, generatorAlgorithm: choice?.algorithm ?? s.generatorAlgorithm, generated: { ...s.generated, caseId,
-      targetAlgorithmId: choice?.algorithm.id ?? s.generated.targetAlgorithmId,
-      targetAlgorithmNotation: choice?.algorithm.notation ?? s.generated.targetAlgorithmNotation,
+      targetAlgorithmId: choice?.algorithm?.id ?? s.generated.targetAlgorithmId,
+      targetAlgorithmNotation: choice?.algorithm?.notation ?? s.generated.targetAlgorithmNotation,
       verification: { ...s.generated.verification, identity: caseId, canonicalSignature: STANDARD_CASE_BY_ID.get(caseId)!.canonicalSignature } } }
   }) })
   return { controller, storage, read: () => JSON.parse(raw), setRaw: (value: string) => { raw = value }, fail: (value: boolean) => { fail = value }, time: (value: number) => { now = value } }
@@ -72,6 +72,13 @@ describe('Training controller ownership and durability', () => {
     expect(resumed.endSession()).toBe(true)
     expect(resumed.closeSessionReport(latest)).toBe(true)
     expect(resumed.continueSession(id)).toBe(false)
+  })
+
+  it('leaves the Hub selection alone when a session asks for that', async () => {
+    const f = fixture(), c = f.controller, before = f.read()?.preferences ?? c.getSnapshot().data!.preferences
+    await c.beginSession({ name: 'Daily OLL', categoryId: 'oll:execution', caseIds: ['oll:27'], keepSelection: true })
+    expect(f.read().visits.at(-1).session.cases.map((choice: { caseId: string }) => choice.caseId)).toEqual(['oll:27'])
+    expect(f.read().preferences).toEqual(before)
   })
 
   it('deletes only an acknowledged archived session after retry and never restores its stale Undo', async () => {

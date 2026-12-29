@@ -6,13 +6,14 @@ import type { Settings } from '../types'
 import type { TimerController } from '../hooks/useTimer'
 import type { TimerInput } from '../timer/machine'
 import { PRESENTATION_RESTORED_EVENT } from '../lib/presentationBackup'
-import { trainingCategoryName, type TrainingController, type TrainingControllerState } from '../lib/training/controller'
+import type { TrainingController, TrainingControllerState } from '../lib/training/controller'
+import { canPracticeCase } from '../lib/training/algorithmSelection'
+import { trainingCategoryCaption, trainingSessionDetail } from '../lib/training/names'
 import { trainingSetPreferences } from '../lib/training/setPreferences'
 import { trainingCategory, trainingSetOf, type TrainingAttempt, type TrainingCategoryId } from '../lib/training/types'
 import { trainingCase } from '../lib/training/catalog/trainingCases'
 import { getTrainingDomainSettings } from '../lib/training/settings'
 import { trainingOutcome } from '../lib/training/results'
-import { availableAlgorithm } from '../lib/training/runtime'
 import { compareTrainingAttempts, storedTrainingEstimate, type TrainingMetric } from '../lib/training/stats'
 import {
   DEFAULT_TRAINING_STATISTICS, parseTrainingStatisticsPreferences, readTrainingPresentation, saveTrainingPresentation,
@@ -35,6 +36,7 @@ import { AppVersion } from './AppVersion'
 import { DEFAULT_STATS_SPLIT, SidebarSplit } from './SidebarSplit'
 import { CaseDiagram } from './training/CaseDiagram'
 import { CaseSelectionDialog } from './training/CaseSelectionDialog'
+import { ShortestCross } from './training/ShortestCross'
 import { TrainingStatistics } from './training/TrainingStatistics'
 import { TrainingDetailedStatistics } from './training/TrainingDetailedStatistics'
 import { TrainingTimingDetails } from './training/TrainingTimingDetails'
@@ -116,7 +118,7 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
   [displayedCategory, records, currentSessionId, sessionFlow])
   const categoryHistory = useMemo(() => records.filter(attempt => attempt.categoryId === displayedCategory).sort(compareTrainingAttempts),
     [displayedCategory, records])
-  const eligible = useMemo(() => data && prefs ? prefs.enabledCaseIds.filter(id => availableAlgorithm(data, id)).length : 0,
+  const eligible = useMemo(() => data && prefs ? prefs.enabledCaseIds.filter(id => canPracticeCase(data, id)).length : 0,
     [data, prefs])
   const newestFirst = useMemo(() => attempts.toReversed(), [attempts])
   const last = useMemo(() => sessionFlow ? attempts.at(-1) : records.find(attempt => attempt.id === state.lastResultId),
@@ -178,7 +180,7 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
   const visitCount = visit && visit.id === savedData?.activeVisitId ? visit.attemptIds.length : null
   const retryCategory = last ? trainingCategory(last.setId, false) : null
   const canRetry = last && (session ? session.cases.some(choice => choice.caseId === last.caseId)
-    : trainingSetPreferences(data.preferences, last.setId).enabledCaseIds.includes(last.caseId) && availableAlgorithm(data, last.caseId))
+    : trainingSetPreferences(data.preferences, last.setId).enabledCaseIds.includes(last.caseId) && canPracticeCase(data, last.caseId))
   const canPrepare = (session?.cases.length ?? eligible) >= (displayedCategory.endsWith(':recognition') ? 2 : 1)
   const trim = getTrainingDomainSettings(data.preferences).trimPercent
   const recovery = state.pendingSave ? {
@@ -248,15 +250,16 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
                   {last.mode === 'recognition' && storedTrainingEstimate(last) !== null ? ` · Est. ${trainingTime(storedTrainingEstimate(last))}` : ''}
                 </p>
               </div>
+              {last.setId === 'cross' ? <ShortestCross scramble={last.setup.generated.scramble} caseId={last.caseId} disabled={active} /> : null}
               <div className="training-actions">
-                {!sessionFlow || last.mode === 'execution' ? <Button type="button" className="button button-secondary button-small" disabled={locked || !canRetry}
+                {last.setId !== 'cross' && (!sessionFlow || last.mode === 'execution') ? <Button type="button" className="button button-secondary button-small" disabled={locked || !canRetry}
                   title={canRetry ? undefined : 'Enable this case in Edit cases to retry it.'}
                   onClick={() => { setMinimizedResultId(null); void controller.retryCase(last.caseId) }}>
                   {displayedCategory === retryCategory ? 'Retry case' : `Retry in ${last.setId.toUpperCase()} execution`}
                 </Button> : null}
-                <Toggle type="button" className="button button-secondary button-small" disabled={locked}
+                {last.setId !== 'cross' ? <Toggle type="button" className="button button-secondary button-small" disabled={locked}
                   aria-pressed={trainingSetPreferences(data.preferences, last.setId).difficultCaseIds.includes(last.caseId)}
-                  onClick={() => controller.toggleDifficult(last.caseId)}>Mark difficult</Toggle>
+                  onClick={() => controller.toggleDifficult(last.caseId)}>Mark difficult</Toggle> : null}
                 <Button type="button" className="button button-secondary button-small" disabled={locked}
                   onClick={() => setDetailId(last.id)}>Attempt details</Button>
               </div>
@@ -265,7 +268,7 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
         ) : null}
       />
       <div className="session-caption">
-        <span>{setId.toUpperCase()} · {displayedCategory.endsWith(':recognition') ? 'Recognition' : 'Execution'}</span>
+        <span>{trainingCategoryCaption(displayedCategory)}</span>
         {visitCount !== null ? <span className="session-footer-summary">{visitCount} {visitCount === 1 ? 'attempt' : 'attempts'} this {sessionFlow ? 'session' : 'visit'}</span> : null}
         {settings.showTimerFooter ? <AppVersion /> : null}
       </div></> : null}
@@ -276,7 +279,7 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
       {session ? <Card className="panel session-panel training-controls" aria-label="Current session">
         <div className="panel-heading"><h2>Current session</h2></div>
         <p><strong>{session.name}</strong></p>
-        <p className="training-muted">{trainingCategoryName(displayedCategory)} · {session.cases.length} {session.cases.length === 1 ? 'case' : 'cases'}</p>
+        <p className="training-muted">{trainingSessionDetail(displayedCategory, session)}</p>
         <div className="training-actions">
           {!sessionFlow && category?.endsWith(':recognition') && !calibration && !locked ? (
             <Button type="button" className="text-button" onClick={() => controller.startCalibration()}>

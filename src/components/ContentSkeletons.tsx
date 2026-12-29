@@ -1,6 +1,10 @@
 import { Card, Skeleton } from '@/components/ui/elements'
 import { useMemo, type CSSProperties } from 'react'
 import { ANALYTICS_SECTION_LABELS, normalizeAnalyticsSections } from '../lib/analyticsSettings'
+import { cubeFaceFill } from '../lib/cubeColors'
+import { CUBE_FACES } from '../lib/cubeNet'
+import { crossFaces } from '../lib/training/catalog/crossCases'
+import { trainingSetName } from '../lib/training/names'
 import { RECENT_SESSION_SHORT } from '../lib/training/recentSessions'
 import { trainingSkeletonContent, type TrainingSkeletonContent } from '../lib/training/skeletonContent'
 import {
@@ -9,7 +13,9 @@ import {
 import { TRAINING_SETS, type TrainingCategoryId, type TrainingData } from '../lib/training/types'
 import type { AnalyticsSectionSetting } from '../types'
 import { AppVersion } from './AppVersion'
+import './face-toggles.css'
 import { CubeMark } from './Icons'
+import { SetGoalButton, TodayCard, type TodayProps } from './practice/TodayCard'
 import { DEFAULT_STATS_SPLIT } from './SidebarSplit'
 import { trainingModeNote } from './training/trainingSelectionPresentation'
 
@@ -211,18 +217,22 @@ function ActivityCalendar() {
   )
 }
 
-type TrainingSkeletonViewProps = { content: TrainingSkeletonContent, cstimerLayout: boolean, showFooter?: boolean }
+type TrainingSkeletonViewProps = { content: TrainingSkeletonContent, cstimerLayout: boolean, showFooter?: boolean, today?: TodayProps }
 
 /** Stands in for the Training Hub (no session open). */
-function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true }: TrainingSkeletonViewProps & { phone: boolean }) {
+function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true, today }: TrainingSkeletonViewProps & { phone: boolean }) {
   const onePage = !cstimerLayout && !phone
+  const faces = content.setId === 'cross' ? crossFaces(content.enabledCaseIds) : []
   const header = (
     <header className="training-hub-header">
       <h1>Training Hub</h1>
+      {today ? <SetGoalButton today={today} /> : null}
       <span className="button button-secondary button-small">Blindfolded</span>
       {cstimerLayout ? <span className="training-hub-mode-tag">{content.caption}</span> : null}
     </header>
   )
+  // The goal and the solves are already loaded, so this card is the real one.
+  const todayPanel = today?.goal ? <Card className="panel training-hub-panel today-panel"><TodayCard today={today} /></Card> : null
   const headline = content.hasAttempts ? (
     <div className="training-activity-headline">
       <p className="training-activity-cadence"><Skeleton className="skeleton-block is-cadence" /></p>
@@ -267,16 +277,17 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true 
   return (
     <main className={'training-hub training-skeleton' + (cstimerLayout ? ' is-cstimer' : '') + (onePage ? ' is-one-page' : '')}
       role="status" aria-label="Loading training">
-      <div className="training-hub-content" aria-hidden="true">
+      <div className="training-hub-content" aria-hidden="true" inert>
         {onePage ? null : header}
+        {onePage ? null : todayPanel}
         <div className="training-hub-grid">
           <Card className="panel training-hub-panel training-hub-setup">
             {onePage ? header : <h2>Session setup</h2>}
             <div className="training-hub-field">Session name<Skeleton className="skeleton-block is-input" /></div>
             <div className="training-hub-category">
               {([
-                ['Algorithm set', TRAINING_SETS.map(id => [id.toUpperCase(), content.setId === id] as const)],
-                ['Practice type', [['Execution', !content.recognition], ['Recognition (BETA)', content.recognition]]],
+                ['Training set', TRAINING_SETS.map(id => [trainingSetName(id), content.setId === id] as const)],
+                ...(faces.length ? [] : [['Practice type', [['Execution', !content.recognition], ['Recognition (BETA)', content.recognition]]] as const]),
               ] as const).map(([legend, options]) => (
                 <fieldset className="training-hub-switch" key={legend}>
                   <legend>{legend}</legend>
@@ -289,11 +300,18 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true 
                   </div>
                 </fieldset>
               ))}
+              {faces.length ? <div className="training-hub-switch training-hub-colors">
+                <span>Cross color</span>
+                <div className="face-toggles">
+                  {CUBE_FACES.map(face => <span key={face} className={faces.includes(face) ? 'is-active' : undefined}
+                    style={{ background: cubeFaceFill(face) }} />)}
+                </div>
+              </div> : null}
             </div>
             {onePage ? null : <p className="training-muted">{trainingModeNote(content.setId)}</p>}
             <div className={onePage ? 'training-hub-start' : 'training-hub-cases'}>
               <span>{content.casesLabel}</span>
-              <span className="button button-secondary">Edit cases</span>
+              {faces.length ? null : <span className="button button-secondary">Edit cases</span>}
               {onePage ? <span className="button button-primary">Begin training</span> : null}
             </div>
             {onePage ? null : (
@@ -325,7 +343,7 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true 
                 labels={['Current streak', 'Longest streak', 'Attempts (7 days)', 'Last practiced']} />
             </Card>
           </div>
-          {onePage ? recentPanel : null}
+          {onePage ? <div className="training-hub-main">{todayPanel}{recentPanel}</div> : null}
         </div>
         {onePage ? null : recentPanel}
         {cstimerLayout && showFooter ? <footer className="training-hub-footer"><AppVersion placeholder /></footer> : null}
@@ -456,7 +474,7 @@ function TrainingWorkspaceSkeleton({ content, cstimerLayout, showFooter = true }
  * appear (the Hub, or the workspace when a session is open) with the saved
  * labels and counts, so nothing moves when the real screen replaces it.
  */
-export function TrainingSkeleton({ data, category, workspace = false, cstimerLayout = false, phone = false, showFooter = true }: {
+export function TrainingSkeleton({ data, category, workspace = false, cstimerLayout = false, phone = false, showFooter = true, today }: {
   data: TrainingData | null
   /** The open workspace category, or null on the Hub. */
   category: TrainingCategoryId | null
@@ -464,6 +482,7 @@ export function TrainingSkeleton({ data, category, workspace = false, cstimerLay
   cstimerLayout?: boolean
   phone?: boolean
   showFooter?: boolean
+  today?: TodayProps
 }) {
   const content = useMemo(() => trainingSkeletonContent({
     data, category: workspace ? category : null,
@@ -472,5 +491,5 @@ export function TrainingSkeleton({ data, category, workspace = false, cstimerLay
   }), [category, data, workspace])
   return workspace
     ? <TrainingWorkspaceSkeleton content={content} cstimerLayout={cstimerLayout} showFooter={showFooter} />
-    : <TrainingHubSkeleton content={content} cstimerLayout={cstimerLayout} phone={phone} showFooter={showFooter} />
+    : <TrainingHubSkeleton content={content} cstimerLayout={cstimerLayout} phone={phone} showFooter={showFooter} today={today} />
 }

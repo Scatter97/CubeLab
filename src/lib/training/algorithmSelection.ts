@@ -5,6 +5,7 @@
  */
 
 import { builtInAlgorithm, builtInAlgorithmOf } from './catalog/trainingAlgorithms'
+import { trainingCase } from './catalog/trainingCases'
 import type { TrainingAlgorithmRecord } from './catalog/types'
 import type {
   TrainingAlgorithmSnapshot,
@@ -153,6 +154,10 @@ export function availableAlgorithm(
 ): TrainingAlgorithmRecord | undefined {
   return resolvePreferredAlgorithm(data, caseId)?.record
 }
+
+/** A cross starts from any scramble. Every other case needs an algorithm for its setups. */
+export const canPracticeCase = (data: TrainingData, caseId: string): boolean =>
+  trainingCase(caseId)?.setId === 'cross' || availableAlgorithm(data, caseId) !== undefined
 
 /**
  * Every valid choice for a case: the built-in default plus verified custom

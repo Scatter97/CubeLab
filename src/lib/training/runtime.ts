@@ -16,7 +16,7 @@ import { loadCube3Model, AUF_ALGS } from './cube3'
 import { normalizeCatalogAlgorithm } from './notation'
 import {
   algorithmSnapshotFor,
-  availableAlgorithm,
+  canPracticeCase,
   customAlgorithmRecord,
   resolveCapturedAlgorithm,
   resolvePreferredAlgorithm,
@@ -80,7 +80,7 @@ export async function prepareTrainingSetup(
   const session = activeTrainingSession(data)?.session
   const enabled = session?.cases.map(choice => choice.caseId) ?? trainingSetPreferences(data.preferences, setId).enabledCaseIds
   // Missing generators constrain eligibility explicitly; never substitute a different case after a verification failure.
-  const available = session ? enabled : enabled.filter((id) => availableAlgorithm(data, id))
+  const available = session ? enabled : enabled.filter((id) => canPracticeCase(data, id))
   if (available.length < (mode === 'recognition' ? 2 : 1)) {
     throw Error(
       mode === 'recognition'
@@ -99,6 +99,7 @@ export async function prepareTrainingSetup(
     )
   }
   const caseId = pool[Math.floor(Math.random() * pool.length)]!
+  if (setId === 'cross') return (await import('./crossSetup')).prepareCrossSetup(caseId)
   const captured = session?.cases.find(choice => choice.caseId === caseId)?.algorithm
   const selected = captured ? resolveCapturedAlgorithm(data, caseId, captured) : resolvePreferredAlgorithm(data, caseId)
   if (!selected) throw Error('This case has no usable verified algorithm.')

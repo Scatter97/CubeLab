@@ -8,9 +8,10 @@ import { trainingOutcome } from '../../lib/training/results'
 import { trainingCase } from '../../lib/training/catalog/trainingCases'
 import { TrainingDialog } from './TrainingDialog'
 import { CaseDiagram } from './CaseDiagram'
+import { ShortestCross } from './ShortestCross'
 import { storedTrainingEstimate } from '../../lib/training/stats'
 import { trainingTime } from '../../lib/training/format'
-import { trainingCategoryLabel } from '../../lib/training/statisticsView'
+import { trainingCategoryLabel } from '../../lib/training/names'
 
 interface Props {
   attempt: TrainingAttempt
@@ -116,6 +117,7 @@ export function AttemptDetailsDialog({
             </span>
           </p>
         ) : null}
+        {attempt.setId === 'cross' ? <ShortestCross scramble={setup} caseId={attempt.caseId} /> : null}
       </section>
       <footer className="training-attempt-footer">
         <Button

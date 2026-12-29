@@ -4,6 +4,7 @@ import { trainingOutcome } from './results'
 import { assertBaselinePolicy, assertTrainingDomainSettings } from './settings'
 import type { TrainingBaselinePolicy, TrainingDomainSettings } from './types'
 import { builtInAlgorithm } from './catalog/trainingAlgorithms'
+import { CROSS_SCRAMBLE } from './catalog/crossCases'
 import { trainingCase } from './catalog/trainingCases'
 import { normalizeCatalogAlgorithm } from './notation'
 import { hasRecognition, TRAINING_CATEGORIES, TRAINING_PRECURSORS, TRAINING_SETS, TRAINING_STORED_SETS, trainingSetOf, type TrainingAlgorithmSnapshot, type TrainingCategoryId, type TrainingData, type TrainingSetId } from './types'
@@ -156,10 +157,17 @@ export function validateTrainingSetup(value: unknown, path = 'setup'): void {
   version(s.version, `${path}.version`)
   date(s.generatedAt, `${path}.generatedAt`)
   text(s.generatorVersion, `${path}.generatorVersion`)
-  const generator = algorithmSnapshot(s.generatorAlgorithm, `${path}.generatorAlgorithm`)
   const g = object(s.generated, `${path}.generated`)
   const setId = set(g.setId, `${path}.generated.setId`)
   const id = caseId(g.caseId, `${path}.generated.caseId`, setId)
+  if (setId === 'cross') {
+    // Any scramble has a cross to solve, so there is no algorithm and no case to verify.
+    check(s.generatorAlgorithm === null, `${path}.generatorAlgorithm`, 'a cross has no algorithm')
+    check(g.mode === 'execution' && g.precursor === null && g.targetHidden === false, `${path}.generated`, 'a cross has execution practice only')
+    check(typeof g.scramble === 'string' && CROSS_SCRAMBLE.test(g.scramble), `${path}.generated.scramble`, 'not a 3×3 scramble')
+    return
+  }
+  const generator = algorithmSnapshot(s.generatorAlgorithm, `${path}.generatorAlgorithm`)
   check(g.mode === 'execution' || g.mode === 'recognition', `${path}.generated.mode`)
   check(['', 'U', 'U2', "U'"].includes(g.auf as string), `${path}.generated.auf`)
   notation(g.scramble, `${path}.generated.scramble`)
@@ -213,6 +221,7 @@ export function validateTrainingAttempt(value: unknown, path = 'attempt'): void 
   if (a.preferredAlgorithmAtStart !== null) algorithmSnapshot(a.preferredAlgorithmAtStart, `${path}.preferredAlgorithmAtStart`)
   const attr = object(a.attribution, `${path}.attribution`)
   if (a.algorithmTracking !== undefined) boolean(a.algorithmTracking, `${path}.algorithmTracking`)
+  if (setId === 'cross') check(a.rulesVersion === 1 && a.algorithmTracking === false, path, 'a cross has no algorithm to track')
   if (a.algorithmTracking === false) {
     check(a.preferredAlgorithmAtStart === null && attr.kind === 'unknown' && attr.markedAt === null,
       `${path}.attribution`, 'case-only attempts cannot have algorithm attribution')
@@ -317,6 +326,10 @@ export function validateTrainingVisit(value: unknown, path = 'visit'): void {
       const casePath = `${sessionPath}.cases[${index}]`
       const entry = object(value, casePath)
       const id = caseId(entry.caseId, `${casePath}.caseId`, setId)
+      if (setId === 'cross') {
+        check(entry.algorithm === null, `${casePath}.algorithm`, 'a cross has no algorithm')
+        return id
+      }
       const algorithm = algorithmSnapshot(entry.algorithm, `${casePath}.algorithm`)
       check(algorithm.notation !== null, `${casePath}.algorithm.notation`, 'captured revision requires notation')
       return id
@@ -324,7 +337,9 @@ export function validateTrainingVisit(value: unknown, path = 'visit'): void {
   }
 }
 
-function matchesAlgorithm(actual: TrainingAlgorithmSnapshot, captured: TrainingAlgorithmSnapshot): boolean {
+/** Both are null for a cross. */
+function matchesAlgorithm(actual: TrainingAlgorithmSnapshot | null, captured: TrainingAlgorithmSnapshot | null): boolean {
+  if (actual === null || captured === null) return actual === captured
   return actual.id === captured.id && actual.revision === captured.revision && actual.notation === captured.notation
 }
 
@@ -352,7 +367,9 @@ function validatePreferences(value: unknown): void {
   const cases = preferred.map((value) => {
     const pref = object(value, 'preferredAlgorithms[]')
     algorithmSnapshot(pref.algorithm, 'preferredAlgorithm')
-    return caseId(pref.caseId, 'preferredAlgorithm.caseId')
+    const id = caseId(pref.caseId, 'preferredAlgorithm.caseId')
+    check(trainingCase(id)!.setId !== 'cross', 'preferredAlgorithm.caseId', 'a cross has no algorithm')
+    return id
   })
   unique(cases, 'preferredAlgorithms')
   const categories = object(p.categories, 'preferences.categories')
@@ -371,6 +388,7 @@ function validateCustomAlgorithm(value: unknown, path: string): void {
   text(a.id, `${path}.id`)
   integer(a.version, `${path}.version`, 1)
   const setId = set(a.setId, `${path}.setId`)
+  check(setId !== 'cross', `${path}.setId`, 'a cross has no algorithm')
   caseId(a.caseId, `${path}.caseId`, setId)
   check(a.source === 'user', `${path}.source`, 'only user-defined algorithms belong in local custom algorithms')
   const alg = notation(a.notation, `${path}.notation`)
@@ -477,7 +495,7 @@ export function assertTrainingData(value: unknown): asserts value is TrainingDat
       check(attempt?.visitId === v.id, 'visits.attemptIds', 'missing or wrong-visit attempt')
       if (capturedCases) {
         const captured = capturedCases.get(attempt.caseId)
-        check(attempt.rulesVersion === 1 && captured && matchesAlgorithm(attempt.setup.generatorAlgorithm, captured) &&
+        check(attempt.rulesVersion === 1 && captured !== undefined && matchesAlgorithm(attempt.setup.generatorAlgorithm, captured) &&
           (attempt.preferredAlgorithmAtStart === null || matchesAlgorithm(attempt.preferredAlgorithmAtStart, captured)),
         'visits.attemptIds', 'attempt must use the session case and captured algorithm revision')
       }

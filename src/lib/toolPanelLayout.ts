@@ -50,6 +50,7 @@ const TOOL_MINIMUMS: Partial<Record<CurrentTool, ToolPanelMinimum>> = {
   crossSolver: { width: 210, height: 240 },
   memoCheck: { width: 210, height: 240 },
   letterPairs: { width: 210, height: 240 },
+  today: { width: 210, height: 240 },
 }
 
 export function toolPanelMinimum(tool: CurrentTool): ToolPanelMinimum {

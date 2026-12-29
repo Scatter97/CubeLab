@@ -2,6 +2,7 @@ import { Checkbox } from '@/components/ui/controls'
 import { Button, Card } from '@/components/ui/elements'
 import { pendingTrainingReports } from '../../lib/training/visits'
 import type { TrainingController, TrainingControllerState } from '../../lib/training/controller'
+import { trainingSetName } from '../../lib/training/names'
 import { trainingSetPreferences } from '../../lib/training/setPreferences'
 import { hasRecognition, TRAINING_SETS, trainingCategory, type TrainingData, type TrainingSetId } from '../../lib/training/types'
 import { TrainingActions } from './TrainingActions'
@@ -21,8 +22,8 @@ interface Props {
 
 export function TrainingSetSelect({ setId, onChange }: { setId: TrainingSetId; onChange: (setId: TrainingSetId) => void }) {
   return <Select className="compact-select training-select" value={setId} testId="training-set-select"
-    ariaLabel="Algorithm set"
-    options={TRAINING_SETS.map(id => ({ value: id, label: id.toUpperCase() }))}
+    ariaLabel="Training set"
+    options={TRAINING_SETS.map(id => ({ value: id, label: trainingSetName(id) }))}
     onChange={value => onChange(value as TrainingSetId)} />
 }
 
@@ -69,7 +70,7 @@ export function TrainingSetup({ data, state, controller, eligible, locked, openC
         <legend className="sr-only">Training mode</legend>
         <div className="training-mode">
           <label>
-            <span className="sr-only">Algorithm set</span>
+            <span className="sr-only">Training set</span>
             <TrainingSetSelect setId={setId} onChange={next => {
               void controller.selectCategory(trainingCategory(next, trainingSetPreferences(data.preferences, next).includeSetupMoves))
             }} />

@@ -1,5 +1,12 @@
 # CubeLab Training — Current Status
 
+**2026-12-29 cross practice, goals and daily mix (0.20.261229:0)** —
+Training has a sixth set that times only the cross and then shows the
+shortest one. A goal and a daily mix of crosses, weak OLL or PLL cases and solves are in
+the Hub and in a Timer tool. Cross practice needs no goal. Training stays at v1; settings
+become v37. See
+[E23](./PROJECT_MEMORY.md#e23-cross-practice-goals-and-the-daily-mix--2026-12-29).
+
 **2026-12-29 blindfolded trainer (0.19.261229:0)** — A
 **Blindfolded** button in the Hub header opens a separate page with letter pair, memo
 and timed-solve practice. It has its own code (`src/lib/blind/`, `src/components/blind/`)

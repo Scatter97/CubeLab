@@ -12,12 +12,13 @@ import { getTrainingDomainSettings } from './settings'
 import { bufferTrainingAttempt, correctBufferedTrainingAttempt, releaseTrainingAttempts } from './pendingAttempts'
 import { createPendingEditLog, isLeavingPage } from '../pendingEdits'
 import { trainingOutcome } from './results'
-import { algorithmSnapshot, availableAlgorithm, prepareTrainingSetup } from './runtime'
-import { preferredAlgorithmSnapshot, resolveCapturedAlgorithm } from './algorithmSelection'
+import { algorithmSnapshot, prepareTrainingSetup } from './runtime'
+import { canPracticeCase, preferredAlgorithmSnapshot, resolveCapturedAlgorithm } from './algorithmSelection'
 import { browserTrainingDeletionLedger, type TrainingDeletionLedger } from '../trainingDeletion'
 import { trainingSetPreferences, withSetPreferences, mapStoredSets } from './setPreferences'
 import { hasRecognition, TRAINING_SETS, trainingCategory, trainingSetOf, type TrainingAlgorithmOverrides, type TrainingAlgorithmSnapshot, type TrainingAttempt, type TrainingCalibrationSnapshot, type TrainingCaseId, type TrainingCategoryId, type TrainingCustomAlgorithm, type TrainingData, type TrainingDomainSettings, type TrainingPreset, type TrainingRecognitionSetId, type TrainingReportDestination, type TrainingSessionConfiguration, type TrainingSetId, type TrainingSetPreferences, type TrainingSetupSnapshot } from './types'
 import { trainingCase } from './catalog/trainingCases'
+import { trainingCategoryName } from './names'
 
 function trainingScratch(raw: string | null): StorageLike {
   const values = new Map<string, string>()
@@ -38,11 +39,15 @@ export interface TrainingSessionDraft {
   categoryId: TrainingCategoryId
   caseIds: readonly TrainingCaseId[]
   algorithmOverrides?: TrainingAlgorithmOverrides
+  /** Leaves the Hub's set, cases and practice type as they are. */
+  keepSelection?: boolean
 }
 
-export function trainingCategoryName(category: TrainingCategoryId) {
-  const [set, mode] = category.split(':')
-  return `${set!.toUpperCase()} ${mode === 'recognition' ? 'Recognition' : 'Execution'}`
+/** Whether a prepared setup is made with what the session captured for its case. Both are null for a cross. */
+function usesCaptured(actual: TrainingAlgorithmSnapshot | null, captured: TrainingAlgorithmSnapshot | null) {
+  if (actual === null || captured === null) return actual === captured
+  return actual.id === captured.id && actual.revision === captured.revision &&
+    (captured.notation === null || actual.notation === captured.notation)
 }
 
 /** Recognition limits from Settings. A set that is left out keeps its own. */
@@ -119,7 +124,7 @@ export class TrainingController {
   private calibrationRunning = false
   private calibrationId: string | null = null
   private calibrationSource: 'initial' | 'manual' | 'due' = 'initial'
-  private pendingBegin: { categoryId: TrainingCategoryId; session: TrainingSessionConfiguration } | null = null
+  private pendingBegin: { categoryId: TrainingCategoryId; session: TrainingSessionConfiguration; keepSelection: boolean } | null = null
   private recovered = false
   private namedActivityAt: number | null = null
   private attemptDeletion: AttemptDeletion | null = null
@@ -390,7 +395,7 @@ export class TrainingController {
     this.patch({ renewalRecommended: decision.state === 'ready' && decision.renewalRecommended })
     return decision.state === 'ready'
   }
-  beginSession = async ({ name, categoryId, caseIds }: TrainingSessionDraft) => {
+  beginSession = async ({ name, categoryId, caseIds, keepSelection = false }: TrainingSessionDraft) => {
     const { data } = this.state
     if (this.busy || !data || !this.writable() || this.pendingBegin || data.activeVisitId) return
     if (data.visits.some(visit => visit.session && visit.lifecycle?.reportPending)) return
@@ -404,8 +409,7 @@ export class TrainingController {
     const cases: TrainingSessionConfiguration['cases'][number][] = []
     for (const caseId of new Set(caseIds)) {
       if (trainingCase(caseId)?.setId !== setId) continue
-      const algorithm = preferredAlgorithmSnapshot(data, caseId)
-      if (algorithm) cases.push({ caseId, algorithm })
+      if (canPracticeCase(data, caseId)) cases.push({ caseId, algorithm: preferredAlgorithmSnapshot(data, caseId) })
     }
     const decision = decideTrainingActivation({ event: 'select-mode', categoryId, caseIds: cases.map(choice => choice.caseId),
       calibration: latestTrainingCalibration(data, setId), now: this.now(), recognitionCount: recognitionCount(data, setId),
@@ -414,7 +418,7 @@ export class TrainingController {
       this.patch({ error: categoryId.endsWith(':recognition') ? 'Select two cases with usable algorithms.' : 'Select a case with a usable algorithm.' })
       return
     }
-    this.pendingBegin = { categoryId, session: { version: 1, name: resolved, cases } }
+    this.pendingBegin = { categoryId, session: { version: 1, name: resolved, cases }, keepSelection }
     if (decision.state === 'calibration-required') {
       this.calibrationId = createId()
       this.calibrationSource = decision.reason === 'renewal-due' ? 'due' : 'initial'
@@ -423,9 +427,9 @@ export class TrainingController {
   }
 
   private async saveBegin(data: TrainingData) {
-    const { categoryId, session } = this.pendingBegin!
+    const { categoryId, session, keepSelection } = this.pendingBegin!
     const setId = trainingSetOf(categoryId)
-    const preferences = withSetPreferences({ ...data.preferences, selectedSetId: setId }, setId, {
+    const preferences = keepSelection ? data.preferences : withSetPreferences({ ...data.preferences, selectedSetId: setId }, setId, {
       enabledCaseIds: session.cases.map(choice => choice.caseId),
       includeSetupMoves: categoryId.endsWith(':recognition'), selectedPresetId: null,
     })
@@ -625,7 +629,7 @@ export class TrainingController {
       return true
     }
     const setId = trainingCase(caseId)?.setId as TrainingSetId | undefined
-    if (!setId || !trainingSetPreferences(data.preferences, setId).enabledCaseIds.includes(caseId) || !availableAlgorithm(data, caseId)) {
+    if (!setId || !trainingSetPreferences(data.preferences, setId).enabledCaseIds.includes(caseId) || !canPracticeCase(data, caseId)) {
       return false
     }
     await this.activateCategory(data, `${setId}:execution`, caseId)
@@ -645,7 +649,7 @@ export class TrainingController {
       this.patch({ error: 'This session’s calibration is unavailable. End the session and begin a new one.' })
       return
     }
-    const eligible = visit?.session?.cases.map(choice => choice.caseId) ?? trainingSetPreferences(data.preferences, setId).enabledCaseIds.filter(id => availableAlgorithm(data, id))
+    const eligible = visit?.session?.cases.map(choice => choice.caseId) ?? trainingSetPreferences(data.preferences, setId).enabledCaseIds.filter(id => canPracticeCase(data, id))
     if (eligible.length < (recognition ? 2 : 1)) {
       this.patch({ error: recognition ? 'Select two cases with usable algorithms.' : 'Select a case with a usable algorithm.' })
       return
@@ -661,9 +665,8 @@ export class TrainingController {
       if (version === this.generation) {
         if (visit) {
           const { generated, generatorAlgorithm } = prepared
-          const captured = visit.session?.cases.find(choice => choice.caseId === generated.caseId)?.algorithm
-          if (`${generated.setId}:${generated.mode}` !== category || !captured || generatorAlgorithm.id !== captured.id ||
-            generatorAlgorithm.revision !== captured.revision || (captured.notation !== null && generatorAlgorithm.notation !== captured.notation)) {
+          const captured = visit.session?.cases.find(choice => choice.caseId === generated.caseId)
+          if (`${generated.setId}:${generated.mode}` !== category || !captured || !usesCaptured(generatorAlgorithm, captured.algorithm)) {
             throw new Error('The setup does not match the captured session.')
           }
         }
@@ -671,7 +674,8 @@ export class TrainingController {
         this.patch({ setup: prepared, preparing: false })
       }
     } catch {
-      if (version === this.generation) this.patch({ preparing: false, error: 'Could not prepare a setup. Try again or check your cases.' })
+      if (version === this.generation) this.patch({ preparing: false,
+        error: setId === 'cross' ? 'Could not prepare a setup. Try again.' : 'Could not prepare a setup. Try again or check your cases.' })
     }
   }
   setTimerActive = (active: boolean) => { this.busy = active }

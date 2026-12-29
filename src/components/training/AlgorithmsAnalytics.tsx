@@ -3,6 +3,7 @@ import { Button, Card, Table } from '@/components/ui/elements'
 import { useMemo, useState } from 'react'
 import { addLocalDays, analyticsSpansMultipleYears, formatAnalyticsAxisDate } from '../../lib/analytics'
 import { buildTrainingAnalytics } from '../../lib/training/analytics'
+import { listsPracticedOnly } from '../../lib/training/catalog/trainingCases'
 import { trainingTime } from '../../lib/training/format'
 import { trainingPercentage } from '../../lib/training/statisticsView'
 import type { TrainingArchiveRequest } from './TrainingArchive'
@@ -28,8 +29,7 @@ export default function AlgorithmsAnalytics({ data, hidden, onStart, onHistory }
   const since = range ? addLocalDays(day, 1 - range) : undefined
   const category = trainingCategory(set, mode === 'recognition')
   const analytics = useMemo(() => data ? buildTrainingAnalytics(data.attempts, category, since) : null, [category, data, since])
-  // Most of the 472 ZBLL cases would be empty rows.
-  const rows = analytics?.cases.filter(row => set !== 'zbll' || row.statistics.recordedAttempts > 0) ?? []
+  const rows = analytics?.cases.filter(row => !listsPracticedOnly(set) || row.statistics.recordedAttempts > 0) ?? []
   const dates = analytics?.days.map(point => point.date) ?? []
   const showYear = analyticsSpansMultipleYears(dates)
   const dateLabel = (index: number) => formatAnalyticsAxisDate(dates[index] ?? day, showYear)
@@ -50,7 +50,7 @@ export default function AlgorithmsAnalytics({ data, hidden, onStart, onHistory }
               disabled={option === 'recognition' && !hasRecognition(set)} onClick={() => setMode(option)}>
               {option === 'execution' ? 'Execution' : 'Recognition (BETA)'}</Toggle>)}
           </div>
-          <label>Algorithm set <TrainingSetSelect setId={set} onChange={setSet} /></label>
+          <label>Training set <TrainingSetSelect setId={set} onChange={setSet} /></label>
           <label>Date range <AdaptiveSelect
             className="training-select"
             ariaLabel="Date range"

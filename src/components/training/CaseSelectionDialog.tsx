@@ -2,6 +2,7 @@ import { Checkbox, Toggle } from '@/components/ui/controls'
 import { Button, Input } from '@/components/ui/elements'
 import { useDeferredValue, useState } from 'react'
 import { trainingCasesOf } from '../../lib/training/catalog/trainingCases'
+import { trainingSetName } from '../../lib/training/names'
 import { trainingSetPreferences } from '../../lib/training/setPreferences'
 import {
   hasRecognition,
@@ -71,7 +72,7 @@ export function CaseSelectionDialog({
   }
 
   return (
-    <TrainingDialog title={`Edit ${setId.toUpperCase()} cases`} onClose={onClose}>
+    <TrainingDialog title={`Edit ${trainingSetName(setId)} cases`} onClose={onClose}>
       <div className="training-actions">
         <label>
           Search cases

@@ -159,7 +159,7 @@ describe('frozen fixtures for events added within v7 and v8', () => {
   })
 })
 
-describe('frozen settings fixtures v1–v36', () => {
+describe('frozen settings fixtures v1–v37', () => {
   for (let version = 1; version <= SETTINGS_STORAGE_VERSION; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {
       const raw = readText(`settings-v${version}.json`)
@@ -232,7 +232,7 @@ describe('frozen settings fixtures v1–v36', () => {
 })
 
 describe('Training, native backup, sync and journal fixtures', () => {
-  it.each(['training-v1.json', 'training-v1-more-sets.json'])('round-trips %s and preserves permitted unknown additive fields', (name) => {
+  it.each(['training-v1.json', 'training-v1-more-sets.json', 'training-v1-cross.json'])('round-trips %s and preserves permitted unknown additive fields', (name) => {
     const raw = readText(name)
     const data = deserializeTrainingData(raw)
     const serialized = serializeTrainingData(data)

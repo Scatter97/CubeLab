@@ -1,11 +1,6 @@
 import { compareTrainingHistory, type TrainingMetric } from './stats'
 import type { TrainingAttempt, TrainingCategoryId, TrainingVisit } from './types'
 
-export function trainingCategoryLabel(category: TrainingCategoryId): string {
-  const [setId, mode] = category.split(':')
-  return `${setId!.toUpperCase()} ${mode === 'recognition' ? 'recognition + execution' : 'execution'}`
-}
-
 export function trainingPercentage(value: number | null): string {
   return value === null ? '—' : `${value.toFixed(1)}%`
 }

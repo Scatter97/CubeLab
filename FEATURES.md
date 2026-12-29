@@ -61,10 +61,18 @@ verified local development environment.
 Training was added in the explicitly expanded Phase 4 scope (2026-11-09).
 It reuses the timer machine, input handling, readout and floating Tools frame.
 
-- Nine permanent categories: F2L with Execution, and OLL, PLL, COLL and ZBLL with
-  Execution or Recognition.
+- Ten permanent categories: cross and F2L with Execution, and OLL, PLL, COLL and ZBLL
+  with Execution or Recognition.
   The Hub restores saved selections and **Begin training** captures one named
   session with a case pool and a verified built-in algorithm for each case.
+- **Cross** gives a full 3×3 scramble with untimed planning, times only the cross and
+  then shows the shortest one in the chosen colors. One or more colors can be on. It has
+  no algorithms, cases or difficult marks.
+- A **practice goal** (one event, single/ao5/ao12/ao100, a target time and 15–60 minutes
+  a day) shows the current average, time to go and 30-day change, across sessions. Its
+  **daily mix** has crosses, five weak OLL or PLL cases and solves sized to the usual
+  pace; **Start** opens each part. Both are on the Hub and in the Timer's **Today** tool,
+  and nothing else needs a goal.
 - The 78 approved OLL and PLL diagrams, and generated ones for the 41 F2L, 40 COLL and
   472 ZBLL cases. ZBLL starts with its 72 T cases. Independent enabled selections, mathematical
   family filters, select all/clear, difficult cases and user preset CRUD.
@@ -485,8 +493,8 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
 - The **Function** selector offers **Draw
   Scramble**, **Seeded Scrambles**, **Time Trend**, **Confirm Time**, **Statistics**, **Time
   Distribution**, **Daily Statistics**, **Heat Map**, **Metronome**,
-  **Scramble Sheet**, **Cross Solver**, **Letter Pairs** and, in blindfolded sessions,
-  **Memo Check**;
+  **Scramble Sheet**, **Cross Solver**, **Letter Pairs**, **Today** and, in blindfolded
+  sessions, **Memo Check**;
   Draw Scramble is the default when no valid selection is stored. The first Draw
   Scramble open shows an animated 2D net / 3D cube pill switch with a Confirm
   action, then remembers the choice.
@@ -497,8 +505,8 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   constrained to the timer area; saved position/size is committed at the end of
   the gesture.
 - Open state, geometry and the selected tool persist for each panel. Complete
-  Drive backups carry only the first panel. Panels 2–13 use the same local keys
-  with an extra numbered suffix (`:2` to `:13`).
+  Drive backups carry only the first panel. Panels 2–14 use the same local keys
+  with an extra numbered suffix (`:2` to `:14`).
 - Pointer activity inside the panel is isolated from timer gestures.
 - **Daily Statistics** lists the current session's valid solves over total
   attempts, best and mean for each local calendar day.
@@ -525,6 +533,8 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
 - **Letter Pairs** shows a memo with the fewest letters for the saved buffers, choosing
   pairs with easy words where that costs no letter. For a 4×4, which has no fixed
   centers, it also picks the hold that needs the fewest.
+- **Today** shows the practice goal and the daily mix, or **Set a goal**. Its buttons
+  are off while a solve is timed.
 - **Metronome** covers csTimer's metronome (tempo, volume, Start/Stop and
   timed "beep at" times) with an interval in place of BPM. The interval
   (100–10,000 ms) is set by typing, **−** / **+** steps of 10 ms (hold to
@@ -759,6 +769,7 @@ storage keys to the user; keys here make the inventory auditable.
 | Cube colors / `cubeColors` | Standard | One color for each cube face, used by Draw Scramble for cubes and the FTO in 2D and 3D. Reset returns all six. Training diagrams keep their own colors. |
 | Background picture / not a setting | None | A picture behind the timer in Timer and Training, 10–80% strong. CubeLab keeps a smaller copy on this device only (up to 2,560 px and 2 MB). Holding and ready still tint the timer. |
 | Blindfolded lettering and buffers / `blind` | Not chosen | Letters for each piece type, buffers, the held top and front colors, two edges left swapped for parity, and own words for pairs (up to 1,200, 40 characters each). |
+| Practice goal / `practiceGoal` | None | One event, average, target time, minutes a day and start time, edited in the Training Hub or the Today tool. Progress and the daily mix are worked out, not stored. |
 | Hide even seconds / `hideEvenTimerSeconds` | Off | Masks the whole-second part while it is even; saved times are unchanged. |
 | Visible cards / `statVisibility` | Single, mo3, ao5, ao12 on | Each of the 11 built-in statistic keys independently visible; remaining seven initially off. |
 | Custom averages / `customAverages` | Empty | Up to five `{id, size, visible}` entries; valid integer size 3–10,000, excluding built-in average sizes and duplicates; add/edit/show/hide/remove. |
@@ -1000,7 +1011,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v10, Settings schema v36, Training schema v1, and native backup
+- Sessions schema v10, Settings schema v37, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.

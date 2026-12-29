@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { calibration, setup } from '../../lib/training/persistenceFixtures.test-support'
+import { calibration, setupFor } from '../../lib/training/persistenceFixtures.test-support'
 import { createTrainingAttempt } from '../../lib/training/records'
 import { hasRecognition, type TrainingMode, type TrainingSetId } from '../../lib/training/types'
 import { TrainingPracticeActivity } from './TrainingPracticeActivity'
@@ -19,7 +19,7 @@ function attemptAt(
     visitId: options.visitId ?? `visit-${options.id}`,
     rawMs: 2200,
     createdAt: time,
-    setup: { ...setup(setId, mode), generatedAt: time },
+    setup: { ...setupFor(setId, mode), generatedAt: time },
     calibration: mode === 'recognition' && hasRecognition(setId) ? calibration(setId) : null,
   })
 }

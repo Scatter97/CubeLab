@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/elements'
 import { memo } from 'react'
 import { archivedTrainingChange } from '../../lib/training/archive'
 import { trainingChangeLabel } from '../../lib/training/format'
-import { trainingCategoryLabel } from '../../lib/training/statisticsView'
+import { trainingCategoryLabel } from '../../lib/training/names'
 import type { TrainingData, TrainingVisit } from '../../lib/training/types'
 
 export const TrainingArchiveRows = memo(function TrainingArchiveRows({ data, visits, onReview, onDelete, onContinue }: {

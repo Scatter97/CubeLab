@@ -5186,6 +5186,38 @@ Joshua asked for more training sets: F2L first, then COLL and ZBLL.
   review, including downgrades, is in
   [tests/fixtures/storage/README.md](../../tests/fixtures/storage/README.md).
 
+### E23. Cross practice, goals and the daily mix — 2026-12-29
+
+Joshua asked for goals with a daily practice mix, then for cross practice that also
+works without a goal ("allow it to be used without the goals system then implement
+it"). The details below are Claude's design unless marked as Joshua's.
+
+- **Cross is a sixth set**, first in `TRAINING_SETS`, with the one category
+  `cross:execution`. It has no recognition, algorithm, preset or difficult mark.
+- **A case is a choice of colors**, `cross:` with the faces in the fixed order
+  U L F R B D (63 cases, default `cross:u`). Stored IDs must never be renumbered. The
+  Hub chooses colors, and at least one stays on.
+- **Setup.** An official 3×3 scramble. Planning is not timed and only the cross is. After
+  the attempt `ShortestCross` shows the shortest cross in the chosen colors, from the
+  Cross Solver's worker. It never searches while timing and is not stored.
+- **Goal.** One setting, `practiceGoal` (settings v37). `src/lib/practiceGoal.ts` counts
+  every official solve of the event by date with the person's trimming. A single is
+  measured by the best one. Reached means the first average under the target whose
+  newest solve came after the goal was set.
+- **Daily mix** (`src/lib/dailyMix.ts`): cross 1/6, weak cases 1/3, solves 1/2 of the
+  minutes, for 3×3 and 3×3 OH; other events get solves only. Amounts follow the median
+  gap between records over 30 days (at least 10 gaps, breaks over 5 minutes left out),
+  else 30, 20 and 45 seconds. The mix uses only records from before local midnight.
+- **Weak cases.** Five of the Hub's selected cases, from OLL or PLL by turns: up to three
+  starred ones, then more than 1 in 5 DNFs, then the highest (case mean − set mean) ×
+  frequency, by the latest 20 attempts. One place goes to a case with fewer than five
+  attempts. Categories are never mixed, and new sets are left out because their
+  frequencies are not known here.
+- **Sessions.** Each block begins a normal named session (`keepSelection` leaves the Hub's
+  choices alone) or continues today's latest one of the same block.
+- **Storage reviews** for both are in
+  [tests/fixtures/storage/README.md](../../tests/fixtures/storage/README.md).
+
 ## K. Change log
 
 | Date | Change |

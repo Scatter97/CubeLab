@@ -16,6 +16,7 @@ import {
   MAX_CUSTOM_AVERAGES,
   isValidCustomAverageSize,
 } from './statDefinitions'
+import { parsePracticeGoal } from './practiceGoal'
 import {
   isValidStatTargetKey,
   MAX_STAT_TARGET_MS,
@@ -313,6 +314,7 @@ const SETTING_DEFINITIONS: SettingDefinitions = {
   timeTrendScale: choice('full', ['auto', 'full']),
   timeTrendCutoff: choice('balanced', ['gentle', 'balanced', 'strong']),
   analytics: { default: createDefaultAnalyticsSettings(), parse: parseAnalyticsSettings },
+  practiceGoal: { default: null, parse: parsePracticeGoal },
 }
 
 /** Every persisted settings field. Cross-tab adoption compares these one by one. */

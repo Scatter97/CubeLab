@@ -408,6 +408,7 @@ body:has(.tool-panel[data-tool='drawScramble'] .scramble-tool-menu) .scramble-dr
 
 .scramble-draw-select-value {
   overflow: hidden;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

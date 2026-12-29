@@ -1,0 +1,315 @@
+{
+  "version": 1,
+  "preferences": {
+    "version": 1,
+    "selectedSetId": "cross",
+    "domain": {
+      "version": 1,
+      "requireRecalibrationWhenDue": false,
+      "baseline": {
+        "kind": "days",
+        "count": 90
+      },
+      "trimPercent": 5,
+      "inactivityMinutes": 15
+    },
+    "sets": {
+      "oll": {
+        "enabledCaseIds": [
+          "oll:1",
+          "oll:2",
+          "oll:3",
+          "oll:4",
+          "oll:5",
+          "oll:6",
+          "oll:7",
+          "oll:8",
+          "oll:9",
+          "oll:10",
+          "oll:11",
+          "oll:12",
+          "oll:13",
+          "oll:14",
+          "oll:15",
+          "oll:16",
+          "oll:17",
+          "oll:18",
+          "oll:19",
+          "oll:20",
+          "oll:21",
+          "oll:22",
+          "oll:23",
+          "oll:24",
+          "oll:25",
+          "oll:26",
+          "oll:27",
+          "oll:28",
+          "oll:29",
+          "oll:30",
+          "oll:31",
+          "oll:32",
+          "oll:33",
+          "oll:34",
+          "oll:35",
+          "oll:36",
+          "oll:37",
+          "oll:38",
+          "oll:39",
+          "oll:40",
+          "oll:41",
+          "oll:42",
+          "oll:43",
+          "oll:44",
+          "oll:45",
+          "oll:46",
+          "oll:47",
+          "oll:48",
+          "oll:49",
+          "oll:50",
+          "oll:51",
+          "oll:52",
+          "oll:53",
+          "oll:54",
+          "oll:55",
+          "oll:56",
+          "oll:57"
+        ],
+        "difficultCaseIds": [],
+        "includeSetupMoves": false,
+        "selectedPresetId": null,
+        "recognition": {
+          "renewalDays": 7,
+          "renewalAttempts": 100
+        }
+      },
+      "pll": {
+        "enabledCaseIds": [
+          "pll:aa",
+          "pll:ab",
+          "pll:e",
+          "pll:f",
+          "pll:ga",
+          "pll:gb",
+          "pll:gc",
+          "pll:gd",
+          "pll:h",
+          "pll:ja",
+          "pll:jb",
+          "pll:na",
+          "pll:nb",
+          "pll:ra",
+          "pll:rb",
+          "pll:t",
+          "pll:ua",
+          "pll:ub",
+          "pll:v",
+          "pll:y",
+          "pll:z"
+        ],
+        "difficultCaseIds": [],
+        "includeSetupMoves": false,
+        "selectedPresetId": null,
+        "recognition": {
+          "renewalDays": 7,
+          "renewalAttempts": 100
+        }
+      },
+      "cross": {
+        "enabledCaseIds": [
+          "cross:ud"
+        ],
+        "difficultCaseIds": [],
+        "includeSetupMoves": false,
+        "selectedPresetId": null,
+        "recognition": {
+          "renewalDays": 7,
+          "renewalAttempts": 100
+        }
+      }
+    },
+    "preferredAlgorithms": [],
+    "categories": {
+      "oll:execution": {
+        "recognitionMetric": "raw"
+      },
+      "oll:recognition": {
+        "recognitionMetric": "raw"
+      },
+      "pll:execution": {
+        "recognitionMetric": "raw"
+      },
+      "pll:recognition": {
+        "recognitionMetric": "raw"
+      }
+    },
+    "reportSettings": {}
+  },
+  "recognitionCounts": {
+    "oll": 0,
+    "pll": 0
+  },
+  "attempts": [
+    {
+      "version": 1,
+      "rulesVersion": 1,
+      "id": "00000000-0000-4000-8000-000000000003",
+      "setId": "cross",
+      "mode": "execution",
+      "categoryId": "cross:execution",
+      "caseId": "cross:ud",
+      "createdAt": 1790000005000,
+      "visitId": "00000000-0000-4000-8000-000000000002",
+      "rawMs": 2345.6,
+      "result": {
+        "status": "valid",
+        "penalty": "none"
+      },
+      "preferredAlgorithmAtStart": null,
+      "algorithmTracking": false,
+      "attribution": {
+        "kind": "unknown",
+        "markedAt": null
+      },
+      "setup": {
+        "version": 1,
+        "generatedAt": 1790000000000,
+        "generatorVersion": "official-scramble:v1",
+        "generatorAlgorithm": null,
+        "generated": {
+          "mode": "execution",
+          "setId": "cross",
+          "caseId": "cross:ud",
+          "scramble": "D' R2 F2 U' L2 D2 B2 U' R2 U2 F' L D' B U2 R' F D2 L'",
+          "precursor": null,
+          "targetHidden": false
+        }
+      },
+      "precursorId": null,
+      "calibration": null,
+      "estimatedRecognitionExecutionMs": null
+    },
+    {
+      "version": 1,
+      "rulesVersion": 1,
+      "id": "00000000-0000-4000-8000-000000000004",
+      "setId": "cross",
+      "mode": "execution",
+      "categoryId": "cross:execution",
+      "caseId": "cross:ud",
+      "createdAt": 1790000011000,
+      "visitId": "00000000-0000-4000-8000-000000000002",
+      "rawMs": 1987.1,
+      "result": {
+        "status": "valid",
+        "penalty": "none"
+      },
+      "preferredAlgorithmAtStart": null,
+      "algorithmTracking": false,
+      "attribution": {
+        "kind": "unknown",
+        "markedAt": null
+      },
+      "setup": {
+        "version": 1,
+        "generatedAt": 1790000006000,
+        "generatorVersion": "official-scramble:v1",
+        "generatorAlgorithm": null,
+        "generated": {
+          "mode": "execution",
+          "setId": "cross",
+          "caseId": "cross:ud",
+          "scramble": "R2 B2 U L2 U' F2 D' L2 U B2 R U' F' L' D2 B R2 U' F",
+          "precursor": null,
+          "targetHidden": false
+        }
+      },
+      "precursorId": null,
+      "calibration": null,
+      "estimatedRecognitionExecutionMs": null
+    },
+    {
+      "version": 1,
+      "rulesVersion": 1,
+      "id": "00000000-0000-4000-8000-000000000005",
+      "setId": "cross",
+      "mode": "execution",
+      "categoryId": "cross:execution",
+      "caseId": "cross:ud",
+      "createdAt": 1790000017000,
+      "visitId": "00000000-0000-4000-8000-000000000002",
+      "rawMs": 3120.4,
+      "result": {
+        "status": "valid",
+        "penalty": "dnf"
+      },
+      "preferredAlgorithmAtStart": null,
+      "algorithmTracking": false,
+      "attribution": {
+        "kind": "unknown",
+        "markedAt": null
+      },
+      "setup": {
+        "version": 1,
+        "generatedAt": 1790000012000,
+        "generatorVersion": "official-scramble:v1",
+        "generatorAlgorithm": null,
+        "generated": {
+          "mode": "execution",
+          "setId": "cross",
+          "caseId": "cross:ud",
+          "scramble": "F2 L2 D B2 D' R2 U2 F2 U L2 B' D R' U2 F L' B2 D' R",
+          "precursor": null,
+          "targetHidden": false
+        }
+      },
+      "precursorId": null,
+      "calibration": null,
+      "estimatedRecognitionExecutionMs": null,
+      "resultCorrectedAt": 1790000018000
+    }
+  ],
+  "visits": [
+    {
+      "version": 1,
+      "id": "00000000-0000-4000-8000-000000000002",
+      "startedAt": 1790000000000,
+      "endedAt": 1790000019000,
+      "startedCategoryId": "cross:execution",
+      "categoryIds": [
+        "cross:execution"
+      ],
+      "attemptIds": [
+        "00000000-0000-4000-8000-000000000003",
+        "00000000-0000-4000-8000-000000000004",
+        "00000000-0000-4000-8000-000000000005"
+      ],
+      "summaryId": null,
+      "lifecycle": {
+        "version": 1,
+        "lastActivityAt": 1790000017000,
+        "baseline": {
+          "kind": "days",
+          "count": 90
+        },
+        "inactivityMinutes": 15,
+        "endReason": "manual",
+        "reportPending": false,
+        "reportDestination": "training"
+      },
+      "session": {
+        "version": 1,
+        "name": "Cross",
+        "cases": [
+          {
+            "caseId": "cross:ud",
+            "algorithm": null
+          }
+        ]
+      }
+    }
+  ],
+  "presets": [],
+  "customAlgorithms": [],
+  "calibrations": [],
+  "activeVisitId": null
+}

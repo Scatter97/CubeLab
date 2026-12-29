@@ -58,6 +58,7 @@ import { ScrambleSheetTool } from './ScrambleSheetTool'
 import { CrossSolverTool } from './CrossSolverTool'
 import { LetterPairsTool } from './blind/LetterPairsTool'
 import { MemoCheckTool } from './blind/MemoCheckTool'
+import { SetGoalButton, TodayCard, type TodayProps } from './practice/TodayCard'
 import { SeededScramblesTool } from './SeededScramblesTool'
 import { useExperimentalUi } from '../hooks/useExperimentalUi'
 import {
@@ -293,6 +294,7 @@ interface Props {
   onNotify?: (message: string) => void
   /** Show Confirm Time's comment box. Defaults to on. */
   showConfirmTimeComment?: boolean
+  today?: TodayProps
   /** Confirm Time's comment box, focused when typing starts elsewhere. */
   commentRef?: Ref<HTMLTextAreaElement>
   /** Lettering and buffers of the blindfolded tools; `null` until chosen. */
@@ -321,7 +323,7 @@ export function ToolPanel({
   scramble, event, cubeSize, seed, seedNumber = null, mode, onSelectMode, activeTool, onSelectTool,
   sessions = [], activeSessionId = '', solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING,
   timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty, onSetComment, onNotify,
-  showConfirmTimeComment = true, commentRef,
+  showConfirmTimeComment = true, commentRef, today,
   blindSetup = null, onBlindSetup = ignore, onOpenBlindSetup,
   panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized,
 }: Props) {
@@ -785,6 +787,8 @@ export function ToolPanel({
         ) : activeTool === 'letterPairs' ? (
           <LetterPairsTool scramble={scramble} event={event} solves={solves} disabled={timerActive}
             setup={blindSetup} onSetup={onBlindSetup} onOpenSetup={onOpenBlindSetup} />
+        ) : activeTool === 'today' && today ? (
+          <div className="tool-today today-panel"><SetGoalButton today={today} small={false} /><TodayCard today={today} /></div>
         ) : null)}
       </div>
       {!children ? <footer className="scramble-draw-footer">

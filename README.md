@@ -146,7 +146,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   previous tool if available. Otherwise it shows the first unused tool,
   with **Seeded Scrambles** last.
   Choose a tool from **Function** in the panel footer. Tools in use are marked
-  **Open**. You can have one panel per tool, up to eleven. Click a panel to
+  **Open**. You can have one panel per tool. Click a panel to
   bring it forward or use its **×** to close just that panel.
   Drag the header to move a panel. As the panel's center crosses the middle
   of the timer area, the resize handle switches to the top corner facing
@@ -269,7 +269,18 @@ including interaction rules, settings defaults, session overrides and persistenc
   **+N** button. The click track stops when the tool closes. Its settings stay
   on this browser.
 
-- **Training** covers F2L, OLL, PLL, COLL and ZBLL. It opens the **Training Hub**, which restores the saved set,
+- **Today** shows your practice goal and a daily mix. **Set a goal** in the Training Hub
+  or the Timer's Today tool: an event, a single, ao5, ao12 or ao100, a time to beat and
+  the minutes you practice each day. The goal counts every official solve of the event
+  across sessions, with your trimming, and shows the current average, the time to go and
+  the change over 30 days. It is reached the first time the average is under the target
+  after you set it. The mix has crosses, five weak OLL or PLL cases (they take turns by
+  day) and solves, sized to your minutes and usual pace. Events other than 3×3 and 3×3 OH
+  get solves only. **Start** opens each part, practice you start yourself counts too, and a
+  new mix appears at midnight. Multi-blind, fewest moves and MISC can't have a goal.
+- **Training** covers the cross, F2L, OLL, PLL, COLL and ZBLL. **Cross** gives a full
+  scramble to plan for as long as you like, times only the cross, and then shows the
+  shortest one. Choose one or more cross colors in the Hub. It needs no goal. Training opens the **Training Hub**, which restores the saved set,
   practice type, and cases. Edit the session name and case selection as a
   draft, see statistics for the selected category, and inspect **Practice
   activity** across all Training categories (7-day cadence, streak badge,
@@ -971,6 +982,8 @@ and wider).
 | See the shortest memo of a scramble | Select **Function → Letter Pairs** |
 | Set your letters, buffers or words | Open **Settings → Timer → Blindfolded lettering and buffers** |
 | Practice letter pairs or a memo | Open **Training**, then **Blindfolded** |
+| Set a practice goal | Select **Set a goal** in the Training Hub, or **Function → Today** on the Timer |
+| Practice only the cross | In **Training**, choose **Cross**, pick your colors, then **Begin training** |
 | Start a metronome | Select **Function → Metronome**, set the interval (type, slide or **Tap tempo**) and volume, then **Start** |
 | Beep at set times during a solve | Select **Function → Metronome**, add the times in seconds under **Time cues**, then turn on the **Time cues** switch |
 | Choose the Draw Scramble 2D net or 3D puzzle | Use the **2D / 3D** buttons in the Draw Scramble tool header |
@@ -1924,6 +1937,9 @@ src/
   lib/crossSolverClient.ts, crossSolverWorker.ts  Run that search off the page
   components/blind/      Memo Check and Letter Pairs tools, their setup window and the trainer
   lib/blind/             Cube reading, memo tracing and checking, lettering setup, pair words, practice results
+  components/practice/   Today card and goal window
+  lib/practiceGoal.ts    The goal, its validation and progress
+  lib/dailyMix.ts        Today's practice mix, worked out from saved records
   components/MetronomeTool.tsx Metronome controls and time-cue list
   lib/metronome.ts       Click-track scheduler, time-cue scheduling, tap tempo
                          and device-local metronome preferences
@@ -2066,7 +2082,7 @@ the migration source and are not written again as the live collection.
 - The background picture is a JPEG copy, at most 2,560 pixels on its longer side
   and 2 MB, in its own IndexedDB database, `cubelab-background`, with its strength.
   Device-local: it is in no backup, and Reset All Site Data removes it.
-- Panels 2–13 use the same three key names with a numbered suffix, such as
+- Panels 2–14 use the same three key names with a numbered suffix, such as
   `cubelab:toolPanelLayout:v1:2`. These preferences stay local, survive reload
   and are removed by Reset All Site Data. A restored first panel takes
   priority if another panel was using the same tool.

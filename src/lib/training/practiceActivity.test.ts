@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calibration, setup } from './persistenceFixtures.test-support'
+import { calibration, setupFor } from './persistenceFixtures.test-support'
 import {
   buildTrainingPracticeActivity,
   formatActivityDayTooltip,
@@ -31,7 +31,7 @@ function attemptAt(
     visitId: options.visitId ?? `visit-${options.id}`,
     rawMs: 2400,
     createdAt: time,
-    setup: { ...setup(setId, mode), generatedAt: time },
+    setup: { ...setupFor(setId, mode), generatedAt: time },
     calibration: mode === 'recognition' && hasRecognition(setId) ? calibration(setId) : null,
     result: { status: 'valid', penalty: options.dnf ? 'dnf' : 'none' },
   })

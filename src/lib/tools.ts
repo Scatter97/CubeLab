@@ -12,6 +12,7 @@ export type CurrentTool =
   | 'crossSolver'
   | 'memoCheck'
   | 'letterPairs'
+  | 'today'
 
 export interface ToolOption {
   id: CurrentTool
@@ -94,6 +95,11 @@ export const TOOL_OPTIONS: readonly ToolOption[] = [
     id: 'letterPairs',
     label: 'Letter Pairs',
     description: 'The shortest blindfolded memo for the current scramble',
+  },
+  {
+    id: 'today',
+    label: 'Today',
+    description: 'Your goal and the practice for today',
   },
 ]
 

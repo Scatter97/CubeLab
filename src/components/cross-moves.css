@@ -1,0 +1,17 @@
+.cross-moves {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.cross-moves > span {
+  color: var(--text-muted);
+}
+
+/* Most answers arrive at once, so the text only shows when one does not. */
+.cross-wait {
+  animation: cross-wait 0s 200ms both;
+}
+
+@keyframes cross-wait {
+  from { visibility: hidden; }
+}

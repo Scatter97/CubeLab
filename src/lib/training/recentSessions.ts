@@ -1,3 +1,4 @@
+import { trainingCategoryType } from './names'
 import type { TrainingData, TrainingVisit } from './types'
 
 /** Rows the one-page Hub shows at first, and adds with each Show more. */
@@ -14,8 +15,5 @@ export function recentTrainingSessions(data: TrainingData): TrainingVisit[] {
 
 /** e.g. "PLL Recognition (BETA)", matching the Hub's practice type buttons. */
 export function recentSessionType(visit: TrainingVisit): string {
-  return visit.categoryIds.map(category => {
-    const [set, mode] = category.split(':')
-    return `${set!.toUpperCase()} ${mode === 'recognition' ? 'Recognition (BETA)' : 'Execution'}`
-  }).join(', ')
+  return visit.categoryIds.map(trainingCategoryType).join(', ')
 }

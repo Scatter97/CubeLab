@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v10.json` | Session collection schemas 1–10 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. v9 adds a phased session. v10 adds tags to a solve. |
-| `settings-v1.json` … `settings-v36.json` | Settings schemas 1–36 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. v34 turns keyboard shortcuts off. v35 chooses two cube colors. v36 has a blind setup with its own lettering, buffers and two words. |
+| `settings-v1.json` … `settings-v37.json` | Settings schemas 1–37 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. v34 turns keyboard shortcuts off. v35 chooses two cube colors. v36 has a blind setup with its own lettering, buffers and two words. v37 sets a practice goal. |
 | `sessions-v8-practice.json` | Variable cube, multiline relay and Diamond sessions, including csTimer source codes. Synthetic moves are abbreviated. |
 | `sessions-v8-ufo.json` | Retired UFO session with one local and one imported solve. |
 | `sessions-v7-fto.json` | Sessions v7 with the `fto` event: one local solve and one imported from csTimer. |
@@ -18,6 +18,7 @@ tests. Do not present them as verified historical samples.
 | `sessions-v7-bld-fm.json` | Sessions v7 with the `333bf`, `333fm`, `444bf`, `555bf` and `333mbf` events, each with one local and one csTimer solve. MBLD scrambles contain line breaks. |
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
 | `training-v1-more-sets.json` | Training v1 with F2L, COLL and ZBLL sessions, a COLL calibration, a ZBLL preset and a difficult case. |
+| `training-v1-cross.json` | Training v1 with one finished cross session on white or yellow: two times and a DNF. |
 | `training-pending-attempt-v1.json` | Recovery copy v1 of one unsaved Training attempt (`cubelab:training-pending-attempt:v1:<attempt ID>`). |
 | `pending-edits-v1.json` | Recovery copies v1 of unsaved settings, session and Training preference edits (`cubelab:pending-edits:v1:<kind>:<random ID>`). `[]` marks an absent value. |
 | `pending-edits-v1-training-records.json` | The same record with a new preset, a calibration, a corrected result and an attempt brought back by Undo. |
@@ -621,6 +622,25 @@ compatibility, migration, recovery and checked-adoption suites.
   complete backups, and drop the field from native backups. Use a v36-aware
   build to recover.
 
+## Settings v37 safety review — practice goal
+
+- Add `practiceGoal`: `null`, or one event, average (`single`, `ao5`, `ao12`,
+  `ao100`), whole-millisecond target, minutes a day (15, 30, 45, 60) and start time.
+  A missing or invalid goal reads as `null`, so nothing changes on update. Freeze a
+  v37 goal and round-trip v1–37.
+- Progress and the daily mix are worked out from saved solves and attempts and are
+  never stored. The older `statTargetsMs` values are not read and stay as they are.
+- Existing gates cover a failed settings write, future-version rejection and startup
+  migration. Storage keys, recovery archives, the IndexedDB repository, sessions v10
+  and Training v1 do not change.
+- Native and complete Drive v1 backups carry the goal. Older backups have none, so
+  restoring one clears it. A complete backup with an invalid goal is rejected.
+- The Today tool adds the ID `today` to `cubelab:currentTool:v1`. As with every new
+  tool, older builds show their default tool and refuse a complete backup naming it.
+- Export before downgrading. Older builds reject v37 envelopes, may reject newer
+  complete backups, and drop the goal from native backups. Use a v37-aware build to
+  recover.
+
 ## Background picture safety review
 
 - The picture is not a setting, so it cannot enlarge the settings record or a
@@ -658,3 +678,24 @@ compatibility, migration, recovery and checked-adoption suites.
   cannot save solves or settings until it is reloaded. An older build also rejects a
   backup that holds a new set. If only preferences of a new set are stored, it opens
   and may drop them. Use a build with these sets to recover.
+
+## Training v1 safety review — cross
+
+- Training stays at schema v1. `cross` is another optional member of
+  `preferences.sets`, absent until someone practices a cross, so existing data
+  needs no migration and is not rewritten.
+- A cross has no fixed case and no algorithm. Its case is the set of colors it
+  may be solved in (`cross:u`, `cross:ud`), its `generated` setup holds only the
+  scramble, and `generatorAlgorithm` and the session's `algorithm` are `null`.
+  Validation accepts `null` for a cross only, and rejects a cross with an
+  algorithm, a precursor, recognition, algorithm tracking, moves outside an
+  official 3×3 scramble or colors in another order. The bytes stay in place.
+- `training-v1-cross.json` freezes a history made by the real controller.
+  `src/lib/training/crossSet.test.ts` checks that the app still records exactly
+  this, and covers the round trip, a native backup, each rejected damage and two
+  tabs. `check:data` covers failed writes, recovery and startup.
+- Native and Google Drive backups carry the new set in the existing Training
+  section. The shortest cross shown after an attempt is not stored.
+- An older build refuses Training data or a backup that names `cross` and cannot
+  open local data until it is updated. The data is not changed. Export before
+  downgrading.

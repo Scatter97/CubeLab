@@ -5,6 +5,23 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Cross practice, goals and the daily mix — 2026-12-29 (0.20.261229:0)
+
+Training has a cross set that times only the cross and then shows the shortest one. A
+practice goal and a daily mix are in the Training Hub and in a Today tool on the Timer.
+Cross practice needs no goal. Behavior is in [README.md](README.md), design in
+[E23](docs/training/PROJECT_MEMORY.md#e23-cross-practice-goals-and-the-daily-mix--2026-12-29)
+and limits in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md). Settings become v37;
+sessions stay at v10 and Training at v1.
+
+**Verification** — on 0.13.261229:0: typecheck, lint, the full Vitest suite (2,519 of
+2,519, which includes `check:data`) and a production build. `practice-goal`,
+`cross-drill` and `training-hub` pass in Chromium, Firefox and WebKit (18 each). Chromium
+also passed `training`, `training-integrated`, `training-backup`, `training-sets`,
+`accessibility`, `phone-layout`, `cstimer-layout`, `experimental-ui`, `tools`,
+`draw-scramble` and `full-backup`. Not run: the rest of the Playwright suite, live Google
+Drive, and an older build against data with a cross session or goal.
+
 ## Blindfolded trainer and tools — 2026-12-29 (0.19.261229:0)
 
 Owner request: practice memo and letter pairs with memo and execution timed separately,

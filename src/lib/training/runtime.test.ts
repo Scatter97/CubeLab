@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import {
-  prepareTrainingSetup,
+  prepareTrainingSetup as prepareAnySetup,
   verifyCustomAlgorithm,
   algorithmSnapshot,
 } from './runtime'
@@ -16,7 +16,10 @@ import { assertCaseState } from './caseState'
 import { STANDARD_CASE_BY_ID } from './catalog/standardCases'
 import { builtInAlgorithmForCase } from './catalog/defaultAlgorithms'
 import { availableAlgorithm } from './algorithmSelection'
-import type { TrainingData } from './types'
+import type { TrainingCaseSetupSnapshot, TrainingData } from './types'
+
+const prepareTrainingSetup = (...input: Parameters<typeof prepareAnySetup>) =>
+  prepareAnySetup(...input) as Promise<TrainingCaseSetupSnapshot>
 
 function enableOnly(data: TrainingData, setId: 'oll' | 'pll', ids: string[]): TrainingData {
   return {

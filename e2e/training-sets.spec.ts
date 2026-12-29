@@ -19,7 +19,7 @@ async function openHub(page: Page, stored?: string) {
   await expect(page.getByRole('heading', { name: 'Training Hub', exact: true })).toBeVisible()
 }
 const read = async (page: Page) => JSON.parse((await readLiveRepository(page)).trainingRaw ?? '{"attempts":[]}') as TrainingData
-const pick = (page: Page, set: string) => page.getByRole('group', { name: 'Algorithm set' }).getByRole('button', { name: set, exact: true }).click()
+const pick = (page: Page, set: string) => page.getByRole('group', { name: 'Training set' }).getByRole('button', { name: set, exact: true }).click()
 const begin = (page: Page) => page.getByRole('button', { name: 'Begin training', exact: true }).click()
 
 async function attempt(page: Page) {
@@ -133,7 +133,7 @@ test('the new sets and their diagrams work offline', async ({ page, context }) =
   await context.setOffline(false)
 })
 
-for (const width of [320, 390, 1280]) test(`five sets fit at ${width}px`, async ({ page }) => {
+for (const width of [320, 390, 1280]) test(`the sets fit at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 800 })
   await openHub(page)
   await pick(page, 'F2L')

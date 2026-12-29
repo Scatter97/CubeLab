@@ -74,6 +74,10 @@ export function formatSolveCount(count: number): string {
   return `${count} ${count === 1 ? 'solve' : 'solves'}`
 }
 
+export function formatMoveCount(count: number): string {
+  return `${count} ${count === 1 ? 'move' : 'moves'}`
+}
+
 /**
  * Session totals are summarized in hours rather than timer notation. Two
  * decimals keep the value readable while still distinguishing large sessions.

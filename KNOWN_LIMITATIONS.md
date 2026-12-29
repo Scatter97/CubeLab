@@ -430,6 +430,16 @@ These are current boundaries; dated repair details are in the
   new set is saved, builds from before this feature cannot open any local CubeLab
   data, the Timer included, or a backup of it. The data stays intact. A tab still
   running such a build cannot save until it is reloaded.
+- **Cross practice.** Only the cross is timed, by you: CubeLab cannot check that it was
+  solved. The shortest cross counts a half turn as one move and is not chosen for how easy
+  it is to turn. It is worked out again when shown, not stored. After a cross session is
+  saved, builds without cross practice cannot open any local CubeLab data or a backup of
+  it, as with the sets above.
+- **Goals and the daily mix.** There is one goal at a time. Its average spans sessions,
+  so it can differ from the Timer's. Weak cases come from OLL and PLL only, by the latest
+  20 attempts of each case. The mix is not stored: deleting old attempts, or changing
+  starred cases or the Hub's cases, can change today's. An older build refuses a complete
+  Google Drive backup made after this update, and drops the goal from a native backup.
 
 ## Onboarding
 

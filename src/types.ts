@@ -386,6 +386,8 @@ export interface Settings {
   showSessionTotalTime: boolean
   /** Analytics page layout and per-puzzle Sub-X targets. */
   analytics: AnalyticsSettings
+  /** The one practice goal, or null. */
+  practiceGoal: import('./lib/practiceGoal').PracticeGoal | null
 }
 
 /**

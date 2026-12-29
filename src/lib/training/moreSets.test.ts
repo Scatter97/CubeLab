@@ -5,7 +5,7 @@ import { buildTrainingAnalytics } from './analytics'
 import { parseTrainingBackupSection, createTrainingBackupSection } from './backupSection'
 import { completeCalibration, addCalibrationSample, beginCalibration, recognitionCount } from './calibration'
 import { TrainingController } from './controller'
-import { NOW, calibration, setup } from './persistenceFixtures.test-support'
+import { NOW, calibration, setup, setupFor } from './persistenceFixtures.test-support'
 import { appendTrainingAttempt, createTrainingAttempt, createTrainingVisit } from './records'
 import { trainingSetPreferences, withSetPreferences } from './setPreferences'
 import { createEmptyTrainingData, deserializeTrainingData, loadTraining, serializeTrainingData, TRAINING_STORAGE_KEY } from './storage'
@@ -20,7 +20,7 @@ function memory(raw?: string) {
 }
 
 function withAttempt(data: TrainingData, setId: TrainingSetId, mode: TrainingMode, id: string): TrainingData {
-  return appendTrainingAttempt(data, createTrainingAttempt({ id, setup: setup(setId, mode), visitId: 'visit', rawMs: 2000, createdAt: NOW + 100,
+  return appendTrainingAttempt(data, createTrainingAttempt({ id, setup: setupFor(setId, mode), visitId: 'visit', rawMs: 2000, createdAt: NOW + 100,
     calibration: mode === 'recognition' ? calibration(setId as 'coll') : null }))
 }
 function open(categoryId: TrainingCategoryId): TrainingData {
