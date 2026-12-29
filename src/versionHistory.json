@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.25.261229:1",
+    "title": "Set a goal in Today",
+    "changes": [
+      "Set a goal now lives in the Today panel. With no goal, the Training Hub keeps that panel where the filled Today card goes, and the Timer's Today tool uses the same panel."
+    ]
+  },
+  {
     "version": "0.25.261229:0",
     "title": "Blindfolded tab",
     "changes": [

@@ -1,6 +1,6 @@
 # CubeLab Training — Current Status
 
-**2026-12-29 Set a goal in the Today panel (unreleased)** —
+**2026-12-29 Set a goal in the Today panel (0.25.261229:1)** —
 With no goal, the Training Hub keeps the Today panel and puts **Set a goal**
 inside it. The Timer's Today tool uses the same panel. Training stays at v1.
 
