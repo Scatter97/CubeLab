@@ -2159,8 +2159,9 @@ test('starts an eligible pointer hold on release even when animation frames are 
   await page.mouse.down()
   await page.mouse.up()
   await expect(surface).toHaveAttribute('data-phase', 'idle')
+  // The solve is on screen before its save commits.
+  await expect.poll(() => storedSolves(page)).toHaveLength(1)
   const solves = await storedSolves(page)
-  expect(solves).toHaveLength(1)
   expect(solves[0]!.rawMs).toBeGreaterThanOrEqual(400)
   expect(solves[0]!.scramble.length).toBeGreaterThan(0)
 

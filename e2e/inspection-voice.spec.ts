@@ -49,10 +49,15 @@ test('makes no second call once the solve has started', async ({ page }) => {
   expect(await calls(page)).toHaveLength(1)
 })
 
-test('plays the warning tone when a recording cannot be loaded', async ({ page }) => {
-  await page.route('**/*.mp3', (route) => route.abort())
-  await open(page)
-  await page.keyboard.press('Space')
-  await expect.poll(() => calls(page), { timeout: 12_000 }).toEqual(['tone 660', 'tone 660'])
-  await page.keyboard.press('Escape')
+test.describe('without the recordings', () => {
+  // Otherwise the offline copy may already hold them.
+  test.use({ serviceWorkers: 'block' })
+
+  test('plays the warning tone when a recording cannot be loaded', async ({ page }) => {
+    await page.route('**/*.mp3', (route) => route.abort())
+    await open(page)
+    await page.keyboard.press('Space')
+    await expect.poll(() => calls(page), { timeout: 12_000 }).toEqual(['tone 660', 'tone 660'])
+    await page.keyboard.press('Escape')
+  })
 })

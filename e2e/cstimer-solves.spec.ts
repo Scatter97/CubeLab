@@ -245,6 +245,7 @@ test('independent bars and font persist, search and sorting retain the original 
   await expect(page.getByRole('dialog', { name: 'ao12 · Solves #1–12' })).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Close solve search' }).click()
+  await expect(page.getByTestId('timer-surface')).toBeEnabled({ timeout: 30_000 })
   await page.keyboard.press('Space')
   await expect(page.locator('.inspection-meter')).toBeVisible()
 })
