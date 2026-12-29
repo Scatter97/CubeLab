@@ -1,9 +1,26 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.11.261229:2`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.11.261229:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Session inspection switch — 2026-12-29 (0.11.261229:3)
+
+Session settings no longer shows `Global default · On` or **Use global setting**. A new
+session's switch starts at the global setting, not at the active session's value. A session
+stores an override only when its switch differs from the global setting; switching it back
+to match clears the override. Existing sessions keep what they have stored, and no schema
+changed.
+
+**Verification** — typecheck and lint pass, and the full Vitest suite passed before the
+rebase onto 0.11.261229:2; the component and session files (582) and `check:data` passed
+after it. `timer`, `competition`, `blindfolded`, `phased-sessions`, `session-management`
+and `session-csv`: 215 of 215 in Chromium, 211 in Firefox (1 failed, 3 skipped) and 208 in
+WebKit (4 failed, 3 skipped). The Firefox failure and three of the WebKit ones were
+30-second timeouts on a busy computer and passed alone. The fourth, "an oversized export …
+recovers after the limit clears", also fails in WebKit on 0.11.261229:2. Not run: the full
+Playwright suite.
 
 ## Tool panel close button — 2026-12-29 (0.11.261229:2)
 

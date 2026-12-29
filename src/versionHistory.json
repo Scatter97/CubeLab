@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.11.261229:3",
+    "title": "Simpler session inspection switch",
+    "changes": [
+      "Removed the Global default text and the Use global setting button from the inspection switch in Session settings.",
+      "Made new sessions start with your global inspection setting instead of copying the session you were in.",
+      "Made a session follow the global setting again when you switch its inspection back to match."
+    ]
+  },
+  {
     "version": "0.11.261229:2",
     "title": "Tidier tool panel close button",
     "changes": [
