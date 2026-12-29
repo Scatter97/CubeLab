@@ -5,6 +5,21 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## ZBLL starts with every case — 2026-12-29
+
+ZBLL has 472 cases. Training selected only the 72 T-family cases by default, and
+**Edit cases** opened on that family, so the set looked as if it had 72 cases.
+ZBLL now starts with every case, matching F2L and COLL, and the case list opens
+on all families. A saved T-family selection stays until it is changed. Training
+stays at schema v1.
+
+**Verification** — typecheck, lint (0 errors), and Vitest `moreSets`,
+`moreSets` UI, `trainingCases` and `crossSet` (56) pass. Chromium
+`training-sets` passed 7 of 7. The Hub and **Edit ZBLL cases** were checked in
+the browser: 472 selected, all families visible, and the family filter still
+narrows the list. Not run: Firefox, WebKit, and the rest of the Playwright
+suite.
+
 ## Drag to rotate 3D Draw Scramble — 2026-12-29 (0.24.261229:0)
 
 Owner request: a setting that, when on, lets a drag on the 3D Draw Scramble

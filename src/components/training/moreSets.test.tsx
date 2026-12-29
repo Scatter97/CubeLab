@@ -56,9 +56,9 @@ describe('case diagrams', () => {
 })
 
 describe('choosing cases', () => {
-  it('opens ZBLL on one family and adds a filtered group to the selection', () => {
+  it('opens every ZBLL case and adds a filtered group to the selection', () => {
     const view = openCases('zbll', ['zbll:t1-01'])
-    expect(screen.getAllByRole('img')).toHaveLength(72)
+    expect(screen.getAllByRole('img')).toHaveLength(472)
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'T2' } })
     expect(screen.getAllByRole('img')).toHaveLength(12)
     fireEvent.click(screen.getByRole('button', { name: 'Add filtered cases' }))
@@ -69,9 +69,9 @@ describe('choosing cases', () => {
     expect(view.applied()).toHaveLength(12)
   })
 
-  it('searches every ZBLL family until one is chosen', () => {
+  it('keeps a chosen ZBLL family while searching', () => {
     openCases('zbll', ['zbll:u3-01'])
-    expect(screen.getAllByRole('img')).toHaveLength(72)
+    expect(screen.getAllByRole('img')).toHaveLength(472)
     expect(screen.getByRole('img', { name: 'ZBLL U1-01 case diagram' })).toBeInTheDocument()
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Pi3' } })
     expect(screen.getAllByRole('img')).toHaveLength(12)

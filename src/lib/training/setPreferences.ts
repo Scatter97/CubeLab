@@ -4,9 +4,9 @@ import { trainingCasesOf } from './catalog/trainingCases'
 import type { TrainingCaseDefinition } from './catalog/types'
 import { TRAINING_SETS, type PerTrainingSet, type TrainingCaseId, type TrainingPreferences, type TrainingSetId, type TrainingSetPreferences } from './types'
 
-/** ZBLL starts with one family, as all 472 cases at once is not a way to learn it. The cross starts on white. */
+/** The cross starts on white. Every other set starts with every case. */
 const FIRST_CASES: Readonly<Partial<Record<TrainingSetId, (item: TrainingCaseDefinition) => boolean>>> = {
-  zbll: (item) => item.groupId === 'T', cross: (item) => item.id === crossCaseId(['U']),
+  cross: (item) => item.id === crossCaseId(['U']),
 }
 
 function defaults(setId: TrainingSetId): TrainingSetPreferences {

@@ -66,14 +66,14 @@ test('an F2L session records attempts, shows the case and survives a reload', as
   expect(attempts[0]!.caseId).not.toBe(attempts[1]!.caseId)
 })
 
-test('ZBLL opens on one family, and COLL recognition asks for its own calibration', async ({ page }) => {
+test('ZBLL starts with every case, and COLL recognition asks for its own calibration', async ({ page }) => {
   await openHub(page)
   await pick(page, 'ZBLL')
-  await expect(page.getByText('72 cases selected')).toBeVisible()
+  await expect(page.getByText('472 cases selected')).toBeVisible()
   await page.getByRole('button', { name: 'Edit cases', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Edit ZBLL cases' })
-  await expect(dialog.getByRole('img')).toHaveCount(72)
-  expect(await drawnDiagrams(page)).toBe(72)
+  await expect(dialog.getByRole('img')).toHaveCount(472)
+  expect(await drawnDiagrams(page)).toBe(472)
   await dialog.getByRole('searchbox').fill('T2')
   await expect(dialog.getByRole('img')).toHaveCount(12)
   await dialog.getByRole('button', { name: 'Use filtered cases' }).click()
@@ -120,7 +120,7 @@ test('the new sets and their diagrams work offline', async ({ page, context }) =
   await context.setOffline(true)
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.getByTestId('training-nav').click()
-  for (const [set, shown] of [['F2L', 41], ['COLL', 40], ['ZBLL', 72]] as const) {
+  for (const [set, shown] of [['F2L', 41], ['COLL', 40], ['ZBLL', 472]] as const) {
     await pick(page, set)
     await page.getByRole('button', { name: 'Edit cases', exact: true }).click()
     await expect(page.getByRole('dialog').getByRole('img')).toHaveCount(shown)

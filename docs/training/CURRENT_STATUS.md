@@ -1,5 +1,11 @@
 # CubeLab Training — Current Status
 
+**2026-12-29 ZBLL starts with every case** —
+ZBLL has 472 cases. The Hub used to select only the 72 T-family cases, and
+**Edit cases** opened on that family, so the set looked as if it had 72 cases.
+ZBLL now starts with every case, and the case list opens on all families.
+A saved T-family selection stays until it is changed. Training stays at v1.
+
 **2026-12-29 cross practice, goals and daily mix (0.20.261229:0)** —
 Training has a sixth set that times only the cross and then shows the
 shortest one. A goal and a daily mix of crosses, weak OLL or PLL cases and solves are in

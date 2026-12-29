@@ -74,7 +74,7 @@ It reuses the timer machine, input handling, readout and floating Tools frame.
   pace; **Start** opens each part. Both are on the Hub and in the Timer's **Today** tool,
   and nothing else needs a goal.
 - The 78 approved OLL and PLL diagrams, and generated ones for the 41 F2L, 40 COLL and
-  472 ZBLL cases. ZBLL starts with its 72 T cases. Independent enabled selections, mathematical
+  472 ZBLL cases. ZBLL starts with every case. Independent enabled selections, mathematical
   family filters, select all/clear, difficult cases and user preset CRUD.
 - Algorithm revision tracking is temporarily retired. The setup generator still
   uses each case's verified built-in default and never copies it into user

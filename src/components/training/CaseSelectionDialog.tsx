@@ -43,7 +43,7 @@ export function CaseSelectionDialog({
 }: CaseSelectionProps) {
   const [search, setSearch] = useState('')
   const query = useDeferredValue(search.trim().toLowerCase())
-  const [chosenFamily, setFamily] = useState<string | null>(null)
+  const [family, setFamily] = useState('')
   const [difficultOnly, setDifficultOnly] = useState(false)
   const [presetName, setPresetName] = useState('')
   const [editingPreset, setEditingPreset] = useState('')
@@ -55,10 +55,6 @@ export function CaseSelectionDialog({
   )
   const selected = draft ? draftIds : prefs.enabledCaseIds
   const all = trainingCasesOf(setId)
-  // Drawing all 472 ZBLL cases at once is slow, so it opens on one family. A
-  // search or filter still looks through every case until a family is chosen.
-  const [firstFamily] = useState(() => setId === 'zbll' ? all.find((c) => c.id === selected[0])?.groupId ?? 'T' : '')
-  const family = chosenFamily ?? (query || difficultOnly ? '' : firstFamily)
   const visible = all.filter(
     (c) =>
       (!family || c.groupId === family) &&

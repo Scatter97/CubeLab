@@ -67,7 +67,7 @@ describe('stored F2L, COLL and ZBLL data', () => {
     if (!loaded.ok) throw Error(loaded.error)
     expect(Object.keys(loaded.data.preferences.sets).sort()).toEqual(['coll', 'oll', 'pll', 'zbll'])
     expect(loaded.data.preferences.sets.zbll).toMatchObject({ difficultCaseIds: ['zbll:h4-02'] })
-    expect(loaded.data.preferences.sets.zbll!.enabledCaseIds).toHaveLength(72)
+    expect(loaded.data.preferences.sets.zbll!.enabledCaseIds).toHaveLength(472)
     expect(loaded.data.preferences.sets.coll!.recognition).toEqual({ renewalDays: 2, renewalAttempts: 20 })
   })
 

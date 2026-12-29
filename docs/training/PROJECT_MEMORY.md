@@ -5176,7 +5176,8 @@ Joshua asked for more training sets: F2L first, then COLL and ZBLL.
 - **Recognition** exists for COLL and ZBLL with the OLL insertion `U R U' R'`, each
   with its own calibration, renewal and count. F2L is execution only: the pair
   itself is the target, so a precursor would not hide it.
-- **Defaults.** Every F2L and COLL case; the T family for ZBLL.
+- **Defaults.** Every F2L, COLL and ZBLL case. ZBLL used to start with the T family
+  (72 cases); that hid the other 400, so it now starts with all 472.
 - **Diagrams.** `scripts/training/generate-sprites.mjs` writes nine static sprite
   files. F2L shows three faces with a gray last layer. COLL and ZBLL show the top
   with side stickers, and COLL leaves its edges gray. They use a standard cube with yellow on

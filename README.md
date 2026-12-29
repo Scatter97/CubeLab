@@ -297,7 +297,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   verified built-in algorithm for each selected case. All 41 F2L, 57 OLL, 21 PLL,
   40 COLL and 472 ZBLL cases work immediately without configuration. F2L starts
   with every case and has execution practice only. COLL starts with every case.
-  ZBLL starts with the T family. In **Edit cases**, **Use filtered cases**
+  ZBLL starts with every case. In **Edit cases**, **Use filtered cases**
   replaces the selection and **Add filtered cases** adds to it. F2L cases use the
   front-right slot, each with eight different last layers. COLL cases vary the
   last-layer edges. Algorithm revision tracking is
