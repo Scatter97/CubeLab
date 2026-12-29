@@ -5,6 +5,17 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Logo hover and Versions — 2026-12-28 (not released)
+
+- The CubeLab name in the header changes to **ABOUT** under the mouse pointer, like
+  the csTimer layout's logo. Nothing beside it moves, and a locked logo keeps its name.
+- Closing **Versions** in About also closes the versions opened inside it.
+
+**Verification** — typecheck, lint and the affected Vitest files (17 tests). `about`
+passes in Chromium, Firefox and WebKit (10 each), and `timer-footer`,
+`settings-redesign` and `cstimer-layout` in Chromium (46). Not run: the full Vitest and
+browser suites.
+
 ## Seeded Scrambles tool — 2026-12-28 (0.11.261228:3)
 
 Owner request: scramble seeds move from the sprout button in the scramble bar to a

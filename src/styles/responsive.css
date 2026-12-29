@@ -100,7 +100,8 @@
     height: 27px;
   }
 
-  .brand-name {
+  .brand-name,
+  .brand-about {
     font-size: 1rem;
   }
 
@@ -435,7 +436,8 @@
 }
 
 @media (max-width: 380px) {
-  .brand-name {
+  .brand-name,
+  .brand-about {
     font-size: 0.93rem;
   }
 

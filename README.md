@@ -959,7 +959,8 @@ Open it from the CubeLab name in the header, from the logo in the csTimer layout
 or from the version label in the bottom-right footer. An upright phone shows the
 session picker instead of the name on Timer and Solves, and a sideways phone has no
 header; use the label on the Timer tab there. **Settings → About** shows the same
-information everywhere. **Versions** opens to every main version, and each of those
+information everywhere. Under the mouse pointer the name and the csTimer layout's logo
+change to **ABOUT**. **Versions** opens to every main version, and each of those
 to its change log and its patches, newest first.
 
 The version label shows the current release record, such as `0.07.261215:2`. The format is `MAJOR.FEATURE.YYMMDD:PATCH`,

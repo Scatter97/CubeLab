@@ -58,7 +58,7 @@ export function AppHeader({
         aria-label="About CubeLab"
         aria-haspopup="dialog"
         disabled={settingsLocked}
-        title={settingsLocked ? 'Finish or reset the current timer before opening About' : 'About CubeLab'}
+        title={settingsLocked ? 'Finish or reset the current timer before opening About' : undefined}
         onClick={onOpenAbout}
         data-testid="brand-about"
       >
@@ -70,7 +70,7 @@ export function AppHeader({
             Cube<span>Lab</span>
             <BetaBadge className="brand-beta" />
           </span>
-
+          <span className="brand-about" aria-hidden="true">ABOUT</span>
         </span>
       </button>}
 

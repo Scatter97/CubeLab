@@ -24,10 +24,6 @@
   border-radius: 4px;
 }
 
-button.brand:hover:enabled {
-  opacity: 0.75;
-}
-
 button.brand:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
@@ -77,21 +73,42 @@ button.brand:focus-visible {
   height: 32px;
 }
 
+/* The name and ABOUT share one cell, so swapping them moves nothing. */
 .brand-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+  display: grid;
+  align-items: end;
+}
+
+.brand-name,
+.brand-about {
+  grid-area: 1 / 1;
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--text);
 }
 
 .brand-name {
   display: inline-flex;
   gap: 4px;
   align-items: flex-end;
-  font-size: 1.08rem;
-  font-weight: 700;
-  line-height: 1.05;
   letter-spacing: -0.035em;
-  color: var(--text);
+}
+
+.brand-about {
+  letter-spacing: 0.04em;
+  visibility: hidden;
+}
+
+/* Like the csTimer layout's logo. A tap would leave it stuck on a touch screen. */
+@media (hover: hover) {
+  .brand:hover:enabled .brand-name {
+    visibility: hidden;
+  }
+
+  .brand:hover:enabled .brand-about {
+    visibility: inherit;
+  }
 }
 
 .brand-name span {

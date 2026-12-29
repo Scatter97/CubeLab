@@ -2,12 +2,12 @@ import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
 // Synthetic history only; each test runs in a fresh browser context.
-async function openTimer(page: Page, timerLayout: string) {
-  await page.addInitScript(timerLayout => {
+async function openTimer(page: Page, timerLayout: string, settings: object = {}) {
+  await page.addInitScript(settings => {
     if (sessionStorage.getItem('seeded-about')) return
     sessionStorage.setItem('seeded-about', '1')
-    localStorage.setItem('cubelab:settings:v1', JSON.stringify({ version: 21, settings: { inspectionEnabled: false, timerLayout } }))
-  }, timerLayout)
+    localStorage.setItem('cubelab:settings:v1', JSON.stringify({ version: 21, settings }))
+  }, { inspectionEnabled: false, timerLayout, ...settings })
   await page.goto('/')
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
 }
@@ -48,6 +48,14 @@ for (const { name, layout, width, height, opener } of [
     const { violations } = await new AxeBuilder({ page }).include('[data-testid="about-dialog"]').analyze()
     expect(violations.map(({ id }) => id)).toEqual([])
 
+    // Closing Versions also closes what was opened inside it.
+    const list = about.getByText('Versions', { exact: true })
+    await list.click()
+    await expect(main).toBeHidden()
+    await list.click()
+    await expect(main).toBeVisible()
+    await expect(patch).toBeHidden()
+
     // Closing gives the focus back, and Space times the next solve from there.
     await page.keyboard.press('Escape')
     await expect(about).toBeHidden()
@@ -61,6 +69,35 @@ for (const { name, layout, width, height, opener } of [
     await expect(about).toBeHidden()
   })
 }
+
+test('the header logo reads ABOUT under the pointer', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openTimer(page, 'separate', { fullscreenTimer: false })
+  const logo = page.getByTestId('brand-about')
+  const name = logo.locator('.brand-name')
+  const about = logo.getByText('ABOUT', { exact: true })
+  const nav = page.getByRole('navigation', { name: 'Main views' })
+  const before = await nav.boundingBox()
+  await expect(name).toBeVisible()
+  await expect(about).toBeHidden()
+
+  await logo.hover()
+  await expect(about).toBeVisible()
+  await expect(name).toBeHidden()
+  expect(await nav.boundingBox()).toEqual(before)
+  await page.mouse.move(700, 500)
+  await expect(name).toBeVisible()
+  await expect(about).toBeHidden()
+
+  // A running timer locks the logo, so it keeps its name.
+  await logo.hover()
+  await page.keyboard.down('Space')
+  await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'ready')
+  await page.keyboard.up('Space')
+  await expect(logo).toBeDisabled()
+  await expect(name).toBeVisible()
+  await expect(about).toBeHidden()
+})
 
 test('Settings lists the versions too, and its search opens them', async ({ page }) => {
   await openTimer(page, 'separate')

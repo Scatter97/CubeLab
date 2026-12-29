@@ -53,8 +53,11 @@ export function VersionHistory() {
     <details
       className="version-history"
       data-testid="version-history"
-      onToggle={(event) => {
-        if (event.currentTarget.open && !versions) load()
+      onToggle={({ currentTarget }) => {
+        if (!currentTarget.open) {
+          // Reopening starts with every version closed.
+          for (const version of currentTarget.querySelectorAll('details')) version.open = false
+        } else if (!versions) load()
       }}
     >
       <summary>

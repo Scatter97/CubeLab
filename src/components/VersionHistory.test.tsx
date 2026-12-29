@@ -34,6 +34,24 @@ describe('VersionHistory', () => {
       }
     }
   })
+
+  it('closes the open versions when it is closed', async () => {
+    render(<VersionHistory />)
+    const details = screen.getByTestId<HTMLDetailsElement>('version-history')
+    const toggle = (open: boolean) => {
+      details.open = open
+      fireEvent(details, new Event('toggle'))
+    }
+    toggle(true)
+    await within(details).findByText(CUBELAB_VERSION)
+    const versions = [...details.querySelectorAll<HTMLDetailsElement>('details')]
+    versions[0]!.open = true
+    versions[2]!.open = true
+
+    toggle(false)
+    toggle(true)
+    expect(versions.filter(({ open }) => open)).toEqual([])
+  })
 })
 
 describe('AppVersion', () => {
