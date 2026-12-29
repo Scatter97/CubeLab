@@ -485,7 +485,8 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
 - The **Function** selector offers **Draw
   Scramble**, **Seeded Scrambles**, **Time Trend**, **Confirm Time**, **Statistics**, **Time
   Distribution**, **Daily Statistics**, **Heat Map**, **Metronome**,
-  **Scramble Sheet** and **Cross Solver**;
+  **Scramble Sheet**, **Cross Solver**, **Letter Pairs** and, in blindfolded sessions,
+  **Memo Check**;
   Draw Scramble is the default when no valid selection is stored. The first Draw
   Scramble open shows an animated 2D net / 3D cube pill switch with a Confirm
   action, then remembers the choice.
@@ -496,8 +497,8 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   constrained to the timer area; saved position/size is committed at the end of
   the gesture.
 - Open state, geometry and the selected tool persist for each panel. Complete
-  Drive backups carry only the first panel. Panels 2–11 use the same local keys
-  with an extra numbered suffix (`:2` to `:11`).
+  Drive backups carry only the first panel. Panels 2–13 use the same local keys
+  with an extra numbered suffix (`:2` to `:13`).
 - Pointer activity inside the panel is isolated from timer gestures.
 - **Daily Statistics** lists the current session's valid solves over total
   attempts, best and mean for each local calendar day.
@@ -516,6 +517,14 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
 - **Cross Solver** shows the shortest cross, or the shortest x-cross for each of the
   four pairs, in the chosen color for the current 3×3 scramble. It searches in a
   worker and starts no search while a solve is armed, inspected or timed.
+- **Memo Check** (blindfolded sessions only) reads letters or words for each piece type
+  and says **Right**, how many letters are missing, or which letter is wrong and what
+  belongs there. It accepts every correct memo, not just the shortest one. A panel left
+  on Memo Check hides in other sessions and comes back in the next blindfolded one.
+  Memos typed for the last 12 scrambles stay until a reload.
+- **Letter Pairs** shows a memo with the fewest letters for the saved buffers, choosing
+  pairs with easy words where that costs no letter. For a 4×4, which has no fixed
+  centers, it also picks the hold that needs the fewest.
 - **Metronome** covers csTimer's metronome (tempo, volume, Start/Stop and
   timed "beep at" times) with an interval in place of BPM. The interval
   (100–10,000 ms) is set by typing, **−** / **+** steps of 10 ms (hold to
@@ -749,6 +758,7 @@ storage keys to the user; keys here make the inventory auditable.
 | Custom colors / `appearance` | None | Optional hex accent, page background, timer surface and timer digits layered over the theme. |
 | Cube colors / `cubeColors` | Standard | One color for each cube face, used by Draw Scramble for cubes and the FTO in 2D and 3D. Reset returns all six. Training diagrams keep their own colors. |
 | Background picture / not a setting | None | A picture behind the timer in Timer and Training, 10–80% strong. CubeLab keeps a smaller copy on this device only (up to 2,560 px and 2 MB). Holding and ready still tint the timer. |
+| Blindfolded lettering and buffers / `blind` | Not chosen | Letters for each piece type, buffers, the held top and front colors, two edges left swapped for parity, and own words for pairs (up to 1,200, 40 characters each). |
 | Hide even seconds / `hideEvenTimerSeconds` | Off | Masks the whole-second part while it is even; saved times are unchanged. |
 | Visible cards / `statVisibility` | Single, mo3, ao5, ao12 on | Each of the 11 built-in statistic keys independently visible; remaining seven initially off. |
 | Custom averages / `customAverages` | Empty | Up to five `{id, size, visible}` entries; valid integer size 3–10,000, excluding built-in average sizes and duplicates; add/edit/show/hide/remove. |
@@ -815,6 +825,7 @@ session-summary display and Analytics preferences remain global.
 | Floating panel geometry | Default position/size constrained to stage | Local `cubelab:toolPanelLayout:v1`; end-of-gesture persistence. |
 | Current tool | Draw Scramble | Local `cubelab:currentTool:v1`; missing, invalid or retired IDs fall back to Draw Scramble. |
 | Metronome | 1,000 ms interval, 50% volume, time cues off at 5/10/15/20 s | Local `cubelab:metronome:v1`; outside every backup. Damaged fields fall back to their defaults one by one. |
+| Blindfolded trainer results | None | Local `cubelab:blindTrainer:v1`; outside every backup. Keeps each pair's count, misses and mean time, and the last 100 memos. |
 | Cross Solver | Cross, white | Local `cubelab:crossSolver:v1`; outside every backup. |
 | Current app view/dialogs/menus | Timer; dialogs closed | Transient, not a saved preference. |
 | Time Trend inspection/viewport | No card; fitted x/y viewport; horizontal pan/zoom axis | Transient chart state. Fixed series are time/ao5/ao12/PB; Y scale and cutoff are global Settings fields. |
@@ -989,7 +1000,7 @@ Owners: [Drive dialog](src/components/FullDriveBackupDialog.tsx),
 - No application backend or telemetry. Records stay in IndexedDB unless the
   user exports a file or explicitly uploads a complete Drive snapshot.
   Browser and origin changes do not share that database automatically.
-- Sessions schema v10, Settings schema v35, Training schema v1, and native backup
+- Sessions schema v10, Settings schema v36, Training schema v1, and native backup
   v1. The IndexedDB repository is schema v1. Storage key suffixes remain v1.
   Validation and migrations preserve supported older data. Legacy single-session
   migration imports its supported 3×3 records into Session 1.

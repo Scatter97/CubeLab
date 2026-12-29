@@ -50,7 +50,7 @@ configurable trimmed statistics, the compact Time Trend/PB cards, the lazy
 Analytics dashboard, the Training workspace (F2L, OLL, PLL, COLL, ZBLL), floating scramble/chart
 tools, native JSON/checked-gzip backup, additive csTimer import, optional solve
 and Training Drive sync, light/dark/system themes and an offline-capable PWA.
-Sessions use schema **v10**; settings use **v35**; Training remains **v1**. Storage-key
+Sessions use schema **v10**; settings use **v36**; Training remains **v1**. Storage-key
 suffixes remain `v1`; do not confuse key names with payload schema versions.
 
 | Area | Owner |
@@ -87,6 +87,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Repeatable (seeded) scrambles and their version | `src/lib/scrambleSeed.ts`, `src/lib/seededRandom.ts`, `src/lib/seededSearchWorker.ts`, `src/hooks/useScrambleSeed.ts`, `src/components/SeededScramblesTool.tsx`, `e2e/scramble-seed.spec.ts` |
 | Scramble sheet tool | `src/lib/scrambleSheet.ts`, `src/components/ScrambleSheetTool.tsx` |
 | Cross and x-cross solver tool | `src/lib/crossSolver.ts`, `src/lib/crossSolverClient.ts`, `src/lib/crossSolverWorker.ts`, `src/components/CrossSolverTool.tsx`, `e2e/cross-solver.spec.ts` |
+| Blindfolded tools, lettering setup and trainer | `src/lib/blind/`, `src/components/blind/`, `e2e/blind-tools.spec.ts` |
 | Metronome click track and timed solve beeps | `src/lib/metronome.ts`, `src/hooks/useSolveBeeps.ts`, `src/components/MetronomeTool.tsx` |
 | Cube colors and the background picture | `src/lib/cubeColors.ts`, `src/lib/backgroundPicture.ts`, `src/components/CubeColorSettings.tsx`, `src/components/BackgroundPictureSettings.tsx`, `e2e/appearance-extras.spec.ts` |
 | Theme tokens/bootstrap and PWA/worker build | `src/styles/theme.css`, `index.html`, `vite.config.ts` |

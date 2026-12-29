@@ -5,6 +5,35 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Blindfolded trainer and tools — 2026-12-29 (branch `claude/blind-trainer`, not released)
+
+Owner request: practice memo and letter pairs with memo and execution timed separately,
+a tool for blindfolded sessions that checks a typed memo, and a tool that shows the best
+letter pairs, read as the shortest correct memo for the scramble. Written from scratch in
+`src/lib/blind/` and `src/components/blind/`. Awaiting the owner's review.
+
+Settings become schema **v36** with one optional field, `blind`; older settings load
+with it unset. The safety review is in `tests/fixtures/storage/README.md`. Sessions v9
+and Training v1 do not change. Trainer results stay on the device. A complete backup can
+now name `letterPairs` or `memoCheck` as its first panel's tool, which an older CubeLab
+refuses to restore.
+
+**Verification** — `npm run typecheck` (0 errors), Oxlint on the changed files (0 errors),
+`npm run check:data` (404), the full Vitest suite (2,476 in 202 files) and
+`npm run build`. Chromium: `blind-tools`, `tools`, `draw-scramble`, `training-hub`,
+`settings-redesign`, `blindfolded`, `phased-sessions`, `cross-solver` and
+`cstimer-layout`. All pass except one `cstimer-layout` case, an older bug that
+`claude/weekly-recap` fixes: the tools panel slips under the Times column while a scramble
+loads. A `tools` case that resized a panel before the scramble had loaded now waits for it
+(8 of 8 repeats). `blind-tools` (6) also passes in Firefox and WebKit. Screens were looked
+at in light, dark, phone and csTimer layouts. Two independent reviews found 15 and 8
+problems, all fixed. Not run: the other Playwright specs, and a comparison with another
+program's memos.
+
+The suggested big-cube buffers follow public notes: DFr for r2, Ubl for U2 x-centers, Ufr
+and Uf for commutators. Sources disagree on U2 t-centers (Ub or Ul) and on which of an
+edge's two wings has the letter; CubeLab follows the Speffz wiki, where A is UBl.
+
 ## Solve tags — 2026-12-29 (0.18.261229:0)
 
 A solve can carry up to 10 tags, such as "new cube" or "lockup". Add or remove them in the

@@ -219,6 +219,7 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true 
   const header = (
     <header className="training-hub-header">
       <h1>Training Hub</h1>
+      <span className="button button-secondary button-small">Blindfolded</span>
       {cstimerLayout ? <span className="training-hub-mode-tag">{content.caption}</span> : null}
     </header>
   )

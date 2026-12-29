@@ -34,6 +34,16 @@ export const FTO_FACE_COLORS: Readonly<Record<FtoFace, string>> = {
   D: CUBE_FACE_COLORS.D,
 }
 
+/** The standard color, and the name Settings gives the side for a color of the person's own. */
+const FACE_NAMES: Record<CubeFace, readonly [color: string, side: string]> = {
+  U: ['White', 'Up'], L: ['Orange', 'Left'], F: ['Green', 'Front'],
+  R: ['Red', 'Right'], B: ['Blue', 'Back'], D: ['Yellow', 'Down'],
+}
+
+/** What to call a face in the colors being drawn. */
+export const cubeFaceName = (face: CubeFace, colors: Readonly<Record<CubeFace, string>>): string =>
+  FACE_NAMES[face][colors[face] === CUBE_FACE_COLORS[face] ? 0 : 1]
+
 let active: Readonly<Record<CubeFace, string>> = CUBE_FACE_COLORS
 const listeners = new Set<() => void>()
 

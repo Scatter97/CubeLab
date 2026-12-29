@@ -129,7 +129,8 @@ import {
   isCompetitionSession,
   type CompetitionRound,
 } from './lib/competition'
-import { phasesWithoutBluetooth, sessionPhases } from './lib/phases'
+import { defaultPhases, phasesWithoutBluetooth, sessionPhases } from './lib/phases'
+import { suggestSessionName } from './lib/sessionNames'
 import { createDriveTransport } from './lib/driveTransport'
 import { isSiteResetInProgress } from './lib/siteReset'
 import { whenSettled } from './lib/whenSettled'
@@ -148,9 +149,11 @@ import {
 } from './lib/replacement'
 import { BUILT_IN_STAT_DEFINITIONS } from './lib/statDefinitions'
 import type {
+  BlindSetup,
   CompetitionFormat,
   Penalty,
   PuzzleEvent,
+  Session,
   SessionPreferences,
   Solve,
 } from './types'
@@ -159,6 +162,8 @@ import type { SwipeAction } from './timer/swipe'
 
 const TrainingPage = lazy(() => import('./components/TrainingPage'))
 const TrainingHub = lazy(() => import('./components/training/TrainingHub'))
+const BlindTrainer = lazy(() => import('./components/blind/BlindTrainer'))
+const BlindSetupDialog = lazy(() => import('./components/blind/BlindSetupDialog'))
 const TrainingLifecycleDialog = lazy(() => import('./components/training/TrainingLifecycleDialog'))
 const TrainingArchive = lazy(() => import('./components/training/TrainingArchive'))
 const DataDialog = lazy(() =>
@@ -399,7 +404,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const trainingLifecycleLocked = Boolean(requiredReport || trainingIdle || trainingEndRequest)
   const [trainingArchive, setTrainingArchive] = useState<TrainingArchiveRequest | null>(null)
   const [trainingModalOpen, setTrainingModalOpen] = useState(false)
-  const tools = useToolPanels()
+  const tools = useToolPanels(isBlindfoldedEvent(activeEvent))
+  const [blindSetupOpen, setBlindSetupOpen] = useState(false)
+  /** Training shows the blindfolded trainer in place of the Hub. */
+  const [blindTrainerOpen, setBlindTrainerOpen] = useState(false)
+  const setBlindSetup = useCallback((blind: BlindSetup) => updateSettings({ blind }), [updateSettings])
   const addToolRef = useRef<HTMLButtonElement>(null)
   const [drawScrambleMode, setDrawScrambleMode] = useDrawScrambleMode()
   const [sessionSettingsOpen, setSessionSettingsOpen] = useState(false)
@@ -817,6 +826,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     transfers.mergeOpen ||
     transfers.splitSource !== null ||
     createSessionOpen ||
+    blindSetupOpen ||
     siteReset.blocking
   const cancelTimerBase = timer.cancel
   const timerCancel = useCallback(() => {
@@ -1386,6 +1396,25 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     ],
   )
 
+  /** Goes on in the latest session that splits this event in two, or makes one. */
+  const handleTimeBlindSolves = (event: PuzzleEvent) => {
+    if (timer.state.status !== 'idle') return
+    const latest = (session: Session) => session.solves[0]?.createdAt ?? session.createdAt
+    const existing = sessions.filter((session) => session.event === event && sessionPhases(session)?.length === 2)
+      .sort((a, b) => latest(b) - latest(a))[0]
+    if (existing) selectSession(existing.id)
+    else if (!handleCreateSession(
+      suggestSessionName(getEventLabel(event), sessions.map((session) => session.name)),
+      // Memo time starts with the solve, so the first press must not start an inspection.
+      event, { inspectionEnabled: false }, undefined, undefined, defaultPhases(event),
+    )) {
+      handleNotify('Could not create the session')
+      return
+    }
+    setPhonePane('timer')
+    handleNavigate('timer')
+  }
+
   const handleRenameSession = useCallback(
     (id: string, name: string): boolean => {
       if (timer.state.status !== 'idle') return false
@@ -1674,6 +1703,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const notification = <Toast toast={toast} onAction={handleToastAction} onDismiss={dismissToast} />
   const notifyInSolveDialog = detailIndex >= 0 && !toast?.onAction
 
+  /** For the ways into Training that lead to its algorithms, which the blindfolded trainer would hide. */
+  const openTrainingHub = () => {
+    setBlindTrainerOpen(false)
+    routeTo('training')
+  }
+
   const analyticsView = (
     <AnalyticsView
       mode={analyticsMode}
@@ -1684,7 +1719,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       settings={settings}
       onChange={updateSettings}
       trainingData={savedTrainingData}
-      onStartTraining={() => routeTo('training')}
+      onStartTraining={openTrainingHub}
       onHistory={setTrainingArchive}
       onOpenRecap={() => setRecapOpen(true)}
     />
@@ -1860,6 +1895,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 onNotify={handleNotify}
                 showConfirmTimeComment={settings.showConfirmTimeComment}
                 commentRef={confirmCommentRef}
+                blindSetup={settings.blind}
+                onBlindSetup={setBlindSetup}
+                onOpenBlindSetup={() => setBlindSetupOpen(true)}
               />
             ))}
           />
@@ -1963,13 +2001,16 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   ) : view === 'training' ? (
     <Suspense fallback={<TrainingSkeleton data={trainingWorkspace ? training.state.data : savedTrainingData ?? training.state.data} category={training.state.category}
       workspace={trainingWorkspace} cstimerLayout={cstimerLayout} phone={phone} showFooter={settings.showTimerFooter} />}>
-      {training.state.data && (!savedTrainingSession || !trainingWorkspace) ? (
+      {blindTrainerOpen && !trainingWorkspace ? (
+        <BlindTrainer setup={settings.blind} sessions={sessions} onSetup={setBlindSetup} onOpenSetup={() => setBlindSetupOpen(true)}
+          onTimeSolves={handleTimeBlindSolves} onBack={() => setBlindTrainerOpen(false)} />
+      ) : training.state.data && (!savedTrainingSession || !trainingWorkspace) ? (
         <TrainingHub key={`training-hub-${training.state.storeEpoch}`}
           data={training.controller.getSavedData() ?? training.state.data} controller={training.controller}
           hidden={trainingWorkspace} pendingSave={training.state.pendingSave}
           locked={Boolean(requiredReport || training.state.data.activeVisitId || training.state.needsContinuity || training.state.pendingSave)}
           error={training.state.error} onOpenHistory={reviewId => setTrainingArchive({ reviewId })}
-          onOpenAlgorithms={() => routeTo('analytics', 'algorithms')}
+          onOpenAlgorithms={() => routeTo('analytics', 'algorithms')} onOpenBlind={() => setBlindTrainerOpen(true)}
           cstimerLayout={cstimerLayout} phone={phone} showFooter={settings.showTimerFooter} />
       ) : null}
       {trainingWorkspace || !training.state.data ? (
@@ -2018,6 +2059,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         }} /> : null}
       <TrainingNotices
         view={view}
+        blindTrainer={blindTrainerOpen && !trainingWorkspace}
         state={training.state}
         controller={training.controller}
         savedSession={savedTrainingSession}
@@ -2026,7 +2068,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         endRequest={trainingEndRequest}
         onCancelEnd={() => setTrainingEndRequest(null)}
         onEndSession={endTrainingSession}
-        onResumed={() => routeTo('training')}
+        onResumed={openTrainingHub}
       />
       {cstimerLayout ? (
         <div className="cstimer-shell" data-view={view}>
@@ -2098,6 +2140,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       />
       <SettingsDialog
         open={settingsOpen}
+        onOpenBlindSetup={() => {
+          setSettingsOpen(false)
+          setBlindSetupOpen(true)
+        }}
         onReorderColumns={!timerActive && !(view === 'training' && trainingWorkspace) ? () => {
           setSettingsOpen(false)
           if (view !== 'timer') handleNavigate('timer')
@@ -2266,6 +2312,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           )
         }
       />
+
+      {blindSetupOpen ? <Suspense fallback={<DialogLoadingFallback />}>
+        <BlindSetupDialog setup={settings.blind} onChange={setBlindSetup} onClose={() => setBlindSetupOpen(false)} />
+      </Suspense> : null}
 
       {savedTrainingData && trainingArchive && !requiredReport ? <Suspense fallback={<DialogLoadingFallback />}>
         <TrainingArchive data={savedTrainingData} controller={training.controller} request={trainingArchive}

@@ -172,6 +172,20 @@ export interface AppearanceColors {
 }
 /** Sticker colors by cube face. `null` uses the standard color. */
 export type CubeColors = Record<'U' | 'D' | 'F' | 'B' | 'R' | 'L', string | null>
+/** How the person letters and holds a cube when solving blindfolded. */
+export interface BlindSetup {
+  /** The colors on top and in front, named by their usual face: U is white and F is green. */
+  top: import('./lib/cubeNet').CubeFace
+  front: import('./lib/cubeNet').CubeFace
+  /** 24 different letters for each piece type, in Speffz order (`src/lib/blind/cube.ts`). */
+  letters: Record<import('./lib/blind/cube').BlindPiece, string>
+  /** The spot each piece type is solved from, 0–23 in the same order. */
+  buffers: Record<import('./lib/blind/cube').BlindPiece, number>
+  /** Two edges left swapped in the memo of an odd scramble, such as `UF-UR`. */
+  edgeSwap: (typeof import('./lib/blind/setup').EDGE_SWAPS)[number] | null
+  /** The person's own word for a pair of letters, by the pair. */
+  words: Record<string, string>
+}
 export type AverageTrimRule = '0' | '1' | 'p1' | 'p5' | 'p10' | 'p20' | 'median'
 export interface AverageTrimming {
   better: AverageTrimRule
@@ -344,6 +358,8 @@ export interface Settings {
   appearance: AppearanceColors
   /** Sticker colors in Draw Scramble. */
   cubeColors: CubeColors
+  /** Lettering, buffers and words for blindfolded solving. `null` until chosen. */
+  blind: BlindSetup | null
   statVisibility: StatVisibility
   customAverages: CustomAverageSetting[]
   /** Independent Current/Best/Target/BPA/WPA visibility for statistics rows. */

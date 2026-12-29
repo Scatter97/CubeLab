@@ -800,6 +800,13 @@ These are current boundaries; dated repair details are in the
   multi-blind or relay scrambles. A solution has the fewest moves, counting a half
   turn as one, but is not chosen for easy finger tricks, and other solutions of the
   same length are not listed.
+- **Memo Check and Letter Pairs trace, they do not watch a solve.** They say whether
+  the letters solve the scramble with your buffers, not whether you executed them.
+  "Shortest" means fewest letters: algorithm-friendly orders, floating buffers and
+  two-twist or two-flip algorithms are not considered. The suggested big-cube buffers
+  are common choices, so check them against your own method. Wing letters follow the
+  Speffz wiki, where A is UBl; some people put A on UBr and must change the letters.
+  Typed memos are not saved with a solve, and practice results are in no backup.
 - **A pasted list of scrambles is not saved.** Reloading the page or changing the
   event ends it. Scrambles are not checked against the event, so a heading in the
   pasted text becomes a scramble. Skip it with **Next scramble**.

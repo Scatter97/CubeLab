@@ -49,7 +49,7 @@ async function sealedFixture(sessionFile = 'sessions-v10.json') {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
     [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, sessionFile), 'utf8'),
-    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v35.json'), 'utf8'),
+    [SETTINGS_STORAGE_KEY]: readFileSync(join(FIXTURES, 'settings-v36.json'), 'utf8'),
     [TRAINING_STORAGE_KEY]: readFileSync(join(FIXTURES, 'training-v1.json'), 'utf8'),
   })
   const opened = await openLocalRepository(idb)
@@ -123,6 +123,8 @@ describe('complete backup format', () => {
     delete resealed.data.settings.skipBlindInspection
     expect(resealed.data.settings.cubeColors).toEqual({ U: null, D: null, F: null, B: null, R: null, L: null })
     delete resealed.data.settings.cubeColors
+    expect(resealed.data.settings.blind).toBeNull()
+    delete resealed.data.settings.blind
     expect(resealed.data.settings.experimentalUiComponents).toBe(false)
     delete resealed.data.settings.experimentalUiComponents
     expect(resealed.data.settings.analytics.sections.pop()).toEqual({ id: 'breakdown', visible: true, wide: false })
@@ -175,6 +177,7 @@ describe('complete backup format', () => {
       inspectionVoice: true,
       skipBlindInspection: true,
       cubeColors: { U: '#222222', D: null, F: null, B: null, R: null, L: '#ff66cc' },
+      blind: { top: 'D', front: 'R', edgeSwap: 'UF-UR', words: { AB: 'Abacus', CT: 'Cart' } },
       experimentalUiComponents: true,
       solvesView: 'averages', csTimerSolves: false, csTimerSolveMenu: true, solvesAo5: false, solvesAo12: false,
     })
@@ -277,6 +280,7 @@ describe('complete backup format', () => {
       inspectionVoice: false,
       skipBlindInspection: false,
       cubeColors: { U: null, D: null, F: null, B: null, R: null, L: null },
+      blind: null,
       experimentalUiComponents: false,
       solvesView: 'list', csTimerSolves: false, csTimerSolveMenu: false, solvesAo5: true, solvesAo12: true,
     })) {

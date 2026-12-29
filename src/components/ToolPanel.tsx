@@ -22,7 +22,7 @@ import {
 import { cubeNetForScramble } from '../lib/cubeNet'
 import { ftoNetForScramble } from '../lib/ftoNet'
 import { splitMultiScramble } from '../lib/multiScramble'
-import { getEventDefinition, getEventLabel, hasScrambleNet, isUnscrambledEvent } from '../lib/events'
+import { getEventDefinition, getEventLabel, hasScrambleNet, isBlindfoldedEvent, isUnscrambledEvent } from '../lib/events'
 import {
   clampToolPanelLayout,
   resizeToolPanelLayout,
@@ -37,8 +37,8 @@ import {
   markDrawScrambleModeChosen,
 } from '../hooks/useDrawScrambleMode'
 import { TOOL_PANEL_LAYOUT_STORAGE_KEY, useToolPanelLayout } from '../hooks/useToolPanelLayout'
-import { TOOL_OPTIONS, toolLabel, toolPanelKey, type CurrentTool } from '../lib/tools'
-import type { Penalty, Session, Solve, TimeTrendCutoff, TimeTrendScale } from '../types'
+import { toolLabel, toolOptionsFor, toolPanelKey, type CurrentTool } from '../lib/tools'
+import type { BlindSetup, Penalty, Session, Solve, TimeTrendCutoff, TimeTrendScale } from '../types'
 import type { PuzzleEvent } from '../types'
 import { FtoScrambleNet } from './FtoScrambleNet'
 import { ArrowLeftIcon, ArrowRightIcon, CloseIcon } from './Icons'
@@ -56,6 +56,8 @@ import {
 import { MetronomeTool } from './MetronomeTool'
 import { ScrambleSheetTool } from './ScrambleSheetTool'
 import { CrossSolverTool } from './CrossSolverTool'
+import { LetterPairsTool } from './blind/LetterPairsTool'
+import { MemoCheckTool } from './blind/MemoCheckTool'
 import { SeededScramblesTool } from './SeededScramblesTool'
 import { useExperimentalUi } from '../hooks/useExperimentalUi'
 import {
@@ -293,7 +295,13 @@ interface Props {
   showConfirmTimeComment?: boolean
   /** Confirm Time's comment box, focused when typing starts elsewhere. */
   commentRef?: Ref<HTMLTextAreaElement>
+  /** Lettering and buffers of the blindfolded tools; `null` until chosen. */
+  blindSetup?: BlindSetup | null
+  onBlindSetup?: (setup: BlindSetup) => void
+  onOpenBlindSetup?: () => void
 }
+
+const ignore = () => {}
 
 type InteractionMode = 'drag' | 'resize'
 
@@ -314,9 +322,11 @@ export function ToolPanel({
   sessions = [], activeSessionId = '', solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING,
   timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty, onSetComment, onNotify,
   showConfirmTimeComment = true, commentRef,
+  blindSetup = null, onBlindSetup = ignore, onOpenBlindSetup,
   panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized,
 }: Props) {
   const experimentalUi = useExperimentalUi()
+  const toolOptions = toolOptionsFor(isBlindfoldedEvent(event))
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuOpensUp, setMenuOpensUp] = useState(true)
   const [alignMenuLeft, setAlignMenuLeft] = useState(false)
@@ -769,6 +779,12 @@ export function ToolPanel({
         ) : activeTool === 'crossSolver' ? (
           <CrossSolverTool scramble={scramble} disabled={timerActive}
             supported={definition?.cubeSize === 3 && definition.scrambleFormat === 'cube'} />
+        ) : activeTool === 'memoCheck' ? (
+          <MemoCheckTool scramble={scramble} event={event} solves={solves} disabled={timerActive}
+            setup={blindSetup} onSetup={onBlindSetup} onOpenSetup={onOpenBlindSetup} />
+        ) : activeTool === 'letterPairs' ? (
+          <LetterPairsTool scramble={scramble} event={event} solves={solves} disabled={timerActive}
+            setup={blindSetup} onSetup={onBlindSetup} onOpenSetup={onOpenBlindSetup} />
         ) : null)}
       </div>
       {!children ? <footer className="scramble-draw-footer">
@@ -823,7 +839,7 @@ export function ToolPanel({
                 <DropdownMenuRadioGroup
                   value={activeTool}
                   onValueChange={(nextValue) => {
-                    const option = TOOL_OPTIONS.find((item) => item.id === nextValue)
+                    const option = toolOptions.find((item) => item.id === nextValue)
                     if (!option) return
                     const selected = option.id === activeTool
                     if (option.id === 'drawScramble' && !selected) {
@@ -832,7 +848,7 @@ export function ToolPanel({
                     onSelectTool(option.id)
                   }}
                 >
-                  {TOOL_OPTIONS.map((option) => {
+                  {toolOptions.map((option) => {
                     const selected = option.id === activeTool
                     const inUse = !selected && openTools.includes(option.id)
                     return (
@@ -870,7 +886,7 @@ export function ToolPanel({
                   data-testid="tool-select-menu"
                   style={menuMaxHeight ? { maxHeight: menuMaxHeight } : undefined}
                 >
-                  {TOOL_OPTIONS.map((option) => {
+                  {toolOptions.map((option) => {
                     const selected = option.id === activeTool
                     const inUse = !selected && openTools.includes(option.id)
                     return (

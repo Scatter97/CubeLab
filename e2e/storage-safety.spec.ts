@@ -290,6 +290,8 @@ for (const ending of ['reload', 'closed tab'] as const) {
     await page.getByTestId('settings-done').click()
     await page.getByTestId('new-session').click()
     const dialog = page.getByRole('dialog', { name: 'Create new session' })
+    // The window moves focus to the name just after it opens, which closes an open list.
+    await expect(dialog.getByRole('textbox', { name: 'Session name' })).toBeFocused()
     await chooseTestOption(page, 'session-setup-event', '222')
     await dialog.getByRole('textbox', { name: 'Session name' }).fill('Before reload')
     await dialog.getByRole('button', { name: 'Create session', exact: true }).click()

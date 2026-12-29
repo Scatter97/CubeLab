@@ -235,6 +235,8 @@ function findSettings(body: HTMLElement, query: string): SearchMatch[] {
 
 interface SettingsDialogProps {
   onReorderColumns?: () => void
+  /** Opens the lettering and buffers of the blindfolded tools. */
+  onOpenBlindSetup?: () => void
   open: boolean
   settings: Settings
   storageOk: boolean
@@ -274,6 +276,7 @@ interface SettingsDialogProps {
 export function SettingsDialog({
   open,
   onReorderColumns,
+  onOpenBlindSetup,
   settings,
   storageOk,
   sessionCount,
@@ -339,6 +342,10 @@ export function SettingsDialog({
             dialogRef.current?.close()
             onReorderColumns()
           }) : undefined}
+          onOpenBlindSetup={!backupBusy && onOpenBlindSetup ? (() => {
+            dialogRef.current?.close()
+            onOpenBlindSetup()
+          }) : undefined}
           onCategoryChange={setCategory}
           settings={settings}
           storageOk={storageOk}
@@ -373,6 +380,7 @@ function SettingsContent({
   typeToSearchRef,
   category,
   onReorderColumns,
+  onOpenBlindSetup,
   onCategoryChange,
   settings,
   storageOk,
@@ -627,6 +635,13 @@ function SettingsContent({
               description="Applies to 3×3, 4×4, 5×5 and multi blindfolded, even in sessions with inspection on."
               keywords="blind bld mbld multi-blind"
               {...toggle('skipBlindInspection')} />
+
+            <SettingRow label="Blindfolded lettering and buffers"
+              description="Your letters, words and buffers for Memo Check, Letter Pairs and the blindfolded trainer."
+              keywords="blind bld speffz memo pairs pochmann m2 3-style buffer">
+              <Button type="button" className="button button-secondary button-small" data-testid="open-blind-setup"
+                disabled={!onOpenBlindSetup} onClick={onOpenBlindSetup}>Edit</Button>
+            </SettingRow>
 
             <SettingSelect testId="inspection-direction" label="Inspection timer"
               keywords={optionLabels(INSPECTION_DIRECTION_OPTIONS)}

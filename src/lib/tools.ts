@@ -10,11 +10,15 @@ export type CurrentTool =
   | 'metronome'
   | 'scrambleSheet'
   | 'crossSolver'
+  | 'memoCheck'
+  | 'letterPairs'
 
 export interface ToolOption {
   id: CurrentTool
   label: string
   description: string
+  /** Only for sessions of a blindfolded event. */
+  blindOnly?: true
 }
 
 /** The tool shown when the panel is first opened. */
@@ -80,7 +84,23 @@ export const TOOL_OPTIONS: readonly ToolOption[] = [
     label: 'Cross Solver',
     description: 'Shortest cross or x-cross for the current scramble',
   },
+  {
+    id: 'memoCheck',
+    label: 'Memo Check',
+    description: 'Type your blindfolded memo to see if it is right',
+    blindOnly: true,
+  },
+  {
+    id: 'letterPairs',
+    label: 'Letter Pairs',
+    description: 'The shortest blindfolded memo for the current scramble',
+  },
 ]
+
+/** The tools a session can open. Memo Check needs a blindfolded one. */
+export function toolOptionsFor(blindSession: boolean): readonly ToolOption[] {
+  return blindSession ? TOOL_OPTIONS : TOOL_OPTIONS.filter((option) => !option.blindOnly)
+}
 
 /**
  * The order in which new panels pick an unused tool. Seeds are something to

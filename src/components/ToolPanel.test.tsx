@@ -75,6 +75,22 @@ describe('ToolPanel', () => {
     expect(note === null).toBe(supported)
   })
 
+  it('lists Memo Check only in blindfolded sessions', () => {
+    const names = () => {
+      if (!screen.queryByTestId('tool-select-menu')) fireEvent.click(screen.getByTestId('tool-select-button'))
+      return screen.getAllByRole('menuitemradio').map((item) => item.textContent)
+    }
+    const { unmount } = render(<ToolPanel {...baseProps} />)
+    expect(names()).toContain('Letter Pairs')
+    expect(names().some((name) => name?.includes('Memo Check'))).toBe(false)
+    unmount()
+    for (const event of ['333bf', '444bf', '555bf', '333mbf'] as const) {
+      const panel = render(<ToolPanel {...baseProps} event={event} />)
+      expect(names()).toContain('Memo Check')
+      panel.unmount()
+    }
+  })
+
   it('closes from the header without dragging or resizing', () => {
     const onClose = vi.fn()
     const { container } = render(<ToolPanel {...baseProps} onClose={onClose} />)
@@ -120,7 +136,7 @@ describe('ToolPanel', () => {
     expect(menu).toHaveAttribute('aria-label', 'Function')
 
     const options = screen.getAllByRole('menuitemradio')
-    expect(options).toHaveLength(11)
+    expect(options).toHaveLength(12)
     expect(options.map((o) => o.textContent?.trim())).toContain('Draw Scramble✓')
     expect(options.map((o) => o.textContent?.trim())).toContain('Time Trend')
     expect(options.map((o) => o.textContent?.trim())).toContain('Metronome')

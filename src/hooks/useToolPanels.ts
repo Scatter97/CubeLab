@@ -6,7 +6,9 @@ import {
   TOOL_PANEL_OPEN_STORAGE_KEY,
 } from '../lib/presentationBackup'
 import { isSiteResetInProgress } from '../lib/siteReset'
-import { isCurrentTool, NEW_PANEL_TOOLS, toolPanelKey, TOOL_OPTIONS, type CurrentTool } from '../lib/tools'
+import {
+  isCurrentTool, NEW_PANEL_TOOLS, toolOptionsFor, toolPanelKey, TOOL_OPTIONS, type CurrentTool,
+} from '../lib/tools'
 
 interface Panel {
   slot: number
@@ -31,9 +33,10 @@ function write(key: string, slot: number, value: string) {
 
 // Each function has one live instance, including the shared PG3D player and
 // click track. A restored primary panel gets first choice over local extras.
-function availableTool(panels: Panel[], slot: number) {
+function availableTool(panels: Panel[], slot: number, options: readonly { id: CurrentTool }[] = TOOL_OPTIONS) {
   const saved = read(CURRENT_TOOL_STORAGE_KEY, slot)
-  const free = (tool: CurrentTool) => !panels.some(panel => panel.tool === tool)
+  const free = (tool: CurrentTool) =>
+    options.some(option => option.id === tool) && !panels.some(panel => panel.tool === tool)
   return isCurrentTool(saved) && free(saved)
     ? saved
     : NEW_PANEL_TOOLS.find(free)
@@ -49,7 +52,12 @@ function loadPanels() {
   return panels
 }
 
-export function useToolPanels() {
+/**
+ * A blindfolded tool keeps its place while another kind of session is open. It
+ * is not drawn there, and comes back with the next blindfolded session.
+ */
+export function useToolPanels(blindSession: boolean) {
+  const options = toolOptionsFor(blindSession)
   const [panels, setPanels] = useState(loadPanels)
   const [front, setFront] = useState<number | null>(null)
 
@@ -65,7 +73,7 @@ export function useToolPanels() {
   function add() {
     const slot = TOOL_OPTIONS.findIndex((_, i) => !panels.some(panel => panel.slot === i))
     if (slot < 0) return
-    const tool = availableTool(panels, slot)
+    const tool = availableTool(panels, slot, options)
     if (!tool) return
     setPanels([...panels, { slot, tool }])
     // A saved position may be behind another panel. For fresh anchors let
@@ -87,11 +95,12 @@ export function useToolPanels() {
     write(CURRENT_TOOL_STORAGE_KEY, slot, tool)
   }
 
+  const shown = panels.filter(panel => options.some(option => option.id === panel.tool))
   return {
-    panels, add, close, select,
-    openTools: panels.map(panel => panel.tool),
-    rows: 1 + Math.floor(Math.max(0, ...panels.map(panel => panel.slot)) / 2),
-    allOpen: panels.length === TOOL_OPTIONS.length,
+    panels: shown, add, close, select,
+    openTools: shown.map(panel => panel.tool),
+    rows: 1 + Math.floor(Math.max(0, ...shown.map(panel => panel.slot)) / 2),
+    allOpen: shown.length === options.length,
     front,
     bringToFront: setFront,
   }

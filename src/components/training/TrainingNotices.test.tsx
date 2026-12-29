@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react'
+import type { ComponentProps } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TrainingController } from '../../lib/training/controller'
 import { NOW, setup } from '../../lib/training/persistenceFixtures.test-support'
@@ -13,9 +14,19 @@ const UNFINISHED_VISIT = 'Finish your previous Training visit before starting a 
 /** `saved` is what storage holds; `data` is what Training shows. */
 function show(data: TrainingData, saved: TrainingData = data) {
   const controller = new TrainingController({ storage: { getItem: () => null, setItem: vi.fn() }, now: () => NOW })
-  render(<TrainingNotices view="training" state={{ ...controller.getSnapshot(), data }} controller={controller}
+  render(<TrainingNotices view="training" blindTrainer={false} state={{ ...controller.getSnapshot(), data }} controller={controller}
     savedSession={activeTrainingSession(saved)} reportRequired={false} timerActive={false} endRequest={null}
     onCancelEnd={vi.fn()} onEndSession={vi.fn()} onResumed={vi.fn()} />)
+}
+
+type Props = ComponentProps<typeof TrainingNotices>
+
+function retryButton(props: Pick<Props, 'view' | 'blindTrainer'>) {
+  const controller = new TrainingController({ storage: { getItem: () => null, setItem: vi.fn() }, now: () => NOW })
+  render(<TrainingNotices {...props} state={{ ...controller.getSnapshot(), pendingSave: true }} controller={controller}
+    savedSession={undefined} reportRequired={false} timerActive={false} endRequest={null}
+    onCancelEnd={vi.fn()} onEndSession={vi.fn()} onResumed={vi.fn()} />)
+  return screen.queryByRole('button', { name: 'Retry save' })
 }
 
 describe('Training notices', () => {
@@ -39,5 +50,13 @@ describe('Training notices', () => {
     show({ ...empty, activeVisitId: visit.id, visits: [visit] })
     expect(screen.getByText(UNFINISHED_VISIT)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'End visit' })).toBeEnabled()
+  })
+
+  it('leaves unsaved changes to the Training pages, which the blindfolded trainer replaces', () => {
+    expect(retryButton({ view: 'training', blindTrainer: false })).toBeNull()
+    cleanup()
+    expect(retryButton({ view: 'training', blindTrainer: true })).toBeInTheDocument()
+    cleanup()
+    expect(retryButton({ view: 'timer', blindTrainer: false })).toBeInTheDocument()
   })
 })

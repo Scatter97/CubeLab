@@ -10,6 +10,7 @@ import type {
 } from '../types'
 import { createDefaultAnalyticsSettings, parseAnalyticsSettings } from './analyticsSettings'
 import { DEFAULT_AVERAGE_TRIMMING, isAverageTrimRule } from './averageTrimming'
+import { parseBlindSetup } from './blind/setup'
 import {
   BUILT_IN_STAT_DEFINITIONS,
   MAX_CUSTOM_AVERAGES,
@@ -284,6 +285,8 @@ const SETTING_DEFINITIONS: SettingDefinitions = {
   appearance: { default: parseAppearance(null), parse: parseAppearance },
   // v1–34 always drew the standard colors.
   cubeColors: { default: parseCubeColors(null), parse: parseCubeColors },
+  // v1–35 had no blindfolded tools. Absent means they ask first.
+  blind: { default: null, parse: parseBlindSetup },
   averageTrimBetter: {
     default: DEFAULT_AVERAGE_TRIMMING.better,
     parse: (value) => (isAverageTrimRule(value) ? value : DEFAULT_AVERAGE_TRIMMING.better),

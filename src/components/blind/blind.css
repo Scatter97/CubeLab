@@ -1,0 +1,441 @@
+/* Blindfolded tools, their setup window and the trainer. */
+.blind-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 4px 6px;
+  container-type: inline-size;
+}
+
+.blind-tool-top {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+}
+
+.blind-tool-top .pill-switch {
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.blind-tool-top .pill-switch button {
+  min-height: 22px;
+  padding: 0 4px;
+}
+
+.blind-tool-top .icon-button {
+  flex: none;
+}
+
+.blind-tool .tool-scroll {
+  flex: 1;
+  min-height: 0;
+  user-select: text;
+}
+
+/* The whole question fits in the smallest panel. */
+.blind-prompt {
+  display: grid;
+  gap: 4px;
+  align-content: safe center;
+  min-height: 100%;
+}
+
+.blind-prompt p {
+  margin: 0;
+  font-size: var(--type-sm);
+  text-align: center;
+}
+
+.blind-prompt .button {
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+  padding: 2px 6px;
+}
+
+.blind-prompt .button strong { color: var(--text); }
+
+.blind-prompt .button small {
+  font-size: var(--type-xs);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.blind-prompt .tool-note { font-size: var(--type-xs); line-height: 1.35; }
+
+.blind-check {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.blind-check-piece {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 2px 6px;
+  align-items: center;
+  font-size: var(--type-sm);
+}
+
+.blind-check-piece label { font-size: inherit; }
+
+.blind-check-piece input,
+.blind-word-input {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  font: 600 0.72rem var(--font-mono);
+  color: var(--text);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.blind-check-piece input::placeholder {
+  font: 400 var(--type-xs) var(--font-ui);
+}
+
+.blind-check-piece input:focus-visible,
+.blind-word-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.blind-check-piece p {
+  grid-column: 1 / -1;
+  margin: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.blind-check-piece p:empty { display: none; }
+.blind-check-piece .is-right { font-weight: 600; color: var(--accent-strong); }
+.blind-check-piece .is-wrong { color: var(--danger); }
+.blind-check > .button { flex: none; margin-top: auto; }
+
+.blind-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.blind-answer > .button { margin: auto; }
+
+.blind-answer h4 {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 4px;
+  font-size: var(--type-sm);
+}
+
+.blind-answer h4 small {
+  font-size: var(--type-xs);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.blind-pairs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.blind-pairs li {
+  display: grid;
+  justify-items: center;
+  min-width: 34px;
+  max-width: 100%;
+  padding: 2px 5px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.blind-pairs b {
+  font: 700 0.8rem var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.blind-pairs small {
+  font-size: var(--type-xs);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.blind-pairs .is-wrong {
+  background: var(--danger-soft);
+  border-color: var(--danger-line);
+}
+
+/* Setup window */
+.confirm-dialog.blind-setup-dialog { width: min(640px, calc(100vw - 24px)); }
+
+.blind-setup-header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.blind-setup-header h2 { margin: 0; }
+
+.blind-setup-body {
+  display: grid;
+  gap: 18px;
+}
+
+.blind-setup-body section {
+  display: grid;
+  gap: 8px;
+}
+
+.blind-setup-body h3 {
+  margin: 0;
+  font-size: var(--type-body-lg);
+}
+
+.blind-setup-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px 12px;
+}
+
+.blind-setup-fields > div {
+  display: grid;
+  gap: 3px;
+  font-size: var(--type-sm);
+}
+
+.blind-setup-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--type-body);
+}
+
+/* The six faces unfolded, each a 3×3 with the letters where the stickers are. */
+.blind-net {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 520px;
+}
+
+.blind-net-face {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-muted);
+  border-radius: 4px;
+}
+
+.blind-net-face > * {
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1;
+  border-radius: 3px;
+}
+
+.blind-net-face > i { background: var(--surface-soft); }
+
+.blind-net-face input {
+  padding: 0;
+  font: 700 0.8rem var(--font-mono);
+  color: var(--text);
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+}
+
+.blind-net-face input:focus-visible { outline: 2px solid var(--accent); }
+
+.blind-net-face input[aria-invalid='true'] {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+
+.blind-words {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px 12px;
+}
+
+.blind-words label {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  font: 700 0.78rem var(--font-mono);
+}
+
+.blind-words .blind-word-input { font-family: var(--font-ui); font-weight: 400; }
+
+/* Trainer */
+.blind-trainer {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: clamp(12px, 3vw, 28px);
+  overflow-y: auto;
+}
+
+.blind-trainer > * {
+  max-width: 1080px;
+  margin-inline: auto;
+}
+
+.blind-trainer h1 { margin: 0; font-size: 1.2rem; }
+.blind-trainer h2 { margin: 0; font-size: 0.95rem; }
+
+.blind-trainer-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.blind-trainer-header h1 { flex: 1; }
+
+.blind-trainer-header .button {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.blind-trainer-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.blind-trainer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+
+.blind-trainer-card p {
+  margin: 0;
+  font-size: var(--type-body);
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.blind-trainer-card .button-primary { align-self: flex-start; }
+
+.blind-trainer-field {
+  display: grid;
+  gap: 3px;
+  font-size: var(--type-sm);
+}
+
+.blind-trainer-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.blind-trainer-numbers dt { font-size: var(--type-xs); color: var(--text-muted); }
+.blind-trainer-numbers dd { margin: 0; font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.blind-trainer table {
+  width: 100%;
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+
+.blind-trainer :is(th, td) {
+  padding: 4px 6px 4px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.blind-trainer th { font-weight: 500; color: var(--text-muted); }
+
+.blind-round {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  min-height: min(460px, 65svh);
+  padding: 20px;
+  text-align: center;
+  outline: none;
+}
+
+.blind-round-pair {
+  font: 700 clamp(4rem, 18vw, 8rem) / 1 var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.blind-round-word { min-height: 1.4em; font-size: 1.6rem; font-weight: 600; }
+.blind-round p { margin: 0; font-size: var(--type-body-lg); color: var(--text-soft); }
+.blind-round .blind-trainer-numbers { gap: 28px; }
+.blind-round .blind-word-input { width: min(260px, 100%); font-family: var(--font-ui); text-align: center; }
+
+.blind-round-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.blind-round-actions .button { min-height: 40px; padding-inline: 18px; font-size: var(--type-body-lg); }
+
+.blind-round .blind-pairs { gap: 8px; justify-content: center; }
+.blind-round .blind-pairs li { min-width: 64px; padding: 6px 10px; }
+.blind-round .blind-pairs b { font-size: 1.5rem; }
+.blind-round .blind-pairs small { font-size: var(--type-body); }
+
+.blind-round .blind-prompt { gap: 8px; width: min(320px, 100%); min-height: 0; }
+.blind-round .blind-prompt .button { padding: 9px 12px; font-size: var(--type-body-lg); }
+.blind-round .blind-prompt :is(small, .tool-note) { font-size: var(--type-sm); }
+
+.blind-round section { display: grid; gap: 8px; width: 100%; }
+.blind-round h3 { margin: 0; font-size: var(--type-body-lg); color: var(--text-muted); }
+
+.blind-round-recall {
+  display: grid;
+  gap: 12px;
+  width: min(560px, 100%);
+}
+
+.blind-round-recall label { display: grid; gap: 4px; font-size: var(--type-body); text-align: left; }
+.blind-round-recall .blind-word-input { width: 100%; height: 38px; font: 600 1rem var(--font-mono); text-align: left; }
+
+/* The csTimer dock covers the top left corner of every page. */
+@media (min-width: 901px) {
+  .cstimer-shell .blind-trainer {
+    padding: 10px var(--workspace-gutter) 10px var(--scramble-left);
+    background: var(--timer-bg);
+  }
+}
+
+/* A touch screen has no keys to press. */
+@media (hover: none) {
+  .blind-round-keys { display: none; }
+}
+
+@media (max-width: 650px) {
+  .blind-setup-dialog .dialog-content { padding: 14px; }
+  .blind-net { gap: 3px; }
+}

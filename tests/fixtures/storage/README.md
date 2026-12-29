@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v10.json` | Session collection schemas 1–10 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. v9 adds a phased session. v10 adds tags to a solve. |
-| `settings-v1.json` … `settings-v35.json` | Settings schemas 1–35 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. v34 turns keyboard shortcuts off. v35 chooses two cube colors. |
+| `settings-v1.json` … `settings-v36.json` | Settings schemas 1–36 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. v34 turns keyboard shortcuts off. v35 chooses two cube colors. v36 has a blind setup with its own lettering, buffers and two words. |
 | `sessions-v8-practice.json` | Variable cube, multiline relay and Diamond sessions, including csTimer source codes. Synthetic moves are abbreviated. |
 | `sessions-v8-ufo.json` | Retired UFO session with one local and one imported solve. |
 | `sessions-v7-fto.json` | Sessions v7 with the `fto` event: one local solve and one imported from csTimer. |
@@ -596,6 +596,29 @@ compatibility, migration, recovery and checked-adoption suites.
   a missing value defaults to the standard colors and an invalid one is rejected.
 - Export before downgrading. Older builds reject v35 envelopes, may reject newer
   complete backups, and drop the field from native backups. Use a v35-aware
+  build to recover.
+
+## Settings v36 safety review — blind setup
+
+- Add `blind`, `null` until the person chooses, or an object with `top` and `front`
+  (faces naming the colors held up and forward), `letters` (24 different letters or
+  digits for each of five piece types), `buffers` (a spot 0–23 for each), `edgeSwap`
+  (one of six pairs or `null`) and `words` (a pair of letters to a word of at most 40
+  characters). Spots are numbered in Speffz order and must never be renumbered.
+- Missing values and values that are not an object read as `null`, so nothing changes
+  on update and the tools ask first. Inside a setup, each damaged part falls back to
+  the standard on its own, so one bad entry does not lose the words. Freeze a v36
+  setup and round-trip v1–36.
+- At most 1,200 words are kept. A full list of 552 adds about 15 KB to the settings
+  record, and the limit is about 70 KB.
+- Cover a failed settings write, future-version rejection and startup migration
+  with the existing gates. Storage keys, recovery archives, the IndexedDB
+  repository, sessions v10 and Training v1 do not change. No solve is read or
+  written by the setup.
+- Native and complete Drive v1 backups carry the value. After digest verification,
+  a missing value defaults to `null` and an invalid one is rejected.
+- Export before downgrading. Older builds reject v36 envelopes, may reject newer
+  complete backups, and drop the field from native backups. Use a v36-aware
   build to recover.
 
 ## Background picture safety review

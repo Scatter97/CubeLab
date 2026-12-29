@@ -3,7 +3,7 @@ import { Toggle } from '@/components/ui/controls'
 import { Button } from '@/components/ui/elements'
 import type { CrossKind, CrossSolution } from '../lib/crossSolver'
 import { runCrossSolver } from '../lib/crossSolverClient'
-import { activeCubeColors, CUBE_FACE_COLORS, subscribeCubeColors } from '../lib/cubeColors'
+import { activeCubeColors, cubeFaceName, subscribeCubeColors } from '../lib/cubeColors'
 import { CUBE_FACES, type CubeFace } from '../lib/cubeNet'
 import { isSiteResetInProgress } from '../lib/siteReset'
 import './cross-solver.css'
@@ -13,11 +13,6 @@ const KINDS: readonly { kind: CrossKind; label: string }[] = [
   { kind: 'cross', label: 'Cross' },
   { kind: 'xcross', label: 'X-cross' },
 ]
-/** The standard color, and the name Settings gives the side for a color of the person's own. */
-const FACE_NAMES: Record<CubeFace, readonly [color: string, side: string]> = {
-  U: ['White', 'Up'], L: ['Orange', 'Left'], F: ['Green', 'Front'],
-  R: ['Red', 'Right'], B: ['Blue', 'Back'], D: ['Yellow', 'Down'],
-}
 
 interface Choice {
   kind: CrossKind
@@ -66,7 +61,7 @@ export function CrossSolverTool({ scramble, supported, disabled }: Props) {
   const [choice, setChoice] = useState(loadChoice)
   const { kind, face } = choice
   const colors = useSyncExternalStore(subscribeCubeColors, activeCubeColors)
-  const nameOf = (side: CubeFace) => FACE_NAMES[side][colors[side] === CUBE_FACE_COLORS[side] ? 0 : 1]
+  const nameOf = (side: CubeFace) => cubeFaceName(side, colors)
 
   // An answer names its question, so it never shows under another scramble or choice.
   const question = `${kind} ${face} ${scramble}`

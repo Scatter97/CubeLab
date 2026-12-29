@@ -1,5 +1,11 @@
 # CubeLab Training — Current Status
 
+**2026-12-29 blindfolded trainer (0.19.261229:0)** — A
+**Blindfolded** button in the Hub header opens a separate page with letter pair, memo
+and timed-solve practice. It has its own code (`src/lib/blind/`, `src/components/blind/`)
+and its own device-local results, and creates no Training session or attempt. Training
+stays at v1.
+
 **2026-12-29 F2L, COLL and ZBLL (0.13.261229:0)** —
 Training has five sets. All cases have a checked algorithm from CubeLab's own
 search, varied setups and a static diagram. COLL and ZBLL have recognition with

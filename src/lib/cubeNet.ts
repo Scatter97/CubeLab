@@ -35,6 +35,11 @@ export const CUBE_NET_ORIGIN: Record<CubeFace, { col: number; row: number }> = {
 export const CUBE_NET_FACE_GAP = 0.55
 export const CUBE_NET_STICKER_GAP = 0.045
 
+/** Each face's neighbours in the net: above, right, below, left. */
+export const FACE_NEIGHBOURS: Readonly<Record<CubeFace, string>> = {
+  U: 'BRFL', D: 'FRBL', R: 'UBDF', L: 'UFDB', F: 'URDL', B: 'ULDR',
+}
+
 type Axis = 'x' | 'y' | 'z'
 type Vec3 = readonly [number, number, number]
 

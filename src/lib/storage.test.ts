@@ -20,6 +20,7 @@ import {
   type StorageLike,
   SESSIONS_VERSION,
 } from './storage'
+import { BLIND_METHODS, blindSetupFor } from './blind/setup'
 import { DEFAULT_SESSION_NAME } from './sessions'
 
 class MemoryStorage implements StorageLike {
@@ -1980,4 +1981,20 @@ it('keeps the standard cube colors by default and round-trips chosen ones', () =
   const { cubeColors: _colors, ...older } = DEFAULT_SETTINGS
   storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 34, settings: older }))
   expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 34, settings: { cubeColors: standard } })
+})
+
+it('has no blind setup until one is chosen, and round-trips it', () => {
+  expect(DEFAULT_SETTINGS.blind).toBeNull()
+  const storage = new MemoryStorage()
+  const chosen = { ...DEFAULT_SETTINGS, blind: { ...blindSetupFor(BLIND_METHODS[1]!), words: { CT: 'Cart' } } }
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(loadSettings(storage)).toEqual(chosen)
+  const write = storage.setItem
+  storage.setItem = () => { throw new Error('quota') }
+  expect(saveSettings(DEFAULT_SETTINGS, storage)).toBe(false)
+  storage.setItem = write
+  expect(loadSettings(storage).blind).toEqual(chosen.blind)
+  const { blind: _blind, ...older } = DEFAULT_SETTINGS
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 35, settings: older }))
+  expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 35, settings: { blind: null } })
 })

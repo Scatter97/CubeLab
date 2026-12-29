@@ -1,4 +1,4 @@
-import { cubeNetForScramble, type CubeFace, type CubeFacelets } from './cubeNet'
+import { cubeNetForScramble, FACE_NEIGHBOURS as NEIGHBOURS, type CubeFace, type CubeFacelets } from './cubeNet'
 
 /** `xcross` is the cross plus one solved corner-and-edge pair. */
 export type CrossKind = 'cross' | 'xcross'
@@ -35,10 +35,6 @@ const SLOTS: readonly { slot: CrossSlot; sides: readonly [CubeFace, CubeFace]; t
   { slot: 'back right', sides: ['B', 'R'], turn: 'y' },
 ]
 
-/** Each face's neighbours in the net: above, right, below, left. */
-const NEIGHBOURS: Record<CubeFace, string> = {
-  U: 'BRFL', D: 'FRBL', R: 'UBDF', L: 'UFDB', F: 'URDL', B: 'ULDR',
-}
 /** Opposite faces are next to each other, which `shortestMoves` relies on. */
 const FACES: readonly CubeFace[] = ['U', 'D', 'R', 'L', 'F', 'B']
 const MOVES = FACES.flatMap((face) => [face, `${face}2`, `${face}'`])

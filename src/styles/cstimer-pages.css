@@ -58,6 +58,11 @@
   justify-content: space-between;
 }
 
+/* Keeps the button at the right, beside the csTimer layout's tag. */
+.training-hub-header > .button {
+  margin-left: auto;
+}
+
 .training-hub-mode-tag {
   display: inline-flex;
   align-items: center;

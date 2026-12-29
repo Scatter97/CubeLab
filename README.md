@@ -244,6 +244,20 @@ including interaction rules, settings defaults, session overrides and persistenc
   first and puts that color on the bottom, starting from white on top and green in
   front. X-cross lists one solution for each of the four pairs, shortest first, with
   the pair's two colors and the number of moves. It works for 3×3, OH, BLD and FM.
+- **Memo Check** is listed only in 3×3, 4×4, 5×5 and multi blindfolded sessions. Type
+  your memo for each piece type, as letters in any grouping or as your words, and
+  **Check** says whether it solves the scramble. If not, it names the first wrong
+  letter and what would be right there. Any correct order counts, with a note when a
+  shorter memo exists. **Last solve** checks the scramble you just solved, and what you
+  typed before the solve is still there.
+- **Letter Pairs** shows a memo with the fewest letters your buffers allow for the
+  current 3×3, 4×4 or 5×5 scramble, each pair with its word. In a blindfolded session
+  it stays hidden until you press **Show the shortest memo**.
+- Both ask once for your method (Old Pochmann, M2 or 3-style), which sets the buffers.
+  **Lettering and buffers** changes the rest: each buffer, the letters (Speffz to start
+  with), the colors you hold on top and in front, two edges to leave swapped for parity,
+  and your own word for any pair. It also opens from the gear in either tool, from the
+  trainer and from **Settings → Timer**.
 - **Metronome** plays a click track at a chosen interval from 100 ms to 10 s
   (no BPM setting; the equivalent seconds and clicks per minute are shown).
   Type the interval, step it with **−** / **+** (hold to repeat), drag the
@@ -319,6 +333,12 @@ including interaction rules, settings defaults, session overrides and persistenc
   10 MB form, and in every complete Google Drive snapshot. Older
   `cubelab-training-*` files are left in place and are not read or deleted. See
   [Training behavior](docs/training/CURRENT_STATUS.md).
+- **Blindfolded** in the **Training Hub** opens the blindfolded trainer. **Letter pairs**
+  shows 20 pairs a round and times how long each word takes. **Memo** shows a whole 3×3
+  or 5–30 random pairs to remember, then you type them back; memo and recall are timed
+  separately and missed pairs are marked. **Timed solves** opens your latest session
+  that times memo and execution separately, or makes one, and shows the mean of each
+  over the last 12 solves. Practice results stay on this browser.
 - **Analytics dashboard** opened from the header **Analytics** tab. Global event,
   session, date-range, latest-count, penalty, and tag filters drive overview cards,
   time and average progression, historical PBs, a clickable distribution,
@@ -947,6 +967,10 @@ and wider).
 | Share scrambles with a seed | Select **Function → Seeded Scrambles**, enter a seed and press **Start**. **Copy** gives the code to share, and **Stop** returns to random scrambles |
 | Make a sheet of scrambles | Select **Function → Scramble Sheet**, choose the event and how many, then **Make**. **Copy** or **Print** the result |
 | See the cross or x-cross of the scramble | Select **Function → Cross Solver**, then choose **Cross** or **X-cross** and a color. The choice is remembered |
+| Check a blindfolded memo | In a blindfolded session, select **Function → Memo Check**, type the letters and press **Check** |
+| See the shortest memo of a scramble | Select **Function → Letter Pairs** |
+| Set your letters, buffers or words | Open **Settings → Timer → Blindfolded lettering and buffers** |
+| Practice letter pairs or a memo | Open **Training**, then **Blindfolded** |
 | Start a metronome | Select **Function → Metronome**, set the interval (type, slide or **Tap tempo**) and volume, then **Start** |
 | Beep at set times during a solve | Select **Function → Metronome**, add the times in seconds under **Time cues**, then turn on the **Time cues** switch |
 | Choose the Draw Scramble 2D net or 3D puzzle | Use the **2D / 3D** buttons in the Draw Scramble tool header |
@@ -1898,6 +1922,8 @@ src/
   components/CrossSolverTool.tsx Cross and x-cross solutions for the current scramble
   lib/crossSolver.ts     Shortest cross and x-cross search
   lib/crossSolverClient.ts, crossSolverWorker.ts  Run that search off the page
+  components/blind/      Memo Check and Letter Pairs tools, their setup window and the trainer
+  lib/blind/             Cube reading, memo tracing and checking, lettering setup, pair words, practice results
   components/MetronomeTool.tsx Metronome controls and time-cue list
   lib/metronome.ts       Click-track scheduler, time-cue scheduling, tap tempo
                          and device-local metronome preferences
@@ -2029,6 +2055,9 @@ the migration source and are not written again as the live collection.
   was opened or dismissed for. Device-local, like the Metronome's settings.
 - `cubelab:crossSolver:v1` — the Cross Solver's choice of cross or x-cross and its
   color. Device-local, like the Metronome's settings.
+- `cubelab:blindTrainer:v1` — the blindfolded trainer's results: times and misses for
+  each pair, and the last 100 memos. Device-local, like the Metronome's settings. The
+  letters, buffers and words are ordinary settings and are in every backup.
 - `cubelab:toolPanelLayout:v1` — the first tool panel's
   stage-relative pixel position and size (`{ x, y, width, height }`). It is
   written only when a drag or resize gesture ends, is clamped to the timer
@@ -2037,7 +2066,7 @@ the migration source and are not written again as the live collection.
 - The background picture is a JPEG copy, at most 2,560 pixels on its longer side
   and 2 MB, in its own IndexedDB database, `cubelab-background`, with its strength.
   Device-local: it is in no backup, and Reset All Site Data removes it.
-- Panels 2–11 use the same three key names with a numbered suffix, such as
+- Panels 2–13 use the same three key names with a numbered suffix, such as
   `cubelab:toolPanelLayout:v1:2`. These preferences stay local, survive reload
   and are removed by Reset All Site Data. A restored first panel takes
   priority if another panel was using the same tool.
