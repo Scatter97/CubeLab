@@ -55,7 +55,7 @@ export function AppHeader({
       {sessionSlot ? <div className="header-session">{sessionSlot}</div> : <button
         type="button"
         className="brand"
-        aria-label="About CubeLab"
+        aria-label="About CubeLab Beta"
         aria-haspopup="dialog"
         disabled={settingsLocked}
         title={settingsLocked ? 'Finish or reset the current timer before opening About' : undefined}
@@ -67,7 +67,7 @@ export function AppHeader({
         </span>
         <span className="brand-copy">
           <span className="brand-name">
-            Cube<span>Lab</span>
+            Cube<span>Lab</span>{' '}
             <BetaBadge className="brand-beta" />
           </span>
           <span className="brand-about" aria-hidden="true">ABOUT</span>

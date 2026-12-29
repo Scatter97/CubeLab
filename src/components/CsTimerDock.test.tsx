@@ -88,7 +88,7 @@ describe('csTimer dock', () => {
     const { onOpenAbout } = renderDock()
     const logo = screen.getByTestId('cstimer-logo')
     expect(logo.tagName).toBe('BUTTON')
-    expect(logo).toHaveAccessibleName('About CubeLab')
+    expect(logo).toHaveAccessibleName('About CubeLab Beta')
     expect(logo).toHaveTextContent('CubeLab')
 
     fireEvent.mouseEnter(logo)

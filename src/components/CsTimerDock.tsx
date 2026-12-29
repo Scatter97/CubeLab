@@ -129,7 +129,7 @@ function ToolsGlyph() {
 function Brand() {
   return (
     <span className="cstimer-logo-brand">
-      Cube<span>Lab</span>
+      Cube<span>Lab</span>{' '}
       <BetaBadge className="brand-beta" />
     </span>
   )
@@ -199,7 +199,7 @@ function LogoMessages({
         type="button"
         className="cstimer-logo"
         style={{ gridArea: 'logo' }}
-        aria-label="About CubeLab"
+        aria-label="About CubeLab Beta"
         aria-haspopup="dialog"
         disabled={disabled}
         title={disabled ? 'Finish or reset the current timer before opening About' : undefined}

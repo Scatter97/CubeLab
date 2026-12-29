@@ -69,7 +69,7 @@ it('drops the tabs and swaps the brand for the session picker in the phone layou
 it('opens About from the brand unless the timer locks it', () => {
   const props = { inspectionEnabled: false, onOpenSettings: vi.fn(), onOpenAbout: vi.fn(), settingsLocked: false, storageOk: true, view: 'timer' as const, onNavigate: vi.fn() }
   const { rerender } = render(<AppHeader {...props} />)
-  const brand = screen.getByRole('button', { name: 'About CubeLab' })
+  const brand = screen.getByRole('button', { name: 'About CubeLab Beta' })
   fireEvent.click(brand)
   expect(props.onOpenAbout).toHaveBeenCalledOnce()
   rerender(<AppHeader {...props} settingsLocked />)
