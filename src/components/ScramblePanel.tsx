@@ -49,6 +49,8 @@ interface ScramblePanelProps {
   allToolsOpen?: boolean
   addToolRef?: React.Ref<HTMLButtonElement>
   onAddToolPanel: () => void
+  /** Shown first among the buttons while time cues are on and the Metronome is closed. */
+  timeCuesIndicator?: React.ReactNode
 }
 
 export function ScramblePanel({
@@ -81,6 +83,7 @@ export function ScramblePanel({
   allToolsOpen,
   addToolRef,
   onAddToolPanel,
+  timeCuesIndicator,
 }: ScramblePanelProps) {
   const handleCopy = async () => {
     if (!scramble) return
@@ -243,6 +246,7 @@ export function ScramblePanel({
       )}
 
       <div className="scramble-tools">
+        {timeCuesIndicator}
         <Button
           type="button"
           className="icon-button"

@@ -150,10 +150,14 @@ test('metronome applies changes live, keeps its settings and beeps during a solv
 
   await page.reload()
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+  // The panel is closed, so a button says that the cues are still on.
+  const indicator = page.getByTestId('time-cues-indicator')
+  await expect(indicator).toBeEnabled()
   await page.keyboard.down('Space')
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'ready')
   await page.keyboard.up('Space')
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'running')
+  await expect(indicator).toBeDisabled()
   await page.waitForTimeout(900)
   await page.keyboard.press('Space')
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
@@ -167,7 +171,8 @@ test('metronome applies changes live, keeps its settings and beeps during a solv
   expect(beeps).toHaveLength(2)
   expect(beeps[1]! - beeps[0]!).toBeCloseTo(0.3, 3)
 
-  await page.getByTestId('current-tool-button').click()
+  await indicator.click()
+  await expect(indicator).toHaveCount(0)
   const reopened = page.getByTestId('metronome-tool')
   await expect(reopened.getByLabel('Interval (ms)')).toHaveValue('200')
   await expect(reopened.getByRole('listitem')).toHaveText(['0.3 s×', '0.6 s×'])

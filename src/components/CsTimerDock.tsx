@@ -21,6 +21,8 @@ interface CsTimerDockProps {
   onOpenAbout: () => void
   onAddToolPanel: () => void
   onNavigate: (view: AppView, anchor: HTMLButtonElement) => void
+  /** Drawn in the corner of Tools while time cues are on and the Metronome is closed. */
+  timeCuesIndicator?: React.ReactNode
 }
 
 export function CsTimerDock({
@@ -38,6 +40,7 @@ export function CsTimerDock({
   onOpenAbout,
   onAddToolPanel,
   onNavigate,
+  timeCuesIndicator,
 }: CsTimerDockProps) {
   return (
     <div className="cstimer-dock" data-testid="cstimer-dock" aria-label="Workspace controls">
@@ -106,6 +109,7 @@ export function CsTimerDock({
         <ToolsGlyph />
         <span>Tools</span>
       </Button>
+      {timeCuesIndicator}
     </div>
   )
 }

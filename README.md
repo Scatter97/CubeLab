@@ -263,7 +263,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   Type the interval, step it with **−** / **+** (hold to repeat), drag the
   slider, or use **Tap tempo**; interval and volume changes apply while it
   runs. **Time cues** beep at chosen seconds into each Timer solve (5, 10, 15
-  and 20 by default, off until enabled) and work with the panel closed. The
+  and 20 by default, off until enabled) and work with the panel closed. An
+  alarm clock button then shows that they are on, beside the add-tool button
+  (on **Tools** in the csTimer layout). It opens the Metronome. The
   tool never scrolls: a smaller panel drops rows (the slider first) and keeps
   the interval, Start and Tap; the cue times stay editable from the count or
   **+N** button. The click track stops when the tool closes. Its settings stay
@@ -1941,6 +1943,7 @@ src/
   lib/practiceGoal.ts    The goal, its validation and progress
   lib/dailyMix.ts        Today's practice mix, worked out from saved records
   components/MetronomeTool.tsx Metronome controls and time-cue list
+  components/TimeCuesIndicator.tsx Sign that time cues are on with the panel closed
   lib/metronome.ts       Click-track scheduler, time-cue scheduling, tap tempo
                          and device-local metronome preferences
   hooks/useSolveBeeps.ts Queues the time cues while a Timer solve runs

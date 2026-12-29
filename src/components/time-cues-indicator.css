@@ -1,0 +1,37 @@
+/* Shown while time cues are on and the Metronome is closed. It stays at full
+   strength during a solve, when it cannot be pressed. */
+.time-cues-indicator.time-cues-indicator {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  opacity: 1;
+}
+
+/* In the csTimer dock it sits in the corner of the Tools button. */
+.time-cues-indicator.is-dock {
+  z-index: 1;
+  display: grid;
+  grid-area: tools;
+  place-items: center;
+  place-self: start end;
+  width: 18px;
+  height: 18px;
+  margin: 2px;
+  padding: 0;
+  border: 1px solid var(--accent-line);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.cstimer-dock .time-cues-indicator.is-dock svg {
+  width: 12px;
+  height: 12px;
+}
+
+.time-cues-indicator:disabled {
+  cursor: default;
+}
+
+.time-cues-indicator:focus-visible {
+  outline: 2px solid var(--accent);
+}

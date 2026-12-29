@@ -114,6 +114,15 @@ export function PlusIcon(props: IconProps) {
   )
 }
 
+export function AlarmClockIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="13" r="7" />
+      <path d="M12 9.5V13l2.5 1.8M3 6.5 6.5 3M21 6.5 17.5 3" />
+    </Icon>
+  )
+}
+
 export function PencilIcon(props: IconProps) {
   return (
     <Icon {...props}>

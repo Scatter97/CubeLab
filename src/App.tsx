@@ -41,6 +41,7 @@ import {
   type ConfirmContent,
 } from './components/confirmContent'
 import { ScramblePanel } from './components/ScramblePanel'
+import { TimeCuesIndicator } from './components/TimeCuesIndicator'
 import { ToolPanel } from './components/ToolPanel'
 import type { TodayProps } from './components/practice/TodayCard'
 import { AnalyticsView, type AnalyticsMode } from './components/AnalyticsView'
@@ -1783,6 +1784,18 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     />
   )
 
+  const timeCuesIndicator = (className: string) => (
+    <TimeCuesIndicator
+      className={className}
+      panelOpen={tools.openTools.includes('metronome')}
+      disabled={timerActive}
+      onOpen={() => {
+        tools.open('metronome')
+        requestAnimationFrame(() => addToolRef.current?.focus({ preventScroll: true }))
+      }}
+    />
+  )
+
   const viewContent = view === 'timer' ? (
       <main
         className={phone ? 'workspace is-phone' : settings.timerLayout === 'merged' ? 'workspace is-merged' : settings.timerLayout === 'cstimer' ? 'workspace is-cstimer' : 'workspace'}
@@ -1840,6 +1853,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             addToolRef={timerCsTimerLayout ? undefined : addToolRef}
             allToolsOpen={tools.allOpen}
             onAddToolPanel={tools.add}
+            timeCuesIndicator={timerCsTimerLayout ? null : timeCuesIndicator('icon-button')}
           />
 
           <TimerStage
@@ -2128,6 +2142,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             onOpenBackups={handleOpenHomeBackups}
             onOpenAbout={handleOpenAbout}
             onAddToolPanel={tools.add}
+            timeCuesIndicator={view === 'timer' ? timeCuesIndicator('is-dock') : null}
             onNavigate={handleNavigate}
           />
           {viewContent}

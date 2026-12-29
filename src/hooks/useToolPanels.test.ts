@@ -81,6 +81,23 @@ describe('floating tool panels', () => {
     expect(result.current.panels).toEqual([{ slot: 0, tool: 'drawScramble' }])
   })
 
+  it('opens a chosen tool in the panel that last held it, or brings it forward', () => {
+    const { result } = renderHook(() => useToolPanels(false))
+    act(() => result.current.add())
+    act(() => result.current.add())
+    act(() => result.current.select(1, 'metronome'))
+    act(() => result.current.close(1))
+    act(() => result.current.close(0))
+    act(() => result.current.open('metronome'))
+    expect(result.current.panels).toEqual([{ slot: 1, tool: 'metronome' }])
+    expect(localStorage.getItem(`${TOOL_PANEL_OPEN_STORAGE_KEY}:2`)).toBe('true')
+    expect(localStorage.getItem(CURRENT_TOOL_STORAGE_KEY)).toBe('drawScramble')
+    act(() => result.current.bringToFront(0))
+    act(() => result.current.open('metronome'))
+    expect(result.current.panels).toHaveLength(1)
+    expect(result.current.front).toBe(1)
+  })
+
   it('falls back for retired IDs and invalid visibility without writing on load', () => {
     localStorage.setItem(CURRENT_TOOL_STORAGE_KEY, 'battle')
     localStorage.setItem(TOOL_PANEL_OPEN_STORAGE_KEY, 'invalid')

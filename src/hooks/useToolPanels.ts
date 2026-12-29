@@ -83,6 +83,22 @@ export function useToolPanels(blindSession: boolean) {
     write(TOOL_PANEL_OPEN_STORAGE_KEY, slot, 'true')
   }
 
+  /** Opens one tool, in the panel that last held it if that one is free. */
+  function open(tool: CurrentTool) {
+    const current = panels.find(panel => panel.tool === tool)
+    if (current) {
+      setFront(current.slot)
+      return
+    }
+    const free = [...TOOL_OPTIONS.keys()].filter(i => !panels.some(panel => panel.slot === i))
+    const slot = free.find(i => read(CURRENT_TOOL_STORAGE_KEY, i) === tool) ?? free[0]
+    if (slot === undefined) return
+    setPanels([...panels, { slot, tool }])
+    setFront(slot)
+    write(CURRENT_TOOL_STORAGE_KEY, slot, tool)
+    write(TOOL_PANEL_OPEN_STORAGE_KEY, slot, 'true')
+  }
+
   function close(slot: number) {
     setPanels(panels.filter(panel => panel.slot !== slot))
     if (slot === front) setFront(null)
@@ -97,7 +113,7 @@ export function useToolPanels(blindSession: boolean) {
 
   const shown = panels.filter(panel => options.some(option => option.id === panel.tool))
   return {
-    panels: shown, add, close, select,
+    panels: shown, add, open, close, select,
     openTools: shown.map(panel => panel.tool),
     rows: 1 + Math.floor(Math.max(0, ...shown.map(panel => panel.slot)) / 2),
     allOpen: shown.length === options.length,
