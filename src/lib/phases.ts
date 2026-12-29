@@ -1,4 +1,4 @@
-import type { PuzzleEvent, Session, Solve } from '../types'
+import type { PuzzleEvent, Session, Settings, Solve } from '../types'
 import { isBlindfoldedEvent } from './events'
 
 export const MIN_PHASES = 2
@@ -109,4 +109,10 @@ export function unreadablePhasesNote(count: number): string {
   return count === 1
     ? '1 solve has phase times that CubeLab could not read. It will import without them.'
     : `${count} solves have phase times that CubeLab could not read. They will import without them.`
+}
+
+/** A Bluetooth timer only sends a start and a stop, so CubeLab times these sessions itself. */
+export function phasesWithoutBluetooth(inputMode: Settings['timerInputMode']): string {
+  const input = { keyboard: 'Space or touch', mouse: 'a click or touch', both: 'Space, a click or touch' }[inputMode]
+  return `Use ${input} here. Your Bluetooth timer can’t time phases.`
 }

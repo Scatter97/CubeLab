@@ -163,6 +163,7 @@ export default defineConfig({
         navigateFallbackDenylist: [
           /^\/privacy(?:\.html)?\/?$/,
           /^\/terms(?:\.html)?\/?$/,
+          /^\/third-party-licenses\.txt$/,
         ],
         cleanupOutdatedCaches: true,
       },

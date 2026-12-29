@@ -372,6 +372,28 @@ including interaction rules, settings defaults, session overrides and persistenc
   field goes to the box. Times entered before a scramble is ready wait in
   order and are recorded one per scramble. The box is centered exactly where
   the timer's digits are in every layout. Training always uses the timer.
+- **Add solves by → Bluetooth timer** times with a GAN Halo or GAN Smart Timer.
+  Choosing it opens the browser's own list of devices. The timer starts and stops
+  the solve, and CubeLab saves the time the timer measured, once. Hands on the
+  pads and ready use the same colors as holding Space. In this mode Space and
+  touch do not time on the Timer page: they ask for the timer when it is not
+  connected, or start inspection. Training accepts both. Phased sessions use the
+  keyboard or touch, and say so below the phases.
+  - It needs a browser with Web Bluetooth: Chrome or Edge on Windows, macOS,
+    ChromeOS or Android. Chrome on Linux also needs
+    `chrome://flags/#enable-experimental-web-platform-features`. A window
+    explains this, and closing it goes back to CubeLab's timer. The window also
+    opens when connecting fails.
+  - Notifications say when the timer connects or is lost. A solve cannot be
+    saved while a window is open or another page is showing; a notification then
+    gives the timer's time, so it can be typed in.
+  - If the connection drops during a solve, CubeLab reconnects and waits for the
+    time. After about 30 seconds, or on Space, the window offers **Reconnect**
+    and **Discard solve**.
+  - The choice is kept on this device, outside Settings and backups. Browsers
+    forget the timer on a reload, so a window then asks to connect it. Closing the
+    browser's list offers **Connect again** or **Use keyboard timer**, which sets
+    **Add solves by** back to **Timer**. One tab at a time can use the timer.
 - **Optional WCA inspection**, enabled by default for new installs, with
   automatic `+2` and DNF penalties, a count-down or count-up display, and
   independent optional warnings when the **8 or 12 seconds have elapsed** (7 or
@@ -835,6 +857,7 @@ and wider).
 | Copy the scramble | Click or tap the scramble text, or focus it and press Enter |
 | Browse scrambles | Use **← Last scramble** and **Next scramble →**. Next generates a new scramble at the end. The tab keeps up to 100 previous scrambles until reload or an event change. |
 | Add a solve by typing its time | Set **Settings → Timer → Add solves by** to **Typing**, type the time in the box that replaces the timer (`1234` or `12.34`, `12.34+` for a +2, `DNF(12.34)` for a DNF) and press <kbd>Enter</kbd> |
+| Use a GAN Bluetooth timer | Set **Settings → Timer → Add solves by** to **Bluetooth timer**, press **Connect** and choose the timer in the browser's list |
 | Comment on the latest solve from the Timer page | Enable **Settings → Timer → Type to comment** and start typing while the timer is idle; press <kbd>Enter</kbd> to save and close, or click outside / press <kbd>Esc</kbd> to dismiss |
 | Set the last solve to OK, +2 or DNF | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> |
 | Delete the last solve | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Backspace</kbd> |
@@ -1993,6 +2016,10 @@ storage, or acquire the `cubelab-active-tab` lock. `vercel.json` enables
 `vite.config.ts` mirrors the rewrite in Vite dev and preview. The PWA
 `navigateFallbackDenylist` prevents the service worker from replacing either
 page with the app shell.
+
+[`public/third-party-licenses.txt`](public/third-party-licenses.txt) holds the MIT
+notice for the Bluetooth timer code. **Settings → About → Open-source notices**
+links to it, and the same denylist covers it.
 
 `LegalLinks` renders the Privacy Policy and Terms of Service links on the
 first-run welcome screen and at the bottom of **Settings → About**.

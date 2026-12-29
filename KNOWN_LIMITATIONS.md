@@ -672,6 +672,21 @@ These are current boundaries; dated repair details are in the
   custom-event solves keep their original scramble text. Solve duration is never
   used to infer an event.
 
+## Bluetooth timers
+
+- **Tested hardware.** Only a GAN Halo (which calls itself `GAN-STA90`) on Chrome 159 for
+  Linux has been used. The GAN Smart Timer uses the same messages but has not
+  been tried. The QiYi timer is not supported: its messages are not published.
+- **Browsers.** Firefox, Safari and ordinary iPhone and iPad browsers have no Web
+  Bluetooth. Chrome on Linux needs an experimental setting.
+- **A time can be missed.** If a solve ends while the timer is out of reach,
+  CubeLab does not get its time later. The solve stays open until it is discarded,
+  the timer is reset or the next solve starts, and is then not saved.
+- **No phases.** The timer only sends a start and a stop, so phased sessions are
+  timed with the keyboard or touch.
+- **No automatic connection.** Browsers require choosing the timer again after
+  each page load.
+
 ## Tools and appearance
 
 - **Typed solve entry records what is typed.** With **Add solves by** set to

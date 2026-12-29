@@ -213,3 +213,91 @@ describe('useTimer phases', () => {
     expect(onSolve).toHaveBeenCalledExactlyOnceWith({ rawMs: 3_000, penalty: 'none', phaseSplitsMs: [1_000] })
   })
 })
+
+describe('useTimer with an outside timer', () => {
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  function setup(options: { onStart?: () => boolean } = {}) {
+    const onSolve = vi.fn()
+    const onExternalRefused = vi.fn()
+    const hook = renderHook(() => useTimer({
+      inspectionEnabled: false, holdDurationMs: 300, onSolve, onExternalRefused, now: () => 10_000, ...options,
+    }))
+    return { ...hook, onSolve, onExternalRefused }
+  }
+
+  /** Grants or denies the cross-tab lock only when told to. */
+  function stubLock() {
+    let answer: (lock: object | null) => unknown = () => undefined
+    const request = vi.fn((_name: string, _options: object, callback: (lock: object | null) => unknown) =>
+      new Promise(resolve => { answer = lock => resolve(callback(lock)) }))
+    vi.stubGlobal('navigator', { ...navigator, locks: { request } })
+    return { request, answer: (granted: boolean) => act(async () => { answer(granted ? {} : null) }) }
+  }
+
+  it('records one solve with the device time and the true start', () => {
+    const { result, onSolve } = setup()
+    act(() => {
+      result.current.external({ type: 'signal', at: 1, connected: true })
+      result.current.external({ type: 'hands', at: 1, on: true })
+      result.current.external({ type: 'ready', at: 2 })
+      result.current.external({ type: 'start', at: 9_800 })
+    })
+    expect(result.current.state).toMatchObject({ status: 'running', startedAt: 9_800, input: 'external' })
+    act(() => {
+      result.current.press('keyboard')
+      result.current.external({ type: 'signal', at: 11_000, connected: false })
+      result.current.external({ type: 'stop', at: 12_000, rawMs: 2_111 })
+      result.current.external({ type: 'stop', at: 12_000, rawMs: 2_111 })
+    })
+    expect(onSolve.mock.calls).toEqual([[{ rawMs: 2_111, penalty: 'none' }]])
+  })
+
+  it('discards on reset', () => {
+    const { result, onSolve } = setup()
+    act(() => result.current.external({ type: 'start', at: 1 }))
+    act(() => result.current.external({ type: 'reset', at: 2 }))
+    expect(result.current.state.status).toBe('idle')
+    expect(onSolve).not.toHaveBeenCalled()
+  })
+
+  it('reports a start the app refuses and ignores its stop', () => {
+    const { result, onSolve, onExternalRefused } = setup({ onStart: () => false })
+    act(() => {
+      result.current.external({ type: 'start', at: 1 })
+      result.current.external({ type: 'stop', at: 2, rawMs: 5_000 })
+    })
+    expect(onExternalRefused).toHaveBeenCalledOnce()
+    expect(onSolve).not.toHaveBeenCalled()
+  })
+
+  it('takes the cross-tab lock, and losing focus while waiting for it does not drop the solve', async () => {
+    const lock = stubLock()
+    const { result, onSolve, onExternalRefused } = setup()
+    act(() => {
+      result.current.external({ type: 'start', at: 1 })
+      window.dispatchEvent(new Event('blur'))
+      result.current.external({ type: 'stop', at: 900, rawMs: 800 })
+    })
+    expect(lock.request).toHaveBeenCalledOnce()
+    expect(onSolve).not.toHaveBeenCalled()
+    await lock.answer(true)
+    expect(onSolve.mock.calls).toEqual([[{ rawMs: 800, penalty: 'none' }]])
+    expect(onExternalRefused).not.toHaveBeenCalled()
+  })
+
+  it('reports a start that another tab blocks', async () => {
+    const lock = stubLock()
+    const { result, onSolve, onExternalRefused } = setup()
+    act(() => result.current.external({ type: 'start', at: 1 }))
+    await lock.answer(false)
+    act(() => result.current.external({ type: 'stop', at: 900, rawMs: 800 }))
+    expect(onExternalRefused).toHaveBeenCalledOnce()
+    expect(onSolve).not.toHaveBeenCalled()
+    expect(result.current.state.status).toBe('idle')
+  })
+})

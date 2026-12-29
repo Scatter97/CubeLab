@@ -91,6 +91,25 @@
   }
 }
 
+.phase-note {
+  display: block;
+  padding: 0 8px 6px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+@media (min-width: 901px) {
+  .workspace.is-cstimer .phase-note {
+    position: absolute;
+    bottom: calc(var(--footer-space) + max(4%, 20px) + var(--avg-shift) + 14px);
+    left: var(--mid);
+    width: var(--digit-width);
+    padding: 0;
+    transform: translateX(-50%);
+  }
+}
+
 .is-timer-fullscreen .phase-strip {
   padding-bottom: 18px;
 }

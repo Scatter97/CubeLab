@@ -1,5 +1,6 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { phasesWithoutBluetooth } from '../lib/phases'
 import type { Solve } from '../types'
 import { PhaseStrip } from './PhaseStrip'
 
@@ -41,5 +42,13 @@ describe('PhaseStrip', () => {
     rerender(<PhaseStrip {...props} hideRunningTimes state={state} solves={[solve('a', 10_000, [4_000])]} />)
     expect(times()).toEqual(['–', '–'])
     expect(items()[1]!.dataset.current).toBe('true')
+  })
+
+  it('says between solves that the Bluetooth timer is not used', () => {
+    const note = phasesWithoutBluetooth('keyboard')
+    const { rerender } = render(<PhaseStrip {...props} note={note} state={{ status: 'idle' }} solves={[]} />)
+    expect(screen.getByText('Use Space or touch here. Your Bluetooth timer can’t time phases.')).toBeInTheDocument()
+    rerender(<PhaseStrip {...props} note={note} state={{ status: 'inspection', inspectionStartedAt: 0 }} solves={[]} />)
+    expect(screen.queryByTestId('phase-note')).toBeNull()
   })
 })
