@@ -54,6 +54,7 @@ import {
 } from './SessionTools'
 import { MetronomeTool } from './MetronomeTool'
 import { ScrambleSheetTool } from './ScrambleSheetTool'
+import { CrossSolverTool } from './CrossSolverTool'
 import { useExperimentalUi } from '../hooks/useExperimentalUi'
 import {
   DropdownMenu,
@@ -756,6 +757,9 @@ export function ToolPanel({
           <MetronomeTool />
         ) : activeTool === 'scrambleSheet' ? (
           <ScrambleSheetTool event={event} cubeSize={variable?.size} disabled={timerActive} onNotify={onNotify} />
+        ) : activeTool === 'crossSolver' ? (
+          <CrossSolverTool scramble={scramble} disabled={timerActive}
+            supported={definition?.cubeSize === 3 && definition.scrambleFormat === 'cube'} />
         ) : null)}
       </div>
       {!children ? <footer className="scramble-draw-footer">

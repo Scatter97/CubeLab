@@ -82,6 +82,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Events, official scrambles, pasted lists and visualizations | `src/lib/events.ts`, `src/lib/scramble.ts`, `src/lib/scrambleList.ts`, `src/components/ToolPanel.tsx`, `src/components/ConfirmTimeTool.tsx` |
 | Repeatable (seeded) scrambles and their version | `src/lib/scrambleSeed.ts`, `src/lib/seededRandom.ts`, `src/lib/seededSearchWorker.ts`, `src/hooks/useScrambleSeed.ts`, `src/components/ScrambleSeedButton.tsx`, `e2e/scramble-seed.spec.ts` |
 | Scramble sheet tool | `src/lib/scrambleSheet.ts`, `src/components/ScrambleSheetTool.tsx` |
+| Cross and x-cross solver tool | `src/lib/crossSolver.ts`, `src/lib/crossSolverClient.ts`, `src/lib/crossSolverWorker.ts`, `src/components/CrossSolverTool.tsx`, `e2e/cross-solver.spec.ts` |
 | Metronome click track and timed solve beeps | `src/lib/metronome.ts`, `src/hooks/useSolveBeeps.ts`, `src/components/MetronomeTool.tsx` |
 | Cube colors and the background picture | `src/lib/cubeColors.ts`, `src/lib/backgroundPicture.ts`, `src/components/CubeColorSettings.tsx`, `src/components/BackgroundPictureSettings.tsx`, `e2e/appearance-extras.spec.ts` |
 | Theme tokens/bootstrap and PWA/worker build | `src/styles/theme.css`, `index.html`, `vite.config.ts` |

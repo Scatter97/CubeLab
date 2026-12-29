@@ -142,7 +142,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   remembers its tool, size and position. Reopening a closed spot uses its
   previous tool if available. Otherwise it shows the first unused tool.
   Choose a tool from **Function** in the panel footer. Tools in use are marked
-  **Open**. You can have one panel per tool, up to nine. Click a panel to
+  **Open**. You can have one panel per tool, up to ten. Click a panel to
   bring it forward or use its **×** to close just that panel.
   Drag the header to move a panel. As the panel's center crosses the middle
   of the timer area, the resize handle switches to the top corner facing
@@ -229,6 +229,12 @@ including interaction rules, settings defaults, session overrides and persistenc
   clipboard as a numbered list that the scramble box can read back, and **Print**
   prints only the list. It waits while a solve is being timed. The scrambles stay until
   you make another sheet or reload, and are not saved.
+- **Cross Solver** shows the shortest cross or x-cross for the current 3×3 scramble
+  and follows it as the scramble changes. Choose **Cross** or **X-cross** (the cross
+  and one pair) and the cross color. A turn of the whole cube, such as `z2`, comes
+  first and puts that color on the bottom, starting from white on top and green in
+  front. X-cross lists one solution for each of the four pairs, shortest first, with
+  the pair's two colors and the number of moves. It works for 3×3, OH, BLD and FM.
 - **Metronome** plays a click track at a chosen interval from 100 ms to 10 s
   (no BPM setting; the equivalent seconds and clicks per minute are shown).
   Type the interval, step it with **−** / **+** (hold to repeat), drag the
@@ -890,6 +896,7 @@ and wider).
 | Comment on the latest solve | With **Confirm Time** open, the comment box shown, and the timer stopped, start typing; <kbd>Enter</kbd> or <kbd>Escape</kbd> saves and gives <kbd>Space</kbd> back to the timer. With **Add solves by → Typing**, click the box first. Hide the box with **Settings → Timer → Confirm Time comment box** |
 | Review session statistics or distribution | Select **Function → Statistics**, **Time Distribution**, **Daily Statistics**, or **Heat Map** |
 | Make a sheet of scrambles | Select **Function → Scramble Sheet**, choose the event and how many, then **Make**. **Copy** or **Print** the result |
+| See the cross or x-cross of the scramble | Select **Function → Cross Solver**, then choose **Cross** or **X-cross** and a color. The choice is remembered |
 | Start a metronome | Select **Function → Metronome**, set the interval (type, slide or **Tap tempo**) and volume, then **Start** |
 | Beep at set times during a solve | Select **Function → Metronome**, add the times in seconds under **Time cues**, then turn on the **Time cues** switch |
 | Choose the Draw Scramble 2D net or 3D puzzle | Use the **2D / 3D** buttons in the Draw Scramble tool header |
@@ -1762,6 +1769,9 @@ src/
   components/HeatMapTool.tsx  Heat Map tool and its scope filter
   lib/heatMap.ts         Heat map months and color levels
   components/ScrambleSheetTool.tsx Sheet of scrambles to copy or print
+  components/CrossSolverTool.tsx Cross and x-cross solutions for the current scramble
+  lib/crossSolver.ts     Shortest cross and x-cross search
+  lib/crossSolverClient.ts, crossSolverWorker.ts  Run that search off the page
   components/MetronomeTool.tsx Metronome controls and time-cue list
   lib/metronome.ts       Click-track scheduler, time-cue scheduling, tap tempo
                          and device-local metronome preferences
@@ -1881,6 +1891,8 @@ the migration source and are not written again as the live collection.
 - `cubelab:metronome:v1` — the Metronome tool's interval, volume, time-cue
   switch and cue times. Device-local: it is not part of a native backup or a
   complete Drive backup, and Reset All Site Data removes it.
+- `cubelab:crossSolver:v1` — the Cross Solver's choice of cross or x-cross and its
+  color. Device-local, like the Metronome's settings.
 - `cubelab:toolPanelLayout:v1` — the first tool panel's
   stage-relative pixel position and size (`{ x, y, width, height }`). It is
   written only when a drag or resize gesture ends, is clamped to the timer
@@ -1889,7 +1901,7 @@ the migration source and are not written again as the live collection.
 - The background picture is a JPEG copy, at most 2,560 pixels on its longer side
   and 2 MB, in its own IndexedDB database, `cubelab-background`, with its strength.
   Device-local: it is in no backup, and Reset All Site Data removes it.
-- Panels 2–9 use the same three key names with a numbered suffix, such as
+- Panels 2–10 use the same three key names with a numbered suffix, such as
   `cubelab:toolPanelLayout:v1:2`. These preferences stay local, survive reload
   and are removed by Reset All Site Data. A restored first panel takes
   priority if another panel was using the same tool.

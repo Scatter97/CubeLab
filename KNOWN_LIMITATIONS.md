@@ -757,6 +757,10 @@ These are current boundaries; dated repair details are in the
   values; CubeLab does not audit contrast for arbitrary custom combinations.
   Hold-to-preview shows the timer states, but low-contrast color choices remain
   the user's responsibility.
+- **The Cross Solver handles one 3×3 scramble at a time.** It does not solve
+  multi-blind or relay scrambles. A solution has the fewest moves, counting a half
+  turn as one, but is not chosen for easy finger tricks, and other solutions of the
+  same length are not listed.
 - **A pasted list of scrambles is not saved.** Reloading the page or changing the
   event ends it. Scrambles are not checked against the event, so a heading in the
   pasted text becomes a scramble. Skip it with **Next scramble**.

@@ -8,6 +8,7 @@ export type CurrentTool =
   | 'heatMap'
   | 'metronome'
   | 'scrambleSheet'
+  | 'crossSolver'
 
 export interface ToolOption {
   id: CurrentTool
@@ -67,6 +68,11 @@ export const TOOL_OPTIONS: readonly ToolOption[] = [
     id: 'scrambleSheet',
     label: 'Scramble Sheet',
     description: 'Make many scrambles at once to copy or print',
+  },
+  {
+    id: 'crossSolver',
+    label: 'Cross Solver',
+    description: 'Shortest cross or x-cross for the current scramble',
   },
 ]
 

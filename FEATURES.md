@@ -470,8 +470,8 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   panel to bring it forward. Close it with **×**. Each tool can be open once.
 - The **Function** selector offers **Draw
   Scramble**, **Time Trend**, **Confirm Time**, **Statistics**, **Time
-  Distribution**, **Daily Statistics**, **Heat Map**, **Metronome** and
-  **Scramble Sheet**;
+  Distribution**, **Daily Statistics**, **Heat Map**, **Metronome**,
+  **Scramble Sheet** and **Cross Solver**;
   Draw Scramble is the default when no valid selection is stored. The first Draw
   Scramble open shows an animated 2D net / 3D cube pill switch with a Confirm
   action, then remembers the choice.
@@ -482,8 +482,8 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   constrained to the timer area; saved position/size is committed at the end of
   the gesture.
 - Open state, geometry and the selected tool persist for each panel. Complete
-  Drive backups carry only the first panel. Panels 2–9 use the same local keys
-  with an extra numbered suffix (`:2` to `:9`).
+  Drive backups carry only the first panel. Panels 2–10 use the same local keys
+  with an extra numbered suffix (`:2` to `:10`).
 - Pointer activity inside the panel is isolated from timer gestures.
 - **Daily Statistics** lists the current session's valid solves over total
   attempts, best and mean for each local calendar day.
@@ -494,6 +494,9 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   timed. **Copy** writes a numbered list, or blank lines between scrambles that
   hold several cubes; **Print** prints only the sheet. The sheet lives in memory:
   closing the panel keeps it, a reload clears it.
+- **Cross Solver** shows the shortest cross, or the shortest x-cross for each of the
+  four pairs, in the chosen color for the current 3×3 scramble. It searches in a
+  worker and starts no search while a solve is armed, inspected or timed.
 - **Metronome** covers csTimer's metronome (tempo, volume, Start/Stop and
   timed "beep at" times) with an interval in place of BPM. The interval
   (100–10,000 ms) is set by typing, **−** / **+** steps of 10 ms (hold to
@@ -774,6 +777,7 @@ session-summary display and Analytics preferences remain global.
 | Floating panel geometry | Default position/size constrained to stage | Local `cubelab:toolPanelLayout:v1`; end-of-gesture persistence. |
 | Current tool | Draw Scramble | Local `cubelab:currentTool:v1`; missing, invalid or retired IDs fall back to Draw Scramble. |
 | Metronome | 1,000 ms interval, 50% volume, time cues off at 5/10/15/20 s | Local `cubelab:metronome:v1`; outside every backup. Damaged fields fall back to their defaults one by one. |
+| Cross Solver | Cross, white | Local `cubelab:crossSolver:v1`; outside every backup. |
 | Current app view/dialogs/menus | Timer; dialogs closed | Transient, not a saved preference. |
 | Time Trend inspection/viewport | No card; fitted x/y viewport; horizontal pan/zoom axis | Transient chart state. Fixed series are time/ao5/ao12/PB; Y scale and cutoff are global Settings fields. |
 | Analytics filters/active analysis/series/interval/zoom/Sub-X split | Initial-event scope; initial visible analysis; auto histogram interval | Transient page state; saved visibility/order/targets are separate. |

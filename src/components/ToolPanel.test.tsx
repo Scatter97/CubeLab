@@ -66,6 +66,15 @@ describe('ToolPanel', () => {
     )
   })
 
+  it.each([
+    ['333', true], ['333oh', true], ['333bf', true], ['333fm', true],
+    ['222', false], ['333mbf', false], ['r3', false], ['misc', false],
+  ] as const)('opens the cross solver for %s only when it has one 3×3 scramble', (event, supported) => {
+    render(<ToolPanel {...baseProps} event={event} activeTool="crossSolver" />)
+    const note = screen.queryByText('The cross solver works with single 3×3 scrambles.')
+    expect(note === null).toBe(supported)
+  })
+
   it('closes from the header without dragging or resizing', () => {
     const onClose = vi.fn()
     const { container } = render(<ToolPanel {...baseProps} onClose={onClose} />)
@@ -111,7 +120,7 @@ describe('ToolPanel', () => {
     expect(menu).toHaveAttribute('aria-label', 'Function')
 
     const options = screen.getAllByRole('menuitemradio')
-    expect(options).toHaveLength(9)
+    expect(options).toHaveLength(10)
     expect(options.map((o) => o.textContent?.trim())).toContain('Draw Scramble✓')
     expect(options.map((o) => o.textContent?.trim())).toContain('Time Trend')
     expect(options.map((o) => o.textContent?.trim())).toContain('Metronome')

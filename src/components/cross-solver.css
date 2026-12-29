@@ -1,0 +1,120 @@
+.cross-solver {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 6px;
+  container-type: inline-size;
+}
+
+.cross-solver-kinds {
+  flex: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cross-solver-kinds button {
+  min-height: 24px;
+}
+
+.cross-solver-colors {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  justify-content: center;
+}
+
+.cross-solver-colors button {
+  flex: 0 1 24px;
+  min-width: 0;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+}
+
+/* A ring with a gap shows on every sticker color. */
+.cross-solver-colors button[aria-pressed='true'] {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.cross-solver-colors button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cross-solver-answer {
+  display: grid;
+  flex: 1;
+  align-content: safe center;
+  justify-items: center;
+  gap: 6px;
+  min-height: 0;
+  overflow: auto;
+  text-align: center;
+  scrollbar-width: thin;
+  user-select: text;
+}
+
+.cross-solver code {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.cross-solver-turn,
+.cross-solver small {
+  color: var(--text-muted);
+}
+
+.cross-solver-single {
+  display: grid;
+  gap: 4px;
+  font-size: clamp(0.85rem, 8cqi, 1.4rem);
+  line-height: 1.35;
+}
+
+.cross-solver-single small {
+  font-size: 0.65rem;
+}
+
+.cross-solver-answer ol {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  font-size: clamp(0.62rem, 5cqi, 0.95rem);
+  line-height: 1.35;
+  list-style: none;
+  text-align: left;
+}
+
+.cross-solver-answer li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.cross-solver-pair {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+}
+
+.cross-solver-pair i {
+  width: 8px;
+  height: 12px;
+}
+
+/* Most answers arrive at once, so the text only shows when one does not. */
+.cross-solver-wait {
+  animation: cross-solver-wait 0s 200ms both;
+}
+
+@keyframes cross-solver-wait {
+  from { visibility: hidden; }
+}

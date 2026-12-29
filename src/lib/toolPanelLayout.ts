@@ -46,6 +46,7 @@ const TOOL_MINIMUMS: Partial<Record<CurrentTool, ToolPanelMinimum>> = {
   dailyStats: { width: 180, height: 200 },
   heatMap: { width: 180, height: 200 },
   scrambleSheet: { width: 180, height: 200 },
+  crossSolver: { width: 210, height: 240 },
 }
 
 export function toolPanelMinimum(tool: CurrentTool): ToolPanelMinimum {

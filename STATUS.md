@@ -5,6 +5,29 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Cross Solver tool — 2026-12-28 (not released)
+
+Owner request: a tool that shows the cross or x-cross of the current scramble. Written
+from scratch. Sessions v9, settings v35 and Training v1 do not change. The choice of
+cross or x-cross and the color stay on the device. A complete backup can now name
+`crossSolver` as its first panel's tool, which an older CubeLab refuses to restore.
+
+**Verification** — `npm run typecheck`, `npm run lint` (0 errors), the affected Vitest
+files (95 tests) and a production build.
+
+- 12,000 x-crosses from 3,000 scrambles, in all six colors, had exactly the length found
+  in a separate table of all 72,990,720 states built from cubing.js moves. The unit tests
+  use cubing.js to check that solutions solve the cross and the named pair, also after
+  wide moves.
+- On this computer the first request takes about 0.1 s longer to build its tables, and
+  four x-crosses take 7 ms (median) to 54 ms (slowest of 400 scrambles).
+- Playwright, four workers: `cross-solver`, `tools`, `phone-layout` and `cstimer-layout`
+  in Chromium, and `cross-solver` in Firefox and WebKit. The only failure was the
+  Training loading skeleton in `phone-layout.spec.ts` (278), known from 0.10.261228:0.
+- In a production build the tool also solved a scramble offline.
+
+Not checked: a real phone, and the full browser suite.
+
 ## Changes made just before an import — 2026-12-28 (0.10.261228:1)
 
 - A backup file import replaced a solve, setting or Training result saved in another
