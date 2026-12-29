@@ -54,7 +54,7 @@ import { SolveHistory } from './components/SolveHistory'
 import { StatsPanel } from './components/StatsPanel'
 import { DEFAULT_STATS_SPLIT, SidebarSplit } from './components/SidebarSplit'
 import { TimeEntry } from './components/TimeEntry'
-import { TimerAverages, type TimerAverage } from './components/TimerAverages'
+import { AverageButtons, TimerAverages, type TimerAverage } from './components/TimerAverages'
 import { PhaseStrip } from './components/PhaseStrip'
 import { TimerStage } from './components/TimerStage'
 import { Toast } from './components/Toast'
@@ -115,7 +115,7 @@ import { formatSolveCount, formatStatValue, formatTime } from './lib/format'
 import { countSolves, getSessionSummary } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
 import { resultLabel, type ShortcutAction } from './lib/shortcuts'
-import { calculateAverage, getSessionStats } from './lib/stats'
+import { calculateAverage, getSessionStats, type StatResult } from './lib/stats'
 import {
   getCompetitionRounds,
   isCompetitionSession,
@@ -938,10 +938,15 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const latestAo12 = useMemo(() => !showAo12 ? null : stats.averages.has(12)
     ? stats.averages.get(12)!.latest : calculateAverage(insightSolves, 12, averageTrimming),
   [averageTrimming, insightSolves, showAo12, stats])
-  const timerAverages = useMemo<TimerAverage[]>(() => [
-    ...(showAo5 ? [{ label: 'ao5' as const, value: formatStatValue(latestAo5, settings.statPrecision) }] : []),
-    ...(showAo12 ? [{ label: 'ao12' as const, value: formatStatValue(latestAo12, settings.statPrecision) }] : []),
-  ], [latestAo12, latestAo5, settings.statPrecision, showAo12, showAo5])
+  const timerAverages = useMemo<TimerAverage[]>(() => {
+    const id = insightSolves[0]?.id
+    const average = (size: 5 | 12, result: StatResult): TimerAverage => ({
+      label: `ao${size}`,
+      value: formatStatValue(result, settings.statPrecision),
+      onOpen: id && result ? () => openStatResult({ id, size, mean: false }) : undefined,
+    })
+    return [...(showAo5 ? [average(5, latestAo5)] : []), ...(showAo12 ? [average(12, latestAo12)] : [])]
+  }, [insightSolves, latestAo12, latestAo5, openStatResult, settings.statPrecision, showAo12, showAo5])
   const sessionSummary = useMemo(
     () => getSessionSummary(activeSession.solves),
     [activeSession.solves],
@@ -1767,15 +1772,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
           {timerCsTimerLayout || settings.showTimerFooter ? (
             <div className="session-caption">
-              {timerCsTimerLayout ? <TimerAverages averages={timerAverages} /> : null}
+              {timerCsTimerLayout ? <TimerAverages averages={timerAverages} timing={timerActive} /> : null}
               {settings.showTimerFooter ? <AppVersion /> : null}
             </div>
           ) : null}
-          {!timerCsTimerLayout && timerAverages.length ? (
-            <span className="sr-only" role="group" aria-label="Current averages">
-              {timerAverages.map(({ label, value }) => `${label} ${value}`).join(', ')}
-            </span>
-          ) : null}
+          {timerCsTimerLayout ? null : <AverageButtons averages={timerAverages} />}
           {phone ? (
             <PhoneSolveStrip
               solves={insightSolves}

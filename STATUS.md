@@ -5,12 +5,30 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Clickable averages below the time, calmer solves window — 2026-12-28 (not released)
+
+ao5 and ao12 below the time open the same solves window in every layout, on phones and
+with typed entry. In the default layouts they are drawn inside the timer's one button, so
+`TimerStage` finds the pressed row by position while idle; `AverageButtons` gives the
+keyboard and screen readers real buttons. A press during a solve still stops it.
+
+The window that lists the solves behind a mean, average or single no longer opens with its
+text selected and outlined, and clicking the text no longer selects all of it. **Copy**
+still copies the whole list, and keyboard focus still shows an outline.
+
+**Verification** — typecheck, lint, the component Vitest files (512), and in Chromium
+`timer-averages`, `statistics`, `cstimer-solves`, `timer-footer`, `typed-entry`,
+`phone-layout` and `timer-stability`: 97 of 99. "wraps complete metric groups" failed once
+and then passed 4 of 4. The phone Training loading skeleton case
+fails about half the time, also on 0.11.261228:5 without this change (3 of 6). The new
+cases pass in Firefox and WebKit (7 each). Not run: the full suites.
+
 ## Clickable values in the csTimer statistics table — 2026-12-28 (0.11.261228:5)
 
 **current** and **best** values in the csTimer statistics table open the solves behind
-them, as in csTimer: the report opens with its text selected, with **Export CSV**,
+them, as in csTimer: the report opens with **Export CSV**,
 **Copy** and **OK**. Ties open the earliest best (`src/lib/statWindows.ts`). The same
-window from the Solves table also selects its text and offers **Export CSV**. No solve,
+window from the Solves table also offers **Export CSV**. No solve,
 setting or schema changed.
 
 **Verification** — `npm run typecheck`, `npm run lint` (0 errors), the affected Vitest

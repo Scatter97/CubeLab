@@ -385,7 +385,7 @@
   line-height: 1.3;
 }
 
-.stage-averages .quick-stats > span {
+.stage-averages .quick-stats > * {
   gap: 0.45em;
 }
 
@@ -398,7 +398,7 @@
   letter-spacing: -0.045em;
 }
 
-.workspace[data-average-style='stacked'] .stage-averages .quick-stats > span {
+.workspace[data-average-style='stacked'] .stage-averages .quick-stats > * {
   justify-content: flex-end;
 }
 
@@ -750,14 +750,46 @@ button.app-version:focus-visible {
   color: var(--text-muted);
 }
 
-.quick-stats > span {
+.quick-stats > * {
   display: flex;
   gap: 5px;
   align-items: baseline;
 }
 
-.quick-stats span span {
+.quick-stats > * > span {
   color: var(--text-faint);
+}
+
+.quick-stats > button {
+  padding: 0;
+  letter-spacing: inherit;
+  pointer-events: auto;
+  background: transparent;
+  border: 0;
+}
+
+.quick-stats[data-timing] > button {
+  pointer-events: none;
+}
+
+.timer-surface[data-phase='idle'][data-hovered-average]:enabled {
+  cursor: pointer;
+}
+
+.quick-stats > button:is(:hover, :focus-visible),
+.timer-surface[data-phase='idle'][data-hovered-average='ao5'] [data-average='ao5'],
+.timer-surface[data-phase='idle'][data-hovered-average='ao12'] [data-average='ao12'] {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+/* The keyboard's copy of a drawn average is off screen, so the drawing shows
+   its focus. */
+.primary-column:has([data-average-button='ao5']:focus-visible) .stage-averages .quick-stats > :first-child,
+.primary-column:has([data-average-button='ao12']:focus-visible) .stage-averages .quick-stats > :last-child {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .quick-stats strong {

@@ -818,6 +818,7 @@ button.solve-line-average:hover {
   margin: 14px 0 6px;
   background: var(--surface-soft);
 }
+#solve-details-title:focus { outline: none; }
 .solve-details [role="status"] { margin-top: 8px; }
 .solve-details .dialog-actions { flex-wrap: wrap; }
 

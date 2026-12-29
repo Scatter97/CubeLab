@@ -1399,7 +1399,9 @@ by default; turn off **Difference from previous solve** in Settings → Timer to
 hide it. Training does not show it.
 
 The current ao5 and ao12 appear directly below the time in every layout and on
-phones, on by default. Each shows a dash until its window is complete. **ao5 below the timer** and **ao12 below
+phones, on by default. Each shows a dash until its window is complete. Click or
+tap one to see its solves, as in csTimer; that never starts the timer, and during a solve the press
+stops it as usual. **ao5 below the timer** and **ao12 below
 the timer** in Settings → Timer hide them independently of the Statistics
 rows. Every layout stacks them in csTimer's two large rows; **ao5/ao12 style**
 changes that to CubeLab's one small line. A stage too short for two readable
@@ -1549,8 +1551,8 @@ layouts keeps your choices. The table fills the height selected with the same
 divider as the cards. Wide results wrap within table cells.
 
 Click a value under **current** or **best** in the csTimer table to see the solves
-behind it: one solve for the time row, or every solve in that mean or average. The
-text is selected, ready to copy, and **Export CSV** saves those solves. If several
+behind it: one solve for the time row, or every solve in that mean or average. **Copy**
+copies the list and **Export CSV** saves those solves. If several
 results tie for the best, the earliest one opens. Target, BPA and WPA are not clickable.
 
 With at least two visible metrics, open **Settings → Statistics → Customize

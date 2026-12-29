@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { InspectionCountDirection, InspectionWarningVisualScope, Settings, Solve, TimerUpdateMode } from '../types'
 import { useRunningElapsed } from '../hooks/useRunningElapsed'
 import type { AlertTone } from '../lib/alerts'
@@ -12,7 +12,7 @@ import {
 } from '../timer/machine'
 import { SegmentClock, SolveDelta } from './SegmentClock'
 import { ResetIcon } from './Icons'
-import { StageAverages, type TimerAverage } from './TimerAverages'
+import { averageAt, StageAverages, type TimerAverage } from './TimerAverages'
 
 function splitDecimalTime(value: string): ReactNode {
   const index = value.lastIndexOf('.')
@@ -151,6 +151,7 @@ export function TimerStage({
 }: TimerStageProps) {
   const result = latestResult ?? latestSolve
   const activePointer = useRef<number | null>(null)
+  const pressedAverage = useRef<string | null>(null)
   const hidesRunningTime = timerUpdateMode === 'none'
   const elapsedMs = useRunningElapsed(
     state.status === 'running' && !hidesRunningTime ? state.startedAt : null, timerUpdateMode)
@@ -222,7 +223,13 @@ export function TimerStage({
         : ''
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    pressedAverage.current = null
     if (disabled) return
+    // Pressing an average opens its solves. During a solve every press stops it.
+    if (state.status === 'idle' && event.button === 0 && activePointer.current === null) {
+      pressedAverage.current = averageAt(event.currentTarget, event.clientX, event.clientY)
+      if (pressedAverage.current) return
+    }
     // A click may always ask for the Bluetooth timer.
     const asks = bluetooth !== null && !bluetooth.connected
     if (event.pointerType === 'mouse' && ((timerInputMode === 'keyboard' && !asks) || event.button !== 0)) return
@@ -247,7 +254,23 @@ export function TimerStage({
     onRelease('pointer')
   }
 
+  const handleClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const pressed = pressedAverage.current
+    pressedAverage.current = null
+    if (!pressed || averageAt(event.currentTarget, event.clientX, event.clientY) !== pressed) return
+    averages.find(({ label }) => label === pressed)?.onOpen?.()
+  }
+
+  // The rows are drawn inside one button, so it shows which one is hovered.
+  const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType !== 'mouse' || state.status !== 'idle') return
+    const hovered = averageAt(event.currentTarget, event.clientX, event.clientY)
+    if (hovered) event.currentTarget.dataset.hoveredAverage = hovered
+    else delete event.currentTarget.dataset.hoveredAverage
+  }
+
   const handlePointerCancel = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    pressedAverage.current = null
     if (activePointer.current !== event.pointerId) return
     activePointer.current = null
     onCancel()
@@ -335,6 +358,11 @@ export function TimerStage({
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
+        onPointerMove={averages.length ? handlePointerMove : undefined}
+        onPointerLeave={event => { delete event.currentTarget.dataset.hoveredAverage }}
+        // A click on an average leaves focus where it was.
+        onMouseDown={event => { if (pressedAverage.current) event.preventDefault() }}
+        onClick={handleClick}
         onContextMenu={(event) => event.preventDefault()}
       >
         <span className="readout-zone" aria-hidden="true">
@@ -356,7 +384,7 @@ export function TimerStage({
             )}
             {suffix ? <span className="timer-suffix">{suffix}</span> : null}
           </span>
-          <StageAverages averages={averages} />
+          <StageAverages averages={averages} rows="drawing" />
         </span>
 
         {phaseStrip}

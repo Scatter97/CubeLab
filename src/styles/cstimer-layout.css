@@ -706,7 +706,7 @@
     top: 50%;
   }
 
-  .workspace.is-cstimer .quick-stats > span {
+  .workspace.is-cstimer .quick-stats > * {
     justify-content: flex-end;
     gap: .45em;
   }

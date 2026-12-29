@@ -186,7 +186,7 @@ it('opens a single and a mean on the report, without trimming, and exports only 
   const { unmount } = render(<SolveDetailsDialog {...props} index={1} size={3} mean />)
   expect(screen.getByRole('heading')).toHaveTextContent('mo3 · Solves #1–3')
   const report = screen.getByRole('textbox', { name: 'Solve statistics' })
-  expect(report).toHaveFocus()
+  expect(report).not.toHaveFocus()
   expect(report).toHaveValue('mo3  11.00\n\n#1  10.00  R U\n#2  11.00  R U\n#3  12.00  R U')
   expect(screen.queryByText(/Parentheses/)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }))

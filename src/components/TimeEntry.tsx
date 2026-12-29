@@ -161,7 +161,7 @@ export function TimeEntry({
             {hint}
           </span>
         </span>
-        <StageAverages averages={averages} />
+        <StageAverages averages={averages} rows="mouse" />
       </span>
       {/* The timer's rows below its digits, empty: they hold the box where the
           digits would be in every layout. */}

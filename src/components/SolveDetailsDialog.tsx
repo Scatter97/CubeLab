@@ -80,8 +80,8 @@ export function SolveDetailsDialog(props: Props) {
   useEffect(() => {
     if (open) {
       skipFocusRestore.current = false
-      // Focusing a report selects its text, ready to copy.
-      dialogRef.current?.querySelector<HTMLElement>('.solve-report')?.focus({ preventScroll: true })
+      // A report opens calm: the title takes focus, which shows no outline.
+      dialogRef.current?.querySelector<HTMLElement>('h2[tabindex]')?.focus({ preventScroll: true })
     } else if (skipFocusRestore.current) {
       skipFocusRestore.current = false
       if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
@@ -184,13 +184,12 @@ function SolveDetails(
   return (
     <div ref={content} className="dialog-content" aria-busy={busy}>
       <div className="solve-details-header">
-        <h2 id="solve-details-title">{size === 1 ? 'Solve #' + number : `${windowName({ size, mean })} · Solves #${number - size + 1}–${number}`}</h2>
+        <h2 id="solve-details-title" tabIndex={report ? -1 : undefined}>{size === 1 ? 'Solve #' + number : `${windowName({ size, mean })} · Solves #${number - size + 1}–${number}`}</h2>
         <Button type="button" className="text-button" aria-label="Close" disabled={busy} onClick={onClose}><CloseIcon /></Button>
       </div>
       {report ? (
         <>
-          <Textarea className="solve-report" aria-label="Solve statistics" readOnly value={text}
-            onFocus={event => event.currentTarget.select()} />
+          <Textarea className="solve-report" aria-label="Solve statistics" readOnly value={text} />
           {size > 1 && !mean && <p>Parentheses mark results excluded from the average.</p>}
           <ButtonGroup className="dialog-actions">
             {size === 1 && !startWithReport && <Button type="button" className="button button-secondary" onClick={() => setReport(false)}>Back</Button>}

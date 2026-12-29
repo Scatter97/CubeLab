@@ -54,7 +54,7 @@ const averagesFit = (page: Page, above = '[data-testid="timer-display"]') => pag
 
 /** Whether ao5 and ao12 are on separate rows, and share a right edge. */
 const rowsOf = (page: Page) => page.evaluate(() => {
-  const [ao5, ao12] = [...document.querySelectorAll('.quick-stats > span')].map(row => row.lastElementChild!.getBoundingClientRect())
+  const [ao5, ao12] = [...document.querySelectorAll('.quick-stats > *')].map(row => row.lastElementChild!.getBoundingClientRect())
   return { rows: ao12.top >= ao5.bottom - 1 ? 2 : 1, rightAligned: Math.abs(ao5.right - ao12.right) < 1 }
 })
 
@@ -172,7 +172,7 @@ test('turning the csTimer averages off recenters the time and raises the bar, an
   const workspace = page.getByTestId('timer-workspace')
   await expect(workspace).toHaveAttribute('data-averages', '2')
   const both = { time: await center(page, '.timer-display'), bar: await center(page, '.meter-zone') }
-  const firstRow = await averages.locator('> span').first().boundingBox()
+  const firstRow = await averages.locator('> *').first().boundingBox()
   const timeBox = await page.getByTestId('timer-display').boundingBox()
   const gapBelowTime = firstRow!.y - (timeBox!.y + timeBox!.height)
 
@@ -211,4 +211,60 @@ test('a hidden Statistics row does not hide its average below the timer', async 
   await seed(page, 4, { statVisibility: { single: true, mo3: true, ao5: false, ao12: false }, showTimerAo5: true, showTimerAo12: true })
   await expect(page.getByTestId('best-ao5')).toHaveCount(0)
   await expect(page.locator('.quick-stats')).toHaveText(/ao5\s*—\s*ao12\s*—/)
+})
+
+for (const { name, width, height, touch, settings } of [
+  { name: 'separate', width: 1440, height: 900, touch: false, settings: { timerLayout: 'separate', timerInputMode: 'both' } },
+  { name: 'merged in one line', width: 1440, height: 900, touch: false, settings: { timerLayout: 'merged', timerAverageStyle: 'inline' } },
+  { name: 'csTimer', width: 1440, height: 900, touch: false, settings: { timerLayout: 'cstimer', timerInputMode: 'both' } },
+  { name: 'typed entry', width: 1440, height: 900, touch: false, settings: { solveEntryMode: 'typing' } },
+  { name: 'phone', width: 375, height: 812, touch: true, settings: {} },
+]) {
+  test.describe(name, () => {
+    test.use({ hasTouch: touch, viewport: { width, height } })
+    test(`pressing an average opens its solves and leaves the timer alone: ${name}`, async ({ page }) => {
+      await seed(page, 12, { ...settings, holdDurationMs: 0 })
+      const row = page.locator('.quick-stats > *')
+      const surface = page.getByTestId('timer-surface')
+      const typing = await page.getByTestId('time-entry').count() > 0
+      if (!typing) await expect(surface).toBeEnabled({ timeout: 30000 })
+      const press = async (index: number) => {
+        const box = (await row.nth(index).boundingBox())!
+        const x = box.x + box.width / 2, y = box.y + box.height / 2
+        await (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
+      }
+      for (const [index, title] of ['ao5 · Solves #8–12', 'ao12 · Solves #1–12'].entries()) {
+        await press(index)
+        const dialog = page.getByRole('dialog', { name: title })
+        await expect(dialog).toBeVisible()
+        if (!typing) await expect(surface).toHaveAttribute('data-phase', 'idle')
+        await dialog.getByRole('button', { name: 'OK', exact: true }).click()
+        await expect(dialog).toBeHidden()
+      }
+      if (typing) return
+
+      // The same buttons work from the keyboard.
+      const key = page.getByRole('group', { name: 'Current averages' }).getByRole('button', { name: /ao5/ })
+      await key.press('Enter')
+      await expect(page.getByRole('dialog', { name: 'ao5 · Solves #8–12' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+
+      // Space still times. A press on the averages then stops the solve, where a press can.
+      await page.keyboard.press('Space', { delay: 100 })
+      await expect(surface).toHaveAttribute('data-phase', 'running')
+      const visible = await row.first().isVisible()
+      if (visible && (touch || settings.timerInputMode === 'both')) await press(0)
+      else await page.keyboard.press('Space')
+      await expect(surface).toHaveAttribute('data-phase', 'idle')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    })
+  })
+}
+
+test('averages without enough solves are not clickable', async ({ page }) => {
+  await seed(page, 6, { timerLayout: 'cstimer' })
+  const averages = page.getByRole('group', { name: 'Current averages' })
+  await expect(averages.getByRole('button')).toHaveCount(1)
+  await expect(averages.getByRole('button')).toHaveAccessibleName(/ao5/)
 })
