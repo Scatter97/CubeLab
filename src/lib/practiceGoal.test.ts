@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PuzzleEvent, Session, Solve } from '../types'
 import { DEFAULT_AVERAGE_TRIMMING } from './averageTrimming'
-import { canHaveGoal, goalEvents, goalLabel, goalProgress, goalSolves, parsePracticeGoal, type PracticeGoal } from './practiceGoal'
+import { canHaveGoal, goalBelongsOn, goalEvents, goalLabel, goalProgress, goalSolves, parsePracticeGoal, type PracticeGoal } from './practiceGoal'
 import { cloneDefaultSettings, parseSettingsData } from './settingsDefinitions'
 
 const TODAY = new Date(2026, 11, 29).getTime()
@@ -99,4 +99,12 @@ describe('progress', () => {
     const solves = run(Array(5).fill(14_000), TODAY).map((item, index) => index < 2 ? { ...item, penalty: 'dnf' as const } : item)
     expect(progress(solves)).toMatchObject({ current: { status: 'dnf' }, toGoMs: null, reachedAt: null })
   })
+})
+
+it('belongs on the pages where practice counts toward it', () => {
+  const pages = (event: PracticeGoal['event']) => (['timer', 'analytics', 'training', 'blind'] as const).filter((view) => goalBelongsOn({ event }, view))
+  expect(pages('333')).toEqual(['timer', 'training'])
+  expect(pages('333oh')).toEqual(['timer', 'training'])
+  expect(pages('333bf')).toEqual(['timer', 'blind'])
+  expect(pages('222')).toEqual(['timer'])
 })

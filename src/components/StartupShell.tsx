@@ -15,6 +15,7 @@ import { SessionPanel } from './SessionPanel'
 import { ScrambleHeightHandle } from './ScrambleHeightHandle'
 import { ScramblePanel } from './ScramblePanel'
 import { DEFAULT_STATS_SPLIT, SidebarSplit } from './SidebarSplit'
+import { GoalsPlaceholder } from './practice/GoalBars'
 import { TimeEntry } from './TimeEntry'
 import { TimerAverages, type TimerAverage } from './TimerAverages'
 import { PhaseStrip } from './PhaseStrip'
@@ -147,6 +148,8 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
     />
   )
 
+  const goals = settings.practiceGoal ? <GoalsPlaceholder goal={settings.practiceGoal} dock={cstimerLayout} /> : null
+
   const workspace = (
     <main
       className={phone ? 'workspace is-phone' : settings.timerLayout === 'merged' ? 'workspace is-merged' : settings.timerLayout === 'cstimer' ? 'workspace is-cstimer' : 'workspace'}
@@ -262,6 +265,7 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
             storageOk
             view="timer"
             onNavigate={noop}
+            goals={goals}
           />
         )}
         {cstimerLayout ? (
@@ -278,6 +282,7 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
               onOpenAbout={noop}
               onAddToolPanel={noop}
               onNavigate={noop}
+              goals={goals}
             />
             {workspace}
           </div>

@@ -31,6 +31,8 @@ interface CsTimerDockProps {
   onNavigate: (view: AppView, anchor: HTMLButtonElement) => void
   /** Drawn in the corner of Tools while time cues are on and the Metronome is closed. */
   timeCuesIndicator?: React.ReactNode
+  /** Today's goals, on the pages where they count. */
+  goals?: React.ReactNode
 }
 
 export function CsTimerDock({
@@ -54,9 +56,10 @@ export function CsTimerDock({
   onAddToolPanel,
   onNavigate,
   timeCuesIndicator,
+  goals = null,
 }: CsTimerDockProps) {
   return (
-    <div className={`cstimer-dock${blindTraining ? ' has-blind' : ''}${bluetooth ? ' has-bluetooth' : ''}`} data-testid="cstimer-dock" aria-label="Workspace controls">
+    <div className={`cstimer-dock${blindTraining ? ' has-blind' : ''}${bluetooth ? ' has-bluetooth' : ''}${goals ? ' has-goals' : ''}`} data-testid="cstimer-dock" aria-label="Workspace controls">
       <button
         type="button"
         className="cstimer-dock-button cstimer-dock-top"
@@ -117,6 +120,7 @@ export function CsTimerDock({
           <BluetoothIcon size={18} />
         </button>
       ) : null}
+      {goals}
       <LogoMessages
         key={logoKey}
         paused={timerActive}

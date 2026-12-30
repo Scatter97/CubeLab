@@ -72,6 +72,17 @@ export function WeekChartIcon(props: IconProps) {
   )
 }
 
+/** A target: the practice goal. */
+export function TargetIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="1" />
+    </Icon>
+  )
+}
+
 export function DatabaseIcon(props: IconProps) {
   return (
     <Icon {...props}>

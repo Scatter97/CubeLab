@@ -89,7 +89,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Scramble sheet tool | `src/lib/scrambleSheet.ts`, `src/components/ScrambleSheetTool.tsx` |
 | Cross and x-cross solver tool | `src/lib/crossSolver.ts`, `src/lib/crossSolverClient.ts`, `src/lib/crossSolverWorker.ts`, `src/components/CrossSolverTool.tsx`, `e2e/cross-solver.spec.ts` |
 | Blindfolded tools, lettering setup and trainer | `src/lib/blind/`, `src/components/blind/`, `e2e/blind-tools.spec.ts` |
-| Practice goal, daily mix and the Today card | `src/lib/practiceGoal.ts`, `src/lib/dailyMix.ts`, `src/lib/training/caseFrequency.ts`, `src/components/practice/`, `e2e/practice-goal.spec.ts` |
+| Practice goal, daily mix and the Today card and goals button | `src/lib/practiceGoal.ts`, `src/lib/dailyMix.ts`, `src/lib/training/caseFrequency.ts`, `src/components/practice/`, `e2e/practice-goal.spec.ts` |
 | Cross practice | `src/lib/training/catalog/crossCases.ts`, `src/lib/training/crossSetup.ts`, `src/components/training/ShortestCross.tsx`, `e2e/cross-drill.spec.ts` |
 | Metronome click track and timed solve beeps | `src/lib/metronome.ts`, `src/hooks/useSolveBeeps.ts`, `src/components/MetronomeTool.tsx` |
 | Cube colors and the background picture | `src/lib/cubeColors.ts`, `src/lib/backgroundPicture.ts`, `src/components/CubeColorSettings.tsx`, `src/components/BackgroundPictureSettings.tsx`, `e2e/appearance-extras.spec.ts` |

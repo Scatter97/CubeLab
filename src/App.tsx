@@ -42,6 +42,7 @@ import {
 import { ScramblePanel } from './components/ScramblePanel'
 import { TimeCuesIndicator } from './components/TimeCuesIndicator'
 import { ToolPanel } from './components/ToolPanel'
+import { GoalsButton } from './components/practice/GoalsButton'
 import type { TodayProps } from './components/practice/TodayCard'
 import { AnalyticsView, type AnalyticsMode } from './components/AnalyticsView'
 import { TrainingSkeleton } from './components/ContentSkeletons'
@@ -125,7 +126,7 @@ import type { StatWindow } from './lib/statWindows'
 import { stageTrainingSnapshot } from './lib/training/storage'
 import { getEventDefinition, getEventLabel, isBlindfoldedEvent, isUnscrambledEvent } from './lib/events'
 import { mixSessionToContinue, sessionForGoal, type MixTrainingBlock } from './lib/dailyMix'
-import { canHaveGoal } from './lib/practiceGoal'
+import { canHaveGoal, goalBelongsOn } from './lib/practiceGoal'
 import { formatSolveCount, formatStatValue, formatTime } from './lib/format'
 import { countSolves, getSessionSummary } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
@@ -174,6 +175,7 @@ const TrainingHub = lazy(() => import('./components/training/TrainingHub'))
 const BlindTrainer = lazy(() => import('./components/blind/BlindTrainer'))
 const BlindSetupDialog = lazy(() => import('./components/blind/BlindSetupDialog'))
 const GoalDialog = lazy(() => import('./components/practice/GoalDialog'))
+const GoalsDialog = lazy(() => import('./components/practice/GoalsDialog'))
 const TrainingLifecycleDialog = lazy(() => import('./components/training/TrainingLifecycleDialog'))
 const TrainingArchive = lazy(() => import('./components/training/TrainingArchive'))
 const DataDialog = lazy(() =>
@@ -430,6 +432,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const [createSessionOpen, setCreateSessionOpen] = useState(false)
   const [createSessionEvent, setCreateSessionEvent] = useState<PuzzleEvent | null>(null)
   const [goalOpen, setGoalOpen] = useState(false)
+  const [goalsOpen, setGoalsOpen] = useState(false)
   const createSessionOpenPrev = useRef(false)
 
   const [announcement, setAnnouncement] = useState('')
@@ -850,6 +853,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     createSessionOpen ||
     blindSetupOpen ||
     goalOpen ||
+    goalsOpen ||
     siteReset.blocking ||
     solvesConfirming
   if (celebration) {
@@ -1788,6 +1792,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     },
   }
 
+  const goalsButton = settings.practiceGoal && goalBelongsOn(settings.practiceGoal, view) ? (
+    <GoalsButton goal={settings.practiceGoal} sessions={sessions} training={trainingData} dock={cstimerLayout}
+      locked={settingsLocked} onOpen={() => { if (timer.state.status === 'idle') setGoalsOpen(true) }} />
+  ) : null
+
   const driveBusy = driveBackup.busy || Boolean(driveBackup.restoreRequest)
   const localFiles = (settingsOpen || driveOpen) && (
     <DataDialog
@@ -2218,6 +2227,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         storageOk={storageHealthy}
         view={view}
         onNavigate={handleNavigate}
+        goals={goalsButton}
       />}
 
       {driveBackup.signInNotice ? <DriveSignInNotice {...driveBackup.signInNotice}
@@ -2257,6 +2267,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             onAddToolPanel={tools.add}
             timeCuesIndicator={view === 'timer' ? timeCuesIndicator('is-dock') : null}
             onNavigate={handleNavigate}
+            goals={goalsButton}
           />
           {viewContent}
         </div>
@@ -2470,6 +2481,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             onSplit={(name, solveIds, competitionFormat) =>
               transfers.split(splitSource.id, name, solveIds, competitionFormat)}
           />
+        </Suspense>
+      ) : null}
+
+      {goalsOpen ? (
+        <Suspense fallback={<DialogLoadingFallback />}>
+          <GoalsDialog today={today} onClose={() => setGoalsOpen(false)} />
         </Suspense>
       ) : null}
 

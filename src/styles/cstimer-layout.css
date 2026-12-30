@@ -20,9 +20,11 @@
 .cstimer-dock {
   display: grid;
   /* Four boxes above the logo and three below it. A connected Bluetooth timer adds a fifth. */
-  grid-template-areas: "settings settings settings backup backup backup recap recap recap tools tools tools"
+  --dock-top: "settings settings settings backup backup backup recap recap recap tools tools tools";
+  --dock-pages: "timer timer timer timer analytics analytics analytics analytics training training training training";
+  grid-template-areas: var(--dock-top)
     "logo logo logo logo logo logo logo logo logo logo logo logo"
-    "timer timer timer timer analytics analytics analytics analytics training training training training";
+    var(--dock-pages);
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: 1px;
@@ -35,21 +37,20 @@
 }
 
 .cstimer-dock.has-blind {
-  grid-template-areas: "settings settings settings backup backup backup recap recap recap tools tools tools"
-    "logo logo logo logo logo logo logo logo logo logo logo logo"
-    "timer timer timer analytics analytics analytics training training training blind blind blind";
+  --dock-pages: "timer timer timer analytics analytics analytics training training training blind blind blind";
 }
 
 .cstimer-dock.has-bluetooth {
-  grid-template-areas: "settings settings backup backup recap recap bluetooth bluetooth tools tools tools tools"
-    "logo logo logo logo logo logo logo logo logo logo logo logo"
-    "timer timer timer timer analytics analytics analytics analytics training training training training";
+  --dock-top: "settings settings backup backup recap recap bluetooth bluetooth tools tools tools tools";
 }
 
-.cstimer-dock.has-blind.has-bluetooth {
-  grid-template-areas: "settings settings backup backup recap recap bluetooth bluetooth tools tools tools tools"
+/* Today's goals get a row of their own, right under Recap. */
+.cstimer-dock.has-goals {
+  grid-template-areas: var(--dock-top)
+    "goals goals goals goals goals goals goals goals goals goals goals goals"
     "logo logo logo logo logo logo logo logo logo logo logo logo"
-    "timer timer timer analytics analytics analytics training training training blind blind blind";
+    var(--dock-pages);
+  grid-template-rows: minmax(0, 1fr) minmax(0, .62fr) minmax(0, .9fr) minmax(0, 1fr);
 }
 
 .cstimer-dock-button {

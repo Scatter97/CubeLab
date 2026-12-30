@@ -1,6 +1,6 @@
 /** The daily practice mix. It is worked out from saved records each time and never stored. */
-import type { PuzzleEvent, Session, Solve } from '../types'
-import type { PracticeGoal } from './practiceGoal'
+import type { Session, Solve } from '../types'
+import { goalUsesTraining, type PracticeGoal } from './practiceGoal'
 import { canPracticeCase } from './training/algorithmSelection'
 import { trainingArchiveVisits } from './training/archive'
 import { crossCaseId, crossFaces } from './training/catalog/crossCases'
@@ -23,9 +23,6 @@ const PACE_GAPS = 10
 const BREAK_MS = 5 * 60_000
 const DEFAULT_PACE_MS = { cross: 30_000, cases: 20_000, solves: 45_000 }
 
-/** Practice in the Training workspace is for the 3×3. */
-const CUBE_EVENTS: ReadonlySet<PuzzleEvent> = new Set<PuzzleEvent>(['333', '333oh'])
-
 export type MixBlockId = 'cross' | 'cases' | 'solves'
 
 export interface MixTrainingBlock {
@@ -41,10 +38,15 @@ export interface DailyMix {
   solves: { target: number; done: number }
 }
 
+/** The mix reads no solve from before this time. */
+export function mixRecordsFrom(dayStart: number): number {
+  const day = new Date(dayStart)
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate() - PACE_DAYS).getTime()
+}
+
 /** The usual time between two records, scrambling included, from the 30 days before today. */
 export function practicePaceMs(times: readonly number[], dayStart: number, fallback: number): number {
-  const day = new Date(dayStart)
-  const from = new Date(day.getFullYear(), day.getMonth(), day.getDate() - PACE_DAYS).getTime()
+  const from = mixRecordsFrom(dayStart)
   const recent = times.filter((time) => time >= from && time < dayStart).sort((a, b) => a - b)
   const gaps = recent.slice(1).map((time, index) => time - recent[index]!)
     .filter((gap) => gap > 0 && gap <= BREAK_MS).sort((a, b) => a - b)
@@ -117,7 +119,7 @@ export function buildDailyMix(goal: PracticeGoal, solves: readonly Solve[], trai
 
   let cross: MixTrainingBlock | null = null
   let cases: MixTrainingBlock | null = null
-  if (training && CUBE_EVENTS.has(goal.event)) {
+  if (training && goalUsesTraining(goal)) {
     const colors = trainingSetPreferences(training.preferences, 'cross').enabledCaseIds
     cross = block('cross:execution', [crossCaseId(crossFaces(colors))], DEFAULT_PACE_MS.cross, 1 / 6)
 
@@ -142,6 +144,26 @@ export function buildDailyMix(goal: PracticeGoal, solves: readonly Solve[], trai
       done: solves.filter((solve) => solve.createdAt >= dayStart).length,
     },
   }
+}
+
+export interface MixPart {
+  id: MixBlockId
+  name: string
+  /** For places with little room. */
+  shortName: string
+  target: number
+  done: number
+  training?: MixTrainingBlock
+}
+
+/** The parts of the mix in the order they are shown. */
+export function mixParts({ cross, cases, solves }: DailyMix): MixPart[] {
+  const caseSet = cases?.categoryId.split(':')[0]!.toUpperCase()
+  return [
+    ...(cross ? [{ id: 'cross' as const, name: 'Cross', shortName: 'Cross', target: cross.target, done: cross.done, training: cross }] : []),
+    ...(cases ? [{ id: 'cases' as const, name: `Weak ${caseSet} cases`, shortName: caseSet!, target: cases.target, done: cases.done, training: cases }] : []),
+    { id: 'solves', name: 'Solves', shortName: 'Solves', ...solves },
+  ]
 }
 
 /** Today's latest session of a block, when it can go on instead of a new one starting. */

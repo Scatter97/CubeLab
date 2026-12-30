@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/elements'
 import { useId, useMemo } from 'react'
 import { useLocalDayRefresh } from '../../hooks/useLocalDayRefresh'
 import { usePostPaintValue } from '../../hooks/usePostPaintValue'
-import { buildDailyMix, type DailyMix, type MixBlockId, type MixTrainingBlock } from '../../lib/dailyMix'
+import { buildDailyMix, mixParts, type MixTrainingBlock } from '../../lib/dailyMix'
 import { getEventLabel } from '../../lib/events'
 import { formatOptionalTime, formatSolveCount, formatStatValue, formatTime } from '../../lib/format'
 import { goalLabel, goalProgress, goalSolves, type GoalProgress, type PracticeGoal } from '../../lib/practiceGoal'
@@ -34,16 +34,6 @@ function progressNote({ current, solvesNeeded, toGoMs, changeMs }: GoalProgress,
   }
   return notes.join(' · ')
 }
-
-function blocksOf(mix: DailyMix): { id: MixBlockId; name: string; target: number; done: number; training?: MixTrainingBlock }[] {
-  const caseSet = mix.cases?.categoryId.split(':')[0]!.toUpperCase()
-  return [
-    ...(mix.cross ? [{ id: 'cross' as const, name: 'Cross', ...counts(mix.cross), training: mix.cross }] : []),
-    ...(mix.cases ? [{ id: 'cases' as const, name: `Weak ${caseSet} cases`, ...counts(mix.cases), training: mix.cases }] : []),
-    { id: 'solves', name: 'Solves', ...mix.solves },
-  ]
-}
-const counts = ({ target, done }: MixTrainingBlock) => ({ target, done })
 
 /** The goal and today's practice, or the way to set a goal. */
 export function TodayCard({ today }: { today: TodayProps }) {
@@ -101,7 +91,7 @@ function Today({ today, goal }: { today: TodayProps; goal: PracticeGoal }) {
         </p> : <p className="today-note">{progressNote(progress, goal)}</p>}
       </div>
       <ul className="today-blocks">
-        {blocksOf(mix).map((block) => {
+        {mixParts(mix).map((block) => {
           const finished = block.done >= block.target
           return (
             <li key={block.id} data-block={block.id}>

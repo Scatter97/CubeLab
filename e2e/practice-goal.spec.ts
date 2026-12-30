@@ -162,3 +162,74 @@ for (const width of [320, 390, 1280]) for (const timerLayout of ['separate', 'cs
     expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([])
   })
 }
+
+for (const { width, timerLayout } of [
+  { width: 390, timerLayout: 'separate' }, { width: 1000, timerLayout: 'separate' }, { width: 1440, timerLayout: 'separate' },
+  { width: 910, timerLayout: 'cstimer' }, { width: 1440, timerLayout: 'cstimer' },
+] as const) {
+  test(`shows the goals beside Weekly recap at ${width}px in the ${timerLayout} layout, only where they count`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await openWithSolves(page, { practiceGoal: GOAL, timerLayout, inspectionEnabled: false, blindTraining: true })
+    const button = page.getByTestId('goals-button')
+    await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+    await expect(button).toBeInViewport({ ratio: 1 })
+    await expect(button.locator('.goals-shortcut-bar')).toHaveCount(3)
+    await expect(button).toHaveAccessibleName(/Solves 0 of 10$/)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    for (const part of await button.locator('.goals-shortcut-part').all()) {
+      expect(await part.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+    }
+    const [goals, recap] = [(await button.boundingBox())!, (await page.getByTestId('recap-button').boundingBox())!]
+    if (timerLayout === 'separate') {
+      expect(goals.y).toBeCloseTo(recap.y, 0)
+      expect(goals.height).toBeCloseTo(recap.height, 0)
+    } else expect(goals.y).toBeGreaterThanOrEqual(recap.y + recap.height)
+    await settleColors(page)
+    expect((await new AxeBuilder({ page }).include('[data-testid="goals-button"]').analyze()).violations).toEqual([])
+
+    await button.click()
+    const dialog = page.getByRole('dialog', { name: 'Goals' })
+    await expect(dialog).toContainText('3×3 ao5 under 15.00')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(button).toBeFocused()
+
+    await page.getByTestId('analytics-nav').click()
+    await expect(button).toHaveCount(0)
+    await page.getByTestId('blind-nav').click()
+    await expect(button).toHaveCount(0)
+    await page.getByTestId('training-nav').click()
+    await expect(button).toBeInViewport({ ratio: 1 })
+    await button.click()
+    await dialog.getByRole('button', { name: 'Edit goal' }).click()
+    await expect(dialog).toBeHidden()
+    await page.getByRole('dialog', { name: 'Edit goal' }).getByRole('button', { name: 'Remove goal' }).click()
+    await expect(button).toHaveCount(0)
+  })
+}
+
+test('the goals button counts solves and starts practice, and a 3×3 blindfolded goal shows on Blindfolded', async ({ page }) => {
+  await openWithSolves(page, { practiceGoal: { ...GOAL, event: '333bf' }, blindTraining: true, inspectionEnabled: false })
+  const button = page.getByTestId('goals-button')
+  await expect(button).toHaveAccessibleName(/^Today's goals\. Solves 0 of \d+$/)
+  await page.getByTestId('blind-nav').click()
+  await expect(button).toBeVisible()
+  await page.getByTestId('training-nav').click()
+  await expect(button).toHaveCount(0)
+  await page.getByTestId('timer-nav').or(page.getByRole('button', { name: 'Timer', exact: true })).first().click()
+  await button.click()
+  await page.getByRole('dialog', { name: 'Goals' }).getByRole('button', { name: 'Edit goal' }).click()
+  const edit = page.getByRole('dialog', { name: 'Edit goal' })
+  await edit.getByTestId('goal-event').click()
+  await page.getByRole('option', { name: '3×3', exact: true }).click()
+  await edit.getByRole('button', { name: 'Save goal' }).click()
+  await button.click()
+  await page.getByRole('dialog', { name: 'Goals' }).getByRole('button', { name: 'Start Solves' }).click()
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+  await attempt(page)
+  await expect(button).toHaveAccessibleName(/Solves 1 of 10$/)
+  await button.click()
+  await page.getByRole('dialog', { name: 'Goals' }).getByRole('button', { name: 'Start Cross' }).click()
+  await expect(page.getByTestId('training-scramble')).toBeVisible({ timeout: 20_000 })
+  await expect(button).toBeVisible()
+})

@@ -28,6 +28,8 @@ interface AppHeaderProps {
   sessionSlot?: ReactNode
   /** The Blindfolded tab is on. */
   blindTraining?: boolean
+  /** Today's goals, on the pages where they count. */
+  goals?: ReactNode
 }
 
 export function AppHeader({
@@ -47,6 +49,7 @@ export function AppHeader({
   phone = false,
   sessionSlot = null,
   blindTraining = false,
+  goals = null,
 }: AppHeaderProps) {
   const { t } = useI18n()
   const [recentSuccess, setRecentSuccess] = useState(false)
@@ -131,6 +134,7 @@ export function AppHeader({
           </span>
         ) : null}
 
+        {goals}
         {view === 'timer' && onOpenRecap ? <button type="button" className="settings-button recap-shortcut" aria-label={recapReady ? 'Weekly recap. A new week is ready.' : 'Weekly recap'}
           aria-haspopup="dialog" title={settingsLocked ? 'Finish or reset the current timer before opening the weekly recap' : 'Weekly recap'} data-new={recapReady}
           disabled={settingsLocked} onClick={onOpenRecap} data-testid="recap-button">

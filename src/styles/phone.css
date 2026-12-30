@@ -147,8 +147,15 @@
 
 /* Timer pane: app shortcuts. Solves pane: session management. */
 .app-shell[data-phone-pane='timer'] .header-session .session-action,
-.app-shell[data-phone-pane='solves'] .app-header.is-phone :is(.backup-shortcut, .recap-shortcut) {
+.app-shell[data-phone-pane='solves'] .app-header.is-phone :is(.backup-shortcut, .recap-shortcut, .goals-shortcut) {
   display: none;
+}
+
+/* The session's name keeps its room on the smallest phones. */
+@media (max-width: 380px) {
+  .app-header.is-phone .header-actions:has(.bluetooth-shortcut) .goals-shortcut {
+    display: none;
+  }
 }
 
 .workspace.is-phone {

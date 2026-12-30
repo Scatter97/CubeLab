@@ -310,6 +310,128 @@
   border-radius: 50%;
 }
 
+/* Today's goals. The bars stack beside the icon, and get their names where there is room. */
+.goals-shortcut {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  padding: 0 7px;
+}
+
+.goals-shortcut > svg {
+  flex-shrink: 0;
+  color: var(--accent-strong);
+}
+
+.goals-shortcut-bars {
+  display: grid;
+  gap: 3px;
+  width: 20px;
+}
+
+.goals-shortcut-name,
+.goals-shortcut-count { display: none; }
+
+.goals-shortcut-bar {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  background: var(--line-strong);
+  border-radius: 2px;
+}
+
+.goals-shortcut-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.app-header.is-phone .goals-shortcut {
+  gap: 4px;
+  padding: 0;
+}
+
+.app-header.is-phone .goals-shortcut > svg { width: 16px; }
+.app-header.is-phone .goals-shortcut-bars { width: 16px; }
+
+@media (min-width: 901px) {
+  .header-actions {
+    flex: 1 1 0;
+    justify-content: flex-end;
+    min-width: 0;
+    container: header-actions / inline-size;
+  }
+}
+
+@container header-actions (min-width: 460px) {
+  .goals-shortcut {
+    gap: 9px;
+    padding: 0 10px;
+  }
+
+  .goals-shortcut-bars {
+    display: flex;
+    gap: 14px;
+    width: auto;
+  }
+
+  .goals-shortcut-part {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 3px 6px;
+    width: 76px;
+    font-size: var(--type-sm);
+    line-height: 1.1;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .goals-shortcut-name { display: block; font-weight: 600; }
+  .goals-shortcut-count { display: block; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+  .goals-shortcut-bar { grid-column: 1 / -1; }
+  .goals-shortcut-part[data-done='true'] .goals-shortcut-count { color: var(--accent-strong); }
+}
+
+/* The csTimer square: a full row, so the names always fit. */
+.cstimer-dock-button.goals-shortcut {
+  grid-area: goals;
+  flex-direction: row;
+  gap: 8px;
+  padding: 0 9px;
+  container-type: inline-size;
+}
+
+.cstimer-shell .cstimer-dock-button.goals-shortcut > svg { width: 17px; }
+
+.cstimer-dock-button .goals-shortcut-bars {
+  display: flex;
+  flex: 1;
+  gap: 9px;
+  width: auto;
+}
+
+.cstimer-dock-button .goals-shortcut-part {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: 1fr auto;
+  gap: 3px 4px;
+  min-width: 0;
+  font-size: 10px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.cstimer-dock-button .goals-shortcut-name { display: block; }
+.cstimer-dock-button .goals-shortcut-bar { grid-column: 1 / -1; }
+
+@container (min-width: 225px) {
+  .cstimer-dock-button .goals-shortcut-count { display: block; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+}
+
+.cstimer-dock-button.goals-shortcut:disabled span span { opacity: 1; }
+
 /* Backup centre: provider identity above balanced action tiles. */
 .backup-shortcut { position: relative; }
 .backup-shortcut-indicator {

@@ -45,11 +45,21 @@ export function parsePracticeGoal(value: unknown): PracticeGoal | null {
   return { event, average, targetMs, minutes, setAt }
 }
 
-/** Every official solve of the event across sessions, newest first. */
-export function goalSolves(sessions: readonly Session[], event: PuzzleEvent): Solve[] {
+/** The Training workspace is for the 3×3, so only these goals get cross and case practice. */
+export function goalUsesTraining(goal: Pick<PracticeGoal, 'event'>): boolean {
+  return goal.event === '333' || goal.event === '333oh'
+}
+
+/** Whether practice on this page counts toward the goal. */
+export function goalBelongsOn(goal: Pick<PracticeGoal, 'event'>, view: 'timer' | 'analytics' | 'training' | 'blind'): boolean {
+  return view === 'timer' || (view === 'training' && goalUsesTraining(goal)) || (view === 'blind' && goal.event === '333bf')
+}
+
+/** Every official solve of the event across sessions since `since`, newest first. */
+export function goalSolves(sessions: readonly Session[], event: PuzzleEvent, since = -Infinity): Solve[] {
   // Stored solves are newest first. The sort is stable, so equal dates keep that order.
   return sessions.filter((session) => !session.unofficial)
-    .flatMap((session) => session.solves.filter((solve) => solve.event === event))
+    .flatMap((session) => session.solves.filter((solve) => solve.event === event && solve.createdAt >= since))
     .sort((left, right) => right.createdAt - left.createdAt)
 }
 

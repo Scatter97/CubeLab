@@ -5,6 +5,8 @@ import type { PracticeGoal } from '../../lib/practiceGoal'
 import { createEmptyTrainingData } from '../../lib/training/storage'
 import type { Session, Solve } from '../../types'
 import GoalDialog from './GoalDialog'
+import { GoalsButton } from './GoalsButton'
+import GoalsDialog from './GoalsDialog'
 import { TodayCard, type TodayProps } from './TodayCard'
 
 const NOW = new Date(2026, 11, 29, 12).getTime()
@@ -71,6 +73,37 @@ describe('Today', () => {
   it('counts down to the first average', () => {
     render(<TodayCard today={today({ sessions: [sessionOf([15_000, 15_000])] })} />)
     expect(screen.getByRole('region', { name: 'Today' }).textContent).toContain('3 solves until your first ao5')
+  })
+})
+
+describe('the goals button', () => {
+  const show = (change: Partial<Parameters<typeof GoalsButton>[0]> = {}) => {
+    const onOpen = vi.fn()
+    render(<GoalsButton goal={GOAL} sessions={today().sessions} training={createEmptyTrainingData()} dock={false} locked={false} onOpen={onOpen} {...change} />)
+    return { onOpen, button: screen.getByTestId('goals-button') }
+  }
+
+  it('says each part of today and draws a bar for it', () => {
+    const { onOpen, button } = show()
+    expect(button).toHaveAccessibleName(/^Today's goals\. Cross 0 of 10, Weak (OLL|PLL) cases 0 of 30, Solves 5 of 20$/)
+    expect([...button.querySelectorAll('.goals-shortcut-bar > span')].map((bar) => (bar as HTMLElement).style.width)).toEqual(['0%', '0%', '25%'])
+    fireEvent.click(button)
+    expect(onOpen).toHaveBeenCalledOnce()
+  })
+
+  it('has only solves for another puzzle, and is locked while timing', () => {
+    const { button } = show({ goal: { ...GOAL, event: '333bf' }, locked: true })
+    expect(button).toHaveAccessibleName("Today's goals. Solves 0 of 40")
+    expect(button).toBeDisabled()
+  })
+
+  it('opens a window that closes when practice starts', () => {
+    const props = today()
+    const onClose = vi.fn()
+    render(<GoalsDialog today={props} onClose={onClose} />)
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Goals' })).getByRole('button', { name: 'Start Cross' }))
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(props.onStartTraining).toHaveBeenCalledOnce()
   })
 })
 
