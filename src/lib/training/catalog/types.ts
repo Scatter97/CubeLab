@@ -12,7 +12,7 @@ export type CaseId = string
 export type AlgorithmId = string
 
 /** Identity semantics required to verify a case state. */
-export type CaseKind = 'oll-orientation' | 'pll-permutation' | 'f2l-pair' | 'vls-last-slot' | 'coll-corners' | 'zbll-last-layer' | 'cross-colors'
+export type CaseKind = 'oll-orientation' | 'pll-permutation' | 'f2l-pair' | 'vls-last-slot' | 'coll-corners' | 'zbll-last-layer' | '1lll-last-layer' | 'cross-colors'
 
 export interface AlgorithmSetDefinition {
   readonly id: AlgorithmSetId

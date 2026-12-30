@@ -5,13 +5,13 @@ import { OLL_INSERTION, PLL_PRECURSOR } from './cube3'
 import type { GeneratedTrainingSetup, TrainingSetupMode } from './setupGeneration'
 
 /** Every Training set, in the order it is learned and shown. */
-export const TRAINING_SETS = ['cross', 'f2l', 'vls', 'oll', 'pll', 'coll', 'zbll'] as const
+export const TRAINING_SETS = ['cross', 'f2l', 'vls', 'oll', 'pll', 'coll', 'zbll', '1lll'] as const
 export type TrainingSetId = typeof TRAINING_SETS[number]
 /** Always stored. The other sets stay absent until used, so unused sets never change saved data. */
 export const TRAINING_STORED_SETS = ['oll', 'pll'] as const
 export type TrainingStoredSetId = typeof TRAINING_STORED_SETS[number]
 export type PerTrainingSet<T> = Readonly<Record<TrainingStoredSetId, T> & Partial<Record<TrainingSetId, T>>>
-export type TrainingCaseId = `oll:${number}` | PllStandardCaseId | `f2l:${number}` | `vls:${string}` | `coll:${string}` | `zbll:${string}` | `cross:${string}`
+export type TrainingCaseId = `oll:${number}` | PllStandardCaseId | `f2l:${number}` | `vls:${string}` | `coll:${string}` | `zbll:${string}` | `1lll:${string}` | `cross:${string}`
 export type TrainingMode = TrainingSetupMode
 
 /**
@@ -21,16 +21,18 @@ export type TrainingMode = TrainingSetupMode
 export const TRAINING_CATEGORIES = [
   'oll:execution', 'oll:recognition', 'pll:execution', 'pll:recognition',
   'f2l:execution', 'vls:execution', 'coll:execution', 'coll:recognition', 'zbll:execution', 'zbll:recognition',
+  '1lll:execution', '1lll:recognition',
   'cross:execution',
 ] as const satisfies readonly `${TrainingSetId}:${TrainingMode}`[]
 export type TrainingCategoryId = typeof TRAINING_CATEGORIES[number]
 
-/** The fixed moves a recognition attempt starts with. COLL and ZBLL follow the same last pair as OLL. */
+/** The fixed moves a recognition attempt starts with. COLL, ZBLL and 1LLL follow the same last pair as OLL. */
 export const TRAINING_PRECURSORS = {
   oll: { id: 'oll:fr-insertion:v1', notation: OLL_INSERTION },
   pll: { id: 'pll:sune:v1', notation: PLL_PRECURSOR },
   coll: { id: 'coll:fr-insertion:v1', notation: OLL_INSERTION },
   zbll: { id: 'zbll:fr-insertion:v1', notation: OLL_INSERTION },
+  '1lll': { id: '1lll:fr-insertion:v1', notation: OLL_INSERTION },
 } as const
 export type TrainingRecognitionSetId = keyof typeof TRAINING_PRECURSORS
 export type TrainingPrecursorId = typeof TRAINING_PRECURSORS[TrainingRecognitionSetId]['id']

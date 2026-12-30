@@ -5226,6 +5226,7 @@ it"). The details below are Claude's design unless marked as Joshua's.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-29 | Added 1LLL: 3915 last-layer cases, execution and recognition. Training stays at v1. |
 | 2026-12-29 | Added VLS: 216 last-slot cases, execution only. Training stays at v1. |
 | 2026-12-29 | Cross color swatches stay full size beside the label, and **All** selects every cross color. Training stays at v1. |
 | 2026-12-29 | Moved **Set a goal** into the Today panel. With no goal, the Hub keeps that panel in the same place as the filled Today card. Training stays at v1. |
@@ -5291,6 +5292,23 @@ undo that implementation.
   behavior.
 - Do not commit, push, deploy, or publish without explicit authorization.
 
+
+### E26. 1LLL — 2026-12-29
+
+Joshua asked to add 1-Look Last Layer support in Training.
+
+- `TRAINING_SETS` adds `1lll` after ZBLL. There are 3915 cases: every unsolved
+  last layer after F2L, up to a U turn before and after. Families follow the
+  starting OLL, or PLL when the last layer is already oriented. Stored IDs such
+  as `1lll:01-01` must never be renumbered.
+- Identity comes from the cube. Diagrams show the top with side stickers.
+- Algorithms solve each shown case. They come from CubeLab's own cubing.js
+  search in `scripts/training/generate-lll.mjs` and are not shown. Setups use
+  that algorithm's inverse, as in ZBLL.
+- Recognition uses the same last-pair insertion as OLL, COLL and ZBLL, with its
+  own calibration. It starts with every case. **Edit cases** opens on one family.
+- Storage stays at v1. `1lll` is optional and absent until used. The safety
+  review is in [tests/fixtures/storage/README.md](../../tests/fixtures/storage/README.md).
 
 ### E25. VLS — 2026-12-29
 

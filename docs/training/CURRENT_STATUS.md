@@ -1,5 +1,11 @@
 # CubeLab Training — Current Status
 
+**2026-12-29 1LLL (unreleased)** —
+Training has 1-Look Last Layer: 3915 cases, grouped by starting OLL or PLL.
+It starts with every case and has execution and recognition. **Edit cases**
+opens on one family. Training stays at v1. See
+[E26](./PROJECT_MEMORY.md#e26-1lll--2026-12-29).
+
 **2026-12-29 VLS (0.26.261229:0)** —
 Training has VLS: 216 last-slot cases in the families WV, UF, UL, UB, UFUL,
 ULUB, UFUB and all edges. It starts with every case and has execution practice

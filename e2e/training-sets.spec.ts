@@ -45,6 +45,30 @@ async function drawnDiagrams(page: Page) {
   })
 }
 
+test('a 1LLL session records attempts, shows the case and survives a reload', async ({ page }) => {
+  await openHub(page)
+  await pick(page, '1LLL')
+  await expect(page.getByText('3915 cases selected')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Recognition (BETA)' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Edit cases', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit 1LLL cases' })
+  await expect(dialog.getByRole('img')).toHaveCount(40)
+  expect(await drawnDiagrams(page)).toBe(40)
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await begin(page)
+  await expect(page.getByTestId('training-scramble')).toBeVisible()
+  await attempt(page)
+  await expect.poll(async () => (await read(page)).attempts.length).toBe(1)
+  await expect(page.getByRole('region', { name: 'Last Result', exact: true })).toContainText(/1LLL /)
+  expect(await drawnDiagrams(page)).toBeGreaterThan(0)
+  await page.reload()
+  await page.getByRole('button', { name: 'Resume session', exact: true }).click()
+  await attempt(page)
+  await expect.poll(async () => (await read(page)).attempts.length).toBe(2)
+  const { attempts } = await read(page)
+  expect(attempts.every(item => item.categoryId === '1lll:execution')).toBe(true)
+})
+
 test('a VLS session records attempts, shows the case and survives a reload', async ({ page }) => {
   await openHub(page)
   await pick(page, 'VLS')

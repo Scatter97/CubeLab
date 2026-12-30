@@ -5,6 +5,19 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## 1LLL Training — 2026-12-29 (unreleased)
+
+Training has 1-Look Last Layer. There are 3915 cases, grouped by starting OLL
+or PLL. 1LLL starts with every case and has execution and recognition.
+**Edit cases** opens on one family. Training stays at schema v1.
+
+**Verification** — typecheck, lint (0 errors), `check:data` (424) and focused
+Vitest for the case catalog, 1LLL storage, more-sets UI and frozen fixtures
+pass. Chromium `training-sets` passed 9 of 9. The Hub showed 1LLL with 3915
+cases, Recognition available, and **Edit cases** opened on the OLL 1 family
+with last-layer diagrams. A 40-case session showed a setup and the case
+diagram. Not run: Firefox, WebKit, and the rest of the Playwright suite.
+
 ## VLS Training — 2026-12-29 (0.26.261229:0)
 
 Training has VLS. There are 216 cases in eight families, each with the last

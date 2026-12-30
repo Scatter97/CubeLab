@@ -30,6 +30,7 @@ import {
   OLL_SKIP_ORIENTATION_SIGNATURE,
 } from './caseSignature'
 import { f2lSignature, parseF2lSignature } from './catalog/f2lCases'
+import { lllSignature, parseLllSignature, type FullLastLayerSignature } from './catalog/lllCases'
 import { collSignature, parseLastLayerSignature, zbllSignature, type LastLayerSignature } from './catalog/zbllCases'
 import { VLS_INSERTION, parseVlsRepresentative } from './catalog/vlsCases'
 import { pllDoubleCosetSignature } from './pllIdentity'
@@ -142,6 +143,14 @@ export function buildCaseRepresentativeState(
       edgePieces: [...edges, 4, 5, 6, 7, 8, 9, 10, 11],
       edgeOrientations: new Array<number>(12).fill(0),
     })
+  } else if (definition.kind === '1lll-last-layer') {
+    const { corners, twists, edges, flips } = parseLllSignature(definition.representativeSignature!)
+    state = model.createState({
+      cornerPieces: [...corners, 4, 5, 6, 7],
+      cornerOrientations: [...twists, 0, 0, 0, 0],
+      edgePieces: [...edges, 4, 5, 6, 7, 8, 9, 10, 11],
+      edgeOrientations: [...flips, 0, 0, 0, 0, 0, 0, 0, 0],
+    })
   } else {
     throw new Cube3StateError(
       `Unsupported case kind "${definition.kind}".`,
@@ -224,6 +233,19 @@ export function lastLayerOf(state: Cube3State): LastLayerSignature {
   return { corners: corners.pieces.slice(0, 4), twists: corners.orientation.slice(0, 4), edges: edges.pieces.slice(0, 4) }
 }
 
+/** The last layer of a 1LLL state, including unoriented edges. */
+export function fullLastLayerOf(state: Cube3State): FullLastLayerSignature {
+  const corners = state.patternData.CORNERS!
+  const edges = state.patternData.EDGES!
+  if (!isOllState(state)) {
+    throw new Cube3StateError('1LLL case identity requires a solved F2L and the last layer in U.')
+  }
+  return {
+    corners: corners.pieces.slice(0, 4), twists: corners.orientation.slice(0, 4),
+    edges: edges.pieces.slice(0, 4), flips: edges.orientation.slice(0, 4),
+  }
+}
+
 /** Identifies a valid case state using the set's standard identity. */
 export function identifyCaseState(
   state: Cube3State,
@@ -282,6 +304,16 @@ export function identifyCaseState(
       kind, canonicalSignature: kind === 'coll-corners' ? collSignature(layer) : zbllSignature(layer),
       isSkip: layer.twists.every((twist) => twist === 0), namedCaseId: null,
     }
+  }
+
+  if (kind === '1lll-last-layer') {
+    const layer = fullLastLayerOf(state)
+    const canonicalSignature = lllSignature(layer)
+    const turn = layer.corners[0]!
+    const solved = layer.twists.every((twist) => twist === 0) && layer.flips.every((flip) => flip === 0) &&
+      layer.corners.every((piece, index) => piece === (turn + index) % 4) &&
+      layer.edges.every((piece, index) => piece === (turn + index) % 4)
+    return { kind, canonicalSignature, isSkip: solved, namedCaseId: null }
   }
 
   throw new Cube3StateError(`Unsupported case kind "${kind}".`)

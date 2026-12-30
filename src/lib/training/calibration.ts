@@ -13,6 +13,7 @@ export const CALIBRATION_PROTOCOLS = Object.freeze({
   pll: Object.freeze({ version: 'fixed-inverse-precursor:v1', scramble: PLL_PRECURSOR_INVERSE, precursor: TRAINING_PRECURSORS.pll.notation }),
   coll: LAST_PAIR,
   zbll: LAST_PAIR,
+  '1lll': LAST_PAIR,
 })
 export interface CalibrationDraft {
   readonly setId: TrainingRecognitionSetId

@@ -61,7 +61,7 @@ verified local development environment.
 Training was added in the explicitly expanded Phase 4 scope (2026-11-09).
 It reuses the timer machine, input handling, readout and floating Tools frame.
 
-- Eleven permanent categories: cross, F2L and VLS with Execution, and OLL, PLL, COLL and ZBLL
+- Thirteen permanent categories: cross, F2L and VLS with Execution, and OLL, PLL, COLL, ZBLL and 1LLL
   with Execution or Recognition.
   The Hub restores saved selections and **Begin training** captures one named
   session with a case pool and a verified built-in algorithm for each case.
@@ -73,8 +73,8 @@ It reuses the timer machine, input handling, readout and floating Tools frame.
   **daily mix** has crosses, five weak OLL or PLL cases and solves sized to the usual
   pace; **Start** opens each part. Both are on the Hub and in the Timer's **Today** tool,
   and nothing else needs a goal.
-- The 78 approved OLL and PLL diagrams, and generated ones for the 41 F2L, 216 VLS, 40 COLL and
-  472 ZBLL cases. VLS and ZBLL start with every case. Independent enabled selections, mathematical
+- The 78 approved OLL and PLL diagrams, and generated ones for the 41 F2L, 216 VLS, 40 COLL,
+  472 ZBLL and 3915 1LLL cases. VLS, ZBLL and 1LLL start with every case. Independent enabled selections, mathematical
   family filters, select all/clear, difficult cases and user preset CRUD.
 - Algorithm revision tracking is temporarily retired. The setup generator still
   uses each case's verified built-in default and never copies it into user

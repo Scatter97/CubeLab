@@ -47,7 +47,7 @@ The implemented product includes 18 WCA events and 42 practice events plus a MIS
 events are retired and migrate to MISC),
 first-run onboarding, inspection, named sessions, solve comments/actions,
 configurable trimmed statistics, the compact Time Trend/PB cards, the lazy
-Analytics dashboard, the Training workspace (cross, F2L, VLS, OLL, PLL, COLL, ZBLL), practice goals with a daily mix, floating scramble/chart
+Analytics dashboard, the Training workspace (cross, F2L, VLS, OLL, PLL, COLL, ZBLL, 1LLL), practice goals with a daily mix, floating scramble/chart
 tools, native JSON/checked-gzip backup, additive csTimer import, optional solve
 and Training Drive sync, light/dark/system themes and an offline-capable PWA.
 Sessions use schema **v10**; settings use **v39**; Training remains **v1**. Storage-key

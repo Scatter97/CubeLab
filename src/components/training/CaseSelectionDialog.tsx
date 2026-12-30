@@ -43,7 +43,7 @@ export function CaseSelectionDialog({
 }: CaseSelectionProps) {
   const [search, setSearch] = useState('')
   const query = useDeferredValue(search.trim().toLowerCase())
-  const [family, setFamily] = useState('')
+  const [family, setFamily] = useState(() => setId === '1lll' ? (trainingCasesOf(setId)[0]?.groupId ?? '') : '')
   const [difficultOnly, setDifficultOnly] = useState(false)
   const [presetName, setPresetName] = useState('')
   const [editingPreset, setEditingPreset] = useState('')

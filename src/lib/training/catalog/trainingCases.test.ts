@@ -10,16 +10,17 @@ import { F2L_SETUPS } from './moreAlgorithms'
 import { STANDARD_CASES } from './standardCases'
 import { builtInAlgorithm, builtInAlgorithmOf, setupAlgorithms } from './trainingAlgorithms'
 import { trainingCase, trainingCasesOf } from './trainingCases'
+import { deriveLllCases, lllSignature, parseLllSignature } from './lllCases'
 import { deriveVlsCases } from './vlsCases'
 import { collCaseOf, deriveCollCases, deriveZbllCases, zbllSignature } from './zbllCases'
 
 let model: Cube3Model
 beforeAll(async () => { model = await loadCube3Model() })
 
-const COUNTS: Record<TrainingSetId, number> = { cross: 63, f2l: 41, vls: 216, oll: 57, pll: 21, coll: 40, zbll: 472 }
+const COUNTS: Record<TrainingSetId, number> = { cross: 63, f2l: 41, vls: 216, oll: 57, pll: 21, coll: 40, zbll: 472, '1lll': 3915 }
 const COLL_CASES = deriveCollCases()
 const ZBLL_CASES = deriveZbllCases()
-const NEW_SETS = ['f2l', 'vls', 'coll', 'zbll'] as const
+const NEW_SETS = ['f2l', 'vls', 'coll', 'zbll', '1lll'] as const
 
 const orders = (values: readonly number[]): number[][] => values.length < 2 ? [[...values]]
   : values.flatMap((value, index) => orders(values.filter((_, other) => other !== index)).map(rest => [value, ...rest]))
@@ -41,6 +42,7 @@ describe('Training case lists', () => {
     expect(trainingCase('zbll:t1-99')).toBeUndefined()
     expect(trainingCase('f2l:0')).toBeUndefined()
     expect(trainingCase('vls:wv-00')).toBeUndefined()
+    expect(trainingCase('1lll:01-00')).toBeUndefined()
   })
 
   it('covers every place the F2L pair can be in', () => {
@@ -81,6 +83,28 @@ describe('Training case lists', () => {
     expect([...families.entries()]).toEqual([['WV', 27], ['UF', 27], ['UL', 27], ['UB', 27], ['UFUL', 27], ['ULUB', 27], ['UFUB', 27], ['All edges', 27]])
   })
 
+  it('covers every unsolved last layer up to a U turn before and after', () => {
+    const found = new Set<string>()
+    const all = orders([0, 1, 2, 3])
+    for (const corners of all) for (const edges of all) {
+      if (isOdd(corners) !== isOdd(edges)) continue
+      for (let twistCode = 0; twistCode < 27; twistCode += 1) {
+        const firstTwists = [twistCode % 3, Math.floor(twistCode / 3) % 3, Math.floor(twistCode / 9)]
+        const twists = [...firstTwists, (6 - firstTwists.reduce((sum, value) => sum + value, 0)) % 3]
+        for (let flipCode = 0; flipCode < 8; flipCode += 1) {
+          const firstFlips = [flipCode % 2, Math.floor(flipCode / 2) % 2, Math.floor(flipCode / 4)]
+          const flips = [...firstFlips, firstFlips.reduce((sum, value) => sum + value, 0) % 2]
+          found.add(lllSignature({ corners, twists, edges, flips }))
+        }
+      }
+    }
+    found.delete(lllSignature({ corners: [0, 1, 2, 3], twists: [0, 0, 0, 0], edges: [0, 1, 2, 3], flips: [0, 0, 0, 0] }))
+    expect(found.size).toBe(3915)
+    expect(new Set(deriveLllCases().map(item => item.canonicalSignature))).toEqual(found)
+    expect(deriveLllCases().filter(item => item.groupId === 'PLL')).toHaveLength(21)
+    expect(deriveLllCases().filter(item => parseLllSignature(item.representativeSignature!).flips.every(flip => flip === 0) && parseLllSignature(item.representativeSignature!).twists.some(Boolean))).toHaveLength(472)
+  })
+
   it('puts each ZBLL case under the COLL case its corners show', () => {
     const counts = new Map<string, number>()
     for (const item of ZBLL_CASES) {
@@ -113,7 +137,7 @@ describe('built-in algorithms of the added sets', () => {
     for (const item of trainingCasesOf(setId)) {
       const algorithm = builtInAlgorithmOf(item.id)!
       const sources = setupAlgorithms(item.id)
-      expect(sources.length).toBe(setId === 'zbll' || setId === 'vls' ? 0 : setId === 'f2l' ? 8 : ZBLL_CASES.filter(other => collCaseOf(other.id) === item.id).length)
+      expect(sources.length).toBe(setId === 'zbll' || setId === 'vls' || setId === '1lll' ? 0 : setId === 'f2l' ? 8 : ZBLL_CASES.filter(other => collCaseOf(other.id) === item.id).length)
       const modes = hasRecognition(setId) ? ['execution', 'recognition'] as const : ['execution'] as const
       for (const [index, setupNotation] of (sources.length ? sources : [undefined]).entries()) for (const mode of modes) {
         const setup = generateTrainingSetup({
@@ -126,7 +150,7 @@ describe('built-in algorithms of the added sets', () => {
         expect(setup.scramble.split(' ').length).toBeGreaterThan(3)
       }
     }
-  }, 60_000)
+  }, 180_000)
 
   it('rarely ends an F2L attempt on a solved cube', () => {
     for (const [id, setups] of Object.entries(F2L_SETUPS)) {

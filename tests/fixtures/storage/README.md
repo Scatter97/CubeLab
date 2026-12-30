@@ -20,6 +20,7 @@ tests. Do not present them as verified historical samples.
 | `training-v1-more-sets.json` | Training v1 with F2L, COLL and ZBLL sessions, a COLL calibration, a ZBLL preset and a difficult case. |
 | `training-v1-cross.json` | Training v1 with one finished cross session on white or yellow: two times and a DNF. |
 | `training-v1-vls.json` | Training v1 with one finished VLS session: two times and a difficult case. |
+| `training-v1-1lll.json` | Training v1 with one finished 1LLL session: two times and a difficult case. |
 | `training-pending-attempt-v1.json` | Recovery copy v1 of one unsaved Training attempt (`cubelab:training-pending-attempt:v1:<attempt ID>`). |
 | `pending-edits-v1.json` | Recovery copies v1 of unsaved settings, session and Training preference edits (`cubelab:pending-edits:v1:<kind>:<random ID>`). `[]` marks an absent value. |
 | `pending-edits-v1-training-records.json` | The same record with a new preset, a calibration, a corrected result and an attempt brought back by Undo. |
@@ -749,3 +750,18 @@ compatibility, migration, recovery and checked-adoption suites.
 - Export before downgrading. Once a VLS session or preference is saved, an older
   build blocks the whole local database and a backup that holds the set. The
   data stays intact.
+
+## Training v1 safety review — 1LLL
+
+- Training stays at schema v1. `1lll` is an optional member of `preferences.sets`,
+  absent until it is used, so existing data needs no migration and is not rewritten.
+- Validation accepts 1LLL case and category IDs. A setup that says F2L is unsolved,
+  or an unknown 1LLL case, makes the store unreadable. The original bytes are kept
+  and nothing is written.
+- `training-v1-1lll.json` freezes a history made by the real controller.
+  `src/lib/training/lllSet.test.ts` covers the round trip, a native backup, each
+  rejected damage and a real session. `check:data` covers the frozen fixture.
+- Native and complete Drive v1 backups carry 1LLL in the same Training section.
+- Export before downgrading. Once a 1LLL session, calibration or preference is
+  saved, an older build blocks the whole local database and a backup that holds
+  the set. The data stays intact.

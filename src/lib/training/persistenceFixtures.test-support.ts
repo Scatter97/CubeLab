@@ -8,7 +8,7 @@ import { hasRecognition, TRAINING_PRECURSORS, type TrainingCalibration, type Tra
 
 export const NOW = 1_790_000_000_000
 
-export const FIXTURE_CASE = { cross: 'cross:u', f2l: 'f2l:1', vls: 'vls:wv-01', oll: 'oll:27', pll: 'pll:ua', coll: 'coll:t1', zbll: 'zbll:t1-01' } as const satisfies Record<TrainingSetId, string>
+export const FIXTURE_CASE = { cross: 'cross:u', f2l: 'f2l:1', vls: 'vls:wv-01', oll: 'oll:27', pll: 'pll:ua', coll: 'coll:t1', zbll: 'zbll:t1-01', '1lll': '1lll:01-01' } as const satisfies Record<TrainingSetId, string>
 
 export function crossSetup(caseId: `cross:${string}` = FIXTURE_CASE.cross, scramble = "R U' F2 D L B'"): TrainingSetupSnapshot {
   return {

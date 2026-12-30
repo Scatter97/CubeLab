@@ -1,10 +1,10 @@
 /**
- * Draws the F2L, VLS, COLL and ZBLL case diagrams. Development only.
+ * Draws the F2L, VLS, COLL, ZBLL and 1LLL case diagrams. Development only.
  *
  *   node scripts/training/generate-sprites.mjs           write the files
  *   node scripts/training/generate-sprites.mjs --check   fail if they differ
  *
- * There are 553 cases, so each file holds a whole set or ZBLL family and the page
+ * Each file holds a whole set or one ZBLL or 1LLL family and the page
  * shows one <symbol> of it. The colors are those of a standard cube held with yellow
  * on top and green in front. The side stickers are larger than in the PLL diagrams
  * because they tell the cases apart. COLL leaves the edge sides gray because they can
@@ -83,7 +83,7 @@ try {
   const model = await loadCube3Model()
 
   const files = new Map()
-  for (const setId of ['f2l', 'vls', 'coll', 'zbll']) for (const definition of trainingCasesOf(setId)) {
+  for (const setId of ['f2l', 'vls', 'coll', 'zbll', '1lll']) for (const definition of trainingCasesOf(setId)) {
     const facelets = cubeFacelets(buildCaseRepresentativeState(model, definition))
     const drawing = setId === 'f2l' || setId === 'vls' ? firstTwoLayers(facelets, setId === 'f2l') : lastLayer(facelets, setId === 'coll')
     const file = diagramFile(definition)

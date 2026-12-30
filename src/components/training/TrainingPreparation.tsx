@@ -26,6 +26,7 @@ const STOP_WHEN: Readonly<Record<TrainingSetId, string>> = {
   pll: 'Stop after PLL, including AUF if needed.',
   coll: 'Stop after COLL. A last U turn and the edges can remain unsolved.',
   zbll: 'Stop after ZBLL, including AUF if needed.',
+  '1lll': 'Stop after the last layer, including AUF if needed.',
 }
 
 export function TrainingPreparation({ state, controller, selectedCategory, setId, locked, eligible, showUpcomingCase, resizeHandle }: Props) {

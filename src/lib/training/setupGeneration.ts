@@ -144,7 +144,7 @@ function recognitionVerification(
   }
 
   // The case kind decides which prescribed precursor is mandatory.
-  if (caseKind === 'oll-orientation' || caseKind === 'coll-corners' || caseKind === 'zbll-last-layer') {
+  if (caseKind === 'oll-orientation' || caseKind === 'coll-corners' || caseKind === 'zbll-last-layer' || caseKind === '1lll-last-layer') {
     const analysis = analyzeOllInsertion(target)
     if (!analysis.ok) {
       throw new SetupGenerationError(

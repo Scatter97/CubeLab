@@ -41,7 +41,8 @@ describe('case diagrams', () => {
       if (!files.has(file)) files.set(file, readFileSync(`src/assets/training/sprites/${file}`, 'utf8'))
       expect(files.get(file), item.id).toContain(`id="${diagramSymbol(item)}"`)
     }
-    expect([...files.keys()].sort()).toEqual(['coll.svg', 'f2l.svg', 'vls.svg', 'zbll-antisune.svg', 'zbll-h.svg', 'zbll-l.svg', 'zbll-pi.svg', 'zbll-sune.svg', 'zbll-t.svg', 'zbll-u.svg'])
+    expect([...files.keys()].filter(file => !file.startsWith('1lll-')).sort()).toEqual(['coll.svg', 'f2l.svg', 'vls.svg', 'zbll-antisune.svg', 'zbll-h.svg', 'zbll-l.svg', 'zbll-pi.svg', 'zbll-sune.svg', 'zbll-t.svg', 'zbll-u.svg'])
+    expect([...files.keys()].filter(file => file.startsWith('1lll-'))).toHaveLength(58)
   })
 
   it('names the drawing unless it is decorative', () => {
@@ -94,6 +95,14 @@ describe('choosing cases', () => {
     expect(screen.queryByText(/Recognition session/)).toBeNull()
     fireEvent.change(screen.getByLabelText('Case family'), { target: { value: 'WV' } })
     expect(screen.getAllByRole('img')).toHaveLength(27)
+  })
+
+  it('opens one 1LLL family and offers recognition', () => {
+    openCases('1lll', ['1lll:01-01'])
+    expect(screen.getAllByRole('img')).toHaveLength(40)
+    expect(screen.getByText(/Recognition session/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Case family'), { target: { value: 'PLL' } })
+    expect(screen.getAllByRole('img')).toHaveLength(21)
   })
 })
 

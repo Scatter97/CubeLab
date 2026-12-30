@@ -1,0 +1,323 @@
+{
+  "version": 1,
+  "preferences": {
+    "version": 1,
+    "selectedSetId": "1lll",
+    "domain": {
+      "version": 1,
+      "requireRecalibrationWhenDue": false,
+      "baseline": {
+        "kind": "days",
+        "count": 90
+      },
+      "trimPercent": 5,
+      "inactivityMinutes": 15
+    },
+    "sets": {
+      "oll": {
+        "enabledCaseIds": [
+          "oll:1",
+          "oll:2",
+          "oll:3",
+          "oll:4",
+          "oll:5",
+          "oll:6",
+          "oll:7",
+          "oll:8",
+          "oll:9",
+          "oll:10",
+          "oll:11",
+          "oll:12",
+          "oll:13",
+          "oll:14",
+          "oll:15",
+          "oll:16",
+          "oll:17",
+          "oll:18",
+          "oll:19",
+          "oll:20",
+          "oll:21",
+          "oll:22",
+          "oll:23",
+          "oll:24",
+          "oll:25",
+          "oll:26",
+          "oll:27",
+          "oll:28",
+          "oll:29",
+          "oll:30",
+          "oll:31",
+          "oll:32",
+          "oll:33",
+          "oll:34",
+          "oll:35",
+          "oll:36",
+          "oll:37",
+          "oll:38",
+          "oll:39",
+          "oll:40",
+          "oll:41",
+          "oll:42",
+          "oll:43",
+          "oll:44",
+          "oll:45",
+          "oll:46",
+          "oll:47",
+          "oll:48",
+          "oll:49",
+          "oll:50",
+          "oll:51",
+          "oll:52",
+          "oll:53",
+          "oll:54",
+          "oll:55",
+          "oll:56",
+          "oll:57"
+        ],
+        "difficultCaseIds": [],
+        "includeSetupMoves": false,
+        "selectedPresetId": null,
+        "recognition": {
+          "renewalDays": 7,
+          "renewalAttempts": 100
+        }
+      },
+      "pll": {
+        "enabledCaseIds": [
+          "pll:aa",
+          "pll:ab",
+          "pll:e",
+          "pll:f",
+          "pll:ga",
+          "pll:gb",
+          "pll:gc",
+          "pll:gd",
+          "pll:h",
+          "pll:ja",
+          "pll:jb",
+          "pll:na",
+          "pll:nb",
+          "pll:ra",
+          "pll:rb",
+          "pll:t",
+          "pll:ua",
+          "pll:ub",
+          "pll:v",
+          "pll:y",
+          "pll:z"
+        ],
+        "difficultCaseIds": [],
+        "includeSetupMoves": false,
+        "selectedPresetId": null,
+        "recognition": {
+          "renewalDays": 7,
+          "renewalAttempts": 100
+        }
+      },
+      "1lll": {
+        "enabledCaseIds": [
+          "1lll:01-01",
+          "1lll:pll-01"
+        ],
+        "difficultCaseIds": [
+          "1lll:01-01"
+        ],
+        "includeSetupMoves": false,
+        "selectedPresetId": null,
+        "recognition": {
+          "renewalDays": 7,
+          "renewalAttempts": 100
+        }
+      }
+    },
+    "preferredAlgorithms": [],
+    "categories": {
+      "oll:execution": {
+        "recognitionMetric": "raw"
+      },
+      "oll:recognition": {
+        "recognitionMetric": "raw"
+      },
+      "pll:execution": {
+        "recognitionMetric": "raw"
+      },
+      "pll:recognition": {
+        "recognitionMetric": "raw"
+      }
+    },
+    "reportSettings": {}
+  },
+  "recognitionCounts": {
+    "oll": 0,
+    "pll": 0
+  },
+  "attempts": [
+    {
+      "version": 1,
+      "rulesVersion": 1,
+      "id": "976f3151-4e0d-4033-a2c3-0a3d580f2ab8",
+      "setId": "1lll",
+      "mode": "execution",
+      "categoryId": "1lll:execution",
+      "caseId": "1lll:pll-01",
+      "createdAt": 1798595090613,
+      "visitId": "290dfd1a-8fa9-404f-a42e-ab8df847bfe6",
+      "rawMs": 2000,
+      "result": {
+        "status": "valid",
+        "penalty": "none"
+      },
+      "preferredAlgorithmAtStart": null,
+      "algorithmTracking": false,
+      "attribution": {
+        "kind": "unknown",
+        "markedAt": null
+      },
+      "setup": {
+        "version": 1,
+        "generatedAt": 1798595029723,
+        "generatorVersion": "verified-built-in-algorithm:v1",
+        "generatorAlgorithm": {
+          "id": "1lll:pll-01:alg:default-v1",
+          "revision": 1,
+          "notation": "R2 U F2 L2 B2 D' B2 L2 F2 U2 R2"
+        },
+        "generated": {
+          "mode": "execution",
+          "caseId": "1lll:pll-01",
+          "setId": "1lll",
+          "auf": "U2",
+          "scramble": "U2 R2 U2 F2 L2 B2 D B2 L2 F2 U' R2",
+          "targetAlgorithmId": "1lll:pll-01:alg:default-v1",
+          "targetAlgorithmNotation": "R2 U F2 L2 B2 D' B2 L2 F2 U2 R2",
+          "precursor": null,
+          "targetHidden": false,
+          "verification": {
+            "identity": "1lll:pll-01",
+            "canonicalSignature": "0123|0000|0231|0000",
+            "targetF2lSolved": true,
+            "targetIsStandardFrame": true,
+            "targetMatchesCase": true,
+            "exactTargetReached": true,
+            "algorithmSolvesTargetUpToAuf": true,
+            "recognition": null
+          }
+        }
+      },
+      "precursorId": null,
+      "calibration": null,
+      "estimatedRecognitionExecutionMs": null
+    },
+    {
+      "version": 1,
+      "rulesVersion": 1,
+      "id": "6f1fe216-e93f-458f-a21b-57dff4298ab4",
+      "setId": "1lll",
+      "mode": "execution",
+      "categoryId": "1lll:execution",
+      "caseId": "1lll:01-01",
+      "createdAt": 1798595092613,
+      "visitId": "290dfd1a-8fa9-404f-a42e-ab8df847bfe6",
+      "rawMs": 2000,
+      "result": {
+        "status": "valid",
+        "penalty": "none"
+      },
+      "preferredAlgorithmAtStart": null,
+      "algorithmTracking": false,
+      "attribution": {
+        "kind": "unknown",
+        "markedAt": null
+      },
+      "setup": {
+        "version": 1,
+        "generatedAt": 1798595029727,
+        "generatorVersion": "verified-built-in-algorithm:v1",
+        "generatorAlgorithm": {
+          "id": "1lll:01-01:alg:default-v1",
+          "revision": 1,
+          "notation": "U F R U2 B2 R2 F R F2 U2 F B U2 F' U2 L2 B2 L2"
+        },
+        "generated": {
+          "mode": "execution",
+          "caseId": "1lll:01-01",
+          "setId": "1lll",
+          "auf": "U2",
+          "scramble": "U2 L2 B2 L2 U2 F U2 B' F' U2 F2 R' F' R2 B2 U2 R' F' U'",
+          "targetAlgorithmId": "1lll:01-01:alg:default-v1",
+          "targetAlgorithmNotation": "U F R U2 B2 R2 F R F2 U2 F B U2 F' U2 L2 B2 L2",
+          "precursor": null,
+          "targetHidden": false,
+          "verification": {
+            "identity": "1lll:01-01",
+            "canonicalSignature": "0123|1212|0123|1111",
+            "targetF2lSolved": true,
+            "targetIsStandardFrame": true,
+            "targetMatchesCase": true,
+            "exactTargetReached": true,
+            "algorithmSolvesTargetUpToAuf": true,
+            "recognition": null
+          }
+        }
+      },
+      "precursorId": null,
+      "calibration": null,
+      "estimatedRecognitionExecutionMs": null
+    }
+  ],
+  "visits": [
+    {
+      "version": 1,
+      "id": "290dfd1a-8fa9-404f-a42e-ab8df847bfe6",
+      "startedAt": 1798595088613,
+      "endedAt": 1798595092613,
+      "startedCategoryId": "1lll:execution",
+      "categoryIds": [
+        "1lll:execution"
+      ],
+      "attemptIds": [
+        "976f3151-4e0d-4033-a2c3-0a3d580f2ab8",
+        "6f1fe216-e93f-458f-a21b-57dff4298ab4"
+      ],
+      "summaryId": null,
+      "lifecycle": {
+        "version": 1,
+        "lastActivityAt": 1798595092613,
+        "baseline": {
+          "kind": "days",
+          "count": 90
+        },
+        "inactivityMinutes": 15,
+        "endReason": "navigation",
+        "reportPending": false,
+        "reportDestination": "timer"
+      },
+      "session": {
+        "version": 1,
+        "name": "1LLL",
+        "cases": [
+          {
+            "caseId": "1lll:01-01",
+            "algorithm": {
+              "id": "1lll:01-01:alg:default-v1",
+              "revision": 1,
+              "notation": "U F R U2 B2 R2 F R F2 U2 F B U2 F' U2 L2 B2 L2"
+            }
+          },
+          {
+            "caseId": "1lll:pll-01",
+            "algorithm": {
+              "id": "1lll:pll-01:alg:default-v1",
+              "revision": 1,
+              "notation": "R2 U F2 L2 B2 D' B2 L2 F2 U2 R2"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "presets": [],
+  "customAlgorithms": [],
+  "calibrations": [],
+  "activeVisitId": null
+}
