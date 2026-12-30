@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.28.261229:0",
+    "title": "Virtual Cube and more puzzles",
+    "changes": [
+      "Virtual Cube is a scramble type. The scramble is applied to a playable cube, and the scramble text is hidden so the cube has more room.",
+      "Mirror Blocks and Gear Cube are practice events. The scramble sheet can make up to 1000 scrambles.",
+      "Solves can be selected and deleted together. Holding both Ctrl keys starts and stops the timer.",
+      "Settings → Appearance → Language offers the csTimer languages. The header tabs use that language."
+    ]
+  },
+  {
     "version": "0.27.261229:0",
     "title": "1LLL training",
     "changes": [

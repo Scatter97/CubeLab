@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.27.261229:0`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.28.261229:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Virtual cube, puzzles, languages and solve selection — 2026-12-29
+## Virtual cube, puzzles, languages and solve selection — 2026-12-29 (0.28.261229:0)
 
 Virtual Cube is a practice scramble type: choosing it shows a playable 3D
 cube under the timer. The scramble is applied to the cube automatically, and
