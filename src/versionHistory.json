@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.28.261230:1",
+    "title": "Sharper app icon",
+    "changes": [
+      "The icon of the installed app is sharp and shows the shaded cube of the CubeLab logo.",
+      "Round icons on Android have no see-through corners."
+    ]
+  },
+  {
     "version": "0.28.261229:0",
     "title": "Virtual Cube and more puzzles",
     "changes": [

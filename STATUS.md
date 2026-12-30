@@ -1,9 +1,24 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.28.261229:0`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.28.261230:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Installed app icons — 2026-12-30 (0.28.261230:1)
+
+The PNG app icons were blurry enlargements that lost the cube's shading, and
+the maskable one had transparent corners. They are redrawn from
+`public/favicon.svg` as `app-icon-192.png`, `app-icon-512.png` and
+`app-icon-maskable-512.png`, with an opaque `apple-touch-icon.png`. The new
+names let browsers notice the change.
+
+**Verification** — build, typecheck, lint (0 errors), `check:data` and the
+version history test pass. Chromium reports no manifest or install errors and
+loads all three icons. `check:data` passed with four workers; two earlier runs
+each timed out in one Training recovery test while another suite used the CPU.
+Firefox for Android's source takes the maskable icon first, pads it, caches it by
+address and refreshes the shortcut when the manifest changes. No phone was checked.
 
 ## Virtual cube, puzzles, languages and solve selection — 2026-12-29 (0.28.261229:0)
 
