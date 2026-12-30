@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.25.261229:2`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.25.261229:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Bluetooth timer icon — 2026-12-29
+## Bluetooth timer icon — 2026-12-29 (0.25.261229:3)
 
 While a GAN timer is connected, a Bluetooth icon appears beside Weekly recap,
 Backup and Settings. Pressing it opens a window with the timer name, **Close**

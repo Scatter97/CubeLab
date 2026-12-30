@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.25.261229:3",
+    "title": "Bluetooth timer icon",
+    "changes": [
+      "While a Bluetooth timer is connected, a Bluetooth icon appears beside Weekly recap, Backup and Settings.",
+      "Press the icon to see the timer name, or to disconnect it."
+    ]
+  },
+  {
     "version": "0.25.261229:2",
     "title": "Cross colors on the Hub",
     "changes": [
