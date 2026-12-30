@@ -335,7 +335,7 @@ export interface Settings {
   inspectionVoice: boolean
   /** Start blindfolded events without inspection, whatever their session says. */
   skipBlindInspection: boolean
-  /** Show the latest-solve comment box in the Confirm Time tool. */
+  /** Not used. It hid the comment box of Confirm Time, which the Add Comment tool replaced. */
   showConfirmTimeComment: boolean
   /** Opt into redesigned UI components (such as shadcn/ui dropdowns, comboboxes, and popovers). */
   experimentalUiComponents: boolean

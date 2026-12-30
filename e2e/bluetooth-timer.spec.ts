@@ -308,3 +308,39 @@ for (const [name, userAgent, text] of [
     await expect(page.getByTestId('solve-entry-mode')).not.toContainText('Bluetooth')
   })
 }
+
+test('a solve on a Bluetooth timer takes the keyboard from the comment and tag tools', async ({ page }) => {
+  await addTimer(page)
+  await open(page)
+  await connect(page)
+  const timer = page.locator(TIMER)
+  const row = page.getByTestId('history-row').first()
+  const solve = async (seconds: number) => {
+    await say(page, 6)
+    await say(page, 1)
+    await say(page, 3)
+    await expect(timer).toHaveAttribute('data-phase', 'running')
+    await expect(page.locator('body')).toBeFocused()
+    await page.keyboard.type('x')
+    await say(page, 4, 0, seconds, 0, 0)
+    await expect(timer).toHaveAttribute('data-phase', 'idle')
+  }
+  await solve(12)
+
+  await page.getByTestId('current-tool-button').click()
+  await page.getByTestId('tool-select-button').click()
+  await page.getByRole('menuitemradio', { name: 'Add Comment', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Comment on the latest solve' }).click()
+  await page.keyboard.type('first')
+  await solve(13)
+  await expect(page.getByRole('textbox', { name: 'Comment on the latest solve' })).toHaveValue('')
+  await expect(page.getByTestId('history-row').nth(1).locator('.history-comment')).toHaveText('first')
+
+  await page.getByTestId('tool-select-button').click()
+  await page.getByRole('menuitemradio', { name: 'Add Tags', exact: true }).click()
+  await page.getByTestId('tag-tool').getByRole('button', { name: 'New tag' }).click()
+  await page.keyboard.type('second')
+  await solve(14)
+  await expect(row.locator('.solve-tags')).toHaveCount(0)
+  await expect(page.getByTestId('history-row').nth(1).locator('.solve-tags')).toHaveText('second')
+})

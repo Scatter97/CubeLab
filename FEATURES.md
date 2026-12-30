@@ -505,7 +505,8 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   at bottom right and bottom left. Further panels stack above them. Click a
   panel to bring it forward. Close it with **×**. Each tool can be open once.
 - The **Function** selector offers **Draw
-  Scramble**, **Seeded Scrambles**, **Time Trend**, **Confirm Time**, **Statistics**, **Time
+  Scramble**, **Seeded Scrambles**, **Time Trend**, **Confirm Time**, **Add Comment**,
+  **Add Tags**, **Statistics**, **Time
   Distribution**, **Daily Statistics**, **Heat Map**, **Metronome**,
   **Scramble Sheet**, **Cross Solver**, **Letter Pairs**, **Today** and, in blindfolded
   sessions, **Memo Check**;
@@ -519,8 +520,8 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   constrained to the timer area; saved position/size is committed at the end of
   the gesture.
 - Open state, geometry and the selected tool persist for each panel. Complete
-  Drive backups carry only the first panel. Panels 2–14 use the same local keys
-  with an extra numbered suffix (`:2` to `:14`).
+  Drive backups carry only the first panel. Panels 2–16 use the same local keys
+  with an extra numbered suffix (`:2` to `:16`).
 - Pointer activity inside the panel is isolated from timer gestures.
 - **Daily Statistics** lists the current session's valid solves over total
   attempts, best and mean for each local calendar day.
@@ -549,6 +550,13 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   centers, it also picks the hold that needs the fewest.
 - **Today** shows the practice goal and the daily mix, or **Set a goal** in that panel.
   Its buttons are off while a solve is timed.
+- **Add Comment** is one box for the latest solve's comment, which saves by itself.
+  Typing on the Timer page goes to it, except Space, keys within half a second of a
+  stop, and typed time entry. **Enter** or **Escape** leaves the box.
+- **Add Tags** adds and removes the latest solve's tags with the solve menu's editor
+  and up to four suggestions. **Enter** or **Escape** in its box adds the tag and closes it.
+- Both open smaller than other tools (120 and 156 px high), can be made larger, are off
+  during a solve, and give the keyboard back to the timer.
 - **Metronome** covers csTimer's metronome (tempo, volume, Start/Stop and
   timed "beep at" times) with an interval in place of BPM. The interval
   (100–10,000 ms) is set by typing, **−** / **+** steps of 10 ms (hold to
@@ -574,9 +582,7 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
 - Shows the newest solve in the active session with its solve number, formatted
   time (raw time plus a `+2` suffix, with raw time shown for DNF), date and
   scramble. Competition sessions include the round and attempt context.
-- **OK**, **+2** and **DNF** update the result. The comment field, shown unless
-  **Settings → Timer → Confirm Time comment box** is off, saves through the
-  normal solve-comment path. Copy actions cover the full solve text and the
+- **OK**, **+2** and **DNF** update the result. Copy actions cover the full solve text and the
   scramble. Delete uses the existing durable deletion/Undo flow.
 - Result changes are locked while the timer or a pending insight state is
   active. An empty session shows a no-solves state. The tool always targets the

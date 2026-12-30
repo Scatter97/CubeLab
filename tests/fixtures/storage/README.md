@@ -493,6 +493,20 @@ compatibility, migration, recovery and checked-adoption suites.
   backup that contains it, without changing data. Before downgrading, choose
   another tool in the first panel.
 
+## Add Comment and Add Tags tool ID safety review
+
+- `cubelab:currentTool:v1` and complete backups gain the values `comment` and `tags`, and
+  panels 15 and 16 may use the `:15` and `:16` keys. No key, field or schema version
+  changes, and no migration or new frozen fixture is needed.
+  `presentationBackup.test.ts` carries both through a backup and restore.
+- Their panels can be 120 and 156 px high. Older builds accept that size and draw the
+  panel at their own minimum.
+- Older builds show their default tool for either value, but refuse to create a complete
+  backup while it is the first panel's saved tool and reject a complete backup that
+  contains it, without changing data. Before downgrading, choose another tool in the
+  first panel.
+- Comments and tags are saved through the same paths as in the solve menu.
+
 ## Solve breakdown section ID safety review
 
 - `analytics.sections` in the settings gains the ID `breakdown`. No key, field or
@@ -581,6 +595,11 @@ compatibility, migration, recovery and checked-adoption suites.
 - Export before downgrading. Older builds reject v33 envelopes, may reject newer
   complete backups, and drop the field from native backups. Use a v33-aware
   build to recover.
+
+Since comments moved to the Add Comment tool (2026-12-30), nothing reads
+`showConfirmTimeComment`. The field is still validated, saved and backed up as before, so
+there is no schema change, a saved choice survives, and an older build that opens the data
+follows it again.
 
 ## Settings v34 safety review — shortcuts, inspection voice and blindfolded inspection
 

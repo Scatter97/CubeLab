@@ -836,11 +836,6 @@ function SettingsContent({
               disabled={settings.timerInputMode === 'mouse'}
               {...toggle('stopWithAnyKey')} />
 
-            <SettingToggle id="show-confirm-time-comment" testId="show-confirm-time-comment" label="Confirm Time comment box"
-              keywords="confirm time comment box note latest solve hide remove"
-              description="Shows a comment box for the latest solve in the Confirm Time tool. Turn it off to leave only OK, +2 and DNF."
-              {...toggle('showConfirmTimeComment')} />
-
             <SettingToggle id="timer-type-to-comment" testId="timer-type-to-comment" label="Type to comment"
               keywords="type typing comment note modal popup floating quick latest solve timer"
               description={settings.solveEntryMode === 'typing'

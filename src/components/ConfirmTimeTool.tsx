@@ -1,10 +1,6 @@
 import { Toggle } from '@/components/ui/controls'
-import { Button, Textarea } from '@/components/ui/elements'
-import type { Ref } from 'react'
-import { useCommentAutosave } from '../hooks/useCommentAutosave'
 import type { Penalty, Solve } from '../types'
 import { formatSolveTime } from '../lib/format'
-import { MAX_SOLVE_COMMENT_LENGTH } from '../lib/sessions'
 
 const PENALTIES = [
   { value: 'none', label: 'OK', testId: 'confirm-time-ok' },
@@ -17,44 +13,7 @@ interface Props {
   solve: Solve | null
   /** Mutations are locked while the timer or a pending save is active. */
   disabled?: boolean
-  /** Show the latest-solve comment box. Defaults to on. */
-  showComment?: boolean
   onSetPenalty?: (id: string, penalty: Penalty) => void
-  onSetComment?: (id: string, comment: string) => boolean | Promise<boolean>
-  onNotify?: (message: string) => void
-  commentRef?: Ref<HTMLTextAreaElement>
-}
-
-function LatestComment({ solve, disabled, onSetComment, onNotify, commentRef }: Props & { solve: Solve }) {
-  const { draft, setDraft, flush, failed } = useCommentAutosave(solve, onSetComment, onNotify)
-  return (
-    <>
-      <Textarea
-        ref={commentRef}
-        className="confirm-time-comment"
-        aria-label="Comment on the latest solve"
-        placeholder="Add a comment"
-        value={draft}
-        maxLength={MAX_SOLVE_COMMENT_LENGTH}
-        disabled={disabled}
-        onChange={event => setDraft(event.target.value)}
-        onBlur={flush}
-        onKeyDown={event => {
-          if (event.nativeEvent.isComposing) return
-          if (event.key !== 'Escape' && (event.key !== 'Enter' || event.shiftKey)) return
-          // Leaving the box saves it and gives Space back to the timer.
-          event.preventDefault()
-          event.currentTarget.blur()
-        }}
-      />
-      {failed ? (
-        <div className="confirm-time-comment-error" role="alert">
-          Comment not saved.{' '}
-          <Button type="button" className="text-button" onClick={flush}>Try again</Button>
-        </div>
-      ) : null}
-    </>
-  )
 }
 
 function groupLabel(solve: Solve | null): string {
@@ -65,11 +24,10 @@ function groupLabel(solve: Solve | null): string {
 
 /**
  * Confirms or corrects the solve that was just recorded: three buttons that
- * fill the panel, optionally above its comment. Copying and deletion live in
- * the solve menu.
+ * fill the panel. Comments and tags have tools of their own; copying and
+ * deletion live in the solve menu.
  */
-export function ConfirmTimeTool(props: Props) {
-  const { solve, disabled = false, showComment = true, onSetPenalty } = props
+export function ConfirmTimeTool({ solve, disabled = false, onSetPenalty }: Props) {
   return (
     <div
       className="confirm-time-tool"
@@ -97,12 +55,6 @@ export function ConfirmTimeTool(props: Props) {
           ))}
         </div>
       </div>
-      {showComment ? (
-        solve ? <LatestComment key={solve.id} {...props} solve={solve} /> : (
-          <Textarea className="confirm-time-comment" aria-label="Comment on the latest solve"
-            placeholder="Add a comment" disabled />
-        )
-      ) : null}
     </div>
   )
 }

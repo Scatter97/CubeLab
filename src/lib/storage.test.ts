@@ -1858,7 +1858,7 @@ it('disables Timer type-to-comment by default and round-trips enabling it', () =
   expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 30, settings: { timerTypeToComment: false } })
 })
 
-it('shows the Confirm Time comment box by default and round-trips hiding it', () => {
+it('keeps the unused Confirm Time comment choice in the record', () => {
   expect(DEFAULT_SETTINGS.showConfirmTimeComment).toBe(true)
   const { showConfirmTimeComment: _comment, ...older } = DEFAULT_SETTINGS
   expect(parseSettingsData(older)).toMatchObject({ showConfirmTimeComment: true })

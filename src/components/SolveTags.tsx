@@ -30,6 +30,8 @@ interface TagEditorProps {
   onNotify: (message: string) => void
   /** Enter, after adding what was typed or the focused suggestion. Closes the menu around the editor. */
   onDone: () => void
+  /** How many tags to suggest. */
+  suggestionLimit?: number
   /** Called when the editor takes more room, so a floating menu can stay on screen. */
   onGrow?: () => void
 }
@@ -38,7 +40,9 @@ interface TagEditorProps {
  * Tags that save as they are added or removed. Key it by solve ID; a half-typed
  * tag belongs to one solve.
  */
-export function TagEditor({ solve, disabled = false, onNotify, onDone, onGrow }: TagEditorProps) {
+export function TagEditor({
+  solve, disabled = false, suggestionLimit = SUGGESTION_LIMIT, onNotify, onDone, onGrow,
+}: TagEditorProps) {
   const tagging = useSolveTags()
   const [open, setOpen] = useState(false)
   const [draft, setDraftState] = useState('')
@@ -109,7 +113,7 @@ export function TagEditor({ solve, disabled = false, onNotify, onDone, onGrow }:
   const keepFocus = (event: MouseEvent) => {
     if (event.detail === 0) root.current?.querySelector<HTMLElement>('input, .tag-editor-open')?.focus()
   }
-  const suggestions = full ? [] : suggestTags(solve, known, draft, SUGGESTION_LIMIT)
+  const suggestions = full ? [] : suggestTags(solve, known, draft, suggestionLimit)
 
   return (
     <div ref={root} className="tag-editor" role="group" aria-label="Tags">

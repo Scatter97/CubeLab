@@ -11,7 +11,7 @@ import {
   useSyncExternalStore,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
-  type Ref,
+  type RefObject,
   type CSSProperties,
 } from 'react'
 import { createPortal } from 'react-dom'
@@ -25,6 +25,7 @@ import { splitMultiScramble } from '../lib/multiScramble'
 import { getEventDefinition, getEventLabel, hasScrambleNet, isBlindfoldedEvent, isUnscrambledEvent } from '../lib/events'
 import {
   clampToolPanelLayout,
+  isCompactTool,
   resizeToolPanelLayout,
   toolPanelMinimum,
   type StageSize,
@@ -48,6 +49,7 @@ import type { AverageTrimming } from '../types'
 import { TimeTrend } from './TimeTrend'
 import { ConfirmTimeTool } from './ConfirmTimeTool'
 import { HeatMapTool } from './HeatMapTool'
+import { CommentTool, TagTool } from './LatestSolveTools'
 import {
   DailyStatsTool,
   DistributionTool,
@@ -330,11 +332,9 @@ interface Props {
   onSetPenalty?: (id: string, penalty: Penalty) => void
   onSetComment?: (id: string, comment: string) => boolean | Promise<boolean>
   onNotify?: (message: string) => void
-  /** Show Confirm Time's comment box. Defaults to on. */
-  showConfirmTimeComment?: boolean
   today?: TodayProps
-  /** Confirm Time's comment box, focused when typing starts elsewhere. */
-  commentRef?: Ref<HTMLTextAreaElement>
+  /** Add Comment's text box, focused when typing starts elsewhere. */
+  commentRef?: RefObject<HTMLTextAreaElement | null>
   /** Lettering and buffers of the blindfolded tools; `null` until chosen. */
   blindSetup?: BlindSetup | null
   onBlindSetup?: (setup: BlindSetup) => void
@@ -361,7 +361,7 @@ export function ToolPanel({
   scramble, event, cubeSize, seed, seedNumber = null, mode, onSelectMode, rotate3d = false, activeTool, onSelectTool,
   sessions = [], activeSessionId = '', solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING,
   timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty, onSetComment, onNotify,
-  showConfirmTimeComment = true, commentRef, today,
+  commentRef, today,
   blindSetup = null, onBlindSetup = ignore, onOpenBlindSetup,
   panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized,
 }: Props) {
@@ -679,6 +679,7 @@ export function ToolPanel({
       data-resize-edge={resizeEdge}
       data-anchor={panelId || renderedLayout ? undefined : slot % 2 ? 'left' : 'right'}
       data-front={inFront || undefined}
+      data-compact={!panelId && isCompactTool(activeTool) ? '' : undefined}
       onPointerDownCapture={onActivate}
       onFocusCapture={onActivate}
       style={renderedLayout ? (panelId ? {
@@ -801,12 +802,13 @@ export function ToolPanel({
           <ConfirmTimeTool
             solve={solves[0] ?? null}
             disabled={timerActive}
-            showComment={showConfirmTimeComment}
             onSetPenalty={onSetPenalty}
-            onSetComment={onSetComment}
-            onNotify={onNotify}
-            commentRef={showConfirmTimeComment ? commentRef : undefined}
           />
+        ) : activeTool === 'comment' ? (
+          <CommentTool solve={solves[0] ?? null} disabled={timerActive}
+            onSetComment={onSetComment} onNotify={onNotify} boxRef={commentRef} />
+        ) : activeTool === 'tags' ? (
+          <TagTool solve={solves[0] ?? null} disabled={timerActive} onNotify={onNotify ?? ignore} />
         ) : activeTool === 'statistics' ? (
           <StatisticsTool solves={solves} />
         ) : activeTool === 'distribution' ? (

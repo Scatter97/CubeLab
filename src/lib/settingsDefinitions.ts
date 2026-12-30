@@ -266,7 +266,7 @@ const SETTING_DEFINITIONS: SettingDefinitions = {
   stopWithAnyKey: toggle(false),
   // v1–30 did not open a floating comment modal when typing on the Timer page.
   timerTypeToComment: toggle(false),
-  // v1–32 always showed the Confirm Time comment box.
+  // Not used since the Add Comment tool replaced Confirm Time's box. It stays so the record and backups keep their format.
   showConfirmTimeComment: toggle(true),
   // v1–33 had no shortcuts. Absent means on, as nothing else used these keys.
   keyboardShortcuts: toggle(true),

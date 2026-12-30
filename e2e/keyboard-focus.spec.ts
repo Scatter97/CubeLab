@@ -133,7 +133,7 @@ test('any key stops the timer while a clicked tool button has the focus', async 
 
 test('typing a comment after choosing a session does not reach the list', async ({ page }) => {
   await open(page)
-  await openTool(page, 'Confirm Time')
+  await openTool(page, 'Add Comment')
   await page.getByTestId('session-select').click()
   await page.getByTestId('session-option-two').click()
   await page.keyboard.type('nice')

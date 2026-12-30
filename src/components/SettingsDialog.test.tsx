@@ -581,15 +581,6 @@ it('hides column editing on phones, which never show the table', () => {
   }
 })
 
-it('toggles the Confirm Time comment box', () => {
-  const onChange = vi.fn()
-  renderSettings({ onChange })
-  const toggle = screen.getByTestId('show-confirm-time-comment')
-  expect(toggle).toBeChecked()
-  fireEvent.click(toggle)
-  expect(onChange).toHaveBeenCalledWith({ showConfirmTimeComment: false })
-})
-
 it('lists the keyboard shortcuts and turns them off', () => {
   const onChange = vi.fn()
   renderSettings({ onChange })

@@ -47,7 +47,7 @@ async function selectTool(page: import('@playwright/test').Page, name: string) {
 test('tool panel offers the csTimer-style extras without arming the timer', async ({ page, browserName }) => {
   await waitForApp(page)
   await page.getByTestId('tool-select-button').click()
-  await expect(page.getByRole('menuitemradio')).toHaveCount(13)
+  await expect(page.getByRole('menuitemradio')).toHaveCount(15)
   await page.keyboard.press('Escape')
 
   await selectTool(page, 'Confirm Time')
@@ -277,6 +277,8 @@ test('every tool stays readable at its minimum size', async ({ page }) => {
     ['Seeded Scrambles', 180, 220],
     ['Time Trend', 180, 200],
     ['Confirm Time', 150, 170],
+    ['Add Comment', 150, 120],
+    ['Add Tags', 180, 156],
     ['Statistics', 180, 200],
     ['Time Distribution', 150, 170],
     ['Daily Statistics', 180, 200],
@@ -286,7 +288,8 @@ test('every tool stays readable at its minimum size', async ({ page }) => {
     ['Letter Pairs', 210, 240],
     ['Today', 210, 240],
   ] as const
-  await selectTool(page, 'Draw Scramble')
+  // The smallest tool, so that every other one has to grow.
+  await selectTool(page, 'Add Comment')
   const handle = (await page.getByTestId('tool-panel-resize-handle').boundingBox())!
   await page.mouse.move(handle.x + 6, handle.y + 6)
   await page.mouse.down()
@@ -303,7 +306,7 @@ test('every tool stays readable at its minimum size', async ({ page }) => {
     expect(Math.abs(box.x + box.width - smallest.x - smallest.width)).toBeLessThanOrEqual(1)
     expect(Math.abs(box.y + box.height - smallest.y - smallest.height)).toBeLessThanOrEqual(1)
     const hidden = await panel.locator('.scramble-draw-stage').evaluate((stage) =>
-      [stage, ...stage.querySelectorAll('.tool-scroll, .time-trend, .tool-stat-grid > div')]
+      [stage, ...stage.querySelectorAll('.tool-scroll, .tag-tool, .comment-tool, .time-trend, .tool-stat-grid > div')]
         .filter((node) => node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1)
         .map((node) => node.className || node.tagName))
     expect([name, hidden]).toEqual([name, []])
@@ -314,7 +317,7 @@ test('Confirm Time buttons fill the panel and grow with it', async ({ page }) =>
   await waitForApp(page)
   await selectTool(page, 'Confirm Time')
   const tool = page.getByTestId('confirm-time-tool')
-  const comment = tool.getByRole('textbox', { name: 'Comment on the latest solve' })
+  await expect(tool.getByRole('textbox')).toHaveCount(0)
   const measure = () => tool.evaluate((element) => {
     const area = element.querySelector('.confirm-time-results')!.getBoundingClientRect()
     const buttons = [...element.querySelectorAll('button')]
@@ -338,7 +341,6 @@ test('Confirm Time buttons fill the panel and grow with it', async ({ page }) =>
 
   await resize(600, 600)
   const small = await measure()
-  expect((await comment.boundingBox())!.height).toBeGreaterThanOrEqual(30)
   await resize(-60, -160)
   const tall = await measure()
   await resize(-200, 100)
@@ -356,9 +358,13 @@ test('Confirm Time buttons fill the panel and grow with it', async ({ page }) =>
   }
 })
 
-test('typing with Confirm Time open comments on the latest solve and leaves Space to the timer', async ({ page }) => {
+test('typing with Add Comment open comments on the latest solve and leaves Space to the timer', async ({ page }) => {
   await waitForApp(page)
-  await selectTool(page, 'Confirm Time')
+  await selectTool(page, 'Add Comment')
+  await page.getByTestId('current-tool-button').click()
+  const second = page.locator('#tool-panel-2')
+  await second.getByTestId('tool-select-button').click()
+  await page.getByRole('menuitemradio', { name: 'Confirm Time', exact: true }).click()
   const timer = page.locator(TIMER)
   const comment = page.getByRole('textbox', { name: 'Comment on the latest solve' })
   const rowComment = page.getByTestId('history-row').first().locator('.history-comment')
@@ -380,7 +386,7 @@ test('typing with Confirm Time open comments on the latest solve and leaves Spac
   await expect(comment).not.toBeFocused()
   await expect(rowComment).toHaveText('good cross!')
 
-  // An open solve menu keeps its keys in its own comment box, not Confirm Time's.
+  // An open solve menu keeps its keys in its own comment box, not the tool's.
   await page.getByTestId('history-main').first().click()
   const menu = page.getByRole('menu', { name: 'Solve 1 actions' })
   await expect(menu).toBeVisible()
@@ -411,35 +417,91 @@ test('typing with Confirm Time open comments on the latest solve and leaves Spac
   await expect(comment).toHaveValue('b')
 })
 
-test('hiding the Confirm Time comment box leaves only the result buttons', async ({ page }) => {
+test('Add Tags tags the latest solve and gives the keyboard back to the timer', async ({ page }) => {
   await waitForApp(page)
-  await selectTool(page, 'Confirm Time')
-  const comment = page.getByRole('textbox', { name: 'Comment on the latest solve' })
-  await expect(comment).toBeVisible()
+  await selectTool(page, 'Add Tags')
+  const timer = page.locator(TIMER)
+  const tool = page.getByTestId('tag-tool')
+  const tags = page.getByTestId('history-row').first().locator('.solve-tags')
+  const solve = async (count: string) => {
+    await page.keyboard.down('Space')
+    await expect(timer).toHaveAttribute('data-phase', 'ready')
+    await page.keyboard.up('Space')
+    await expect(timer).toHaveAttribute('data-phase', 'running')
+    // Nothing in the tool works during a solve.
+    await expect(tool.getByRole('textbox')).toHaveCount(0)
+    for (const button of await tool.getByRole('button').all()) await expect(button).toBeDisabled()
+    await page.waitForTimeout(100)
+    await page.keyboard.press('Space')
+    await expect(timer).toHaveAttribute('data-phase', 'idle')
+    await expect(page.getByTestId('solve-count')).toHaveText(count)
+    // The timer ignores a press for 250 ms after a stop.
+    await page.waitForTimeout(300)
+  }
 
-  await page.getByTestId('settings-button').click()
-  await page.getByTestId('settings-category-timer').click()
-  const toggle = page.getByTestId('show-confirm-time-comment')
-  await expect(toggle).toBeChecked()
-  await toggle.click()
-  await expect(toggle).not.toBeChecked()
+  await tool.getByRole('button', { name: 'Add tag PLL Skip' }).click()
+  await expect(tags).toContainText('PLL Skip')
+  await solve('2')
+
+  // Spaces typed in the box belong to the tag. Enter saves it and closes the box.
+  await tool.getByRole('button', { name: 'New tag' }).click()
+  await expect(tool.getByRole('textbox', { name: 'New tag' })).toBeFocused()
+  await page.keyboard.type('my new cube')
+  await expect(timer).toHaveAttribute('data-phase', 'idle')
+  await page.keyboard.press('Enter')
+  await expect(tool.getByRole('textbox')).toHaveCount(0)
+  await expect(tags).toHaveText('my new cube')
+  await expect(page.locator('body')).toBeFocused()
+  await solve('3')
+
+  // Escape keeps what was typed, as it does for a comment.
+  await tool.getByRole('button', { name: 'New tag' }).click()
+  await page.keyboard.type('pop')
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden()
-
-  await expect(comment).toHaveCount(0)
-  await expect(page.getByTestId('confirm-time-ok')).toBeVisible()
-  await expect(page.getByTestId('confirm-time-plus-two')).toBeVisible()
-  await expect(page.getByTestId('confirm-time-dnf')).toBeVisible()
-  await page.getByTestId('confirm-time-plus-two').click()
-  await expect(page.getByTestId('history-row').first()).toContainText('14.34')
-
-  await page.locator('.session-caption').click()
-  await page.keyboard.type('no box')
-  await expect(page.getByRole('textbox', { name: 'Comment on the latest solve' })).toHaveCount(0)
-  await expect(page.getByTestId('history-row').first().locator('.history-comment')).toHaveCount(0)
+  await expect(tags).toHaveText('pop')
+  await tool.getByRole('button', { name: 'Remove tag pop' }).click()
+  await expect(tags).toHaveCount(0)
+  await solve('4')
 })
 
-test('typed time entry never moves typing into the Confirm Time comment', async ({ page }) => {
+test('the small tools open small, and stay so beside and above other panels', async ({ page }) => {
+  await waitForApp(page)
+  await selectTool(page, 'Add Comment')
+  const add = page.getByTestId('current-tool-button')
+  const panels = page.getByTestId('tool-panel')
+  expect((await panels.boundingBox())!.height).toBe(120)
+  await add.click()
+  await panels.last().getByTestId('tool-select-button').click()
+  await page.getByRole('menuitemradio', { name: 'Add Tags', exact: true }).click()
+  expect((await panels.last().boundingBox())!.height).toBe(156)
+  const bottoms = await panels.evaluateAll(all => all.map(panel => panel.getBoundingClientRect().bottom))
+  expect(bottoms[0]).toBeCloseTo(bottoms[1], 0)
+  // Another tool in the same panel gets its normal height back.
+  await panels.first().getByTestId('tool-select-button').click()
+  await page.getByRole('menuitemradio', { name: 'Statistics', exact: true }).click()
+  expect((await panels.first().boundingBox())!.height).toBeGreaterThanOrEqual(200)
+})
+
+test('a saved choice to hide the old comment box changes nothing now', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('hidden-seeded')) return
+    sessionStorage.setItem('hidden-seeded', '1')
+    localStorage.setItem('cubelab:settings:v1', JSON.stringify({
+      version: 40, settings: { inspectionEnabled: false, showConfirmTimeComment: false },
+    }))
+  })
+  await waitForApp(page)
+  await selectTool(page, 'Confirm Time')
+  await expect(page.getByTestId('confirm-time-tool').getByRole('textbox')).toHaveCount(0)
+  await selectTool(page, 'Add Comment')
+  await expect(page.getByRole('textbox', { name: 'Comment on the latest solve' })).toBeEnabled()
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('settings-category-timer').click()
+  await expect(page.getByTestId('timer-type-to-comment')).toBeVisible()
+  await expect(page.getByText('Confirm Time comment box')).toHaveCount(0)
+})
+
+test('typed time entry never moves typing into the Add Comment box', async ({ page }) => {
   await page.addInitScript(() => {
     if (sessionStorage.getItem('typed-seeded')) return
     sessionStorage.setItem('typed-seeded', '1')
@@ -448,7 +510,7 @@ test('typed time entry never moves typing into the Confirm Time comment', async 
     }))
   })
   await waitForApp(page)
-  await selectTool(page, 'Confirm Time')
+  await selectTool(page, 'Add Comment')
   const comment = page.getByRole('textbox', { name: 'Comment on the latest solve' })
   await page.locator('.session-caption').click()
   await page.keyboard.type('a')
@@ -478,7 +540,7 @@ test('saving a comment or a penalty never blinks the open tool', async ({ page }
   const locks = () => page.evaluate(() => (window as unknown as { __locks: number }).__locks)
   const row = page.getByTestId('history-row').first()
 
-  for (const [name, text] of [['Confirm Time', 'one'], ['Time Trend', 'two'], ['Heat Map', 'three']] as const) {
+  for (const [name, text] of [['Add Comment', 'one'], ['Add Tags', 'tagged'], ['Confirm Time', 'result'], ['Time Trend', 'two'], ['Heat Map', 'three']] as const) {
     await selectTool(page, name)
     await page.getByTestId('history-main').first().click()
     await page.getByRole('menuitem', { name: /^(Add|Edit) comment$/ }).click()
@@ -493,13 +555,18 @@ test('saving a comment or a penalty never blinks the open tool', async ({ page }
 
   await selectTool(page, 'Confirm Time')
   await watch()
+  await page.getByTestId('confirm-time-plus-two').click()
+  await expect(row).toContainText('14.34')
+  await expect(page.getByTestId('confirm-time-plus-two')).toBeFocused()
+  await page.waitForTimeout(100)
+  expect(await locks()).toBe(0)
+
+  await selectTool(page, 'Add Comment')
+  await watch()
   const comment = page.getByRole('textbox', { name: 'Comment on the latest solve' })
   await comment.fill('four')
   await expect(row.locator('.history-comment')).toHaveText('four')
   await expect(comment).toBeFocused()
-  await page.getByTestId('confirm-time-plus-two').click()
-  await expect(row).toContainText('14.34')
-  await expect(page.getByTestId('confirm-time-plus-two')).toBeFocused()
   await page.waitForTimeout(100)
   expect(await locks()).toBe(0)
 })
@@ -532,6 +599,8 @@ test('every tool reflows during a resize gesture before release', async ({ page 
     ['Seeded Scrambles', '.seeded-scrambles-actions'],
     ['Time Trend', '.time-trend-chart'],
     ['Confirm Time', '[data-testid="confirm-time-tool"]'],
+    ['Add Comment', '[data-testid="comment-tool"]'],
+    ['Add Tags', '[data-testid="tag-tool"]'],
     ['Statistics', '.tool-stat-grid'],
     ['Time Distribution', '.tool-bars'],
     ['Daily Statistics', '.tool-table'],
@@ -539,6 +608,13 @@ test('every tool reflows during a resize gesture before release', async ({ page 
     ['Metronome', '.metronome-tempo'],
     ['Scramble Sheet', '.scramble-sheet-setup'],
   ] as const
+
+  // Start wide enough that no tool reaches its narrowest size on the way.
+  const start = (await page.getByTestId('tool-panel-resize-handle').boundingBox())!
+  await page.mouse.move(start.x + 6, start.y + 6)
+  await page.mouse.down()
+  await page.mouse.move(start.x - 34, start.y - 34, { steps: 2 })
+  await page.mouse.up()
 
   for (const [name, selector] of tools) {
     await selectTool(page, name)
@@ -866,8 +942,8 @@ test('crowded panels can be brought forward and the add button returns after clo
   await waitForApp(page)
   const add = page.getByTestId('current-tool-button')
   const panels = page.getByTestId('tool-panel')
-  for (let i = 1; i < 13; i++) await add.click()
-  await expect(panels).toHaveCount(13)
+  for (let i = 1; i < 15; i++) await add.click()
+  await expect(panels).toHaveCount(15)
   await expect(add).toBeDisabled()
   for (const close of await panels.getByTestId('tool-panel-close').all()) {
     await close.click({ trial: true })
@@ -875,10 +951,10 @@ test('crowded panels can be brought forward and the add button returns after clo
   const trend = page.locator('.tool-panel[data-tool="timeTrend"]')
   await trend.getByTestId('tool-select-button').click()
   await expect(trend).toHaveAttribute('data-front', 'true')
-  await expect(trend.getByRole('menuitemradio', { disabled: true })).toHaveCount(12)
+  await expect(trend.getByRole('menuitemradio', { disabled: true })).toHaveCount(14)
   await page.keyboard.press('Escape')
   await trend.getByTestId('tool-panel-close').click()
-  await expect(panels).toHaveCount(12)
+  await expect(panels).toHaveCount(14)
   await expect(add).toBeEnabled()
   await add.click()
   await expect(trend).toBeVisible()

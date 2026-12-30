@@ -26,7 +26,7 @@ interface TimerKeyboardOptions {
   canComment: boolean
   openQuickComment: () => void
   timeEntryRef: RefObject<HTMLInputElement | null>
-  confirmCommentRef: RefObject<HTMLTextAreaElement | null>
+  commentToolRef: RefObject<HTMLTextAreaElement | null>
   press: (input: TimerInput) => void
   release: (input: TimerInput) => void
   cancel: () => void
@@ -46,7 +46,7 @@ export function useTimerKeyboard({
   canComment,
   openQuickComment,
   timeEntryRef,
-  confirmCommentRef,
+  commentToolRef,
   press,
   release,
   cancel,
@@ -130,9 +130,9 @@ export function useTimerKeyboard({
         return
       }
 
-      // Typing with Confirm Time open writes the latest solve's comment. Space
+      // Typing with Add Comment open writes the latest solve's comment. Space
       // stays with the timer, and keys struck while stopping it are ignored.
-      const comment = confirmCommentRef.current
+      const comment = commentToolRef.current
       if (
         comment && view === 'timer' && !isActive && !event.repeat &&
         event.key.length === 1 && event.key !== ' ' &&
@@ -148,7 +148,7 @@ export function useTimerKeyboard({
       }
 
       // Optional Timer page type-to-comment opens a floating comment modal for
-      // the latest solve when Confirm Time's comment box is not available.
+      // the latest solve when the Add Comment tool is not open.
       if (
         canComment &&
         !comment &&
@@ -221,7 +221,7 @@ export function useTimerKeyboard({
         return status === 'running' && stopWithAnyKey && inputMode !== 'mouse' &&
           event.key !== 'Tab' && event.key !== 'Escape' && !isModifierKey(event.key)
       }
-      return view === 'timer' && event.key.length === 1 && (canComment || confirmCommentRef.current !== null)
+      return view === 'timer' && event.key.length === 1 && (canComment || commentToolRef.current !== null)
     }
     // Runs before the control sees the key, so a list cannot open on it.
     const handleClickedControl = (event: KeyboardEvent) => {
@@ -288,7 +288,7 @@ export function useTimerKeyboard({
     canComment,
     canStart,
     cancel,
-    confirmCommentRef,
+    commentToolRef,
     inputMode,
     modalOpen,
     openQuickComment,

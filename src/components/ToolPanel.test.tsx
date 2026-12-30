@@ -136,7 +136,7 @@ describe('ToolPanel', () => {
     expect(menu).toHaveAttribute('aria-label', 'Function')
 
     const options = screen.getAllByRole('menuitemradio')
-    expect(options).toHaveLength(13)
+    expect(options).toHaveLength(15)
     expect(options.map((o) => o.textContent?.trim())).toContain('Draw Scramble✓')
     expect(options.map((o) => o.textContent?.trim())).toContain('Time Trend')
     expect(options.map((o) => o.textContent?.trim())).toContain('Metronome')

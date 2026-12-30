@@ -3,6 +3,8 @@ export type CurrentTool =
   | 'seededScrambles'
   | 'timeTrend'
   | 'confirmTime'
+  | 'comment'
+  | 'tags'
   | 'statistics'
   | 'distribution'
   | 'dailyStats'
@@ -49,6 +51,16 @@ export const TOOL_OPTIONS: readonly ToolOption[] = [
     id: 'confirmTime',
     label: 'Confirm Time',
     description: 'Confirm or correct the latest solve',
+  },
+  {
+    id: 'comment',
+    label: 'Add Comment',
+    description: 'Write a comment on the latest solve',
+  },
+  {
+    id: 'tags',
+    label: 'Add Tags',
+    description: 'Tag the latest solve',
   },
   {
     id: 'statistics',

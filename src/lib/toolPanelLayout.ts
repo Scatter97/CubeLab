@@ -39,10 +39,12 @@ const DEFAULT_MINIMUM: ToolPanelMinimum = {
   height: TOOL_PANEL_MIN_HEIGHT,
 }
 
-/** Tools whose content needs more room than the shared minimum to be readable. */
+/** Tools whose content needs more room than the shared minimum to be readable, or less. */
 const TOOL_MINIMUMS: Partial<Record<CurrentTool, ToolPanelMinimum>> = {
   seededScrambles: { width: 180, height: 220 },
   timeTrend: { width: 180, height: 200 },
+  comment: { width: 150, height: 120 },
+  tags: { width: 180, height: 156 },
   statistics: { width: 180, height: 200 },
   dailyStats: { width: 180, height: 200 },
   heatMap: { width: 180, height: 200 },
@@ -55,6 +57,11 @@ const TOOL_MINIMUMS: Partial<Record<CurrentTool, ToolPanelMinimum>> = {
 
 export function toolPanelMinimum(tool: CurrentTool): ToolPanelMinimum {
   return TOOL_MINIMUMS[tool] ?? DEFAULT_MINIMUM
+}
+
+/** Small tools open at their minimum height instead of the height of the others. */
+export function isCompactTool(tool: CurrentTool): boolean {
+  return tool === 'comment' || tool === 'tags'
 }
 
 const LAYOUT_KEYS = ['x', 'y', 'width', 'height'] as const

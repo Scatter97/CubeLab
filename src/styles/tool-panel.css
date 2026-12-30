@@ -133,6 +133,17 @@
   background: var(--surface);
 }
 
+/* Small tools stay on the grid of the others. Where rows overlap, one keeps its
+   header level with them so the panel below does not cover it. */
+.timer-stage .tool-panel[data-anchor][data-compact] {
+  height: min(var(--tool-min-height), var(--tool-space));
+  bottom: min(
+    100% - var(--tool-min-height),
+    var(--tool-base) + var(--tool-row) * var(--tool-step) + min(1, var(--tool-row)) *
+      min(var(--tool-height) - var(--tool-min-height), var(--tool-height) + var(--draw-panel-gap) - var(--tool-step))
+  );
+}
+
 .workspace.is-phone .tool-panel[data-anchor] {
   --tool-height: clamp(200px, 38%, 250px);
   width: min(25%, 220px);

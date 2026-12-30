@@ -809,7 +809,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const typedEntry = view === 'timer' && settings.solveEntryMode === 'typing' && !timerActive && !phases
   const virtualCube = view === 'timer' && activeEvent === 'virtual' && !phases
   const timeEntryRef = useRef<HTMLInputElement | null>(null)
-  const confirmCommentRef = useRef<HTMLTextAreaElement | null>(null)
+  const commentToolRef = useRef<HTMLTextAreaElement | null>(null)
   const detailIndex = solveDetails && solveDetails.sessionId === activeSession.id && view === 'timer'
     ? solves.findIndex(solve => solve.id === solveDetails.id) : -1
   // A replacement, deletion or session switch must never retarget an open editor.
@@ -1691,7 +1691,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     canComment: settings.timerTypeToComment && latestSolveId !== null,
     openQuickComment,
     timeEntryRef,
-    confirmCommentRef,
+    commentToolRef,
     press: timerPress,
     release: timerRelease,
     cancel: timerCancel,
@@ -2064,8 +2064,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 onSetComment={handleSetComment}
                 onNotify={handleNotify}
                 today={today}
-                showConfirmTimeComment={settings.showConfirmTimeComment}
-                commentRef={confirmCommentRef}
+                commentRef={commentToolRef}
                 blindSetup={settings.blind}
                 onBlindSetup={setBlindSetup}
                 onOpenBlindSetup={() => setBlindSetupOpen(true)}

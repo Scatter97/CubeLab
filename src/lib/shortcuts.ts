@@ -9,7 +9,7 @@ export type ShortcutAction =
 /**
  * Shown in Settings. Browsers and Zen leave these combinations alone; Ctrl or
  * Alt with a digit alone switches browser tabs. A plain key would start a
- * comment while Confirm Time or Type to comment is on.
+ * comment while Add Comment is open or Type to comment is on.
  */
 export const SHORTCUT_HELP: readonly { keys: string; label: string }[] = [
   { keys: 'Ctrl+Shift+1', label: 'Set the last solve to OK' },

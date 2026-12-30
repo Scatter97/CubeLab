@@ -5,6 +5,23 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Add Comment and Add Tags — 2026-12-30 (not released)
+
+Confirm Time is only OK, +2 and DNF again, and its comment setting is gone. Two small tools in
+the Function menu act on the latest solve (`src/components/LatestSolveTools.tsx`): **Add
+Comment** (150 × 120 px at least) and **Add Tags** (180 × 156), with the solve menu's tag
+editor. A new panel opens them at that height (`isCompactTool`); a panel with a saved size keeps
+it. Typing goes to Add Comment while it is open. Enter and Escape give the keyboard back, and
+both are off during a solve. `showConfirmTimeComment` stays in settings v40 unread, so no
+schema changes; the new tool IDs are reviewed in `tests/fixtures/storage/README.md`.
+
+**Verification** — typecheck, lint (0 errors) and the full Vitest suite (2,877 in 235 files) pass.
+Chromium passes `tools`, `keyboard-focus`, `bluetooth-timer`, `solve-tags`, `draw-scramble`,
+`typed-entry`, `phone-layout` and `quick-comment`; before the last rebase also `cstimer-layout`,
+`timer`, `accessibility`, `blind-tools`, `shortcuts` and `experimental-ui`. The new tests also pass
+in Firefox and WebKit. Looked at in light, dark, the csTimer layout, a phone size and with 15
+panels open. Not run: the rest of the Playwright suite and a real phone.
+
 ## Renaming tags — 2026-12-30 (0.34.261230:0)
 
 **Settings → Statistics → Tags** lists every tag and renames one on all its solves, in all
@@ -56,6 +73,24 @@ No stored format changes.
 Chromium, Firefox and WebKit (7 each). The related Chromium specs for the timer, tools,
 layouts, sessions, comments, shortcuts, Training and Bluetooth pass; three of their tests
 were corrected. The full Vitest suite passes. Not run: the full Playwright suite.
+
+## Recent tags as pills — 2026-12-30 (not released)
+
+Every solve menu shows the tags used last as **+ name** pills, and a **+** pill that opens the
+box for a new one, so **Add tags** is gone from the action menu. `recentTags` in
+`src/lib/solveTags.ts` reads the order from the solves (`fieldUpdates.tags`, else the solve's
+date), so nothing new is stored. Five fit in about two rows. Cubes from 3×3 up, except
+blindfolded, always offer `OLL Skip` and `PLL Skip` among them (`hasLastLayerSteps`).
+<kbd>Enter</kbd> adds a tag and closes the menu; a click keeps it open. Capital letters now
+matter in tags (owner decision). Sessions stay v10; the note is in
+`tests/fixtures/storage/README.md`.
+
+**Verification** — typecheck, lint (0 errors) and the full Vitest suite (2,865 in 233 files) pass.
+Chromium passes `solve-tags`, `cstimer-solves`, `quick-comment`, `solve-selection`,
+`session-management`, `phased-sessions`, `phone-layout`, `accessibility`, `competition`, `pb-card`
+and `analytics` (118). Looked at in light and dark at 1280, 412 and 360 pixels wide, in all three
+solve menus. Not run: Firefox, WebKit, the rest of the Playwright suite and a real phone.
+
 
 ## Goals beside Weekly recap — 2026-12-30 (0.32.261230:0)
 

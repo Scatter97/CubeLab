@@ -73,6 +73,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Session CSV export | `src/lib/sessionCsv.ts`, `src/components/CsvExportPanel.tsx` |
 | PB cards | `src/lib/personalBests.ts`, `src/lib/pbCard.ts`, `src/lib/pbCardImage.ts`, `src/components/PbCardDialog.tsx`, `e2e/pb-card.spec.ts` |
 | PB celebration, its label with Share, and which bests show it | `src/lib/celebration.ts`, `src/components/BestLabel.tsx`, `src/components/PbCelebration.tsx`, `src/components/PbCelebrationCanvas.tsx`, `src/components/PersonalBestSettings.tsx`, `e2e/pb-celebration.spec.ts` |
+| Add Comment and Add Tags tools | `src/components/LatestSolveTools.tsx`, `src/hooks/useCommentAutosave.ts`, `src/components/SolveTags.tsx`, `e2e/tools.spec.ts` |
 | Phased sessions | `src/lib/phases.ts`, `src/timer/machine.ts`, `src/components/PhaseFields.tsx`, `src/components/PhaseStrip.tsx`, `src/components/PhaseTimes.tsx`, `e2e/phased-sessions.spec.ts` |
 | Solve tags, their Analytics filter and renaming | `src/lib/solveTags.ts`, `src/hooks/useSolveTags.ts`, `src/hooks/useTagRename.ts`, `src/components/SolveTags.tsx`, `src/components/TagSettings.tsx`, `src/components/AnalyticsTagFilter.tsx`, `e2e/solve-tags.spec.ts`, `e2e/tag-rename.spec.ts` |
 | Backup and csTimer parsing | `src/lib/backup.ts`, `src/lib/portableBackup.ts`, `src/lib/training/backupSection.ts`, `src/lib/csTimerImport.ts` |

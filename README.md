@@ -206,9 +206,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   csTimer's readable trend framing.
 - **Additional floating tools** selected from the same **Function** menu:
   **Confirm Time** sets the latest solve to OK, +2 or DNF with three large
-  buttons and, unless **Settings → Timer → Confirm Time comment box** is off,
-  has a box for its comment; with the panel open and the box shown, just start
-  typing to fill that box; **Statistics** summarizes the session, keeps an all-DNF
+  buttons; **Add Comment** is a small box for the latest solve's comment, and with
+  it open you can just start typing; **Add Tags** is a small panel that adds and
+  removes the latest solve's tags; **Statistics** summarizes the session, keeps an all-DNF
   session visible with its real counts and unavailable time metrics, and uses
   only valid times for time statistics; **Time Distribution** shows each occupied
   range in seconds, its count and **Streak/Total**. For example, 77/7,183
@@ -417,13 +417,10 @@ including interaction rules, settings defaults, session overrides and persistenc
   After a stop, Timer and Training ignore new timing presses for 250 ms so
   a double tap cannot start another solve or inspection. A press during this
   interval stays ignored even if held longer. The result saves immediately.
-- **Settings → Timer → Confirm Time comment box** (on by default) shows a
-  comment box for the latest solve in the Confirm Time tool. Turn it off to
-  leave only **OK**, **+2** and **DNF**.
 - **Settings → Timer → Type to comment** (off by default; disabled while
   **Add solves by** is **Typing**) lets typing on an idle Timer page open a
-  floating comment modal for the latest solve when Confirm Time's comment box
-  is not available.
+  floating comment modal for the latest solve when the Add Comment tool
+  is not open.
   Press <kbd>Enter</kbd> to save and close, <kbd>Shift</kbd>+<kbd>Enter</kbd>
   for a new line, or click outside the modal (or press <kbd>Esc</kbd>) to
   dismiss. Space still starts the timer and keys struck right after stopping a
@@ -1013,7 +1010,8 @@ and wider).
 | Show an extreme slow solve on the Y axis | Open **Settings → Statistics → Time Trend preferences** and choose **Y scale: Full range** |
 | Adjust the Time Trend Auto cutoff | Open **Settings → Statistics → Time Trend preferences** and choose **Gentle**, **Standard**, or **Strong** |
 | Confirm the latest solve | Select **Function → Confirm Time**, then choose **OK**, **+2** or **DNF** |
-| Comment on the latest solve | With **Confirm Time** open, the comment box shown, and the timer stopped, start typing; <kbd>Enter</kbd> or <kbd>Escape</kbd> saves and gives <kbd>Space</kbd> back to the timer. With **Add solves by → Typing**, click the box first. Hide the box with **Settings → Timer → Confirm Time comment box** |
+| Comment on the latest solve | Select **Function → Add Comment** and, with the timer stopped, start typing; <kbd>Enter</kbd> or <kbd>Escape</kbd> saves and gives <kbd>Space</kbd> back to the timer. With **Add solves by → Typing**, click the box first |
+| Tag the latest solve | Select **Function → Add Tags**, then press a tag, or **+** to type a new one. <kbd>Enter</kbd> or <kbd>Escape</kbd> adds it and gives <kbd>Space</kbd> back to the timer |
 | Review session statistics or distribution | Select **Function → Statistics**, **Time Distribution**, **Daily Statistics**, or **Heat Map** |
 | Share scrambles with a seed | Select **Function → Seeded Scrambles**, enter a seed and press **Start**. **Copy** gives the code to share, and **Stop** returns to random scrambles |
 | Make a sheet of scrambles | Select **Function → Scramble Sheet**, choose the event and how many, then **Make**. **Copy** or **Print** the result |
@@ -2158,7 +2156,7 @@ the migration source and are not written again as the live collection.
 - The background picture is a JPEG copy, at most 2,560 pixels on its longer side
   and 2 MB, in its own IndexedDB database, `cubelab-background`, with its strength.
   Device-local: it is in no backup, and Reset All Site Data removes it.
-- Panels 2–14 use the same three key names with a numbered suffix, such as
+- Panels 2–16 use the same three key names with a numbered suffix, such as
   `cubelab:toolPanelLayout:v1:2`. These preferences stay local, survive reload
   and are removed by Reset All Site Data. A restored first panel takes
   priority if another panel was using the same tool.
