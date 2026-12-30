@@ -158,15 +158,16 @@
 }
 
 .history-row {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 5px;
   align-items: center;
-  padding: 7px 6px;
+  padding: 7px 6px 8px;
   cursor: pointer;
-  border-bottom: 1px solid var(--line-soft);
   /* Skip rendering rows outside the history viewport. The 28px intrinsic
-      content height plus 14px padding and 1px border matches the 43px row. */
+      content height plus 15px padding matches the 43px row. */
   content-visibility: auto;
   contain-intrinsic-size: 28px;
   transition: background 120ms ease;
@@ -209,6 +210,17 @@
   border-radius: 2px;
 }
 
+/* The button takes presses on the whole row, its padding included. It stays
+   behind the row's content, so the penalty buttons and tooltips still work.
+   It also draws the line between rows, so the line takes presses too. */
+.history-main::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  border-bottom: 1px solid var(--line-soft);
+}
+
 .history-main:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -218,7 +230,7 @@
   background: var(--surface-soft);
 }
 
-.history-row:last-child {
+.history-row:last-child .history-main::before {
   border-bottom-color: transparent;
 }
 

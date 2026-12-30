@@ -150,7 +150,23 @@ test.describe('phone', () => {
     await page.waitForTimeout(700)
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await expect(selected(page)).toHaveCount(0)
-    await page.touchscreen.tap(x, y - 60)
-    await expect(page.getByRole('menu')).toBeVisible()
+    // Right after a scroll, a tap opens the solve wherever it lands on the row.
+    const row = (await solve(page, 34).boundingBox())!
+    await page.touchscreen.tap(row.x + 60, row.y + 2)
+    await expect(page.getByRole('menu', { name: 'Solve 34 actions' })).toBeVisible()
+  })
+
+  test('a tap opens a solve from every part of its row', async ({ page }) => {
+    await seed(page, 40)
+    await showPhonePane(page, 'solves')
+    const missed = await solve(page, 35).evaluate(row => {
+      const { left, right, top, bottom } = row.getBoundingClientRect()
+      const points: string[] = []
+      for (let y = Math.ceil(top); y < bottom; y++) for (let x = Math.ceil(left); x < right; x += 8) {
+        if (!document.elementFromPoint(x, y)?.closest('.history-main')) points.push(`${x - left},${y - top}`)
+      }
+      return points
+    })
+    expect(missed).toEqual([])
   })
 })
