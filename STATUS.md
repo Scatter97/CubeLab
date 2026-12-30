@@ -44,8 +44,10 @@ schema changes; the new tool IDs are reviewed in `tests/fixtures/storage/README.
 suite (2,885 in 236 files) pass. Chromium passes `tools`, `keyboard-focus`, `solve-tags`,
 `tag-rename`, `draw-scramble`, `typed-entry`, `phone-layout`, `quick-comment`, `cstimer-layout`,
 `settings-redesign`, `accessibility`, `about` and `shortcuts`. In `bluetooth-timer`, the lost
-connection test fails now and then: 2 of 10 runs here and 3 of 20 on 0.34.261230:0, so it
-predates this release and is open. The new tests also passed in Firefox and WebKit before the last
+connection test failed now and then: 2 of 10 runs here and 3 of 20 on 0.34.261230:0. The test
+was wrong, not CubeLab: it pressed Space a few milliseconds after the connection dropped, before
+the page showed it. It now waits for the message (60 of 60 runs pass, and a forced early press
+loses no solve). The new tests also passed in Firefox and WebKit before the last
 rebase. Looked at in light, dark, the csTimer layout, a phone size and with 15 panels open. Not
 run: the rest of the Playwright suite and a real phone.
 
