@@ -423,13 +423,14 @@
 }
 
 .stage-averages .quick-stats > * {
-  gap: 0.45em;
+  --label-gap: 0.45em;
 }
 
 /* The csTimer layout's two rows, right-aligned in the accent color. */
 .workspace[data-average-style='stacked'] .stage-averages .quick-stats {
   flex-flow: column nowrap;
   gap: 3px;
+  align-items: flex-end;
   font-size: max(0.9rem, min(clamp(24px, min(3vw, 5vh), 55px), 0.26em, (100cqh - 13px) / (1.32 * var(--avg-rows, 2))));
   line-height: 1.32;
   letter-spacing: -0.045em;
@@ -789,9 +790,13 @@ button.app-version:focus-visible {
 }
 
 .quick-stats > * {
+  --label-gap: 5px;
   display: flex;
-  gap: 5px;
   align-items: baseline;
+}
+
+.quick-stats > * > strong {
+  margin-left: var(--label-gap);
 }
 
 .quick-stats > * > span {
@@ -814,12 +819,20 @@ button.app-version:focus-visible {
   cursor: pointer;
 }
 
-.quick-stats > button:is(:hover, :focus-visible),
-.timer-surface[data-phase='idle'][data-hovered-average='ao5'] [data-average='ao5'],
-.timer-surface[data-phase='idle'][data-hovered-average='ao12'] [data-average='ao12'] {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.15em;
+/* One line under the whole row. A text underline would break at the space
+   between the label and its value. The line takes no room. It is aligned to
+   the text's baseline and moved 0.15em down, so it fits any font. */
+.quick-stats > button:is(:hover, :focus-visible)::after,
+.timer-surface[data-phase='idle'][data-hovered-average='ao5'] [data-average='ao5']::after,
+.timer-surface[data-phase='idle'][data-hovered-average='ao12'] [data-average='ao12']::after {
+  position: relative;
+  top: calc(0.15em + 1px);
+  flex: none;
+  width: 100%;
+  height: 1px;
+  margin-left: -100%;
+  content: '';
+  background: currentcolor;
 }
 
 /* The keyboard's copy of a drawn average is off screen, so the drawing shows

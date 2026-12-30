@@ -416,6 +416,7 @@
     transform: translateX(-50%);
     flex-direction: column;
     gap: 3px;
+    align-items: flex-end;
     font-size: var(--avg-font);
     line-height: 1.32;
     letter-spacing: -.045em;
@@ -731,7 +732,7 @@
 
   .workspace.is-cstimer .quick-stats > * {
     justify-content: flex-end;
-    gap: .45em;
+    --label-gap: .45em;
   }
 
   .workspace.is-cstimer[data-average-style='stacked'] .quick-stats :is(span,strong) {

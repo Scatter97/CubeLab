@@ -268,3 +268,31 @@ test('averages without enough solves are not clickable', async ({ page }) => {
   await expect(averages.getByRole('button')).toHaveCount(1)
   await expect(averages.getByRole('button')).toHaveAccessibleName(/ao5/)
 })
+
+for (const { name, settings } of [
+  { name: 'separate', settings: { timerLayout: 'separate' } },
+  { name: 'csTimer', settings: { timerLayout: 'cstimer' } },
+  { name: 'one line', settings: { timerAverageStyle: 'inline' } },
+  { name: 'typed entry', settings: { solveEntryMode: 'typing' } },
+]) {
+  test(`pointing at an average draws one line under its label and time: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await seed(page, 12, settings)
+    const rows = page.locator('.quick-stats > *')
+    for (const index of [0, 1]) {
+      const row = rows.nth(index)
+      const box = (await row.boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      const line = (element: Element) => {
+        const { content, width, height } = getComputedStyle(element, '::after')
+        const label = element.firstElementChild!.getBoundingClientRect(), value = element.lastElementChild!.getBoundingClientRect()
+        return { shown: content !== 'none', height, spansBoth: Math.abs(parseFloat(width) - (value.right - label.left)) < 1 }
+      }
+      await expect.poll(() => row.evaluate(line)).toEqual({ shown: true, height: '1px', spansBoth: true })
+      expect((await rows.nth(1 - index).evaluate(line)).shown).toBe(false)
+      await expect(row).toHaveCSS('text-decoration-line', 'none')
+      // The line takes no room, so nothing moves.
+      expect(await row.boundingBox()).toEqual(box)
+    }
+  })
+}
