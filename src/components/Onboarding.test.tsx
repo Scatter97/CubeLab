@@ -43,6 +43,7 @@ function createDrive() {
     backupListAvailable: false,
     restoreRequest: null,
     status: { version: 1 as const, lastBackupAt: null, lastBackupId: null, lastRestoreAt: null },
+    currentBackup: null,
     waitingSeal: null,
     inflightInvalid: false,
     signInNotice: null,

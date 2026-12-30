@@ -347,6 +347,8 @@
   font-size: var(--type-body);
 }
 .backup-provider p { flex-basis: 100%; }
+.backup-current strong { color: var(--text); font-weight: 600; }
+.backup-current span { display: block; }
 .full-backup-dialog .backup-provider { justify-content: center; text-align: center; }
 .backup-provider-footer { margin-top: 12px; }
 .backup-provider-footer .dialog-note { margin: 0; }

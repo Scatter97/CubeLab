@@ -12,8 +12,13 @@ export const TAB_REFRESH = 'cubelab:tab-refresh'
 export const STORED_DATA_CHANGED = 'cubelab:stored-data-changed'
 export const TAB_CHANNEL = 'cubelab-commits-v1'
 
+/** This tab committed a change to the saved data. */
+export const DATA_COMMITTED = 'cubelab:data-committed'
+
 export function announceRevision(revision: number) {
-  if (typeof window === 'undefined' || !window.BroadcastChannel) return
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new Event(DATA_COMMITTED))
+  if (!window.BroadcastChannel) return
   try {
     const channel = new BroadcastChannel(TAB_CHANNEL)
     channel.postMessage(revision)

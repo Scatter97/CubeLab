@@ -24,6 +24,7 @@ import {
   serializeTrainingData,
   TRAINING_STORAGE_KEY,
 } from '../lib/training/storage'
+import { loadCurrentBackup, noteBackupSaved } from '../lib/currentBackup'
 import { getApplicationRepository, installApplicationRepository } from '../lib/repository/authority'
 import { createMemoryIdb } from '../lib/repository/memoryIdb'
 import { migrateLocalStorageInto, openLocalRepository, type ApplicationRepository } from '../lib/repository/repository'
@@ -556,6 +557,20 @@ describe('useDurableReplacement with the local database', () => {
     expect(saved.sessions[0]?.name).toBe('Restored')
     expect(saved.sessions[0]?.solves).toHaveLength(24_000)
   }, 60_000)
+
+  it('forgets the current Drive backup when a file replaces the data, but not when sessions are added', async () => {
+    const current = { backupId: 'saved', createdAt: '2026-12-30T12:00:00.000Z', deviceLabel: 'Laptop', revision: 1 }
+    noteBackupSaved(current)
+    const { result } = setup({ replaceTraining: vi.fn() })
+    await act(async () => {
+      expect(await result.current({ ...plan(sessions('Added')), kind: 'additive-import' })).toBe(true)
+    })
+    expect(loadCurrentBackup()).toEqual(current)
+    await act(async () => {
+      expect(await result.current({ ...plan(sessions('Imported')), kind: 'native-import', settingsData: DEFAULT_SETTINGS })).toBe(true)
+    })
+    expect(loadCurrentBackup()).toBeNull()
+  })
 
   it('keeps settings, Training and the backup count when a csTimer import adds sessions', async () => {
     const repository = getApplicationRepository()!

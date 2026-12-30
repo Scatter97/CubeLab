@@ -25,6 +25,7 @@ import {
   resetPersonalBests,
   setPersonalBestBackup,
 } from '../lib/personalBestBackup'
+import { CURRENT_BACKUP_EVENT, CURRENT_BACKUP_KEY, loadCurrentBackup, noteBackupSaved, noteDataReplaced } from '../lib/currentBackup'
 import { applyPresentation } from '../lib/presentationBackup'
 import { setFullBackupBusy } from '../lib/fullBackupDrive'
 import {
@@ -43,7 +44,7 @@ import {
 } from '../lib/fullBackupDrive'
 import { runWithDriveWriteLock } from '../lib/driveCoordination'
 import { TRANSFER_STEP_LABEL, type TransferProgress, type TransferStep } from '../lib/transferProgress'
-import { selectFullBackupDeletions, sortFullBackups, type FullBackupCounts, type ListedFullBackup, type OpenedFullBackup } from '../lib/fullBackup'
+import { selectFullBackupDeletions, sortFullBackups, type FullBackupCounts, type FullBackupSummary, type ListedFullBackup, type OpenedFullBackup } from '../lib/fullBackup'
 import type { SessionsData, Settings } from '../types'
 import type { TrainingData } from '../lib/training/types'
 import { getApplicationRepository } from '../lib/repository/authority'
@@ -119,6 +120,7 @@ export function useFullDriveBackup(options: {
   const [backups, setBackups] = useState<ListedFullBackup[]>([])
   const [backupListAvailable, setBackupListAvailable] = useState(false)
   const [status, setStatus] = useState(loadFullBackupStatus)
+  const [currentBackup, setCurrentBackup] = useState(loadCurrentBackup)
   const [restoreRequest, setRestoreRequest] = useState<DriveRestoreRequest | null>(null)
   const [waitingSeal, setWaitingSeal] = useState<SealedCloudBackup | null>(null)
   const [inflightInvalid, setInflightInvalid] = useState(false)
@@ -288,13 +290,14 @@ export function useFullDriveBackup(options: {
   }, [openRestoreReview])
 
   const noteRecovered = useCallback(
-    (backupId: string, cleanupWarning: string | null) => {
+    (backup: FullBackupSummary, cleanupWarning: string | null) => {
       const next = {
         ...loadFullBackupStatus(),
         lastBackupAt: Date.now(),
-        lastBackupId: backupId,
+        lastBackupId: backup.id,
       }
       saveFullBackupStatus(next)
+      noteBackupSaved({ backupId: backup.id, createdAt: backup.createdAt, deviceLabel: backup.deviceLabel, revision: null })
       setStatus(next)
       setWaitingSeal(null)
       setInflightInvalid(false)
@@ -338,7 +341,7 @@ export function useFullDriveBackup(options: {
       setRetryable(true)
       return inspection.status
     }
-    noteRecovered(inspection.backupId, inspection.cleanupWarning)
+    noteRecovered(inspection.backup, inspection.cleanupWarning)
     return inspection.status
   }, [noteRecovered, transport])
 
@@ -524,7 +527,8 @@ export function useFullDriveBackup(options: {
           sealed = created.sealed
           setWaitingSeal(sealed)
         }
-        const backupId = sealed.opened.id
+        const { id: backupId, createdAt, deviceLabel } = sealed.opened
+        const revision = sealed.revision ?? null
         const transfer = startTransfer()
         const published = await publishSealedBackup(transport, repository, sealed, {
           fresh,
@@ -539,6 +543,7 @@ export function useFullDriveBackup(options: {
             setInflightInvalid(false)
             const next = { ...loadFullBackupStatus(), lastBackupAt: Date.now(), lastBackupId: backupId }
             saveFullBackupStatus(next)
+            noteBackupSaved({ backupId, createdAt, deviceLabel, revision })
             setStatus(next)
             setMessage('Backup saved.')
             onNotify('Google Drive backup saved')
@@ -598,7 +603,7 @@ export function useFullDriveBackup(options: {
       if (transport?.isConnected()) {
         const inspection = await runWithDriveWriteLock(() => inspectInflight(transport, repository))
         if (inspection.status === 'recovered') {
-          noteRecovered(inspection.backupId, inspection.cleanupWarning)
+          noteRecovered(inspection.backup, inspection.cleanupWarning)
           await readBackups()
           return
         }
@@ -716,6 +721,9 @@ export function useFullDriveBackup(options: {
       })
       const next = { ...loadFullBackupStatus(), lastRestoreAt: Date.now() }
       saveFullBackupStatus(next)
+      noteDataReplaced({
+        backupId: backup.backupId, createdAt: backup.createdTime, deviceLabel: backup.deviceLabel, revision: replaced.revision,
+      })
       setStatus(next)
       const restoredMessage = presentationSaved
         ? (replaced.cleanupWarning ?? 'Backup restored.')
@@ -755,14 +763,18 @@ export function useFullDriveBackup(options: {
       setSchedule(loadBackupSchedule())
       setPersonalBests(loadPersonalBestBackup())
     }
+    const refreshCurrent = () => setCurrentBackup(loadCurrentBackup())
     window.addEventListener(BACKUP_SCHEDULE_EVENT, refresh)
+    window.addEventListener(CURRENT_BACKUP_EVENT, refreshCurrent)
     const stored = (event: StorageEvent) => {
+      if (event.key === CURRENT_BACKUP_KEY) refreshCurrent()
       if (event.key === BACKUP_SCHEDULE_KEY || event.key === PERSONAL_BEST_BACKUP_KEY) refresh()
     }
     window.addEventListener('storage', stored)
     return () => {
       window.removeEventListener('storage', stored)
       window.removeEventListener(BACKUP_SCHEDULE_EVENT, refresh)
+      window.removeEventListener(CURRENT_BACKUP_EVENT, refreshCurrent)
     }
   }, [])
 
@@ -1174,6 +1186,7 @@ export function useFullDriveBackup(options: {
     backupListAvailable,
     restoreRequest,
     status,
+    currentBackup,
     waitingSeal,
     inflightInvalid,
     signInNotice,

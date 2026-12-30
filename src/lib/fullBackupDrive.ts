@@ -57,6 +57,8 @@ export interface SealedCloudBackup {
   bytes: Uint8Array
   opened: FullBackupSummary
   sha256: string
+  /** The saved data revision it was made from. Absent for a copy kept from an earlier page load. */
+  revision?: number
 }
 
 interface InflightRecord {
@@ -236,7 +238,7 @@ async function sealInWorker(
     if (!job.ok) return { ok: false, error: job.error, retryable: false }
     sealToken = job.sealToken
     const sealed = await job.value.result
-    if (sealed.ok) return sealed
+    if (sealed.ok) return { ok: true, sealed: { ...sealed.sealed, revision: job.revision } }
     await release()
     return { ok: false, error: sealed.error, retryable: !sealed.error.includes('too large') }
   } catch (error) {
@@ -348,7 +350,7 @@ export async function createSealedBackup(
     await repository.changeSchedule(store => abortOpenBackupSeal(sealToken, store))
     return { ok: false, error: sealed.error, retryable: !sealed.error.includes('too large') }
   }
-  return { ok: true, sealed: { ...sealed, opened: backupSummary(sealed.opened) } }
+  return { ok: true, sealed: { ...sealed, opened: backupSummary(sealed.opened), revision: captured.revision } }
 }
 
 async function findSealedFile(
@@ -687,7 +689,7 @@ export type InflightInspection =
   | { status: 'none' }
   | { status: 'waiting'; sealed: SealedCloudBackup }
   | { status: 'invalid' }
-  | { status: 'recovered'; fileId: string; backupId: string; cleanupWarning: string | null }
+  | { status: 'recovered'; fileId: string; backup: FullBackupSummary; cleanupWarning: string | null }
   | { status: 'error'; message: string }
 
 export async function inspectInflight(
@@ -724,7 +726,7 @@ async function inspectStored(
     return {
       status: 'recovered',
       fileId: published.fileId,
-      backupId: stored.backupId,
+      backup: sealed.opened,
       cleanupWarning: published.cleanupWarning,
     }
   } catch (error) {

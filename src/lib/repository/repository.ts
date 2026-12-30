@@ -1,4 +1,5 @@
 import { changeScheduleRecord, readScheduleRecord, scheduleWrite } from './schedule'
+import { noteSelectionSaved } from '../currentBackup'
 import { beginBackupSeal, projectSchedule, type BackupScheduleState } from '../backupSchedule'
 import { fields, sessionChanges, trainingChanges } from './tabChanges'
 import { announceRevision, STORED_DATA_CHANGED, TAB_REFRESH, withWriter } from './tabLocks'
@@ -162,6 +163,8 @@ export type ReplacePortableResult =
       settings: Settings
       training: TrainingData
       trainingRaw: string
+      /** The saved revision that holds exactly this data. */
+      revision: number
       cleanupWarning: string | null
     }
   | { ok: false; error: string }
@@ -364,7 +367,7 @@ export class ApplicationRepository {
   captureStored<T>(
     read: (generation: string | null) => Promise<T>,
     seal = false,
-  ): Promise<{ ok: true; value: T; sealToken?: number } | { ok: false; error: string }> {
+  ): Promise<{ ok: true; value: T; revision: number; sealToken?: number } | { ok: false; error: string }> {
     return this.enqueue(async () => {
       if (!(await this.storedMatches())) {
         return {
@@ -377,6 +380,7 @@ export class ApplicationRepository {
       return {
         ok: true as const,
         value,
+        revision: this.dataRevision,
         ...(seal ? { sealToken: await changeScheduleRecord(this.database, beginBackupSeal) } : {}),
       }
     })
@@ -724,6 +728,8 @@ export class ApplicationRepository {
       }
       nextBlocks.set(session.id, applySolvePlan(previous, plan))
     }
+    const onlySelection = writes.length === 1 && !replacing &&
+      sameJson({ ...(this.storedCollection as CollectionRecord), activeSessionId: '' }, { ...collection, activeSessionId: '' })
     const expected = this.expectedSessionRecords(writes)
     if (replacing) writes.push({ store: 'meta', type: 'put', key: 'tabReplacement', value: this.dataRevision + 1 })
     let schedule: BackupScheduleState | undefined
@@ -757,6 +763,7 @@ export class ApplicationRepository {
     if (schedule && schedule.mode !== 'off') projectSchedule(schedule)
     this.solveBlocks = nextBlocks
     this.dataRevision += 1
+    if (onlySelection) noteSelectionSaved(this.dataRevision - 1, this.dataRevision)
     return true
   }
 
@@ -1034,6 +1041,7 @@ export class ApplicationRepository {
       settings: this.settings,
       training: this.training,
       trainingRaw: this.trainingRaw ?? serializeTrainingData(this.training),
+      revision: this.dataRevision,
       cleanupWarning,
     }
   }

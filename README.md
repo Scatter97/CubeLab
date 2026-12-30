@@ -492,7 +492,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   The homepage backup shortcut and Settings share the same file and Drive
   controls. **Import from csTimer** has a separate row because it adds sessions.
   **Restore latest** opens a review of the newest Drive snapshot. Expand
-  **Older backups** to choose a previous snapshot. The shortcut shows a gray disconnected light, green connected light, animated backup activity, temporary success check or amber attention indicator; reduced-motion preferences disable spinning.
+  **Older backups** to choose a previous snapshot. **Current backup** names the Drive backup this
+  browser is on, the last one saved or restored here, and says whether you have made changes since. The
+  backup list marks it **Current**. Importing a CubeLab file clears it. The shortcut shows a gray disconnected light, green connected light, animated backup activity, temporary success check or amber attention indicator; reduced-motion preferences disable spinning.
   Storage diagnostics, recovery tools and the three destructive actions appear inline in Data & backups.
   Retired hide-even-seconds, scramble-height and click-action fields remain readable
   in existing backups but no longer control the application UI.
@@ -2102,6 +2104,8 @@ the migration source and are not written again as the live collection.
   It is not part of a backup, so a restore cannot turn uploads on.
 - `cubelab:backup-after-pb:v1` — this browser’s three **Back up after a PB** switches
   and which PBs are still waiting for a backup (payload v2). It is not part of a backup either.
+- `cubelab:current-backup:v1` — the Drive backup this browser is on and the saved revision that matched it.
+  It is only shown, never used to upload, restore or delete, and is not part of a backup.
 - `cubelab:training-last-result:layout:v1` stores Last Result geometry.
   `cubelab:training-statistics:v1` stores per-category display choices.
   `cubelab:training-sidebar-split:v1` stores the Training sidebar proportion.

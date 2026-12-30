@@ -451,6 +451,21 @@ compatibility, migration, recovery and checked-adoption suites.
 - Sessions v8, settings v26, Training v1, IndexedDB, recovery archives, deletion
   records, native backups and complete Drive backups do not change.
 
+## Current backup v1 safety review
+
+- Add one localStorage record, `cubelab:current-backup:v1`: the ID, date and
+  device label of the last Drive backup saved or restored here, the repository
+  revision that matched it, and when all data was last replaced. It holds no solve
+  data and nothing decides an upload, restore or deletion from it.
+- A missing record falls back to the last saved backup in
+  `cubelab:full-backup-status:v1`, without saying whether the data matches.
+  Unknown versions and malformed values show no current backup.
+  `src/lib/currentBackup.test.ts` covers these, so no frozen fixture is added.
+- Sessions v10, settings v40, Training v1, IndexedDB, recovery archives, deletion
+  records, native backups and complete Drive backups do not change. Older builds
+  ignore the record. After a downgrade and a return it can name an earlier backup
+  until the next backup or restore.
+
 ## Heat Map tool ID safety review
 
 - `cubelab:currentTool:v1` and `presentation.currentTool` in complete Drive

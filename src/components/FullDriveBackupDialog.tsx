@@ -1,11 +1,15 @@
 import { SwitchControl } from '@/components/ui/controls'
 import { Alert, Button, Progress } from '@/components/ui/elements'
 import { BackupActionIcon } from './BackupActionIcon'
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import type { useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import type { DriveTransport } from '../lib/driveTransport'
 import { BetaBadge } from './BetaBadge'
+import type { CurrentBackup } from '../lib/currentBackup'
+import type { ListedFullBackup } from '../lib/fullBackup'
+import { getApplicationRepository } from '../lib/repository/authority'
+import { DATA_COMMITTED, TAB_REFRESH } from '../lib/repository/tabLocks'
 import { DriveBackupList, DriveBackupSummary } from './DriveBackupList'
 import { TransferProgressBar } from './TransferProgressBar'
 import { DriveRestoreDialog } from './DriveRestoreDialog'
@@ -84,6 +88,10 @@ export function FullDriveBackupDialog({
         </span>
         <p data-testid="drive-last-backup">Last backup: {formatWhen(drive.status.lastBackupAt)}</p>
         {drive.status.lastRestoreAt && <p>Last restore: {formatWhen(drive.status.lastRestoreAt)}</p>}
+        {drive.currentBackup && (
+          <CurrentBackupLine current={drive.currentBackup}
+            backups={drive.connected && drive.backupListAvailable ? drive.backups : null} />
+        )}
       </header>
 
       {drive.message ? (
@@ -195,10 +203,10 @@ export function FullDriveBackupDialog({
       {drive.connected && drive.backupListAvailable && !drive.backups.length && <p className="backup-retention-note">No complete backups yet.</p>}
       {drive.connected && drive.backupListAvailable && latest && (
         <div className="drive-history">
-          <div data-testid="drive-latest"><DriveBackupSummary backup={latest} latest /></div>
+          <div data-testid="drive-latest"><DriveBackupSummary backup={latest} latest current={latest.backupId === drive.currentBackup?.backupId} /></div>
           <p>Restoring a backup replaces this browser’s sessions, solves, settings, and Training history.</p>
           {older.length > 0 && (
-            <OlderBackups backups={older} busy={busy} onRequestRestore={drive.requestRestore} />
+            <OlderBackups backups={older} currentId={drive.currentBackup?.backupId} busy={busy} onRequestRestore={drive.requestRestore} />
           )}
         </div>
       )}
@@ -256,6 +264,37 @@ export function FullDriveBackupDialog({
       </dialog>
       {review}
     </>
+  )
+}
+
+function subscribeToSaves(onChange: () => void) {
+  window.addEventListener(DATA_COMMITTED, onChange)
+  window.addEventListener(TAB_REFRESH, onChange)
+  return () => {
+    window.removeEventListener(DATA_COMMITTED, onChange)
+    window.removeEventListener(TAB_REFRESH, onChange)
+  }
+}
+
+/** Names the backup this browser is on, also while Google Drive is disconnected. */
+function CurrentBackupLine({ current, backups }: {
+  current: CurrentBackup
+  /** Null when Google Drive's list is not known. */
+  backups: readonly ListedFullBackup[] | null
+}) {
+  const revision = useSyncExternalStore(subscribeToSaves, () => getApplicationRepository()?.contentRevision() ?? null)
+  const listed = backups?.find(backup => backup.backupId === current.backupId)
+  const device = listed?.deviceLabel ?? current.deviceLabel
+  const notes = [
+    current.revision === null || revision === null ? null
+      : current.revision === revision ? 'No changes since this backup.' : 'You have made changes since this backup.',
+    backups && !listed ? 'It is no longer in your Google Drive backups.' : null,
+  ].filter(Boolean)
+  return (
+    <p className="backup-current" data-testid="drive-current-backup">
+      <strong>Current backup: {formatWhen(listed?.createdTime ?? current.createdAt)}</strong>
+      {(device || notes.length > 0) && <span>{[device, notes.join(' ')].filter(Boolean).join(' · ')}</span>}
+    </p>
   )
 }
 

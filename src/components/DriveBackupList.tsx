@@ -12,15 +12,18 @@ function formatBytes(value: number | null): string {
   return `${(value / (1024 * 1024)).toFixed(2)} MB`
 }
 
-export function DriveBackupSummary({ backup, latest = false }: {
+export function DriveBackupSummary({ backup, latest = false, current = false }: {
   backup: ListedFullBackup
   latest?: boolean
+  /** The backup this browser's data came from. */
+  current?: boolean
 }) {
   return (
     <span className="drive-backup-summary">
       <strong>
         {new Date(backup.createdTime).toLocaleString()}
         {latest ? <small className="drive-backup-latest">Latest</small> : null}
+        {current ? <small className="drive-backup-latest">Current</small> : null}
       </strong>
       <span>
         {backup.deviceLabel} · {formatBytes(backup.byteSize)} ·{' '}
@@ -32,10 +35,11 @@ export function DriveBackupSummary({ backup, latest = false }: {
   )
 }
 
-export function DriveBackupList({ backups, busy, onRequestRestore, showWarning = true }: {
+export function DriveBackupList({ backups, busy, onRequestRestore, showWarning = true, currentId }: {
   backups: readonly ListedFullBackup[]
   busy: boolean
   showWarning?: boolean
+  currentId?: string
   onRequestRestore: (backup: ListedFullBackup) => void
 }) {
   return (
@@ -49,7 +53,7 @@ export function DriveBackupList({ backups, busy, onRequestRestore, showWarning =
         ) : (
           backups.map((backup) => (
             <li key={backup.fileId}>
-              <DriveBackupSummary backup={backup} />
+              <DriveBackupSummary backup={backup} current={backup.backupId === currentId} />
               <Button
                 type="button"
                 className="button button-secondary"

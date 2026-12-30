@@ -24,6 +24,7 @@ import {
   recoverPendingReplacement,
   rollbackReplacementDurable,
 } from '../lib/replacement'
+import { noteDataReplaced } from '../lib/currentBackup'
 import { runWithDriveWriteLock } from '../lib/driveCoordination'
 import { loadSolveRecoveryChecked } from '../lib/solveRecovery'
 import {
@@ -210,6 +211,8 @@ export function useDurableReplacement(
             onNotify(`${plan.failurePrefix}: ${replaced.error}`)
             return false
           }
+          // A csTimer or additive import keeps what was here, so it still counts as changes to it.
+          if (plan.kind === 'native-import') noteDataReplaced(null)
           // The new data is active. These records only stop a buffered solve
           // that was deleted before the replacement from coming back.
           const recordsCleared = [

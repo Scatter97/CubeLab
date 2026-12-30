@@ -1121,3 +1121,40 @@ it('starts an automatic backup only after an idle pause', async () => {
   view.rerender({ timerStatus: 'idle' })
   await waitFor(() => expect(f.upload).toHaveBeenCalledOnce())
 })
+
+it('shows the backup this browser is on, and whether the data changed since', async () => {
+  const f = await fixture()
+  await f.transport.connect()
+  renderScreen('Settings', f)
+  await waitFor(() => expect(screen.getByTestId('drive-restore-latest')).toBeEnabled())
+  expect(screen.queryByTestId('drive-current-backup')).toBeNull()
+  expect(screen.queryByText('Current', { exact: true })).toBeNull()
+
+  const manual = await requestManualRestore(f)
+  fireEvent.click(manual.confirm)
+  expect(await screen.findByText('Backup restored.')).toBeVisible()
+  const line = screen.getByTestId('drive-current-backup')
+  expect(line).toHaveTextContent('Older device')
+  expect(line).toHaveTextContent('No changes since this backup.')
+  const rows = within(screen.getByTestId('drive-backup-list'))
+  expect(rows.getByText('Current', { exact: true })).toBeVisible()
+  expect(within(screen.getByTestId('drive-latest')).queryByText('Current', { exact: true })).toBeNull()
+
+  // Opening another session is not a change.
+  const restored = f.repository.getSessionsData()
+  const other = { ...restored.sessions[0]!, id: 'other-session', solves: [] }
+  const selected = { ...restored, activeSessionId: restored.sessions.at(-1)!.id }
+  await act(async () => { expect(await f.repository.saveSessions(selected)).toBe(true) })
+  expect(line).toHaveTextContent('No changes since this backup.')
+  await act(async () => {
+    expect(await f.repository.saveSessions({ ...selected, sessions: [...selected.sessions, other] })).toBe(true)
+  })
+  expect(line).toHaveTextContent('You have made changes since this backup.')
+
+  fireEvent.click(screen.getByTestId('drive-backup-now'))
+  await waitFor(() => expect(within(screen.getByTestId('drive-latest')).getByText('Current', { exact: true })).toBeVisible())
+  expect(line).toHaveTextContent('No changes since this backup.')
+  await waitFor(() => expect(screen.getByTestId('drive-disconnect')).toBeEnabled())
+  fireEvent.click(screen.getByTestId('drive-disconnect'))
+  expect(screen.getByTestId('drive-current-backup')).toHaveTextContent('Current backup:')
+})
