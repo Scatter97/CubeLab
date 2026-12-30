@@ -446,6 +446,10 @@ test('merges practice and competition sources, splits with a format and converts
   })
   await holdToConfirm(confirm.getByRole('button', { name: 'Convert to practice' }))
 
+  await expect(confirm).toBeHidden()
+  // The save finishes just after the hold does.
+  await expect.poll(async () => (await stored(page)).sessions.find((entry) => entry.id === splitSession.id)?.kind)
+    .toBeUndefined()
   const afterConversion = await stored(page)
   const converted = afterConversion.sessions.find(
     (entry) => entry.id === splitSession.id,

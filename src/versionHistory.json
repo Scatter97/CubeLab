@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.35.261230:1",
+    "title": "Easier to press solves",
+    "changes": [
+      "Pressing anywhere on a row in the Solves list now opens that solve. The space between two solves used to do nothing, which was easy to hit on phones."
+    ]
+  },
+  {
     "version": "0.35.261230:0",
     "title": "Small tools for comments and tags",
     "changes": [

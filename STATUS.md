@@ -1,9 +1,24 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.35.261230:0`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.35.261230:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Solve rows open from anywhere — 2026-12-30 (0.35.261230:1)
+
+The padding between solves was outside the row's button, so 15 of 47 px of each row ignored
+taps and clicks. The button now covers the whole row (`.history-main::before`), which also draws
+the line between rows. Training attempts share the row. This was the cause of the failing last
+step in `solve-selection`'s phone test, not the scroll before it.
+
+**Verification** — typecheck, lint (0 errors), `check:data` (426), the build and the focused Vitest
+files pass. Chromium passes `solve-selection`, `cstimer-solves`, `responsive-timer`,
+`phone-layout`, `competition`, `solve-tags`, `tag-rename`, `quick-comment`, `keyboard-focus`,
+`training`, `statistics`, `accessibility`, `pb-card` and `about`; `solve-selection` also passes in
+Firefox. One `competition` case failed once in 13 runs because it read the saved session
+before the conversion was saved; it now waits. Looked at in light, at phone and desktop sizes.
+Not run: WebKit, the full Vitest and Playwright suites, and a real phone.
 
 ## Add Comment and Add Tags — 2026-12-30 (0.35.261230:0)
 
