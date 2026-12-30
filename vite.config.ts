@@ -112,8 +112,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: [
         'favicon.svg',
-        'icon-192.png',
-        'icon-512.png',
+        'app-icon-192.png',
+        'app-icon-512.png',
+        'app-icon-maskable-512.png',
         'apple-touch-icon.png',
       ],
       manifest: {
@@ -131,21 +132,23 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         categories: ['utilities', 'sports'],
+        // Rendered from public/favicon.svg. Browsers keep the icon of an installed
+        // app by its address, so a changed picture needs a new file name.
         icons: [
           {
-            src: '/icon-192.png',
+            src: '/app-icon-192.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/icon-512.png',
+            src: '/app-icon-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/icon-512.png',
+            src: '/app-icon-maskable-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
