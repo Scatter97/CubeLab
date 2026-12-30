@@ -1,4 +1,4 @@
-/** Where the diagram of an F2L, COLL or ZBLL case is. OLL and PLL cases have a file each. */
+/** Where the diagram of an F2L, VLS, COLL or ZBLL case is. OLL and PLL cases have a file each. */
 
 import type { TrainingCaseDefinition } from '../catalog/types'
 

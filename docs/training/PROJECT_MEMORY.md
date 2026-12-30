@@ -5226,6 +5226,7 @@ it"). The details below are Claude's design unless marked as Joshua's.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-29 | Added VLS: 216 last-slot cases, execution only. Training stays at v1. |
 | 2026-12-29 | Cross color swatches stay full size beside the label, and **All** selects every cross color. Training stays at v1. |
 | 2026-12-29 | Moved **Set a goal** into the Today panel. With no goal, the Hub keeps that panel in the same place as the filled Today card. Training stays at v1. |
 | 2026-11-11 | Completed overhaul O8 integrated verification and documentation. Added `e2e/training-integrated.spec.ts` covering legacy and named history through Begin, End, required report, reload, archive review, typed deletion and Algorithms, plus 285-attempt chart rendering at desktop/narrow widths, both themes, keyboard, synthetic touch and axe. Fixed the Algorithms revision-toggle accessible name. Recorded measurements, gaps and release state in [STATUS.md](../../STATUS.md#training-overhaul-o8--2026-11-11) and E16.10. No commit/push/publication. |
@@ -5290,6 +5291,25 @@ undo that implementation.
   behavior.
 - Do not commit, push, deploy, or publish without explicit authorization.
 
+
+### E25. VLS — 2026-12-29
+
+Joshua asked to build VLS support for Training.
+
+- `TRAINING_SETS` adds `vls` after F2L. There are 216 cases: the last pair is
+  ready to insert into the front-right slot, and the case is the last-layer
+  orientation. Families are WV, UF, UL, UB, UFUL, ULUB, UFUB and all edges, 27
+  each. Stored IDs such as `vls:wv-01` must never be renumbered.
+- Identity comes from the cube. The pair is placed for `R U' R'`, then the
+  orientation is read. Diagrams show the pair over the front-right slot, with
+  the last layer colored.
+- Algorithms solve each shown case. They come from CubeLab's own search in
+  `scripts/training/generate-vls.mjs` and are not shown. Setups use that
+  algorithm's inverse, as in ZBLL.
+- VLS has execution practice only. The pair is the target, so a precursor would
+  not hide it. It starts with every case.
+- Storage stays at v1. `vls` is optional and absent until used. The safety
+  review is in [tests/fixtures/storage/README.md](../../tests/fixtures/storage/README.md).
 
 ### E24. Blindfolded tab — 2026-12-29
 

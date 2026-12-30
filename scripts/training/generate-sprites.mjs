@@ -1,5 +1,5 @@
 /**
- * Draws the F2L, COLL and ZBLL case diagrams. Development only.
+ * Draws the F2L, VLS, COLL and ZBLL case diagrams. Development only.
  *
  *   node scripts/training/generate-sprites.mjs           write the files
  *   node scripts/training/generate-sprites.mjs --check   fail if they differ
@@ -9,6 +9,7 @@
  * on top and green in front. The side stickers are larger than in the PLL diagrams
  * because they tell the cases apart. COLL leaves the edge sides gray because they can
  * be anything. F2L shows the top, front and right faces with the last layer gray.
+ * VLS uses the same three faces with the last layer colored, because that is the case.
  */
 
 import fs from 'node:fs'
@@ -58,7 +59,7 @@ function point(left, back, down) {
 }
 const shape = (points) => `M${points.map((at) => point(...at)).join('L')}z`
 
-function firstTwoLayers(facelets) {
+function firstTwoLayers(facelets, grayLastLayer = true) {
   const outline = `<path fill="${GRID}" stroke="${GRID}" stroke-width="3" stroke-linejoin="round" d="${shape([[3, 0, 3], [3, 0, 0], [3, 3, 0], [0, 3, 0], [0, 3, 3], [0, 0, 3]])}"/>`
   const gap = 0.05
   return outline + paths(facelets.filter(({ normal }) => normal[0] === 1 || normal[1] === 1 || normal[2] === 1)
@@ -69,7 +70,7 @@ function firstTwoLayers(facelets) {
         : normal[2] === 1 ? square(left, down, (i, j) => [i, 0, j])
           : square(back, down, (i, j) => [0, i, j])
       const lastLayerPiece = piece.startsWith('U') && !piece.includes('center')
-      return { d, color: lastLayerPiece ? NEUTRAL : COLORS[color] }
+      return { d, color: grayLastLayer && lastLayerPiece ? NEUTRAL : COLORS[color] }
     }))
 }
 
@@ -82,9 +83,9 @@ try {
   const model = await loadCube3Model()
 
   const files = new Map()
-  for (const setId of ['f2l', 'coll', 'zbll']) for (const definition of trainingCasesOf(setId)) {
+  for (const setId of ['f2l', 'vls', 'coll', 'zbll']) for (const definition of trainingCasesOf(setId)) {
     const facelets = cubeFacelets(buildCaseRepresentativeState(model, definition))
-    const drawing = setId === 'f2l' ? firstTwoLayers(facelets) : lastLayer(facelets, setId === 'coll')
+    const drawing = setId === 'f2l' || setId === 'vls' ? firstTwoLayers(facelets, setId === 'f2l') : lastLayer(facelets, setId === 'coll')
     const file = diagramFile(definition)
     files.set(file, [...files.get(file) ?? [], `<symbol id="${diagramSymbol(definition)}" viewBox="0 0 128 128">${drawing}</symbol>`])
   }

@@ -235,7 +235,7 @@ describe('frozen settings fixtures v1–v39', () => {
 })
 
 describe('Training, native backup, sync and journal fixtures', () => {
-  it.each(['training-v1.json', 'training-v1-more-sets.json', 'training-v1-cross.json'])('round-trips %s and preserves permitted unknown additive fields', (name) => {
+  it.each(['training-v1.json', 'training-v1-more-sets.json', 'training-v1-cross.json', 'training-v1-vls.json'])('round-trips %s and preserves permitted unknown additive fields', (name) => {
     const raw = readText(name)
     const data = deserializeTrainingData(raw)
     const serialized = serializeTrainingData(data)

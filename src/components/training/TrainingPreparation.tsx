@@ -21,6 +21,7 @@ interface Props {
 const STOP_WHEN: Readonly<Record<TrainingSetId, string>> = {
   cross: 'Plan for as long as you like. Stop when the cross is solved.',
   f2l: 'Stop when the front-right pair is in its slot. The last layer can remain unsolved.',
+  vls: 'Stop when the last pair is in and the last layer is oriented. PLL can remain unsolved.',
   oll: 'Stop after OLL orientation. PLL can remain unsolved.',
   pll: 'Stop after PLL, including AUF if needed.',
   coll: 'Stop after COLL. A last U turn and the edges can remain unsolved.',

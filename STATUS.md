@@ -5,6 +5,19 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## VLS Training — 2026-12-29 (unreleased)
+
+Training has VLS. There are 216 cases in eight families, each with the last
+pair ready for the front-right slot. VLS starts with every case and has
+execution practice only. Training stays at schema v1.
+
+**Verification** — typecheck, lint (0 errors), `check:data` (423) and focused
+Vitest for the case catalog, VLS storage, more-sets UI and frozen fixtures
+pass. Chromium `training-sets` passed 8 of 8. The Hub showed VLS with 216
+cases, Recognition disabled, and the case diagrams with the pair over the
+front-right slot. Not run: Firefox, WebKit, and the rest of the Playwright
+suite.
+
 ## Bluetooth timer icon — 2026-12-29 (0.25.261229:3)
 
 While a GAN timer is connected, a Bluetooth icon appears beside Weekly recap,

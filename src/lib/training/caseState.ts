@@ -5,9 +5,12 @@
  */
 
 import {
+  AUF_ALGS,
   CORNER_PIECES,
   Cube3StateError,
   EDGE_PIECES,
+  applyAlgorithm,
+  isF2lSolved,
   isOllState,
   isPllState,
   isStandardFrame,
@@ -28,6 +31,7 @@ import {
 } from './caseSignature'
 import { f2lSignature, parseF2lSignature } from './catalog/f2lCases'
 import { collSignature, parseLastLayerSignature, zbllSignature, type LastLayerSignature } from './catalog/zbllCases'
+import { VLS_INSERTION, parseVlsRepresentative } from './catalog/vlsCases'
 import { pllDoubleCosetSignature } from './pllIdentity'
 
 export interface CaseIdentity {
@@ -128,6 +132,8 @@ export function buildCaseRepresentativeState(
     })
   } else if (definition.kind === 'f2l-pair') {
     state = f2lRepresentative(model, definition.representativeSignature!)
+  } else if (definition.kind === 'vls-last-slot') {
+    state = model.createState(parseVlsRepresentative(definition.representativeSignature!))
   } else if (definition.kind === 'coll-corners' || definition.kind === 'zbll-last-layer') {
     const { corners, twists, edges } = parseLastLayerSignature(definition.representativeSignature!)
     state = model.createState({
@@ -189,6 +195,25 @@ function f2lStateSignature(state: Cube3State): string {
   })
 }
 
+/** Places the last pair for `R U' R'` and reads the last-layer orientation. */
+function vlsStateSignature(state: Cube3State): string {
+  const corners = state.patternData.CORNERS!
+  const edges = state.patternData.EDGES!
+  const home = (orbit: typeof corners, index: number) => orbit.pieces[index] === index && orbit.orientation[index] === 0
+  if (!isStandardFrame(state) || ![5, 6, 7].every((index) => home(corners, index)) ||
+    ![4, 5, 6, 7, 9, 10, 11].every((index) => home(edges, index))) {
+    throw new Cube3StateError('VLS case identity requires a solved cross and the other three slots solved.')
+  }
+  for (const auf of AUF_ALGS) {
+    const turned = auf ? applyAlgorithm(state, auf) : state
+    if (!isF2lSolved(applyAlgorithm(turned, VLS_INSERTION))) continue
+    const alignedCorners = turned.patternData.CORNERS!
+    const alignedEdges = turned.patternData.EDGES!
+    return `${[...alignedCorners.orientation.slice(0, 4)].join('')}${alignedCorners.orientation[4]}|${[...alignedEdges.orientation.slice(0, 4)].join('')}${alignedEdges.orientation[8]}`
+  }
+  throw new Cube3StateError('VLS case identity requires the last pair to insert with R U\' R\' after a U turn.')
+}
+
 /** The last layer of a COLL or ZBLL state. */
 export function lastLayerOf(state: Cube3State): LastLayerSignature {
   const corners = state.patternData.CORNERS!
@@ -245,6 +270,10 @@ export function identifyCaseState(
   if (kind === 'f2l-pair') {
     const canonicalSignature = f2lStateSignature(state)
     return { kind, canonicalSignature, isSkip: canonicalSignature === 's0|s0', namedCaseId: null }
+  }
+
+  if (kind === 'vls-last-slot') {
+    return { kind, canonicalSignature: vlsStateSignature(state), isSkip: false, namedCaseId: null }
   }
 
   if (kind === 'coll-corners' || kind === 'zbll-last-layer') {

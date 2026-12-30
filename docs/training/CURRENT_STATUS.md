@@ -1,5 +1,11 @@
 # CubeLab Training — Current Status
 
+**2026-12-29 VLS (unreleased)** —
+Training has VLS: 216 last-slot cases in the families WV, UF, UL, UB, UFUL,
+ULUB, UFUB and all edges. It starts with every case and has execution practice
+only. Training stays at v1. See
+[E25](./PROJECT_MEMORY.md#e25-vls--2026-12-29).
+
 **2026-12-29 Cross colors on the Hub (0.25.261229:2)** —
 The Cross color label and swatches stay fully visible, including in Firefox.
 **All** selects every cross color. Training stays at v1.

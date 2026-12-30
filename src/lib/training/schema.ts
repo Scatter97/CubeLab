@@ -176,7 +176,7 @@ export function validateTrainingSetup(value: unknown, path = 'setup'): void {
   check(g.targetHidden === (g.mode === 'recognition'), `${path}.generated.targetHidden`)
   const v = object(g.verification, `${path}.generated.verification`)
   check(v.identity === id && v.canonicalSignature === trainingCase(id)!.canonicalSignature, `${path}.verification`, 'case verification identity mismatch')
-  check(v.targetF2lSolved === (setId !== 'f2l'), `${path}.verification.targetF2lSolved`, 'setup verification failed')
+  check(v.targetF2lSolved === (setId !== 'f2l' && setId !== 'vls'), `${path}.verification.targetF2lSolved`, 'setup verification failed')
   for (const key of ['targetIsStandardFrame', 'targetMatchesCase', 'exactTargetReached', 'algorithmSolvesTargetUpToAuf']) {
     check(v[key] === true, `${path}.verification.${key}`, 'setup verification failed')
   }

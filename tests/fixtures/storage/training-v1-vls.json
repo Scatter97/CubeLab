@@ -1,0 +1,323 @@
+{
+  "version": 1,
+  "preferences": {
+    "version": 1,
+    "selectedSetId": "vls",
+    "domain": {
+      "version": 1,
+      "requireRecalibrationWhenDue": false,
+      "baseline": {
+        "kind": "days",
+        "count": 90
+      },
+      "trimPercent": 5,
+      "inactivityMinutes": 15
+    },
+    "sets": {
+      "oll": {
+        "enabledCaseIds": [
+          "oll:1",
+          "oll:2",
+          "oll:3",
+          "oll:4",
+          "oll:5",
+          "oll:6",
+          "oll:7",
+          "oll:8",
+          "oll:9",
+          "oll:10",
+          "oll:11",
+          "oll:12",
+          "oll:13",
+          "oll:14",
+          "oll:15",
+          "oll:16",
+          "oll:17",
+          "oll:18",
+          "oll:19",
+          "oll:20",
+          "oll:21",
+          "oll:22",
+          "oll:23",
+          "oll:24",
+          "oll:25",
+          "oll:26",
+          "oll:27",
+          "oll:28",
+          "oll:29",
+          "oll:30",
+          "oll:31",
+          "oll:32",
+          "oll:33",
+          "oll:34",
+          "oll:35",
+          "oll:36",
+          "oll:37",
+          "oll:38",
+          "oll:39",
+          "oll:40",
+          "oll:41",
+          "oll:42",
+          "oll:43",
+          "oll:44",
+          "oll:45",
+          "oll:46",
+          "oll:47",
+          "oll:48",
+          "oll:49",
+          "oll:50",
+          "oll:51",
+          "oll:52",
+          "oll:53",
+          "oll:54",
+          "oll:55",
+          "oll:56",
+          "oll:57"
+        ],
+        "difficultCaseIds": [],
+        "includeSetupMoves": false,
+        "selectedPresetId": null,
+        "recognition": {
+          "renewalDays": 7,
+          "renewalAttempts": 100
+        }
+      },
+      "pll": {
+        "enabledCaseIds": [
+          "pll:aa",
+          "pll:ab",
+          "pll:e",
+          "pll:f",
+          "pll:ga",
+          "pll:gb",
+          "pll:gc",
+          "pll:gd",
+          "pll:h",
+          "pll:ja",
+          "pll:jb",
+          "pll:na",
+          "pll:nb",
+          "pll:ra",
+          "pll:rb",
+          "pll:t",
+          "pll:ua",
+          "pll:ub",
+          "pll:v",
+          "pll:y",
+          "pll:z"
+        ],
+        "difficultCaseIds": [],
+        "includeSetupMoves": false,
+        "selectedPresetId": null,
+        "recognition": {
+          "renewalDays": 7,
+          "renewalAttempts": 100
+        }
+      },
+      "vls": {
+        "enabledCaseIds": [
+          "vls:wv-01",
+          "vls:uf-01"
+        ],
+        "difficultCaseIds": [
+          "vls:wv-01"
+        ],
+        "includeSetupMoves": false,
+        "selectedPresetId": null,
+        "recognition": {
+          "renewalDays": 7,
+          "renewalAttempts": 100
+        }
+      }
+    },
+    "preferredAlgorithms": [],
+    "categories": {
+      "oll:execution": {
+        "recognitionMetric": "raw"
+      },
+      "oll:recognition": {
+        "recognitionMetric": "raw"
+      },
+      "pll:execution": {
+        "recognitionMetric": "raw"
+      },
+      "pll:recognition": {
+        "recognitionMetric": "raw"
+      }
+    },
+    "reportSettings": {}
+  },
+  "recognitionCounts": {
+    "oll": 0,
+    "pll": 0
+  },
+  "attempts": [
+    {
+      "version": 1,
+      "rulesVersion": 1,
+      "id": "af066fb6-5f5f-465f-9d28-ed6e2ca24e2d",
+      "setId": "vls",
+      "mode": "execution",
+      "categoryId": "vls:execution",
+      "caseId": "vls:wv-01",
+      "createdAt": 1798592550189,
+      "visitId": "7136e15a-1a32-4c27-950a-82f70c1eb45b",
+      "rawMs": 1800,
+      "result": {
+        "status": "valid",
+        "penalty": "none"
+      },
+      "preferredAlgorithmAtStart": null,
+      "algorithmTracking": false,
+      "attribution": {
+        "kind": "unknown",
+        "markedAt": null
+      },
+      "setup": {
+        "version": 1,
+        "generatedAt": 1798592488449,
+        "generatorVersion": "verified-built-in-algorithm:v1",
+        "generatorAlgorithm": {
+          "id": "vls:wv-01:alg:default-v1",
+          "revision": 1,
+          "notation": "D2 R D2 R' D2 R' L2 U B2 D' R2 U2 B2 D' L2 F2 U'"
+        },
+        "generated": {
+          "mode": "execution",
+          "caseId": "vls:wv-01",
+          "setId": "vls",
+          "auf": "U'",
+          "scramble": "U' U F2 L2 D B2 U2 R2 D B2 U' L2 R D2 R D2 R' D2",
+          "targetAlgorithmId": "vls:wv-01:alg:default-v1",
+          "targetAlgorithmNotation": "D2 R D2 R' D2 R' L2 U B2 D' R2 U2 B2 D' L2 F2 U'",
+          "precursor": null,
+          "targetHidden": false,
+          "verification": {
+            "identity": "vls:wv-01",
+            "canonicalSignature": "00021|00000",
+            "targetF2lSolved": false,
+            "targetIsStandardFrame": true,
+            "targetMatchesCase": true,
+            "exactTargetReached": true,
+            "algorithmSolvesTargetUpToAuf": true,
+            "recognition": null
+          }
+        }
+      },
+      "precursorId": null,
+      "calibration": null,
+      "estimatedRecognitionExecutionMs": null
+    },
+    {
+      "version": 1,
+      "rulesVersion": 1,
+      "id": "f3dbcb13-b1a3-4e67-8fe6-88daf7f2117b",
+      "setId": "vls",
+      "mode": "execution",
+      "categoryId": "vls:execution",
+      "caseId": "vls:uf-01",
+      "createdAt": 1798592552039,
+      "visitId": "7136e15a-1a32-4c27-950a-82f70c1eb45b",
+      "rawMs": 1800,
+      "result": {
+        "status": "valid",
+        "penalty": "none"
+      },
+      "preferredAlgorithmAtStart": null,
+      "algorithmTracking": false,
+      "attribution": {
+        "kind": "unknown",
+        "markedAt": null
+      },
+      "setup": {
+        "version": 1,
+        "generatedAt": 1798592488454,
+        "generatorVersion": "verified-built-in-algorithm:v1",
+        "generatorAlgorithm": {
+          "id": "vls:uf-01:alg:default-v1",
+          "revision": 1,
+          "notation": "U2 D2 F2 D L' B L' B U' L2 U L2 U2 F2 R2 D F2 D F2 B2"
+        },
+        "generated": {
+          "mode": "execution",
+          "caseId": "vls:uf-01",
+          "setId": "vls",
+          "auf": "U'",
+          "scramble": "U' B2 F2 D' F2 D' R2 F2 U2 L2 U' L2 U B' L B' L D' F2 D2 U2",
+          "targetAlgorithmId": "vls:uf-01:alg:default-v1",
+          "targetAlgorithmNotation": "U2 D2 F2 D L' B L' B U' L2 U L2 U2 F2 R2 D F2 D F2 B2",
+          "precursor": null,
+          "targetHidden": false,
+          "verification": {
+            "identity": "vls:uf-01",
+            "canonicalSignature": "00021|00011",
+            "targetF2lSolved": false,
+            "targetIsStandardFrame": true,
+            "targetMatchesCase": true,
+            "exactTargetReached": true,
+            "algorithmSolvesTargetUpToAuf": true,
+            "recognition": null
+          }
+        }
+      },
+      "precursorId": null,
+      "calibration": null,
+      "estimatedRecognitionExecutionMs": null
+    }
+  ],
+  "visits": [
+    {
+      "version": 1,
+      "id": "7136e15a-1a32-4c27-950a-82f70c1eb45b",
+      "startedAt": 1798592548389,
+      "endedAt": 1798592552089,
+      "startedCategoryId": "vls:execution",
+      "categoryIds": [
+        "vls:execution"
+      ],
+      "attemptIds": [
+        "af066fb6-5f5f-465f-9d28-ed6e2ca24e2d",
+        "f3dbcb13-b1a3-4e67-8fe6-88daf7f2117b"
+      ],
+      "summaryId": null,
+      "lifecycle": {
+        "version": 1,
+        "lastActivityAt": 1798592552039,
+        "baseline": {
+          "kind": "days",
+          "count": 90
+        },
+        "inactivityMinutes": 15,
+        "endReason": "navigation",
+        "reportPending": true,
+        "reportDestination": "timer"
+      },
+      "session": {
+        "version": 1,
+        "name": "VLS fixture",
+        "cases": [
+          {
+            "caseId": "vls:wv-01",
+            "algorithm": {
+              "id": "vls:wv-01:alg:default-v1",
+              "revision": 1,
+              "notation": "D2 R D2 R' D2 R' L2 U B2 D' R2 U2 B2 D' L2 F2 U'"
+            }
+          },
+          {
+            "caseId": "vls:uf-01",
+            "algorithm": {
+              "id": "vls:uf-01:alg:default-v1",
+              "revision": 1,
+              "notation": "U2 D2 F2 D L' B L' B U' L2 U L2 U2 F2 R2 D F2 D F2 B2"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "presets": [],
+  "customAlgorithms": [],
+  "calibrations": [],
+  "activeVisitId": null
+}

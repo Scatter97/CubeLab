@@ -10,15 +10,16 @@ import { F2L_SETUPS } from './moreAlgorithms'
 import { STANDARD_CASES } from './standardCases'
 import { builtInAlgorithm, builtInAlgorithmOf, setupAlgorithms } from './trainingAlgorithms'
 import { trainingCase, trainingCasesOf } from './trainingCases'
+import { deriveVlsCases } from './vlsCases'
 import { collCaseOf, deriveCollCases, deriveZbllCases, zbllSignature } from './zbllCases'
 
 let model: Cube3Model
 beforeAll(async () => { model = await loadCube3Model() })
 
-const COUNTS: Record<TrainingSetId, number> = { cross: 63, f2l: 41, oll: 57, pll: 21, coll: 40, zbll: 472 }
+const COUNTS: Record<TrainingSetId, number> = { cross: 63, f2l: 41, vls: 216, oll: 57, pll: 21, coll: 40, zbll: 472 }
 const COLL_CASES = deriveCollCases()
 const ZBLL_CASES = deriveZbllCases()
-const NEW_SETS = ['f2l', 'coll', 'zbll'] as const
+const NEW_SETS = ['f2l', 'vls', 'coll', 'zbll'] as const
 
 const orders = (values: readonly number[]): number[][] => values.length < 2 ? [[...values]]
   : values.flatMap((value, index) => orders(values.filter((_, other) => other !== index)).map(rest => [value, ...rest]))
@@ -39,6 +40,7 @@ describe('Training case lists', () => {
     expect([...trainingCasesOf('oll'), ...trainingCasesOf('pll')]).toEqual([...STANDARD_CASES])
     expect(trainingCase('zbll:t1-99')).toBeUndefined()
     expect(trainingCase('f2l:0')).toBeUndefined()
+    expect(trainingCase('vls:wv-00')).toBeUndefined()
   })
 
   it('covers every place the F2L pair can be in', () => {
@@ -67,6 +69,18 @@ describe('Training case lists', () => {
     expect(new Set(ZBLL_CASES.map(item => item.canonicalSignature))).toEqual(found)
   })
 
+  it('covers every VLS orientation in eight families of 27', () => {
+    const cases = deriveVlsCases()
+    expect(cases).toHaveLength(216)
+    const families = new Map<string, number>()
+    for (const item of cases) {
+      const state = buildCaseRepresentativeState(model, item)
+      expect(identifyCaseState(state, 'vls-last-slot').canonicalSignature).toBe(item.canonicalSignature)
+      families.set(item.groupId, (families.get(item.groupId) ?? 0) + 1)
+    }
+    expect([...families.entries()]).toEqual([['WV', 27], ['UF', 27], ['UL', 27], ['UB', 27], ['UFUL', 27], ['ULUB', 27], ['UFUB', 27], ['All edges', 27]])
+  })
+
   it('puts each ZBLL case under the COLL case its corners show', () => {
     const counts = new Map<string, number>()
     for (const item of ZBLL_CASES) {
@@ -89,7 +103,7 @@ describe('built-in algorithms of the added sets', () => {
       expect(algorithm.provenance.sourceKind).toBe('independently-authored')
       const start = applyAlgorithm(model.solved, invertAlgorithm(algorithm.notation))
       expect(identifyCaseState(start, item.kind).canonicalSignature, item.id).toBe(item.canonicalSignature)
-      expect(isF2lSolved(start)).toBe(setId !== 'f2l')
+      expect(isF2lSolved(start)).toBe(setId !== 'f2l' && setId !== 'vls')
     }
     expect(builtInAlgorithm('zbll:t1-99:alg:default-v1')).toBeUndefined()
     expect(builtInAlgorithm('oll:1:alg:default-v1')?.setId).toBe('oll')
@@ -99,7 +113,7 @@ describe('built-in algorithms of the added sets', () => {
     for (const item of trainingCasesOf(setId)) {
       const algorithm = builtInAlgorithmOf(item.id)!
       const sources = setupAlgorithms(item.id)
-      expect(sources.length).toBe(setId === 'zbll' ? 0 : setId === 'f2l' ? 8 : ZBLL_CASES.filter(other => collCaseOf(other.id) === item.id).length)
+      expect(sources.length).toBe(setId === 'zbll' || setId === 'vls' ? 0 : setId === 'f2l' ? 8 : ZBLL_CASES.filter(other => collCaseOf(other.id) === item.id).length)
       const modes = hasRecognition(setId) ? ['execution', 'recognition'] as const : ['execution'] as const
       for (const [index, setupNotation] of (sources.length ? sources : [undefined]).entries()) for (const mode of modes) {
         const setup = generateTrainingSetup({
@@ -123,9 +137,11 @@ describe('built-in algorithms of the added sets', () => {
     }
   })
 
-  it('refuses F2L recognition', () => {
-    const algorithm = builtInAlgorithmOf('f2l:1')!
-    const caseDefinition = { ...trainingCase('f2l:1')!, generatorAlgorithmId: algorithm.id }
-    expect(() => generateTrainingSetup({ model, caseDefinition, algorithms: [algorithm], mode: 'recognition' })).toThrow('No verified setup')
+  it('refuses F2L and VLS recognition', () => {
+    for (const id of ['f2l:1', 'vls:wv-01'] as const) {
+      const algorithm = builtInAlgorithmOf(id)!
+      const caseDefinition = { ...trainingCase(id)!, generatorAlgorithmId: algorithm.id }
+      expect(() => generateTrainingSetup({ model, caseDefinition, algorithms: [algorithm], mode: 'recognition' })).toThrow('No verified setup')
+    }
   })
 })

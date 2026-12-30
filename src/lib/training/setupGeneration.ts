@@ -231,7 +231,7 @@ function recognitionVerification(
 
 /** True when the case's own goal is reached. */
 function reachesGoal(kind: TrainingCaseDefinition['kind'], state: Cube3State): boolean {
-  if (kind === 'f2l-pair') return isStandardFrame(state) && isF2lSolved(state) && isLastLayerInU(state)
+  if (kind === 'f2l-pair' || kind === 'vls-last-slot') return isStandardFrame(state) && isF2lSolved(state) && isLastLayerInU(state)
   if (kind !== 'coll-corners') return solvesUpToAuf(state)
   const { corners, twists } = lastLayerOf(state)
   return twists.every((twist) => twist === 0) && corners.every((piece, index) => piece === (corners[0]! + index) % 4)
@@ -283,7 +283,7 @@ function tryCandidate(
   }
 
   const targetF2lSolved = isF2lSolved(actualTarget)
-  if (targetF2lSolved === (input.caseDefinition.kind === 'f2l-pair')) {
+  if (targetF2lSolved === (input.caseDefinition.kind === 'f2l-pair' || input.caseDefinition.kind === 'vls-last-slot')) {
     throw new SetupGenerationError(
       `Algorithm ${algorithm.id} setup target has the wrong F2L state.`,
     )

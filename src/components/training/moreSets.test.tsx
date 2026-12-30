@@ -41,7 +41,7 @@ describe('case diagrams', () => {
       if (!files.has(file)) files.set(file, readFileSync(`src/assets/training/sprites/${file}`, 'utf8'))
       expect(files.get(file), item.id).toContain(`id="${diagramSymbol(item)}"`)
     }
-    expect([...files.keys()].sort()).toEqual(['coll.svg', 'f2l.svg', 'zbll-antisune.svg', 'zbll-h.svg', 'zbll-l.svg', 'zbll-pi.svg', 'zbll-sune.svg', 'zbll-t.svg', 'zbll-u.svg'])
+    expect([...files.keys()].sort()).toEqual(['coll.svg', 'f2l.svg', 'vls.svg', 'zbll-antisune.svg', 'zbll-h.svg', 'zbll-l.svg', 'zbll-pi.svg', 'zbll-sune.svg', 'zbll-t.svg', 'zbll-u.svg'])
   })
 
   it('names the drawing unless it is decorative', () => {
@@ -86,6 +86,14 @@ describe('choosing cases', () => {
     openCases('f2l', ['f2l:1'])
     expect(screen.getAllByRole('img')).toHaveLength(41)
     expect(screen.queryByText(/Recognition session/)).toBeNull()
+  })
+
+  it('opens every VLS case and offers no recognition session', () => {
+    openCases('vls', ['vls:wv-01'])
+    expect(screen.getAllByRole('img')).toHaveLength(216)
+    expect(screen.queryByText(/Recognition session/)).toBeNull()
+    fireEvent.change(screen.getByLabelText('Case family'), { target: { value: 'WV' } })
+    expect(screen.getAllByRole('img')).toHaveLength(27)
   })
 })
 

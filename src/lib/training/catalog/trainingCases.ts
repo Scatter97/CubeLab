@@ -1,14 +1,15 @@
-/** Every trainable case: the 78 OLL/PLL standard cases, the F2L, COLL and ZBLL cases and the cross colors. */
+/** Every trainable case: the 78 OLL/PLL standard cases, the F2L, VLS, COLL and ZBLL cases and the cross colors. */
 
 import type { TrainingSetId } from '../types'
 import { deriveCrossCases } from './crossCases'
 import { F2L_CASES } from './f2lCases'
 import { OLL_STANDARD_CASES, PLL_NAMED_CASES } from './standardCases'
 import type { TrainingCaseDefinition } from './types'
+import { deriveVlsCases } from './vlsCases'
 import { deriveCollCases, deriveZbllCases } from './zbllCases'
 
 const LISTS: Readonly<Record<TrainingSetId, () => readonly TrainingCaseDefinition[]>> = {
-  cross: deriveCrossCases, f2l: () => F2L_CASES, oll: () => OLL_STANDARD_CASES, pll: () => PLL_NAMED_CASES, coll: deriveCollCases, zbll: deriveZbllCases,
+  cross: deriveCrossCases, f2l: () => F2L_CASES, vls: deriveVlsCases, oll: () => OLL_STANDARD_CASES, pll: () => PLL_NAMED_CASES, coll: deriveCollCases, zbll: deriveZbllCases,
 }
 
 const sets = new Map<string, { cases: readonly TrainingCaseDefinition[]; byId: ReadonlyMap<string, TrainingCaseDefinition> }>()

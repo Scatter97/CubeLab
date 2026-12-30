@@ -45,6 +45,25 @@ async function drawnDiagrams(page: Page) {
   })
 }
 
+test('a VLS session records attempts, shows the case and survives a reload', async ({ page }) => {
+  await openHub(page)
+  await pick(page, 'VLS')
+  await expect(page.getByText('216 cases selected')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Recognition (BETA)' })).toBeDisabled()
+  await begin(page)
+  await expect(page.getByTestId('training-scramble')).toBeVisible()
+  await attempt(page)
+  await expect.poll(async () => (await read(page)).attempts.length).toBe(1)
+  await expect(page.getByRole('region', { name: 'Last Result', exact: true })).toContainText(/VLS /)
+  expect(await drawnDiagrams(page)).toBeGreaterThan(0)
+  await page.reload()
+  await page.getByRole('button', { name: 'Resume session', exact: true }).click()
+  await attempt(page)
+  await expect.poll(async () => (await read(page)).attempts.length).toBe(2)
+  const { attempts } = await read(page)
+  expect(attempts.every(item => item.categoryId === 'vls:execution')).toBe(true)
+})
+
 test('an F2L session records attempts, shows the case and survives a reload', async ({ page }) => {
   await openHub(page)
   await pick(page, 'F2L')
@@ -120,7 +139,7 @@ test('the new sets and their diagrams work offline', async ({ page, context }) =
   await context.setOffline(true)
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.getByTestId('training-nav').click()
-  for (const [set, shown] of [['F2L', 41], ['COLL', 40], ['ZBLL', 472]] as const) {
+  for (const [set, shown] of [['F2L', 41], ['VLS', 216], ['COLL', 40], ['ZBLL', 472]] as const) {
     await pick(page, set)
     await page.getByRole('button', { name: 'Edit cases', exact: true }).click()
     await expect(page.getByRole('dialog').getByRole('img')).toHaveCount(shown)

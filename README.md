@@ -284,7 +284,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   day) and solves, sized to your minutes and usual pace. Events other than 3×3 and 3×3 OH
   get solves only. **Start** opens each part, practice you start yourself counts too, and a
   new mix appears at midnight. Multi-blind, fewest moves and MISC can't have a goal.
-- **Training** covers the cross, F2L, OLL, PLL, COLL and ZBLL. **Cross** gives a full
+- **Training** covers the cross, F2L, VLS, OLL, PLL, COLL and ZBLL. **Cross** gives a full
   scramble to plan for as long as you like, times only the cross, and then shows the
   shortest one. Choose one or more cross colors in the Hub, or **All** for every color. It needs no goal. Training opens the **Training Hub**, which restores the saved set,
   practice type, and cases. Edit the session name and case selection as a
@@ -294,12 +294,13 @@ including interaction rules, settings defaults, session overrides and persistenc
   longest streaks, 7-day attempts, and last practiced date). Opening the Hub or
   applying a case edit leaves practice history and saved preferences intact.
   **Begin training** saves a named session with the chosen category and a
-  verified built-in algorithm for each selected case. All 41 F2L, 57 OLL, 21 PLL,
-  40 COLL and 472 ZBLL cases work immediately without configuration. F2L starts
-  with every case and has execution practice only. COLL starts with every case.
+  verified built-in algorithm for each selected case. All 41 F2L, 216 VLS, 57 OLL, 21 PLL,
+  40 COLL and 472 ZBLL cases work immediately without configuration. F2L and VLS start
+  with every case and have execution practice only. COLL starts with every case.
   ZBLL starts with every case. In **Edit cases**, **Use filtered cases**
   replaces the selection and **Add filtered cases** adds to it. F2L cases use the
-  front-right slot, each with eight different last layers. COLL cases vary the
+  front-right slot, each with eight different last layers. VLS cases use that
+  same slot, with the pair ready to insert. COLL cases vary the
   last-layer edges. Algorithm revision tracking is
   temporarily retired: attempts are always recorded case-only, and stored
   custom algorithms, preferred revisions and historical attribution are erased

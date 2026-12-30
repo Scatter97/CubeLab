@@ -422,12 +422,13 @@ These are current boundaries; dated repair details are in the
   copied compilation or artwork. Written permission or legal review remains
   advisable before broader redistribution. See
   [Training memory E13](docs/training/PROJECT_MEMORY.md#e13-built-in-default-ollpll-catalog--2026-11-10).
-- **F2L, COLL and ZBLL.** The algorithms come from CubeLab's own search, so they
+- **F2L, VLS, COLL and ZBLL.** The algorithms come from CubeLab's own search, so they
   are short but not chosen for finger tricks and may differ from published ones.
   They are stored for checking setups and are not shown. F2L and COLL use the
-  common public case numbers. ZBLL has no shared numbering, so its numbers are
-  CubeLab's own. Each case is practiced from one angle, F2L only in the
-  front-right slot with eight last layers per case. Each session of all 472 ZBLL
+  common public case numbers. VLS uses the public family names and CubeLab's own
+  numbers inside each family. ZBLL has no shared numbering, so its numbers are
+  CubeLab's own. Each case is practiced from one angle, F2L and VLS only in the
+  front-right slot. F2L uses eight last layers per case. Each session of all 472 ZBLL
   cases adds about 125 KB to the local database, and saving slows as such sessions
   build up: about three times the time of OLL sessions after 100 of them. One
   family at a time stays close to OLL. After a session, calibration or preset of a
