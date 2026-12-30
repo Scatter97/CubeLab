@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.32.261230:0",
+    "title": "Goals beside Weekly recap",
+    "changes": [
+      "With a goal set, a target button beside Weekly recap shows a bar for each part of today's practice, such as crosses, PLL cases and solves. Press it to see the goal, start a part or edit it.",
+      "It shows only where practice belongs to the goal: on the Timer, on Training for a 3×3 or 3×3 one-handed goal, and on Blindfolded for a 3×3 blindfolded goal.",
+      "A phone shows the icon and bars without names. In the csTimer layout the goals have a row under the top buttons."
+    ]
+  },
+  {
     "version": "0.31.261230:0",
     "title": "Share a new PB",
     "changes": [

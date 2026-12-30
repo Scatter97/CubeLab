@@ -1,9 +1,24 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.31.261230:0`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.32.261230:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Goals beside Weekly recap — 2026-12-30 (0.32.261230:0)
+
+With a practice goal set, a target icon with a bar for each part of the daily mix sits beside
+Weekly recap and opens the Today card in a window (`src/components/practice/GoalsButton.tsx`,
+`GoalsDialog.tsx`). `goalBelongsOn` decides the pages: Timer always, Training for 3×3 and 3×3 OH,
+Blindfolded for 3×3 BLD. Practice in the Blindfolded trainer itself does not count toward the
+goal; official solves do. The names and counts show where the header has room. The button reads
+only the last 30 days of solves, after the result is painted. No schema changes.
+
+**Verification** — typecheck, lint (0 errors) and the full Vitest suite (2,861 in 233 files) pass.
+Chromium passes `practice-goal`, `phone-layout`, `cstimer-layout`, `bluetooth-timer`,
+`weekly-recap`, `accessibility`, `blindfolded`, `about` and `pb-celebration` (92). `practice-goal`
+also passed in Firefox and WebKit before the last rebase. Looked at in light and dark, in the
+separate, csTimer and phone layouts. Not run: the rest of the Playwright suite and a real phone.
 
 ## Share on a new best — 2026-12-30 (0.31.261230:0)
 
