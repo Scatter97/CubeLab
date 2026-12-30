@@ -579,8 +579,32 @@
   font-size: var(--type-body);
 }
 
-.training-hub-colors > :first-child { font-weight: 600; }
-.training-hub-colors .face-toggles > * { flex: 0 0 26px; height: 24px; }
+.training-hub-colors > :first-child {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.training-hub-color-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: max-content;
+}
+
+/* Keep every swatch at full size. Firefox otherwise shrinks the row and
+   centers the overflow back over the label. */
+.training-hub-colors .face-toggles {
+  justify-content: start;
+  width: max-content;
+  min-width: max-content;
+}
+
+.training-hub-colors .face-toggles > * {
+  flex: 0 0 26px;
+  min-width: 26px;
+  height: 24px;
+}
 
 .training-hub-panel p {
   margin: 0;
@@ -876,8 +900,8 @@
 .is-one-page .training-hub-switch .button { min-height: 30px; padding-inline: 6px; }
 
 .is-one-page .training-hub-colors {
-  grid-template-columns: 94px auto;
-  gap: 0;
+  grid-template-columns: max-content max-content;
+  gap: 8px;
   align-items: center;
   justify-content: start;
   min-height: 30px;

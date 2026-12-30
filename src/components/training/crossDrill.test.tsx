@@ -31,9 +31,12 @@ it('begins a cross session in the chosen colors, without a goal', async () => {
   fireEvent.click(colors.getByRole('button', { name: 'Yellow' }))
   fireEvent.click(colors.getByRole('button', { name: 'White' }))
   expect(screen.getByText('Yellow cross')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'All' }))
+  expect(screen.getByText('Any color cross')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(screen.getByRole('button', { name: 'Begin training' }))
   await Promise.resolve()
-  expect(hub.read().visits.at(-1)?.session?.cases).toEqual([{ caseId: 'cross:d', algorithm: null }])
+  expect(hub.read().visits.at(-1)?.session?.cases).toEqual([{ caseId: 'cross:ulfrbd', algorithm: null }])
   expect(hub.read().preferences.selectedSetId).toBe('cross')
 })
 

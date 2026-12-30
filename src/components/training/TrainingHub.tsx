@@ -2,6 +2,7 @@ import { Toggle } from '@/components/ui/controls'
 import { Alert, Button, ButtonGroup, Card, Input } from '@/components/ui/elements'
 import { useMemo, useState } from 'react'
 import { MAX_SESSION_NAME_LENGTH, suggestSessionName } from '../../lib/sessionNames'
+import { CUBE_FACES } from '../../lib/cubeNet'
 import { canPracticeCase } from '../../lib/training/algorithmSelection'
 import { crossCaseId, crossFaces } from '../../lib/training/catalog/crossCases'
 import { trainingCase } from '../../lib/training/catalog/trainingCases'
@@ -48,6 +49,7 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
   const chosen = sets[setId] ?? defaultTrainingSetPreferences(setId)
   // The colors chosen for a cross make one case.
   const faces = setId === 'cross' ? crossFaces(chosen.enabledCaseIds) : []
+  const allCrossColors = faces.length === CUBE_FACES.length
   const enabledCaseIds = faces.length ? [crossCaseId(faces)] : chosen.enabledCaseIds
   const includeSetupMoves = chosen.includeSetupMoves && hasRecognition(setId)
   const mode = includeSetupMoves ? 'recognition' : 'execution'
@@ -126,10 +128,14 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
               </fieldset>
               {setId === 'cross' ? <div className="training-hub-switch training-hub-colors">
                 <span aria-hidden="true">Cross color</span>
-                <FaceToggles pressed={faces} onPress={face => {
-                  const next = faces.includes(face) ? faces.filter(other => other !== face) : [...faces, face]
-                  if (next.length) applyCases([crossCaseId(next)], false)
-                }} />
+                <div className="training-hub-color-choices">
+                  <FaceToggles pressed={faces} onPress={face => {
+                    const next = faces.includes(face) ? faces.filter(other => other !== face) : [...faces, face]
+                    if (next.length) applyCases([crossCaseId(next)], false)
+                  }} />
+                  <Toggle type="button" className={`button button-secondary button-small${allCrossColors ? ' is-active' : ''}`}
+                    aria-pressed={allCrossColors} onClick={() => applyCases([crossCaseId(CUBE_FACES)], false)}>All</Toggle>
+                </div>
               </div> : <fieldset className="training-hub-switch">
                 <legend>Practice type</legend>
                 <ButtonGroup className="competition-kind-toggle">

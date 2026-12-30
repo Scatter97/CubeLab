@@ -300,9 +300,12 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true,
               ))}
               {faces.length ? <div className="training-hub-switch training-hub-colors">
                 <span>Cross color</span>
-                <div className="face-toggles">
-                  {CUBE_FACES.map(face => <span key={face} className={faces.includes(face) ? 'is-active' : undefined}
-                    style={{ background: cubeFaceFill(face) }} />)}
+                <div className="training-hub-color-choices">
+                  <div className="face-toggles">
+                    {CUBE_FACES.map(face => <span key={face} className={faces.includes(face) ? 'is-active' : undefined}
+                      style={{ background: cubeFaceFill(face) }} />)}
+                  </div>
+                  <span className={'button button-secondary button-small' + (faces.length === CUBE_FACES.length ? ' is-active' : '')}>All</span>
                 </div>
               </div> : null}
             </div>

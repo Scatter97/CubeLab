@@ -5,6 +5,18 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Cross colors on the Training Hub — 2026-12-29 (unreleased)
+
+The Cross color label and swatches stay fully visible on the Training Hub,
+including in Firefox, where the swatches had been shrinking and covering the
+label. **All** selects every cross color. Training stays at v1.
+
+**Verification** — typecheck, lint (0 errors), and Vitest `crossDrill`,
+`crossSet` and `ContentSkeletons` (26) pass. Chromium and Firefox
+`cross-drill` each passed 5 of 5. The Hub Cross color row, **All**, and the
+320 px phone layout were checked in the browser. Not run: WebKit, and the rest
+of the Playwright suite.
+
 ## Set a goal in the Today panel — 2026-12-29 (0.25.261229:1)
 
 **Set a goal** now lives in the Today panel. With no goal, the Training Hub

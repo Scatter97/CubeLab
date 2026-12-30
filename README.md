@@ -286,7 +286,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   new mix appears at midnight. Multi-blind, fewest moves and MISC can't have a goal.
 - **Training** covers the cross, F2L, OLL, PLL, COLL and ZBLL. **Cross** gives a full
   scramble to plan for as long as you like, times only the cross, and then shows the
-  shortest one. Choose one or more cross colors in the Hub. It needs no goal. Training opens the **Training Hub**, which restores the saved set,
+  shortest one. Choose one or more cross colors in the Hub, or **All** for every color. It needs no goal. Training opens the **Training Hub**, which restores the saved set,
   practice type, and cases. Edit the session name and case selection as a
   draft, see statistics for the selected category, and inspect **Practice
   activity** across all Training categories (7-day cadence, streak badge,

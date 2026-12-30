@@ -5197,7 +5197,7 @@ it"). The details below are Claude's design unless marked as Joshua's.
   `cross:execution`. It has no recognition, algorithm, preset or difficult mark.
 - **A case is a choice of colors**, `cross:` with the faces in the fixed order
   U L F R B D (63 cases, default `cross:u`). Stored IDs must never be renumbered. The
-  Hub chooses colors, and at least one stays on.
+  Hub chooses colors, **All** selects every color, and at least one stays on.
 - **Setup.** An official 3×3 scramble. Planning is not timed and only the cross is. After
   the attempt `ShortestCross` shows the shortest cross in the chosen colors, from the
   Cross Solver's worker. It never searches while timing and is not stored.
@@ -5226,6 +5226,7 @@ it"). The details below are Claude's design unless marked as Joshua's.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-29 | Cross color swatches stay full size beside the label, and **All** selects every cross color. Training stays at v1. |
 | 2026-12-29 | Moved **Set a goal** into the Today panel. With no goal, the Hub keeps that panel in the same place as the filled Today card. Training stays at v1. |
 | 2026-11-11 | Completed overhaul O8 integrated verification and documentation. Added `e2e/training-integrated.spec.ts` covering legacy and named history through Begin, End, required report, reload, archive review, typed deletion and Algorithms, plus 285-attempt chart rendering at desktop/narrow widths, both themes, keyboard, synthetic touch and axe. Fixed the Algorithms revision-toggle accessible name. Recorded measurements, gaps and release state in [STATUS.md](../../STATUS.md#training-overhaul-o8--2026-11-11) and E16.10. No commit/push/publication. |
 | 2026-11-11 | Completed overhaul O1. Recorded the compatible session representation and checked lifecycle in [E16.1](#e161-o1-persistence-decision--2026-11-11). O2a is queued. |
