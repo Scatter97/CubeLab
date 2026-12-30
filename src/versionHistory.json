@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.35.261230:0",
+    "title": "Small tools for comments and tags",
+    "changes": [
+      "Added Add Comment to the Function menu, a small box for the comment of your latest solve. While it is open, just start typing.",
+      "Added Add Tags to the Function menu, a small panel that adds and removes tags on your latest solve.",
+      "Enter saves in both and gives the keyboard back to the timer.",
+      "Confirm Time is only OK, +2 and DNF again, and its comment box setting is gone. Your saved comments stay."
+    ]
+  },
+  {
     "version": "0.34.261230:0",
     "title": "Rename tags",
     "changes": [
