@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.29.261230:1`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.30.261230:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Selecting solves — 2026-12-30 (not released)
+## Selecting solves — 2026-12-30 (0.30.261230:0)
 
 The **Select** button and its checkbox list are gone. Shift-click, Shift+Enter or a
 touch hold selects a solve, then a range; Ctrl/Cmd-click, Ctrl+Enter or a tap while
@@ -18,7 +18,7 @@ The heading wraps instead of cutting text off. No stored format changes.
 
 **Verification** — typecheck, lint, `check:data` and the focused Vitest files pass.
 `solve-selection.spec.ts` passes in Chromium (8), Firefox and WebKit (7 each; the touch case needs
-Chromium). 57 Chromium tests for the solve table, competition, phone layout, tags,
+Chromium). 57 related Chromium tests for the solve table, competition, phone layout, tags,
 comments, typed entry, shortcuts and accessibility pass. Not run: the full suites and
 a physical phone.
 

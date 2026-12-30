@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.30.261230:0",
+    "title": "Shift-click to select solves",
+    "changes": [
+      "The Select button is gone. Shift-click a solve to select it, then Shift-click another to take everything between them.",
+      "Ctrl-click (Cmd on a Mac) adds or removes one solve. On a phone, press and hold a solve, then tap others.",
+      "While solves are selected, the top of the Solves panel shows the count, Select all, Delete and an X. The Delete and Escape keys work too.",
+      "The timer still works while solves are selected. Starting it ends the selection.",
+      "The top of the Solves panel is no longer cut off when the panel is narrow."
+    ]
+  },
+  {
     "version": "0.29.261230:1",
     "title": "No comment box during a solve",
     "changes": [
