@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import type { AppView } from '../components/AppHeader'
 import { isModifierKey, isSpaceControlTarget, isTextEntryTarget } from '../lib/keyboardTargets'
+import { trackPointerFocus, type PointerFocus } from '../lib/pointerFocus'
 import type { TimerInput, TimerPhase } from '../timer/machine'
 import type { Settings } from '../types'
 
@@ -54,6 +55,15 @@ export function useTimerKeyboard({
   const idleSinceRef = useRef(-Infinity)
   const wasTimerActiveRef = useRef(false)
   const ctrlHeldRef = useRef({ left: false, right: false, timing: false })
+  const pointerFocusRef = useRef<PointerFocus | null>(null)
+  useEffect(() => {
+    const tracker = trackPointerFocus()
+    pointerFocusRef.current = tracker
+    return () => {
+      tracker.dispose()
+      pointerFocusRef.current = null
+    }
+  }, [])
   useEffect(() => {
     if (wasTimerActiveRef.current && !timerActive) {
       idleSinceRef.current = performance.now()
@@ -69,7 +79,7 @@ export function useTimerKeyboard({
     const isActive = status !== 'idle'
     const bothCtrl = () => ctrlHeldRef.current.left && ctrlHeldRef.current.right
 
-    const handleKeyDown = (event: KeyboardEvent) => {
+    const handleKeyDown = (event: KeyboardEvent, target: EventTarget | null = event.target) => {
       if (event.code === 'ControlLeft') ctrlHeldRef.current.left = true
       if (event.code === 'ControlRight') ctrlHeldRef.current.right = true
       if (modalOpen) return
@@ -79,9 +89,9 @@ export function useTimerKeyboard({
         !event.repeat &&
         inputMode !== 'mouse' &&
         !typedEntry &&
-        !isTextEntryTarget(event.target) &&
-        !isSpaceControlTarget(event.target) &&
-        !(event.target instanceof Element && event.target.closest('[data-sidebar-divider]'))
+        !isTextEntryTarget(target) &&
+        !isSpaceControlTarget(target) &&
+        !(target instanceof Element && target.closest('[data-sidebar-divider]'))
       ) {
         if (status === 'idle' && !canStart) return
         event.preventDefault()
@@ -110,9 +120,9 @@ export function useTimerKeyboard({
         // A digit typed outside a field or control goes to the entry box.
         if (
           /^[0-9]$/.test(event.key) &&
-          !isTextEntryTarget(event.target) &&
-          !isSpaceControlTarget(event.target) &&
-          !(event.target instanceof Element && event.target.closest('select, .tool-panel, [data-sidebar-divider]')) &&
+          !isTextEntryTarget(target) &&
+          !isSpaceControlTarget(target) &&
+          !(target instanceof Element && target.closest('select, .tool-panel, [data-sidebar-divider]')) &&
           !document.querySelector('[role="menu"], [role="dialog"]')
         ) {
           timeEntryRef.current?.focus({ preventScroll: true })
@@ -127,9 +137,9 @@ export function useTimerKeyboard({
         comment && view === 'timer' && !isActive && !event.repeat &&
         event.key.length === 1 && event.key !== ' ' &&
         event.timeStamp - idleSinceRef.current > COMMENT_FOCUS_DELAY_MS &&
-        !isTextEntryTarget(event.target) &&
-        !(event.target instanceof Element && event.target.closest('select, [data-sidebar-divider]')) &&
-        (!isSpaceControlTarget(event.target) || (event.target as Element).closest('.confirm-time-tool')) &&
+        !isTextEntryTarget(target) &&
+        !(target instanceof Element && target.closest('select, [data-sidebar-divider]')) &&
+        (!isSpaceControlTarget(target) || (target as Element).closest('.confirm-time-tool')) &&
         !document.querySelector('[role="menu"], [role="dialog"]')
       ) {
         comment.focus({ preventScroll: true })
@@ -145,9 +155,9 @@ export function useTimerKeyboard({
         view === 'timer' && !isActive && !event.repeat && !event.isComposing &&
         event.key.length === 1 && event.key !== ' ' &&
         event.timeStamp - idleSinceRef.current > COMMENT_FOCUS_DELAY_MS &&
-        !isTextEntryTarget(event.target) &&
-        !isSpaceControlTarget(event.target) &&
-        !(event.target instanceof Element && event.target.closest('select, [data-sidebar-divider]')) &&
+        !isTextEntryTarget(target) &&
+        !isSpaceControlTarget(target) &&
+        !(target instanceof Element && target.closest('select, [data-sidebar-divider]')) &&
         !document.querySelector('[role="menu"], [role="dialog"]')
       ) {
         flushSync(openQuickComment)
@@ -161,9 +171,9 @@ export function useTimerKeyboard({
         status === 'running' &&
         !event.repeat &&
         !isModifierKey(event.key) &&
-        !isTextEntryTarget(event.target) &&
-        !isSpaceControlTarget(event.target) &&
-        !(event.target instanceof Element && event.target.closest('[data-sidebar-divider]'))
+        !isTextEntryTarget(target) &&
+        !isSpaceControlTarget(target) &&
+        !(target instanceof Element && target.closest('[data-sidebar-divider]'))
       ) {
         // The optional any-key stop is intentionally limited to a running
         // timer. Tab is allowed through so keyboard focus can still move.
@@ -179,14 +189,54 @@ export function useTimerKeyboard({
       // Enter, so timer input never becomes dependent on current focus.
       // Disclosure and custom-combobox controls keep their own Space behavior
       // instead of accidentally starting the timer.
-      if (isTextEntryTarget(event.target)) return
-      if (isSpaceControlTarget(event.target)) return
-      if (event.target instanceof Element && event.target.closest('[data-sidebar-divider]')) return
+      if (isTextEntryTarget(target)) return
+      if (isSpaceControlTarget(target)) return
+      if (target instanceof Element && target.closest('[data-sidebar-divider]')) return
       event.preventDefault()
       if (event.repeat) return
       if (status === 'idle' && !canStart) return
 
       press('keyboard')
+    }
+
+    // Keys that belong to the timer, the time box or the comment even while a
+    // clicked control still has the focus. Enter keeps pressing that control,
+    // except with typed times, where it belongs to the box.
+    const wantsKey = (event: KeyboardEvent) => {
+      if (event.isComposing) return false
+      if (event.code === 'ControlLeft' || event.code === 'ControlRight') {
+        const other = event.code === 'ControlLeft' ? ctrlHeldRef.current.right : ctrlHeldRef.current.left
+        return other && !typedEntry && inputMode !== 'mouse'
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return false
+      // An open menu or small window handles its own keys.
+      if (!isActive && document.querySelector('[role="menu"], [role="dialog"]')) return false
+      if (typedEntry) {
+        return timeEntryRef.current !== null &&
+          (/^[0-9]$/.test(event.key) || event.key === 'Enter' || event.code === 'Space')
+      }
+      if (event.code === 'Space') return inputMode !== 'mouse'
+      if (virtualCube) return false
+      if (isActive) {
+        return status === 'running' && stopWithAnyKey && inputMode !== 'mouse' &&
+          event.key !== 'Tab' && event.key !== 'Escape' && !isModifierKey(event.key)
+      }
+      return view === 'timer' && event.key.length === 1 && (canComment || confirmCommentRef.current !== null)
+    }
+    // Runs before the control sees the key, so a list cannot open on it.
+    const handleClickedControl = (event: KeyboardEvent) => {
+      if (modalOpen || !wantsKey(event)) return
+      const control = pointerFocusRef.current?.current()
+      if (!control) return
+      event.stopPropagation()
+      control.blur()
+      if (typedEntry) {
+        timeEntryRef.current?.focus({ preventScroll: true })
+        // A digit goes on into the box. Space and Enter only bring you back to it.
+        if (event.code === 'Space' || event.key === 'Enter') event.preventDefault()
+        return
+      }
+      handleKeyDown(event, null)
     }
 
     const handleKeyUp = (event: KeyboardEvent) => {
@@ -223,11 +273,14 @@ export function useTimerKeyboard({
     const handleBlur = () => {
       ctrlHeldRef.current = { left: false, right: false, timing: false }
     }
-    window.addEventListener('keydown', handleKeyDown, { passive: false })
+    const handleBubbledKeyDown = (event: KeyboardEvent) => handleKeyDown(event)
+    window.addEventListener('keydown', handleClickedControl, true)
+    window.addEventListener('keydown', handleBubbledKeyDown, { passive: false })
     window.addEventListener('keyup', handleKeyUp, { passive: false })
     window.addEventListener('blur', handleBlur)
     return () => {
-      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('keydown', handleClickedControl, true)
+      window.removeEventListener('keydown', handleBubbledKeyDown)
       window.removeEventListener('keyup', handleKeyUp)
       window.removeEventListener('blur', handleBlur)
     }

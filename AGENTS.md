@@ -59,7 +59,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | First-run onboarding, setup drafts and setup/sync coordination | `src/components/Onboarding.tsx`, `src/hooks/useOnboardingActions.ts`, `src/lib/onboarding.ts`, `e2e/onboarding.spec.ts` |
 | Confirmation dialogs, session clear/delete/convert, merge/split dialogs, site data reset | `src/components/confirmContent.tsx`, `src/hooks/useSessionRemoval.ts`, `src/hooks/useSessionTransfers.ts`, `src/hooks/useSiteReset.ts` |
 | Backup file export and confirmed import | `src/hooks/useBackupFiles.ts`, `src/hooks/useDurableReplacement.ts` |
-| Global timer keys, timer alerts and inspection warnings | `src/hooks/useTimerKeyboard.ts`, `src/lib/keyboardTargets.ts`, `src/hooks/useTimerAlerts.ts` |
+| Global timer keys, timer alerts and inspection warnings | `src/hooks/useTimerKeyboard.ts`, `src/lib/keyboardTargets.ts`, `src/lib/pointerFocus.ts`, `src/hooks/useTimerAlerts.ts`, `e2e/keyboard-focus.spec.ts` |
 | Timer transitions and inspection penalties | `src/timer/machine.ts`, `src/hooks/useTimer.ts` |
 | Keyboard shortcuts and undo for the last solve | `src/lib/shortcuts.ts`, `src/hooks/useSolveShortcuts.ts`, `src/hooks/useSolveUndo.ts`, `src/components/ShortcutSettings.tsx`, `e2e/shortcuts.spec.ts` |
 | Phone swipes on the stopped timer | `src/timer/swipe.ts`, `src/hooks/useTimerSwipe.ts`, `src/lib/timerSwipes.ts`, `src/components/SwipeSettings.tsx`, `e2e/timer-swipes.spec.ts` |

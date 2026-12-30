@@ -10,7 +10,8 @@ export function isTextEntryTarget(target: EventTarget | null): boolean {
  * activate their own UI, so they must not start or stop the timer. Native
  * selects, buttons and switches keep the established Space-for-timing boundary
  * because Enter/arrows still operate them and existing timer flows rely on a
- * focused session select not blocking timing.
+ * focused session select not blocking timing. A control that was clicked rather
+ * than reached with Tab gives Space back first; see `pointerFocus.ts`.
  */
 export function isSpaceControlTarget(target: EventTarget | null): boolean {
   return (

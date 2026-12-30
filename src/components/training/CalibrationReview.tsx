@@ -17,7 +17,7 @@ export function CalibrationReview({ state, controller, active, locked }: {
   if (!calibration) return null
 
   return (
-    <Card className="panel training-calibration-review" aria-label="Calibration controls" data-timer-space-ignore>
+    <Card className="panel training-calibration-review" aria-label="Calibration controls" data-timer-space-ignore="always">
       <div className="training-actions">
         {sample !== null ? <>
           <strong>Sample {trainingTime(sample)}</strong>

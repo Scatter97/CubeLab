@@ -100,6 +100,8 @@ test('typing mode records one solve per Enter with csTimer time formats and pers
   await expect(count).toHaveText('4')
 
   // Holding Space on the page does not start a solve.
+  // Tab first: a button that was only clicked gives its keys back to the box.
+  await page.keyboard.press('Tab')
   await page.getByTestId('settings-button').focus()
   await page.keyboard.down('Space')
   await page.waitForTimeout(450)

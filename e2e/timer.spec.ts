@@ -1370,7 +1370,7 @@ test('DNF feedback uses the danger visual alert', async ({ page }) => {
   await page.keyboard.press('Space')
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
   await expect(page.locator('.timer-alert')).toHaveClass(/is-danger/)
-  await expect(page.locator('.sr-only[aria-live="polite"]')).toContainText(
+  await expect(page.locator('.sr-only[aria-live="polite"][aria-atomic="true"]')).toContainText(
     'Solve recorded. DNF.',
   )
 })

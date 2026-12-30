@@ -238,6 +238,7 @@ test('a solve survives a lost connection and can be discarded', async ({ page })
   await expect(count).toHaveText('1')
 
   await say(page, 3)
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'running')
   await reach(page, false)
   await page.keyboard.press('Space')
   await dialog.getByRole('button', { name: 'Discard solve' }).click()

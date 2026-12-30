@@ -5,6 +5,21 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Keyboard after a click — 2026-12-30 (unreleased)
+
+A clicked control kept the keyboard: Space pressed Confirm Time, a Metronome button or
+the session list again instead of starting the timer, and typed digits were lost.
+`src/lib/pointerFocus.ts` remembers which controls got the focus from a click, and
+`useTimerKeyboard` takes the focus back on the next timer, comment or typed-time key.
+Controls reached with Tab, text boxes, open menus and windows keep their keys. So do
+hold-to-confirm buttons and the Training questions, marked `data-timer-space-ignore="always"`.
+No stored format changes.
+
+**Verification** — typecheck, lint and focused Vitest pass. `keyboard-focus.spec.ts` passes in
+Chromium, Firefox and WebKit (7 each). The related Chromium specs for the timer, tools,
+layouts, sessions, comments, shortcuts, Training and Bluetooth pass; three of their tests
+were corrected. Not run: the full suites.
+
 ## Goals beside Weekly recap — 2026-12-30 (0.32.261230:0)
 
 With a practice goal set, a target icon with a bar for each part of the daily mix sits beside

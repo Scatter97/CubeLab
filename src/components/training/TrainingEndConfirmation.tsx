@@ -35,7 +35,7 @@ export function TrainingEndConfirmation({ anchor, onClose, onConfirm }: {
   }, [anchor])
 
   return createPortal(<div ref={panelRef} className="panel training-end-confirmation" role="group"
-    aria-label="Leave Training session" data-timer-space-ignore>
+    aria-label="Leave Training session" data-timer-space-ignore="always">
     <Button type="button" className="button button-secondary" ref={confirmRef} onClick={onConfirm}>
       Confirm to end session
     </Button>

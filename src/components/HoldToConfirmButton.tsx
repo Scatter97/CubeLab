@@ -213,7 +213,7 @@ export function HoldToConfirmButton({
         data-testid={testId}
         data-hold-phase={phase}
         // The App's Space-to-time controller must leave this button alone.
-        data-timer-space-ignore=""
+        data-timer-space-ignore="always"
         onPointerDown={(event) => {
           if (event.button > 0 || event.isPrimary === false) return
           // Touch pointers are implicitly captured by their target. Release

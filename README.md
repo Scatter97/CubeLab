@@ -406,8 +406,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   focus containment. Long menus use extra columns. Left and Right move between
   them. Compact event menus group choices by puzzle family. Use the group
   arrows or Page Up and Page Down, or type a name to jump across groups.
-  Space operates a focused dropdown's own menu rather than
-  starting or stopping the timer.
+  Space operates a dropdown or tool control reached with Tab. After a click on
+  one, Space belongs to the timer again; Enter still presses it.
 - **Settings → Timer → Timer input** controls both Timer and Training.
   **Keyboard** (default) uses Space. Holding both Ctrl keys also starts and
   stops a solve. **Mouse** uses the primary mouse button
@@ -444,7 +444,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   records a DNF that keeps its time. Each solve takes the displayed scramble
   and moves to the next one; Enter on an empty box skips to the next scramble.
   There is no inspection, Space types normally, and a digit typed outside any
-  field goes to the box. Times entered before a scramble is ready wait in
+  field goes to the box. After a click on a button or list, digits, Space and
+  Enter go back to the box too. Times entered before a scramble is ready wait in
   order and are recorded one per scramble. The box is centered exactly where
   the timer's digits are in every layout. Training always uses the timer.
 - **Add solves by → Bluetooth timer** times with a GAN Halo or GAN Smart Timer.
