@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.28.261230:3",
+    "title": "One line under ao5 and ao12",
+    "changes": [
+      "Pointing at ao5 or ao12 below the timer draws one line under the whole average."
+    ]
+  },
+  {
     "version": "0.28.261230:2",
     "title": "Faster 3×3 FM scrambles",
     "changes": [

@@ -1,9 +1,19 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.28.261230:2`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.28.261230:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## One line under the timer averages — 2026-12-30 (0.28.261230:3)
+
+Pointing at ao5 or ao12 below the time draws one line under the label and its
+value. It was a text underline, which broke at the space between them.
+
+**Verification** — typecheck, lint (0 errors), the TimerStage and version history
+tests, and 55 Chromium tests (`timer-averages`, `timer-footer`, `typed-entry`)
+pass. The line was also checked by eye in Chromium and Firefox in the separate,
+csTimer, one-line and phone layouts. WebKit was not run.
 
 ## 3×3 FM scrambles and reduced-motion colors — 2026-12-30 (0.28.261230:2)
 
