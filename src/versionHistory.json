@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.27.261229:0",
+    "title": "1LLL training",
+    "changes": [
+      "Training has 1-Look Last Layer. There are 3915 cases, grouped by starting OLL or PLL, and practice starts with every case.",
+      "1LLL has execution and recognition. Edit cases opens on one family."
+    ]
+  },
+  {
     "version": "0.26.261229:0",
     "title": "VLS training",
     "changes": [

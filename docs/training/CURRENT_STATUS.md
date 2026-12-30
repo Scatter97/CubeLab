@@ -1,6 +1,6 @@
 # CubeLab Training — Current Status
 
-**2026-12-29 1LLL (unreleased)** —
+**2026-12-29 1LLL (0.27.261229:0)** —
 Training has 1-Look Last Layer: 3915 cases, grouped by starting OLL or PLL.
 It starts with every case and has execution and recognition. **Edit cases**
 opens on one family. Training stays at v1. See
