@@ -18,6 +18,7 @@ import {
   isValidCustomAverageSize,
 } from './statDefinitions'
 import { parsePracticeGoal } from './practiceGoal'
+import { isUiLanguage } from './i18n/languages'
 import {
   isValidStatTargetKey,
   MAX_STAT_TARGET_MS,
@@ -254,6 +255,11 @@ const SETTING_DEFINITIONS: SettingDefinitions = {
   timerInputMode: choice('keyboard', ['keyboard', 'mouse', 'both']),
   // v1–25 always added solves with the timer.
   solveEntryMode: choice('timer', ['timer', 'typing']),
+  // v1–39 always used English.
+  uiLanguage: {
+    default: 'system',
+    parse: (value) => typeof value === 'string' && isUiLanguage(value) ? value : 'system',
+  },
   // v1–27 always showed the running time; v28 adds none.
   timerUpdateMode: choice('live', ['live', 'tenths', 'seconds', 'none']),
   holdDurationMs: numberBetween(300, 0, 10000),

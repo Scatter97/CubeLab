@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { backupProgressLabel } from '../lib/transferProgress'
 import { BetaBadge } from './BetaBadge'
 import { BluetoothIcon, CubeMark, SettingsIcon, WeekChartIcon } from './Icons'
+import { useI18n } from '../hooks/useI18n'
 export type AppView = 'timer' | 'analytics' | 'training' | 'blind'
 
 interface AppHeaderProps {
@@ -47,6 +48,7 @@ export function AppHeader({
   sessionSlot = null,
   blindTraining = false,
 }: AppHeaderProps) {
+  const { t } = useI18n()
   const [recentSuccess, setRecentSuccess] = useState(false)
   const lastBackup = backupState?.lastBackupAt
   const backingUp = backupState?.backingUp || backupState?.reconnecting
@@ -95,7 +97,7 @@ export function AppHeader({
           disabled={settingsLocked}
           onClick={event => onNavigate('timer', event.currentTarget)}
         >
-          Timer
+          {t('timer')}
         </Button>
         <Button
           type="button"
@@ -110,12 +112,12 @@ export function AppHeader({
           onClick={event => onNavigate('analytics', event.currentTarget)}
           data-testid="analytics-nav"
         >
-          Analytics
+          {t('analytics')}
         </Button>
         <Button type="button" className="app-nav-button" aria-current={view === 'training' ? 'page' : undefined}
-          disabled={settingsLocked} onClick={event => onNavigate('training', event.currentTarget)} data-testid="training-nav">Training</Button>
+          disabled={settingsLocked} onClick={event => onNavigate('training', event.currentTarget)} data-testid="training-nav">{t('training')}</Button>
         {blindTraining ? <Button type="button" className="app-nav-button" aria-current={view === 'blind' ? 'page' : undefined}
-          disabled={settingsLocked} onClick={event => onNavigate('blind', event.currentTarget)} data-testid="blind-nav">Blindfolded</Button> : null}
+          disabled={settingsLocked} onClick={event => onNavigate('blind', event.currentTarget)} data-testid="blind-nav">{t('blindfolded')}</Button> : null}
       </nav>}
 
       <div className="header-actions">

@@ -138,7 +138,7 @@ test.describe('analytics dashboard', () => {
           for (const label of await choices.allTextContents()) seen.add(label)
         }
       }
-      expect(seen.size).toBe(62)
+      expect(seen.size).toBe(65)
       await page.keyboard.press('Escape')
 
       const solves = main.getByRole('button', { name: 'Solves' })

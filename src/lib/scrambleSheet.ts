@@ -2,7 +2,7 @@ import type { PuzzleEvent } from '../types'
 import { getEventDefinition } from './events'
 
 export const SCRAMBLE_SHEET_DEFAULT = 12
-export const SCRAMBLE_SHEET_MAX = 200
+export const SCRAMBLE_SHEET_MAX = 1000
 
 /** Whole numbers from 1 to the maximum, or null. */
 export function parseSheetCount(text: string): number | null {

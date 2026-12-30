@@ -121,6 +121,9 @@ describe('event registry', () => {
     expect(WCA_EVENTS.filter((event) => !hasScrambleNet(event)).map((event) => event.id))
       .toEqual(['pyram', 'skewb', 'sq1', 'clock', 'minx'])
     expect(hasScrambleNet(getEventDefinition('misc'))).toBe(false)
+    expect(hasScrambleNet(getEventDefinition('mrbl'))).toBe(true)
+    expect(hasScrambleNet(getEventDefinition('virtual'))).toBe(true)
+    expect(hasScrambleNet(getEventDefinition('gearso'))).toBe(false)
     expect(hasScrambleNet(undefined)).toBe(false)
   })
 
@@ -152,10 +155,10 @@ describe('event registry', () => {
 it('adds the selected practice events to the timer, preserving the WCA order and MISC last', () => {
   const additions = [
     '888', '999', '101010', '111111', 'cubennn',
-    '133', '223', '233', '334', '335', '336', '337', 'sfl',
+    '133', '223', '233', '334', '335', '336', '337', 'sfl', 'mrbl', 'virtual',
     'klmso', 'giga', 'mpyrso', 'prcp', 'dmdso', 'mfto',
     'sq2', 'ssq1t', 'bsq', 'bic', 'sia113', 'sia123', 'sia222',
-    '8prp', '15prp', 'cm3', 'cm2', 'ctico',
+    '8prp', '15prp', 'cm3', 'cm2', 'ctico', 'gearso',
     'r3', 'r234', 'r2345', 'r23456', 'r234567', 'rmngf',
     '111', '-1', '112', 'lol', 'eide',
   ]

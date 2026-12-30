@@ -24,6 +24,8 @@ import {
   nextSessionName,
   normalizeSessionName,
   removeSolve,
+  removeSolves,
+  restoreSolves,
   renameSession,
   resolveUniqueSessionNames,
   restoreSolve,
@@ -488,6 +490,20 @@ describe('solve mutations', () => {
     expect(restored.sessions[0]?.solves.map((item) => item.id)).toEqual([
       'solve-1',
       'solve-2',
+    ])
+  })
+
+  it('removes several solves and restores them to their original places', () => {
+    const current = data({
+      sessions: [session({
+        solves: [solve(), solve({ id: 'solve-2' }), solve({ id: 'solve-3' }), solve({ id: 'solve-4' })],
+      })],
+    })
+    const removed = removeSolves(current, ['solve-2', 'solve-4'], 5)
+    expect(removed?.data.sessions[0]?.solves.map((item) => item.id)).toEqual(['solve-1', 'solve-3'])
+    const restored = restoreSolves(removed!.data, removed!.removed, 6)
+    expect(restored?.sessions[0]?.solves.map((item) => item.id)).toEqual([
+      'solve-1', 'solve-2', 'solve-3', 'solve-4',
     ])
   })
 

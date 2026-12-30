@@ -225,6 +225,18 @@
     "rmngf": [
       "1) 2×2 · R2 F' U2 F2 L' F' U R2 U L U'\n2) 3×3 · R2 F2 B R' U' D F R' U2 R2 D' L2 D' R2 D' B2 L2 B2 L2 U' L'\n3) 4×4 · L2 U R D2 L' F2 U2 F U2 B2 U' L2 F2 B2 U' F2 B2 U2 R2 D Fw2 Rw2 L' Fw2 L F2 L2 Fw2 F' D2 Rw2 U2 F2 Uw' F2 R B Uw Rw Fw' F' Rw2 B2 U F2\n4) 5×5 · Uw' Bw' U' B Dw2 L2 Uw Bw Lw R2 D L U' Fw U Dw2 L2 Bw2 Dw' F L Lw B' Uw2 Lw2 F2 Rw Bw2 D R F2 L Uw' D2 R2 Uw B' Dw' L2 U2 Dw2 Lw2 D2 Bw2 D2 Fw Rw' Dw Fw D2 L2 Uw' Bw2 Lw B U2 Fw' B2 Bw2 D'\n5) 3×3 OH · F U B R2 L D L2 B2 L U' B2 L2 U' R2 U' L2 B2 R2 D L2\n6) Pyraminx · L' B' U' R' B L' B U b' l u'\n7) Skewb · U L U' R' B' L' U' B' R' U R\n8) Square-1 · (0, 5) / (-2, -5) / (0, -3) / (-3, 0) / (3, 0) / (-1, -3) / (0, 3) / (6, 2) / (-5, 0) / (0, 2) / (-1, -2) / (6, -2)\n9) Clock · U0+ R0+ D3+ L1- ALL4+ UR4+ DR2- DL2- UL3+ y2 U5- R2+ D4- L4- ALL2+\n10) Megaminx · R++ D++ R++ D++ R++ D++ R-- D++ R++ D-- U' R-- D-- R-- D++ R++ D-- R-- D-- R++ D-- U' R++ D-- R-- D++ R-- D++ R-- D-- R-- D-- U' R-- D-- R++ D-- R-- D-- R++ D++ R-- D++ U R-- D++ R++ D-- R-- D++ R++ D++ R-- D++ U R++ D-- R++ D-- R-- D-- R++ D-- R++ D++ U R++ D++ R++ D++ R-- D++ R++ D++ R++ D++ U",
       "1) 2×2 · L' F2 L U' R U F2 L' U L' U2\n2) 3×3 · F' D2 R2 B2 U2 R' D2 L R2 D2 R' U2 R' D F' L D R2 U2 B2\n3) 4×4 · R' F' B' L D L B U L' U B2 U R2 U2 D' L2 U2 R2 D' B2 R2 Rw2 Fw2 D' F2 Rw2 D' F2 Uw2 L U2 Fw2 U R2 Fw' B Rw2 D' F2 Uw F Rw' B U L' D'\n4) 5×5 · Rw2 D' R2 D2 Lw2 U' Lw2 Uw Lw2 Uw R2 U' L Uw Bw U F Lw U2 R2 F2 U L' Uw2 Fw Rw' U F Lw2 D2 L2 Lw' D F' Uw R2 Rw' Dw Bw' U2 B2 R2 F Lw2 R2 Dw' B' Rw' U R Fw2 L' B' U' B' Lw B2 Uw2 L Uw'\n5) 3×3 OH · D2 R2 F2 R2 F2 D2 R2 U2 F' R2 F2 R2 L' U F' D' L' B' L2 D2\n6) Pyraminx · L B R' L U' R L' B' U' b' r' l u'\n7) Skewb · U L B' R U R' U' B U' R' B'\n8) Square-1 · (-5, 0) / (-1, 5) / (3, -3) / (-5, -2) / (0, -3) / (0, 3) / (2, 0) / (0, 3) / (3, 0) / (0, -2) / (4, 0) / (0, 2) / (0, 2) /\n9) Clock · U6+ R3+ D2- L4- ALL6+ UR1+ DR2+ DL1- UL5+ y2 U0+ R1+ D5- L2- ALL4+\n10) Megaminx · R-- D++ R++ D++ R-- D-- R++ D++ R-- D++ U R-- D-- R++ D-- R++ D++ R-- D++ R-- D-- U' R-- D++ R-- D++ R-- D++ R-- D++ R++ D-- U' R++ D++ R-- D++ R++ D++ R++ D++ R++ D-- U' R-- D-- R-- D-- R++ D-- R-- D-- R++ D-- U' R-- D-- R-- D++ R++ D-- R++ D-- R-- D++ U R-- D++ R-- D-- R++ D-- R++ D++ R++ D-- U'"
+    ],
+    "gearso": [
+      "U' R' U3 F4' R4 F4' R4 F4 U3' R5",
+      "F5 R5' F6 U F U5' R5' F4' R4' F3'"
+    ],
+    "mrbl": [
+      "L2 D2 R F R2 F' D B2 R2 D2 F2 D2 L2 U2 F2 L' U2 D2 R2 F U'",
+      "R L2 D L' U' L' U F U' B2 L2 F2 D L2 F2 D B2 D2 B2 F R2"
+    ],
+    "virtual": [
+      "R D' F U2 B U B L U2 L2 B2 D R2 D F2 U' F2 U2 R2 F2 L'",
+      "B2 L2 D2 R' F D2 L2 B' F2 L2 F2 U' L2 D B2 U' R2 U' L2 U L'"
     ]
   }
 }

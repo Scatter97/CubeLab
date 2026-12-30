@@ -145,6 +145,10 @@
     padding: 10px 8px;
   }
 
+  .scramble-panel.timer-scramble:not(:has(.scramble-body)) {
+    grid-template-areas: "badge tools";
+  }
+
   .scramble-header {
     gap: 8px;
   }

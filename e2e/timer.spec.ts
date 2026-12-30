@@ -48,8 +48,16 @@ interface StoredSessions {
   sessions: StoredSession[]
 }
 
+async function currentScramble(page: Page) {
+  const text = page.locator('.scramble-text')
+  if (await text.count() && await text.isVisible()) return (await text.innerText()).trim()
+  const cube = page.getByTestId('virtual-cube')
+  if (await cube.count()) return (await cube.getAttribute('data-scramble'))?.trim() ?? ''
+  return ''
+}
+
 async function waitForApp(page: Page) {
-  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+  await expect.poll(async () => currentScramble(page), { timeout: 30_000 }).not.toBe('')
 }
 
 interface ScrambleWorkerStats {
@@ -164,6 +172,22 @@ async function recordSolve(page: Page, solveDurationMs = 120) {
   await stopWithSpace(page)
 }
 
+test('holding both Ctrl keys starts and stops the timer', async ({ page }) => {
+  await page.goto('/')
+  await waitForApp(page)
+  await page.keyboard.down('ControlLeft')
+  await page.keyboard.down('ControlRight')
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'ready', { timeout: 3_000 })
+  await page.keyboard.up('ControlRight')
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'running')
+  await page.keyboard.up('ControlLeft')
+  await page.keyboard.down('ControlLeft')
+  await page.keyboard.down('ControlRight')
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+  await page.keyboard.up('ControlLeft')
+  await page.keyboard.up('ControlRight')
+})
+
 /**
  * Waits for nonempty scramble text that differs from the text captured before
  * an event/session switch or solve. The badge can update before the scramble,
@@ -173,7 +197,7 @@ async function waitForFreshEventScramble(page: Page, previous: string) {
   await expect
     .poll(
       async () => {
-        const current = (await page.locator('.scramble-text').allInnerTexts())[0]?.trim()
+        const current = await currentScramble(page)
         // Loading removes the text node. An empty placeholder is not a fresh
         // scramble; keep the existing generation wait until real text arrives.
         return Boolean(current && current !== previous)
@@ -182,7 +206,7 @@ async function waitForFreshEventScramble(page: Page, previous: string) {
     )
     .toBe(true)
 
-  await expect(page.locator('.scramble-text')).toBeVisible()
+  await expect.poll(async () => currentScramble(page)).not.toBe('')
 }
 
 async function storedSessions(page: Page): Promise<StoredSessions | null> {
@@ -245,7 +269,7 @@ async function runEventScenario(page: Page, event: CubeLabEvent) {
   await waitForApp(page)
 
   if (event.id !== '333') {
-    const previousScramble = await page.locator('.scramble-text').innerText()
+    const previousScramble = await currentScramble(page)
     await showPhonePane(page, 'solves')
     const sessionDialog = await openSessionSettings(page)
     await chooseTestOption(page, 'session-event-select', event.id)
@@ -262,7 +286,7 @@ async function runEventScenario(page: Page, event: CubeLabEvent) {
 
   const scrambles: string[] = []
   for (let index = 0; index < 3; index += 1) {
-    const scramble = await page.locator('.scramble-text').innerText()
+    const scramble = await currentScramble(page)
     expect(
       isPlausibleScramble(scramble, event.id),
       `${event.id}: ${scramble}`,

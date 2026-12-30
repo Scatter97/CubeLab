@@ -883,7 +883,7 @@
   container: training-recent / inline-size;
 }
 
-.is-one-page .training-hub-panel { gap: 10px; padding: 14px 18px; }
+.is-one-page .training-hub-panel { gap: 8px; padding: 12px 16px; }
 .is-one-page .training-hub-header h1 { font-size: 1.1rem; }
 .is-one-page .training-hub-category { grid-template-columns: minmax(0, 1fr); }
 
@@ -897,7 +897,7 @@
 
 .is-one-page .training-hub-switch .competition-kind-toggle { gap: 4px; }
 
-.is-one-page .training-hub-switch .button { min-height: 30px; padding-inline: 6px; }
+.is-one-page .training-hub-switch .button { min-height: 30px; padding-inline: 5px; }
 
 .is-one-page .training-hub-colors {
   grid-template-columns: max-content max-content;

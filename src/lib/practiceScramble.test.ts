@@ -11,9 +11,12 @@ it('maps every selected event and its alternate csTimer codes, without collision
   for (const { id, aliases } of PRACTICE_EVENTS) {
     for (const code of [id, ...aliases]) expect(builtInEventForCsTimerType(code)).toBe(id)
   }
-  for (const code of ['333ft', 'redi', 'mrbl', 'gear', 'ftotcp']) {
+  for (const code of ['333ft', 'redi', 'ftotcp']) {
     expect(builtInEventForCsTimerType(code)).toBeNull()
   }
+  expect(builtInEventForCsTimerType('mrbl')).toBe('mrbl')
+  expect(builtInEventForCsTimerType('gear')).toBe('gearso')
+  expect(builtInEventForCsTimerType('gearo')).toBe('gearso')
 })
 
 it('keeps variable cube moves and the size together and bounds the net', () => {
@@ -41,6 +44,14 @@ it('keeps sliding tiles inside the board', () => {
         expect(Math.min(x, y) >= 0 && Math.max(x, y) < width).toBe(true)
       }
     }
+  }
+})
+
+it('makes Gear Cube scrambles from U, R and F turns', () => {
+  for (let trial = 0; trial < 20; trial++) {
+    const scramble = create('gearso')
+    expect(scramble.split(' ')).toHaveLength(10)
+    expect(scramble.split(' ').every((move) => /^(?:[URF](?:[2-6]|[2-5]')?|[URF]')$/.test(move))).toBe(true)
   }
 })
 

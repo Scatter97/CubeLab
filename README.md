@@ -6,7 +6,7 @@ CubeLab is a focused, offline-first speedcubing timer with a flat,
 csTimer-inspired interface. It combines a precise monotonic timer, official WCA
 scrambles from `cubing.js` for 18 events — 3×3, 2×2, 4×4, 3×3 OH, 5×5, 6×6,
 7×7, Pyraminx, Skewb, Square-1, Clock, Megaminx, FTO, 3×3 BLD, 3×3 FM,
-4×4 BLD, 5×5 BLD, and 3×3 MBLD — 42 additional practice events, optional WCA inspection
+4×4 BLD, 5×5 BLD, and 3×3 MBLD — 45 additional practice events, optional WCA inspection
 with count-down or count-up display and
 independent 8/12-second warnings, WCA-aware statistics from single through
 ao10000 plus custom averages, named local sessions with per-session settings,
@@ -237,7 +237,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   current scramble until you type one. The seed keeps running when you close the panel
   or choose another tool, and its code and number stay beside the event in the
   scramble bar. The buttons and fields wait while a solve is being timed.
-- **Scramble Sheet** makes up to 200 scrambles at once for any event with
+- **Scramble Sheet** makes up to 1000 scrambles at once for any event with
   scrambles, starting with the session's event. **Copy** puts them on the
   clipboard as a numbered list that the scramble box can read back, and **Print**
   prints only the list. It waits while a solve is being timed. The scrambles stay until
@@ -405,7 +405,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   Space operates a focused dropdown's own menu rather than
   starting or stopping the timer.
 - **Settings → Timer → Timer input** controls both Timer and Training.
-  **Keyboard** (default) uses Space. **Mouse** uses the primary mouse button
+  **Keyboard** (default) uses Space. Holding both Ctrl keys also starts and
+  stops a solve. **Mouse** uses the primary mouse button
   on the timer surface. **Both** allows either. Touch works in every mode.
   **Stop with any key** is disabled in Mouse mode and remembers your choice
   when you switch back. Escape still cancels a hold or inspection.
@@ -482,8 +483,10 @@ including interaction rules, settings defaults, session overrides and persistenc
 - **Categorized Settings dialog** with Timer, Appearance, Statistics, Training,
   Data & backups, and About. Timer includes inspection, controls, feedback and
   warnings. Appearance includes theme, accent, custom colors, cube colors, a background
-  picture, scramble preferences,
-  zoom and footer settings. Statistics groups average calculation, panel
+  picture, scramble preferences, language,
+  zoom and footer settings. **Language** follows the browser by default and
+  can be set to any of the languages csTimer uses. The header tabs use that
+  language; other screens stay in English. Statistics groups average calculation, panel
   customization and Time Trend preferences under separate subheadings.
   The drawing tool header switches between 2D and 3D.
   The homepage backup shortcut and Settings share the same file and Drive
@@ -521,7 +524,10 @@ including interaction rules, settings defaults, session overrides and persistenc
 - **Solve actions**: add/remove `+2`, mark/clear DNF, delete with a durable
   synchronized undo, copy the scramble, solve time, or full solve text, and add
   or edit a persisted comment. **Add tags** labels a solve with your own words, such
-  as `new cube` or `lockup`, and offers the ones you already use. A comment edit is
+  as `new cube` or `lockup`, and offers the ones you already use. **Select**
+  in the Solves heading turns on checkboxes. Click a solve, Shift-click to
+  take a range, then hold **Delete** to remove the selected solves. Undo
+  brings them back. A comment edit is
   reported saved only after the
   edited collection is durable: a quota failure or a pending replacement keeps
   the editor and typed draft available with clear failure feedback and a retry.
@@ -759,15 +765,15 @@ The same palette and accent apply throughout the Settings dialog:
 ### Practice events
 
 Choose a puzzle in the session's **Puzzle event** menu. The first 18 choices
-use the WCA generators. Another 42 follow them in this order.
+use the WCA generators. Another 45 follow them in this order.
 
 | Group | Events |
 | --- | --- |
 | Big cubes | 8×8, 9×9, 10×10, 11×11 and variable N×N |
-| Cuboids | 1×3×3 Floppy, 2×2×3 Tower, 2×3×3 Domino, 3×3×4 through 3×3×7, Super Floppy |
+| Cuboids | 1×3×3 Floppy, 2×2×3 Tower, 2×3×3 Domino, 3×3×4 through 3×3×7, Super Floppy, Mirror Blocks, Virtual Cube |
 | Minxes and octahedra | Kilominx, Gigaminx, Master Pyraminx, Pyraminx Crystal, Diamond (two-layer FTO), Master FTO |
 | Bandaged and shape-changing | Square-2, Super Square-1, Bandaged Square-1, Bicube and Siamese cubes joined at 1×1×3, 1×2×3 or 2×2×2 |
-| Other puzzles | 8-puzzle, 15-puzzle, Cmetrick, Cmetrick Mini and Icosamate |
+| Other puzzles | 8-puzzle, 15-puzzle, Cmetrick, Cmetrick Mini, Icosamate and Gear Cube |
 | Relays | Five 3×3s, consecutive sizes 2–4, 2–5, 2–6 and 2–7, and Mini Guildford |
 | Jokes | 1×1×1, −1×−1×−1, 1×1×2, LOL and Derrick Eide |
 
@@ -780,6 +786,13 @@ the direction a tile moves into the gap.
 Time a whole relay as one solve. Mini Guildford runs 2×2 through 5×5, 3×3 OH,
 Pyraminx, Skewb, Square-1, Clock and Megaminx. Scroll long scrambles to see
 the remaining moves. Draw Scramble can step through the numbered legs.
+
+**Virtual Cube** uses official 3×3 scrambles and shows a playable 3D cube
+under the timer. The scramble is applied to the cube automatically, and the
+scramble text panel is hidden so the cube has more room. Hold Space to start
+inspection when it is on, then turn the cube with the keyboard or by dragging
+a face. The first turn starts the solve, and the timer stops when the cube is
+solved. Phased sessions keep the ordinary timer.
 
 Kilominx and Diamond use `cubing.js` generators and support 3D. Relays use
 the corresponding WCA generators and drawings. Other practice events use

@@ -5,6 +5,28 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Virtual cube, puzzles, languages and solve selection — 2026-12-29
+
+Virtual Cube is a practice scramble type: choosing it shows a playable 3D
+cube under the timer. The scramble is applied to the cube automatically, and
+the scramble text is hidden so the cube has more room. Mirror Blocks and Gear Cube are practice events.
+Scramble Sheet accepts up to 1000 scrambles. Solves can be selected and
+deleted together. Holding both Ctrl keys starts and stops the timer.
+Settings → Appearance → Language offers the csTimer languages. Settings
+become schema **v40**. The safety review is in
+`tests/fixtures/storage/README.md`. Training stays at v1.
+
+**Verification** — typecheck, lint (0 errors), `check:data` (425) and the full
+Vitest suite (2830) pass. Chromium: both-Ctrl timing, scramble sheet, seed
+scrambles, Virtual Cube solve recording, Settings layout and Drive backup
+restore pass. The browser showed Virtual Cube in the event menu, a playable
+cube under the timer, and no Virtual cube choice under Add solves by. After
+the scramble-text hide, the browser showed a scrambled Virtual Cube with no
+visible scramble text, Next scramble applied a new scramble to the cube, and
+3×3 still showed its scramble text. A full Playwright run was stopped at the
+owner's request after two Chromium inspection-holding cases failed; Firefox,
+WebKit, and a generated sheet of 1000 scrambles were not finished.
+
 ## 1LLL Training — 2026-12-29 (0.27.261229:0)
 
 Training has 1-Look Last Layer. There are 3915 cases, grouped by starting OLL

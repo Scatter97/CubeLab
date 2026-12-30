@@ -75,13 +75,14 @@ function practice<Id extends string>(id: Id, label: string, options: {
   puzzle?: string
   aliases?: readonly string[]
   relay?: readonly WcaEvent[]
+  format?: ScrambleFormat
 } = {}) {
   return {
     id, label, aliases: options.aliases ?? [],
     cubeSize: options.size ?? null,
     puzzleId: options.puzzle ?? options.generator ?? '',
     scrambleEventId: options.generator ?? '',
-    scrambleFormat: options.relay ? 'relay' as const : 'practice' as const,
+    scrambleFormat: options.relay ? 'relay' as const : options.format ?? 'practice' as const,
     relay: options.relay,
   }
 }
@@ -101,6 +102,8 @@ export const PRACTICE_EVENTS = [
   practice('336', '3×3×6'),
   practice('337', '3×3×7'),
   practice('sfl', 'Super Floppy'),
+  practice('mrbl', 'Mirror Blocks', { generator: '333', puzzle: '3x3x3', size: 3, format: 'cube' }),
+  practice('virtual', 'Virtual Cube', { generator: '333', puzzle: '3x3x3', size: 3, format: 'cube' }),
   practice('klmso', 'Kilominx', { generator: 'kilominx', aliases: ['klmp'] }),
   practice('giga', 'Gigaminx'),
   practice('mpyrso', 'Master Pyraminx', { aliases: ['mpyr'] }),
@@ -119,6 +122,7 @@ export const PRACTICE_EVENTS = [
   practice('cm3', 'Cmetrick'),
   practice('cm2', 'Cmetrick Mini'),
   practice('ctico', 'Icosamate'),
+  practice('gearso', 'Gear Cube', { aliases: ['gear', 'gearo'] }),
   practice('r3', '3×3 Relay', { relay: Array<WcaEvent>(5).fill('333') }),
   practice('r234', '2–4 Relay', { relay: ascending.slice(0, 3), aliases: ['r234w'] }),
   practice('r2345', '2–5 Relay', { relay: ascending.slice(0, 4), aliases: ['r2345w'] }),

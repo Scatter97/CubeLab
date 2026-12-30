@@ -212,6 +212,7 @@ function generate(event: CubeLabEvent, size: number): string {
       ? ['U< U> U2 E< E> E2 D< D> D2', 'R^ Rv R2 M^ Mv M2 L^ Lv L2']
       : ['U< U> U2 D< D> D2', 'R^ Rv R2 L^ Lv L2'], [''])
     case 'ctico': return moves(60, ['UL', 'UR', 'UrUl', 'FlFr', 'LBl', 'RBr'], fifth)
+    case 'gearso': return moves(10, ['U', 'R', 'F'], ['', '2', '3', '4', '5', '6', "'", "2'", "3'", "4'", "5'"])
     case '111': return moves(25, ['x', 'y', 'z'])
     case '112': return repeat(25, () => 'R' + pick(quarter)).join(' ')
     case '-1': return repeat(25, () => pick([... '!?%#@~^&*-+∞∅'])).join('') + ' Index out of range'
@@ -243,6 +244,7 @@ const practiceTokens: Partial<Record<CubeLabEvent['id'], RegExp>> = {
   cm3: /^(?:[UDE][<>2]|[RLM][v^2])$/,
   cm2: /^(?:[UD][<>2]|[RL][v^2])$/,
   ctico: /^(?:UL|UR|UrUl|FlFr|LBl|RBr)2?'?$/,
+  gearso: /^(?:[URF](?:[2-6]|[2-5]')?|[URF]')$/,
   '111': /^[xyz][2']?$/,
   '112': /^R[2']?$/,
   eide: /^(?:WOW|OMG|YAY|XD|HAHA|YES|LOL|WOOHOO)(?:!!!)?$/,

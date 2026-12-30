@@ -359,6 +359,11 @@
     transition-property: none;
   }
 
+  .workspace.is-cstimer .scramble-panel:not(:has(.scramble-body)) {
+    grid-template-areas: "badge tools";
+    padding-bottom: 10px;
+  }
+
   .workspace.is-cstimer .session-caption {
     position: absolute;
     inset: 0;

@@ -45,6 +45,12 @@ const marker = (page: Page) => page.getByTestId('seed-marker')
 
 async function scrambleAt(page: Page, number: number) {
   await expect(marker(page)).toContainText(`#${number}`)
+  const cube = page.getByTestId('virtual-cube')
+  if (await cube.count()) {
+    await expect(cube).toBeVisible({ timeout: 45_000 })
+    await expect.poll(async () => (await cube.getAttribute('data-scramble'))?.trim() ?? '').not.toBe('')
+    return ((await cube.getAttribute('data-scramble')) ?? '').trim().replace(/[^\S\n]+/g, ' ').replace(/\n+/g, '\n')
+  }
   const text = page.locator('.scramble-text')
   await expect(text).toBeVisible({ timeout: 45_000 })
   return (await text.innerText()).trim().replace(/[^\S\n]+/g, ' ').replace(/\n+/g, '\n')

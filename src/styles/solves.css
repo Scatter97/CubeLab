@@ -13,12 +13,40 @@
   padding: 0 13px 9px;
 }
 
+.solve-select-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.solve-select-row {
+  padding: 0 13px;
+}
+
+.solve-select-row label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.solve-select-row.is-selected {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
 .solve-totals {
   display: flex;
-  flex: 1 1 0;
+  flex: 0 1 auto;
+  gap: 8px;
   align-items: baseline;
-  min-width: 0;
+  min-width: max-content;
   white-space: nowrap;
+}
+
+.history-heading [data-testid="solve-select"] {
+  flex: none;
 }
 
 .history-heading:has(> .solve-totals) {

@@ -60,6 +60,8 @@ import { TimeEntry } from './components/TimeEntry'
 import { AverageButtons, TimerAverages, type TimerAverage } from './components/TimerAverages'
 import { PhaseStrip } from './components/PhaseStrip'
 import { TimerStage } from './components/TimerStage'
+import { VirtualCube } from './components/VirtualCube'
+import { setUiLanguage } from './lib/i18n/runtime'
 import { PbCelebration } from './components/PbCelebration'
 import { Toast } from './components/Toast'
 import { useBackupFiles } from './hooks/useBackupFiles'
@@ -246,7 +248,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     setInspection,
     setUnofficial,
     deleteSolve,
+    deleteSolves,
     restoreSolve,
+    restoreSolves,
     clearSolves,
     resetAllSolveData,
     createSession,
@@ -286,6 +290,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const storageHealthy = storageOk && settingsStorageOk
   const resolvedTheme = useTheme(settings.theme, settings.appearance, settings.accentColor)
   useLayoutEffect(() => applyOwnCubeColors(settings.cubeColors), [settings.cubeColors])
+  useLayoutEffect(() => { setUiLanguage(settings.uiLanguage) }, [settings.uiLanguage])
   useEffect(() => { void restoreBackgroundPicture() }, [])
   const training = useTraining()
   const [trainingShowUpcomingCase, setTrainingShowUpcomingCase] = useState(() =>
@@ -387,6 +392,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const seenRoundCompletionRef = useRef(
     new Map<string, { id: string; complete: boolean }>(),
   )
+  const [solveSelectOpen, setSolveSelectOpen] = useState(false)
   const [solveDetails, setSolveDetails] = useState<{
     sessionId: string
     id: string
@@ -793,6 +799,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   // timer, and a solve that is somehow in flight keeps its timer to the end.
   // Phase times come only from the timer, so a phased session always uses it.
   const typedEntry = view === 'timer' && settings.solveEntryMode === 'typing' && !timerActive && !phases
+  const virtualCube = view === 'timer' && activeEvent === 'virtual' && !phases
   const timeEntryRef = useRef<HTMLInputElement | null>(null)
   const confirmCommentRef = useRef<HTMLTextAreaElement | null>(null)
   const detailIndex = solveDetails && solveDetails.sessionId === activeSession.id && view === 'timer'
@@ -842,7 +849,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     createSessionOpen ||
     blindSetupOpen ||
     goalOpen ||
-    siteReset.blocking
+    siteReset.blocking ||
+    solveSelectOpen
   if (celebration) {
     const solve = solves[0]
     if (timerActive || solve?.id !== celebration.solve.id || solve.penalty !== celebration.solve.penalty) setCelebration(null)
@@ -1357,6 +1365,50 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     ],
   )
 
+  const handleDeleteMany = useCallback(
+    (ids: readonly string[]) => {
+      if (ids.length === 0) return
+      if (!deletions.recordSolveDeletions(ids.map((id) => ({ id, sessionId: activeSession.id })))) {
+        showToast({
+          message:
+            'Solve deletion blocked: deletion records could not be saved. Nothing was removed.',
+        })
+        return
+      }
+      whenSettled(deleteSolves(ids), (removed) => {
+        if (!removed) {
+          deletions.restoreDeletions(ids.map((id) => ({ kind: 'solve' as const, id })))
+          showToast({
+            message: 'Solve deletion could not be saved. Nothing was removed.',
+          })
+          return
+        }
+        showToast({
+          message: removed.length === 1 ? 'Solve deleted' : `${removed.length} solves deleted`,
+          actionLabel: 'Undo',
+          onAction: undoStack.push(() => {
+            if (!deletions.restoreDeletions(removed.map((item) => ({ kind: 'solve' as const, id: item.solve.id })))) {
+              showToast({
+                message:
+                  'Undo blocked: the deletion record could not be updated. The solves remain deleted.',
+              })
+              return
+            }
+            whenSettled(restoreSolves(removed), (restored) => {
+              if (!restored) {
+                showToast({
+                  message:
+                    'Undo is pending recovery: the solves could not be restored immediately.',
+                })
+              }
+            })
+          }),
+        })
+      })
+    },
+    [activeSession.id, deleteSolves, deletions, restoreSolves, showToast, undoStack],
+  )
+
   const handleShortcut = useCallback((action: ShortcutAction) => {
     if (action.type === 'undo') {
       // The toast for a deletion offers the same undo, so it goes with it.
@@ -1627,6 +1679,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     status: timer.state.status,
     modalOpen,
     typedEntry,
+    virtualCube,
     canStart,
     inputMode: settings.timerInputMode,
     stopWithAnyKey: view === 'training' ? settings.stopWithAnyKey : effectiveSettings.stopWithAnyKey,
@@ -1864,7 +1917,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             onChangeCubeSize={setCubeSize}
             closeButton={timerCsTimerLayout && cstimerPanels.scramble ? panelButton('scramble') : null}
             resizeHandle={
-              phone || (timerCsTimerLayout && !cstimerPanels.scramble) ? null : (
+              phone || virtualCube || (timerCsTimerLayout && !cstimerPanels.scramble) ? null : (
                 <ScrambleHeightHandle
                   key={panelScope}
                   scope={panelScope}
@@ -1901,6 +1954,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             allToolsOpen={tools.allOpen}
             onAddToolPanel={tools.add}
             timeCuesIndicator={timerCsTimerLayout ? null : timeCuesIndicator('icon-button')}
+            hideBody={virtualCube}
           />
 
           <TimerStage
@@ -2008,6 +2062,24 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             ))}
           />
 
+          {virtualCube ? (
+            <VirtualCube
+              key={`${activeEvent}:${scramble ?? ''}`}
+              event={activeEvent}
+              scramble={scramble ?? ''}
+              state={timer.state}
+              disabled={!canStart && !timerActive}
+              inspectionEnabled={activeInspectionEnabled}
+              onMoveStart={(at) => {
+                if (!canStart && timer.state.status === 'idle') return
+                timer.startNow(at)
+              }}
+              onSolved={() => {
+                timer.press('keyboard')
+              }}
+            />
+          ) : null}
+
           {timerCsTimerLayout || settings.showTimerFooter ? (
             <div className="session-caption">
               {timerCsTimerLayout ? <TimerAverages averages={timerAverages} timing={timerActive} /> : null}
@@ -2086,6 +2158,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               competition={competition ?? undefined}
               onSetPenalty={handleSetPenalty}
               onDelete={handleDelete}
+              onDeleteMany={handleDeleteMany}
+              onSelectingChange={setSolveSelectOpen}
               onSetComment={handleSetComment}
               onNotify={handleNotify}
             />

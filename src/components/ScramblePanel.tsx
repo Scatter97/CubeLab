@@ -51,6 +51,8 @@ interface ScramblePanelProps {
   onAddToolPanel: () => void
   /** Shown first among the buttons while time cues are on and the Metronome is closed. */
   timeCuesIndicator?: React.ReactNode
+  /** Hide the scramble text. Virtual Cube applies the scramble itself. */
+  hideBody?: boolean
 }
 
 export function ScramblePanel({
@@ -84,6 +86,7 @@ export function ScramblePanel({
   addToolRef,
   onAddToolPanel,
   timeCuesIndicator,
+  hideBody = false,
 }: ScramblePanelProps) {
   const handleCopy = async () => {
     if (!scramble) return
@@ -183,6 +186,17 @@ export function ScramblePanel({
             {drafted.length > 1 ? `${drafted.length} scrambles, used in order` : null}
           </span>
         </div>
+      ) : hideBody ? (
+        scramble ? (
+          <p className="sr-only" aria-live="polite">{scramble}</p>
+        ) : error ? (
+          <div className="scramble-error" role="alert">
+            <span>{error}</span>
+            <Button type="button" className="text-button" onClick={onRetry}>
+              Retry
+            </Button>
+          </div>
+        ) : null
       ) : (
         <div
           className="scramble-body"

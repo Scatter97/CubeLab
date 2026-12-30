@@ -12,6 +12,7 @@ interface Props {
   /** One-line rows (`averages`, `pace`) keep the heading and pin the latest solve. */
   view?: 'averages' | 'pace'
   aside?: ReactNode
+  actions?: ReactNode
   latest?: ReactNode
   columns?: ReactNode
   count: number
@@ -27,7 +28,7 @@ interface Props {
   locked?: boolean
 }
 
-export function HistoryPanel({ title, summary, totals, view, aside, latest, columns, count, noMatches, empty, listLabel, listTestId, countTestId, windowToggleTestId, history, renderRows, children, locked }: Props) {
+export function HistoryPanel({ title, summary, totals, view, aside, actions, latest, columns, count, noMatches, empty, listLabel, listTestId, countTestId, windowToggleTestId, history, renderRows, children, locked }: Props) {
   const titleId = useId()
   const noteId = useId()
   const noun = title.toLowerCase()
@@ -43,6 +44,7 @@ export function HistoryPanel({ title, summary, totals, view, aside, latest, colu
         {totals}
         {summary}
         {aside}
+        {actions}
         {canWindow && windowToggleTestId ? (
           <Toggle type="button" className="text-button history-window-toggle" data-testid={windowToggleTestId}
             aria-pressed={showAll} onClick={toggleShowAll} disabled={locked}>

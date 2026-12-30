@@ -26,6 +26,7 @@ import { PhaseTimes } from './PhaseTimes'
 import { TagEditor, TagList } from './SolveTags'
 import { ScrambleMoves } from './ScrambleMoves'
 import { HistoryPanel, HistoryRow } from './HistoryPanel'
+import { ConfirmDialog } from './ConfirmDialog'
 import { solvePace, solveTableData, type SolveColumn, type SolveSort } from '../lib/solveTable'
 import { roundAggregateMs } from '../lib/stats'
 import type { StatWindow } from '../lib/statWindows'
@@ -64,6 +65,8 @@ interface SolveHistoryProps {
   }
   onSetPenalty: (id: string, penalty: Penalty) => void
   onDelete: (id: string) => void
+  onDeleteMany?: (ids: readonly string[]) => void
+  onSelectingChange?: (selecting: boolean) => void
   /** Returns whether the comment write reached durable storage. */
   onSetComment: (id: string, comment: string) => boolean | Promise<boolean>
   onNotify: (message: string) => void
@@ -331,6 +334,8 @@ export const SolveHistory = memo(function SolveHistory({
   competition,
   onSetPenalty,
   onDelete,
+  onDeleteMany,
+  onSelectingChange,
   onSetComment,
   onNotify,
 }: SolveHistoryProps) {
@@ -415,6 +420,12 @@ export const SolveHistory = memo(function SolveHistory({
 
   const [sort, setSort] = useState<SolveSort | null>(null)
   const [search, setSearch] = useState<string | null>(null)
+  const [selecting, setSelecting] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const lastSelectedId = useRef<string | null>(null)
+  const selected = useMemo(() => new Set(selectedIds), [selectedIds])
+  const canSelect = Boolean(onDeleteMany) && !timerActive
   const findButton = useRef<HTMLButtonElement>(null)
   const lineView = !compact && view !== 'list' ? view : undefined
   const sizes = useMemo(() => ([5, 12] as const).filter(size => lineView !== 'pace' && (size === 5 ? showAo5 : showAo12)), [lineView, showAo5, showAo12])
@@ -713,6 +724,30 @@ export const SolveHistory = memo(function SolveHistory({
     )
   }
 
+  const toggleSelected = (id: string, shiftKey: boolean) => {
+    setSelectedIds((current) => {
+      if (shiftKey && lastSelectedId.current) {
+        const ids = solves.map((solve) => solve.id)
+        const from = ids.indexOf(lastSelectedId.current)
+        const to = ids.indexOf(id)
+        if (from >= 0 && to >= 0) {
+          const [start, end] = from < to ? [from, to] : [to, from]
+          return [...new Set([...current, ...ids.slice(start, end + 1)])]
+        }
+      }
+      lastSelectedId.current = id
+      return current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+    })
+  }
+
+  const stopSelecting = () => {
+    setSelecting(false)
+    setSelectedIds([])
+    setConfirmDelete(false)
+    lastSelectedId.current = null
+    onSelectingChange?.(false)
+  }
+
   const inSession = sessionName ? ` in ${sessionName}` : ''
   const progress = summary && showProgress ? (
     <span
@@ -740,6 +775,25 @@ export const SolveHistory = memo(function SolveHistory({
         </div>
       ) : null}
       title={competition ? 'Attempts' : 'Solves'}
+      actions={canSelect ? (
+        selecting ? (
+          <span className="solve-select-bar" data-testid="solve-select-bar">
+            <button type="button" className="text-button" onClick={() => setSelectedIds(solves.map((solve) => solve.id))}>
+              Select all
+            </button>
+            <button type="button" className="text-button" disabled={selectedIds.length === 0}
+              onClick={() => { setConfirmDelete(true); onSelectingChange?.(true) }}>
+              Delete {selectedIds.length || ''}
+            </button>
+            <button type="button" className="text-button" onClick={stopSelecting}>Cancel</button>
+          </span>
+        ) : (
+          <button type="button" className="text-button" data-testid="solve-select"
+            onClick={() => { setSelecting(true); onSelectingChange?.(true) }}>
+            Select
+          </button>
+        )
+      ) : null}
       summary={compact && summary && (
         <span className="solve-table-summary">
           <span>{competition ? 'attempt' : 'solve'}: {summary.completed}/{summary.total}</span>
@@ -839,6 +893,28 @@ export const SolveHistory = memo(function SolveHistory({
             </li>
           )
         }
+        if (selecting) {
+          const { solve, number } = item
+          const checked = selected.has(solve.id)
+          return (
+            <li key={solve.id} className={`solve-select-row${checked ? ' is-selected' : ''}`}
+              data-history-id={solve.id} data-solve-id={solve.id} data-testid="history-row">
+              <label>
+                <input type="checkbox" checked={checked}
+                  aria-label={`Select solve ${number}`}
+                  onChange={(event) => toggleSelected(solve.id, event.nativeEvent instanceof MouseEvent && event.nativeEvent.shiftKey)}
+                  onClick={(event) => {
+                    if (event.shiftKey) {
+                      event.preventDefault()
+                      toggleSelected(solve.id, true)
+                    }
+                  }} />
+                <span>#{number}</span>
+                <strong>{formatSolveTime(solve.rawMs, solve.penalty).display}</strong>
+              </label>
+            </li>
+          )
+        }
         if (table && lineView) {
           const { solve, number } = item
           const index = solves.length - number
@@ -919,6 +995,20 @@ export const SolveHistory = memo(function SolveHistory({
       })}
     >
       {menu}
+      <ConfirmDialog
+        open={confirmDelete}
+        eyebrow="Solves"
+        title={selectedIds.length === 1 ? 'Delete this solve?' : `Delete ${selectedIds.length} solves?`}
+        description="The selected solves leave this session. Undo can bring them back."
+        cancelLabel="Keep solves"
+        confirmLabel="Delete solves"
+        holdToConfirm
+        onCancel={() => { setConfirmDelete(false); onSelectingChange?.(selecting) }}
+        onConfirm={() => {
+          onDeleteMany?.(selectedIds)
+          stopSelecting()
+        }}
+      />
     </HistoryPanel>
   )
 })

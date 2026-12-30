@@ -599,7 +599,7 @@ These are current boundaries; dated repair details are in the
   sizes. Only the generated moves retain the size. Imported N×N scrambles
   without it cannot be drawn reliably. Practice events have limited diagram
   support. Relays save one total time without splits.
-- **Older builds do not know newer events** (including the 42 practice events).
+- **Older builds do not know newer events** (including the 45 practice events).
   They show those sessions as MISC and may save them that way, and they reject a
   complete Drive backup that contains such solves. Times and scrambles are kept. Reload every open tab after
   updating, and restore such backups only with a current build.
@@ -843,6 +843,10 @@ These are current boundaries; dated repair details are in the
 - **An older CubeLab version loses phases.** It shows a phased session as practice
   and drops the phase times from records it saves. The solves and their total
   times stay. Export a backup before going back to an older version.
+- **The interface language covers a small set of labels.** Settings → Appearance
+  → Language offers the csTimer languages and follows the browser by default.
+  The header tabs use that language. Other screens, dialogs and settings stay in
+  English. Arabic, Persian and Hebrew set the page direction to right to left.
 - **Spoken inspection calls are in English only.** They are two short synthetic
   recordings.
 - **Metronome timing depends on the browser's audio clock.** Clicks and time

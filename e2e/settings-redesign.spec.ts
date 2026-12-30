@@ -26,7 +26,7 @@ test('Settings category shortcuts jump to inline preferences and remember the la
   await dialog.getByTestId('settings-done').click()
   await page.getByTestId('settings-button').click()
   await dialog.getByTestId('settings-category-appearance').click()
-  await expect(dialog.getByRole('heading', { name: 'Scramble preferences' })).toBeInViewport()
+  await expect(dialog.getByTestId('ui-language')).toBeInViewport()
   await expect(dialog.getByTestId('scramble-alignment')).toBeVisible()
   await expect(dialog.getByTestId('scramble-action')).toHaveCount(0)
   await dialog.getByTestId('settings-done').click()

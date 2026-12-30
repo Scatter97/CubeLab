@@ -14,6 +14,12 @@
   padding: 14px 10px;
 }
 
+.scramble-panel.timer-scramble:not(:has(.scramble-body)) {
+  grid-template-areas: "badge tools";
+  grid-template-columns: auto 1fr;
+  padding-bottom: 8px;
+}
+
 .timer-scramble .scramble-badge {
   grid-area: badge;
   justify-self: start;

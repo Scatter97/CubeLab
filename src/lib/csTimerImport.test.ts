@@ -134,7 +134,8 @@ describe('parseCsTimerBackup', () => {
       ['15pat', '15prp'],
       ['mpyr', 'mpyrso'],
       ['333ft', 'misc'],
-      ['gear', 'misc'],
+      ['gear', 'gearso'],
+      ['mrbl', 'mrbl'],
       ['ufo', 'misc'],
       // Diamond has its own event. FTO drills stay in MISC.
       ['ftol3t', 'misc'],
@@ -223,8 +224,8 @@ describe('parseCsTimerBackup', () => {
       },
       sessionData: {
         '1': {
-          name: 'gear',
-          opt: { scrType: 'gear' },
+          name: 'redi',
+          opt: { scrType: 'redi' },
           date: [1700000000],
         },
         '2': {
@@ -723,7 +724,7 @@ describe('csTimer numeric validation before preview and import', () => {
         sessionData: {
           '1': {
             name: 'Custom empty',
-            opt: { scrType: 'gear' },
+            opt: { scrType: 'redi' },
             date: [1700000000],
           },
         },

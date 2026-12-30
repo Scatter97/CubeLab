@@ -16,6 +16,8 @@ interface TimerKeyboardOptions {
   modalOpen: boolean
   /** Solves are typed instead of timed. */
   typedEntry: boolean
+  /** Letter keys turn the virtual cube, so they must not stop or comment. */
+  virtualCube?: boolean
   canStart: boolean
   inputMode: Settings['timerInputMode']
   stopWithAnyKey: boolean
@@ -36,6 +38,7 @@ export function useTimerKeyboard({
   status,
   modalOpen,
   typedEntry,
+  virtualCube = false,
   canStart,
   inputMode,
   stopWithAnyKey,
@@ -50,6 +53,7 @@ export function useTimerKeyboard({
   const timerActive = status !== 'idle'
   const idleSinceRef = useRef(-Infinity)
   const wasTimerActiveRef = useRef(false)
+  const ctrlHeldRef = useRef({ left: false, right: false, timing: false })
   useEffect(() => {
     if (wasTimerActiveRef.current && !timerActive) {
       idleSinceRef.current = performance.now()
@@ -63,9 +67,32 @@ export function useTimerKeyboard({
   useEffect(() => {
     if (view !== 'timer' && !(view === 'training' && trainingWorkspace)) return
     const isActive = status !== 'idle'
+    const bothCtrl = () => ctrlHeldRef.current.left && ctrlHeldRef.current.right
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.code === 'ControlLeft') ctrlHeldRef.current.left = true
+      if (event.code === 'ControlRight') ctrlHeldRef.current.right = true
       if (modalOpen) return
+      if (
+        (event.code === 'ControlLeft' || event.code === 'ControlRight') &&
+        bothCtrl() &&
+        !event.repeat &&
+        inputMode !== 'mouse' &&
+        !typedEntry &&
+        !isTextEntryTarget(event.target) &&
+        !isSpaceControlTarget(event.target) &&
+        !(event.target instanceof Element && event.target.closest('[data-sidebar-divider]'))
+      ) {
+        if (status === 'idle' && !canStart) return
+        event.preventDefault()
+        ctrlHeldRef.current.timing = true
+        press('keyboard')
+        return
+      }
+      if (ctrlHeldRef.current.timing && event.code !== 'ControlLeft' && event.code !== 'ControlRight') {
+        ctrlHeldRef.current.timing = false
+        cancel()
+      }
       if (event.metaKey || event.ctrlKey || event.altKey) return
 
       if (event.key === 'Escape') {
@@ -75,6 +102,8 @@ export function useTimerKeyboard({
         }
         return
       }
+
+      if (virtualCube && event.key.length === 1 && event.key !== ' ') return
 
       if (typedEntry) {
         // Nothing starts the timer here, so Space keeps its native meaning.
@@ -128,6 +157,7 @@ export function useTimerKeyboard({
       if (inputMode === 'mouse') return
       if (
         stopWithAnyKey &&
+        !virtualCube &&
         status === 'running' &&
         !event.repeat &&
         !isModifierKey(event.key) &&
@@ -160,7 +190,21 @@ export function useTimerKeyboard({
     }
 
     const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.code === 'ControlLeft') ctrlHeldRef.current.left = false
+      if (event.code === 'ControlRight') ctrlHeldRef.current.right = false
       if (typedEntry) return
+      if (
+        ctrlHeldRef.current.timing &&
+        (event.code === 'ControlLeft' || event.code === 'ControlRight') &&
+        inputMode !== 'mouse'
+      ) {
+        const keyboardHold = status === 'holding' || status === 'ready'
+        if (!keyboardHold && modalOpen) return
+        event.preventDefault()
+        ctrlHeldRef.current.timing = false
+        release('keyboard')
+        return
+      }
       if (inputMode === 'mouse' || event.code !== 'Space') return
       // A keyboard hold must be releasable even if focus moved into a text
       // field, a tool, or a modal while Space was down. Otherwise the timer
@@ -176,11 +220,16 @@ export function useTimerKeyboard({
       release('keyboard')
     }
 
+    const handleBlur = () => {
+      ctrlHeldRef.current = { left: false, right: false, timing: false }
+    }
     window.addEventListener('keydown', handleKeyDown, { passive: false })
     window.addEventListener('keyup', handleKeyUp, { passive: false })
+    window.addEventListener('blur', handleBlur)
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('keyup', handleKeyUp)
+      window.removeEventListener('blur', handleBlur)
     }
   }, [
     canComment,
@@ -198,5 +247,6 @@ export function useTimerKeyboard({
     trainingWorkspace,
     typedEntry,
     view,
+    virtualCube,
   ])
 }

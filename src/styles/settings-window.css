@@ -268,10 +268,10 @@
 .accent-sample-blue { background: #1f5f99; }
 .accent-sample-violet { background: #8358c5; }
 .accent-sample-amber { background: #bd841d; }
-.training-renewal-table { width: 100%; margin-top: 16px; border-collapse: collapse; text-align: left; }
+.training-renewal-table { width: 100%; max-width: 100%; margin-top: 16px; border-collapse: collapse; table-layout: fixed; text-align: left; }
 .training-renewal-table caption { text-align: left; font-weight: 600; margin-bottom: 8px; }
-.training-renewal-table th, .training-renewal-table td { padding: 6px 4px; border-bottom: 1px solid var(--line-soft); }
-.training-renewal-table input { width: 100%; max-width: 84px; min-width: 0; color: var(--text); background: var(--surface-soft); border: 1px solid var(--line); padding: 6px; border-radius: 4px; }
+.training-renewal-table th, .training-renewal-table td { padding: 6px 2px; border-bottom: 1px solid var(--line-soft); overflow-wrap: anywhere; }
+.training-renewal-table input { width: 100%; max-width: 100%; min-width: 0; color: var(--text); background: var(--surface-soft); border: 1px solid var(--line); padding: 6px 2px; border-radius: 4px; }
 .scramble-body { overflow-wrap: anywhere; }
 
 /* Weekly recap. A new week shows the button's name, or a dot where the name has no room. */

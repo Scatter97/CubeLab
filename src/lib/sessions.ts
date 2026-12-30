@@ -1150,6 +1150,51 @@ export function removeSolve(
   }
 }
 
+export function removeSolves(
+  data: SessionsData,
+  solveIds: readonly string[],
+  now = Date.now(),
+): { data: SessionsData; removed: RemovedSolve[] } | null {
+  const active = getActiveSession(data)
+  if (!active || solveIds.length === 0) return null
+  const wanted = new Set(solveIds)
+  const removed: RemovedSolve[] = []
+  active.solves.forEach((solve, index) => {
+    if (wanted.has(solve.id)) removed.push({ solve, index, sessionId: active.id })
+  })
+  if (removed.length === 0) return null
+  return {
+    data: {
+      ...data,
+      activeSessionId: active.id,
+      sessions: data.sessions.map((session) =>
+        session.id === active.id
+          ? {
+              ...session,
+              solves: session.solves.filter((candidate) => !wanted.has(candidate.id)),
+              updatedAt: now,
+            }
+          : session,
+      ),
+    },
+    removed,
+  }
+}
+
+export function restoreSolves(
+  data: SessionsData,
+  removed: readonly RemovedSolve[],
+  now = Date.now(),
+): SessionsData | null {
+  if (removed.length === 0) return data
+  let next: SessionsData | null = data
+  for (const item of [...removed].sort((left, right) => left.index - right.index)) {
+    next = restoreSolve(next, item.sessionId, item.solve, item.index, now)
+    if (!next) return null
+  }
+  return next
+}
+
 export function restoreSolve(
   data: SessionsData,
   sessionId: string,

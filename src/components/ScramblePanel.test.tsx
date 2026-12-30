@@ -135,6 +135,19 @@ describe('ScramblePanel current tool', () => {
   })
 })
 
+describe('ScramblePanel hidden scramble text', () => {
+  afterEach(cleanup)
+
+  it('keeps the toolbar and hides the visible scramble', () => {
+    render(<ScramblePanel {...baseProps} hideBody />)
+    expect(screen.queryByRole('button', { name: /Copy scramble/ })).not.toBeInTheDocument()
+    expect(document.querySelector('.scramble-body')).toBeNull()
+    expect(screen.getByText(baseProps.scramble)).toHaveClass('sr-only')
+    expect(document.querySelector('.scramble-text')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Next scramble' })).toBeEnabled()
+  })
+})
+
 describe('ScramblePanel scramble entry', () => {
   afterEach(cleanup)
 

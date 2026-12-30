@@ -322,6 +322,8 @@ export interface Settings {
    * typed time on Enter. Training always uses the timer.
    */
   solveEntryMode: SolveEntryMode
+  /** Interface language. `system` follows the browser. */
+  uiLanguage: string
   timerUpdateMode: TimerUpdateMode
   holdDurationMs: number
   stopWithAnyKey: boolean

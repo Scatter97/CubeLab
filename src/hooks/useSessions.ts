@@ -27,6 +27,8 @@ import {
   moveSession as moveSessionInData,
   moveSessionTo as moveSessionToInData,
   removeSolve as removeSolveFromData,
+  removeSolves as removeSolvesFromData,
+  restoreSolves as restoreSolvesInData,
   renameSession as renameSessionInData,
   restoreSolve as restoreSolveInData,
   setActiveSession as setActiveSessionInData,
@@ -87,11 +89,13 @@ export interface UseSessionsResult {
   setUnofficial: (id: string, unofficial: boolean) => void
   setPreferences: (id: string, changes: Partial<SessionPreferences>) => void
   deleteSolve: (id: string) => RemovedSolve | null | Promise<RemovedSolve | null>
+  deleteSolves: (ids: readonly string[]) => RemovedSolve[] | null | Promise<RemovedSolve[] | null>
   restoreSolve: (
     solve: Solve,
     index: number,
     sessionId: string,
   ) => boolean | Promise<boolean>
+  restoreSolves: (removed: readonly RemovedSolve[]) => boolean | Promise<boolean>
   clearSolves: () => boolean | Promise<boolean>
   resetAllSolveData: () =>
     | { ok: boolean; removed: RemovedSolve[] }
@@ -623,10 +627,32 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     [commitPrepared],
   )
 
+  const deleteSolves = useCallback(
+    (ids: readonly string[]): RemovedSolve[] | null | Promise<RemovedSolve[] | null> => {
+      return commitPrepared((current) => {
+        const result = removeSolvesFromData(current, ids)
+        if (!result) return null
+        return { next: result.data, value: result.removed }
+      }, { requireDirectWrite: true }, null)
+    },
+    [commitPrepared],
+  )
+
   const restoreSolve = useCallback(
     (solve: Solve, index: number, sessionId: string): boolean | Promise<boolean> => {
       return commitPrepared((current) => {
         const next = restoreSolveInData(current, sessionId, solve, index)
+        if (!next) return null
+        return { next, value: true }
+      }, { requireDirectWrite: true }, false)
+    },
+    [commitPrepared],
+  )
+
+  const restoreSolves = useCallback(
+    (removed: readonly RemovedSolve[]): boolean | Promise<boolean> => {
+      return commitPrepared((current) => {
+        const next = restoreSolvesInData(current, removed)
         if (!next) return null
         return { next, value: true }
       }, { requireDirectWrite: true }, false)
@@ -942,7 +968,9 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     setUnofficial,
     setPreferences,
     deleteSolve,
+    deleteSolves,
     restoreSolve,
+    restoreSolves,
     clearSolves,
     resetAllSolveData,
     createSession,

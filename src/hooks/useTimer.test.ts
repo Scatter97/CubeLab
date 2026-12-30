@@ -30,6 +30,20 @@ describe('useTimer inspection and arming', () => {
     }
   }
 
+  it('starts a virtual solve immediately and lets Space stop it', () => {
+    const timer = setup()
+    act(() => {
+      timer.result.current.press('keyboard')
+      timer.result.current.press('keyboard')
+    })
+    timer.frame(400)
+    act(() => { timer.result.current.startNow(500) })
+    expect(timer.result.current.state).toMatchObject({ status: 'running', input: 'keyboard' })
+    timer.setClock(800)
+    act(() => { timer.result.current.press('keyboard') })
+    expect(timer.onSolve).toHaveBeenCalledWith(expect.objectContaining({ rawMs: 300 }))
+  })
+
   it('reports an explicitly cancelled inspection only once, even while armed', () => {
     const timer = setup()
     act(() => {

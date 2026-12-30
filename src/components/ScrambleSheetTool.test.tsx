@@ -79,8 +79,8 @@ it('keeps what it made when stopped, when a scramble fails and when the panel cl
 
 it('refuses a count outside the range and an event without scrambles', () => {
   const { unmount } = render(<ScrambleSheetTool {...props} />)
-  fireEvent.change(screen.getByRole('textbox', { name: 'Number of scrambles' }), { target: { value: '201' } })
-  expect(status()).toBe('Enter a number from 1 to 200.')
+  fireEvent.change(screen.getByRole('textbox', { name: 'Number of scrambles' }), { target: { value: '1001' } })
+  expect(status()).toBe('Enter a number from 1 to 1000.')
   expect(screen.getByRole('button', { name: 'Make' })).toBeDisabled()
   unmount()
   render(<ScrambleSheetTool {...props} event="misc" />)

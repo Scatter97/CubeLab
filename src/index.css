@@ -9,6 +9,7 @@
 @import './styles/cstimer-layout.css';    /* csTimer timer layout */
 @import './styles/scramble.css';          /* Scramble panel */
 @import './styles/timer.css';             /* Timer digits, averages, inspection and the session caption */
+@import './components/virtual-cube.css'; /* Playable virtual cube */
 @import './styles/session-panel.css';     /* Session panel and picker */
 @import './styles/stats.css';             /* Statistics panel */
 @import './styles/solves.css';            /* Solves list in every panel style */

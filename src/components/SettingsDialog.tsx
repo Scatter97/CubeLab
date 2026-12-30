@@ -71,6 +71,45 @@ const SOLVE_ENTRY_OPTIONS = [
   { value: 'bluetooth', label: 'Bluetooth timer' },
 ] as const
 
+const LANGUAGE_OPTIONS = [
+  { value: 'system', label: 'System' },
+  { value: 'en-us', label: 'English' },
+  { value: 'ar-sa', label: 'العربية' },
+  { value: 'bn-bd', label: 'বাংলা' },
+  { value: 'ca-es', label: 'Català' },
+  { value: 'cs-cz', label: 'Čeština' },
+  { value: 'da-dk', label: 'Dansk' },
+  { value: 'de-de', label: 'Deutsch' },
+  { value: 'el-gr', label: 'Ελληνικά' },
+  { value: 'es-es', label: 'Español' },
+  { value: 'fa-ir', label: 'فارسی' },
+  { value: 'fi-fi', label: 'Suomi' },
+  { value: 'fr-fr', label: 'Français' },
+  { value: 'he-il', label: 'עברית' },
+  { value: 'hi-in', label: 'हिन्दी' },
+  { value: 'hr-hr', label: 'Hrvatski' },
+  { value: 'hu-hu', label: 'Magyar' },
+  { value: 'it-it', label: 'Italiano' },
+  { value: 'ja-jp', label: '日本語' },
+  { value: 'ko-kr', label: '한국어' },
+  { value: 'lv-lv', label: 'Latviešu' },
+  { value: 'nl-nl', label: 'Nederlands' },
+  { value: 'no-no', label: 'Norsk' },
+  { value: 'pl-pl', label: 'Polski' },
+  { value: 'pt-pt', label: 'Português' },
+  { value: 'ro-ro', label: 'Română' },
+  { value: 'ru-ru', label: 'Русский' },
+  { value: 'sk-sk', label: 'Slovenčina' },
+  { value: 'sl-si', label: 'Slovenščina' },
+  { value: 'sr-sp', label: 'Srpski' },
+  { value: 'sv-se', label: 'Svenska' },
+  { value: 'tr-tr', label: 'Türkçe' },
+  { value: 'uk-ua', label: 'Українська' },
+  { value: 'vi-vn', label: 'Tiếng Việt' },
+  { value: 'zh-cn', label: '简体中文' },
+  { value: 'zh-tw', label: '繁體中文' },
+] as const
+
 const TIMER_INPUT_OPTIONS = [
   { value: 'keyboard', label: 'Keyboard' },
   { value: 'mouse', label: 'Mouse' },
@@ -877,6 +916,12 @@ function SettingsContent({
               themeTestId="theme-setting"
               accentTestId="accent-color"
             />
+            <SettingSelect testId="ui-language" ariaLabel="Language" label="Language"
+              keywords="language translate locale i18n"
+              description="The interface language. System follows the browser."
+              options={LANGUAGE_OPTIONS}
+              value={settings.uiLanguage}
+              onChange={(uiLanguage) => onChange({ uiLanguage })} />
           </section>
 
           <CubeColorSettings colors={settings.cubeColors} onChange={cubeColors => onChange({ cubeColors })} />

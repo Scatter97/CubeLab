@@ -43,14 +43,14 @@ the 2026-11-18 audit). No nvm path or fixed Node patch release is required. See
 Playwright, KDE and Wayland guidance. The browser application remains portable;
 preserve other platforms' setup instructions.
 
-The implemented product includes 18 WCA events and 42 practice events plus a MISC catch-all (custom
+The implemented product includes 18 WCA events and 45 practice events plus a MISC catch-all (custom
 events are retired and migrate to MISC),
 first-run onboarding, inspection, named sessions, solve comments/actions,
 configurable trimmed statistics, the compact Time Trend/PB cards, the lazy
 Analytics dashboard, the Training workspace (cross, F2L, VLS, OLL, PLL, COLL, ZBLL, 1LLL), practice goals with a daily mix, floating scramble/chart
 tools, native JSON/checked-gzip backup, additive csTimer import, optional solve
 and Training Drive sync, light/dark/system themes and an offline-capable PWA.
-Sessions use schema **v10**; settings use **v39**; Training remains **v1**. Storage-key
+Sessions use schema **v10**; settings use **v40**; Training remains **v1**. Storage-key
 suffixes remain `v1`; do not confuse key names with payload schema versions.
 
 | Area | Owner |

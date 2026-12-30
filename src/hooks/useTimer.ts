@@ -33,6 +33,8 @@ export interface TimerController {
   inspectionElapsedMs: number | null
   press: (input: TimerInput, at?: number) => void
   release: (input: TimerInput) => void
+  /** Starts a solve immediately, skipping the hold. Used by the virtual cube. */
+  startNow: (at?: number) => void
   /** True only when an explicit cancellation ended inspection. */
   cancel: () => boolean
   /**
@@ -151,6 +153,20 @@ export function useTimer(options: UseTimerOptions): TimerController {
     [applyEvent, now, options.phaseCount],
   )
 
+  const startNow = useCallback(
+    (at = now()) => {
+      applyEvent({
+        type: 'press',
+        at,
+        input: 'keyboard',
+        inspectionEnabled: options.inspectionEnabled,
+        holdDurationMs: 0,
+      })
+      applyEvent({ type: 'release', at, input: 'keyboard', phaseCount: options.phaseCount })
+    },
+    [applyEvent, now, options.inspectionEnabled, options.phaseCount],
+  )
+
   const cancel = useCallback(() => {
     const previous = stateRef.current
     applyEvent({ type: 'cancel' })
@@ -245,6 +261,7 @@ export function useTimer(options: UseTimerOptions): TimerController {
     state,
     holdProgress,
     inspectionElapsedMs,
+    startNow,
     press,
     release,
     cancel,

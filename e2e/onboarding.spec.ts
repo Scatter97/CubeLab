@@ -18,7 +18,7 @@ const CS_TIMER_FILE = JSON.stringify({
     sessionData: JSON.stringify({
       1: { name: 'Main 3x3', opt: { scrType: '333' }, rank: 1, date: [1_700_000_000] },
       2: { name: 'Two', opt: { scrType: '222' }, rank: 2, date: [1_700_000_020] },
-      3: { name: 'Gear', opt: { scrType: 'gear' }, rank: 3, date: [1_700_000_030] },
+      3: { name: 'Gear', opt: { scrType: 'redi' }, rank: 3, date: [1_700_000_030] },
     }),
   },
 })
