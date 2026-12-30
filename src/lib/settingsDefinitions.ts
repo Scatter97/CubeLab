@@ -338,7 +338,7 @@ const SETTING_DEFINITIONS: SettingDefinitions = {
   timeTrendCutoff: choice('balanced', ['gentle', 'balanced', 'strong']),
   analytics: { default: createDefaultAnalyticsSettings(), parse: parseAnalyticsSettings },
   practiceGoal: { default: null, parse: parsePracticeGoal },
-  // v1–37 always offered the card and never celebrated.
+  // pbCard is not used since Share took the place of its message. It stays so the record and backups keep their format.
   pbCard: { default: parsePersonalBestChoice(null), parse: parsePersonalBestChoice },
   pbCelebration: { default: parsePersonalBestChoice(null), parse: parsePersonalBestChoice },
 }

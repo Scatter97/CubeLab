@@ -675,6 +675,10 @@ compatibility, migration, recovery and checked-adoption suites.
   complete backups, and drop both choices from native backups. Use a v38-aware build to
   recover.
 
+Since the PB card message was removed (2026-12-30), nothing reads `pbCard`. The field is
+still validated, saved and backed up as before, so there is no schema change, a saved choice
+survives, and an older build that opens the data follows it again.
+
 ## Settings v39 safety review — Blindfolded tab
 
 - Add `blindTraining`. New installs start off. A missing field on v1–38 records

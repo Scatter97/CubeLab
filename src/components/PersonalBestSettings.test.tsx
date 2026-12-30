@@ -15,7 +15,7 @@ function open(initial: Partial<Settings> = {}) {
   const onChange = vi.fn()
   function Host() {
     const [settings, setSettings] = useState({ ...DEFAULT_SETTINGS, ...initial })
-    return <PersonalBestSettings pbCard={settings.pbCard} pbCelebration={settings.pbCelebration}
+    return <PersonalBestSettings pbCelebration={settings.pbCelebration}
       onChange={next => { onChange(next); setSettings(current => ({ ...current, ...next })) }} />
   }
   render(<Host />)
@@ -26,23 +26,22 @@ const box = (name: string) => screen.getByRole<HTMLInputElement>('checkbox', { n
 const checked = (label: string) =>
   [label, `${label}: single`, `${label}: ao5`, `${label}: ao12`].map(name => box(name).checked)
 
-it('starts with both on for every kind, and changes one kind of one of them', () => {
+it('starts on for every kind, and changes one kind', () => {
   const onChange = open()
-  expect(checked('PB card message')).toEqual([true, true, true, true])
   expect(checked('PB celebration')).toEqual([true, true, true, true])
+  expect(screen.queryByText(/PB card message/)).toBeNull()
   fireEvent.click(box('PB celebration: ao5'))
   expect(onChange).toHaveBeenCalledExactlyOnceWith({ pbCelebration: { enabled: true, single: true, ao5: false, ao12: true } })
   expect(checked('PB celebration')).toEqual([true, true, false, true])
-  expect(checked('PB card message')).toEqual([true, true, true, true])
 })
 
 it('remembers the kinds while it is off', () => {
-  const onChange = open({ pbCard: { enabled: true, single: true, ao5: false, ao12: true } })
-  fireEvent.click(box('PB card message'))
-  expect(onChange).toHaveBeenLastCalledWith({ pbCard: { enabled: false, single: true, ao5: false, ao12: true } })
-  expect(checked('PB card message')).toEqual([false, false, false, false])
-  fireEvent.click(box('PB card message'))
-  expect(checked('PB card message')).toEqual([true, true, false, true])
+  const onChange = open({ pbCelebration: { enabled: true, single: true, ao5: false, ao12: true } })
+  fireEvent.click(box('PB celebration'))
+  expect(onChange).toHaveBeenLastCalledWith({ pbCelebration: { enabled: false, single: true, ao5: false, ao12: true } })
+  expect(checked('PB celebration')).toEqual([false, false, false, false])
+  fireEvent.click(box('PB celebration'))
+  expect(checked('PB celebration')).toEqual([true, true, false, true])
 })
 
 it('is switched on by one kind, with only that kind', () => {

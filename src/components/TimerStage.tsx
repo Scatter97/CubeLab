@@ -13,7 +13,8 @@ import {
 } from '../timer/machine'
 import { SegmentClock, SolveDelta } from './SegmentClock'
 import { RefreshIcon, ResetIcon, TrashIcon } from './Icons'
-import { averageAt, StageAverages, type TimerAverage } from './TimerAverages'
+import { BestLabel, ShareBestButton, type TimerBest } from './BestLabel'
+import { stageTargetAt, StageAverages, type TimerAverage } from './TimerAverages'
 import './timer-swipe.css'
 
 const SWIPE_ICONS = { delete: TrashIcon, plus2: null, scramble: RefreshIcon }
@@ -78,8 +79,8 @@ interface TimerStageProps {
   runningAction?: string
   /** Current averages drawn below the digits. Typed entry draws its own. */
   averages?: TimerAverage[]
-  /** What the latest solve was a personal best in, drawn above the digits. */
-  personalBest?: string
+  /** A new personal best, on a label above the digits. */
+  personalBest?: TimerBest
   /** Swipes that act on the last solve and the scramble. Only phones give these. */
   swipes?: TimerSwipes
   /** `at` is when a touch landed, if the press was kept back to rule out a swipe. */
@@ -162,7 +163,7 @@ export function TimerStage({
 }: TimerStageProps) {
   const result = latestResult ?? latestSolve
   const activePointer = useRef<number | null>(null)
-  const pressedAverage = useRef<string | null>(null)
+  const pressedTarget = useRef<string | null>(null)
   const surface = useRef<HTMLButtonElement>(null)
   const swipe = useTimerSwipe({
     swipes,
@@ -247,17 +248,19 @@ export function TimerStage({
         : ''
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    pressedAverage.current = null
-    if (disabled && !swipes) return
+    pressedTarget.current = null
+    if (disabled && !swipes && !personalBest) return
     if (activePointer.current !== null) {
       // A finger resting on an average is not on the timer, so this one is the first.
       if (!swipe.secondTouch()) return
       activePointer.current = null
     }
-    // Pressing an average opens its solves. During a solve every press stops it.
-    if (!disabled && state.status === 'idle' && event.button === 0) {
-      pressedAverage.current = averageAt(event.currentTarget, event.clientX, event.clientY)
-      if (pressedAverage.current) {
+    // Pressing an average opens its solves, and Share the PB card. During a solve every press stops it.
+    if (state.status === 'idle' && event.button === 0) {
+      const target = stageTargetAt(event.currentTarget, event.clientX, event.clientY)
+      // The card does not need the next scramble.
+      if (target && (!disabled || target === 'share')) {
+        pressedTarget.current = target
         // A swipe may begin there too.
         if (swipe.begin(event, false)) activePointer.current = event.pointerId
         return
@@ -286,28 +289,29 @@ export function TimerStage({
   const handlePointerUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (activePointer.current !== event.pointerId) return
     activePointer.current = null
-    if (!pressedAverage.current) event.preventDefault()
+    if (!pressedTarget.current) event.preventDefault()
     if (!swipe.end(event)) onRelease('pointer')
   }
 
   const handleClick = (event: ReactMouseEvent<HTMLButtonElement>) => {
-    const pressed = pressedAverage.current
-    pressedAverage.current = null
-    if (!pressed || averageAt(event.currentTarget, event.clientX, event.clientY) !== pressed) return
-    averages.find(({ label }) => label === pressed)?.onOpen?.()
+    const pressed = pressedTarget.current
+    pressedTarget.current = null
+    if (!pressed || stageTargetAt(event.currentTarget, event.clientX, event.clientY) !== pressed) return
+    if (pressed === 'share') personalBest?.onShare()
+    else averages.find(({ label }) => label === pressed)?.onOpen?.()
   }
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (activePointer.current === event.pointerId) swipe.move(event)
-    // The rows are drawn inside one button, so it shows which one is hovered.
+    // These are drawn inside one button, so it shows which one is hovered.
     if (event.pointerType !== 'mouse' || state.status !== 'idle') return
-    const hovered = averageAt(event.currentTarget, event.clientX, event.clientY)
+    const hovered = stageTargetAt(event.currentTarget, event.clientX, event.clientY)
     if (hovered) event.currentTarget.dataset.hoveredAverage = hovered
     else delete event.currentTarget.dataset.hoveredAverage
   }
 
   const handlePointerCancel = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    pressedAverage.current = null
+    pressedTarget.current = null
     if (activePointer.current !== event.pointerId) return
     activePointer.current = null
     if (!swipe.cancel()) onCancel()
@@ -393,16 +397,16 @@ export function TimerStage({
         data-input-mode={timerInputMode}
         // A disabled button gets no touches, and the last solve can still be
         // changed while the next scramble loads.
-        disabled={disabled && !swipes}
+        disabled={disabled && !swipes && !personalBest}
         aria-disabled={disabled || undefined}
         aria-label={accessibleLabel}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
-        onPointerMove={averages.length || swipes ? handlePointerMove : undefined}
+        onPointerMove={averages.length || swipes || personalBest ? handlePointerMove : undefined}
         onPointerLeave={event => { delete event.currentTarget.dataset.hoveredAverage }}
         // A click on an average leaves focus where it was.
-        onMouseDown={event => { if (pressedAverage.current) event.preventDefault() }}
+        onMouseDown={event => { if (pressedTarget.current) event.preventDefault() }}
         onClick={handleClick}
         onContextMenu={(event) => event.preventDefault()}
       >
@@ -410,11 +414,11 @@ export function TimerStage({
           <span
             className="timer-display"
             data-font={timerFont}
-            data-best={personalBest}
             style={{ '--digits': Math.max(5, mainValue.length) } as React.CSSProperties}
             data-testid="timer-display"
             aria-hidden="true"
           >
+            <BestLabel best={personalBest} drawing />
             {timerFont === 'segmented' && /^\d+(?::\d\d)?(?:\.\d+)?$/.test(mainValue) ? (
               <>
                 <span className="sr-only">{readout}</span>
@@ -458,6 +462,7 @@ export function TimerStage({
           <span className="timer-hint">{hint}</span>
         </span>
       </button>}
+      {entry ? null : <ShareBestButton best={personalBest} />}
 
       {showReset && !entry ? (
         <button

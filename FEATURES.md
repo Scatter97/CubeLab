@@ -425,12 +425,13 @@ Owners: [sessions](src/lib/sessions.ts),
   full solve text, add/edit/save/cancel a comment, add or remove tags, and delete.
 - A solve that was an all-time single, ao5 or ao12 best for its event when it was
   set also offers **PB card**, and so does the report of a mean or average that was.
-  A new best from the timer or typed entry offers it in a message. The card is a
+  After a new best from the timer or typed entry, **Share** on the gold label above the
+  time shows it. The card is a
   1080 × 1080 PNG with the time, improvement, graph and scramble, to save, copy or
   share.
 - The same new bests celebrate with confetti over the page. It never takes a click, a key
-  or the focus, and the next solve ends it at once. The message and the celebration each
-  have a switch and their own choice of single, ao5 and ao12.
+  or the focus, and the next solve ends it at once. The celebration, its label and Share
+  have one switch and a choice of single, ao5 and ao12.
 - Penalties are mutually exclusive; toggling the current penalty clears it.
   Raw time stays intact; effective time and statistics recalculate.
 - Comments persist and are limited to 500 characters.
@@ -769,8 +770,7 @@ storage keys to the user; keys here make the inventory auditable.
 | 12-second warning / `inspectionWarning12s` | Off | Independent warning at 12 seconds elapsed. |
 | Warning display / `inspectionWarningVisualScope` | Timer | Timer surface/entire screen pulse. |
 | Say 8 and 12 seconds aloud / `inspectionVoice` | Off | Plays a recorded "Eight seconds!" and "Twelve seconds!" during inspection, in place of the warning tone and independent of the two warnings. Two beeps play if a recording cannot be loaded. |
-| PB card message / `pbCard` | On for single, ao5 and ao12 | Offers the PB card in a message after a new best of a chosen kind. Solve menus keep the card while it is off. Unticking the last kind switches it off, and the switch brings that kind back. |
-| PB celebration / `pbCelebration` | On for single, ao5 and ao12 | Confetti, small cubes and fireworks after a new best of a chosen kind, with a gold label above the time. **Preview** plays it. |
+| PB celebration / `pbCelebration` | On for single, ao5 and ao12 | Confetti, small cubes and fireworks after a new best of a chosen kind, with a gold label above the time whose **Share** shows the PB card. Solve menus keep the card while it is off. Unticking the last kind switches it off, and the switch brings that kind back. **Preview** plays it. |
 | Theme / `theme` | Light | Light/dark/system; applied before first paint, system follows OS theme. |
 | Accent / `accentColor` | Green | Green/blue/violet/amber across themed controls and surfaces. |
 | Custom colors / `appearance` | None | Optional hex accent, page background, timer surface and timer digits layered over the theme. |

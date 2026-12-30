@@ -67,11 +67,11 @@ export function AverageButtons({ averages }: Pick<Props, 'averages'>) {
   )
 }
 
-/** The drawn row at a point, if it can open. */
-export function averageAt(surface: Element, x: number, y: number): string | null {
-  for (const row of surface.querySelectorAll<HTMLElement>('[data-average]')) {
+/** What can be opened at a point: a drawn average, or Share on a new best. */
+export function stageTargetAt(surface: Element, x: number, y: number): string | null {
+  for (const row of surface.querySelectorAll<HTMLElement>('[data-average], [data-share]')) {
     const box = row.getBoundingClientRect()
-    if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) return row.dataset.average ?? null
+    if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) return row.dataset.average ?? 'share'
   }
   return null
 }

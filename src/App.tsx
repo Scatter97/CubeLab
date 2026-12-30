@@ -57,6 +57,7 @@ import { SolveHistory } from './components/SolveHistory'
 import { StatsPanel } from './components/StatsPanel'
 import { DEFAULT_STATS_SPLIT, SidebarSplit } from './components/SidebarSplit'
 import { TimeEntry } from './components/TimeEntry'
+import type { TimerBest } from './components/BestLabel'
 import { AverageButtons, TimerAverages, type TimerAverage } from './components/TimerAverages'
 import { PhaseStrip } from './components/PhaseStrip'
 import { TimerStage } from './components/TimerStage'
@@ -201,7 +202,6 @@ const SplitSessionDialog = lazy(() =>
   })),
 )
 const PbCardDialog = lazy(() => import('./components/PbCardDialog'))
-const PB_CARD_ACTION = 'PB card'
 const newBests = (event: PuzzleEvent, bests: readonly PersonalBest[]) =>
   `New ${getEventLabel(event)} PB: ${bests.map(best => `${formatTime(best.ms)} ${windowLabel(best)}`).join(', ')}`
 const Onboarding = lazy(() =>
@@ -443,7 +443,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   // session changes also refresh the statistics but never set this marker.
   const pendingRecord = useRef<string | null>(null)
   const pendingBest = useRef<string | null>(null)
-  const [pbOffer, setPbOffer] = useState<{ sessionId: string; event: PuzzleEvent; bests: PersonalBest[] } | null>(null)
   // The label stays above the time until the next solve. The confetti ends on its own.
   const [celebration, setCelebration] = useState<{ solve: Solve; bests: PersonalBest[]; over: boolean } | null>(null)
   const handleSolve = useCallback(
@@ -465,7 +464,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
       pendingRecord.current = settings.timerLayout === 'cstimer' && !phone ? recorded.id : null
       pendingBest.current = recorded.id
-      setPbOffer(null)
       if (completion.penalty === 'dnf') {
         setAnnouncement('Solve recorded. DNF.')
       } else if (completion.penalty === '+2') {
@@ -861,7 +859,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   }
   // Switching it off, or one kind of it, takes that off the label at once.
   const celebrated = celebration ? chosenBests(celebration.bests, settings.pbCelebration) : []
-  const bestLabel = celebrated.length ? bestsLabel(celebrated) : undefined
   const cancelTimerBase = timer.cancel
   const timerCancel = useCallback(() => {
     // Escape cancels a hold/inspection, never a running solve. The machine
@@ -1005,13 +1002,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       // The first result of its kind only sets a baseline.
       const bests = personalBests(sessions, activeSessionId, solveWindows(recordedId), averageTrimming)
         .filter(best => best.previousMs !== null)
-      if (bests.length) setPbOffer({ sessionId: activeSessionId, event: solves[0].event, bests })
       const chosen = chosenBests(bests, settings.pbCelebration)
-      if (chosen.length) setCelebration({ solve: solves[0], bests: chosen, over: false })
-      // The label above the time is only drawn. A screen reader hears what the message leaves out.
-      const offered = chosenBests(bests, settings.pbCard)
-      const unheard = chosen.filter(best => !offered.includes(best))
-      if (unheard.length) setAnnouncement(newBests(solves[0].event, unheard))
+      if (chosen.length) {
+        setCelebration({ solve: solves[0], bests: chosen, over: false })
+        // The label above the time is only drawn.
+        setAnnouncement(newBests(solves[0].event, chosen))
+      }
     }
     const id = pendingRecord.current
     pendingRecord.current = null
@@ -1020,9 +1016,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     for (const hint of hints) publishLogoHint(hint)
   }, [activeSession, activeSessionId, averageTrimming, insightSolves, sessions, solves, stats, settings, view])
   const openPbCard = (sessionId: string, windows: readonly StatWindow[]) => {
-    // The offer can still be on screen when the next solve starts.
+    // A press can be waiting for the tab lock while Share is still on screen.
     if (solveStarted()) return
-    // A penalty or a deletion can come between the offer and the click.
+    // Another tab can change the solves behind a button that is still on screen.
     const bests = personalBests(sessions, sessionId, windows, averageTrimming)
     if (bests.length) setPbCard({ sessions, sessionId, windows: bests, trimming: averageTrimming })
     else showToast({ message: 'This is no longer a personal best' })
@@ -1038,22 +1034,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     ? findBests(solveDetails.id)
     : personalBests(sessions, activeSessionId, [{ id: solveDetails.id, size: solveDetails.size, mean: !!solveDetails.mean }], averageTrimming),
   [activeSessionId, averageTrimming, findBests, sessions, solveDetails])
-  const shownOffer = useRef(pbOffer)
-  useEffect(() => {
-    // Wait for a free screen, so the offer never covers an Undo or sits behind a window. It may replace an older offer.
-    if (!pbOffer || shownOffer.current === pbOffer || (toast && toast.actionLabel !== PB_CARD_ACTION)
-      || modalOpen || timerActive || view !== 'timer') return
-    shownOffer.current = pbOffer
-    const { sessionId, event } = pbOffer
-    // The solve can be deleted or get a penalty while its offer waits.
-    const bests = chosenBests(personalBests(sessions, sessionId, pbOffer.bests, averageTrimming), settings.pbCard)
-    if (!bests.length) return
-    showToast({
-      message: newBests(event, bests),
-      actionLabel: PB_CARD_ACTION,
-      onAction: () => openPbCardRef.current(sessionId, bests),
-    })
-  }, [averageTrimming, modalOpen, pbOffer, sessions, settings.pbCard, showToast, timerActive, toast, view])
+  const timerBest: TimerBest | undefined = celebrated.length
+    ? { label: bestsLabel(celebrated), onShare: () => openSessionPbCard(celebrated) }
+    : undefined
   // The readout below the timer has its own switches and keeps a dash until a
   // full window exists. Hidden Statistics rows are not in stats.averages.
   const showAo5 = settings.showTimerAo5
@@ -1977,7 +1960,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             inspectionElapsedMs={timer.inspectionElapsedMs}
             holdProgress={timer.holdProgress}
             latestSolve={solves[0] ?? null}
-            personalBest={bestLabel}
+            personalBest={timerBest}
             averages={timerCsTimerLayout ? undefined : timerAverages}
             disabled={!canStart && !timerActive}
             disabledHint={
@@ -2003,7 +1986,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             runningAction={runningPhase ? `finish ${runningPhase}` : undefined}
             entry={typedEntry ? (
               <TimeEntry
-                personalBest={bestLabel}
+                personalBest={timerBest}
                 averages={timerCsTimerLayout ? undefined : timerAverages}
                 timerFont={settings.timerFont}
                 showHoldProgressBar={settings.showHoldProgressBar}

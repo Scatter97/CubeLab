@@ -400,9 +400,9 @@ export interface Settings {
   analytics: AnalyticsSettings
   /** The one practice goal, or null. */
   practiceGoal: import('./lib/practiceGoal').PracticeGoal | null
-  /** Which bests show the message with the PB card. Menus keep the card when this is off. */
+  /** Not used. It chose the bests for a message with the PB card, which the celebration's Share replaced. */
   pbCard: PersonalBestChoice
-  /** Which bests set off the confetti. */
+  /** Which bests get the confetti and the label with Share. */
   pbCelebration: PersonalBestChoice
 }
 

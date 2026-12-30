@@ -901,7 +901,7 @@ function SettingsContent({
             />
           </section>
 
-          <PersonalBestSettings pbCard={settings.pbCard} pbCelebration={settings.pbCelebration} onChange={onChange} />
+          <PersonalBestSettings pbCelebration={settings.pbCelebration} onChange={onChange} />
         </SettingsGroup>
 
         <SettingsGroup id="appearance">

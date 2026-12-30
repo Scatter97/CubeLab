@@ -2,6 +2,7 @@ import { Input } from '@/components/ui/elements'
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type Ref } from 'react'
 import type { Penalty, Settings } from '../types'
 import { parseTypedTime, TIME_ENTRY_HELP, TYPED_TIME_ERRORS } from '../lib/timeEntry'
+import { BestLabel, type TimerBest } from './BestLabel'
 import { StageAverages, type TimerAverage } from './TimerAverages'
 
 type TypedSolve = { rawMs: number; penalty: Penalty }
@@ -25,8 +26,8 @@ interface TimeEntryProps {
   inputRef?: Ref<HTMLInputElement>
   /** Current averages drawn below the box, as below the timer's digits. */
   averages?: TimerAverage[]
-  /** What the latest solve was a personal best in, drawn above the box. */
-  personalBest?: string
+  /** A new personal best, on a label above the box. */
+  personalBest?: TimerBest
   /** Must be able to record whenever `disabled` is false in the same render. */
   onSubmit?: (result: TypedSolve) => void
   /** Enter on an empty box, which csTimer uses for the next scramble. */
@@ -129,7 +130,6 @@ export function TimeEntry({
         <span
           className="timer-display time-entry"
           data-font={timerFont}
-          data-best={personalBest}
           style={{ '--digits': 5 } as CSSProperties}
         >
           <Input
@@ -155,6 +155,7 @@ export function TimeEntry({
             }}
             onKeyDown={handleKeyDown}
           />
+          <BestLabel best={personalBest} />
           <span
             id={hintId}
             className={`time-entry-hint${error ? ' is-error' : ''}`}

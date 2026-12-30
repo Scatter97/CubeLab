@@ -1031,8 +1031,8 @@ and wider).
 | Choose count-down or count-up inspection | Open **Settings → Timer → Inspection timer** |
 | Show 8-second or 12-second warnings | Open **Settings → Timer → Inspection warnings** |
 | Save one session or every session as a spreadsheet file | Open **Backup & restore**, choose what to save under **Spreadsheet**, then **Export CSV** |
-| Make a picture of a personal best | Choose **PB card** in the message after the solve, in that solve’s menu or window, or in its statistics report |
-| Choose which bests show the PB card message or the confetti | Open **Settings → Timer → Personal bests**. Each has a switch, and **Single**, **ao5** and **ao12** |
+| Make a picture of a personal best | Choose **Share** on the gold label after the solve, or **PB card** in that solve’s menu or window or in its statistics report |
+| Choose which bests get the confetti and the Share button | Open **Settings → Timer → Personal bests**. It has a switch, and **Single**, **ao5** and **ao12** |
 | Hear "8 seconds" and "12 seconds" | Turn on **Settings → Timer → Say 8 and 12 seconds aloud** |
 | Tune timer updates, hold time, scramble layout, and display scaling | Open **Settings**, then adjust **Timer**, **Display**, or **Scramble** |
 | Choose solve/DNF and inspection feedback | Open **Settings → Timer** and choose visual, sound, haptic, or a combination |
@@ -1701,13 +1701,12 @@ are included in JSON backups and in complete Drive snapshots. They are not a sep
 
 ### PB cards
 
-After a timed or typed solve sets a new single, ao5 or ao12 personal best, a message
-offers its **PB card**. The first result of its kind only sets a baseline, so it gets
-no message. The message waits until no other message or window is open. **Settings →
-Timer → Personal bests → PB card message** turns it off, or keeps it for a single, ao5
-or ao12 only. The solve menus keep the card either way.
+After a timed or typed solve sets a new single, ao5 or ao12 personal best, **Share** on
+the gold label above the time shows its **PB card**. The label is part of the
+[PB celebration](#pb-celebrations) and stays until the next solve starts. The first
+result of its kind only sets a baseline, so it gets no label.
 
-The same button is in the menu or window of any solve that was a personal best when it
+**PB card** is in the menu or window of any solve that was a personal best when it
 was set, including old ones, and in the report of any mean or average that was. A
 personal best beats every earlier result of its kind for that event in all your sessions,
 unofficial ones included; a tie does not count. Each N×N size is its own puzzle.
@@ -1731,13 +1730,14 @@ result (1, 5 or 12). A gold label above the time says what fell and by how much,
 5 and 7 seconds.
 
 It takes no clicks, keys or focus. Starting the next solve ends it at once, and so does
-opening a window, another page, a penalty on the solve or deleting it. The label stays
-until the next solve starts. A device set to show less motion only gets the label. It
+opening a window, another page, a penalty on the solve or deleting it. The label, with
+its **Share** button, stays until the next solve starts. Only a press on **Share** itself
+opens the [PB card](#pb-cards); Space and a press beside it start the next solve. A device set to show less motion only gets the label. It
 makes no sound.
 
 **Settings → Timer → Personal bests → PB celebration** turns it off or picks any of
-single, ao5 and ao12, apart from the choice for the PB card message. **Preview** plays it
-there. Training and the logo's messages are not part of this.
+single, ao5 and ao12. A best without a celebration has no Share button, but its solve menu
+still has the card. **Preview** plays the confetti there. Training and the logo's messages are not part of this.
 
 ## Analytics
 
@@ -1947,7 +1947,7 @@ src/
   components/PbCardDialog.tsx  PB card preview with Save, Copy and Share
   lib/celebration.ts     The confetti, cubes and fireworks after a best: where they fly and how
                          they are drawn; components/PbCelebrationCanvas.tsx plays them
-  components/PersonalBestSettings.tsx  Which bests show the card message or celebrate
+  components/PersonalBestSettings.tsx  Which bests celebrate; components/BestLabel.tsx has the label with Share
   lib/sessionTransfers.ts Durable partial-split ownership and redirect-aware resolution
   components/MergeSessionsDialog.tsx  Multi-source same-event merge preview and confirmation
   components/SplitSessionDialog.tsx   Solve/range selection, large-list windowing and split preview

@@ -39,7 +39,7 @@ async function enter(page: Page, time: string) {
 }
 
 const card = (page: Page) => page.getByTestId('pb-card-dialog')
-const offer = (page: Page) => page.locator('.toast').getByRole('button', { name: 'PB card' })
+const share = (page: Page) => page.getByRole('button', { name: 'Share PB card' })
 
 /** The picture is a real square PNG with more than one colour in it. */
 async function expectPicture(page: Page) {
@@ -61,14 +61,12 @@ async function expectPicture(page: Page) {
   return colors
 }
 
-test('a new best offers its card, which can be saved', async ({ page }) => {
+test('Share on a new best shows its card, which can be saved', async ({ page }) => {
   await open(page, { settings: { solveEntryMode: 'typing' } })
-  // Only its ao5 is a best. The next message does not wait for this one to go.
   await enter(page, '12.50')
-  await expect(page.locator('.toast')).toContainText('New 3×3 PB: 13.17 ao5')
   await enter(page, '11.25')
-  await expect(page.locator('.toast')).toContainText('New 3×3 PB: 11.25 single, 12.50 ao5')
-  await offer(page).click()
+  await share(page).click()
+  await expect(page.locator('.toast')).toHaveCount(0)
 
   await expect(card(page).getByRole('img', { name: /^Personal best 3×3 single: 11\.25, / })).toBeVisible()
   const colors = await expectPicture(page)
@@ -85,23 +83,8 @@ test('a new best offers its card, which can be saved', async ({ page }) => {
   await expectPicture(page)
   await page.keyboard.press('Escape')
   await expect(card(page)).toHaveCount(0)
-})
-
-test('nothing is offered for a tie, a slower solve or a first average', async ({ page }) => {
-  await open(page, { times: [], settings: { solveEntryMode: 'typing' } })
-  await page.evaluate(() => {
-    const shown: string[] = []
-    Object.assign(window, { shownMessages: shown })
-    new MutationObserver(() => {
-      const message = document.querySelector('.toast-message')?.textContent
-      if (message && shown.at(-1) !== message) shown.push(message)
-    }).observe(document.body, { childList: true, subtree: true })
-  })
-  // The other session already has 18.00, and too few solves for an average.
-  for (const time of ['18.00', '19.00', '19.50', '19.60', '19.70', '17.99']) await enter(page, time)
-  await expect(offer(page)).toBeVisible()
-  expect(await page.evaluate(() => (window as unknown as { shownMessages: string[] }).shownMessages))
-    .toEqual(['New 3×3 PB: 17.99 single'])
+  // Ready for the next time.
+  await expect(page.getByTestId('time-entry')).toBeFocused()
 })
 
 test('the solve menu has the card for a best only, and copies it', async ({ page, context, browserName }) => {
@@ -148,36 +131,11 @@ test('the card and its buttons fit a phone, in dark mode', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await open(page, { settings: { solveEntryMode: 'typing', theme: 'dark' } })
   await enter(page, '11.25')
-  await offer(page).click()
+  await share(page).click()
   await expectPicture(page)
   const box = (await card(page).boundingBox())!
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.x + box.width).toBeLessThanOrEqual(390)
   expect(box.y + box.height).toBeLessThanOrEqual(844)
   await expect(card(page).getByRole('button', { name: 'Save' })).toBeInViewport({ ratio: 1 })
-})
-
-test('a card offered before a solve does not open over it', async ({ page }) => {
-  await open(page, { times: [3_600_000, 3_500_000], settings: { holdDurationMs: 0, fullscreenTimer: false } })
-  const timer = page.getByTestId('timer-surface')
-  const start = async () => {
-    await page.keyboard.down('Space')
-    await expect(timer).toHaveAttribute('data-phase', 'ready')
-    await page.keyboard.up('Space')
-    await expect(timer).toHaveAttribute('data-phase', 'running')
-  }
-  await start()
-  await page.waitForTimeout(100)
-  await page.keyboard.press('Space')
-  await expect(offer(page)).toBeVisible()
-  await page.waitForTimeout(300)
-
-  await start()
-  await offer(page).click()
-  await expect(card(page)).toHaveCount(0)
-  await expect(timer).toHaveAttribute('data-phase', 'running')
-
-  await page.keyboard.press('Space')
-  await expect(timer).toHaveAttribute('data-phase', 'idle')
-  await expect(page.getByTestId('solve-count')).toHaveText('4')
 })

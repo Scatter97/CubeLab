@@ -310,20 +310,22 @@
 }
 
 /* A personal best, on a gold label just above the digits in every layout. */
-.timer-display[data-best]::before {
+.timer-best {
   position: absolute;
   bottom: 100%;
   left: 50%;
   box-sizing: border-box;
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
   width: max-content;
-  max-width: min(26em, calc(100vw / var(--ui-scale, 1) - 32px));
-  padding: 0.3em 0.9em;
+  max-width: min(30em, calc(100vw / var(--ui-scale, 1) - 32px));
+  padding: 0.3em 0.35em 0.3em 0.9em;
   font: 700 clamp(13px, 0.13em, 22px) / 1.25 var(--font-ui);
   letter-spacing: normal;
   color: #2f2000;
   text-align: center;
   white-space: normal;
-  content: '★ ' attr(data-best);
   background: linear-gradient(#ffd873, #f2ae2e);
   border-radius: 1.2em;
   box-shadow: 0 0 0 1px #0003, 0 0 28px #f2ae2e99;
@@ -331,8 +333,44 @@
   animation: bestLabel 420ms ease-out;
 }
 
+.timer-best::before {
+  flex: 0 1 auto;
+  content: '★ ' attr(data-best);
+}
+
+.timer-best-share {
+  display: inline-flex;
+  flex: none;
+  gap: 0.35em;
+  align-items: center;
+  min-height: max(1.7em, 24px);
+  padding: 0 0.75em;
+  font: inherit;
+  color: #ffe9b0;
+  cursor: pointer;
+  background: #2f2000;
+  border: 0;
+  border-radius: 1em;
+}
+
+.timer-best-share::after {
+  content: 'Share';
+}
+
+.timer-best-share:is(button:hover, [data-hovered-average="share"] *) {
+  color: #fff;
+  background: #4d3600;
+}
+
+/* The keyboard's copy of a drawn Share is off screen, so the drawing shows its focus. */
+.timer-best-share:focus-visible,
+.timer-stage:has([data-share-button]:focus-visible) .timer-best-share {
+  outline: 2px solid #2f2000;
+  outline-offset: 2px;
+}
+
 /* A typed time's box and seven-segment digits have no space of their own above them. */
-.timer-display:is(.time-entry, [data-font='segmented'])[data-best]::before {
+.timer-display:is(.time-entry, [data-font='segmented']) > .timer-best {
   bottom: calc(100% + 6px);
 }
 

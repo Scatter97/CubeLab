@@ -5,6 +5,23 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Share on a new best — 2026-12-30 (not released)
+
+The message that offered the PB card is gone. The gold label above the time, which comes with
+the PB celebration, has a **Share** button that shows the card. It stays until the next solve
+starts. Space and a press beside it start that solve. The timer surface is one button, so
+Share is a drawing there that `TimerStage` finds clicks on, as with the averages, plus an
+off-screen button for the keyboard (`src/components/BestLabel.tsx`). A best that does not
+celebrate has no Share; solve menus keep **PB card**. The setting for the message is gone.
+Its saved value `pbCard` stays in settings v40 unread, so no schema changes.
+
+**Verification** — typecheck, lint (0 errors), `check:data` (426) and the full Vitest suite
+(2,844 in 232 files) pass. Chromium passes `pb-celebration`, `pb-card`, `timer-swipes` and 14
+other timer, layout, settings and accessibility specs. `pb-celebration` and `pb-card` also pass
+in Firefox and WebKit, with the clipboard test skipped there. Looked at in headless Chromium in
+light and dark, in both layouts, with typed times and at phone sizes. Not run: the rest of the
+Playwright suite and a real phone.
+
 ## Selecting solves — 2026-12-30 (0.30.261230:0)
 
 The **Select** button and its checkbox list are gone. Shift-click, Shift+Enter or a

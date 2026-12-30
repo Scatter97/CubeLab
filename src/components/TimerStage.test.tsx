@@ -302,6 +302,45 @@ describe('timer display and input isolation', () => {
     expect(screen.getByTestId('timer-display').textContent).toBe('12.34')
   })
 
+  it('opens the card from Share without starting the timer, also while the next scramble loads', () => {
+    const onPress = vi.fn()
+    const onShare = vi.fn()
+    const best = { label: 'PB single by 0.75', onShare }
+    const latestSolve = { id: 'a', rawMs: 11_250, event: '333' as const, createdAt: 1, penalty: 'none' as const, comment: '', scramble: 'R' }
+    const stage = (more: object) => <TimerStage {...props} state={{ status: 'idle' }} latestSolve={latestSolve}
+      timerInputMode="both" personalBest={best} onPress={onPress} {...more} />
+    const { rerender } = render(stage({}))
+    expect(screen.getByTestId('timer-display')).toHaveProperty('textContent', '11.25')
+    const surface = screen.getByTestId('timer-surface')
+    vi.spyOn(screen.getByTestId('share-best'), 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 10, 60, 24))
+    const press = (clientX: number, pointerType: string) => {
+      const at = { clientX, clientY: 20, pointerType, pointerId: 1, button: 0 }
+      fireEvent.pointerDown(surface, at)
+      fireEvent.pointerUp(surface, at)
+      fireEvent.click(surface, at)
+    }
+    for (const type of ['mouse', 'touch']) press(120, type)
+    rerender(stage({ disabled: true }))
+    press(120, 'mouse')
+    expect(onShare).toHaveBeenCalledTimes(3)
+    expect(onPress).not.toHaveBeenCalled()
+    // Beside it the timer takes the press, but not without a scramble.
+    press(80, 'touch')
+    expect(onPress).not.toHaveBeenCalled()
+    rerender(stage({}))
+    press(80, 'touch')
+    expect(onPress).toHaveBeenCalledTimes(1)
+    // During a solve every press stops it.
+    rerender(stage({ state: { status: 'running', startedAt: 0, inspectionStartedAt: null } }))
+    press(120, 'touch')
+    expect(onPress).toHaveBeenCalledTimes(2)
+    expect(onShare).toHaveBeenCalledTimes(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Share PB card' }))
+    expect(onShare).toHaveBeenCalledTimes(4)
+    rerender(stage({ personalBest: undefined }))
+    expect(screen.queryByRole('button', { name: 'Share PB card' })).toBeNull()
+  })
+
   it('draws the averages below the time without changing its text or label', () => {
     const { rerender } = render(<TimerStage {...props} state={{ status: 'idle' }}
       averages={[{ label: 'ao5', value: '12.34' }, { label: 'ao12', value: '—' }]} />)
