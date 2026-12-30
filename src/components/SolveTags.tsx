@@ -5,7 +5,8 @@ import { hasTag, MAX_SOLVE_TAGS, MAX_TAG_LENGTH, normalizeTag, suggestTags } fro
 import type { Solve } from '../types'
 import { CloseIcon } from './Icons'
 
-const SUGGESTION_LIMIT = 8
+/** With the + pill, about two rows in the solve menu. Typing finds the rest. */
+const SUGGESTION_LIMIT = 5
 
 /** For buttons beside the text box. It stays focused, so leaving it does not add the draft and typing can go on. */
 const keepsTextBoxFocused = {
@@ -25,12 +26,10 @@ export function TagList({ tags, className = '' }: { tags?: readonly string[]; cl
 
 interface TagEditorProps {
   solve: Solve
-  /** Show the text box at once, in an editor the user just asked for. */
-  startOpen?: boolean
   disabled?: boolean
   onNotify: (message: string) => void
-  /** Enter in an empty text box. Hides the text box when left out. */
-  onDone?: () => void
+  /** Enter, after adding what was typed or the focused suggestion. Closes the menu around the editor. */
+  onDone: () => void
   /** Called when the editor takes more room, so a floating menu can stay on screen. */
   onGrow?: () => void
 }
@@ -39,9 +38,9 @@ interface TagEditorProps {
  * Tags that save as they are added or removed. Key it by solve ID; a half-typed
  * tag belongs to one solve.
  */
-export function TagEditor({ solve, startOpen = false, disabled = false, onNotify, onDone, onGrow }: TagEditorProps) {
+export function TagEditor({ solve, disabled = false, onNotify, onDone, onGrow }: TagEditorProps) {
   const tagging = useSolveTags()
-  const [open, setOpen] = useState(startOpen)
+  const [open, setOpen] = useState(false)
   const [draft, setDraftState] = useState('')
   const [failed, setFailed] = useState<{ tag: string; present: boolean } | null>(null)
   const root = useRef<HTMLDivElement>(null)
@@ -50,8 +49,8 @@ export function TagEditor({ solve, startOpen = false, disabled = false, onNotify
   const tags = solve.tags ?? []
   const full = tags.length >= MAX_SOLVE_TAGS
 
-  // The tags in use when the text box opened.
-  const known = useMemo(() => open && tagging ? tagging.getTags() : [], [open, tagging])
+  // The tags in use when the editor appeared, so the pills keep their order while it is open.
+  const known = useMemo(() => tagging?.getTags() ?? [], [tagging])
 
   const setDraft = (value: string) => {
     draftRef.current = value
@@ -71,14 +70,13 @@ export function TagEditor({ solve, startOpen = false, disabled = false, onNotify
     else void saved.catch(() => false).then(finish)
   }
 
-  /** Adds what has been typed. Returns whether there was anything to add. */
+  /** Adds what has been typed. */
   const addDraft = () => {
     const typed = draftRef.current.split(',').map(normalizeTag).filter(Boolean)
     setDraft('')
     for (const tag of typed.slice(0, MAX_SOLVE_TAGS - tags.length)) {
       if (!hasTag(solve, tag)) save(tag, true)
     }
-    return typed.length > 0
   }
 
   // Closing the editor keeps a typed tag, as it does for a comment.
@@ -111,11 +109,11 @@ export function TagEditor({ solve, startOpen = false, disabled = false, onNotify
   const keepFocus = (event: MouseEvent) => {
     if (event.detail === 0) root.current?.querySelector<HTMLElement>('input, .tag-editor-open')?.focus()
   }
-  const suggestions = full ? [] : suggestTags(solve, known, draft).slice(0, SUGGESTION_LIMIT)
+  const suggestions = full ? [] : suggestTags(solve, known, draft, SUGGESTION_LIMIT)
 
   return (
     <div ref={root} className="tag-editor" role="group" aria-label="Tags">
-      {tags.length > 0 || !open ? (
+      {tags.length > 0 ? (
         <div className="solve-tags">
           {tags.map((tag) => (
             <span key={tag} className="solve-tag" title={tag}>
@@ -126,15 +124,11 @@ export function TagEditor({ solve, startOpen = false, disabled = false, onNotify
               </button>
             </span>
           ))}
-          {open ? null : (
-            <button type="button" className="solve-tag is-action tag-editor-open" disabled={disabled}
-              onClick={() => setOpen(true)}>+ Add tag</button>
-          )}
         </div>
       ) : null}
-      {open ? full ? (
+      {full ? (
         <p className="tag-editor-note">A solve can have {MAX_SOLVE_TAGS} tags.</p>
-      ) : (
+      ) : open ? (
         <div className="tag-editor-entry">
           <Input
             ref={focusInput}
@@ -159,25 +153,35 @@ export function TagEditor({ solve, startOpen = false, disabled = false, onNotify
             onKeyDown={(event) => {
               if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
               event.preventDefault()
-              if (addDraft()) return
-              if (onDone) onDone()
-              else setOpen(false)
+              addDraft()
+              onDone()
             }}
           />
           <Button type="button" className="button button-secondary" disabled={disabled || !normalizeTag(draft)}
             {...keepsTextBoxFocused} onClick={(event) => { keepFocus(event); addDraft() }}>Add</Button>
         </div>
       ) : null}
-      {open && suggestions.length > 0 ? (
+      {!full && (!open || suggestions.length > 0) ? (
         <div className="solve-tags" role="group" aria-label="Suggested tags">
           {suggestions.map((tag) => (
             <button key={tag} type="button" className="solve-tag is-action" aria-label={`Add tag ${tag}`} disabled={disabled}
-              {...keepsTextBoxFocused} onClick={(event) => {
+              {...keepsTextBoxFocused} onKeyDown={(event) => {
+                if (event.key !== 'Enter') return
+                event.preventDefault()
+                if (event.repeat) return
+                setDraft('')
+                save(tag, true)
+                onDone()
+              }} onClick={(event) => {
                 keepFocus(event)
                 setDraft('')
                 save(tag, true)
               }}><span>+ {tag}</span></button>
           ))}
+          {open ? null : (
+            <button type="button" className="solve-tag is-action tag-editor-open" aria-label="New tag" title="New tag"
+              disabled={disabled} onClick={() => setOpen(true)}>+</button>
+          )}
         </div>
       ) : null}
       {failed ? (

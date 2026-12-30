@@ -352,7 +352,7 @@ describe('solve mutations', () => {
     expect(commented.sessions[1]).toBe(current.sessions[1])
   })
 
-  it('tags a solve in any session with the spelling already in use', () => {
+  it('tags a solve in any session exactly as typed', () => {
     const current = data({
       sessions: [
         session({ solves: [solve({ tags: ['Lockup'] })] }),
@@ -362,10 +362,10 @@ describe('solve mutations', () => {
     const tagged = setSolveTag(current, 'solve-2', 'lockup', true, 5, 'device')
     expect(tagged.sessions[0]).toBe(current.sessions[0])
     expect(tagged.sessions[1]).toMatchObject({ updatedAt: 5, solves: [{
-      tags: ['Lockup'], comment: 'kept', rawMs: 12_340, updatedAt: 5,
+      tags: ['lockup'], comment: 'kept', rawMs: 12_340, updatedAt: 5,
       fieldUpdates: { tags: { updatedAt: 5, editorId: 'device' } },
     }] })
-    expect(setSolveTag(tagged, 'solve-2', 'LOCKUP', true)).toBe(tagged)
+    expect(setSolveTag(tagged, 'solve-2', 'lockup', true)).toBe(tagged)
     expect(setSolveTag(tagged, 'missing', 'pop', true)).toBe(tagged)
 
     const removed = setSolveTag(tagged, 'solve-2', 'lockup', false, 6, 'device')

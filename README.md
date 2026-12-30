@@ -530,8 +530,10 @@ including interaction rules, settings defaults, session overrides and persistenc
   crowding the timestamp and scramble.
 - **Solve actions**: add/remove `+2`, mark/clear DNF, delete with a durable
   synchronized undo, copy the scramble, solve time, or full solve text, and add
-  or edit a persisted comment. **Add tags** labels a solve with your own words, such
-  as `new cube` or `lockup`, and offers the ones you already use. **Shift-click**
+  or edit a persisted comment. Tags label a solve with your own words, such
+  as `new cube` or `lockup`. The tags you used last are one press away as **+ name**, five
+  at a time, and the last **+** adds a new one. Cubes from 3×3 up, except blindfolded,
+  always offer `OLL Skip` and `PLL Skip`. **Shift-click**
   a solve to select it, and Shift-click another to take everything between them.
   Ctrl-click (Cmd on a Mac) adds or removes one solve. On a touch screen, press
   and hold instead of Shift-click, then tap to add or remove. With the keyboard,
@@ -1063,7 +1065,7 @@ and wider).
 | Clear or delete a session | Open the session settings gear beside the select |
 | Open solve actions | Click a solve row or focus it and press <kbd>Enter</kbd>; the menu closes when a solve starts and stays closed until it ends |
 | Add a solve comment | Open solve actions and start typing (or choose **Add comment**); press <kbd>Enter</kbd> to save and close (<kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line) |
-| Tag a solve | Open solve actions, choose **Add tags**, then press a suggestion or type a tag and press <kbd>Enter</kbd>; an empty <kbd>Enter</kbd> closes the menu |
+| Tag a solve | Open solve actions, then press a recent tag, or press **+** and type a new one; <kbd>Enter</kbd> adds it and closes the menu, while a comma or **Add** keeps it open |
 | Export or import a backup | Open **Settings → Data & backups → Local files** |
 | Back up or restore from Google Drive | Open **Settings → Data & backups → Google Drive backup**, connect, then choose **Back up now** or review **Restore latest** |
 | Keep older Drive backups | CubeLab keeps the newest 10 complete backups after a successful upload |

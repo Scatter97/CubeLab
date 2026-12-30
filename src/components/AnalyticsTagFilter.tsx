@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { useDismissablePopover } from '../hooks/useDismissablePopover'
 import { useExperimentalUi } from '../hooks/useExperimentalUi'
 import type { AnalyticsFilters } from '../lib/analytics'
-import { countTags, tagKey } from '../lib/solveTags'
+import { countTags } from '../lib/solveTags'
 import type { Session } from '../types'
 
 type TagFilter = Pick<AnalyticsFilters, 'tags' | 'tagMode'>
@@ -45,14 +45,14 @@ export function AnalyticsTagFilter({ sessions, event, tags, tagMode, onChange }:
   const tagged = useMemo(() => sessions.flatMap((session) => session.solves.filter((solve) => solve.tags)), [sessions])
   const choices = useMemo(() => {
     const counts = countTags(tagged.filter((solve) => event === 'all' || solve.event === event))
-    const listed = new Set(counts.map(({ tag }) => tagKey(tag)))
+    const listed = new Set(counts.map(({ tag }) => tag))
     // A chosen tag stays in the list, so it can always be cleared.
-    return [...counts, ...tags.filter((tag) => !listed.has(tagKey(tag))).map((tag) => ({ tag, count: 0 }))]
+    return [...counts, ...tags.filter((tag) => !listed.has(tag)).map((tag) => ({ tag, count: 0 }))]
   }, [tagged, event, tags])
   if (tagged.length === 0 && tags.length === 0) return null
 
   const label = filterLabel({ tags, tagMode })
-  const chosen = new Set(tags.map(tagKey))
+  const chosen = new Set(tags)
   const rows = (
     <>
       <div className="analytics-tag-mode">
@@ -62,11 +62,11 @@ export function AnalyticsTagFilter({ sessions, event, tags, tagMode, onChange }:
         <span>any of these tags</span>
       </div>
       {choices.map(({ tag, count }) => {
-        const checked = chosen.has(tagKey(tag))
+        const checked = chosen.has(tag)
         return (
-          <label key={tagKey(tag)} className="analytics-multiselect-row">
+          <label key={tag} className="analytics-multiselect-row">
             <Checkbox checked={checked} onCheckedChange={() => onChange({
-              tags: checked ? tags.filter((entry) => tagKey(entry) !== tagKey(tag)) : [...tags, tag],
+              tags: checked ? tags.filter((entry) => entry !== tag) : [...tags, tag],
             })} />
             <span className="analytics-multiselect-name" title={tag}>{tag}</span>
             <span className="analytics-multiselect-meta">

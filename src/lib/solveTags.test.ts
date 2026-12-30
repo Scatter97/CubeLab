@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Solve } from '../types'
+import type { Session, Solve } from '../types'
 import { mergeSolveFields } from './solveMerge'
 import {
   countTags,
@@ -7,6 +7,8 @@ import {
   MAX_TAG_LENGTH,
   normalizeTag,
   parseTags,
+  recentTags,
+  SKIP_TAGS,
   STARTER_TAGS,
   suggestTags,
   withTag,
@@ -31,7 +33,7 @@ describe('tag text', () => {
   })
 
   it('reads only usable tags, once each, up to the limit', () => {
-    expect(parseTags(['Lockup', 'lockup', '', 7, null, 'pop'])).toEqual(['Lockup', 'pop'])
+    expect(parseTags(['Lockup', 'lockup', '', 7, null, 'pop', 'pop'])).toEqual(['Lockup', 'lockup', 'pop'])
     expect(parseTags(Array.from({ length: 50 }, (_, i) => `t${i}`))).toHaveLength(MAX_SOLVE_TAGS)
     for (const value of [undefined, null, 'lockup', {}, 3]) expect(parseTags(value)).toEqual([])
   })
@@ -41,10 +43,12 @@ describe('adding and removing', () => {
   it('adds a tag once and leaves no field behind when the last one goes', () => {
     const tagged = withTag(solve(), ' lockup ', true)!
     expect(tagged.tags).toEqual(['lockup'])
-    expect(withTag(tagged, 'LOCKUP', true)).toBeNull()
+    expect(withTag(tagged, 'lockup', true)).toBeNull()
+    expect(withTag(tagged, 'Lockup', true)!.tags).toEqual(['lockup', 'Lockup'])
+    expect(withTag(tagged, 'Lockup', false)).toBeNull()
     expect(withTag(tagged, 'pop', false)).toBeNull()
     expect(withTag(tagged, ' , ', true)).toBeNull()
-    expect(withTag(tagged, 'Lockup', false)).toEqual(solve())
+    expect(withTag(tagged, 'lockup', false)).toEqual(solve())
   })
 
   it('stops at the limit', () => {
@@ -56,17 +60,40 @@ describe('adding and removing', () => {
 
 describe('suggestions', () => {
   it('counts tags across solves, most used first', () => {
-    expect(countTags([solve(['pop', 'Lockup']), solve(['lockup']), solve()])).toEqual([
-      { tag: 'Lockup', count: 2 }, { tag: 'pop', count: 1 },
+    expect(countTags([solve(['pop', 'Lockup', 'lockup']), solve(['lockup']), solve()])).toEqual([
+      { tag: 'lockup', count: 2 }, { tag: 'Lockup', count: 1 }, { tag: 'pop', count: 1 },
     ])
   })
 
   it('offers the starter tags only until the user has enough of their own', () => {
-    const own = (count: number) => Array.from({ length: count }, (_, i) => ({ tag: `own ${i}`, count: 1 }))
-    expect(suggestTags(solve(), [], '')).toEqual(STARTER_TAGS)
-    expect(suggestTags(solve(['own 0']), own(2), '')).toEqual(['own 1', ...STARTER_TAGS])
+    const own = (count: number) => Array.from({ length: count }, (_, i) => `own ${i}`)
+    expect(suggestTags(solve(), [], '')).toEqual([...SKIP_TAGS, ...STARTER_TAGS])
+    expect(suggestTags(solve(['own 0']), own(2), '')).toEqual(['own 1', ...SKIP_TAGS, ...STARTER_TAGS])
     expect(suggestTags(solve(), own(STARTER_TAGS.length), '')).not.toContain(STARTER_TAGS[0])
-    expect(suggestTags(solve(), [{ tag: 'Pop', count: 1 }], 'PO')).toEqual(['Pop'])
+    expect(suggestTags(solve(), ['Pop'], 'PO')).toEqual(['Pop', 'pop'])
+  })
+
+  it('always offers both skips on cubes that have them, and tells spellings apart', () => {
+    const own = ['a', 'b', 'c', 'd', 'e', 'f', 'PLL Skip']
+    expect(suggestTags(solve(), own, '', 6)).toEqual(['a', 'b', 'c', 'd', 'PLL Skip', 'OLL Skip'])
+    expect(suggestTags(solve(), ['PLL Skip', ...own.slice(0, 6)], '', 6)).toEqual(['PLL Skip', 'a', 'b', 'c', 'd', 'OLL Skip'])
+    expect(suggestTags(solve(['PLL Skip']), own, '', 6)).toEqual(['a', 'b', 'c', 'd', 'e', 'OLL Skip'])
+    expect(suggestTags(solve(), ['pll skip'], 'skip', 6)).toEqual(['pll skip', ...SKIP_TAGS])
+    expect(suggestTags(solve([], { event: '777' }), [], 'skip', 6)).toEqual(SKIP_TAGS)
+    for (const event of ['222', 'pyram', '333bf', 'misc']) {
+      expect(suggestTags(solve([], { event }), own, '', 6)).toEqual(own.slice(0, 6))
+    }
+  })
+
+  it('lists tags last used first', () => {
+    const tagged = (tags: string[], createdAt: number, updatedAt?: number) => solve(tags, {
+      createdAt, ...(updatedAt ? { fieldUpdates: { tags: { updatedAt, editorId: 'x' } } } : {}),
+    })
+    const session = (...solves: Solve[]): Session => ({ id: 's', name: 'S', event: '333', createdAt: 1, updatedAt: 1, solves })
+    expect(recentTags([
+      session(tagged(['imported'], 50), solve()),
+      session(tagged(['old', 'Pop'], 10, 20), tagged(['first', 'second'], 5, 90), tagged(['Pop', 'pop'], 1, 60)),
+    ])).toEqual(['second', 'first', 'pop', 'Pop', 'imported', 'old'])
   })
 })
 

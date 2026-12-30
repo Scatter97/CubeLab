@@ -462,8 +462,8 @@ export const SolveHistory = memo(function SolveHistory({
 
   const history = useHistoryList(historyItems, solves[0]?.id)
   const { scrollRef, captureAnchor } = history
-  const [editing, setEditing] = useState<'comment' | 'tags' | null>(null)
-  const closeEditor = useCallback(() => setEditing(null), [])
+  const [commenting, setCommenting] = useState(false)
+  const closeEditor = useCallback(() => setCommenting(false), [])
   // The menu finds its place on every render.
   const [, placeMenu] = useReducer((renders: number) => renders + 1, 0)
   const canTag = useSolveTags() !== null
@@ -504,7 +504,7 @@ export const SolveHistory = memo(function SolveHistory({
       let input: HTMLTextAreaElement | HTMLInputElement | null | undefined =
         menu?.querySelector('textarea') ?? menu?.querySelector('input')
       if (!input) {
-        flushSync(() => setEditing('comment'))
+        flushSync(() => setCommenting(true))
         input = menuRef.current?.querySelector('textarea')
       }
       if (!input || input.disabled) return
@@ -608,7 +608,9 @@ export const SolveHistory = memo(function SolveHistory({
         <>
           <SolveCommentEditor key={solve.id} solve={solve} autoFocus={false}
             onSetComment={handleSetComment} onNotify={onNotify} onClose={handleCloseMenu} />
-          {canTag ? <TagEditor key={`tags:${solve.id}`} solve={solve} onNotify={onNotify} onGrow={placeMenu} /> : null}
+          {canTag ? (
+            <TagEditor key={`tags:${solve.id}`} solve={solve} onNotify={onNotify} onDone={handleCloseMenu} onGrow={placeMenu} />
+          ) : null}
         </>
       )}
     >
@@ -649,16 +651,20 @@ export const SolveHistory = memo(function SolveHistory({
       preview={(
         <>
           <PhaseTimes solve={solve} phases={phases} />
-          {solve.comment && editing !== 'comment' ? <p className="solve-menu-comment-preview">{solve.comment}</p> : null}
-          {editing === 'tags' ? null : <TagList tags={solve.tags} />}
+          {solve.comment && !commenting ? <p className="solve-menu-comment-preview">{solve.comment}</p> : null}
         </>
       )}
-      editor={editing === 'comment' ? (
-        <SolveCommentEditor key={solve.id} solve={solve}
-          onSetComment={handleSetComment} onNotify={onNotify} onClose={handleCloseMenu} />
-      ) : editing === 'tags' ? (
-        <TagEditor key={solve.id} solve={solve} startOpen onNotify={onNotify} onDone={handleCloseMenu} onGrow={placeMenu} />
-      ) : null}
+      editor={(
+        <>
+          {commenting ? (
+            <SolveCommentEditor key={solve.id} solve={solve}
+              onSetComment={handleSetComment} onNotify={onNotify} onClose={handleCloseMenu} />
+          ) : null}
+          {canTag ? (
+            <TagEditor key={`tags:${solve.id}`} solve={solve} onNotify={onNotify} onDone={handleCloseMenu} onGrow={placeMenu} />
+          ) : null}
+        </>
+      )}
       footer={<HistoryMenuAction icon={<TrashIcon size={14} />} danger onClick={handleDelete}>Delete solve</HistoryMenuAction>}
     >
       <HistoryMenuAction icon={<span className="solve-menu-action-icon" aria-hidden="true">+2</span>}
@@ -682,14 +688,9 @@ export const SolveHistory = memo(function SolveHistory({
         Copy solve text
       </HistoryMenuAction>
       {pbCardAction}
-      <HistoryMenuAction icon={<PencilIcon size={14} />} onClick={() => setEditing(open => open === 'comment' ? null : 'comment')}>
+      <HistoryMenuAction icon={<PencilIcon size={14} />} onClick={() => setCommenting(open => !open)}>
         {solve.comment ? 'Edit comment' : 'Add comment'}
       </HistoryMenuAction>
-      {canTag ? (
-        <HistoryMenuAction icon={<TagIcon size={14} />} onClick={() => setEditing(open => open === 'tags' ? null : 'tags')}>
-          {solve.tags ? 'Edit tags' : 'Add tags'}
-        </HistoryMenuAction>
-      ) : null}
     </HistoryActionMenu>
   ) : null)
 

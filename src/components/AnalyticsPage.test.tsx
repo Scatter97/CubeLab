@@ -376,7 +376,7 @@ describe('AnalyticsPage', () => {
     expect(screen.queryByTestId('analytics-tags-trigger')).toBeNull()
     unmount()
 
-    const tags: Record<string, string[]> = { a5: ['Lockup'], b2: ['lockup', 'pop'] }
+    const tags: Record<string, string[]> = { a5: ['Lockup'], b2: ['Lockup', 'pop'] }
     render(<Harness data={sessions.map((session) => ({
       ...session, solves: session.solves.map((item) => tags[item.id] ? { ...item, tags: tags[item.id]! } : item),
     }))} />)

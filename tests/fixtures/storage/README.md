@@ -389,8 +389,10 @@ compatibility, migration, recovery and checked-adoption suites.
 ## Sessions v10 safety review — solve tags
 
 - Add one optional solve field, `tags`: up to 10 labels of up to 30 characters, in
-  the order they were added. A label is one line without commas, and two labels
-  that differ only in capital letters are the same one. A solve without tags has no
+  the order they were added. A label is one line without commas. Since
+  2026-12-30 capital letters matter; before, two labels that differed only in them
+  were the same one, and an older build still drops the second from a solve it
+  saves, and refuses to restore a complete backup that has both on one solve. The stored format is the same. A solve without tags has no
   `tags` field. `fieldUpdates.tags` records the last edit. v1–9 data has neither
   and loads unchanged. `sessions-v10.json` freezes a solve with two tags.
 - There is no list of tags to keep in step. Suggestions and Analytics choices come

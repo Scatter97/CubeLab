@@ -94,7 +94,7 @@ describe('comparison choices', () => {
 
   it('applies the tag filter to every side', () => {
     const tagged = [
-      session('old', solves([12_000, 13_000], at(10, 5)).map((solve, i) => (i === 0 ? { ...solve, tags: ['Lockup'] } : solve))),
+      session('old', solves([12_000, 13_000], at(10, 5)).map((solve, i) => (i === 0 ? { ...solve, tags: ['lockup', 'Lockup'] } : solve))),
       session('new', solves([10_000, 11_000, 12_000], at(11, 5)).map((solve, i) => (i < 2 ? { ...solve, tags: ['lockup', 'pop'] } : solve))),
       session('plain', solves([14_000], at(12, 5))),
     ]

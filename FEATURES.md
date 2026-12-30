@@ -436,10 +436,13 @@ Owners: [sessions](src/lib/sessions.ts),
   Raw time stays intact; effective time and statistics recalculate.
 - Comments persist and are limited to 500 characters.
 - **Tags** are the user's own labels on a solve, such as "new cube" or "lockup": up
-  to 10 for each solve and 30 characters each. Type one, or press a suggestion,
-  which come from tags already in use (four examples until then). They save at once
-  and ignore capital letters. Tags show on detailed rows; one-line rows show a small
-  mark and the csTimer table its `*`. Its search finds them.
+  to 10 for each solve and 30 characters each. The solve menu shows up to five
+  as **+ name** pills, last used first, and a **+** pill that opens a box for a new one.
+  Cubes from 3×3 up, except blindfolded, always offer `OLL Skip` and `PLL Skip`; four
+  examples fill the pills until enough tags are in use. They save at once.
+  <kbd>Enter</kbd> adds a tag and closes the menu; a click keeps it open.
+  Capital letters matter, so `Pop` and `pop` are two tags. Tags show on detailed rows;
+  one-line rows show a small mark and the csTimer table its `*`. Its search finds them.
 - Solve deletion offers Undo. Deletion and restoration provenance is durable
   and synchronized, so the undo is not merely a temporary UI insertion.
 - Histories over 200 solves use row windowing with preserved scroll height and

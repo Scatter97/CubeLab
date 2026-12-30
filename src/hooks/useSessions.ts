@@ -62,7 +62,7 @@ import {
   releaseSavedSolves,
 } from '../lib/pendingCompletion'
 import { createPendingEditLog } from '../lib/pendingEdits'
-import { countSessionTags, type TagCount } from '../lib/solveTags'
+import { recentTags } from '../lib/solveTags'
 
 // Shared so consumers' memo dependencies stay stable when no custom events
 // have been defined.
@@ -82,7 +82,7 @@ export interface UseSessionsResult {
   /** Returns whether the edited collection was actually persisted. */
   setComment: (id: string, comment: string) => boolean | Promise<boolean>
   /** Every tag in use right now, most used first. */
-  getTags: () => TagCount[]
+  getTags: () => string[]
   /** Adds or removes one tag. Returns whether the edit was actually persisted. */
   setTag: (id: string, tag: string, present: boolean) => boolean | Promise<boolean>
   setInspection: (id: string, enabled: boolean | undefined) => void
@@ -577,7 +577,7 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     [commitPrepared, editorId],
   )
 
-  const getTags = useCallback(() => countSessionTags(dataRef.current.sessions), [])
+  const getTags = useCallback(() => recentTags(dataRef.current.sessions), [])
 
   const setTag = useCallback(
     (id: string, tag: string, present: boolean): boolean | Promise<boolean> => {

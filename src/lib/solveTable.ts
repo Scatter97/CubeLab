@@ -1,6 +1,5 @@
 import type { AverageTrimming, Solve, StatPrecision } from '../types'
 import { formatEffectiveSolveTime, formatStatValue } from './format'
-import { tagKey } from './solveTags'
 import { calculateRollingAverages, effectiveTimeMs, roundAggregateMs, type StatValue } from './stats'
 
 /**
@@ -64,7 +63,7 @@ export function solveTableData(solves: readonly Solve[], sizes: readonly (5 | 12
     const index = solves.length - number
     const { comment, tags } = solves[index]!
     if (String(number) === query || comment.toLowerCase().includes(query)) return true
-    if (tags?.some(tag => tagKey(tag).includes(query))) return true
+    if (tags?.some(tag => tag.toLowerCase().includes(query))) return true
     for (const column of values.keys()) {
       if (display(index, column, precision).toLowerCase().includes(query)) return true
     }

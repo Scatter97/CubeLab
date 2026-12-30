@@ -233,6 +233,12 @@ export function isBlindfoldedEvent(event: string | undefined): boolean {
   return event !== undefined && BLINDFOLDED_EVENTS.has(event)
 }
 
+/** Cubes solved to an OLL and a PLL step, including big cubes once reduced to a 3×3. */
+export function hasLastLayerSteps(event: string | undefined): boolean {
+  if (event === undefined || isBlindfoldedEvent(event)) return false
+  return event === 'cubennn' || (getEventDefinition(event)?.cubeSize ?? 0) >= 3
+}
+
 export function hasScrambleNet(event: CubeLabEvent | undefined): boolean {
   return event !== undefined && (event.cubeSize !== null || event.id === 'cubennn' || event.puzzleId === 'fto')
 }

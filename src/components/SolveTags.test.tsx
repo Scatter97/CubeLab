@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SolveTagsContext } from '../hooks/useSolveTags'
-import { countTags, withTag } from '../lib/solveTags'
+import { recentTags, withTag } from '../lib/solveTags'
 import type { Solve } from '../types'
 import { SolveHistory } from './SolveHistory'
 import { TagEditor } from './SolveTags'
@@ -31,34 +31,37 @@ function Harness({ initial, save, children }: {
     const saved = save(id, tag, present)
     return typeof saved === 'boolean' ? apply(saved) : saved.then(apply)
   }
-  return <SolveTagsContext value={{ getTags: () => countTags(solves), setTag }}>{children(solves)}</SolveTagsContext>
+  return <SolveTagsContext value={{ getTags: () => recentTags([{ id: 's', name: 'S', event: '333', createdAt: 1, updatedAt: 1, solves }]), setTag }}>{children(solves)}</SolveTagsContext>
 }
 
-function renderEditor({ tags, others = [], save = () => true, startOpen = true }: {
+function renderEditor({ tags, others = [], save = () => true, open = true }: {
   tags?: string[]
   others?: string[][]
   save?: Save
-  startOpen?: boolean
+  open?: boolean
 } = {}) {
   const spy = vi.fn(save)
   const onNotify = vi.fn()
+  const onDone = vi.fn()
   const view = render(
     <Harness initial={[solve('a', tags), ...others.map((entry, i) => solve(`other-${i}`, entry))]} save={spy}>
-      {(solves) => <TagEditor solve={solves[0]!} startOpen={startOpen} onNotify={onNotify} />}
+      {(solves) => <TagEditor solve={solves[0]!} onNotify={onNotify} onDone={onDone} />}
     </Harness>,
   )
-  return { save: spy, onNotify, ...view }
+  if (open) fireEvent.click(newTag())
+  return { save: spy, onNotify, onDone, ...view }
 }
 
+const newTag = () => screen.getByRole('button', { name: 'New tag' })
+const suggested = () => within(screen.getByRole('group', { name: 'Suggested tags' })).getAllByRole('button').map((button) => button.textContent)
 const input = () => screen.getByRole('textbox', { name: 'New tag' })
 const shown = () => screen.queryAllByRole('button', { name: /^Remove tag/ }).map((button) => button.parentElement!.textContent)
 const type = (value: string) => fireEvent.change(input(), { target: { value } })
 
 describe('TagEditor', () => {
-  it('adds typed tags with Enter, Add or a comma, and hides the box on an empty Enter', () => {
-    const { save } = renderEditor()
-    type(' new cube ')
-    fireEvent.keyDown(input(), { key: 'Enter' })
+  it('adds typed tags with Add, a comma or Enter, which also closes the menu', () => {
+    const { save, onDone } = renderEditor()
+    type(' new cube ,')
     expect(input()).toHaveValue('')
     type('lockup')
     act(() => screen.getByRole('button', { name: 'Add' }).focus())
@@ -67,13 +70,17 @@ describe('TagEditor', () => {
     type('pop,')
     expect(shown()).toEqual(['new cube', 'lockup', 'pop'])
     // Typing a tag the solve already has changes nothing.
-    type('POP')
+    type('pop')
     fireEvent.keyDown(input(), { key: 'Enter' })
     expect(save).toHaveBeenCalledTimes(3)
-
+    expect(onDone).toHaveBeenCalledTimes(1)
+    type('lucky')
     fireEvent.keyDown(input(), { key: 'Enter' })
-    expect(screen.queryByRole('textbox')).toBeNull()
-    expect(screen.getByRole('button', { name: '+ Add tag' })).toBeVisible()
+    expect(save).toHaveBeenLastCalledWith('a', 'lucky', true)
+    expect(onDone).toHaveBeenCalledTimes(2)
+    fireEvent.keyDown(input(), { key: 'Enter' })
+    expect(onDone).toHaveBeenCalledTimes(3)
+    expect(save).toHaveBeenCalledTimes(4)
   })
 
   it('splits a pasted list', () => {
@@ -84,8 +91,8 @@ describe('TagEditor', () => {
 
   it('suggests tags from other solves, and one press adds only that tag', () => {
     const { save } = renderEditor({ others: [['bad cross', 'pop'], ['bad cross']] })
-    const names = () => within(screen.getByRole('group', { name: 'Suggested tags' })).getAllByRole('button').map((button) => button.textContent)
-    expect(names().slice(0, 2)).toEqual(['+ bad cross', '+ pop'])
+    const names = suggested
+    expect(names()).toContain('+ bad cross')
     type('ba')
     expect(names()).toEqual(['+ bad cross'])
     fireEvent.click(screen.getByRole('button', { name: 'Add tag bad cross' }))
@@ -94,11 +101,30 @@ describe('TagEditor', () => {
     expect(names()).not.toContain('+ bad cross')
   })
 
+  it('adds the focused pill with Enter and closes the menu, while a click keeps it open', () => {
+    const { save, onDone } = renderEditor({ open: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Add tag OLL Skip' }))
+    expect(onDone).not.toHaveBeenCalled()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Add tag pop' }), { key: 'Enter' })
+    expect(save.mock.calls).toEqual([['a', 'OLL Skip', true], ['a', 'pop', true]])
+    expect(onDone).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows five tags and a last + without opening the box', () => {
+    const { save } = renderEditor({ open: false, others: [['a', 'b', 'c', 'd', 'e', 'PLL Skip']] })
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(suggested()).toEqual(['+ PLL Skip', '+ e', '+ d', '+ c', '+ OLL Skip', '+'])
+    fireEvent.click(screen.getByRole('button', { name: 'Add tag e' }))
+    expect(save.mock.calls).toEqual([['a', 'e', true]])
+    expect(suggested()).toEqual(['+ PLL Skip', '+ d', '+ c', '+ b', '+ OLL Skip', '+'])
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
   it('removes a tag and moves keyboard focus to the way to add one', () => {
-    renderEditor({ tags: ['lockup', 'pop'], startOpen: false })
+    renderEditor({ tags: ['lockup', 'pop'], open: false })
     fireEvent.click(screen.getByRole('button', { name: 'Remove tag lockup' }))
     expect(shown()).toEqual(['pop'])
-    expect(screen.getByRole('button', { name: '+ Add tag' })).toHaveFocus()
+    expect(newTag()).toHaveFocus()
   })
 
   it('keeps a typed tag when focus leaves or the editor closes', () => {
@@ -158,17 +184,16 @@ describe('tags in the Solves panel', () => {
     renderHistory()
     expect(screen.getAllByTestId('history-main')[1]).toHaveAccessibleName('Solve 1, 12.34, tagged pop. Open solve actions.')
     fireEvent.click(screen.getAllByTestId('history-main')[0]!)
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Add tags' }))
-    act(() => screen.getByRole('menuitem', { name: 'Add tags' }).focus())
+    fireEvent.click(newTag())
+    act(() => screen.getByRole('menuitem', { name: 'Add comment' }).focus())
     fireEvent.keyDown(document.activeElement!, { key: 'l' })
     expect(input()).toHaveFocus()
     expect(screen.queryByRole('textbox', { name: 'Solve comment' })).toBeNull()
 
     type('lockup')
     fireEvent.keyDown(input(), { key: 'Enter' })
-    expect(screen.getAllByTestId('history-main')[0]).toHaveTextContent('lockup')
-    fireEvent.keyDown(input(), { key: 'Enter' })
     expect(screen.queryByRole('menu')).toBeNull()
+    expect(screen.getAllByTestId('history-main')[0]).toHaveTextContent('lockup')
   })
 
   it('adds a tag from the solve card, where typing still starts a comment', () => {
@@ -177,7 +202,6 @@ describe('tags in the Solves panel', () => {
     fireEvent.click(screen.getByTestId('latest-main'))
     fireEvent.keyDown(document, { key: 'x' })
     expect(screen.getByRole('textbox', { name: 'Solve comment' })).toHaveFocus()
-    fireEvent.click(screen.getByRole('button', { name: '+ Add tag' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add tag pop' }))
     expect(screen.getByRole('button', { name: 'Remove tag pop' })).toBeVisible()
   })

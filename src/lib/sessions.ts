@@ -14,7 +14,7 @@ import type {
 import { createId } from './id'
 import { parsePhases, sessionPhases, solveForSession } from './phases'
 import { mergeSolveFields } from './solveMerge'
-import { countSessionTags, normalizeTag, tagKey, withTag } from './solveTags'
+import { withTag } from './solveTags'
 import { effectiveTimeMs } from './stats'
 import { unionCustomEvents } from './customEvents'
 import { SESSION_PREFERENCE_KEYS } from './sessionPreferenceKeys'
@@ -936,10 +936,7 @@ export function setSolveTag(
   now = Date.now(),
   editorId = 'legacy',
 ): SessionsData {
-  return editSolveField(data, solveId, 'tags', (solve) => {
-    const known = countSessionTags(data.sessions).find((entry) => tagKey(entry.tag) === tagKey(normalizeTag(tag)))
-    return withTag(solve, known?.tag ?? tag, present)
-  }, now, editorId)
+  return editSolveField(data, solveId, 'tags', (solve) => withTag(solve, tag, present), now, editorId)
 }
 
 /** Marks a session unofficial (left out of Analytics) or official again. */

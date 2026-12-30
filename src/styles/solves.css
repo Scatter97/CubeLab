@@ -419,6 +419,8 @@
   border-radius: 11px;
 }
 
+.tag-editor .tag-editor-open { min-width: 32px; justify-content: center; }
+
 .tag-editor-entry {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -467,8 +469,6 @@
   padding-top: 0;
   border-top: 0;
 }
-
-.solve-menu-header .solve-tags { margin-top: 5px; }
 
 .history-empty {
   display: flex;

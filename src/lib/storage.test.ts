@@ -1526,7 +1526,7 @@ describe('solve tags schema v10', () => {
   })
 
   it('keeps the readable tags of a solve', () => {
-    expect(load({ ...solve(), tags: ['  a   b ', 3, 'A B', 'c'] })[0]!.tags).toEqual(['a b', 'c'])
+    expect(load({ ...solve(), tags: ['  a   b ', 3, 'A B', 'a b', 'c'] })[0]!.tags).toEqual(['a b', 'A B', 'c'])
   })
 })
 

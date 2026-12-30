@@ -252,7 +252,8 @@ function SolveDetails(
           </label>
           {canTag ? (
             <div className="solve-details-field">Tags
-              <TagEditor solve={solve} disabled={busy} onNotify={props.onNotify} />
+              <TagEditor solve={solve} disabled={busy} onNotify={props.onNotify}
+                onDone={() => finish(onCloseFromComment)} />
             </div>
           ) : null}
           <div className="solve-details-field">Scramble

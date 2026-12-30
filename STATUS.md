@@ -5,6 +5,23 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Recent tags as pills — 2026-12-30 (not released)
+
+Every solve menu shows the tags used last as **+ name** pills, and a **+** pill that opens the
+box for a new one, so **Add tags** is gone from the action menu. `recentTags` in
+`src/lib/solveTags.ts` reads the order from the solves (`fieldUpdates.tags`, else the solve's
+date), so nothing new is stored. Five fit in about two rows. Cubes from 3×3 up, except
+blindfolded, always offer `OLL Skip` and `PLL Skip` among them (`hasLastLayerSteps`).
+<kbd>Enter</kbd> adds a tag and closes the menu; a click keeps it open. Capital letters now
+matter in tags (owner decision). Sessions stay v10; the note is in
+`tests/fixtures/storage/README.md`.
+
+**Verification** — typecheck, lint (0 errors) and the full Vitest suite (2,865 in 233 files) pass.
+Chromium passes `solve-tags`, `cstimer-solves`, `quick-comment`, `solve-selection`,
+`session-management`, `phased-sessions`, `phone-layout`, `accessibility`, `competition`, `pb-card`
+and `analytics` (118). Looked at in light and dark at 1280, 412 and 360 pixels wide, in all three
+solve menus. Not run: Firefox, WebKit, the rest of the Playwright suite and a real phone.
+
 ## Keyboard after a click — 2026-12-30 (0.32.261230:1)
 
 A clicked control kept the keyboard: Space pressed Confirm Time, a Metronome button or

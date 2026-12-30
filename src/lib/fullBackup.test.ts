@@ -222,7 +222,7 @@ describe('complete backup format', () => {
   it.each([
     ['splits', (session: { solves: Array<Record<string, unknown>> }) => { session.solves[0]!.phaseSplitsMs = [9_000, 8_000, 10_000] }],
     ['phases', (session: Record<string, unknown>) => { session.phases = ['Only'] }],
-    ['tags', (session: { solves: Array<Record<string, unknown>> }) => { session.solves[0]!.tags = ['pop', 'Pop'] }],
+    ['tags', (session: { solves: Array<Record<string, unknown>> }) => { session.solves[0]!.tags = ['pop', 'pop'] }],
   ])('refuses a snapshot whose %s it would have to change', async (_, damage) => {
     const sealed = await sealedFixture()
     if (!sealed.ok) throw new Error(sealed.error)
