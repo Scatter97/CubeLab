@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.32.261230:0`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.32.261230:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Keyboard after a click — 2026-12-30 (unreleased)
+## Keyboard after a click — 2026-12-30 (0.32.261230:1)
 
 A clicked control kept the keyboard: Space pressed Confirm Time, a Metronome button or
 the session list again instead of starting the timer, and typed digits were lost.
@@ -18,7 +18,7 @@ No stored format changes.
 **Verification** — typecheck, lint and focused Vitest pass. `keyboard-focus.spec.ts` passes in
 Chromium, Firefox and WebKit (7 each). The related Chromium specs for the timer, tools,
 layouts, sessions, comments, shortcuts, Training and Bluetooth pass; three of their tests
-were corrected. Not run: the full suites.
+were corrected. The full Vitest suite passes. Not run: the full Playwright suite.
 
 ## Goals beside Weekly recap — 2026-12-30 (0.32.261230:0)
 

@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.32.261230:1",
+    "title": "Space starts the timer after a click",
+    "changes": [
+      "After you click a button or pick from a list, Space starts the timer again. Before, it pressed the same button once more, for example in Confirm Time and the Metronome, or reopened the session list.",
+      "If you type your times, digits, Space and Enter go back to the time box after a click.",
+      "Buttons you reach with Tab still work with Space and Enter. After a click on Tap tempo, use Enter or the mouse to keep tapping."
+    ]
+  },
+  {
     "version": "0.32.261230:0",
     "title": "Goals beside Weekly recap",
     "changes": [
