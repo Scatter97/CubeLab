@@ -156,3 +156,28 @@ test('the card and its buttons fit a phone, in dark mode', async ({ page }) => {
   expect(box.y + box.height).toBeLessThanOrEqual(844)
   await expect(card(page).getByRole('button', { name: 'Save' })).toBeInViewport({ ratio: 1 })
 })
+
+test('a card offered before a solve does not open over it', async ({ page }) => {
+  await open(page, { times: [3_600_000, 3_500_000], settings: { holdDurationMs: 0, fullscreenTimer: false } })
+  const timer = page.getByTestId('timer-surface')
+  const start = async () => {
+    await page.keyboard.down('Space')
+    await expect(timer).toHaveAttribute('data-phase', 'ready')
+    await page.keyboard.up('Space')
+    await expect(timer).toHaveAttribute('data-phase', 'running')
+  }
+  await start()
+  await page.waitForTimeout(100)
+  await page.keyboard.press('Space')
+  await expect(offer(page)).toBeVisible()
+  await page.waitForTimeout(300)
+
+  await start()
+  await offer(page).click()
+  await expect(card(page)).toHaveCount(0)
+  await expect(timer).toHaveAttribute('data-phase', 'running')
+
+  await page.keyboard.press('Space')
+  await expect(timer).toHaveAttribute('data-phase', 'idle')
+  await expect(page.getByTestId('solve-count')).toHaveText('4')
+})

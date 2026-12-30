@@ -1049,7 +1049,7 @@ and wider).
 | Close a dropdown | Click or tap outside it, or press <kbd>Esc</kbd>; focus returns to its trigger |
 | Correct a session's event | Open the session settings gear and choose an event; sessions with solves require confirmation |
 | Clear or delete a session | Open the session settings gear beside the select |
-| Open solve actions | Click a solve row or focus it and press <kbd>Enter</kbd> |
+| Open solve actions | Click a solve row or focus it and press <kbd>Enter</kbd>; the menu closes when a solve starts and stays closed until it ends |
 | Add a solve comment | Open solve actions and start typing (or choose **Add comment**); press <kbd>Enter</kbd> to save and close (<kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line) |
 | Tag a solve | Open solve actions, choose **Add tags**, then press a suggestion or type a tag and press <kbd>Enter</kbd>; an empty <kbd>Enter</kbd> closes the menu |
 | Export or import a backup | Open **Settings → Data & backups → Local files** |

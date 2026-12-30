@@ -468,14 +468,15 @@ export const SolveHistory = memo(function SolveHistory({
   const [, placeMenu] = useReducer((renders: number) => renders + 1, 0)
   const canTag = useSolveTags() !== null
   const useDialog = csTimerSolveMenu && !!onOpenDetails
+  // No menu, or its comment box, may open or stay open over a solve being timed.
   const { openMenu, menuRef, toggleMenu, closeMenu } =
-    useHistoryMenu(solves, scrollRef, captureAnchor, useDialog, closeEditor)
+    useHistoryMenu(solves, scrollRef, captureAnchor, useDialog || timerActive, closeEditor)
   // Pressing Enter in the comment box returns to the timer without leaving a focus ring on the row.
   const handleCloseMenu = useCallback(() => closeMenu(false), [closeMenu])
   const openMenuId = openMenu?.id
 
   useEffect(() => {
-    if (!openMenuId || timerActive) return
+    if (!openMenuId) return
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing || event.repeat) return
       if (event.key.length !== 1 || event.key === ' ') return
@@ -494,7 +495,7 @@ export const SolveHistory = memo(function SolveHistory({
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [menuRef, openMenuId, timerActive])
+  }, [menuRef, openMenuId])
 
   const openDetails = useCallback((solve: Solve, trigger: HTMLElement) => {
     captureAnchor()

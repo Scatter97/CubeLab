@@ -1,7 +1,7 @@
 import { Card } from '@/components/ui/elements'
 import { Button } from '@/components/ui/elements'
 import { DEFAULT_CUBE_SIZE } from './lib/practiceScramble'
-import { STORED_DATA_CHANGED } from './lib/repository/tabLocks'
+import { STORED_DATA_CHANGED, timingActive } from './lib/repository/tabLocks'
 import { useTabUpdates } from './hooks/useTabUpdates'
 import type { SessionsSnapshot, SettingsSnapshot } from './lib/storage'
 import type { OnboardingBootstrap } from './lib/onboarding'
@@ -794,6 +794,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   )
 
   const timerActive = timer.state.status !== 'idle'
+  // A press waits a moment for the tab lock before the timer's state changes.
+  // A window opened in that moment would sit over the running solve.
+  const solveStarted = useCallback(() => timingActive() || timerStatusRef.current !== 'idle', [])
   const settingsLocked = timerActive || Boolean(requiredReport) || trainingIdle
   // Typed entry replaces the Timer view's timer. Training always uses the
   // timer, and a solve that is somehow in flight keeps its timer to the end.
@@ -818,11 +821,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   }
   const latestSolveId = solves[0]?.id ?? null
   const openSolveDetails = useCallback((id: string, size: 1 | 5 | 12) => {
-    if (!timerActive) setSolveDetails({ sessionId: activeSession.id, id, size })
-  }, [activeSession.id, timerActive])
+    if (!solveStarted()) setSolveDetails({ sessionId: activeSession.id, id, size })
+  }, [activeSession.id, solveStarted])
   const openStatResult = useCallback((result: StatWindow) => {
-    if (!timerActive) setSolveDetails({ sessionId: activeSession.id, ...result, report: true })
-  }, [activeSession.id, timerActive])
+    if (!solveStarted()) setSolveDetails({ sessionId: activeSession.id, ...result, report: true })
+  }, [activeSession.id, solveStarted])
   // A window here would stop the keys from ending a phased solve.
   const bluetoothAsks = bluetoothPrompt && (bluetoothTiming || !timerActive)
   const modalOpen =
@@ -1017,6 +1020,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     for (const hint of hints) publishLogoHint(hint)
   }, [activeSession, activeSessionId, averageTrimming, insightSolves, sessions, solves, stats, settings, view])
   const openPbCard = (sessionId: string, windows: readonly StatWindow[]) => {
+    // The offer can still be on screen when the next solve starts.
+    if (solveStarted()) return
     // A penalty or a deletion can come between the offer and the click.
     const bests = personalBests(sessions, sessionId, windows, averageTrimming)
     if (bests.length) setPbCard({ sessions, sessionId, windows: bests, trimming: averageTrimming })
@@ -1671,8 +1676,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   }, [dismissToast, toast])
 
   const openQuickComment = useCallback(() => {
-    if (latestSolveId) setQuickComment({ sessionId: activeSession.id, id: latestSolveId })
-  }, [activeSession.id, latestSolveId])
+    if (latestSolveId && !solveStarted()) setQuickComment({ sessionId: activeSession.id, id: latestSolveId })
+  }, [activeSession.id, latestSolveId, solveStarted])
   useTimerKeyboard({
     view,
     trainingWorkspace,

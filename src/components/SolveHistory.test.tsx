@@ -159,8 +159,28 @@ describe('SolveHistory comment editing', () => {
       />,
     )
     fireEvent.click(screen.getByTestId('history-main'))
+    expect(screen.queryByRole('menu')).toBeNull()
     fireEvent.keyDown(document, { key: 'a' })
     expect(screen.queryByRole('textbox', { name: 'Solve comment' })).toBeNull()
+  })
+
+  it('closes an open menu when a solve starts, and keeps the typed comment', () => {
+    const onSetComment = vi.fn().mockReturnValue(true)
+    const history = (timerActive: boolean) => (
+      <SolveHistory solves={[solve]} timerActive={timerActive} onSetPenalty={vi.fn()} onDelete={vi.fn()}
+        onSetComment={onSetComment} onNotify={vi.fn()} />
+    )
+    const { rerender } = render(history(false))
+    fireEvent.click(screen.getByTestId('history-main'))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add comment' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Solve comment' }), { target: { value: 'Draft note' } })
+
+    rerender(history(true))
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(onSetComment).toHaveBeenCalledExactlyOnceWith('solve-a', 'Draft note')
+
+    rerender(history(false))
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 })
 

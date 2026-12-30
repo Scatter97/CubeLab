@@ -198,3 +198,54 @@ test('works in the csTimer layout, ignores drags started inside, and dismisses w
   await page.mouse.click(8, 8)
   await expect(modal).toBeHidden()
 })
+
+for (const solvesView of ['list', 'pace']) {
+  test(`no comment box opens or stays open during a solve in the ${solvesView} view`, async ({ page }) => {
+    await seed(page, { solves: 2, settings: { timerTypeToComment: true, stopWithAnyKey: false, fullscreenTimer: false, solvesView } })
+    const timer = page.getByTestId('timer-surface')
+    const row = page.getByTestId('history-main').first()
+    const menu = page.getByRole('menu')
+
+    // A menu left open closes as the solve starts.
+    await row.click()
+    await expect(menu).toBeVisible()
+    await page.keyboard.down('Space')
+    await expect(timer).toHaveAttribute('data-phase', 'ready')
+    await expect(menu).toBeHidden()
+    await page.keyboard.up('Space')
+    await expect(timer).toHaveAttribute('data-phase', 'running')
+
+    // Neither a click nor typing opens one while the timer runs.
+    await row.click()
+    await page.keyboard.type('note')
+    await expect(menu).toBeHidden()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(timer).toHaveAttribute('data-phase', 'running')
+
+    await page.keyboard.press('Space')
+    await expect(timer).toHaveAttribute('data-phase', 'idle')
+    await expect(page.getByTestId('solve-count')).toHaveText('3')
+    await row.click()
+    await expect(menu).toBeVisible()
+  })
+}
+
+test('a key struck together with Space does not open the comment over the solve', async ({ page }) => {
+  await seed(page, { settings: { timerTypeToComment: true } })
+  const timer = page.getByTestId('timer-surface')
+  // Both keys arrive before the timer has the tab lock it waits for.
+  await page.evaluate(() => {
+    for (const [key, code] of [[' ', 'Space'], ['a', 'KeyA']]) {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true, cancelable: true }))
+    }
+  })
+  await expect(timer).toHaveAttribute('data-phase', 'ready')
+  await expect(page.getByTestId('quick-comment-dialog')).toBeHidden()
+  await page.evaluate(() => {
+    document.body.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space', bubbles: true, cancelable: true }))
+  })
+  await expect(timer).toHaveAttribute('data-phase', 'running')
+  await page.waitForTimeout(100)
+  await page.keyboard.press('Space')
+  await expect(page.getByTestId('solve-count')).toHaveText('2')
+})
