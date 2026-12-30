@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.29.261230:0",
+    "title": "See your current backup",
+    "changes": [
+      "Backup & restore shows the Google Drive backup you are on: the last one saved or restored on this device.",
+      "It says whether you have made changes since, and the backup list marks that backup Current."
+    ]
+  },
+  {
     "version": "0.28.261230:3",
     "title": "One line under ao5 and ao12",
     "changes": [

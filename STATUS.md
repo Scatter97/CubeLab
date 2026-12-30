@@ -1,9 +1,22 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.28.261230:3`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.29.261230:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Current backup — 2026-12-30 (0.29.261230:0)
+
+Backup & restore names the Drive backup this browser is on, the last one saved or
+restored here, and says whether the saved data changed since. The list marks it
+**Current**. Opening another session does not count as a change; importing a CubeLab
+file clears it. The record is `cubelab:current-backup:v1`, reviewed in
+`tests/fixtures/storage/README.md`. No schema version changes.
+
+**Verification** — typecheck, lint (0 errors), `check:data` (426) and focused Vitest for
+backup, restore, import and the repository pass. Chromium passes the backup, large
+backup, Drive sign-in, site reset and multi-tab specs with a mock Drive. Not run:
+Firefox, WebKit, the full suites and a real Drive account.
 
 ## One line under the timer averages — 2026-12-30 (0.28.261230:3)
 
