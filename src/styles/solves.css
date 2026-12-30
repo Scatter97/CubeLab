@@ -13,27 +13,59 @@
   padding: 0 13px 9px;
 }
 
-.solve-select-bar {
-  display: flex;
+.history-panel .history-heading {
+  position: relative;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-left: auto;
+  row-gap: 2px;
 }
 
-.solve-select-row {
-  padding: 0 13px;
-}
-
-.solve-select-row label {
+/* Lies over the heading while solves are selected. */
+.solve-select-bar {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   display: flex;
-  align-items: center;
   gap: 10px;
-  min-height: 36px;
-  cursor: pointer;
+  align-items: center;
+  padding: inherit;
+  white-space: nowrap;
+  background: var(--surface);
+  container-type: inline-size;
 }
 
-.solve-select-row.is-selected {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+.history-panel[data-compact=true] .solve-select-bar { padding: 0 6px; }
+
+.solve-select-count {
+  flex: 1;
+  font-size: var(--type-body);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.solve-select-bar .text-button {
+  margin: 0;
+}
+
+.solve-select-short { display: none; }
+
+@container (max-width: 225px) {
+  .solve-select-word { display: none; }
+  .solve-select-short { display: inline; }
+}
+
+.history-panel [data-history-id][data-selected='true'] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Press and hold selects a solve, so it must not also mark text. */
+@media (pointer: coarse) {
+  .solves-scroll [data-history-id],
+  .solve-latest {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
 }
 
 .solve-totals {
@@ -43,10 +75,6 @@
   align-items: baseline;
   min-width: max-content;
   white-space: nowrap;
-}
-
-.history-heading [data-testid="solve-select"] {
-  flex: none;
 }
 
 .history-heading:has(> .solve-totals) {

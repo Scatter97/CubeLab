@@ -526,10 +526,16 @@ including interaction rules, settings defaults, session overrides and persistenc
 - **Solve actions**: add/remove `+2`, mark/clear DNF, delete with a durable
   synchronized undo, copy the scramble, solve time, or full solve text, and add
   or edit a persisted comment. **Add tags** labels a solve with your own words, such
-  as `new cube` or `lockup`, and offers the ones you already use. **Select**
-  in the Solves heading turns on checkboxes. Click a solve, Shift-click to
-  take a range, then hold **Delete** to remove the selected solves. Undo
-  brings them back. A comment edit is
+  as `new cube` or `lockup`, and offers the ones you already use. **Shift-click**
+  a solve to select it, and Shift-click another to take everything between them.
+  Ctrl-click (Cmd on a Mac) adds or removes one solve. On a touch screen, press
+  and hold instead of Shift-click, then tap to add or remove. With the keyboard,
+  <kbd>Shift</kbd>+<kbd>Enter</kbd> and <kbd>Ctrl</kbd>+<kbd>Enter</kbd> do the
+  same on a focused solve. The heading then shows the count, **Select all**,
+  **Delete** and a clear button; <kbd>Delete</kbd> and <kbd>Escape</kbd> also
+  work. Deleting asks first, and Undo brings the solves back. Starting the timer
+  ends the selection. A range takes only the solves shown, in their order on
+  screen. A comment edit is
   reported saved only after the
   edited collection is durable: a quota failure or a pending replacement keeps
   the editor and typed draft available with clear failure feedback and a retry.

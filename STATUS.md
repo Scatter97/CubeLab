@@ -5,6 +5,23 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Selecting solves — 2026-12-30 (not released)
+
+The **Select** button and its checkbox list are gone. Shift-click, Shift+Enter or a
+touch hold selects a solve, then a range; Ctrl/Cmd-click, Ctrl+Enter or a tap while
+something is selected takes one solve. `src/hooks/useSolveSelection.ts` listens on the
+whole panel, so all four views and every cell behave the same. The count, **Select all**,
+**Delete** and clear button cover the heading, so rows do not move. Selecting no longer
+locks the timer; starting it ends the selection. Only the delete question locks it. A
+range follows the order on screen and skips solves hidden by a search or a closed round.
+The heading wraps instead of cutting text off. No stored format changes.
+
+**Verification** — typecheck, lint, `check:data` and the focused Vitest files pass.
+`solve-selection.spec.ts` passes in Chromium (8) and Firefox (7; the touch case needs
+Chromium). 57 Chromium tests for the solve table, competition, phone layout, tags,
+comments, typed entry, shortcuts and accessibility pass. Not run: the full suites and
+a physical phone.
+
 ## No comment box during a solve — 2026-12-30 (0.29.261230:1)
 
 The solve menu, with its comment box, closes when a solve starts and cannot open until

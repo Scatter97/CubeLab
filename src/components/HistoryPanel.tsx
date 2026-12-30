@@ -13,6 +13,8 @@ interface Props {
   view?: 'averages' | 'pace'
   aside?: ReactNode
   actions?: ReactNode
+  /** Handlers for the whole panel, menus and dialogs included. */
+  events?: ComponentPropsWithoutRef<'section'>
   latest?: ReactNode
   columns?: ReactNode
   count: number
@@ -28,14 +30,14 @@ interface Props {
   locked?: boolean
 }
 
-export function HistoryPanel({ title, summary, totals, view, aside, actions, latest, columns, count, noMatches, empty, listLabel, listTestId, countTestId, windowToggleTestId, history, renderRows, children, locked }: Props) {
+export function HistoryPanel({ title, summary, totals, view, aside, actions, events, latest, columns, count, noMatches, empty, listLabel, listTestId, countTestId, windowToggleTestId, history, renderRows, children, locked }: Props) {
   const titleId = useId()
   const noteId = useId()
   const noun = title.toLowerCase()
   const { canWindow, virtualized, windowRange, showAll, toggleShowAll, scrollRef, handleScroll } = history
 
   return (
-    <Card className="panel history-panel" data-compact={!!columns && !view} data-view={view} aria-labelledby={titleId} tabIndex={-1}>
+    <Card {...events} className="panel history-panel" data-compact={!!columns && !view} data-view={view} aria-labelledby={titleId} tabIndex={-1}>
       <div className="panel-heading history-heading">
         <h2 id={titleId} className={summary ? 'sr-only' : undefined}>
           {title}

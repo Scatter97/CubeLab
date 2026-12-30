@@ -392,7 +392,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const seenRoundCompletionRef = useRef(
     new Map<string, { id: string; complete: boolean }>(),
   )
-  const [solveSelectOpen, setSolveSelectOpen] = useState(false)
+  const [solvesConfirming, setSolvesConfirming] = useState(false)
   const [solveDetails, setSolveDetails] = useState<{
     sessionId: string
     id: string
@@ -853,7 +853,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     blindSetupOpen ||
     goalOpen ||
     siteReset.blocking ||
-    solveSelectOpen
+    solvesConfirming
   if (celebration) {
     const solve = solves[0]
     if (timerActive || solve?.id !== celebration.solve.id || solve.penalty !== celebration.solve.penalty) setCelebration(null)
@@ -2164,7 +2164,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               onSetPenalty={handleSetPenalty}
               onDelete={handleDelete}
               onDeleteMany={handleDeleteMany}
-              onSelectingChange={setSolveSelectOpen}
+              onConfirmingChange={setSolvesConfirming}
               onSetComment={handleSetComment}
               onNotify={handleNotify}
             />

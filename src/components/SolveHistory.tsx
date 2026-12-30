@@ -21,6 +21,7 @@ import { useCommentAutosave } from '../hooks/useCommentAutosave'
 import { useSolveTags } from '../hooks/useSolveTags'
 import { useHistoryList } from '../hooks/useHistoryList'
 import { useHistoryMenu } from '../hooks/useHistoryMenu'
+import { useSolveSelection } from '../hooks/useSolveSelection'
 import { HistoryActionMenu, HistoryMenuAction } from './HistoryActionMenu'
 import { PhaseTimes } from './PhaseTimes'
 import { TagEditor, TagList } from './SolveTags'
@@ -66,7 +67,8 @@ interface SolveHistoryProps {
   onSetPenalty: (id: string, penalty: Penalty) => void
   onDelete: (id: string) => void
   onDeleteMany?: (ids: readonly string[]) => void
-  onSelectingChange?: (selecting: boolean) => void
+  /** The question before deleting the selected solves opened or closed. */
+  onConfirmingChange?: (confirming: boolean) => void
   /** Returns whether the comment write reached durable storage. */
   onSetComment: (id: string, comment: string) => boolean | Promise<boolean>
   onNotify: (message: string) => void
@@ -96,6 +98,7 @@ interface SolveRowProps {
   setSize: number
   dialog: boolean
   menuOpen: boolean
+  selected: boolean
   onOpenMenu: (solve: Solve, trigger: HTMLElement) => void
   onSetPenalty: (id: string, penalty: Penalty) => void
 }
@@ -174,6 +177,7 @@ const SolveRow = memo(function SolveRow({
   setSize,
   dialog,
   menuOpen,
+  selected,
   onOpenMenu,
   onSetPenalty,
 }: SolveRowProps) {
@@ -190,6 +194,7 @@ const SolveRow = memo(function SolveRow({
       selected={menuOpen}
       data-testid="history-row"
       data-solve-id={solve.id}
+      data-selected={selected}
       aria-posinset={number}
       aria-setsize={setSize}
       time={<>{time.display}{time.suffix ? <span className="time-suffix">{time.suffix}</span> : null}</>}
@@ -198,7 +203,7 @@ const SolveRow = memo(function SolveRow({
       main={{
         'aria-haspopup': dialog ? 'dialog' : 'menu',
         'aria-expanded': dialog ? undefined : menuOpen,
-        'aria-label': `Solve ${number}, ${time.display}${time.suffix ?? ''}${taggedLabel(solve)}. Open solve actions.`,
+        'aria-label': `Solve ${number}, ${time.display}${time.suffix ?? ''}${taggedLabel(solve)}${selected ? ', selected' : ''}. Open solve actions.`,
         'data-testid': 'history-main',
         onClick: event => onOpenMenu(solve, event.currentTarget),
       }}
@@ -335,7 +340,7 @@ export const SolveHistory = memo(function SolveHistory({
   onSetPenalty,
   onDelete,
   onDeleteMany,
-  onSelectingChange,
+  onConfirmingChange,
   onSetComment,
   onNotify,
 }: SolveHistoryProps) {
@@ -420,12 +425,7 @@ export const SolveHistory = memo(function SolveHistory({
 
   const [sort, setSort] = useState<SolveSort | null>(null)
   const [search, setSearch] = useState<string | null>(null)
-  const [selecting, setSelecting] = useState(false)
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const lastSelectedId = useRef<string | null>(null)
-  const selected = useMemo(() => new Set(selectedIds), [selectedIds])
-  const canSelect = Boolean(onDeleteMany) && !timerActive
   const findButton = useRef<HTMLButtonElement>(null)
   const lineView = !compact && view !== 'list' ? view : undefined
   const sizes = useMemo(() => ([5, 12] as const).filter(size => lineView !== 'pace' && (size === 5 ? showAo5 : showAo12)), [lineView, showAo5, showAo12])
@@ -474,6 +474,24 @@ export const SolveHistory = memo(function SolveHistory({
   // Pressing Enter in the comment box returns to the timer without leaving a focus ring on the row.
   const handleCloseMenu = useCallback(() => closeMenu(false), [closeMenu])
   const openMenuId = openMenu?.id
+
+  const canSelect = Boolean(onDeleteMany) && !timerActive
+  const shownIds = () => {
+    const ids = historyItems.filter(item => item.type === 'solve').map(item => item.id)
+    const pinned = lineView && solves[0]?.id
+    return pinned && !ids.includes(pinned) ? [pinned, ...ids] : ids
+  }
+  const { ids: selectedIds, selected, clear: clearSelection, selectAll, rowEvents } = useSolveSelection({
+    solves, shownIds, enabled: canSelect, keysEnabled: !confirmDelete && !openMenu,
+    onSelect: handleCloseMenu, onDelete: () => setConfirmDelete(true),
+  })
+  // The selection can end under the question, such as when another tab deletes those solves.
+  if (confirmDelete && !selectedIds.length) setConfirmDelete(false)
+  useEffect(() => {
+    if (!confirmDelete) return
+    onConfirmingChange?.(true)
+    return () => onConfirmingChange?.(false)
+  }, [confirmDelete, onConfirmingChange])
 
   useEffect(() => {
     if (!openMenuId) return
@@ -689,7 +707,7 @@ export const SolveHistory = memo(function SolveHistory({
     const record = table?.records.get(1)?.has(solves.length - number)
     return (
       <button type="button" className="solve-line-main" data-testid={testId}
-        aria-label={`Solve ${number}, ${time}${solve.penalty === '+2' ? ' with +2' : ''}${solve.comment ? ', has a comment' : ''}${taggedLabel(solve)}. Open solve actions.`}
+        aria-label={`Solve ${number}, ${time}${solve.penalty === '+2' ? ' with +2' : ''}${solve.comment ? ', has a comment' : ''}${taggedLabel(solve)}${selected.has(solve.id) ? ', selected' : ''}. Open solve actions.`}
         aria-haspopup={useDialog ? 'dialog' : 'menu'}
         aria-expanded={useDialog ? undefined : openMenu?.id === solve.id}
         onClick={event => openActions(solve, event.currentTarget)}>
@@ -725,30 +743,6 @@ export const SolveHistory = memo(function SolveHistory({
     )
   }
 
-  const toggleSelected = (id: string, shiftKey: boolean) => {
-    setSelectedIds((current) => {
-      if (shiftKey && lastSelectedId.current) {
-        const ids = solves.map((solve) => solve.id)
-        const from = ids.indexOf(lastSelectedId.current)
-        const to = ids.indexOf(id)
-        if (from >= 0 && to >= 0) {
-          const [start, end] = from < to ? [from, to] : [to, from]
-          return [...new Set([...current, ...ids.slice(start, end + 1)])]
-        }
-      }
-      lastSelectedId.current = id
-      return current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
-    })
-  }
-
-  const stopSelecting = () => {
-    setSelecting(false)
-    setSelectedIds([])
-    setConfirmDelete(false)
-    lastSelectedId.current = null
-    onSelectingChange?.(false)
-  }
-
   const inSession = sessionName ? ` in ${sessionName}` : ''
   const progress = summary && showProgress ? (
     <span
@@ -770,30 +764,37 @@ export const SolveHistory = memo(function SolveHistory({
         </span>
       ) : null}
       latest={latest ? (
-        <div className="solve-latest" data-history-id={latest.id} data-testid="latest-solve">
+        <div className="solve-latest" data-history-id={latest.id} data-selected={selected.has(latest.id)} data-testid="latest-solve">
           {lineTrigger(latest, solves.length, 'latest-main')}
           <PenaltyActions solve={latest} number={solves.length} onSetPenalty={handleRowPenalty} />
         </div>
       ) : null}
       title={competition ? 'Attempts' : 'Solves'}
+      events={rowEvents}
       actions={canSelect ? (
-        selecting ? (
-          <span className="solve-select-bar" data-testid="solve-select-bar">
-            <button type="button" className="text-button" onClick={() => setSelectedIds(solves.map((solve) => solve.id))}>
-              Select all
-            </button>
-            <button type="button" className="text-button" disabled={selectedIds.length === 0}
-              onClick={() => { setConfirmDelete(true); onSelectingChange?.(true) }}>
-              Delete {selectedIds.length || ''}
-            </button>
-            <button type="button" className="text-button" onClick={stopSelecting}>Cancel</button>
+        <>
+          <span className="sr-only" aria-live="polite">
+            {selectedIds.length ? `${selectedIds.length.toLocaleString()} selected` : ''}
           </span>
-        ) : (
-          <button type="button" className="text-button" data-testid="solve-select"
-            onClick={() => { setSelecting(true); onSelectingChange?.(true) }}>
-            Select
-          </button>
-        )
+          {selectedIds.length ? (
+            // Covers the heading instead of replacing it, so the rows never move under the pointer.
+            <div className="solve-select-bar" role="group" aria-label="Selected solves" data-testid="solve-select-bar">
+              <span className="solve-select-count" aria-hidden="true">
+                {selectedIds.length.toLocaleString()}<span className="solve-select-word"> selected</span>
+              </span>
+              <button type="button" className="text-button" aria-label="Select all"
+                onClick={() => selectAll(query ? shownIds() : solves.map(solve => solve.id))}>
+                <span className="solve-select-word">Select all</span>
+                <span className="solve-select-short">All</span>
+              </button>
+              <button type="button" className="text-button danger-text" onClick={() => setConfirmDelete(true)}>Delete</button>
+              <button type="button" className="text-button" aria-label="Clear selection" title="Clear selection (Escape)"
+                onClick={clearSelection}>
+                <CloseIcon size={15} />
+              </button>
+            </div>
+          ) : null}
+        </>
       ) : null}
       summary={compact && summary && (
         <span className="solve-table-summary">
@@ -894,34 +895,12 @@ export const SolveHistory = memo(function SolveHistory({
             </li>
           )
         }
-        if (selecting) {
-          const { solve, number } = item
-          const checked = selected.has(solve.id)
-          return (
-            <li key={solve.id} className={`solve-select-row${checked ? ' is-selected' : ''}`}
-              data-history-id={solve.id} data-solve-id={solve.id} data-testid="history-row">
-              <label>
-                <input type="checkbox" checked={checked}
-                  aria-label={`Select solve ${number}`}
-                  onChange={(event) => toggleSelected(solve.id, event.nativeEvent instanceof MouseEvent && event.nativeEvent.shiftKey)}
-                  onClick={(event) => {
-                    if (event.shiftKey) {
-                      event.preventDefault()
-                      toggleSelected(solve.id, true)
-                    }
-                  }} />
-                <span>#{number}</span>
-                <strong>{formatSolveTime(solve.rawMs, solve.penalty).display}</strong>
-              </label>
-            </li>
-          )
-        }
         if (table && lineView) {
           const { solve, number } = item
           const index = solves.length - number
           return (
             <li key={solve.id} className="solve-line" style={lineGrid}
-              data-history-id={solve.id} data-solve-id={solve.id} data-testid="history-row"
+              data-history-id={solve.id} data-solve-id={solve.id} data-selected={selected.has(solve.id)} data-testid="history-row"
               aria-posinset={number} aria-setsize={solves.length}>
               {lineTrigger(solve, number, 'history-main')}
               {lineView === 'pace' ? paceCells(index) : sizes.map(size => {
@@ -950,10 +929,10 @@ export const SolveHistory = memo(function SolveHistory({
           const record = table.records.get(1)?.has(index)
           return (
             <li key={solve.id} className="solve-table-row" style={grid}
-              data-history-id={solve.id} data-solve-id={solve.id} data-testid="history-row"
+              data-history-id={solve.id} data-solve-id={solve.id} data-selected={selected.has(solve.id)} data-testid="history-row"
               aria-posinset={number} aria-setsize={solves.length}>
               <button type="button" className="solve-table-single" data-testid="history-main"
-                aria-label={`Solve ${number}, ${time}${taggedLabel(solve)}. Open solve actions.`}
+                aria-label={`Solve ${number}, ${time}${taggedLabel(solve)}${selected.has(solve.id) ? ', selected' : ''}. Open solve actions.`}
                 aria-haspopup={useDialog ? 'dialog' : 'menu'}
                 aria-expanded={useDialog ? undefined : openMenu?.id === solve.id}
                 onClick={event => openActions(solve, event.currentTarget)}>
@@ -988,6 +967,7 @@ export const SolveHistory = memo(function SolveHistory({
             number={item.number}
             setSize={solves.length}
             menuOpen={openMenu?.id === item.solve.id}
+            selected={selected.has(item.solve.id)}
             dialog={useDialog}
             onOpenMenu={openActions}
             onSetPenalty={handleRowPenalty}
@@ -999,15 +979,16 @@ export const SolveHistory = memo(function SolveHistory({
       <ConfirmDialog
         open={confirmDelete}
         eyebrow="Solves"
-        title={selectedIds.length === 1 ? 'Delete this solve?' : `Delete ${selectedIds.length} solves?`}
+        title={selectedIds.length === 1 ? 'Delete this solve?' : `Delete ${selectedIds.length.toLocaleString()} solves?`}
         description="The selected solves leave this session. Undo can bring them back."
         cancelLabel="Keep solves"
         confirmLabel="Delete solves"
         holdToConfirm
-        onCancel={() => { setConfirmDelete(false); onSelectingChange?.(selecting) }}
+        onCancel={() => setConfirmDelete(false)}
         onConfirm={() => {
           onDeleteMany?.(selectedIds)
-          stopSelecting()
+          clearSelection()
+          setConfirmDelete(false)
         }}
       />
     </HistoryPanel>
