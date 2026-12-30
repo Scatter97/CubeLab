@@ -1,6 +1,6 @@
 # CubeLab Training — Current Status
 
-**2026-12-29 VLS (unreleased)** —
+**2026-12-29 VLS (0.26.261229:0)** —
 Training has VLS: 216 last-slot cases in the families WV, UF, UL, UB, UFUL,
 ULUB, UFUB and all edges. It starts with every case and has execution practice
 only. Training stays at v1. See

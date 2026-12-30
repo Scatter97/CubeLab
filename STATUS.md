@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.25.261229:3`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.26.261229:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## VLS Training — 2026-12-29 (unreleased)
+## VLS Training — 2026-12-29 (0.26.261229:0)
 
 Training has VLS. There are 216 cases in eight families, each with the last
 pair ready for the front-right slot. VLS starts with every case and has

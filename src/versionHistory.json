@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.26.261229:0",
+    "title": "VLS training",
+    "changes": [
+      "Training has VLS. There are 216 last-slot cases in eight families, and practice starts with every case.",
+      "VLS has execution practice only. Stop when the last pair is in and the last layer is oriented."
+    ]
+  },
+  {
     "version": "0.25.261229:3",
     "title": "Bluetooth timer icon",
     "changes": [
