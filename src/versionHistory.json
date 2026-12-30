@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.25.261229:2",
+    "title": "Cross colors on the Hub",
+    "changes": [
+      "The Cross color label and swatches stay fully visible on the Training Hub.",
+      "All selects every cross color."
+    ]
+  },
+  {
     "version": "0.25.261229:1",
     "title": "Set a goal in Today",
     "changes": [

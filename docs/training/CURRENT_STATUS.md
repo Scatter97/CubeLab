@@ -1,6 +1,6 @@
 # CubeLab Training — Current Status
 
-**2026-12-29 Cross colors on the Hub** —
+**2026-12-29 Cross colors on the Hub (0.25.261229:2)** —
 The Cross color label and swatches stay fully visible, including in Firefox.
 **All** selects every cross color. Training stays at v1.
 

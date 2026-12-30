@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-29. Release `0.25.261229:1`. This is the current implementation/verification record
+**Updated:** 2026-12-29. Release `0.25.261229:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Cross colors on the Training Hub — 2026-12-29 (unreleased)
+## Cross colors on the Training Hub — 2026-12-29 (0.25.261229:2)
 
 The Cross color label and swatches stay fully visible on the Training Hub,
 including in Firefox, where the swatches had been shrinking and covering the
