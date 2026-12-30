@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.34.261230:0",
+    "title": "Rename tags",
+    "changes": [
+      "Settings → Statistics has a list of your tags. Rename one, and it changes on every solve that has it, in all sessions.",
+      "If the new name is already a tag, CubeLab asks first and says how many solves change, because the two become one.",
+      "Undo appears right after a rename. Ctrl+Z on the Timer works too."
+    ]
+  },
+  {
     "version": "0.33.261230:0",
     "title": "Recent tags in one press",
     "changes": [
