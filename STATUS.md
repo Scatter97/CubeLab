@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.28.261230:1`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.28.261230:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## 3×3 FM scrambles and reduced-motion colors — 2026-12-30 (not released)
+## 3×3 FM scrambles and reduced-motion colors — 2026-12-30 (0.28.261230:2)
 
 **3×3 FM.** The cubing.js FM search took 0.1 to 16.6 seconds in 47 Node timings on the
 primary computer and could pass the 20-second deadline. FM now puts `R' U' F` around an ordinary random-state 3×3
@@ -25,6 +25,10 @@ across the three browsers. The FM seed case passed 17 of 18; one Firefox run nev
 the tool panel, and 8 more passed. All seed cases passed in the three browsers. The
 accessibility dark-theme case caught a button mid-fade once in WebKit; it now waits for
 colors to settle and passed 8 of 8.
+
+After rebasing onto `0.28.261230:1`: typecheck, lint, the full Vitest suite (2832), the build,
+`timer.spec.ts` in Chromium (174) and the seed, integrated Training and accessibility specs in
+Chromium and WebKit (73, 1 skipped) pass.
 
 Not fixed: WebKit `statistics.spec.ts` "wraps complete metric groups" is flaky with and
 without this change. Not run: the rest of the Playwright suite, a physical iPhone or Mac.

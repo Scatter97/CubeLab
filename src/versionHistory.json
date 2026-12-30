@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.28.261230:2",
+    "title": "Faster 3×3 FM scrambles",
+    "changes": [
+      "3×3 FM scrambles appear quickly. Before, one could take many seconds or end in an error.",
+      "Scramble seed codes that end in .1 no longer work, because 3×3 FM seeds now give different scrambles. New codes end in .2.",
+      "With reduced motion turned on, text in Safari no longer keeps the old theme's color after you change the theme."
+    ]
+  },
+  {
     "version": "0.28.261230:1",
     "title": "Sharper app icon",
     "changes": [
