@@ -17,7 +17,7 @@ range follows the order on screen and skips solves hidden by a search or a close
 The heading wraps instead of cutting text off. No stored format changes.
 
 **Verification** — typecheck, lint, `check:data` and the focused Vitest files pass.
-`solve-selection.spec.ts` passes in Chromium (8) and Firefox (7; the touch case needs
+`solve-selection.spec.ts` passes in Chromium (8), Firefox and WebKit (7 each; the touch case needs
 Chromium). 57 Chromium tests for the solve table, competition, phone layout, tags,
 comments, typed entry, shortcuts and accessibility pass. Not run: the full suites and
 a physical phone.
