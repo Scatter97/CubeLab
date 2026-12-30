@@ -81,8 +81,7 @@
   color: var(--danger);
 }
 
-/* Never interpolate digit positions or phase colors, including when the
-   reduced-motion rule gives all elements a nonzero transition duration. */
+/* Never interpolate digit positions or phase colors. */
 .timer-display, .timer-display *, .inspection-cue {
   transition-property: none;
 }

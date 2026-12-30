@@ -475,7 +475,9 @@
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* A tiny duration would give every element a transition, and WebKit then
+       leaves inherited colors on the old theme after a theme change. */
+    transition: none !important;
   }
 }
 

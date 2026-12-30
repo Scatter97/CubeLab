@@ -113,6 +113,20 @@ let scramblePrefetchEnabled = true
 const KEEP_SEEDED_WORKER = new Set([
   '333', '333oh', '333bf', '333mbf', '444', '444bf', 'fto', 'kilominx',
 ])
+
+/**
+ * Fewest Moves scrambles begin and end with these moves.
+ * cubing.js searches for the whole sequence in WebAssembly, which usually takes
+ * about a second but can pass the 20-second deadline. Placing the same moves
+ * around its ordinary random-state 3×3 scramble takes a fraction of a second.
+ */
+const FEWEST_MOVES_ENDS = "R' U' F"
+
+/** Whether no move of the 3×3 scramble would merge with the moves around it. */
+function fitsFewestMovesEnds(scramble: string): boolean {
+  return !/^[FB]/.test(scramble) && !/[RL][2']?$/.test(scramble)
+}
+
 let seededWorker: Worker | null = null
 let seededSearchWorkerUrl = ''
 
@@ -445,6 +459,17 @@ async function generateScrambleForRequest(
       legs.push(getEventLabel(leg) + ' · ' + await generateOne(leg, legs.length))
     }
     return joinMultiScramble(legs)
+  }
+  if (request.event === '333fm') {
+    // About four in nine scrambles fit. The attempt number gives each try of a
+    // seeded scramble its own random numbers.
+    for (let attempt = 0; ; attempt += 1) {
+      ensureRunning()
+      const scramble = await generateOne(request.event, attempt)
+      if (fitsFewestMovesEnds(scramble)) {
+        return `${FEWEST_MOVES_ENDS} ${scramble} ${FEWEST_MOVES_ENDS}`
+      }
+    }
   }
   if (definition?.scrambleFormat !== 'multi-cube') return generateOne()
 

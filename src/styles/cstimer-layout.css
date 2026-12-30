@@ -646,8 +646,7 @@
     font-size: clamp(12px, calc(clamp(1.02rem, 1.45vw, 1.4rem) * var(--scramble-scale, 1)), 96px);
     /* Large text needs less leading; ease into it so a drag starts unchanged. */
     line-height: clamp(1.4, 2.65 - var(--scramble-scale, 1), 1.65);
-    /* Reduced motion gives every property a brief transition, which would hide
-       the new size from the fit measurement. */
+    /* A transition would hide the new size from the fit measurement. */
     transition-property: none;
   }
 

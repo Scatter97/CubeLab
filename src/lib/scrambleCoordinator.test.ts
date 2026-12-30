@@ -126,6 +126,17 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+describe('Fewest Moves scrambles', () => {
+  it('puts the fixed moves around the first 3×3 scramble they do not merge with', async () => {
+    for (const scramble of ["F2 U R D' L2 U", "B U R D' L2 U", "U R D' L2 F R'", "U R D' F L2", "D2 L' B U2 R F"]) {
+      mocks.randomScrambleForEvent.mockResolvedValueOnce(algorithm(scramble))
+    }
+
+    await expect(generateScramble('333fm')).resolves.toBe("R' U' F D2 L' B U2 R F R' U' F")
+    expect(mocks.randomScrambleForEvent.mock.calls).toEqual(Array(5).fill(['333']))
+  })
+})
+
 describe('scramble request ownership', () => {
   it('serializes overlapping requests and releases only the completed request workers', async () => {
     const first = deferred<{ toString: () => string }>()
@@ -754,12 +765,23 @@ describe('seeded scrambles', () => {
     expect(worker?.url).toContain('seededSearchWorker')
     expect(JSON.parse(worker?.options?.name ?? '')).toEqual({
       entry: 'https://example.test/search-worker-entry.js',
-      key: 'cubelab/1/friday/333/1/0',
+      key: 'cubelab/2/friday/333/1/0',
     })
-    expect(worker?.posted).toContainEqual({ cubelabSeedKey: 'cubelab/1/friday/333/2/0' })
+    expect(worker?.posted).toContainEqual({ cubelabSeedKey: 'cubelab/2/friday/333/2/0' })
     expect(mocks.setSearchDebug).toHaveBeenCalledWith(
       expect.objectContaining({ scramblePrefetchLevel: 'none' }),
     )
+  })
+
+  it('gives each try of a Fewest Moves scramble its own key', async () => {
+    const scrambles = ["F2 U R D' L2 U", "D2 L' B U2 R F"]
+    mocks.randomScrambleForEvent.mockImplementation(async () => {
+      createSearchWorker()
+      return algorithm(scrambles.shift()!)
+    })
+    await expect(generateScramble('333fm', seeded(1))).resolves.toBe("R' U' F D2 L' B U2 R F R' U' F")
+    expect(FakeWorker.instances).toHaveLength(1)
+    expect(FakeWorker.instances[0]?.posted).toContainEqual({ cubelabSeedKey: 'cubelab/2/friday/333fm/1/1' })
   })
 
   it('uses a new worker for every WebAssembly scramble', async () => {

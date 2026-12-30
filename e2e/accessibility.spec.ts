@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { chooseTestOption } from './interactions'
+import { chooseTestOption, settleColors } from './interactions'
 
 test.describe('accessibility audit', () => {
   test('main view has no serious axe violations', async ({ page }) => {
@@ -39,6 +39,7 @@ test.describe('accessibility audit', () => {
     await dialog.waitFor()
     await chooseTestOption(page, 'theme-setting', 'dark')
 
+    await settleColors(page)
     const settingsResults = await new AxeBuilder({ page }).analyze()
     expect(
       settingsResults.violations.filter(

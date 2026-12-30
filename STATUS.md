@@ -5,6 +5,30 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## 3×3 FM scrambles and reduced-motion colors — 2026-12-30 (not released)
+
+**3×3 FM.** The cubing.js FM search took 0.1 to 16.6 seconds in 47 Node timings on the
+primary computer and could pass the 20-second deadline. FM now puts `R' U' F` around an ordinary random-state 3×3
+scramble, retrying until neither end merges with those moves. FM seeds would give
+different scrambles, so `SEED_VERSION` is 2 and every saved scramble was made again.
+Codes ending in `.1` are refused with the existing message.
+
+**Reduced motion.** The global rule gave every element a 0.01 ms transition on all
+properties. After theme changes, WebKit could leave text in the old theme's color. The
+rule is now `transition: none`.
+
+**Verification** — typecheck, lint (0 errors), `check:data` (425) and the full Vitest suite
+pass, except one Settings case that timed out under load and passed alone. WebKit
+"chart-heavy" failed 8 of 8 before and passed 8 of 8 after. It takes 28 to 38 seconds with
+four workers, so its limit is now 90 seconds. Desktop and mobile FM solves passed 36 of 36
+across the three browsers. The FM seed case passed 17 of 18; one Firefox run never opened
+the tool panel, and 8 more passed. All seed cases passed in the three browsers. The
+accessibility dark-theme case caught a button mid-fade once in WebKit; it now waits for
+colors to settle and passed 8 of 8.
+
+Not fixed: WebKit `statistics.spec.ts` "wraps complete metric groups" is flaky with and
+without this change. Not run: the rest of the Playwright suite, a physical iPhone or Mac.
+
 ## Installed app icons — 2026-12-30 (0.28.261230:1)
 
 The PNG app icons were blurry enlargements that lost the cube's shading, and

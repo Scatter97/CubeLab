@@ -1,14 +1,15 @@
 import { isSiteResetInProgress } from './siteReset'
 
 /**
- * The version every seed code carries, such as the 1 in `friday.1`. Two copies
+ * The version every seed code carries, such as the 2 in `friday.2`. Two copies
  * of CubeLab give the same scrambles only when this matches.
  *
  * Raise it whenever a seed starts giving a different scramble for any event:
  * after a cubing.js update that changes `tests/fixtures/seed-scrambles.json`, or after an
- * edit to `seededRandom.ts`, `practiceScramble.ts` or `seededScrambleKey`.
+ * edit to `seededRandom.ts`, `practiceScramble.ts`, `seededScrambleKey` or the
+ * Fewest Moves scrambles in `scramble.ts`. Version 2 changed Fewest Moves.
  */
-export const SEED_VERSION = 1
+export const SEED_VERSION = 2
 
 /**
  * The cubing.js release SEED_VERSION was checked against. A unit test fails
@@ -34,7 +35,7 @@ export function formatSeedCode(seed: string, version = SEED_VERSION): string {
   return `${seed}.${version}`
 }
 
-/** Reads `friday` or a full code such as `friday.1`. Case and outer spaces are ignored. */
+/** Reads `friday` or a full code such as `friday.2`. Case and outer spaces are ignored. */
 export function parseSeedCode(text: string): SeedCodeResult {
   const match = /^([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.(\d{1,6}))?$/.exec(
     text.trim().toLowerCase().replace(/[\s_]+/g, '-'),

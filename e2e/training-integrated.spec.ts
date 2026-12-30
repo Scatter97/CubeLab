@@ -392,6 +392,8 @@ test('integrated legacy and named history survives capture, end, reload, review,
 })
 
 test('chart-heavy legacy and active history renders reports and Algorithms across themes, viewports, keyboard and touch', async ({ page }) => {
+  // Two audits and ten theme and size changes take about 30 seconds in WebKit.
+  test.setTimeout(90_000)
   await page.setViewportSize({ width: 1440, height: 900 })
   const seeded = buildChartHistory(Date.now())
   await seed(page, seeded)

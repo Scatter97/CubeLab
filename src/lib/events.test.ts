@@ -77,7 +77,7 @@ describe('event registry', () => {
       minx: 'minx',
       fto: 'fto',
       '333bf': '333bf',
-      '333fm': '333fm',
+      '333fm': '333',
       '444bf': '444bf',
       '555bf': '555bf',
       '333mbf': '333mbf',

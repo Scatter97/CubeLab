@@ -786,6 +786,11 @@ These are current boundaries; dated repair details are in the
   scramble bar, but nothing can warn them. Seeded scrambles can be looked up in
   advance by anyone who knows the seed, and saved solves do not record it.
   Stopping a seed or changing its number needs the **Seeded Scrambles** tool.
+- **3×3 FM scrambles are ordinary random-state 3×3 scrambles with `R' U' F` at both
+  ends.** CubeLab discards a scramble whose first or last move would merge with those
+  moves. That skips some cube positions, so FM positions are not exactly equally
+  likely. The cubing.js FM search does not have this limit, but it could take longer
+  than the 20-second deadline.
 - **Scramble workers are serialized, timed, and released per request.**
   `cubing.js` has no public terminate or replacement call for its cached search
   worker. CubeLab therefore serializes scramble generation, gives every active
