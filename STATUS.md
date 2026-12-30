@@ -1,9 +1,21 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.29.261230:0`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.29.261230:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## No comment box during a solve — 2026-12-30 (0.29.261230:1)
+
+The solve menu, with its comment box, closes when a solve starts and cannot open until
+it ends; a typed draft is saved. Type to comment and the solve window also stay closed
+between a press and the tab lock the timer waits for, and the PB card notification does
+not open the card over a solve.
+
+**Verification** — typecheck, lint (0 errors), `check:data` and focused Vitest pass.
+Chromium passes the quick comment, PB card, multi-tab timing, csTimer solves, solve tags
+and timer specs. Every enabled control was also clicked during a solve in each layout and
+no window opened. Not run: Firefox, WebKit and the full suites.
 
 ## Current backup — 2026-12-30 (0.29.261230:0)
 
