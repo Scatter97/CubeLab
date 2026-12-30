@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.32.261230:1`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.33.261230:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Recent tags as pills — 2026-12-30 (not released)
+## Recent tags as pills — 2026-12-30 (0.33.261230:0)
 
 Every solve menu shows the tags used last as **+ name** pills, and a **+** pill that opens the
 box for a new one, so **Add tags** is gone from the action menu. `recentTags` in
@@ -16,11 +16,14 @@ blindfolded, always offer `OLL Skip` and `PLL Skip` among them (`hasLastLayerSte
 matter in tags (owner decision). Sessions stay v10; the note is in
 `tests/fixtures/storage/README.md`.
 
-**Verification** — typecheck, lint (0 errors) and the full Vitest suite (2,865 in 233 files) pass.
-Chromium passes `solve-tags`, `cstimer-solves`, `quick-comment`, `solve-selection`,
-`session-management`, `phased-sessions`, `phone-layout`, `accessibility`, `competition`, `pb-card`
-and `analytics` (118). Looked at in light and dark at 1280, 412 and 360 pixels wide, in all three
-solve menus. Not run: Firefox, WebKit, the rest of the Playwright suite and a real phone.
+**Verification** — typecheck, lint (0 errors), `check:data` (426) and the full Vitest suite
+(2,871 in 234 files) pass. Chromium passes `solve-tags`, `keyboard-focus`, `cstimer-solves`,
+`quick-comment`, `session-management`, `phased-sessions`, `phone-layout`, `accessibility`,
+`competition`, `pb-card`, `analytics` and `about`. In `solve-selection`, the phone press-and-hold
+test fails most runs at its last step, a tap that should open the menu just after a scroll. It
+fails the same way on 0.32.261230:1 (15 of 16 runs), so it predates this release and is open.
+Looked at in light and dark at 1280, 412 and 360 pixels wide, in all three solve menus. Not run:
+Firefox, WebKit, the rest of the Playwright suite and a real phone.
 
 ## Keyboard after a click — 2026-12-30 (0.32.261230:1)
 

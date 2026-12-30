@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.33.261230:0",
+    "title": "Recent tags in one press",
+    "changes": [
+      "The menu of a solve shows five tags right away, last used first. Press one to add it, or press the last + to type a new tag.",
+      "OLL Skip and PLL Skip are always among them on cubes from 3×3 up, except blindfolded.",
+      "Enter adds a tag and closes the menu. A click on a tag keeps the menu open, so you can add several.",
+      "Capital letters now matter in tags: Pop and pop are two different tags. Tags you already saved keep their spelling."
+    ]
+  },
+  {
     "version": "0.32.261230:1",
     "title": "Space starts the timer after a click",
     "changes": [
