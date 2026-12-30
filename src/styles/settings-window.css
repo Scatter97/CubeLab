@@ -673,3 +673,35 @@
 @media (max-width: 520px) {
   .settings-hold .hold-presets { grid-template-columns: 1fr; }
 }
+
+.tag-rename-list {
+  max-height: 260px;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.tag-rename-list > .settings-row { flex-direction: row; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.tag-rename-list .solve-tag { min-height: 22px; border-radius: 11px; }
+.tag-rename-list .solve-tag + .settings-row-description { margin-left: auto; white-space: nowrap; }
+.tag-rename-form { display: flex; flex: 1 1 100%; gap: 6px; min-width: 0; }
+.tag-rename-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 8px;
+  color: var(--text);
+  font-size: var(--type-body);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+}
+.tag-rename-form + .settings-row-description { flex: 1 1 100%; }
+.settings-dialog .tag-rename-status {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}

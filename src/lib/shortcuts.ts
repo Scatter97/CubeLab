@@ -16,7 +16,7 @@ export const SHORTCUT_HELP: readonly { keys: string; label: string }[] = [
   { keys: 'Ctrl+Shift+2', label: 'Set the last solve to +2' },
   { keys: 'Ctrl+Shift+3', label: 'Set the last solve to DNF' },
   { keys: 'Ctrl+Shift+Backspace', label: 'Delete the last solve' },
-  { keys: 'Ctrl+Z', label: 'Undo the last result change or deletion' },
+  { keys: 'Ctrl+Z', label: 'Undo the last result change, deletion or tag rename' },
   { keys: 'Ctrl+Shift+←', label: 'Last scramble' },
   { keys: 'Ctrl+Shift+→', label: 'Next scramble' },
 ]

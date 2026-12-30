@@ -13,8 +13,8 @@ import type {
 } from '../types'
 import { createId } from './id'
 import { parsePhases, sessionPhases, solveForSession } from './phases'
-import { mergeSolveFields } from './solveMerge'
-import { withTag } from './solveTags'
+import { mergeSolveFields, solveFieldTime } from './solveMerge'
+import { normalizeTag, reapplyTags, renameInTags, withTag } from './solveTags'
 import { effectiveTimeMs } from './stats'
 import { unionCustomEvents } from './customEvents'
 import { SESSION_PREFERENCE_KEYS } from './sessionPreferenceKeys'
@@ -937,6 +937,80 @@ export function setSolveTag(
   editorId = 'legacy',
 ): SessionsData {
   return editSolveField(data, solveId, 'tags', (solve) => withTag(solve, tag, present), now, editorId)
+}
+
+/** The tags of one solve before and after a rename. */
+export interface TagChange {
+  id: string
+  before: readonly string[]
+  after: readonly string[]
+}
+
+/**
+ * Replaces the tags of many solves at once. The time each list was last changed
+ * moves by only 1 ms: enough to win over an older copy of the solve, without
+ * making every renamed tag look recently used.
+ */
+function replaceTags(
+  data: SessionsData, change: (solve: Solve) => readonly string[] | null, now: number, editorId: string,
+): SessionsData {
+  let changed = false
+  const sessions = data.sessions.map((session) => {
+    let touched = false
+    const solves = session.solves.map((solve) => {
+      const tags = change(solve)
+      if (!tags) return solve
+      touched = true
+      const { tags: _tags, ...rest } = solve
+      const next: Solve = {
+        ...rest,
+        updatedAt: now,
+        fieldUpdates: {
+          ...(solve.fieldUpdates ?? {}),
+          tags: { updatedAt: solveFieldTime(solve, 'tags') + 1, editorId },
+        },
+        ...(tags.length > 0 ? { tags: [...tags] } : {}),
+      }
+      return next
+    })
+    if (!touched) return session
+    changed = true
+    return { ...session, solves, updatedAt: now }
+  })
+  return changed ? { ...data, sessions } : data
+}
+
+/** Renames a tag on every solve that has it, in all sessions. */
+export function renameTag(
+  data: SessionsData, from: string, to: string, now = Date.now(), editorId = 'legacy',
+): { data: SessionsData; changes: TagChange[] } | null {
+  const name = normalizeTag(to)
+  if (!name) return null
+  const changes: TagChange[] = []
+  const next = replaceTags(data, ({ id, tags }) => {
+    if (!tags) return null
+    const after = renameInTags(tags, from, name)
+    if (after.join() === tags.join()) return null
+    changes.push({ id, before: tags, after })
+    return after
+  }, now, editorId)
+  return changes.length > 0 ? { data: next, changes } : null
+}
+
+/** Takes a rename back on the solves it changed. Tags added or removed since then stay that way. */
+export function undoTagRename(
+  data: SessionsData, changes: readonly TagChange[], now = Date.now(), editorId = 'legacy',
+): SessionsData {
+  const byId = new Map(changes.map((change) => [change.id, change]))
+  return replaceTags(data, ({ id, tags = [] }) => {
+    const change = byId.get(id)
+    if (!change) return null
+    // The new name was removed since, so there is nothing to name back.
+    const added = change.after.filter((tag) => !change.before.includes(tag))
+    if (!added.every((tag) => tags.includes(tag))) return null
+    const restored = reapplyTags(change.after, change.before, tags)
+    return restored.join() === tags.join() ? null : restored
+  }, now, editorId)
 }
 
 /** Marks a session unofficial (left out of Analytics) or official again. */

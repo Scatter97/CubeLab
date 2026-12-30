@@ -19,6 +19,7 @@ import { AnalyticsSectionEditor } from './AnalyticsSectionEditor'
 import { AnalyticsTagFilter } from './AnalyticsTagFilter'
 import { PhaseTimes } from './PhaseTimes'
 import { ScrambleMoves } from './ScrambleMoves'
+import { renameInTags } from '../lib/solveTags'
 import { TagList } from './SolveTags'
 import { RangeCalendar } from './RangeCalendar'
 import {
@@ -1801,6 +1802,8 @@ interface AnalyticsPageProps {
   onChange: (next: Partial<Settings>) => void
   onStartTraining?: () => void
   hidden?: boolean
+  /** The last tag renamed in Settings, so a filter on it follows. */
+  renamedTag?: { from: string; to: string } | null
 }
 
 export default function AnalyticsPage({
@@ -1809,6 +1812,7 @@ export default function AnalyticsPage({
   settings,
   onChange,
   onStartTraining,
+  renamedTag = null,
   hidden,
 }: AnalyticsPageProps) {
   const localDay = useLocalDayRefresh()
@@ -1837,6 +1841,14 @@ export default function AnalyticsPage({
   const [filters, setFilters] = useState<AnalyticsFilters>(() =>
     createAnalyticsFilters(initialEvent),
   )
+  const [followedTag, setFollowedTag] = useState(renamedTag)
+  if (renamedTag !== followedTag) {
+    setFollowedTag(renamedTag)
+    if (renamedTag) {
+      const { from, to } = renamedTag
+      setFilters((current) => ({ ...current, tags: renameInTags(current.tags, from, to) }))
+    }
+  }
   const [filtersOpen, setFiltersOpen] = useState(
     () =>
       typeof window === 'undefined' ||

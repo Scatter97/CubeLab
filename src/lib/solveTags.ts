@@ -50,6 +50,10 @@ export function countTags(solves: Iterable<Pick<Solve, 'tags'>>): TagCount[] {
   return [...counts.values()].sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
 }
 
+export function countSessionTags(sessions: readonly Session[]): TagCount[] {
+  return countTags(sessions.flatMap((session) => session.solves))
+}
+
 /**
  * Every tag in use, last used first. A solve records when its tags last changed;
  * imported ones count from the solve itself. Later tags on one solve are newer.
@@ -100,4 +104,38 @@ export function withTag(solve: Solve, tag: string, present: boolean): Solve | nu
   const { tags: _tags, ...rest } = solve
   const left = tags.filter((candidate) => candidate !== name)
   return left.length > 0 ? { ...rest, tags: left } : rest
+}
+
+const sameTags = (left: readonly string[], right: readonly string[]) => left.join() === right.join()
+
+/** `tags` with one renamed in place. It joins the new name where both are present. */
+export function renameInTags(tags: readonly string[], from: string, to: string): string[] {
+  return [...new Set(tags.map((tag) => tag === from ? to : tag))]
+}
+
+/** Repeats the change from `before` to `after` on tags that may have changed since. */
+export function reapplyTags(before: readonly string[], after: readonly string[], current: readonly string[]): string[] {
+  if (sameTags(before, current)) return [...after]
+  const removed = before.filter((tag) => !after.includes(tag))
+  const added = after.filter((tag) => !before.includes(tag))
+  return parseTags([...current.filter((tag) => !removed.includes(tag)), ...added])
+}
+
+export interface TagRenamePlan {
+  from: string
+  to: string
+  /** Solves that have the old name. */
+  count: number
+  /** The other tag that already has the new name, which the two become. */
+  joins: TagCount | null
+}
+
+/** What renaming would do, or null when there is nothing to rename. */
+export function planTagRename(sessions: readonly Session[], from: string, typed: string): TagRenamePlan | null {
+  const name = normalizeTag(typed)
+  const counts = countSessionTags(sessions)
+  const old = counts.find(({ tag }) => tag === from)
+  if (!name || !old || name === from) return null
+  const joins = counts.find(({ tag }) => tag === name) ?? null
+  return { from, to: name, count: old.count, joins }
 }

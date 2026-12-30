@@ -1,6 +1,7 @@
 import type { Session, SessionsData, Solve } from '../../types'
 import { TRAINING_SETS, type PerTrainingSet, type TrainingData, type TrainingSetId } from '../training/types'
 import { trainingOutcome } from '../training/results'
+import { reapplyTags } from '../solveTags'
 import { canonicalJson } from './blocks'
 
 export function same(a: unknown, b: unknown): boolean {
@@ -41,6 +42,12 @@ function byId<T extends { id: string }>(
 function solveChange(base: Solve, edit: Solve, current: Solve): Solve {
   const result = fields(base, edit, current)
   if (edit.fieldUpdates) result.fieldUpdates = fields(base.fieldUpdates ?? {}, edit.fieldUpdates, current.fieldUpdates ?? {})
+  if (!same(base.tags, edit.tags)) {
+    // Each tag is its own edit, so a rename in one tab keeps a tag added in another.
+    const tags = reapplyTags(base.tags ?? [], edit.tags ?? [], current.tags ?? [])
+    if (tags.length > 0) result.tags = tags
+    else delete result.tags
+  }
   return result
 }
 

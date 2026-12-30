@@ -5,6 +5,23 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Renaming tags — 2026-12-30 (not released)
+
+**Settings → Statistics → Tags** lists every tag and renames one on all its solves, in all
+sessions, in one save. A name already in use asks first, because the two tags become one. Undo
+and Ctrl+Z restore exactly the solves that changed and keep later tag edits. Two tabs merge tag
+edits one tag at a time (`src/lib/repository/tabChanges.ts`), so a rename keeps a tag added in
+another tab. The time of a solve's last tag edit moves by 1 ms only, so renamed tags do not all
+look recent. No schema changes.
+
+**Verification** — typecheck, lint (0 errors), `check:data` (426) and the full Vitest suite
+(2,869 in 234 files) pass. Chromium passes `tag-rename`, `solve-tags` (with its backup and
+restore case), `accessibility`, `shortcuts`, `single-tab`, `analytics`, `cross-tab-timing`,
+`storage-safety` and `phone-layout` (75). `tag-rename` also passes in Firefox and WebKit.
+Renaming a tag on 8,000 solves took 0.6 to 1.3 seconds. Looked at in light, dark and phone
+sizes. These ran before the rebase onto 0.32.261230:1. Not run: the rest of the Playwright
+suite and a real phone.
+
 ## Recent tags as pills — 2026-12-30 (0.33.261230:0)
 
 Every solve menu shows the tags used last as **+ name** pills, and a **+** pill that opens the

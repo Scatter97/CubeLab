@@ -37,6 +37,7 @@ import {
   confirmImportContent,
   confirmResetAllSolvesContent,
   confirmSiteResetContent,
+  confirmTagMergeContent,
   type ConfirmContent,
 } from './components/confirmContent'
 import { ScramblePanel } from './components/ScramblePanel'
@@ -75,6 +76,7 @@ import { useSettings } from './hooks/useSettings'
 import { ExperimentalUiProvider } from './hooks/useExperimentalUi'
 import { OpenAboutContext } from './hooks/useOpenAbout'
 import { SolveTagsContext } from './hooks/useSolveTags'
+import { useTagRename } from './hooks/useTagRename'
 import { useTheme } from './hooks/useTheme'
 import { useToolPanels } from './hooks/useToolPanels'
 import { readShowUpcomingCase, saveTrainingPresentation, TRAINING_UPCOMING_CASE_KEY } from './lib/training/statisticsPreferences'
@@ -247,6 +249,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     setComment,
     getTags,
     setTag,
+    renameTag,
+    undoTagRename,
     setInspection,
     setUnofficial,
     deleteSolve,
@@ -1219,6 +1223,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     activeSessionId, solves, setPenalty, handleNotify,
   )
 
+  const tagRename = useTagRename({
+    renameTag, undoTagRename, storageHealthy, timerStatus: timer.state.status, settingsOpen, undoStack, notify: handleNotify,
+  })
+  const { asking: tagMerge, cancel: cancelTagMerge, save: saveTagRename } = tagRename
+
   const handleSetPenalty = useCallback(
     (id: string, penalty: Penalty, saved?: { message: string; actionLabel?: string; onAction?: () => void }) => {
       whenSettled(setPenaltyWithUndo(id, penalty), (ok) => {
@@ -1609,13 +1618,15 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const cancelConfirm = useCallback(() => {
     const cancelledImport = pendingImport !== null
     cancelRemoval()
+    cancelTagMerge()
     setSiteResetOpen(false)
     cancelImport()
     if (cancelledImport) restoreHeaderSettingsFocus()
-  }, [cancelImport, cancelRemoval, pendingImport, restoreHeaderSettingsFocus, setSiteResetOpen])
+  }, [cancelImport, cancelRemoval, cancelTagMerge, pendingImport, restoreHeaderSettingsFocus, setSiteResetOpen])
 
   const confirmContent = useMemo<ConfirmContent | null>(() => {
     if (siteReset.open) return confirmSiteResetContent(siteReset.confirm)
+    if (tagMerge) return confirmTagMergeContent(tagMerge, () => { void saveTagRename(tagMerge) })
     if (deleteAllOpen) return confirmDeleteAllSessionsContent(sessions.length, totalSolveCount, confirmDeleteAllSessions)
     if (resetAllOpen) return confirmResetAllSolvesContent(sessions.length, totalSolveCount, confirmResetAll)
     if (pendingImport) {
@@ -1642,11 +1653,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     resetAllOpen,
     importChanged,
     savedTrainingData,
+    saveTagRename,
     sessionToDelete,
     sessions,
     siteReset.confirm,
     siteReset.open,
     solves.length,
+    tagMerge,
     totalSolveCount,
   ])
 
@@ -1856,6 +1869,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       onStartTraining={openTrainingHub}
       onHistory={setTrainingArchive}
       onOpenRecap={handleOpenRecap}
+      renamedTag={tagRename.renamed}
     />
   )
 
@@ -2367,6 +2381,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             saveTimerSwipes(on)
           },
         }}
+        tags={{ sessions, status: tagRename.status, onRename: tagRename.request }}
         backupContent={<Suspense fallback={<p role="status">Loading backup controls…</p>}>{localFiles}</Suspense>}
         backupBusy={localBackupBusy || driveBusy}
         closeLocked={localBackupBusy || (driveBusy && !driveBackup.backingUp)}

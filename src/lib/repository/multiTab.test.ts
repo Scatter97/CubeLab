@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SessionsData } from '../../types'
 import { recordDeletion } from '../localDeletions'
 import { applyPendingCompletionToRepository, bufferAcceptedSolve, loadPendingCompletion } from '../pendingCompletion'
-import { addSolve, removeSolve, setSolveComment, setSolvePenalty, setSolveTag, splitSession } from '../sessions'
+import { addSolve, removeSolve, setSolveComment, renameTag, setSolvePenalty, setSolveTag, splitSession } from '../sessions'
 import { getApplicationRepository, installApplicationRepository } from './authority'
 import { solveBlockKey } from './blocks'
 import { createMemoryIdb } from './memoryIdb'
@@ -358,4 +358,20 @@ it('blocks a stale tab even if it missed the native replacement notification', a
   await a.saveSessions(append(a.getSessionsData(), 'after'))
   expect(await b.saveSessions(append(b.getSessionsData(), 'stale'))).toBe(false)
   expect((await open()).getSessionsData().sessions[0]!.solves.map(s => s.id)).toEqual(['after','replacement'])
+})
+
+it('keeps tags other tabs add while one tab renames, and never brings the old name back', async () => {
+  const { open } = await setup()
+  const a = await open()
+  await a.saveSessions(append(append(a.getSessionsData(), 'one'), 'two'))
+  await a.saveSessions(setSolveTag(setSolveTag(a.getSessionsData(), 'one', 'old', true), 'two', 'old', true))
+  const b = await open()
+  const c = await open()
+  await b.saveSessions(setSolveTag(b.getSessionsData(), 'one', 'before', true))
+  const base = a.getSessionsData()
+  expect(await a.saveSessions(renameTag(base, 'old', 'new')!.data, base)).toBe(true)
+  await c.saveSessions(setSolveTag(c.getSessionsData(), 'two', 'after', true))
+  const solves = (await open()).getSessionsData().sessions[0]!.solves
+  expect(solves.find(s => s.id === 'one')!.tags).toEqual(['before', 'new'])
+  expect(solves.find(s => s.id === 'two')!.tags).toEqual(['new', 'after'])
 })

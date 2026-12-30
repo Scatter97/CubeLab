@@ -35,6 +35,9 @@ function getFieldUpdate(solve: Solve, field: SolveMergeField): FieldUpdate {
   return { updatedAt: fallbackTime, editorId: 'legacy' }
 }
 
+/** When this field of the solve last changed. */
+export const solveFieldTime = (solve: Solve, field: SolveMergeField): number => getFieldUpdate(solve, field).updatedAt
+
 function pickFieldWinner(local: Solve, remote: Solve, field: SolveMergeField): 'local' | 'remote' {
   const localUpdate = getFieldUpdate(local, field)
   const remoteUpdate = getFieldUpdate(remote, field)

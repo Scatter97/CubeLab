@@ -3,6 +3,7 @@ import { Alert } from '@/components/ui/elements'
 import type { Backup } from '../lib/backup'
 import { formatSolveCount } from '../lib/format'
 import { countSolves } from '../lib/sessions'
+import type { TagRenamePlan } from '../lib/solveTags'
 import { summarizeTrainingData } from '../lib/training/backupSection'
 import type { TrainingData } from '../lib/training/types'
 import type { Session } from '../types'
@@ -126,6 +127,23 @@ export function confirmResetAllSolvesContent(sessionCount: number, solveCount: n
     cancelLabel: 'Cancel reset',
     confirmLabel: 'Reset all solve data',
     holdToConfirm: true,
+    onConfirm,
+  }
+}
+
+export function confirmTagMergeContent({ from, to, count, joins }: TagRenamePlan, onConfirm: () => void): ConfirmContent {
+  return {
+    eyebrow: 'Tags',
+    title: `Merge “${from}” into “${to}”?`,
+    description: (
+      <>
+        “{to}” already exists on {formatSolveCount(joins?.count ?? 0)}. This changes{' '}
+        <strong>{formatSolveCount(count)}</strong> from “{from}” to “{to}”, and the two become one
+        tag. Renaming it later will not separate them. You can press Undo right after.
+      </>
+    ),
+    cancelLabel: 'Cancel',
+    confirmLabel: 'Merge tags',
     onConfirm,
   }
 }

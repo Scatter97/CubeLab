@@ -9,6 +9,9 @@ import {
   parseTags,
   recentTags,
   SKIP_TAGS,
+  planTagRename,
+  reapplyTags,
+  renameInTags,
   STARTER_TAGS,
   suggestTags,
   withTag,
@@ -122,5 +125,33 @@ describe('two copies of a solve', () => {
     const one = solve(['a'], at(5))
     const two = solve(['b'], at(5))
     expect(mergeSolveFields(one, two).tags).toEqual(mergeSolveFields(two, one).tags)
+  })
+})
+
+describe('renaming', () => {
+  it('renames in place and joins a tag that is already there', () => {
+    expect(renameInTags(['a', 'old', 'b'], 'old', 'new')).toEqual(['a', 'new', 'b'])
+    expect(renameInTags(['old', 'b', 'new'], 'old', 'new')).toEqual(['new', 'b'])
+    expect(renameInTags(['new', 'old'], 'old', 'new')).toEqual(['new'])
+  })
+
+  it('repeats a change without losing tags added meanwhile', () => {
+    expect(reapplyTags(['a'], ['b'], ['a'])).toEqual(['b'])
+    expect(reapplyTags(['a'], ['b'], ['a', 'x'])).toEqual(['x', 'b'])
+    expect(reapplyTags(['b'], ['a', 'b'], ['b', 'x'])).toEqual(['b', 'x', 'a'])
+  })
+
+  it('plans only real changes and says when two tags would become one', () => {
+    const sessions = [{ id: 's', name: 'S', event: '333', createdAt: 1, updatedAt: 1, solves: [solve(['old', 'pop']), solve(['pop'])] }]
+    expect(planTagRename(sessions, 'old', ' , ')).toBeNull()
+    expect(planTagRename(sessions, 'old', 'old ')).toBeNull()
+    expect(planTagRename(sessions, 'gone', 'new')).toBeNull()
+    expect(planTagRename(sessions, 'old', ' new, name ')).toEqual({ from: 'old', to: 'new name', count: 1, joins: null })
+    // Capital letters matter: another spelling is another tag, and may be in use already.
+    expect(planTagRename(sessions, 'old', 'Pop')).toEqual({ from: 'old', to: 'Pop', count: 1, joins: null })
+    const spellings = [{ ...sessions[0]!, solves: [solve(['pll skip']), solve(['PLL Skip', 'pll skip'])] }]
+    expect(planTagRename(spellings, 'pll skip', 'PLL Skip')).toEqual({ from: 'pll skip', to: 'PLL Skip', count: 2, joins: { tag: 'PLL Skip', count: 1 } })
+    expect(renameInTags(['PLL Skip', 'pll skip'], 'pll skip', 'PLL Skip')).toEqual(['PLL Skip'])
+    expect(planTagRename(sessions, 'old', 'pop')).toEqual({ from: 'old', to: 'pop', count: 1, joins: { tag: 'pop', count: 2 } })
   })
 })

@@ -31,6 +31,7 @@ import { BetaBadge } from './BetaBadge'
 import { CubeColorSettings } from './CubeColorSettings'
 import { InspectionVoiceSetting } from './InspectionVoiceSetting'
 import { PersonalBestSettings } from './PersonalBestSettings'
+import { TagSettings, type TagSettingsProps } from './TagSettings'
 import { SettingRow, SettingSelect, SettingToggle } from './SettingRow'
 import { ShortcutSettings } from './ShortcutSettings'
 import { SwipeSettings } from './SwipeSettings'
@@ -291,6 +292,7 @@ interface SettingsDialogProps {
   bluetooth?: { active: boolean; status: string; onChoose: (on: boolean) => void }
   /** Swipes on the phone timer, which are kept on this device only. */
   swipes?: { enabled: boolean; onChange: (enabled: boolean) => void }
+  tags?: TagSettingsProps
   backupContent: ReactNode
   backupBusy?: boolean
   /** False lets this window close although a backup is running. */
@@ -330,6 +332,7 @@ export function SettingsDialog({
   onChange,
   bluetooth,
   swipes,
+  tags,
   backupContent,
   backupBusy = false,
   closeLocked = backupBusy,
@@ -402,6 +405,7 @@ export function SettingsDialog({
           onChange={onChange}
           bluetooth={bluetooth}
           swipes={swipes}
+          tags={tags}
           backupContent={backupContent}
           backupBusy={backupBusy}
           closeLocked={closeLocked}
@@ -439,6 +443,7 @@ function SettingsContent({
   onChange,
   bluetooth,
   swipes,
+  tags,
   backupContent,
   backupBusy = false,
   closeLocked = backupBusy,
@@ -1196,6 +1201,8 @@ function SettingsContent({
               description="Open the csTimer dialog when you click a solve in any panel style. Turn this off to use CubeLab’s usual menu. Desktop only."
               {...toggle('csTimerSolveMenu')} />
           </section>
+
+          {tags ? <TagSettings {...tags} /> : null}
 
           <section className="settings-section" aria-labelledby="settings-trend-title">
             <h4 className="settings-subheading" id="settings-trend-title">Time Trend preferences</h4>

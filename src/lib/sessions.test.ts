@@ -27,6 +27,8 @@ import {
   removeSolves,
   restoreSolves,
   renameSession,
+  renameTag,
+  undoTagRename,
   resolveUniqueSessionNames,
   restoreSolve,
   reconcileExternalSessions,
@@ -371,6 +373,36 @@ describe('solve mutations', () => {
     const removed = setSolveTag(tagged, 'solve-2', 'lockup', false, 6, 'device')
     expect(removed.sessions[1]!.solves[0]).not.toHaveProperty('tags')
     expect(removed.sessions[1]!.solves[0]!.fieldUpdates?.tags?.updatedAt).toBe(6)
+  })
+
+  it('renames a tag in every session, changes nothing else and takes it back', () => {
+    const at = (updatedAt: number) => ({ tags: { updatedAt, editorId: 'a' } })
+    const current = data({
+      sessions: [
+        session({ solves: [solve({ tags: ['old', 'pop'], comment: 'kept', fieldUpdates: at(50) }), solve({ id: 'both', tags: ['new', 'old'] })] }),
+        session({ id: 'other', solves: [solve({ id: 'other-1', tags: ['old'] }), solve({ id: 'plain' })] }),
+        session({ id: 'untouched', solves: [solve({ id: 'u', tags: ['new'] })] }),
+      ],
+    })
+    const renamed = renameTag(current, 'old', ' new ', 1_800_000_000_000, 'device')!
+    const tags = (value: SessionsData) => value.sessions.map((item) => item.solves.map((entry) => entry.tags))
+    expect(tags(renamed.data)).toEqual([[['new', 'pop'], ['new']], [['new'], undefined], [['new']]])
+    expect(renamed.changes.map((change) => change.id)).toEqual(['solve-1', 'both', 'other-1'])
+    // Only just newer than before, so old tags do not become the last used ones.
+    expect(renamed.data.sessions[0]!.solves[0]).toEqual({
+      ...current.sessions[0]!.solves[0], tags: ['new', 'pop'], updatedAt: 1_800_000_000_000,
+      fieldUpdates: { tags: { updatedAt: 51, editorId: 'device' } },
+    })
+    expect(renamed.data.sessions[1]!.solves[1]).toBe(current.sessions[1]!.solves[1])
+    expect(renamed.data.sessions[2]).toBe(current.sessions[2])
+    expect(renameTag(current, 'missing', 'x')).toBeNull()
+    expect(renameTag(current, 'old', ' , ')).toBeNull()
+
+    expect(tags(undoTagRename(renamed.data, renamed.changes))).toEqual(tags(current))
+    // A tag added since the rename stays, and one removed since does not return.
+    const later = setSolveTag(setSolveTag(renamed.data, 'solve-1', 'late', true), 'other-1', 'new', false)
+    expect(tags(undoTagRename(later, renamed.changes))).toEqual(
+      [[['pop', 'late', 'old'], ['new', 'old']], [undefined, undefined], [['new']]])
   })
 
   it('truncates solve comments to the supported length', () => {

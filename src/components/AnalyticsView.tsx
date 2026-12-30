@@ -24,6 +24,8 @@ interface AnalyticsViewProps {
   onStartTraining: () => void
   onHistory: (request: TrainingArchiveRequest) => void
   onOpenRecap: () => void
+  /** The last tag renamed in Settings. */
+  renamedTag: { from: string; to: string } | null
 }
 
 /** The Solves and Algorithms views of Analytics, and the switch between them. */
@@ -39,6 +41,7 @@ export function AnalyticsView({
   onStartTraining,
   onHistory,
   onOpenRecap,
+  renamedTag,
 }: AnalyticsViewProps) {
   return (
     <>
@@ -67,6 +70,7 @@ export function AnalyticsView({
           settings={settings}
           onChange={onChange}
           onStartTraining={onStartTraining}
+          renamedTag={renamedTag}
           hidden={mode !== 'solves'}
         /> : null}
         {opened.algorithms ? <AlgorithmsAnalytics data={trainingData} hidden={mode !== 'algorithms'}

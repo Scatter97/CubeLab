@@ -37,6 +37,9 @@ import {
   setSessionUnofficial as setSessionUnofficialInData,
   setSolveComment as setSolveCommentInData,
   setSolveTag as setSolveTagInData,
+  renameTag as renameTagInData,
+  undoTagRename as undoTagRenameInData,
+  type TagChange,
   setSolvePenalty,
   type RemovedSolve,
 } from '../lib/sessions'
@@ -85,6 +88,9 @@ export interface UseSessionsResult {
   getTags: () => string[]
   /** Adds or removes one tag. Returns whether the edit was actually persisted. */
   setTag: (id: string, tag: string, present: boolean) => boolean | Promise<boolean>
+  /** Renames a tag on every solve. Returns what changed, or null when it was not saved. */
+  renameTag: (from: string, to: string) => TagChange[] | null | Promise<TagChange[] | null>
+  undoTagRename: (changes: readonly TagChange[]) => boolean | Promise<boolean>
   setInspection: (id: string, enabled: boolean | undefined) => void
   setUnofficial: (id: string, unofficial: boolean) => void
   setPreferences: (id: string, changes: Partial<SessionPreferences>) => void
@@ -589,6 +595,27 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     [commitPrepared, editorId],
   )
 
+  const renameTag = useCallback(
+    (from: string, to: string): TagChange[] | null | Promise<TagChange[] | null> => {
+      // One save for every solve, so a failed write changes none of them.
+      return commitPrepared<TagChange[] | null>((current) => {
+        const result = renameTagInData(current, from, to, undefined, editorId)
+        return result && { next: result.data, value: result.changes }
+      }, { requireDirectWrite: true }, null)
+    },
+    [commitPrepared, editorId],
+  )
+
+  const undoTagRename = useCallback(
+    (changes: readonly TagChange[]): boolean | Promise<boolean> => {
+      return commitPrepared((current) => ({
+        next: undoTagRenameInData(current, changes, undefined, editorId),
+        value: true,
+      }), { requireDirectWrite: true }, false)
+    },
+    [commitPrepared, editorId],
+  )
+
   const setInspection = useCallback(
     (id: string, enabled: boolean | undefined) => {
       commitEdit((current) =>
@@ -964,6 +991,8 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     setComment,
     getTags,
     setTag,
+    renameTag,
+    undoTagRename,
     setInspection,
     setUnofficial,
     setPreferences,

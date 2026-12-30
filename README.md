@@ -985,7 +985,7 @@ and wider).
 | Comment on the latest solve from the Timer page | Enable **Settings → Timer → Type to comment** and start typing while the timer is idle; press <kbd>Enter</kbd> to save and close, or click outside / press <kbd>Esc</kbd> to dismiss |
 | Set the last solve to OK, +2 or DNF | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> |
 | Delete the last solve | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Backspace</kbd> |
-| Undo a result change or deletion | <kbd>Ctrl</kbd>+<kbd>Z</kbd> |
+| Undo a result change, deletion or tag rename | <kbd>Ctrl</kbd>+<kbd>Z</kbd> |
 | Delete the last solve, add or remove its +2, or get a new scramble on a phone | Swipe left, up or down on the stopped timer |
 | Last or next scramble | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>←</kbd> or <kbd>→</kbd> |
 | Enter your own scramble | Click the pencil button beside **Next scramble**, type or paste the scramble, and press <kbd>Enter</kbd>. <kbd>Esc</kbd> or the pencil again cancels. The text is used as typed (extra spaces and line breaks collapse); it is not checked against the event's notation. **Next scramble** returns to the generated queue. |
@@ -1066,6 +1066,7 @@ and wider).
 | Open solve actions | Click a solve row or focus it and press <kbd>Enter</kbd>; the menu closes when a solve starts and stays closed until it ends |
 | Add a solve comment | Open solve actions and start typing (or choose **Add comment**); press <kbd>Enter</kbd> to save and close (<kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line) |
 | Tag a solve | Open solve actions, then press a recent tag, or press **+** and type a new one; <kbd>Enter</kbd> adds it and closes the menu, while a comma or **Add** keeps it open |
+| Rename a tag | Open **Settings → Statistics → Tags** and choose **Rename**; it changes on every solve, in all sessions |
 | Export or import a backup | Open **Settings → Data & backups → Local files** |
 | Back up or restore from Google Drive | Open **Settings → Data & backups → Google Drive backup**, connect, then choose **Back up now** or review **Restore latest** |
 | Keep older Drive backups | CubeLab keeps the newest 10 complete backups after a successful upload |
@@ -1946,7 +1947,8 @@ src/
   hooks/useModalDialog.ts Native modal lifecycle and focus containment
   hooks/useDismissablePopover.ts Outside-click, Escape and focus restoration for dropdowns
   lib/sessions.ts        Pure session, merge/split, conversion, ordering, summary, solve and comment logic
-  lib/solveTags.ts       Tag text rules, counts, suggestions and edits
+  lib/solveTags.ts       Tag text rules, counts, suggestions, edits and renames
+  hooks/useTagRename.ts  Renaming a tag everywhere, the question before two become one, and Undo
   lib/competition.ts     Competition format registry, round assignment/grouping/results and normalization
   components/competition/ Round lists and post-round attempt summary presentation
   lib/sessionCsv.ts      CSV export of one session or every session
