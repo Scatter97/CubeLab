@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.30.261230:0`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.31.261230:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Share on a new best — 2026-12-30 (not released)
+## Share on a new best — 2026-12-30 (0.31.261230:0)
 
 The message that offered the PB card is gone. The gold label above the time, which comes with
 the PB celebration, has a **Share** button that shows the card. It stays until the next solve
@@ -16,7 +16,7 @@ celebrate has no Share; solve menus keep **PB card**. The setting for the messag
 Its saved value `pbCard` stays in settings v40 unread, so no schema changes.
 
 **Verification** — typecheck, lint (0 errors), `check:data` (426) and the full Vitest suite
-(2,844 in 232 files) pass. Chromium passes `pb-celebration`, `pb-card`, `timer-swipes` and 14
+(2,857 in 233 files) pass. Chromium passes `pb-celebration`, `pb-card`, `timer-swipes` and 14
 other timer, layout, settings and accessibility specs. `pb-celebration` and `pb-card` also pass
 in Firefox and WebKit, with the clipboard test skipped there. Looked at in headless Chromium in
 light and dark, in both layouts, with typed times and at phone sizes. Not run: the rest of the

@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.31.261230:0",
+    "title": "Share a new PB",
+    "changes": [
+      "After a new best, the gold label above the time has a Share button that shows your PB card. It stays until you start the next solve.",
+      "The PB card message is gone, and so is its setting. The PB celebration choices for single, ao5 and ao12 now also decide when Share appears.",
+      "The menu of a solve that was a best still has its PB card, also with the celebration turned off."
+    ]
+  },
+  {
     "version": "0.30.261230:0",
     "title": "Shift-click to select solves",
     "changes": [
