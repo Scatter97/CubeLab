@@ -5,6 +5,21 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Bluetooth timer icon — 2026-12-29
+
+While a GAN timer is connected, a Bluetooth icon appears beside Weekly recap,
+Backup and Settings. Pressing it opens a window with the timer name, **Close**
+and **Disconnect**. The icon leaves when the timer disconnects. In the csTimer
+layout it joins the dock; on a phone on its side it sits above Settings in the
+rail. Sessions, settings and Training schemas are unchanged.
+
+**Verification** — typecheck, lint (0 errors), and Vitest `AppHeader`,
+`CsTimerDock`, `PhoneNav` and `BluetoothTimerDialog` (23) pass. Chromium
+`bluetooth-timer` passed 8 of 8, including the new connected-icon case. The
+desktop header, connected window, csTimer dock, phone header and landscape rail
+were checked with a simulated timer. Not run: Firefox, WebKit, the rest of the
+Playwright suite, and a physical GAN timer.
+
 ## Cross colors on the Training Hub — 2026-12-29 (0.25.261229:2)
 
 The Cross color label and swatches stay fully visible on the Training Hub,

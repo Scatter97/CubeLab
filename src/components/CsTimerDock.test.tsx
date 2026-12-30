@@ -101,6 +101,22 @@ describe('csTimer dock', () => {
     expect(onNavigate).toHaveBeenCalledWith('timer', expect.any(HTMLButtonElement))
   })
 
+  it('shows a Bluetooth timer icon beside Recap, Backup and Settings only while a timer is connected', () => {
+    const onOpenBluetooth = vi.fn()
+    renderDock({ onOpenBluetooth })
+    expect(screen.queryByTestId('bluetooth-timer-button')).toBeNull()
+    cleanup()
+    renderDock({ bluetooth: { name: 'GAN-STA90' }, onOpenBluetooth })
+    const button = screen.getByRole('button', { name: 'GAN-STA90 connected' })
+    expect(button.querySelector('svg')).not.toBeNull()
+    fireEvent.click(button)
+    expect(onOpenBluetooth).toHaveBeenCalledOnce()
+    expect(screen.getByTestId('cstimer-dock')).toHaveClass('has-bluetooth')
+    cleanup()
+    renderDock({ bluetooth: { name: 'GAN-STA90' }, settingsLocked: true, onOpenBluetooth })
+    expect(screen.getByTestId('bluetooth-timer-button')).toBeDisabled()
+  })
+
   it('swaps the logo to ABOUT on hover, cancels active hints, and opens About on click', () => {
     const { onOpenAbout } = renderDock()
     const logo = screen.getByTestId('cstimer-logo')

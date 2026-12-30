@@ -54,6 +54,15 @@ export function BarChartIcon(props: IconProps) {
   )
 }
 
+/** The Bluetooth mark, shown while a timer is connected. */
+export function BluetoothIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m7 7 10 10-5 5V2l5 5L7 17" />
+    </Icon>
+  )
+}
+
 /** A calendar page with a chart: the weekly recap. */
 export function WeekChartIcon(props: IconProps) {
   return (

@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/elements'
 import { useEffect, useRef, useState } from 'react'
 import { BetaBadge } from './BetaBadge'
-import { SettingsIcon, StopwatchIcon, BarChartIcon, CubeIcon, WeekChartIcon } from './Icons'
+import { BluetoothIcon, SettingsIcon, StopwatchIcon, BarChartIcon, CubeIcon, WeekChartIcon } from './Icons'
 
 import { logoHintDurationMs, subscribeLogoHint } from '../lib/cstimerLayout'
 import type { AppView } from './AppHeader'
@@ -16,6 +16,8 @@ interface CsTimerDockProps {
   backupLabel: string
   /** Last week's recap has not been opened yet. */
   recapReady?: boolean
+  /** Set while a Bluetooth timer is connected. */
+  bluetooth?: { name: string }
   timerActive: boolean
   view: AppView
   /** The Blindfolded tab is on. */
@@ -23,6 +25,7 @@ interface CsTimerDockProps {
   onOpenSettings: () => void
   onOpenBackups: () => void
   onOpenRecap: () => void
+  onOpenBluetooth?: () => void
   onOpenAbout: () => void
   onAddToolPanel: () => void
   onNavigate: (view: AppView, anchor: HTMLButtonElement) => void
@@ -39,22 +42,24 @@ export function CsTimerDock({
   storageOk,
   backupLabel,
   recapReady = false,
+  bluetooth,
   timerActive,
   view,
   blindTraining = false,
   onOpenSettings,
   onOpenBackups,
   onOpenRecap,
+  onOpenBluetooth,
   onOpenAbout,
   onAddToolPanel,
   onNavigate,
   timeCuesIndicator,
 }: CsTimerDockProps) {
   return (
-    <div className={`cstimer-dock${blindTraining ? ' has-blind' : ''}`} data-testid="cstimer-dock" aria-label="Workspace controls">
+    <div className={`cstimer-dock${blindTraining ? ' has-blind' : ''}${bluetooth ? ' has-bluetooth' : ''}`} data-testid="cstimer-dock" aria-label="Workspace controls">
       <button
         type="button"
-        className="cstimer-dock-button"
+        className="cstimer-dock-button cstimer-dock-top"
         style={{ gridArea: 'settings' }}
         aria-label={storageOk ? 'Settings' : 'Settings. Storage unavailable.'}
         aria-haspopup="dialog"
@@ -70,7 +75,7 @@ export function CsTimerDock({
       </button>
       <button
         type="button"
-        className="cstimer-dock-button"
+        className="cstimer-dock-button cstimer-dock-top"
         style={{ gridArea: 'backup' }}
         aria-label={`Backup & restore. ${backupLabel}`}
         aria-haspopup="dialog"
@@ -84,7 +89,7 @@ export function CsTimerDock({
       </button>
       <button
         type="button"
-        className="cstimer-dock-button"
+        className="cstimer-dock-button cstimer-dock-top"
         style={{ gridArea: 'recap' }}
         aria-label={recapReady ? 'Weekly recap. A new week is ready.' : 'Weekly recap'}
         aria-haspopup="dialog"
@@ -97,6 +102,21 @@ export function CsTimerDock({
         <WeekChartIcon size={18} />
         <span>Recap</span>
       </button>
+      {bluetooth && onOpenBluetooth ? (
+        <button
+          type="button"
+          className="cstimer-dock-button cstimer-dock-top bluetooth-shortcut"
+          style={{ gridArea: 'bluetooth' }}
+          aria-label={`${bluetooth.name || 'Bluetooth timer'} connected`}
+          aria-haspopup="dialog"
+          disabled={settingsLocked}
+          data-testid="bluetooth-timer-button"
+          title={settingsLocked ? 'Finish or reset the current timer before opening the Bluetooth timer' : `${bluetooth.name || 'Bluetooth timer'} connected`}
+          onClick={onOpenBluetooth}
+        >
+          <BluetoothIcon size={18} />
+        </button>
+      ) : null}
       <LogoMessages
         key={logoKey}
         paused={timerActive}
@@ -117,7 +137,7 @@ export function CsTimerDock({
       ))}
       <Button
         type="button"
-        className="cstimer-dock-button"
+        className="cstimer-dock-button cstimer-dock-top"
         style={{ gridArea: 'tools' }}
         ref={addToolRef}
         aria-label="Tools — add tool panel"

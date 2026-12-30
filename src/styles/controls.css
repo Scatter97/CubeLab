@@ -30,6 +30,10 @@
   place-items: center;
 }
 
+.bluetooth-shortcut {
+  color: var(--accent-strong);
+}
+
 .switch-track {
   position: relative;
   flex-shrink: 0;

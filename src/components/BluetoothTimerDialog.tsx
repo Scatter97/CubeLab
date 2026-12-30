@@ -16,7 +16,7 @@ interface Props {
   onUseKeyboard: () => void
 }
 
-/** Asks for the timer after a reload or a failed connection, or says what the browser needs. */
+/** Asks for the timer after a reload or a failed connection, shows a connected timer, or says what the browser needs. */
 export function BluetoothTimerDialog({ open, timer, onClose, onUseKeyboard }: Props) {
   const { dialogRef, handleKeyDown } = useModalDialog(open)
   const titleId = useId()
@@ -24,8 +24,9 @@ export function BluetoothTimerDialog({ open, timer, onClose, onUseKeyboard }: Pr
   const [copied, setCopied] = useState(false)
   const support = bluetoothSupport()
   const { status, name, problem, solving } = timer
+  const connected = status === 'connected'
   // Closing without a timer would leave nothing that can time a solve.
-  const close = solving || status === 'lost' ? onClose : onUseKeyboard
+  const close = connected || solving || status === 'lost' ? onClose : onUseKeyboard
   const busy = status === 'connecting' || status === 'lost'
   // One key press is enough to connect, also after the browser's list closes.
   const mainAction = useRef<HTMLButtonElement>(null)
@@ -52,8 +53,10 @@ export function BluetoothTimerDialog({ open, timer, onClose, onUseKeyboard }: Pr
     >
       {open ? (
         <div className="dialog-content">
-          <h2 id={titleId}>{status === 'lost' || status === 'gone' ? `Lost ${name}` : 'Connect your Bluetooth timer'}</h2>
-          {support === 'ready' ? (
+          <h2 id={titleId}>{connected ? `${name} is connected` : status === 'lost' || status === 'gone' ? `Lost ${name}` : 'Connect your Bluetooth timer'}</h2>
+          {connected ? (
+            <p id={descriptionId}>Your timer starts and stops each solve.</p>
+          ) : support === 'ready' ? (
             <>
               <p id={descriptionId}>
                 {solving ? 'Your timer keeps its own time. Reconnect before you stop it, or discard this solve.'
@@ -79,12 +82,17 @@ export function BluetoothTimerDialog({ open, timer, onClose, onUseKeyboard }: Pr
             </p>
           )}
           <ButtonGroup className="dialog-actions">
-            {solving ? (
+            {connected ? (
+              <>
+                <Button type="button" className="button button-secondary" onClick={() => { timer.disconnect(); onClose() }}>Disconnect</Button>
+                <Button ref={mainAction} type="button" className="button button-primary" onClick={onClose}>Close</Button>
+              </>
+            ) : solving ? (
               <Button type="button" className="button button-secondary" onClick={() => { timer.discard(); if (status !== 'gone') onClose() }}>Discard solve</Button>
             ) : (
               <Button type="button" className="button button-secondary" onClick={onUseKeyboard}>Use keyboard timer</Button>
             )}
-            {support === 'ready' ? (
+            {connected ? null : support === 'ready' ? (
               <Button ref={mainAction} type="button" className="button button-primary" disabled={busy}
                 onClick={solving ? timer.reconnect : timer.connect}>
                 {solving ? 'Reconnect' : problem ? 'Connect again' : 'Connect'}

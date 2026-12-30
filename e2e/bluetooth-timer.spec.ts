@@ -126,6 +126,40 @@ test('a Bluetooth timer starts, stops and saves each solve once with its own tim
   await expect(timer).toHaveAttribute('data-phase', 'idle')
 })
 
+test('a connected timer shows an icon beside Weekly recap, Backup and Settings', async ({ page }) => {
+  await addTimer(page)
+  await open(page)
+  await expect(page.getByTestId('bluetooth-timer-button')).toHaveCount(0)
+  await connect(page)
+  const icon = page.getByTestId('bluetooth-timer-button')
+  await expect(icon).toBeVisible()
+  await expect(icon).toHaveAccessibleName('GAN-STA90 connected')
+  const [recap, backup, bluetooth, settings] = await Promise.all([
+    page.getByTestId('recap-button').boundingBox(),
+    page.getByTestId('home-backups-button').boundingBox(),
+    icon.boundingBox(),
+    page.getByTestId('settings-button').boundingBox(),
+  ])
+  expect(recap!.x).toBeLessThan(backup!.x)
+  expect(backup!.x).toBeLessThan(bluetooth!.x)
+  expect(bluetooth!.x).toBeLessThan(settings!.x)
+  expect(bluetooth!.y).toBeCloseTo(settings!.y, 0)
+
+  await icon.click()
+  const dialog = page.getByTestId('bluetooth-timer-dialog')
+  await expect(dialog).toContainText('GAN-STA90 is connected')
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(icon).toBeVisible()
+
+  await icon.click()
+  await dialog.getByRole('button', { name: 'Disconnect' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(icon).toHaveCount(0)
+  await page.getByTestId('settings-button').click()
+  await expect(page.getByTestId('solve-entry-mode')).toContainText('Bluetooth')
+})
+
 test('a Bluetooth solve survives a reload before its database save finishes', async ({ page }) => {
   await addTimer(page)
   await open(page)

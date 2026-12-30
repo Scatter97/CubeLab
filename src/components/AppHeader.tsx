@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/elements'
 import { useEffect, useState, type ReactNode } from 'react'
 import { backupProgressLabel } from '../lib/transferProgress'
 import { BetaBadge } from './BetaBadge'
-import { CubeMark, SettingsIcon, WeekChartIcon } from './Icons'
+import { BluetoothIcon, CubeMark, SettingsIcon, WeekChartIcon } from './Icons'
 export type AppView = 'timer' | 'analytics' | 'training' | 'blind'
 
 interface AppHeaderProps {
@@ -11,8 +11,11 @@ interface AppHeaderProps {
   onOpenAbout: () => void
   onOpenBackups?: () => void
   onOpenRecap?: () => void
+  onOpenBluetooth?: () => void
   /** Last week's recap has not been opened yet. */
   recapReady?: boolean
+  /** Set while a Bluetooth timer is connected. */
+  bluetooth?: { name: string }
   backupState?: { connected: boolean; backingUp: boolean; reconnecting?: boolean; percent?: number | null; error: boolean; lastBackupAt: number | string | null }
   settingsLocked: boolean
   storageOk: boolean
@@ -32,7 +35,9 @@ export function AppHeader({
   onOpenAbout,
   onOpenBackups,
   onOpenRecap,
+  onOpenBluetooth,
   recapReady = false,
+  bluetooth,
   backupState,
   settingsLocked,
   storageOk,
@@ -134,6 +139,11 @@ export function AppHeader({
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16v13H4zM3 3h18v4H3zM10 11h4"/></svg>
           <span className="backup-shortcut-indicator" aria-hidden="true">{backupIndicator === 'success' ? '✓' : backupIndicator === 'error' ? '!' : null}</span>
           {backupIndicator === 'backing' && backupState?.percent != null ? <span className="backup-shortcut-percent" aria-hidden="true">{backupState.percent}%</span> : null}
+        </button> : null}
+        {bluetooth && onOpenBluetooth ? <button type="button" className="settings-button bluetooth-shortcut" aria-label={`${bluetooth.name || 'Bluetooth timer'} connected`}
+          aria-haspopup="dialog" title={settingsLocked ? 'Finish or reset the current timer before opening the Bluetooth timer' : `${bluetooth.name || 'Bluetooth timer'} connected`}
+          disabled={settingsLocked} onClick={onOpenBluetooth} data-testid="bluetooth-timer-button">
+          <BluetoothIcon size={17} />
         </button> : null}
         <button
           type="button"

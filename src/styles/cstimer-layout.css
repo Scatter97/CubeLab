@@ -19,7 +19,7 @@
 
 .cstimer-dock {
   display: grid;
-  /* Four boxes above the logo and three below it. */
+  /* Four boxes above the logo and three below it. A connected Bluetooth timer adds a fifth. */
   grid-template-areas: "settings settings settings backup backup backup recap recap recap tools tools tools"
     "logo logo logo logo logo logo logo logo logo logo logo logo"
     "timer timer timer timer analytics analytics analytics analytics training training training training";
@@ -36,6 +36,18 @@
 
 .cstimer-dock.has-blind {
   grid-template-areas: "settings settings settings backup backup backup recap recap recap tools tools tools"
+    "logo logo logo logo logo logo logo logo logo logo logo logo"
+    "timer timer timer analytics analytics analytics training training training blind blind blind";
+}
+
+.cstimer-dock.has-bluetooth {
+  grid-template-areas: "settings settings backup backup recap recap bluetooth bluetooth tools tools tools tools"
+    "logo logo logo logo logo logo logo logo logo logo logo logo"
+    "timer timer timer timer analytics analytics analytics analytics training training training training";
+}
+
+.cstimer-dock.has-blind.has-bluetooth {
+  grid-template-areas: "settings settings backup backup recap recap bluetooth bluetooth tools tools tools tools"
     "logo logo logo logo logo logo logo logo logo logo logo logo"
     "timer timer timer analytics analytics analytics training training training blind blind blind";
 }
@@ -807,6 +819,15 @@
     min-width: 0;
     padding: 2px;
   }
+}
+
+.cstimer-dock-button.bluetooth-shortcut {
+  color: var(--accent-strong);
+}
+
+/* Five top buttons leave too little room for the labels. */
+.cstimer-dock.has-bluetooth .cstimer-dock-top > span:not(.cstimer-storage-dot) {
+  display: none;
 }
 
 .cstimer-dock-button[aria-current=page] {

@@ -101,3 +101,27 @@ it('shows the name of the recap button only for a new week, on the Timer page', 
   rerender(<AppHeader {...props} view="analytics" />)
   expect(screen.queryByTestId('recap-button')).toBeNull()
 })
+
+it('shows a Bluetooth timer icon beside Backup and Settings only while a timer is connected', () => {
+  const onOpenBluetooth = vi.fn()
+  const props = {
+    inspectionEnabled: false, onOpenSettings: vi.fn(), onOpenAbout: vi.fn(), onOpenBackups: vi.fn(),
+    onOpenRecap: vi.fn(), onOpenBluetooth, settingsLocked: false, storageOk: true, view: 'timer' as const, onNavigate: vi.fn(),
+  }
+  const { rerender } = render(<AppHeader {...props} />)
+  expect(screen.queryByTestId('bluetooth-timer-button')).toBeNull()
+  rerender(<AppHeader {...props} bluetooth={{ name: 'GAN-STA90' }} />)
+  const button = screen.getByRole('button', { name: 'GAN-STA90 connected' })
+  expect(button).toBe(screen.getByTestId('bluetooth-timer-button'))
+  const actions = button.parentElement!
+  expect([...actions.querySelectorAll('button')].map((node) => node.getAttribute('data-testid'))).toEqual([
+    'recap-button', 'home-backups-button', 'bluetooth-timer-button', 'settings-button',
+  ])
+  fireEvent.click(button)
+  expect(onOpenBluetooth).toHaveBeenCalledOnce()
+  rerender(<AppHeader {...props} bluetooth={{ name: 'GAN-STA90' }} settingsLocked />)
+  expect(button).toBeDisabled()
+  rerender(<AppHeader {...props} bluetooth={{ name: 'GAN-STA90' }} view="analytics" />)
+  expect(screen.getByTestId('bluetooth-timer-button')).toBeEnabled()
+  expect(screen.queryByTestId('recap-button')).toBeNull()
+})

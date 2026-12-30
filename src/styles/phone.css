@@ -79,6 +79,14 @@
   place-items: center;
 }
 
+.phone-nav-settings.bluetooth-shortcut {
+  color: var(--accent-strong);
+}
+
+.phone-nav-settings.bluetooth-shortcut + .phone-nav-settings {
+  margin-top: 4px;
+}
+
 .is-timer-fullscreen .phone-nav,
 .is-timer-fullscreen .phone-strip {
   visibility: hidden;

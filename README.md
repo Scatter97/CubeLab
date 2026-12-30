@@ -453,9 +453,11 @@ including interaction rules, settings defaults, session overrides and persistenc
     `chrome://flags/#enable-experimental-web-platform-features`. A window
     explains this, and closing it goes back to CubeLab's timer. The window also
     opens when connecting fails.
-  - Notifications say when the timer connects or is lost. A solve cannot be
-    saved while a window is open or another page is showing; a notification then
-    gives the timer's time, so it can be typed in.
+  - Notifications say when the timer connects or is lost. While it is connected,
+    a Bluetooth icon appears beside Weekly recap, Backup and Settings. Press it
+    to see the timer's name, or to disconnect. A solve cannot be saved while a
+    window is open or another page is showing; a notification then gives the
+    timer's time, so it can be typed in.
   - If the connection drops during a solve, CubeLab reconnects and waits for the
     time. After about 30 seconds, or on Space, the window offers **Reconnect**
     and **Discard solve**.
@@ -950,7 +952,7 @@ and wider).
 | Copy the scramble | Click or tap the scramble text, or focus it and press Enter |
 | Browse scrambles | Use **← Last scramble** and **Next scramble →**. Next generates a new scramble at the end. The tab keeps up to 100 previous scrambles until reload or an event change. |
 | Add a solve by typing its time | Set **Settings → Timer → Add solves by** to **Typing**, type the time in the box that replaces the timer (`1234` or `12.34`, `12.34+` for a +2, `DNF(12.34)` for a DNF) and press <kbd>Enter</kbd> |
-| Use a GAN Bluetooth timer | Set **Settings → Timer → Add solves by** to **Bluetooth timer**, press **Connect** and choose the timer in the browser's list |
+| Use a GAN Bluetooth timer | Set **Settings → Timer → Add solves by** to **Bluetooth timer**, press **Connect** and choose the timer in the browser's list. A Bluetooth icon beside Backup and Settings shows while it is connected |
 | Comment on the latest solve from the Timer page | Enable **Settings → Timer → Type to comment** and start typing while the timer is idle; press <kbd>Enter</kbd> to save and close, or click outside / press <kbd>Esc</kbd> to dismiss |
 | Set the last solve to OK, +2 or DNF | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> |
 | Delete the last solve | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Backspace</kbd> |

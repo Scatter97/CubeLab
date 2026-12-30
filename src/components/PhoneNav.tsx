@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/elements'
 import type { ReactNode } from 'react'
 import type { AppView } from './AppHeader'
-import { SettingsIcon } from './Icons'
+import { BluetoothIcon, SettingsIcon } from './Icons'
 
 export type PhonePane = 'timer' | 'solves'
 export type PhoneDestination = 'timer' | 'solves' | 'analytics' | 'training' | 'blind'
@@ -15,8 +15,11 @@ interface Props {
   rail: boolean
   /** The Blindfolded tab is on. */
   blindTraining?: boolean
+  /** Set while a Bluetooth timer is connected. */
+  bluetooth?: { name: string }
   onNavigate: (destination: PhoneDestination, anchor: HTMLButtonElement) => void
   onOpenSettings: () => void
+  onOpenBluetooth?: () => void
 }
 
 const icon = (path: ReactNode) => (
@@ -42,7 +45,7 @@ const BLIND_DESTINATION = {
  * Phone navigation: a bottom bar in portrait and a side rail in landscape.
  * Timer and Solves are two panes of the Timer view.
  */
-export function PhoneNav({ view, pane, locked, rail, blindTraining = false, onNavigate, onOpenSettings }: Props) {
+export function PhoneNav({ view, pane, locked, rail, blindTraining = false, bluetooth, onNavigate, onOpenSettings, onOpenBluetooth }: Props) {
   const current: PhoneDestination = view === 'timer' ? pane : view
   const destinations = blindTraining ? [...DESTINATIONS, BLIND_DESTINATION] : DESTINATIONS
   return (
@@ -62,6 +65,20 @@ export function PhoneNav({ view, pane, locked, rail, blindTraining = false, onNa
           {destination.label}
         </Button>
       ))}
+      {rail && bluetooth && onOpenBluetooth ? (
+        <button
+          type="button"
+          className="phone-nav-settings bluetooth-shortcut"
+          aria-label={`${bluetooth.name || 'Bluetooth timer'} connected`}
+          aria-haspopup="dialog"
+          disabled={locked}
+          data-testid="bluetooth-timer-button"
+          title={`${bluetooth.name || 'Bluetooth timer'} connected`}
+          onClick={onOpenBluetooth}
+        >
+          <BluetoothIcon size={20} />
+        </button>
+      ) : null}
       {rail ? (
         <button
           type="button"

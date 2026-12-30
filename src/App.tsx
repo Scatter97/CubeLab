@@ -547,6 +547,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   // It only sends a start and a stop, so a phased session keeps CubeLab's timer.
   const bluetoothTiming = bluetoothInput && !(view === 'timer' && phases)
   const [bluetoothPrompt, setBluetoothPrompt] = useState(() => bluetoothInput && onboarding === null && !phases)
+  const [bluetoothPanelOpen, setBluetoothPanelOpen] = useState(false)
 
   const timer = useTimer({
     inspectionEnabled: view === 'training' ? false : activeInspectionEnabled,
@@ -819,6 +820,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const bluetoothAsks = bluetoothPrompt && (bluetoothTiming || !timerActive)
   const modalOpen =
     bluetoothAsks ||
+    bluetoothPanelOpen ||
     solveDetails !== null ||
     pbCard !== null ||
     quickComment !== null ||
@@ -934,6 +936,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   })
   const bluetoothStage = bluetoothTiming
     ? { connected: bluetoothTimer.status === 'connected', hands: bluetoothTimer.hands } : null
+  const bluetoothShortcut = bluetoothTimer.status === 'connected' ? { name: bluetoothTimer.name } : undefined
+  const bluetoothDialogOpen = bluetoothAsks || (bluetoothPanelOpen && bluetoothTimer.status === 'connected')
+  useEffect(() => {
+    if (bluetoothTimer.status !== 'connected') setBluetoothPanelOpen(false)
+  }, [bluetoothTimer.status])
   const chooseBluetoothInput = (on: boolean) => {
     setBluetoothInput(on)
     saveBluetoothInput(on)
@@ -942,6 +949,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       askForBluetooth.current()
     } else {
       setBluetoothPrompt(false)
+      setBluetoothPanelOpen(false)
       bluetoothTimer.disconnect()
     }
   }
@@ -1125,6 +1133,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     markRecapSeen()
     setRecapOpen(true)
   }, [markRecapSeen, timer.state.status])
+
+  const handleOpenBluetooth = useCallback(() => {
+    if (timer.state.status !== 'idle') return
+    setBluetoothPanelOpen(true)
+  }, [timer.state.status])
 
   const routeTo = useCallback((next: AppView, analyticsTarget: AnalyticsMode = 'solves') => {
     setTrainingArchive(null)
@@ -2135,7 +2148,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onOpenAbout={handleOpenAbout}
         onOpenBackups={handleOpenHomeBackups}
         onOpenRecap={handleOpenRecap}
+        onOpenBluetooth={handleOpenBluetooth}
         recapReady={recapReady}
+        bluetooth={bluetoothShortcut}
         backupState={{ connected: driveBackup.connected, backingUp: driveBackup.backingUp, percent: transferPercent(driveBackup.progress), reconnecting: driveBackup.reconnecting, error: Boolean(driveBackup.error || (driveBackup.remembered && !driveBackup.connected)), lastBackupAt: driveBackup.status.lastBackupAt }}
         settingsLocked={settingsLocked}
         storageOk={storageHealthy}
@@ -2173,7 +2188,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             onOpenSettings={handleOpenSettings}
             onOpenBackups={handleOpenHomeBackups}
             onOpenRecap={handleOpenRecap}
+            onOpenBluetooth={handleOpenBluetooth}
             recapReady={recapReady}
+            bluetooth={bluetoothShortcut}
             onOpenAbout={handleOpenAbout}
             onAddToolPanel={tools.add}
             timeCuesIndicator={view === 'timer' ? timeCuesIndicator('is-dock') : null}
@@ -2189,8 +2206,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           rail={phoneLandscape}
           locked={settingsLocked}
           blindTraining={settings.blindTraining}
+          bluetooth={bluetoothShortcut}
           onNavigate={handlePhoneNavigate}
           onOpenSettings={handleOpenSettings}
+          onOpenBluetooth={handleOpenBluetooth}
         />
       ) : null}
 
@@ -2292,9 +2311,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       />
 
       <BluetoothTimerDialog
-        open={bluetoothAsks}
+        open={bluetoothDialogOpen}
         timer={bluetoothTimer}
-        onClose={() => setBluetoothPrompt(false)}
+        onClose={() => { setBluetoothPrompt(false); setBluetoothPanelOpen(false) }}
         onUseKeyboard={() => chooseBluetoothInput(false)}
       />
 

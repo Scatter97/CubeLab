@@ -50,4 +50,15 @@ describe('PhoneNav', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     expect(onOpenSettings).toHaveBeenCalledTimes(1)
   })
+
+  it('shows a Bluetooth timer icon beside Settings in the landscape rail only while a timer is connected', () => {
+    const onOpenBluetooth = vi.fn()
+    const { rerender } = render(<PhoneNav {...base} rail onOpenBluetooth={onOpenBluetooth} />)
+    expect(screen.queryByTestId('bluetooth-timer-button')).toBeNull()
+    rerender(<PhoneNav {...base} rail bluetooth={{ name: 'GAN-STA90' }} onOpenBluetooth={onOpenBluetooth} />)
+    fireEvent.click(screen.getByRole('button', { name: 'GAN-STA90 connected' }))
+    expect(onOpenBluetooth).toHaveBeenCalledOnce()
+    rerender(<PhoneNav {...base} bluetooth={{ name: 'GAN-STA90' }} onOpenBluetooth={onOpenBluetooth} />)
+    expect(screen.queryByTestId('bluetooth-timer-button')).toBeNull()
+  })
 })
