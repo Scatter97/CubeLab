@@ -229,7 +229,6 @@
   .analytics-filters input[type='date'],
   .analytics-filters input[type='text'],
   .analytics-filters input[type='number'],
-  .analytics-filters .cube-select,
   .analytics-filters .range-calendar-trigger,
   .analytics-filters .analytics-multiselect-trigger,
   .analytics-reset-filters {

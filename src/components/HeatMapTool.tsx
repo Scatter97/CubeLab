@@ -3,7 +3,7 @@ import { usePostPaintValue } from '../hooks/usePostPaintValue'
 import { getEventLabel } from '../lib/events'
 import { heatLevel, heatMonths } from '../lib/heatMap'
 import type { Session } from '../types'
-import { AdaptiveSelect } from './ShadcnSelectAdapter'
+import { ShadcnSelect } from './ShadcnSelectAdapter'
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -28,11 +28,11 @@ export const HeatMapTool = memo(function HeatMapTool({ sessions, activeSessionId
   )), [selected, activeSessionId, displayed])
   return (
     <fieldset className="daily-tool" disabled={disabled} aria-label="Heat map">
-      <AdaptiveSelect
+      <ShadcnSelect
         ariaLabel="Heat map scope"
         value={selected}
         onChange={setScope}
-        shadcnClassName="w-full"
+        className="w-full"
         options={[
           { value: 'current', label: 'Current session' },
           { value: 'all', label: 'All sessions' },

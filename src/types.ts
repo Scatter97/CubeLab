@@ -337,7 +337,7 @@ export interface Settings {
   skipBlindInspection: boolean
   /** Not used. It hid the comment box of Confirm Time, which the Add Comment tool replaced. */
   showConfirmTimeComment: boolean
-  /** Opt into redesigned UI components (such as shadcn/ui dropdowns, comboboxes, and popovers). */
+  /** Not used. It chose the shadcn/ui controls, which are now the only ones. */
   experimentalUiComponents: boolean
   showTimerDecimalSmall: boolean
   /** Mask the whole-second digits while the running second is even. */

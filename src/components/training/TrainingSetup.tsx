@@ -7,7 +7,7 @@ import { trainingSetPreferences } from '../../lib/training/setPreferences'
 import { hasRecognition, TRAINING_SETS, trainingCategory, type TrainingData, type TrainingSetId } from '../../lib/training/types'
 import { TrainingActions } from './TrainingActions'
 import { Select } from '../Select'
-import { AdaptiveSelect } from '../ShadcnSelectAdapter'
+import { ShadcnSelect } from '../ShadcnSelectAdapter'
 import { selectedTrainingCasesLabel, trainingSelectionMessage } from './trainingSelectionPresentation'
 
 interface Props {
@@ -47,7 +47,7 @@ export function TrainingSetup({ data, state, controller, eligible, locked, openC
           </Button>
           {presets.length ? (
             <label className="training-preset-field">Preset
-              <AdaptiveSelect
+              <ShadcnSelect
                 className="training-select"
                 ariaLabel="Preset"
                 value={prefs.selectedPresetId ?? ''}

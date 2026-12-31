@@ -1,3 +1,4 @@
+import { chooseOption } from '../../test/select'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { useState } from 'react'
@@ -76,7 +77,7 @@ describe('choosing cases', () => {
     expect(screen.getByRole('img', { name: 'ZBLL U1-01 case diagram' })).toBeInTheDocument()
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Pi3' } })
     expect(screen.getAllByRole('img')).toHaveLength(12)
-    fireEvent.change(screen.getByLabelText('Case family'), { target: { value: 'T' } })
+    chooseOption(screen.getByLabelText('Case family'), 'T')
     expect(screen.queryAllByRole('img')).toHaveLength(0)
     expect(screen.getByText('No cases match.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Use filtered cases' })).toBeDisabled()
@@ -93,7 +94,7 @@ describe('choosing cases', () => {
     openCases('vls', ['vls:wv-01'])
     expect(screen.getAllByRole('img')).toHaveLength(216)
     expect(screen.queryByText(/Recognition session/)).toBeNull()
-    fireEvent.change(screen.getByLabelText('Case family'), { target: { value: 'WV' } })
+    chooseOption(screen.getByLabelText('Case family'), 'WV')
     expect(screen.getAllByRole('img')).toHaveLength(27)
   })
 
@@ -101,7 +102,7 @@ describe('choosing cases', () => {
     openCases('1lll', ['1lll:01-01'])
     expect(screen.getAllByRole('img')).toHaveLength(40)
     expect(screen.getByText(/Recognition session/)).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Case family'), { target: { value: 'PLL' } })
+    chooseOption(screen.getByLabelText('Case family'), 'PLL')
     expect(screen.getAllByRole('img')).toHaveLength(21)
   })
 })

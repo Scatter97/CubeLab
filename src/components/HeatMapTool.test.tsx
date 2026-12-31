@@ -1,3 +1,4 @@
+import { chooseOption } from '../test/select'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Session, Solve } from '../types'
@@ -9,7 +10,7 @@ const main: Session = { id: '1', name: 'Main', event: '333', createdAt: 1, updat
 const other: Session = { ...main, id: '2', name: 'Other', event: '222', solves: [{ ...solve, id: 'c', event: '222' }] }
 const props = { sessions: [main, other], activeSessionId: '1', disabled: false }
 const button = (name: string) => screen.getByRole('button', { name })
-const select = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } })
+const select = (option: string | RegExp) => chooseOption(screen.getByLabelText('Heat map scope'), option)
 
 describe('HeatMapTool', () => {
   afterEach(cleanup)
@@ -18,12 +19,12 @@ describe('HeatMapTool', () => {
     render(<HeatMapTool {...props} />)
     fireEvent.mouseEnter(button('Jan 1, 2026 · 2 solves'))
     expect(screen.getByRole('status')).toHaveTextContent('Jan 1, 2026 · 2 solves')
-    select('Heat map scope', 'all')
+    select('All sessions')
     fireEvent.click(button('Jan 2026 · 3 solves'))
     expect(screen.getByRole('status')).toHaveTextContent('Jan 2026 · 3 solves')
-    select('Heat map scope', 'event:222')
+    select(/^2.2/)
     expect(button('Jan 1, 2026 · 1 solve')).toBeVisible()
-    select('Heat map scope', 'session:1')
+    select('Main')
     expect(button('Jan 1, 2026 · 2 solves')).toBeVisible()
   })
 

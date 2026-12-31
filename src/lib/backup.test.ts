@@ -1,3 +1,4 @@
+import { EARLIER_PANELS } from '../test/earlierPanels'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -414,7 +415,7 @@ it('preserves trimming choices in backups and upgrades older backups to 5% / Aut
     expect(migrated.backup.settings).toMatchObject({
       averageTrimBetter: 'p5',
       averageTrimWorse: 'auto',
-      statMetricVisibility: DEFAULT_SETTINGS.statMetricVisibility,
+      statMetricVisibility: EARLIER_PANELS.statMetricVisibility,
     })
     expect(migrated.backup.sessions).toEqual(backup.sessions)
   }

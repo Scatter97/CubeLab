@@ -94,9 +94,8 @@ to overwrite stored bytes that changed without a database revision. The check wa
 lost in the 2026-12-13 multi-tab work. Merging between tabs is unchanged.
 Training stays at v1.
 
-**2026-12-27 experimental controls** — Training follows the global Experimental
-UI components preference for Hub choices, forms, cards, tables, sample times
-and visit attempts. Session and attempt formats are unchanged.
+**2026-12-27 controls** — Hub choices, forms, cards, tables, sample times and visit
+attempts use the shadcn/ui controls. Since 2026-12-30 they are the only controls. Session and attempt formats are unchanged.
 
 **2026-12-25 one-page desktop Hub (0.08.261225:2)** — In the standard desktop layout the
 Hub fits the window: setup, statistics and Practice activity on the left, and a Recent
@@ -119,13 +118,13 @@ midnight refresh. Read-only derivation from stored attempts; Training schema
 remains v1.
 
 **2026-12-19 csTimer resizable Setup panel (0.07.261219:12)** — In the
-experimental csTimer desktop layout, active Training's Setup panel now includes
+csTimer desktop layout, active Training's Setup panel now includes
 a hover-revealed bottom drag handle that resizes panel height and scales setup
 scramble text proportionally, with its own browser-local persistence and
 double-click/Enter reset. No Training data format changed.
 
 **2026-12-19 csTimer workspace layout (0.07.261219:10)** — Training Hub,
-active Training sessions, and Algorithms analytics follow the experimental
+active Training sessions, and Algorithms analytics follow the
 csTimer layout when selected, keeping the shared upper-left six-button dock and
 logo in place across all three tabs. No Training data format changed.
 

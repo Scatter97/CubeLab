@@ -11,7 +11,7 @@ import { hasRecognition, trainingCategory, type TrainingData, type TrainingMode,
 import { useLocalDayRefresh } from '../../hooks/useLocalDayRefresh'
 import { AnalyticsLineChart } from '../AnalyticsCharts'
 import { TrainingSetSelect } from './TrainingSetup'
-import { AdaptiveSelect } from '../ShadcnSelectAdapter'
+import { ShadcnSelect } from '../ShadcnSelectAdapter'
 
 const countLabel = (count: number) => count.toLocaleString()
 
@@ -51,7 +51,7 @@ export default function AlgorithmsAnalytics({ data, hidden, onStart, onHistory }
               {option === 'execution' ? 'Execution' : 'Recognition (BETA)'}</Toggle>)}
           </div>
           <label>Training set <TrainingSetSelect setId={set} onChange={setSet} /></label>
-          <label>Date range <AdaptiveSelect
+          <label>Date range <ShadcnSelect
             className="training-select"
             ariaLabel="Date range"
             value={String(range)}

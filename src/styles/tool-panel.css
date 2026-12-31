@@ -5,84 +5,6 @@
   min-width: 0;
 }
 
-.scramble-tool-caret {
-  color: var(--text-faint);
-  font-size: 0.65rem;
-}
-
-.scramble-tool-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 20;
-  min-width: 168px;
-  max-height: 260px;
-  padding: 4px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: 6px;
-  box-shadow: var(--shadow-menu);
-}
-
-/* The tool panel sits against the bottom of the timer stage, so its Function
-   menu opens upward into the panel instead of off-screen. */
-.scramble-tool-menu.is-up {
-  top: auto;
-  bottom: calc(100% + 4px);
-}
-
-.scramble-tool-menu.align-left {
-  right: auto;
-  left: 0;
-}
-
-.scramble-tool-item {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 7px 8px;
-  font-family: var(--font-ui);
-  font-size: 0.68rem;
-  text-align: left;
-  color: var(--text);
-  background: none;
-  border: 0;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.scramble-tool-item:disabled {
-  color: var(--text-muted);
-  cursor: default;
-}
-
-.scramble-tool-item:disabled > :last-child {
-  font-size: var(--type-xs);
-}
-
-.scramble-tool-item:enabled:hover,
-.scramble-tool-item:focus-visible {
-  color: var(--accent);
-  background: var(--accent-soft);
-  outline: none;
-}
-
-.scramble-tool-item.is-selected {
-  font-weight: 650;
-  color: var(--accent-strong);
-}
-
-.scramble-tool-check {
-  width: 1em;
-  color: var(--accent);
-  text-align: center;
-}
-
 /* Floating tools start in the two bottom corners. Dragging or resizing one
    saves its place. src/lib/toolPanelArrangement.ts keeps them apart. */
 
@@ -309,10 +231,6 @@
 
 body:has(.is-timer-fullscreen) .scramble-draw-3d-floating-host {
   visibility: hidden;
-}
-
-body:has(.tool-panel[data-tool='drawScramble'] .scramble-tool-menu) .scramble-draw-3d-floating-host {
-  display: none !important;
 }
 
 body:has(dialog[open]) .scramble-draw-3d-floating-host.is-rotatable {

@@ -93,7 +93,8 @@ async function seed(page: Page, settings?: Record<string, unknown>) {
           JSON.stringify({ version: 11, settings: storedSettings }),
         )
       } else {
-        localStorage.removeItem('cubelab:settings:v1')
+        // Saved before new users got the table and more statistics, so it shows cards.
+        localStorage.setItem('cubelab:settings:v1', JSON.stringify({ version: 39, settings: { inspectionEnabled: true } }))
       }
     },
     { payload: sessions, storedSettings: settings },
@@ -178,7 +179,7 @@ test.describe('statistics panel', () => {
     await expect(page.getByTestId('current-ao5')).toHaveText('14.00')
     await expect(page.getByTestId('best-ao5')).toHaveText('14.00')
 
-    // Defaults keep the optional metrics out of the panel.
+    // The optional metrics are not in these saved settings.
     await expect(page.getByTestId('target-ao5')).toHaveCount(0)
     await expect(page.getByTestId('bpa-ao5')).toHaveCount(0)
     await expect(page.getByTestId('wpa-ao5')).toHaveCount(0)

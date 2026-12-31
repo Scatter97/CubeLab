@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { EARLIER_PANELS } from '../test/earlierPanels'
 import type { Session, SessionsData, Solve } from '../types'
 import {
   DEFAULT_SETTINGS,
@@ -688,6 +689,7 @@ describe('settings persistence', () => {
   it('upgrades a v1 record with defaults for newer preferences', () => {
     expect(parseSettingsData({ inspectionEnabled: true })).toEqual({
       ...DEFAULT_SETTINGS,
+      ...EARLIER_PANELS,
       inspectionEnabled: true,
       blindTraining: true,
     })
@@ -713,6 +715,7 @@ describe('settings persistence', () => {
     )
     expect(loadSettings(storage)).toEqual({
       ...DEFAULT_SETTINGS,
+      ...EARLIER_PANELS,
       inspectionEnabled: true,
       timerUpdateMode: 'tenths',
       holdDurationMs: 500,
@@ -1753,7 +1756,7 @@ it('migrates the averages below the timer from the Statistics rows and keeps exp
 })
 
 it('keeps the detailed Solves list for older settings and round-trips the optional panels', () => {
-  expect(DEFAULT_SETTINGS.solvesView).toBe('list')
+  expect(DEFAULT_SETTINGS.solvesView).toBe('averages')
   const { solvesView: _view, ...older } = DEFAULT_SETTINGS
   expect(parseSettingsData(older)).toMatchObject({ solvesView: 'list' })
   for (const invalid of ['Pace', 'cstimer', true, 1, null]) {
@@ -1925,7 +1928,7 @@ it('keeps blindfolded inspection as it was by default and round-trips skipping i
   expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 33, settings: { skipBlindInspection: false } })
 })
 
-it('disables experimental UI components by default and round-trips enabling them', () => {
+it('still reads and keeps the unused choice of controls', () => {
   expect(DEFAULT_SETTINGS.experimentalUiComponents).toBe(false)
   const { experimentalUiComponents: _experimentalUi, ...older } = DEFAULT_SETTINGS
   expect(parseSettingsData(older)).toMatchObject({ experimentalUiComponents: false })

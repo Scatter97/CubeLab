@@ -115,9 +115,8 @@ test('typing in Settings focuses search and keeps the first character', async ({
   await dialog.getByTestId('timer-input-mode').focus()
   await page.keyboard.press('m')
   await expect(search).toHaveValue('')
-  await expect(dialog.getByRole('listbox', { name: 'Timer input' })).toBeVisible()
-  await expect(dialog.getByTestId('timer-input-mode-option-mouse')).toHaveClass(/is-active/)
-  await page.keyboard.press('Escape')
+  // Like a native select, a closed list takes the first option with that letter.
+  await expect(dialog.getByTestId('timer-input-mode')).toHaveText(/^M/)
 
   await dialog.getByTestId('settings-category-timer').focus()
   await page.keyboard.type('insp')
@@ -180,6 +179,7 @@ test('mobile search keeps dependent controls live and restores focus after Escap
   await scale.click()
   await page.keyboard.press('Escape')
   await expect(search).toHaveValue('time trend')
+  await expect(scale).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(search).toHaveValue('')
   await expect(search).toBeFocused()
@@ -192,7 +192,7 @@ test('mobile search keeps dependent controls live and restores focus after Escap
   await expect(rows).not.toHaveAttribute('data-search-highlight', '')
 })
 
-test('experimental merged workspace joins the timer panels and leaves tools separate', async ({ page }) => {
+test('merged workspace joins the timer panels and leaves tools separate', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })

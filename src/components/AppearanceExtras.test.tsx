@@ -43,8 +43,9 @@ it('chooses, fades and removes the background picture, and says when a file cann
 
   act(() => { lib.shown = { url: 'blob:x', strength: 40 }; lib.listeners.forEach((listener) => listener()) })
   expect(screen.getByRole('img', { name: 'Current background' })).toHaveAttribute('src', 'blob:x')
-  fireEvent.change(screen.getByRole('slider', { name: 'Picture strength' }), { target: { value: '60' } })
-  expect(lib.strength).toHaveBeenCalledWith(60)
+  const strength = screen.getByRole('slider', { name: 'Picture strength' })
+  fireEvent.keyDown(strength, { key: 'End' })
+  expect(lib.strength).toHaveBeenCalledWith(Number(strength.getAttribute('aria-valuemax')))
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove background picture' })) })
   expect(lib.remove).toHaveBeenCalledOnce()
 })

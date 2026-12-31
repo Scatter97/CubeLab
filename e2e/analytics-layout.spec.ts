@@ -243,7 +243,7 @@ test.describe('analytics analysis rail stability', () => {
         .boundingBox())!
       expect(Math.abs(range.height - menu.height)).toBeLessThan(1)
       const heights = await page
-        .locator('.analytics-filters :is(.cube-select, .analytics-multiselect-trigger)')
+        .locator('.analytics-filters :is(.shadcn-select-trigger, .analytics-multiselect-trigger)')
         .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().height))
       expect(heights).toHaveLength(6)
       expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1)

@@ -122,7 +122,6 @@
 }
 
 .settings-dialog .settings-field input[type="number"] { width: 6em; }
-.settings-dialog .settings-field .cube-select { max-width: 65%; font-size: var(--type-body); }
 .settings-dialog .settings-checkbox-grid {
   grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
   column-gap: 6px;
@@ -244,7 +243,6 @@
   .settings-dialog .settings-checkbox { gap: 4px; }
   .settings-dialog .settings-field { gap: 6px; flex-wrap: wrap; }
   .settings-dialog .appearance-color-row { gap: 4px; }
-  .settings-dialog .settings-field .cube-select { max-width: 100%; }
   .settings-dialog .settings-subheading { font-size: var(--type-body-lg); }
   .settings-dialog .appearance-presets { grid-template-columns: 1fr; }
 }
@@ -497,7 +495,7 @@
   border-radius: 5px;
 }
 .backup-csv-actions { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-top: 12px; }
-.backup-csv-actions > :is(.cube-select, [data-slot="select-trigger"]) { flex: 1 1 230px; min-width: 0; min-height: 56px; }
+.backup-csv-actions > [data-slot="select-trigger"] { flex: 1 1 230px; min-width: 0; min-height: 56px; }
 .backup-csv-actions .button { flex: 1 1 170px; }
 .backup-csv [role="status"]:empty { display: none; }
 .backup-import > div { flex: 1 1 230px; }
@@ -526,7 +524,6 @@
 .settings-backups .backup-provider { gap: 8px 14px; }
 .settings-backups .backup-account-value { justify-content: flex-start; text-align: left; }
 .settings-backups .backup-schedule-value { gap: 10px; }
-.settings-backups .backup-panel-row .cube-select { max-width: 100%; }
 .settings-backups .full-backup-list { max-height: none; overflow: visible; }
 .settings-backups .storage-health .settings-row { font-size: var(--type-body-lg); }
 .settings-backups .storage-health { margin: 6px 0 16px; padding: 6px 0 12px; border: none; }

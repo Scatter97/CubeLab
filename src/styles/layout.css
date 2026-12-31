@@ -157,7 +157,7 @@
   cursor: grabbing;
 }
 
-/* Experimental merged Timer workspace. The scramble, timer, session,
+/* Merged Timer workspace. The scramble, timer, session,
    statistics and solve list share one frame. The floating tool panel keeps
    its own frame. */
 .workspace.is-merged {

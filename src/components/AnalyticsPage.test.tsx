@@ -1,3 +1,4 @@
+import { pressOutside } from '../test/select'
 import { useState } from 'react'
 import {
   act,
@@ -478,23 +479,20 @@ describe('AnalyticsPage', () => {
 
     const all = screen.getByTestId(
       'analytics-sessions-all',
-    ) as HTMLInputElement
+    )
     expect(all).toBeChecked()
-    expect(all.indeterminate).toBe(false)
     expect(screen.getByText('7 matching solves')).toBeVisible()
 
     // Individual uncheck creates a partial selection.
     fireEvent.click(rows[2]!)
     expect(screen.getByText('5 matching solves')).toBeVisible()
     expect(all).not.toBeChecked()
-    expect(all.indeterminate).toBe(true)
     expect(all).toHaveAttribute('aria-checked', 'mixed')
     expect(trigger).toHaveTextContent('Morning')
 
     // Checking All restores every matching session.
     fireEvent.click(all)
     expect(all).toBeChecked()
-    expect(all.indeterminate).toBe(false)
     expect(screen.getByText('7 matching solves')).toBeVisible()
     expect(
       screen.getByTestId('analytics-session-option-a'),
@@ -505,8 +503,7 @@ describe('AnalyticsPage', () => {
 
     // Unchecking All clears every session and shows an explicit empty state.
     fireEvent.click(all)
-    expect(all).not.toBeChecked()
-    expect(all.indeterminate).toBe(false)
+    expect(all).toHaveAttribute('aria-checked', 'false')
     expect(
       screen.getByTestId('analytics-session-option-a'),
     ).not.toBeChecked()
@@ -522,7 +519,7 @@ describe('AnalyticsPage', () => {
     expect(
       screen.getByTestId('analytics-session-option-a'),
     ).toBeChecked()
-    expect(all.indeterminate).toBe(true)
+    expect(all).toHaveAttribute('aria-checked', 'mixed')
     expect(screen.getByText('5 matching solves')).toBeVisible()
 
     // Individual sessions can be added and removed, including the last one.
@@ -871,7 +868,7 @@ describe('AnalyticsPage', () => {
     expect(divider).toHaveAttribute('aria-valuenow', '72')
   })
 
-  it('closes the session filter on Escape and outside presses', () => {
+  it('closes the session filter on Escape and outside presses', async () => {
     render(<Harness />)
     const trigger = screen.getByTestId('analytics-sessions-trigger')
     trigger.focus()
@@ -879,11 +876,11 @@ describe('AnalyticsPage', () => {
     expect(screen.getByRole('group', { name: 'Session filters' })).toBeVisible()
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('group', { name: 'Session filters' })).toBeNull()
-    expect(trigger).toHaveFocus()
+    await waitFor(() => expect(trigger).toHaveFocus())
 
     fireEvent.click(trigger)
     expect(screen.getByRole('group', { name: 'Session filters' })).toBeVisible()
-    fireEvent.pointerDown(document.body)
+    await pressOutside()
     expect(screen.queryByRole('group', { name: 'Session filters' })).toBeNull()
   })
 

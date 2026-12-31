@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { CUBELAB_EVENTS, hasScrambleNet } from '../src/lib/events'
-import { chooseTestOption, dragWithinWindow } from './interactions'
+import { chooseTestOption, dragWithinWindow, chooseOption } from './interactions'
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -281,7 +281,6 @@ test('Add tool panel opens the panel, its footer selects the tool and its header
   await functionButton.click()
   const menu = page.getByTestId('tool-select-menu')
   await expect(menu).toBeVisible()
-  await expect(menu).toHaveClass(/is-up/)
   await expect(menu.getByRole('menuitemradio')).toHaveCount(15)
   await expect(
     menu.getByRole('menuitemradio', { name: 'Draw Scramble' }),
@@ -948,7 +947,7 @@ test('variable cubes resize the net and relays draw each leg with its own puzzle
   const net = page.getByTestId('scramble-net')
   await useEvent(page, CUBELAB_EVENTS.find(item => item.id === 'cubennn')!)
   await expect(net).toHaveAttribute('data-size', '12')
-  await page.getByLabel('Cube size', { exact: true }).selectOption('14')
+  await chooseOption(page.getByLabel('Cube size', { exact: true }), '14×14')
   await expect(net).toHaveAttribute('data-size', '14')
   await expect(page.locator('.scramble-text')).toHaveText(/^14×14 /)
   await expect(net.locator('[data-sticker]')).toHaveCount(6 * 14 * 14)

@@ -541,9 +541,6 @@
 }
 
 .compact-select {
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
   width: 160px;
   min-width: 160px;
   height: 38px;
@@ -554,9 +551,6 @@
   letter-spacing: 0.02em;
   color: var(--text);
   background-color: var(--surface-soft);
-  background-image: var(--select-arrow);
-  background-repeat: no-repeat;
-  background-position: right 10px center;
   border: 1px solid var(--line);
   border-radius: 3px;
   outline: none;

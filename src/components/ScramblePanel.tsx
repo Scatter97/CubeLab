@@ -10,7 +10,7 @@ import { ScrambleMoves } from './ScrambleMoves'
 import type { ScrambleSeedController } from '../hooks/useScrambleSeed'
 import type { ScrambleAlignment, PuzzleEvent } from '../types'
 import { getEventLabel } from '../lib/events'
-import { AdaptiveSelect } from './ShadcnSelectAdapter'
+import { ShadcnSelect } from './ShadcnSelectAdapter'
 import './scramble-list.css'
 
 interface ScramblePanelProps {
@@ -122,12 +122,12 @@ export function ScramblePanel({
       <span className="scramble-badge">
         {getEventLabel(event)}
         {event === 'cubennn' && (
-          <AdaptiveSelect
+          <ShadcnSelect
             ariaLabel="Cube size"
             value={String(cubeSize)}
             disabled={!canNavigate || entering}
             size="sm"
-            shadcnClassName="shadcn-badge-select"
+            className="shadcn-badge-select"
             options={Array.from({ length: MAX_CUBE_SIZE - 1 }, (_, i) => ({
               value: String(i + 2),
               label: `${i + 2}×${i + 2}`,

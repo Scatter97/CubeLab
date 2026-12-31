@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { dragWithinWindow, selectSessionByName } from './interactions'
+import { chooseOption, dragWithinWindow, selectSessionByName } from './interactions'
 
 async function openTimer(page: Page, priorBest: readonly number[], settings: Record<string, unknown> = {}) {
   await page.addInitScript(([best, settings]) => {
@@ -985,9 +985,6 @@ test('csTimer tools panel stays above every workspace panel and can cover the bo
       return Boolean(hit?.closest('[data-testid="tool-select-menu"]'))
     }, [menuBox.x + menuBox.width / 2, menuBox.y + menuBox.height / 2] as const),
   ).toBe(true)
-  expect(
-    await page.evaluate(() => getComputedStyle(document.querySelector('.scramble-draw-3d-floating-host')!).display),
-  ).toBe('none')
   await page.keyboard.press('Escape')
   await expect(toolMenu).toHaveCount(0)
 
@@ -1052,17 +1049,17 @@ test('Daily Statistics follows the session and Heat Map inspects days without ar
   const awayFromCalendar = () => page.mouse.move(0, 0)
   await selectTool('Heat Map')
   await awayFromCalendar()
-  await panel.getByLabel('Heat map scope').selectOption('all')
+  await chooseOption(panel.getByLabel('Heat map scope'), 'All sessions')
   await panel.getByRole('button', { name: 'Dec 2026 · 7 solves' }).press('ArrowUp')
   await expect(panel.getByRole('status')).toHaveText('Dec 31, 2026 · 0 solves')
   await panel.getByRole('button', { name: 'Dec 21, 2026 · 7 solves' }).click()
   await expect(panel.getByRole('status')).toHaveText('Dec 21, 2026 · 7 solves')
   await awayFromCalendar()
-  await panel.getByLabel('Heat map scope').selectOption('session:elsewhere')
+  await chooseOption(panel.getByLabel('Heat map scope'), 'elsewhere')
   await expect(panel.getByRole('status')).toHaveText('Dec 2026 · 2 solves')
   await page.getByTestId('session-select').click()
   await page.getByTestId('session-option-elsewhere').click()
-  await panel.getByLabel('Heat map scope').selectOption('current')
+  await chooseOption(panel.getByLabel('Heat map scope'), 'Current session')
   await expect(panel.getByRole('status')).toHaveText('Dec 2026 · 2 solves')
   const timer = page.getByTestId('timer-surface')
   await expect(timer).toHaveAttribute('data-phase', 'idle')

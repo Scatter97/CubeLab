@@ -57,7 +57,7 @@ async function tabTo(page: Page, target: Locator) {
   throw new Error('Tab never reached the control')
 }
 
-for (const settings of [{}, { timerLayout: 'cstimer' }, { experimentalUiComponents: true }]) {
+for (const settings of [{}, { timerLayout: 'cstimer' }]) {
   test(`Space times a solve after a control is clicked ${JSON.stringify(settings)}`, async ({ page }) => {
     await open(page, settings)
     const count = page.getByTestId('solve-count')

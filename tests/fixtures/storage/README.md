@@ -600,6 +600,11 @@ compatibility, migration, recovery and checked-adoption suites.
   complete backups, and drop the field from native backups. Use a v32-aware
   build to recover.
 
+Since these controls became the only ones (2026-12-30), nothing reads
+`experimentalUiComponents`. The field is still validated, saved and backed up as before, so
+there is no schema change, a saved choice survives, and an older build that opens the data
+follows it again.
+
 ## Settings v33 safety review — Confirm Time comment box
 
 - Add `showConfirmTimeComment`, a boolean that defaults to `true`. Missing and
@@ -857,6 +862,16 @@ survives, and an older build that opens the data follows it again.
   verification, older snapshots default a missing language to `system`. Reject
   lossy full restores. Training shares the language without storing a copy.
 - Before downgrade, preserve a full export. Older readers reject v40.
+
+## Settings v40 — defaults for new users (2026-12-30)
+
+- New installs start with `csTimerStats` and `showSessionTotalTime` on, `solvesView`
+  `averages`, eight statistics rows and all five metrics. The version stays 40, because
+  no field, type or allowed value changed.
+- A saved record, backup or damaged value that lacks one of these fields still reads as
+  before (`false`, `list`, four rows, Current and Best), so nobody's saved panels change.
+  `settingsDefinitions.test.ts` covers both, and the fixtures are unchanged.
+- A downgrade keeps the saved choices, which older builds already understand.
 
 ## Training v1 safety review — cross hold
 

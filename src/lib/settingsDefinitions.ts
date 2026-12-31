@@ -54,11 +54,11 @@ function toggle(
   }
 }
 
-/** One of a fixed list of values. */
-function choice<T extends string>(fallback: T, options: readonly T[]): SettingDefinition<T> {
+/** One of a fixed list of values. `older` stands in when a saved record has no usable value. */
+function choice<T extends string>(fallback: T, options: readonly T[], older: T = fallback): SettingDefinition<T> {
   return {
     default: fallback,
-    parse: (value) => options.find((option) => option === value) ?? fallback,
+    parse: (value) => options.find((option) => option === value) ?? older,
   }
 }
 
@@ -73,7 +73,8 @@ function numberBetween(fallback: number, min: number, max: number): SettingDefin
   }
 }
 
-const DEFAULT_STAT_VISIBILITY: StatVisibility = {
+/** The rows of a saved record that does not say. New installs start with more. */
+const EARLIER_STAT_VISIBILITY: StatVisibility = {
   single: true,
   mo3: true,
   ao5: true,
@@ -87,12 +88,29 @@ const DEFAULT_STAT_VISIBILITY: StatVisibility = {
   ao10000: false,
 }
 
-const DEFAULT_STAT_METRIC_VISIBILITY: StatMetricVisibility = {
+const DEFAULT_STAT_VISIBILITY: StatVisibility = {
+  ...EARLIER_STAT_VISIBILITY,
+  ao25: true,
+  ao100: true,
+  ao1000: true,
+  ao5000: true,
+}
+
+/** The columns of a saved record that does not say. New installs start with all. */
+const EARLIER_STAT_METRIC_VISIBILITY: StatMetricVisibility = {
   current: true,
   best: true,
   target: false,
   bpa: false,
   wpa: false,
+}
+
+const DEFAULT_STAT_METRIC_VISIBILITY: StatMetricVisibility = {
+  current: true,
+  best: true,
+  target: true,
+  bpa: true,
+  wpa: true,
 }
 
 function readTimerLayout(value: Record<string, unknown>): TimerLayout {
@@ -107,7 +125,7 @@ function readTimerLayout(value: Record<string, unknown>): TimerLayout {
 }
 
 function parseStatVisibility(value: unknown): StatVisibility {
-  const visibility: StatVisibility = { ...DEFAULT_STAT_VISIBILITY }
+  const visibility: StatVisibility = { ...EARLIER_STAT_VISIBILITY }
   if (!isRecord(value)) return visibility
 
   for (const { key } of BUILT_IN_STAT_DEFINITIONS) {
@@ -117,7 +135,7 @@ function parseStatVisibility(value: unknown): StatVisibility {
 }
 
 function parseStatMetricVisibility(value: unknown): StatMetricVisibility {
-  const fallback = DEFAULT_STAT_METRIC_VISIBILITY
+  const fallback = EARLIER_STAT_METRIC_VISIBILITY
   if (!isRecord(value)) return { ...fallback }
   return {
     current:
@@ -274,7 +292,7 @@ const SETTING_DEFINITIONS: SettingDefinitions = {
   inspectionVoice: toggle(false),
   // v1–33 used the session or global inspection choice for every event.
   skipBlindInspection: toggle(false),
-  // v1–31 always used the original custom dropdown and popover controls.
+  // Not used since these controls became the only ones. It stays so the record and backups keep their format.
   experimentalUiComponents: toggle(false),
   showTimerDecimalSmall: toggle(false),
   hideEvenTimerSeconds: toggle(false),
@@ -321,12 +339,14 @@ const SETTING_DEFINITIONS: SettingDefinitions = {
       value === 'auto' || isAverageTrimRule(value) ? value : DEFAULT_AVERAGE_TRIMMING.worse,
   },
   showSessionSolveProgress: toggle(true),
-  showSessionTotalTime: toggle(false),
+  // This and the Statistics and Solves panel choices below start differently in new
+  // installs since 2026-12-30. Absent keeps what earlier versions showed.
+  showSessionTotalTime: toggle(true, () => false),
   statVisibility: { default: DEFAULT_STAT_VISIBILITY, parse: parseStatVisibility },
   customAverages: { default: [], parse: parseCustomAverages },
-  csTimerStats: toggle(false),
+  csTimerStats: toggle(true, () => false),
   // v1–26 had only the detailed list and the csTimer table.
-  solvesView: choice('list', ['list', 'averages', 'pace']),
+  solvesView: choice('averages', ['list', 'averages', 'pace'], 'list'),
   csTimerSolves: toggle(false),
   csTimerSolveMenu: toggle(false),
   solvesAo5: toggle(true),

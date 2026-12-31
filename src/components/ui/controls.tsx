@@ -3,7 +3,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { RadioGroup, Checkbox as Check, Switch as SwitchPrimitive, Slider as Range, Toggle as TogglePrimitive } from 'radix-ui'
 import { CheckIcon, MinusIcon } from 'lucide-react'
-import { useExperimentalUi } from '../../hooks/useExperimentalUi'
 import { cn } from '@/lib/utils'
 
 type ChoiceProps = Pick<ComponentProps<'button'>,
@@ -16,14 +15,6 @@ function SwitchControl({ checked, onCheckedChange, children, ...props }: ChoiceP
   children?: ReactNode
   ref?: ComponentProps<'button'>['ref']
 }) {
-  if (!useExperimentalUi()) {
-    return (
-      <button type="button" role="switch" aria-checked={checked} onClick={() => onCheckedChange(!checked)} {...props}>
-        <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
-        {children}
-      </button>
-    )
-  }
   return (
     <SwitchPrimitive.Root data-slot="switch" checked={checked} onCheckedChange={onCheckedChange} {...props}>
       <span className="switch-track" aria-hidden="true">
@@ -38,12 +29,6 @@ function Checkbox({ checked, onCheckedChange, mixed, switchStyle, ...props }: Ch
   mixed?: boolean
   switchStyle?: boolean
 }) {
-  if (!useExperimentalUi()) {
-    return <input type="checkbox" checked={checked} {...props}
-      aria-checked={mixed === undefined ? undefined : mixed ? 'mixed' : checked}
-      ref={mixed === undefined ? undefined : node => { if (node) node.indeterminate = mixed }}
-      onChange={event => onCheckedChange(event.target.checked)} />
-  }
   if (switchStyle) {
     return <SwitchControl {...props} className="settings-switch" checked={checked} onCheckedChange={onCheckedChange} />
   }
@@ -69,10 +54,6 @@ function Slider({ value, onValueChange, className, min, max, step, ...thumb }: {
   'aria-label': string
   'aria-valuetext'?: string
 }) {
-  if (!useExperimentalUi()) {
-    return <input {...thumb} type="range" className={className} value={value} min={min} max={max}
-      step={step} onChange={event => onValueChange(Number(event.target.value))} />
-  }
   return (
     <Range.Root data-slot="slider" min={min} max={max} step={step} value={[value]}
       onValueChange={values => onValueChange(values[0]!)}
@@ -87,7 +68,6 @@ function Slider({ value, onValueChange, className, min, max, step, ...thumb }: {
 }
 
 function Toggle({ 'aria-pressed': pressed, className, ...props }: ComponentProps<'button'>) {
-  if (!useExperimentalUi()) return <button aria-pressed={pressed} className={className} {...props} />
   return <TogglePrimitive.Root data-slot="toggle" pressed={pressed === true || pressed === 'true'}
     className={cn('transition-colors hover:bg-muted data-[state=on]:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50', className)}
     {...props} />
@@ -108,16 +88,6 @@ export function Segments<T extends number | string>({ options, name, value, onCh
 }) {
   const classes = cn('onboarding-segments', className)
   const testId = (id: T) => testPrefix ? testPrefix + id : undefined
-  if (!useExperimentalUi()) {
-    return <div className={classes}>
-      {options.map(option => (
-        <label key={option.value} className="onboarding-segment" data-testid={testId(option.value)}>
-          <input type="radio" name={name} checked={value === option.value} onChange={() => onChange(option.value)} />
-          <span>{option.label}</span>
-        </label>
-      ))}
-    </div>
-  }
   return (
     <RadioGroup.Root data-slot="radio-group" aria-label={label} name={name} className={classes}
       disabled={disabled} value={String(value)} onValueChange={next => {

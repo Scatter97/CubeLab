@@ -1,3 +1,4 @@
+import { EARLIER_PANELS } from '../test/earlierPanels'
 import { describe, expect, it } from 'vitest'
 import {
   ANALYTICS_SECTION_IDS,
@@ -89,6 +90,7 @@ describe('analytics settings', () => {
     const parsed = parseSettingsData({ inspectionEnabled: true })
     expect(parsed).toEqual({
       ...DEFAULT_SETTINGS,
+      ...EARLIER_PANELS,
       inspectionEnabled: true,
       blindTraining: true,
     })

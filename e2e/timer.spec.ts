@@ -370,8 +370,8 @@ test('tenths and hidden timer bars persist without reducing result precision', a
   await page.goto('/')
   await waitForApp(page)
   const settings = await openSettings(page)
-  await settings.getByRole('checkbox', { name: 'Hold progress bar' }).uncheck()
-  await settings.getByRole('checkbox', { name: 'Inspection progress bar' }).uncheck()
+  await settings.getByRole('switch', { name: 'Hold progress bar' }).uncheck()
+  await settings.getByRole('switch', { name: 'Inspection progress bar' }).uncheck()
   await chooseTestOption(page, 'timer-update-mode', 'tenths')
   await settings.getByTestId('inspection-setting').click()
   await settings.getByTestId('settings-done').click()
@@ -618,7 +618,7 @@ test('releasing a keyboard hold after focus moves still releases the timer', asy
   await waitForApp(page)
 
   const settings = await openSettings(page)
-  await settings.getByRole('checkbox', { name: 'Fullscreen timer' }).uncheck()
+  await settings.getByRole('switch', { name: 'Fullscreen timer' }).uncheck()
   await settings.getByTestId('settings-done').click()
   await page.reload()
   await waitForApp(page)
@@ -1226,11 +1226,11 @@ test('alerts and accent settings apply and persist', async ({ page }) => {
   const settings = await openSettings(page)
   await chooseTestOption(page, 'alert-channel', 'sound-visual')
   const volume = settings.getByTestId('alert-volume')
-  await expect(volume).toHaveValue('70')
+  await expect(volume).toHaveAttribute('aria-valuenow', '70')
   await volume.press('ArrowRight')
   await volume.press('ArrowRight')
   await volume.press('ArrowRight')
-  await expect(volume).toHaveValue('85')
+  await expect(volume).toHaveAttribute('aria-valuenow', '85')
   await chooseTestOption(page, 'inspection-direction', 'up')
   await chooseTestOption(page, 'inspection-warnings', 'both')
   await chooseTestOption(page, 'accent-color', 'blue')
@@ -1264,7 +1264,7 @@ test('alerts and accent settings apply and persist', async ({ page }) => {
   await waitForApp(page)
   const reopened = await openSettings(page)
   await expect(reopened.getByTestId('alert-channel')).toContainText('Sound + visual')
-  await expect(reopened.getByTestId('alert-volume')).toHaveValue('85')
+  await expect(reopened.getByTestId('alert-volume')).toHaveAttribute('aria-valuenow', '85')
   await expect(reopened.getByTestId('inspection-direction')).toContainText('Count up')
   await expect(reopened.getByTestId('inspection-warnings')).toContainText('Both warnings')
   await expect(reopened.getByTestId('accent-color')).toContainText('Blue')
@@ -1564,9 +1564,7 @@ test('narrow mobile layout keeps settings, session, and solve-menu targets usabl
   const settings = await openSettings(page)
   await expect(settings.getByText('Inspection', { exact: true })).toBeVisible()
 
-  const inspectionSwitch = settings.getByRole('switch', {
-    name: /Inspection/,
-  })
+  const inspectionSwitch = settings.getByTestId('inspection-setting')
   const switchBox = await inspectionSwitch.boundingBox()
   expect(switchBox).not.toBeNull()
   if (!switchBox) throw new Error('Inspection switch has no bounding box')
@@ -1987,7 +1985,7 @@ test('per-session inspection overrides the global default and persists', async (
 
   let settings = await openSettings(page)
   await expect(
-    settings.getByRole('switch', { name: /Inspection/ }),
+    settings.getByTestId('inspection-setting'),
   ).toHaveAttribute('aria-checked', 'false')
   await settings.getByTestId('settings-done').click()
   await expect(settings).toBeHidden()
@@ -2041,11 +2039,11 @@ test('per-session inspection overrides the global default and persists', async (
   // The global default remains unchanged.
   settings = await openSettings(page)
   await expect(
-    settings.getByRole('switch', { name: /Inspection/ }),
+    settings.getByTestId('inspection-setting'),
   ).toHaveAttribute('aria-checked', 'false')
 
   // Session 2 was created without touching its switch, so it follows a change to it.
-  await settings.getByRole('switch', { name: /Inspection/ }).click()
+  await settings.getByTestId('inspection-setting').click()
   await settings.getByTestId('settings-done').click()
   await expect(page.getByTestId('settings-button')).toHaveAttribute(
     'aria-label',
@@ -2071,7 +2069,7 @@ test('per-session inspection follows the global setting again after switching ba
 
   const settings = await openSettings(page)
   await page.getByTestId('settings-category-timer').click()
-  await settings.getByRole('switch', { name: /Inspection/ }).click()
+  await settings.getByTestId('inspection-setting').click()
   await settings.getByTestId('settings-done').click()
   await expect(settings).toBeHidden()
 
@@ -2225,8 +2223,8 @@ test('backup export and import restore sessions, comments, and settings', async 
 
   const settings = await openSettings(page)
   await page.getByTestId('settings-category-timer').click()
-  await settings.getByRole('switch', { name: /Inspection/ }).click()
-  await settings.getByRole('checkbox', { name: 'Fullscreen timer' }).uncheck()
+  await settings.getByTestId('inspection-setting').click()
+  await settings.getByRole('switch', { name: 'Fullscreen timer' }).uncheck()
   await chooseTestOption(page, 'inspection-direction', 'up')
   await chooseTestOption(page, 'inspection-warnings', '8')
   await settings.getByTestId('add-custom-average').click()
@@ -2330,9 +2328,9 @@ test('backup export and import restore sessions, comments, and settings', async 
   await expect(page.getByTestId('solve-count')).toHaveText('0')
   const emptySettings = await openSettings(page)
   await emptySettings.getByTestId('settings-category-timer').click()
-  await expect(emptySettings.getByRole('checkbox', { name: 'Fullscreen timer' })).toBeChecked()
+  await expect(emptySettings.getByRole('switch', { name: 'Fullscreen timer' })).toBeChecked()
   await expect(
-    emptySettings.getByRole('switch', { name: /Inspection/ }),
+    emptySettings.getByTestId('inspection-setting'),
   ).toHaveAttribute('aria-checked', 'false')
   await emptySettings.getByTestId('settings-done').click()
   await expect(emptySettings).toBeHidden()
@@ -2371,9 +2369,9 @@ test('backup export and import restore sessions, comments, and settings', async 
 
   const importedSettings = await openSettings(page)
   await importedSettings.getByTestId('settings-category-timer').click()
-  await expect(importedSettings.getByRole('checkbox', { name: 'Fullscreen timer' })).not.toBeChecked()
+  await expect(importedSettings.getByRole('switch', { name: 'Fullscreen timer' })).not.toBeChecked()
   await expect(
-    importedSettings.getByRole('switch', { name: /Inspection/ }),
+    importedSettings.getByTestId('inspection-setting'),
   ).toHaveAttribute('aria-checked', 'true')
   await expect(
     importedSettings.getByTestId('inspection-direction'),
@@ -2401,9 +2399,9 @@ test('backup export and import restore sessions, comments, and settings', async 
   await expect(page.getByTestId('solve-count')).toHaveText('1')
   const persistedSettings = await openSettings(page)
   await persistedSettings.getByTestId('settings-category-timer').click()
-  await expect(persistedSettings.getByRole('checkbox', { name: 'Fullscreen timer' })).not.toBeChecked()
+  await expect(persistedSettings.getByRole('switch', { name: 'Fullscreen timer' })).not.toBeChecked()
   await expect(
-    persistedSettings.getByRole('switch', { name: /Inspection/ }),
+    persistedSettings.getByTestId('inspection-setting'),
   ).toHaveAttribute('aria-checked', 'true')
   await persistedSettings.getByTestId('settings-done').click()
   await expect(persistedSettings).toBeHidden()
@@ -3033,7 +3031,7 @@ test('search finds final time precision and the saved result survives reload', a
   await waitForApp(page)
   const settings = await openSettings(page)
   await settings.getByRole('searchbox').fill('milliseconds')
-  const option = settings.getByRole('checkbox', { name: 'Use milliseconds' })
+  const option = settings.getByRole('switch', { name: 'Use milliseconds' })
   await expect(option).toBeInViewport()
   await expect(option).not.toBeChecked()
   await option.check()

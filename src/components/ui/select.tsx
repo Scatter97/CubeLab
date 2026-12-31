@@ -63,7 +63,7 @@ function SelectContent({
         data-slot="select-content"
         data-timer-space-ignore="true"
         className={cn(
-          'relative z-[1400] max-h-[var(--radix-select-content-available-height)] min-w-[var(--radix-select-trigger-width)] origin-[var(--radix-select-content-transform-origin)] overflow-x-hidden overflow-y-auto rounded-lg border border-[var(--line-strong)] bg-popover text-popover-foreground shadow-[var(--shadow-menu)] outline-none',
+          'relative z-[1400] max-h-[calc(var(--radix-select-content-available-height)/var(--ui-dialog-scale,1))] min-w-[calc(var(--radix-select-trigger-width)/var(--ui-dialog-scale,1))] origin-[var(--radix-select-content-transform-origin)] overflow-x-hidden overflow-y-auto rounded-lg border border-[var(--line-strong)] bg-popover text-popover-foreground shadow-[var(--shadow-menu)] outline-none',
           position === 'popper' &&
             'data-[side=bottom]:translate-y-0 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-0',
           className,
@@ -80,7 +80,7 @@ function SelectContent({
           className={cn(
             'p-1',
             position === 'popper' &&
-              'w-full min-w-[var(--radix-select-trigger-width)] scroll-my-1',
+              'w-full min-w-[calc(var(--radix-select-trigger-width)/var(--ui-dialog-scale,1))] scroll-my-1',
           )}
         >
           {children}

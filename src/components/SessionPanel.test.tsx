@@ -1,3 +1,4 @@
+import { pressOutside } from '../test/select'
 import { useState } from 'react'
 import {
   cleanup,
@@ -466,21 +467,21 @@ describe('SessionPanel selector', () => {
 
     const panel = screen.getByRole('group', { name: 'Session list' })
     expect(panel).toHaveClass('session-picker-panel')
-    expect(panel).toHaveStyle({ maxHeight: '430px' })
+    expect(panel.style.maxHeight).toContain('430px')
     expect(document.querySelectorAll('.session-drag-handle')).toHaveLength(30)
   })
 
-  it('closes on Escape and outside presses, and stays locked during timing', () => {
+  it('closes on Escape and outside presses, and stays locked during timing', async () => {
     const { rerender } = render(<Harness />)
     const trigger = screen.getByTestId('session-select')
     trigger.focus()
     fireEvent.click(trigger)
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('group', { name: 'Session list' })).toBeNull()
-    expect(trigger).toHaveFocus()
+    await waitFor(() => expect(trigger).toHaveFocus())
 
     fireEvent.click(trigger)
-    fireEvent.pointerDown(document.body)
+    await pressOutside()
     expect(screen.queryByRole('group', { name: 'Session list' })).toBeNull()
 
     rerender(<Harness locked />)

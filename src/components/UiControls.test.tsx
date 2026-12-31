@@ -1,36 +1,13 @@
 import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ExperimentalUiProvider } from '../hooks/useExperimentalUi'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Select } from './Select'
-import { AdaptiveSelect } from './ShadcnSelectAdapter'
+import { ShadcnSelect } from './ShadcnSelectAdapter'
 import { ToolPanel } from './ToolPanel'
 import { SessionPanel } from './SessionPanel'
 import AnalyticsPage from './AnalyticsPage'
 import { DEFAULT_SETTINGS } from '../lib/storage'
 import type { Session } from '../types'
-
-beforeEach(() => {
-  if (!Element.prototype.scrollIntoView) {
-    Element.prototype.scrollIntoView = vi.fn()
-  }
-  if (!Element.prototype.hasPointerCapture) {
-    Element.prototype.hasPointerCapture = vi.fn(() => false)
-  }
-  if (!Element.prototype.releasePointerCapture) {
-    Element.prototype.releasePointerCapture = vi.fn()
-  }
-  if (!Element.prototype.setPointerCapture) {
-    Element.prototype.setPointerCapture = vi.fn()
-  }
-  if (typeof globalThis.ResizeObserver === 'undefined') {
-    globalThis.ResizeObserver = class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
-  }
-})
 
 afterEach(() => {
   cleanup()
@@ -76,12 +53,11 @@ const sampleSessions: Session[] = [
   },
 ]
 
-describe('Experimental UI components', () => {
-  it('switches Select to shadcn/ui Select when enabled and preserves legacy otherwise', () => {
-    function Harness({ enabled }: { enabled: boolean }) {
+describe('shadcn/ui controls', () => {
+  it('renders Select as a shadcn/ui Select', () => {
+    function Harness() {
       const [value, setValue] = useState('all')
       return (
-        <ExperimentalUiProvider enabled={enabled}>
           <Select
             value={value}
             onChange={setValue}
@@ -94,15 +70,10 @@ describe('Experimental UI components', () => {
               { value: 'dnf', label: 'DNF' },
             ]}
           />
-        </ExperimentalUiProvider>
       )
     }
 
-    const view = render(<Harness enabled={false} />)
-    expect(screen.getByTestId('penalty')).not.toHaveAttribute('data-slot')
-    view.unmount()
-
-    render(<Harness enabled />)
+    render(<Harness />)
     const trigger = screen.getByTestId('penalty')
     expect(trigger).toHaveAttribute('data-slot', 'select-trigger')
     expect(trigger).toHaveTextContent('All results')
@@ -117,7 +88,6 @@ describe('Experimental UI components', () => {
 
   it('portals shadcn Select inside a native dialog when nested in one', () => {
     render(
-      <ExperimentalUiProvider enabled>
         <dialog open data-testid="host-dialog">
           <Select
             value="down"
@@ -130,7 +100,6 @@ describe('Experimental UI components', () => {
             ]}
           />
         </dialog>
-      </ExperimentalUiProvider>,
     )
     const dialog = screen.getByTestId('host-dialog')
     const trigger = screen.getByTestId('inspection')
@@ -143,7 +112,6 @@ describe('Experimental UI components', () => {
   it('renders grouped Select as a searchable shadcn Popover + Command combobox', () => {
     const onChange = vi.fn()
     render(
-      <ExperimentalUiProvider enabled>
         <Select
           value="333"
           onChange={onChange}
@@ -159,7 +127,6 @@ describe('Experimental UI components', () => {
             { value: 'fto', label: 'Face-Turning Octahedron' },
           ]}
         />
-      </ExperimentalUiProvider>,
     )
     const trigger = screen.getByTestId('event-picker')
     expect(trigger).toHaveTextContent('3×3×3')
@@ -186,30 +153,12 @@ describe('Experimental UI components', () => {
     expect(trigger).toHaveFocus()
   })
 
-  it('switches AdaptiveSelect between native select and shadcn Select with empty values and groups', () => {
+  it('handles empty values and groups in ShadcnSelect', () => {
     const onChange = vi.fn()
-    const view = render(
-      <ExperimentalUiProvider enabled={false}>
-        <AdaptiveSelect
-          ariaLabel="Preset"
-          testId="preset"
-          value=""
-          options={[
-            { value: '', label: 'Choose preset' },
-            { value: 'p1', label: 'OLL basics' },
-          ]}
-          onChange={onChange}
-        />
-      </ExperimentalUiProvider>,
-    )
-    expect(screen.getByTestId('preset').tagName).toBe('SELECT')
-    view.unmount()
-
     function ControlledScope() {
       const [value, setValue] = useState('')
       return (
-        <ExperimentalUiProvider enabled>
-          <AdaptiveSelect
+          <ShadcnSelect
             ariaLabel="Scope"
             testId="scope"
             value={value}
@@ -222,7 +171,6 @@ describe('Experimental UI components', () => {
               onChange(next)
             }}
           />
-        </ExperimentalUiProvider>
       )
     }
 
@@ -244,10 +192,9 @@ describe('Experimental UI components', () => {
     expect(trigger).toHaveTextContent('Current session')
   })
 
-  it('renders ToolPanel Function menu as shadcn DropdownMenu when enabled', () => {
+  it('renders ToolPanel Function menu as shadcn DropdownMenu', () => {
     const onSelectTool = vi.fn()
     render(
-      <ExperimentalUiProvider enabled>
         <ToolPanel
           scramble="R U R' U'"
           event="333"
@@ -256,7 +203,6 @@ describe('Experimental UI components', () => {
           openTools={['drawScramble', 'metronome']}
           onSelectTool={onSelectTool}
         />
-      </ExperimentalUiProvider>,
     )
     const trigger = screen.getByTestId('tool-select-button')
     fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })
@@ -270,16 +216,14 @@ describe('Experimental UI components', () => {
     expect(onSelectTool).toHaveBeenCalledWith('timeTrend')
   })
 
-  it('renders Analytics sessions multi-select as shadcn Popover when enabled', () => {
+  it('renders Analytics sessions multi-select as shadcn Popover', () => {
     render(
-      <ExperimentalUiProvider enabled>
         <AnalyticsPage
           sessions={sampleSessions}
           initialEvent="333"
-          settings={{ ...DEFAULT_SETTINGS, experimentalUiComponents: true }}
+          settings={DEFAULT_SETTINGS}
           onChange={vi.fn()}
         />
-      </ExperimentalUiProvider>,
     )
     const trigger = screen.getByTestId('analytics-sessions-trigger')
     fireEvent.click(trigger)
@@ -298,10 +242,9 @@ describe('Experimental UI components', () => {
     expect(screen.getAllByRole('tab')[1]).toHaveAttribute('aria-selected', 'true')
   })
 
-  it('renders SessionPanel picker as shadcn Popover when enabled', () => {
+  it('renders SessionPanel picker as shadcn Popover', () => {
     const onSelect = vi.fn()
     render(
-      <ExperimentalUiProvider enabled>
         <SessionPanel
           sessions={sampleSessions}
           activeSessionId="s1"
@@ -310,7 +253,6 @@ describe('Experimental UI components', () => {
           onOpenSessionSettings={vi.fn()}
           onReorder={vi.fn()}
         />
-      </ExperimentalUiProvider>,
     )
     const trigger = screen.getByTestId('session-select')
     fireEvent.click(trigger)

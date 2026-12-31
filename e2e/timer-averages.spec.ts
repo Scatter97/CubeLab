@@ -27,7 +27,7 @@ async function setTimerAverage(page: Page, label: 'ao5' | 'ao12', checked: boole
   await page.getByTestId('settings-button').click()
   const dialog = page.getByRole('dialog', { name: 'Settings' })
   await dialog.getByTestId('settings-category-timer').click()
-  await dialog.getByRole('checkbox', { name: `${label} below the timer` }).setChecked(checked)
+  await dialog.getByRole('switch', { name: `${label} below the timer` }).setChecked(checked)
   await dialog.getByTestId('settings-done').click()
   await expect(dialog).toBeHidden()
 }

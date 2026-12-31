@@ -28,7 +28,7 @@ describe('MetronomeTool', () => {
     expect(screen.getByTestId('metronome-readout')).toHaveTextContent(
       'Every 1.00 s 60 per minute',
     )
-    expect(screen.getByLabelText('Volume')).toHaveValue('50')
+    expect(screen.getByLabelText('Volume')).toHaveAttribute('aria-valuenow', '50')
     expect(screen.getByRole('switch', { name: 'Time cues' })).not.toBeChecked()
     expect(
       screen.getAllByRole('listitem').map((item) => item.textContent),
@@ -60,7 +60,7 @@ describe('MetronomeTool', () => {
     const setIntervalMs = vi.spyOn(metronome, 'setIntervalMs')
     render(<MetronomeTool />)
 
-    fireEvent.change(screen.getByLabelText('Interval'), { target: { value: '0' } })
+    fireEvent.keyDown(screen.getByLabelText('Interval'), { key: 'Home' })
     expect(screen.getByLabelText('Interval (ms)')).toHaveValue(100)
     expect(setIntervalMs).toHaveBeenLastCalledWith(100)
   })
@@ -107,11 +107,11 @@ describe('MetronomeTool', () => {
     const preview = vi.spyOn(metronome, 'preview').mockImplementation(() => undefined)
     vi.spyOn(performance, 'now').mockReturnValue(50_000)
     render(<MetronomeTool />)
-    fireEvent.change(screen.getByLabelText('Volume'), { target: { value: '80' } })
+    fireEvent.keyDown(screen.getByLabelText('Volume'), { key: 'End' })
 
-    expect(stored().volume).toBe(80)
-    expect(preview).toHaveBeenCalledWith(80)
-    expect(screen.getByText('80%')).toBeInTheDocument()
+    expect(stored().volume).toBe(100)
+    expect(preview).toHaveBeenCalledWith(100)
+    expect(screen.getByText('100%')).toBeInTheDocument()
   })
 
   it('adds, sorts and removes cue times and persists the switch', () => {

@@ -44,7 +44,7 @@ test('previous-solve difference can be turned off and stays off after reload', a
   await page.getByTestId('settings-button').click()
   const dialog = page.getByRole('dialog', { name: 'Settings' })
   await dialog.getByTestId('settings-category-timer').click()
-  const toggle = dialog.getByRole('checkbox', { name: 'Difference from previous solve' })
+  const toggle = dialog.getByRole('switch', { name: 'Difference from previous solve' })
   await expect(toggle).toBeChecked()
   await toggle.uncheck()
   await dialog.getByTestId('settings-done').click()

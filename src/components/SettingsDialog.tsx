@@ -27,7 +27,6 @@ import {
 } from './Icons'
 import { AppearanceControls } from './AppearanceControls'
 import { BackgroundPictureSettings } from './BackgroundPictureSettings'
-import { BetaBadge } from './BetaBadge'
 import { CubeColorSettings } from './CubeColorSettings'
 import { InspectionVoiceSetting } from './InspectionVoiceSetting'
 import { PersonalBestSettings } from './PersonalBestSettings'
@@ -63,7 +62,7 @@ const SOLVES_VIEW_HELP = {
   list: 'Each solve with its scramble, age and penalty buttons.',
   averages: 'One line per solve with its ao5 and ao12. Click a solve for its scramble and actions.',
   pace: 'One line per solve with a bar showing how far it was from the session mean.',
-  cstimer: 'Experimental. Search and sort a compact table. Select an average to see its solves.',
+  cstimer: 'Search and sort a compact table. Select an average to see its solves.',
 }
 
 const SOLVE_ENTRY_OPTIONS = [
@@ -953,11 +952,11 @@ function SettingsContent({
             <h4 className="settings-subheading" id="settings-display-title">Interface and timer footer</h4>
 
             <SettingSelect testId="timer-layout" ariaLabel="Timer layout" label="Timer layout"
-              keywords="layout panels merged cstimer experimental overlay"
+              keywords="layout panels merged cstimer overlay"
               options={[
                 { value: 'separate', label: 'Separate panels' },
-                { value: 'merged', label: 'Merged workspace (experimental)' },
-                { value: 'cstimer', label: 'csTimer layout (experimental)' },
+                { value: 'merged', label: 'Merged workspace' },
+                { value: 'cstimer', label: 'csTimer layout' },
               ]}
               {...choice('timerLayout')} />
             <div className="settings-row-description" id="timer-layout-description">
@@ -997,26 +996,6 @@ function SettingsContent({
               description="Shows total solve time in the Statistics heading."
               {...toggle('showSessionTotalTime')} />
           </section>
-
-          <section className="settings-section" aria-labelledby="settings-experimental-title">
-            <div className="settings-section-heading">
-              <h4 className="settings-subheading" id="settings-experimental-title">Experimental</h4>
-              <BetaBadge />
-            </div>
-
-            <SettingRow id="experimental-ui-components" spaced={false} label="Experimental UI components"
-              keywords="shadcn ui components preview dropdown menu select combobox popover"
-              description="Try shadcn controls across CubeLab, including switches, checkboxes, sliders, buttons, searchable event pickers and menus.">
-              <input
-                id="experimental-ui-components"
-                data-testid="experimental-ui-components"
-                type="checkbox"
-                aria-describedby="experimental-ui-components-help"
-                checked={settings.experimentalUiComponents}
-                onChange={event => onChange({ experimentalUiComponents: event.target.checked })}
-              />
-            </SettingRow>
-          </section>
         </SettingsGroup>
 
         <SettingsGroup id="statistics">
@@ -1052,7 +1031,7 @@ function SettingsContent({
 
           <section className="settings-section" aria-labelledby="settings-panel-title">
             <h4 className="settings-subheading" id="settings-panel-title">Customize statistics panel</h4>
-            <SettingToggle id="cstimer-stats" label="csTimer statistics table (experimental)"
+            <SettingToggle id="cstimer-stats" label="csTimer statistics table"
               keywords="compact layout BPA WPA target"
               description="Show one row per statistic. Both layouts use the same metrics and averages. Desktop only; phones use the standard cards."
               {...toggle('csTimerStats')} />
@@ -1191,7 +1170,7 @@ function SettingsContent({
                 </div>
               </fieldset>
             )}
-            <SettingToggle id="cstimer-solve-menu" label="csTimer solve menu (experimental)"
+            <SettingToggle id="cstimer-solve-menu" label="csTimer solve menu"
               keywords="history click dialog penalty comment"
               description="Open the csTimer dialog when you click a solve in any panel style. Turn this off to use CubeLab’s usual menu. Desktop only."
               {...toggle('csTimerSolveMenu')} />

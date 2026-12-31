@@ -1,7 +1,7 @@
 import { RESTART_GUARD_MS } from '../src/timer/machine'
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { chooseTestOption, holdToConfirm, settleColors } from './interactions'
+import { chooseTestOption, holdToConfirm, settleColors, chooseOption } from './interactions'
 import { createEmptyTrainingData } from '../src/lib/training/storage'
 import { createTrainingAttempt, createTrainingVisit, finishTrainingVisit } from '../src/lib/training/records'
 import { calibration as calibrationFixture, NOW, setup } from '../src/lib/training/persistenceFixtures.test-support'
@@ -980,7 +980,7 @@ test('Detailed statistics supports case browsing, search focus and category filt
   await expect(dialog.getByRole('rowheader')).toHaveText('OLL 26')
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
   await search.clear()
-  await dialog.getByLabel('Filter').selectOption('practiced')
+  await chooseOption(dialog.getByLabel('Filter'), 'Practiced')
   await expect(dialog.getByRole('rowheader')).toHaveCount(1)
   await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(page.getByRole('button', { name: 'Statistics options' })).toBeFocused()
@@ -1247,7 +1247,7 @@ test('archive filters survive read-only review and held deletion retries the exa
   await expect(hubReview).toBeFocused()
   await page.getByRole('button', { name: 'View all practice history' }).click()
   const archive = page.getByRole('dialog', { name: 'Practice history' })
-  await archive.getByLabel('Set').selectOption('oll')
+  await chooseOption(archive.getByLabel('Set'), 'OLL')
   await expect(archive.getByText('Keep PLL')).toHaveCount(0)
   const review = archive.getByRole('button', { name: 'Review First OLL drill' })
   await review.click()
@@ -1258,7 +1258,7 @@ test('archive filters survive read-only review and held deletion retries the exa
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await expect(review).toBeFocused()
-  await expect(archive.getByLabel('Set')).toHaveValue('oll')
+  await expect(archive.getByLabel('Set')).toHaveText('OLL')
 
   const before = await read(page)
   await archive.getByRole('button', { name: 'Delete First OLL drill' }).click()
@@ -1276,7 +1276,7 @@ test('archive filters survive read-only review and held deletion retries the exa
   await expect(archive.getByText('No sessions match these filters.')).toBeVisible()
   expect((await read(page)).visits).toEqual(before.visits.slice(1))
   expect((await read(page)).attempts).toEqual(before.attempts.slice(1))
-  await archive.getByLabel('Set').selectOption('all')
+  await chooseOption(archive.getByLabel('Set'), 'All sets')
   await expect(archive.getByText('Keep PLL')).toBeVisible()
 })
 
@@ -1300,7 +1300,7 @@ test('Algorithms analytics keeps four categories separate and reflects archive d
   await page.getByRole('button', { name: 'Algorithms', exact: true }).click()
   const analytics = page.getByRole('main', { name: 'Algorithms' })
   await expect(analytics).toBeVisible()
-  await analytics.getByLabel('Date range').selectOption('0')
+  await chooseOption(analytics.getByLabel('Date range'), 'All dates')
   const count = analytics.getByTestId('algorithms-attempt-count')
   const set = analytics.getByTestId('training-set-select')
   const summary = analytics.getByRole('region', { name: 'Practice summary' })
@@ -1331,9 +1331,9 @@ test('Algorithms analytics keeps four categories separate and reflects archive d
 
   await analytics.getByRole('button', { name: 'Practice history' }).click()
   const archive = page.getByRole('dialog', { name: 'Practice history' })
-  await expect(archive.getByLabel('Set')).toHaveValue('oll')
-  await expect(archive.getByLabel('Practice type')).toHaveValue('execution')
-  await expect(archive.getByLabel('Date range')).toHaveValue('0')
+  await expect(archive.getByLabel('Set')).toHaveText('OLL')
+  await expect(archive.getByLabel('Practice type')).toHaveText('Execution')
+  await expect(archive.getByLabel('Date range')).toHaveText('All dates')
   await archive.getByRole('button', { name: 'Delete Seeded OLL' }).click()
   const confirm = page.getByRole('dialog', { name: 'Delete Seeded OLL?' })
   await holdToConfirm(confirm.getByRole('button', { name: 'Delete session' }))

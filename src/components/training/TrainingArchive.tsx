@@ -11,7 +11,7 @@ import { AttemptDetailsDialog } from './AttemptDetailsDialog'
 import { downloadTrainingRecovery } from './downloadTrainingRecovery'
 import { TrainingArchiveRows } from './TrainingArchiveRows'
 import { TrainingDialog } from './TrainingDialog'
-import { AdaptiveSelect } from '../ShadcnSelectAdapter'
+import { ShadcnSelect } from '../ShadcnSelectAdapter'
 import { TrainingReportsDialog } from './TrainingReportsDialog'
 import { TrainingSaveRecoveryProvider } from './TrainingSaveRecovery'
 
@@ -50,7 +50,7 @@ export default function TrainingArchive({ data, controller, request, error, pend
     {!request.reviewId ? <TrainingDialog title="Practice history" onClose={onClose}>
       {error && !pendingSave ? <Alert role="alert">{error}</Alert> : null}
       <div className="training-actions">
-        <label>Set <AdaptiveSelect
+        <label>Set <ShadcnSelect
           ariaLabel="Set"
           value={set}
           options={[
@@ -59,7 +59,7 @@ export default function TrainingArchive({ data, controller, request, error, pend
           ]}
           onChange={(value) => { setSet(value as typeof set); setLimit(20) }}
         /></label>
-        <label>Practice type <AdaptiveSelect
+        <label>Practice type <ShadcnSelect
           ariaLabel="Practice type"
           value={mode}
           options={[
@@ -69,7 +69,7 @@ export default function TrainingArchive({ data, controller, request, error, pend
           ]}
           onChange={(value) => { setMode(value as typeof mode); setLimit(20) }}
         /></label>
-        <label>Date range <AdaptiveSelect
+        <label>Date range <ShadcnSelect
           ariaLabel="Date range"
           value={String(days)}
           options={[

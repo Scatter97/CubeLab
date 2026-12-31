@@ -6,7 +6,7 @@ import { trainingStatistics, trainingTimingWindows, type TrainingMetric } from '
 import { TRAINING_STAT_BY_ID, type TrainingStatId, type TrainingStatisticsPreferences } from '../../lib/training/statisticsPreferences'
 import type { TrainingAttempt, TrainingCaseId, TrainingCategoryId, TrainingVisit } from '../../lib/training/types'
 import { TrainingActions } from './TrainingActions'
-import { AdaptiveSelect } from '../ShadcnSelectAdapter'
+import { ShadcnSelect } from '../ShadcnSelectAdapter'
 import { StatColumns, StatisticsPanel } from '../StatisticsPanel'
 
 interface Props {
@@ -82,7 +82,7 @@ export const TrainingStatistics = memo(function TrainingStatistics({
           <Button type="button" className="text-button" onClick={() => { close(); onDetails() }}>Detailed statistics</Button>
           {recognition ? (
             <label className="training-preset-field">Timing series
-              <AdaptiveSelect
+              <ShadcnSelect
                 className="training-select"
                 ariaLabel="Timing series"
                 value={metric}

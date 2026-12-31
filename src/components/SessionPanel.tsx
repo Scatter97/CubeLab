@@ -22,8 +22,6 @@ import {
   getDragAutoScrollDelta,
   getSessionDropIndex,
 } from '../lib/sessionDrag'
-import { useDismissablePopover } from '../hooks/useDismissablePopover'
-import { useExperimentalUi } from '../hooks/useExperimentalUi'
 import {
   Popover,
   PopoverContent,
@@ -72,13 +70,6 @@ interface SessionDragGesture {
   ghostWidth: number
 }
 
-interface SessionMenuPosition {
-  left: number
-  top: number
-  width: number
-  maxHeight: number
-}
-
 function sessionName(session: Session, displayName: string | undefined): string {
   return displayName ?? session.name
 }
@@ -93,20 +84,16 @@ export function SessionPanel({
   onOpenSessionSettings,
   onReorder,
 }: SessionPanelProps) {
-  const experimentalUi = useExperimentalUi()
   const [menuOpen, setMenuOpen] = useState(false)
-  const [menuPosition, setMenuPosition] = useState<SessionMenuPosition | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const [dragState, setDragState] = useState<SessionDragState | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
-  const rootRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const activeOptionRef = useRef<HTMLButtonElement>(null)
   const typeaheadRef = useRef({ text: '', at: 0 })
   const dragRef = useRef<SessionDragGesture | null>(null)
   const autoScrollFrameRef = useRef<number | null>(null)
-  const menuFocusedRef = useRef(false)
 
   const activeSession =
     sessions.find((session) => session.id === activeSessionId) ?? sessions[0]
@@ -147,14 +134,6 @@ export function SessionPanel({
     setMenuOpen(false)
   }
 
-  useDismissablePopover({
-    open: menuOpen && !experimentalUi,
-    onClose: closeMenu,
-    triggerRef,
-    panelRef,
-    rootRef,
-  })
-
   useEffect(() => {
     if (!locked) return
     // Locking closes an already-open picker without changing the active session.
@@ -170,61 +149,6 @@ export function SessionPanel({
     },
     [],
   )
-
-  useEffect(() => {
-    if (!menuOpen || experimentalUi) return
-    const updateLayout = () => {
-      const trigger = triggerRef.current
-      if (!trigger) return
-      const rect = trigger.getBoundingClientRect()
-      const gap = 5
-      const viewportGap = 8
-      const spaceBelow = window.innerHeight - rect.bottom - viewportGap
-      const spaceAbove = rect.top - viewportGap
-      const above = spaceBelow < 220 && spaceAbove > spaceBelow
-      const maxHeight = Math.max(
-        160,
-        Math.min(430, above ? spaceAbove : spaceBelow),
-      )
-      const width = Math.min(330, window.innerWidth - viewportGap * 2)
-      const left = Math.max(
-        viewportGap,
-        Math.min(rect.left, window.innerWidth - width - viewportGap),
-      )
-      const top = above
-        ? Math.max(viewportGap, rect.top - gap - maxHeight)
-        : Math.min(window.innerHeight - viewportGap, rect.bottom + gap)
-      setMenuPosition((current) =>
-        current &&
-        current.left === left &&
-        current.top === top &&
-        current.width === width &&
-        current.maxHeight === maxHeight
-          ? current
-          : { left, top, width, maxHeight },
-      )
-    }
-    updateLayout()
-    window.addEventListener('resize', updateLayout)
-    window.addEventListener('scroll', updateLayout, true)
-    return () => {
-      window.removeEventListener('resize', updateLayout)
-      window.removeEventListener('scroll', updateLayout, true)
-    }
-  }, [experimentalUi, menuOpen])
-
-  useEffect(() => {
-    if (!menuOpen || experimentalUi) {
-      menuFocusedRef.current = false
-      return
-    }
-    if (!menuPosition || menuFocusedRef.current) return
-    menuFocusedRef.current = true
-    const frame = window.requestAnimationFrame(() => {
-      activeOptionRef.current?.focus()
-    })
-    return () => window.cancelAnimationFrame(frame)
-  }, [experimentalUi, menuOpen, menuPosition])
 
   const startCreate = () => {
     if (locked) return
@@ -666,89 +590,21 @@ export function SessionPanel({
       </div>
 
         <div className="session-controls">
-          <div className="session-picker" ref={rootRef}>
-            {experimentalUi ? (
-              <Popover
-                open={menuOpen && !locked}
-                onOpenChange={(nextOpen) => {
-                  if (locked && nextOpen) return
-                  if (nextOpen) openMenu()
-                  else closeMenu()
-                }}
-              >
-                <PopoverTrigger asChild>
-                  <Button
-                    ref={triggerRef}
-                    type="button"
-                    className="cube-select session-select session-picker-trigger shadcn-session-trigger"
-                    aria-controls={menuOpen && !locked ? 'session-picker-list' : undefined}
-                    aria-label={`Active session: ${activeName}. Choose a session or reorder the list.`}
-                    disabled={locked}
-                    data-testid="session-select"
-                    title={
-                      locked
-                        ? 'Finish or reset the current timer before switching sessions'
-                        : `${activeName} · choose or reorder sessions`
-                    }
-                    onKeyDown={handleTriggerKeyDown}
-                  >
-                    <span className="cube-select-value">{activeName}</span>
-                    <ChevronDownIcon
-                      className={cn(
-                        'size-3.5 shrink-0 text-muted-foreground transition-transform duration-150',
-                        menuOpen && !locked && 'rotate-180',
-                      )}
-                      aria-hidden="true"
-                    />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  ref={panelRef}
-                  container={typeof document !== 'undefined' ? document.body : undefined}
-                  id="session-picker-list"
-                  role="group"
-                  aria-label="Session list"
-                  align="start"
-                  sideOffset={5}
-                  className={cn(
-                    'session-picker-panel shadcn-session-popover',
-                    dragState && 'is-reordering',
-                  )}
-                  style={{
-                    width: 'min(330px, calc(100vw - 16px))',
-                    maxHeight: 'min(430px, var(--radix-popover-content-available-height))',
-                  }}
-                  onOpenAutoFocus={(event) => {
-                    event.preventDefault()
-                    activeOptionRef.current?.focus()
-                  }}
-                  onEscapeKeyDown={(event) => {
-                    event.stopPropagation()
-                  }}
-                  onPointerDownOutside={(event) => {
-                    if (dragRef.current?.active) event.preventDefault()
-                  }}
-                  onInteractOutside={(event) => {
-                    if (dragRef.current?.active) event.preventDefault()
-                  }}
-                  onKeyDown={handleMenuKeyDown}
-                  onScroll={() => {
-                    const gesture = dragRef.current
-                    if (gesture?.active) updateDragFromPointer(gesture)
-                  }}
-                >
-                  {sessionPickerBody}
-                </PopoverContent>
-              </Popover>
-            ) : (
-              <>
-                <button
+          <div className="session-picker">
+            <Popover
+              open={menuOpen && !locked}
+              onOpenChange={(nextOpen) => {
+                if (locked && nextOpen) return
+                if (nextOpen) openMenu()
+                else closeMenu()
+              }}
+            >
+              <PopoverTrigger asChild>
+                <Button
                   ref={triggerRef}
                   type="button"
-                  className="cube-select session-select session-picker-trigger"
-                  aria-haspopup="listbox"
-                  aria-expanded={menuOpen}
-                  aria-controls="session-picker-list"
+                  className="cube-select session-select session-picker-trigger shadcn-session-trigger"
+                  aria-controls={menuOpen && !locked ? 'session-picker-list' : undefined}
                   aria-label={`Active session: ${activeName}. Choose a session or reorder the list.`}
                   disabled={locked}
                   data-testid="session-select"
@@ -757,45 +613,56 @@ export function SessionPanel({
                       ? 'Finish or reset the current timer before switching sessions'
                       : `${activeName} · choose or reorder sessions`
                   }
-                  onClick={() => {
-                    if (locked) return
-                    if (menuOpen) closeMenu()
-                    else openMenu()
-                  }}
                   onKeyDown={handleTriggerKeyDown}
                 >
                   <span className="cube-select-value">{activeName}</span>
-                  <span className="cube-select-chevron" aria-hidden="true" />
-                </button>
-
-                {menuOpen && menuPosition
-                  ? createPortal(
-                  <div
-                    ref={panelRef}
-                    className={`session-picker-panel is-fixed${dragState ? ' is-reordering' : ''}`}
-                    id="session-picker-list"
-                    role="group"
-                    aria-label="Session list"
-                    data-timer-space-ignore="true"
-                    style={{
-                      left: menuPosition.left,
-                      top: menuPosition.top,
-                      width: menuPosition.width,
-                      maxHeight: menuPosition.maxHeight,
-                    }}
-                    onKeyDown={handleMenuKeyDown}
-                    onScroll={() => {
-                      const gesture = dragRef.current
-                      if (gesture?.active) updateDragFromPointer(gesture)
-                    }}
-                  >
-                    {sessionPickerBody}
-                  </div>,
-                  document.body,
-                )
-                : null}
-              </>
-            )}
+                  <ChevronDownIcon
+                    className={cn(
+                      'size-3.5 shrink-0 text-muted-foreground transition-transform duration-150',
+                      menuOpen && !locked && 'rotate-180',
+                    )}
+                    aria-hidden="true"
+                  />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                ref={panelRef}
+                container={typeof document !== 'undefined' ? document.body : undefined}
+                id="session-picker-list"
+                role="group"
+                aria-label="Session list"
+                align="start"
+                sideOffset={5}
+                className={cn(
+                  'session-picker-panel shadcn-session-popover',
+                  dragState && 'is-reordering',
+                )}
+                style={{
+                  width: 'min(330px, calc(100vw - 16px))',
+                  maxHeight: 'min(430px, var(--radix-popover-content-available-height))',
+                }}
+                onOpenAutoFocus={(event) => {
+                  event.preventDefault()
+                  activeOptionRef.current?.focus()
+                }}
+                onEscapeKeyDown={(event) => {
+                  event.stopPropagation()
+                }}
+                onPointerDownOutside={(event) => {
+                  if (dragRef.current?.active) event.preventDefault()
+                }}
+                onInteractOutside={(event) => {
+                  if (dragRef.current?.active) event.preventDefault()
+                }}
+                onKeyDown={handleMenuKeyDown}
+                onScroll={() => {
+                  const gesture = dragRef.current
+                  if (gesture?.active) updateDragFromPointer(gesture)
+                }}
+              >
+                {sessionPickerBody}
+              </PopoverContent>
+            </Popover>
             {dragState?.ghost
               ? createPortal(
                   <div

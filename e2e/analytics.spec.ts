@@ -95,16 +95,18 @@ async function openAnalytics(page: Page) {
   ).toBeVisible()
 }
 
-async function expectNoMenuScrolling(page: Page) {
-  const menu = page.locator('.cube-select-menu')
+/** The open event list sits inside the window, and scrolling it reaches the last event. */
+async function expectWholeEventMenu(page: Page) {
+  const menu = page.locator('.shadcn-combobox-content')
   await expect(menu).toBeVisible()
-  expect(await menu.evaluate((element) => ({
-    scrolls: element.scrollHeight > element.clientHeight || element.scrollWidth > element.clientWidth,
-    hidden: Array.from(element.querySelectorAll('[role="option"]')).filter((option) => {
-      const box = option.getBoundingClientRect()
-      return box.top < 0 || box.left < 0 || box.bottom > innerHeight || box.right > innerWidth
-    }).length,
-  }))).toEqual({ scrolls: false, hidden: 0 })
+  await expect.poll(() => menu.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    return box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth
+      && element.scrollWidth <= element.clientWidth
+  })).toBe(true)
+  const last = menu.getByRole('option').last()
+  await last.scrollIntoViewIfNeeded()
+  await expect(last).toBeInViewport({ ratio: 1 })
 }
 
 test.describe('analytics dashboard', () => {
@@ -112,7 +114,7 @@ test.describe('analytics dashboard', () => {
     [320, 568, 100], [390, 664, 100], [844, 390, 100], [1280, 720, 100],
     [320, 568, 150], [844, 390, 150], [1280, 720, 150],
   ]) {
-    test(`the event menus never scroll at ${width}x${height} and ${zoom}% zoom`, async ({ page }) => {
+    test(`the event menus stay in the window at ${width}x${height} and ${zoom}% zoom`, async ({ page }) => {
       await page.setViewportSize({ width: width!, height: height! })
       await seed(page)
       await page.addInitScript((uiZoomPercent) => {
@@ -127,18 +129,8 @@ test.describe('analytics dashboard', () => {
       await expect(page.getByTestId('analytics-overview')).toBeVisible()
       if (await filters.isVisible()) await filters.click()
       await page.getByTestId('analytics-event').click()
-      await expectNoMenuScrolling(page)
-      const next = page.getByRole('button', { name: 'Next group', exact: true })
-      const choices = page.getByRole('option')
-      const seen = new Set(await choices.allTextContents())
-      if (await next.isVisible()) {
-        for (let group = 1; group < 7; group++) {
-          await next.click()
-          await expectNoMenuScrolling(page)
-          for (const label of await choices.allTextContents()) seen.add(label)
-        }
-      }
-      expect(seen.size).toBe(65)
+      await expectWholeEventMenu(page)
+      await expect(page.getByRole('option')).toHaveCount(65)
       await page.keyboard.press('Escape')
 
       const solves = main.getByRole('button', { name: 'Solves' })
@@ -146,8 +138,8 @@ test.describe('analytics dashboard', () => {
       await page.getByTestId('session-settings').click()
       const event = page.getByTestId('session-event-select')
       await event.click()
-      await expectNoMenuScrolling(page)
-      const left = await Promise.all([event, page.locator('.cube-select-menu')].map((item) =>
+      await expectWholeEventMenu(page)
+      const left = await Promise.all([event, page.locator('.shadcn-combobox-content')].map((item) =>
         item.evaluate((element) => element.getBoundingClientRect().left)))
       // Zoomed dialogs used to push the menu away from its trigger.
       expect(Math.abs(left[0]! - left[1]!)).toBeLessThan(60)
@@ -569,23 +561,11 @@ test.describe('analytics responsive layout', () => {
 
     const eventTrigger = page.getByTestId('analytics-event')
     await eventTrigger.click()
-    // The initial event group fits beside the trigger without scrolling.
-    const menu = page.locator('.cube-select-menu')
-    const menuBox = await menu.boundingBox()
-    const triggerBox = await eventTrigger.boundingBox()
-    expect(menuBox!.x).toBeGreaterThanOrEqual(0)
-    expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(390)
-    expect(menuBox!.y).toBeGreaterThanOrEqual(triggerBox!.y + triggerBox!.height)
-    expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(844)
-    await expectNoMenuScrolling(page)
-    // Left and Right move between columns.
-    const active = menu.locator('.is-active')
-    await page.keyboard.press('Home')
-    await expect(active).toHaveText(/All events/)
-    await page.keyboard.press('ArrowRight')
-    await expect(active).toHaveText(/Square-1/)
-    await page.keyboard.press('ArrowLeft')
-    await expect(active).toHaveText(/All events/)
+    await expectWholeEventMenu(page)
+    const search = page.getByPlaceholder('Search events…')
+    await search.fill('square')
+    await expect(page.getByRole('option').first()).toHaveText('Square-1')
+    await expect(page.getByRole('option', { name: '4×4', exact: true })).toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(eventTrigger).toHaveAttribute('aria-expanded', 'false')
     await expect(eventTrigger).toBeFocused()
@@ -633,7 +613,7 @@ test.describe('analytics controls', () => {
       const row = document.querySelector<HTMLElement>(
         '.analytics-multiselect-row',
       )!
-      const input = row.querySelector('input')!.getBoundingClientRect()
+      const input = row.querySelector('[role="checkbox"]')!.getBoundingClientRect()
       const name = row
         .querySelector<HTMLElement>('.analytics-multiselect-name')!
         .getBoundingClientRect()
@@ -664,7 +644,8 @@ test.describe('analytics controls', () => {
     await trigger.focus()
     await page.keyboard.press('Enter')
     await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    await page.keyboard.press('Tab')
+    // The list opens with All sessions focused.
+    await expect(page.getByTestId('analytics-sessions-all')).toBeFocused()
     await page.keyboard.press('Tab')
     await page.keyboard.press('Space')
     await expect(page.getByText('3 matching solves')).toBeVisible()
@@ -882,13 +863,11 @@ test.describe('analytics session selection states', () => {
     await evening.click()
     await expect(page.getByText('6 matching solves')).toBeVisible()
     await expect(all).not.toBeChecked()
-    expect(await all.evaluate((input) => (input as HTMLInputElement).indeterminate)).toBe(true)
     await expect(all).toHaveAttribute('aria-checked', 'mixed')
 
     await all.click()
     await expect(page.getByText('9 matching solves')).toBeVisible()
     await expect(all).toBeChecked()
-    expect(await all.evaluate((input) => (input as HTMLInputElement).indeterminate)).toBe(false)
 
     await all.click()
     await expect(page.getByText('0 matching solves')).toBeVisible()
@@ -901,7 +880,6 @@ test.describe('analytics session selection states', () => {
     await expect(page.getByText('6 matching solves')).toBeVisible()
     await expect(morning).toBeChecked()
     await expect(all).not.toBeChecked()
-    expect(await all.evaluate((input) => (input as HTMLInputElement).indeterminate)).toBe(true)
 
     await evening.click()
     await expect(page.getByText('9 matching solves')).toBeVisible()

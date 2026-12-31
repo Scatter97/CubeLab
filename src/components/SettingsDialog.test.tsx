@@ -1,3 +1,4 @@
+import { chooseOption } from '../test/select'
 import {
   cleanup,
   fireEvent,
@@ -330,7 +331,7 @@ describe('session summary settings', () => {
     fireEvent.click(screen.getByTestId('session-solve-progress-setting'))
     expect(onChange).toHaveBeenCalledWith({ showSessionSolveProgress: false })
     fireEvent.click(screen.getByTestId('session-total-time-setting'))
-    expect(onChange).toHaveBeenCalledWith({ showSessionTotalTime: true })
+    expect(onChange).toHaveBeenCalledWith({ showSessionTotalTime: false })
   })
 })
 
@@ -371,7 +372,7 @@ describe('statistics settings', () => {
     const defaults = DEFAULT_SETTINGS.statMetricVisibility
     for (const key of ['current', 'best', 'target', 'bpa', 'wpa'] as const) {
       const checkbox = screen.getByTestId(`stat-metric-${key}`)
-      expect(checkbox).toHaveProperty('checked', defaults[key])
+      expect(checkbox).toHaveAttribute('aria-checked', String(defaults[key]))
       fireEvent.click(checkbox)
       expect(onChange).toHaveBeenLastCalledWith({
         statMetricVisibility: {
@@ -410,17 +411,17 @@ it('shows inline Appearance preferences alongside the other settings', () => {
 it('enables the fullscreen timer by default and offers the original layout', () => {
   const onChange = vi.fn()
   renderSettings({ onChange })
-  const toggle = screen.getByRole('checkbox', { name: 'Fullscreen timer' })
+  const toggle = screen.getByRole('switch', { name: 'Fullscreen timer' })
   expect(toggle).toBeChecked()
   fireEvent.click(toggle)
   expect(onChange).toHaveBeenCalledWith({ fullscreenTimer: false })
   expect(screen.getByTestId('timer-input-mode')).toHaveTextContent('Keyboard')
   expect(screen.getByTestId('stop-with-any-key')).toBeEnabled()
-  const bars = screen.getByRole('checkbox', { name: 'Hold progress bar' })
+  const bars = screen.getByRole('switch', { name: 'Hold progress bar' })
   expect(bars).toBeChecked()
   fireEvent.click(bars)
   expect(onChange).toHaveBeenCalledWith({ showHoldProgressBar: false })
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Inspection progress bar' }))
+  fireEvent.click(screen.getByRole('switch', { name: 'Inspection progress bar' }))
   expect(onChange).toHaveBeenCalledWith({ showInspectionProgressBar: false })
 })
 
@@ -456,13 +457,12 @@ it('edits dropdowns, switches and checkboxes in results without leaving search',
   find('stat PREC')
   const precision = screen.getByTestId('stat-precision')
   expect(precision.closest('[data-search-control]')).toBeTruthy()
-  fireEvent.click(precision)
-  fireEvent.click(screen.getByRole('option', { name: 'Tenths (12.3)' }))
+  chooseOption(precision, 'Tenths (12.3)')
   expect(onChange).toHaveBeenCalledWith({ statPrecision: 'tenths' })
   expect(search).toHaveValue('stat PREC')
   find('milliseconds')
   expect(screen.queryByRole('button', { name: /Use milliseconds/ })).toBeNull()
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Use milliseconds' }))
+  fireEvent.click(screen.getByRole('switch', { name: 'Use milliseconds' }))
   expect(onChange).toHaveBeenCalledWith({ useMilliseconds: true })
   expect(search).toHaveValue('milliseconds')
   find('inspection')
@@ -484,7 +484,7 @@ it('searches unselected options and focuses a result without toggling it on Ente
   expect(search).toHaveValue('')
   fireEvent.change(search, { target: { value: 'small decimal' } })
   fireEvent.keyDown(search, { key: 'Enter' })
-  expect(screen.getByRole('checkbox', { name: 'Small decimal point' })).toHaveFocus()
+  expect(screen.getByRole('switch', { name: 'Small decimal point' })).toHaveFocus()
   expect(search).toHaveValue('small decimal')
   expect(onChange).not.toHaveBeenCalled()
 })
@@ -519,8 +519,7 @@ it('focuses search and keeps the typed character from the rest of Settings', () 
   const mode = screen.getByTestId('timer-input-mode')
   fireEvent.keyDown(mode, { key: 'm' })
   expect(search).toHaveValue('qu')
-  expect(screen.getByTestId('timer-input-mode-option-mouse')).toHaveClass('is-active')
-  expect(onChange).not.toHaveBeenCalled()
+  expect(onChange).toHaveBeenCalledExactlyOnceWith({ timerInputMode: 'mouse' })
 })
 
 it('jumps to and highlights the whole Visible rows group without changing a setting', () => {
@@ -633,14 +632,4 @@ it('toggles Type to comment and disables it while Add solves by is Typing', () =
   })
   expect(screen.getByTestId('timer-type-to-comment')).toBeDisabled()
   expect(screen.getByText('Unavailable while Add solves by is set to Typing.')).toBeVisible()
-})
-
-it('toggles Experimental UI components in Appearance', () => {
-  const onChange = vi.fn()
-  renderSettings({ onChange })
-  fireEvent.click(screen.getByTestId('settings-category-appearance'))
-  const toggle = screen.getByTestId('experimental-ui-components')
-  expect(toggle).not.toBeChecked()
-  fireEvent.click(toggle)
-  expect(onChange).toHaveBeenCalledWith({ experimentalUiComponents: true })
 })

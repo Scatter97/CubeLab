@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { chooseOption, openSelect, pressOutside } from '../test/select'
 import { Select } from './Select'
 
 const options = [
@@ -9,12 +10,13 @@ const options = [
   { value: 'gamma', label: 'Gamma' },
 ]
 
-function Harness({ disabled = false }: { disabled?: boolean }) {
+function Harness({ disabled = false, grouped = false }: { disabled?: boolean; grouped?: boolean }) {
   const [value, setValue] = useState('alpha')
   return (
     <Select
       value={value}
       options={options}
+      groups={grouped ? [{ first: 'alpha', label: 'First' }, { first: 'gamma', label: 'Last' }] : undefined}
       onChange={setValue}
       ariaLabel="Test selection"
       testId="test-select"
@@ -26,103 +28,78 @@ function Harness({ disabled = false }: { disabled?: boolean }) {
 afterEach(cleanup)
 
 describe('Select', () => {
-  it('opens with the keyboard and selects with arrows and Enter', () => {
+  it('opens with the keyboard and selects with arrows and Enter', async () => {
     render(<Harness />)
     const trigger = screen.getByTestId('test-select')
     expect(trigger).toHaveTextContent('Alpha')
     trigger.focus()
     fireEvent.keyDown(trigger, { key: 'ArrowDown' })
-    expect(screen.getByRole('listbox', { name: 'Test selection' })).toBeVisible()
-    fireEvent.keyDown(trigger, { key: 'ArrowDown' })
-    fireEvent.keyDown(trigger, { key: 'Enter' })
+    const alpha = screen.getByTestId('test-select-option-alpha')
+    await waitFor(() => expect(alpha).toHaveFocus())
+    fireEvent.keyDown(alpha, { key: 'ArrowDown' })
+    const beta = screen.getByTestId('test-select-option-beta')
+    await waitFor(() => expect(beta).toHaveFocus())
+    fireEvent.keyDown(beta, { key: 'Enter' })
     expect(trigger).toHaveTextContent('Beta')
     expect(screen.queryByRole('listbox')).toBeNull()
-    expect(trigger).toHaveFocus()
+    await waitFor(() => expect(trigger).toHaveFocus())
   })
 
-  it('supports type-ahead, Escape and pointer selection', () => {
+  it('supports type-ahead, Escape and pointer selection', async () => {
     render(<Harness />)
     const trigger = screen.getByTestId('test-select')
     trigger.focus()
     fireEvent.keyDown(trigger, { key: 'g' })
-    expect(screen.getByRole('listbox', { name: 'Test selection' })).toBeVisible()
-    fireEvent.keyDown(trigger, { key: 'Enter' })
     expect(trigger).toHaveTextContent('Gamma')
 
-    fireEvent.keyDown(trigger, { key: 'ArrowDown' })
-    fireEvent.keyDown(trigger, { key: 'Escape' })
+    openSelect(trigger)
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' })
     expect(screen.queryByRole('listbox')).toBeNull()
-    expect(trigger).toHaveFocus()
+    await waitFor(() => expect(trigger).toHaveFocus())
 
-    fireEvent.click(trigger)
-    fireEvent.click(screen.getByTestId('test-select-option-alpha'))
+    chooseOption(trigger, 'Alpha')
     expect(trigger).toHaveTextContent('Alpha')
+  })
+
+  it('does not open while disabled', () => {
+    render(<Harness disabled />)
+    const trigger = screen.getByTestId('test-select')
+    openSelect(trigger)
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(trigger).toBeDisabled()
+  })
+})
+
+describe('Select with groups', () => {
+  it('shows every group with a search box and restores focus after a choice', () => {
+    render(<Harness grouped />)
+    const trigger = screen.getByTestId('test-select')
+    trigger.focus()
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+    expect(screen.getByText('First')).toBeVisible()
+    expect(screen.getByText('Last')).toBeVisible()
+    expect(screen.getAllByRole('option')).toHaveLength(3)
+
+    fireEvent.change(screen.getByPlaceholderText('Search events…'), { target: { value: 'gam' } })
+    expect(screen.getAllByRole('option')).toHaveLength(1)
+    fireEvent.click(screen.getByTestId('test-select-option-gamma'))
+    expect(trigger).toHaveTextContent('Gamma')
     expect(trigger).toHaveFocus()
   })
 
-  it('closes on outside pointer presses and does not open while disabled', () => {
-    const { rerender } = render(<Harness />)
+  it('closes on Escape and outside presses, and stays closed while disabled', async () => {
+    const view = render(<Harness grouped />)
     const trigger = screen.getByTestId('test-select')
     fireEvent.click(trigger)
-    expect(screen.getByRole('listbox')).toBeVisible()
-    fireEvent.pointerDown(document.body)
+    fireEvent.keyDown(screen.getByPlaceholderText('Search events…'), { key: 'Escape' })
     expect(screen.queryByRole('listbox')).toBeNull()
 
-    rerender(<Harness disabled />)
-    const disabled = screen.getByTestId('test-select')
-    fireEvent.click(disabled)
-    expect(screen.queryByRole('listbox')).toBeNull()
-    expect(disabled).toBeDisabled()
-  })
-})
-
-it('pages compact lists and keeps type-ahead and End available across groups', () => {
-  const width = window.innerWidth
-  window.innerWidth = 390
-  try {
-    const onChange = (value: string) => expect(value).toBe('gamma')
-    render(<Select value="alpha" options={options} onChange={onChange} testId="compact"
-      groups={[{ first: 'alpha', label: 'A' }, { first: 'gamma', label: 'G' }]} />)
-    const trigger = screen.getByTestId('compact')
     fireEvent.click(trigger)
-    expect(screen.getAllByRole('option')).toHaveLength(2)
-    fireEvent.click(screen.getByRole('button', { name: 'Next group' }))
-    expect(screen.getByRole('option')).toHaveTextContent('Gamma')
-    fireEvent.keyDown(trigger, { key: 'b' })
-    expect(screen.getAllByRole('option')).toHaveLength(2)
-    fireEvent.keyDown(trigger, { key: 'End' })
-    fireEvent.keyDown(trigger, { key: 'Enter' })
+    await pressOutside()
     expect(screen.queryByRole('listbox')).toBeNull()
-  } finally {
-    window.innerWidth = width
-  }
-})
 
-it('keeps the visible group when the pointer leaves the options', () => {
-  const width = window.innerWidth
-  window.innerWidth = 390
-  try {
-    render(<Select value="alpha" options={options} onChange={() => {}} testId="compact"
-      groups={[{ first: 'alpha', label: 'A' }, { first: 'beta', label: 'B' }, { first: 'gamma', label: 'G' }]} />)
-    fireEvent.click(screen.getByTestId('compact'))
-    fireEvent.click(screen.getByRole('button', { name: 'Next group' }))
-    fireEvent.pointerMove(screen.getByRole('option', { name: 'Beta' }))
-    fireEvent.pointerLeave(screen.getByRole('listbox'))
-    expect(screen.getByRole('option')).toHaveTextContent('Beta')
-    fireEvent.click(screen.getByRole('button', { name: 'Next group' }))
-    expect(screen.getByRole('option')).toHaveTextContent('Gamma')
-  } finally {
-    window.innerWidth = width
-  }
-})
-
-it('keeps the trigger focused on a mouse-only press before the option click', () => {
-  render(<Harness />)
-  const trigger = screen.getByTestId('test-select')
-  trigger.focus()
-  fireEvent.click(trigger)
-  const option = screen.getByTestId('test-select-option-beta')
-  expect(fireEvent.mouseDown(option)).toBe(false)
-  fireEvent.click(option)
-  expect(trigger).toHaveTextContent('Beta')
+    view.rerender(<Harness grouped disabled />)
+    fireEvent.click(trigger)
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
 })

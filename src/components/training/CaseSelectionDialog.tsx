@@ -13,7 +13,7 @@ import {
 } from '../../lib/training/types'
 import type { TrainingController } from '../../lib/training/controller'
 import { TrainingDialog } from './TrainingDialog'
-import { AdaptiveSelect } from '../ShadcnSelectAdapter'
+import { ShadcnSelect } from '../ShadcnSelectAdapter'
 import { CaseDiagram } from './CaseDiagram'
 
 interface CaseSelectionProps {
@@ -80,7 +80,7 @@ export function CaseSelectionDialog({
         </label>
         <label>
           Case family
-          <AdaptiveSelect
+          <ShadcnSelect
             ariaLabel="Case family"
             value={family}
             options={[
@@ -209,7 +209,7 @@ export function CaseSelectionDialog({
           <h3>My presets</h3>
           <label>
             Saved preset
-            <AdaptiveSelect
+            <ShadcnSelect
               ariaLabel="Saved preset"
               disabled={locked}
               value={editingPreset}

@@ -5,6 +5,29 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## New defaults and one set of controls — 2026-12-30 (not released)
+
+New users start with the statistics table (time, mo3, ao5, ao12, ao25, ao100, ao1000, ao5000 with
+Current, Best, Target, BPA and WPA), the session total time and the Averages Solves panel. Settings
+saved without those choices keep what they showed (`settingsDefinitions.ts` has a default and a
+separate fallback). The shadcn/ui controls are the only ones: the setting, `useExperimentalUi.tsx`,
+the original controls and their styles are gone. `experimentalUiComponents` stays in settings v40
+unread, so no schema changes. Merged workspace, csTimer layout, csTimer statistics table, csTimer
+table and csTimer solve menu are no longer marked experimental.
+
+Defects in these controls fixed on the way: the session list opened behind the csTimer layout's
+panels; menus in dialogs opened away from their button at an interface size other than 100%; the
+event picker left small windows; session settings drew two arrows; a deleted choice left a
+dropdown blank; and a letter on a Settings dropdown also typed in Settings search.
+
+**Verification** — typecheck, lint (0 errors), `check:data` (428) and the full Vitest suite (2,943 in
+239 files) pass on top of 0.36.261230:1. The whole Chromium suite ran once: 746 passed and 22 failed. Those were tests
+written for the old controls or defaults, except one real defect (the Scramble Sheet row no longer
+filled its panel). After the fixes, every affected file passes, as
+do the Training, tool panel, phone and csTimer layout files on the merged code (190). `analytics` and `ui-controls` also
+pass in Firefox. Looked at on desktop and phone sizes in light and dark. Not run: WebKit, the rest
+of the Firefox suite and a real phone.
+
 ## Inspection in cross practice — 2026-12-30 (0.37.261230:0)
 
 Cross practice has the Timer's inspection and follows the global inspection settings: on or

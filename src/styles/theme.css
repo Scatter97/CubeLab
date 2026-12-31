@@ -64,7 +64,6 @@
   --shadow-toast: 0 8px 30px rgba(25, 35, 45, 0.16);
   --shadow-menu: 0 16px 40px rgb(0 0 0 / 35%);
   --backdrop: rgba(25, 35, 45, 0.35);
-  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none' stroke='%235f6762' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5L10 12.5L15 7.5'/%3E%3C/svg%3E");
   --cube-face-u: #ffffff;
   --cube-face-d: #ffff00;
   --cube-face-f: #00ff00;
@@ -162,7 +161,6 @@
   --shadow-toast: 0 8px 30px rgba(0, 0, 0, 0.5);
   --shadow-menu: 0 16px 40px rgb(0 0 0 / 65%);
   --backdrop: rgba(0, 0, 0, 0.65);
-  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none' stroke='%23a9b5c2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5L10 12.5L15 7.5'/%3E%3C/svg%3E");
   --cube-face-u: #ffffff;
   --cube-face-d: #ffff00;
   --cube-face-f: #00ff00;

@@ -16,7 +16,7 @@ import {
 } from '../../lib/training/types'
 import { CaseDiagram } from './CaseDiagram'
 import { TrainingDialog } from './TrainingDialog'
-import { AdaptiveSelect } from '../ShadcnSelectAdapter'
+import { ShadcnSelect } from '../ShadcnSelectAdapter'
 
 const EMPTY_ATTEMPTS: readonly TrainingAttempt[] = []
 
@@ -129,7 +129,7 @@ export function TrainingDetailedStatistics({
           </label>
           <label>
             Filter
-            <AdaptiveSelect
+            <ShadcnSelect
               ariaLabel="Filter"
               value={filter}
               options={[
@@ -143,7 +143,7 @@ export function TrainingDetailedStatistics({
           </label>
           <label>
             Sort by
-            <AdaptiveSelect
+            <ShadcnSelect
               ariaLabel="Sort by"
               value={order}
               options={[

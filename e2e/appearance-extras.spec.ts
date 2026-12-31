@@ -53,7 +53,11 @@ test('a background picture is kept small, on this device only, until it is remov
   await openAppearance(page)
   await page.getByTestId('background-picture-file').setInputFiles(await makePicture(page, 4000, 2500))
   await expect(page.getByRole('img', { name: 'Current background' })).toBeVisible({ timeout: 15_000 })
-  await page.getByRole('slider', { name: 'Picture strength' }).fill('60')
+  const strength = page.getByRole('slider', { name: 'Picture strength' })
+  await strength.focus()
+  const step = Number(await strength.getAttribute('aria-valuenow')) < 60 ? 'ArrowRight' : 'ArrowLeft'
+  for (let press = 0; press < 100 && await strength.getAttribute('aria-valuenow') !== '60'; press++) await page.keyboard.press(step)
+  await expect(strength).toHaveAttribute('aria-valuenow', '60')
   await page.getByTestId('settings-done').click()
   const shell = () => page.locator('.app-shell').evaluate((element) => getComputedStyle(element).backgroundImage)
   expect(await shell()).toContain('blob:')
@@ -84,7 +88,7 @@ test('a background picture is kept small, on this device only, until it is remov
   expect(records).not.toMatch(/picture|image\/jpeg/i)
 
   await openAppearance(page)
-  await expect(page.getByRole('slider', { name: 'Picture strength' })).toHaveValue('60')
+  await expect(page.getByRole('slider', { name: 'Picture strength' })).toHaveAttribute('aria-valuenow', '60')
   await page.getByRole('button', { name: 'Remove background picture' }).click()
   await expect(page.getByRole('button', { name: 'Choose picture' })).toBeVisible()
   await page.getByTestId('settings-done').click()

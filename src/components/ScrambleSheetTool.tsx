@@ -6,7 +6,7 @@ import { EVENT_MENU_GROUPS, formatEventOptionLabel, getEventLabel, getEventOptio
 import { generateScramble } from '../lib/scramble'
 import { parseSheetCount, scrambleSheetText, SCRAMBLE_SHEET_DEFAULT, SCRAMBLE_SHEET_MAX } from '../lib/scrambleSheet'
 import type { PuzzleEvent } from '../types'
-import { AdaptiveSelect } from './ShadcnSelectAdapter'
+import { ShadcnSelect } from './ShadcnSelectAdapter'
 import './scramble-sheet.css'
 
 interface Props {
@@ -77,12 +77,12 @@ export function ScrambleSheetTool({ event: sessionEvent, cubeSize, disabled, onN
   return (
     <div className="scramble-sheet" data-testid="scramble-sheet-tool">
       <div className="scramble-sheet-setup">
-        <AdaptiveSelect
+        <ShadcnSelect
           ariaLabel="Scramble sheet event"
           value={event}
           disabled={disabled || working}
           onChange={(value) => setPicked(value as PuzzleEvent)}
-          shadcnClassName="w-full"
+          className="w-full"
           optionGroups={eventGroups()}
         />
         <Input

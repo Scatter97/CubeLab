@@ -25,7 +25,7 @@ async function setFooter(page: Page, shown: boolean) {
   await page.getByTestId('settings-button').click()
   const dialog = page.getByRole('dialog', { name: 'Settings' })
   await dialog.getByTestId('settings-category-appearance').click()
-  const toggle = dialog.getByRole('checkbox', { name: 'Show timer footer' })
+  const toggle = dialog.getByRole('switch', { name: 'Show timer footer' })
   await toggle.setChecked(shown)
   await dialog.getByTestId('settings-done').click()
   await expect(dialog).toBeHidden()

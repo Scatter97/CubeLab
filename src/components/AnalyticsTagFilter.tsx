@@ -1,11 +1,9 @@
 import { ChevronDownIcon } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Checkbox, Segments } from '@/components/ui/controls'
 import { Button } from '@/components/ui/elements'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
-import { useDismissablePopover } from '../hooks/useDismissablePopover'
-import { useExperimentalUi } from '../hooks/useExperimentalUi'
 import type { AnalyticsFilters } from '../lib/analytics'
 import { countTags } from '../lib/solveTags'
 import type { Session } from '../types'
@@ -19,8 +17,6 @@ interface Props extends TagFilter {
   onChange: (filter: Partial<TagFilter>) => void
 }
 
-const MENU_ID = 'analytics-tag-filter-menu'
-
 function filterLabel({ tags, tagMode }: TagFilter): string {
   if (tags.length === 0) return 'All solves'
   const chosen = tags.length === 1 ? tags[0]! : `${tags.length} tags`
@@ -29,18 +25,7 @@ function filterLabel({ tags, tagMode }: TagFilter): string {
 
 /** Shown once a solve has a tag, so it takes no room for anyone who does not use them. */
 export function AnalyticsTagFilter({ sessions, event, tags, tagMode, onChange }: Props) {
-  const experimentalUi = useExperimentalUi()
   const [open, setOpen] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
-  const panel = useRef<HTMLDivElement>(null)
-  useDismissablePopover({
-    open: open && !experimentalUi,
-    onClose: () => setOpen(false),
-    triggerRef: trigger,
-    panelRef: panel,
-    rootRef: root,
-  })
 
   const tagged = useMemo(() => sessions.flatMap((session) => session.solves.filter((solve) => solve.tags)), [sessions])
   const choices = useMemo(() => {
@@ -80,38 +65,23 @@ export function AnalyticsTagFilter({ sessions, event, tags, tagMode, onChange }:
   )
 
   return (
-    <div className="analytics-filter-field analytics-multiselect is-tags" ref={root}>
+    <div className="analytics-filter-field analytics-multiselect is-tags">
       <span>Tags</span>
-      {experimentalUi ? (
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <Button type="button" className="analytics-multiselect-trigger shadcn-sessions-trigger"
-              aria-label={`Tags: ${label}`} data-testid="analytics-tags-trigger">
-              <span className="analytics-multiselect-value">{label}</span>
-              <ChevronDownIcon aria-hidden="true"
-                className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform duration-150', open && 'rotate-180')} />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent role="group" aria-label="Tag filter" sideOffset={5}
-            className="shadcn-sessions-popover w-[min(270px,calc(100vw-28px))] max-h-[min(340px,var(--radix-popover-content-available-height))] overflow-y-auto p-1.5"
-            onEscapeKeyDown={(event) => event.stopPropagation()}>
-            {rows}
-          </PopoverContent>
-        </Popover>
-      ) : (
-        <>
-          <button ref={trigger} type="button" className="analytics-multiselect-trigger" aria-label={`Tags: ${label}`}
-            aria-expanded={open} aria-controls={open ? MENU_ID : undefined} data-testid="analytics-tags-trigger"
-            onClick={() => setOpen((value) => !value)}>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button type="button" className="analytics-multiselect-trigger shadcn-sessions-trigger"
+            aria-label={`Tags: ${label}`} data-testid="analytics-tags-trigger">
             <span className="analytics-multiselect-value">{label}</span>
-            <span className="analytics-multiselect-chevron" aria-hidden="true" />
-          </button>
-          {open ? (
-            <div ref={panel} id={MENU_ID} className="analytics-multiselect-menu" role="group" aria-label="Tag filter"
-              data-timer-space-ignore="true">{rows}</div>
-          ) : null}
-        </>
-      )}
+            <ChevronDownIcon aria-hidden="true"
+              className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform duration-150', open && 'rotate-180')} />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent role="group" aria-label="Tag filter" sideOffset={5}
+          className="shadcn-sessions-popover w-[min(270px,calc(100vw-28px))] max-h-[min(340px,var(--radix-popover-content-available-height))] overflow-y-auto p-1.5"
+          onEscapeKeyDown={(event) => event.stopPropagation()}>
+          {rows}
+        </PopoverContent>
+      </Popover>
     </div>
   )
 }

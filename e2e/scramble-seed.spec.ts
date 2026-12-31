@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import golden from '../tests/fixtures/seed-scrambles.json' with { type: 'json' }
 import { CUBELAB_EVENTS } from '../src/lib/events'
 import { SEED_STORAGE_KEY, SEED_VERSION } from '../src/lib/scrambleSeed'
-import { chooseTestOption } from './interactions'
+import { chooseTestOption, chooseOption } from './interactions'
 
 const FILE = 'tests/fixtures/seed-scrambles.json'
 const saving = Boolean(process.env.SAVE_SEED_SCRAMBLES)
@@ -189,7 +189,7 @@ test('the start number follows the scramble, event and cube size', async ({ page
   await expect(start).toHaveValue('1')
   await page.getByRole('button', { name: 'Next scramble' }).click()
   await expect(start).toHaveValue('2')
-  await page.getByLabel('Cube size', { exact: true }).selectOption('13')
+  await chooseOption(page.getByLabel('Cube size', { exact: true }), '13×13')
   await expect(start).toHaveValue('1')
 })
 

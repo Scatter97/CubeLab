@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { chooseOption } from './interactions'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { closedTrainingHistory, NOW, setup } from '../src/lib/training/persistenceFixtures.test-support'
@@ -157,7 +158,7 @@ test('native backup includes Training history and leaves it unchanged without a 
   const algorithmsStarted = performance.now()
   await hub.getByRole('button', { name: 'Algorithms', exact: true }).click()
   const analytics = page.getByRole('main', { name: 'Algorithms' })
-  await analytics.getByLabel('Date range').selectOption('0')
+  await chooseOption(analytics.getByLabel('Date range'), 'All dates')
   await expect(analytics.getByTestId('algorithms-attempt-count')).toHaveText('1')
   await expect(analytics.getByTestId('algorithms-progression')).toBeVisible()
   const algorithmsMs = Math.round(performance.now() - algorithmsStarted)

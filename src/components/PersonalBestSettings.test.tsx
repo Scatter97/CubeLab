@@ -22,9 +22,10 @@ function open(initial: Partial<Settings> = {}) {
   return onChange
 }
 
-const box = (name: string) => screen.getByRole<HTMLInputElement>('checkbox', { name })
+/** The switch of the whole setting, or the checkbox of one kind. */
+const box = (name: string) => screen.getByRole(name.includes(':') ? 'checkbox' : 'switch', { name })
 const checked = (label: string) =>
-  [label, `${label}: single`, `${label}: ao5`, `${label}: ao12`].map(name => box(name).checked)
+  [label, `${label}: single`, `${label}: ao5`, `${label}: ao12`].map(name => box(name).getAttribute('aria-checked') === 'true')
 
 it('starts on for every kind, and changes one kind', () => {
   const onChange = open()

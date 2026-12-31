@@ -481,13 +481,11 @@ including interaction rules, settings defaults, session overrides and persistenc
   automatic `+2` and DNF penalties, a count-down or count-up display, and
   independent optional warnings when the **8 or 12 seconds have elapsed** (7 or
   3 seconds remaining in count-down mode).
-- **Settings → Appearance → Experimental → Experimental UI components** is
-  off by default. Turn it on to use compact shadcn/ui controls in the current
-  theme. This includes searchable event pickers, menus, session popovers,
-  switches, checkboxes, segmented radio choices, sliders, inputs, buttons,
-  Analytics tabs, Training disclosures and backup progress. Cards, tables,
-  loading placeholders, alerts, badges and keyboard hints use the same palette.
-  Turn it off to return to the original controls without resetting preferences.
+- **One set of controls** (shadcn/ui, adapted) in the current theme: searchable event
+  pickers, menus, session popovers, switches, checkboxes, segmented radio choices,
+  sliders, inputs, buttons, Analytics tabs, Training disclosures and backup progress.
+  Cards, tables, loading placeholders, alerts, badges and keyboard hints use the same
+  palette. A letter pressed on a closed dropdown picks the next option that starts with it.
   Native modal dialogs, hold confirmations, the timer surface, drag handles,
   puzzle drawings, charts and calendar grids keep their specialized behavior.
 - **Categorized Settings dialog** with Timer, Appearance, Statistics, Training,
@@ -672,7 +670,7 @@ layout. These sizes are stored in this browser and left out of backups. Training
 keeps one Setup height of its own and two sidebar widths: one for the csTimer
 layout and one for the others.
 
-Choose **Settings → Appearance → Timer layout → csTimer layout (experimental)**
+Choose **Settings → Appearance → Timer layout → csTimer layout**
 to float the desktop panels over a fixed clock and use the same workspace layout
 across Timer, Analytics, and Training. The upper-left seven-button square and logo
 stay in the same position across all three tabs to switch views or open Settings,
@@ -741,9 +739,9 @@ inside the viewport on narrow screens.
 **Settings → Statistics → Solves panel → Panel style** chooses how the desktop
 panel looks in any Timer layout. Phones always use the detailed list.
 
-- **Detailed list** (default) shows each solve with its scramble, age and
+- **Detailed list** shows each solve with its scramble, age and
   penalty buttons.
-- **Averages** shows one line per solve with its number, time, ao5 and ao12.
+- **Averages** (the default for new users) shows one line per solve with its number, time, ao5 and ao12.
   Orange marks new session bests. Select a heading to sort, or a completed
   average to see its solves. The two average columns can be hidden.
 - **Pace** shows one line per solve with a bar and a signed difference from the
@@ -753,7 +751,7 @@ panel looks in any Timer layout. Phones always use the detailed list.
   the heading shows the session mean. Click a solve for its scramble, age,
   penalties, comment, tags, copy actions and **Delete**. Small marks mean the solve
   has a comment or tags. Competition attempts also stay under their rounds.
-- **csTimer table** (experimental) shows the completed count, mean and a compact
+- **csTimer table** shows the completed count, mean and a compact
   table with independently selectable ao5 and ao12 columns. Orange marks
   each new session best at the point it was set. Ties and DNFs do not set
   records. Use the magnifier to find a time, comment, tag or solve number such
@@ -1680,12 +1678,14 @@ seconds; a DNF is excluded from the time sum. The sum uses CubeLab's shared
 recorded-result precision (hundredths below ten minutes, whole seconds at or
 above), the same precision as every other displayed statistic. Summaries
 recalculate from stored solves after recording, penalty edits, deletion/Undo,
-imports, session switches, and event reassignment. Progress defaults to on and total time defaults
-to off when those preferences are missing. Saved choices are preserved.
+imports, session switches, and event reassignment. Both start on for new users. Settings saved
+without a choice keep progress on and total time off. Saved choices are preserved.
 Turning off progress restores the plain solve count.
 
-Turn on **Settings → Statistics → csTimer statistics table (experimental)**
-to replace the Timer's cards with a compact table. The time row shows the
+New users start with a compact statistics table on desktop: time, mo3, ao5, ao12, ao25,
+ao100, ao1000 and ao5000, each with Current, Best, Target, BPA and WPA. Settings saved
+before this keep what they showed. **Settings → Statistics → csTimer statistics table**
+switches between the table and cards; phones always use cards. The time row shows the
 single result. Under **Statistics**, scroll to **Customize statistics panel**
 to choose the same rows, custom averages
 and Current, Best, Target, BPA and WPA metrics in either layout. Switching

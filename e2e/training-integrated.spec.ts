@@ -1,7 +1,7 @@
 import { RESTART_GUARD_MS } from '../src/timer/machine'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { chooseTestOption, holdToConfirm, settleColors } from './interactions'
+import { chooseTestOption, holdToConfirm, settleColors, chooseOption } from './interactions'
 import { algorithmSnapshotFor } from '../src/lib/training/algorithmSelection'
 import { builtInAlgorithmForCase } from '../src/lib/training/catalog/defaultAlgorithms'
 import { STANDARD_CASE_BY_ID } from '../src/lib/training/catalog/standardCases'
@@ -372,7 +372,7 @@ test('integrated legacy and named history survives capture, end, reload, review,
 
   await page.getByRole('button', { name: 'Algorithms', exact: true }).click()
   const analytics = page.getByRole('main', { name: 'Algorithms' })
-  await analytics.getByLabel('Date range').selectOption('0')
+  await chooseOption(analytics.getByLabel('Date range'), 'All dates')
   const summary = analytics.getByRole('region', { name: 'Practice summary' })
   await expect(analytics.getByTestId('algorithms-attempt-count')).toHaveText('13')
   await expect(summary).toContainText('Unsupported legacy')
@@ -485,7 +485,7 @@ test('chart-heavy legacy and active history renders reports and Algorithms acros
   const analytics = page.getByRole('main', { name: 'Algorithms' })
   await expect(analytics.getByTestId('algorithms-progression').getByTestId('analytics-chart-svg')).toBeVisible()
   test.info().annotations.push({ type: 'measurement', description: `algorithms open with charts: ${analyticsOpenMs.toFixed(1)} ms` })
-  await analytics.getByLabel('Date range').selectOption('0')
+  await chooseOption(analytics.getByLabel('Date range'), 'All dates')
   await expect(analytics.getByTestId('algorithms-attempt-count')).toHaveText('286')
   await expect(analytics.getByTestId('algorithms-progression').getByTestId('analytics-chart-svg')).toBeVisible()
   await expect(analytics.getByTestId('algorithms-volume').getByTestId('analytics-chart-svg')).toBeVisible()

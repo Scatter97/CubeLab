@@ -47,7 +47,7 @@
 }
 
 /*
- * Unlayered overrides for experimental shadcn/ui dropdowns, comboboxes, and
+ * Unlayered overrides for shadcn/ui dropdowns, comboboxes, and
  * popovers so CubeLab's global unlayered button, input, and :focus-visible
  * rules do not clash with Tailwind v4 layered utilities.
  */
@@ -241,8 +241,21 @@
   position: relative;
   top: auto;
   left: auto;
-  z-index: auto;
+  /* Radix gives its positioned element this value. It clears the csTimer layout's floating panels. */
+  z-index: 1400;
   padding: 6px;
+}
+
+/* Dialogs carry the interface zoom, which would also scale the coordinates that Radix
+   works out in window pixels. Undo it on the positioned element, keep it on the menu. */
+@supports (zoom: 1) {
+  [data-radix-popper-content-wrapper] {
+    zoom: calc(1 / var(--ui-dialog-scale, 1));
+  }
+
+  [data-radix-popper-content-wrapper] > * {
+    zoom: var(--ui-dialog-scale, 1);
+  }
 }
 
 @media (max-width: 520px) {

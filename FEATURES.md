@@ -223,7 +223,7 @@ It reuses the timer machine, input handling, readout and floating Tools frame.
   relevant data-changing actions are locked while holding, ready, inspecting or
   running. Floating tools do not start/stop timing through their pointer events.
 - Cross-tab or cloud adoption cannot switch the session of an in-flight solve.
-- Settings → Appearance → Merged workspace (experimental) draws the Timer
+- Settings → Appearance → Merged workspace draws the Timer
   scramble, timer, session, statistics and solve list as one panel. The
   floating tools keep their own frames. The choice starts off.
 
@@ -408,8 +408,8 @@ Owners: [sessions](src/lib/sessions.ts),
   penalty indication, and comment indicators. Records retain stable ID, event,
   raw milliseconds, penalty, scramble, date, comment and available edit/import
   metadata.
-- Settings → Statistics → Solves panel → Panel style offers the default
-  detailed list, one-line Averages (time, ao5, ao12) and one-line Pace (bars
+- Settings → Statistics → Solves panel → Panel style offers a
+  detailed list, one-line Averages (time, ao5, ao12; the default for new users) and one-line Pace (bars
   against the session mean). The last two pin the latest solve with +2 and DNF
   and move the scramble and age into the solve's menu.
 - The same menu offers a compact csTimer table with
@@ -464,7 +464,9 @@ Owners: [solve history](src/components/SolveHistory.tsx),
 
 ## Statistics and calculation behavior
 
-- The experimental csTimer table shares metric visibility with the cards.
+- New users start with the statistics table, session total time and the Averages
+  Solves panel. Settings saved earlier keep the panels they showed.
+- The csTimer table shares metric visibility with the cards.
   Open **Settings → Statistics → Customize statistics panel → Reorder columns**
   to drag headers directly in the Timer sidebar. The rest of the page dims
   and stays inactive until Done or Escape.

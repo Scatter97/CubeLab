@@ -31,7 +31,6 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
-import { useExperimentalUi } from '@/hooks/useExperimentalUi'
 
 export interface SelectOption {
   value: string
@@ -137,6 +136,10 @@ export function ShadcnSelect({
     setContainer(findOverlayContainer(triggerRef.current))
   }, [])
 
+  // Radix shows nothing for a value that is not listed, such as a deleted session.
+  const listed = [...options, ...(optionGroups ?? []).flatMap((group) => group.options)]
+    .some((option) => option.value === value)
+
   const renderItem = (option: SelectOption) => (
     <SelectItem
       key={option.value}
@@ -151,7 +154,7 @@ export function ShadcnSelect({
 
   return (
     <UiSelect
-      value={encodeValue(value)}
+      value={listed ? encodeValue(value) : ''}
       disabled={disabled}
       onOpenChange={(open) => {
         if (open) setContainer(findOverlayContainer(triggerRef.current))
@@ -167,6 +170,10 @@ export function ShadcnSelect({
         aria-label={ariaLabel}
         aria-describedby={ariaDescribedBy}
         data-testid={testId}
+        onKeyDown={(event) => {
+          // A letter picks an option here. It must not also start a Settings search.
+          if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) event.stopPropagation()
+        }}
         className={cn('shadcn-select-trigger', className)}
       >
         <SelectValue placeholder={placeholder} />
@@ -320,7 +327,7 @@ export function ShadcnEventCombobox({
         align="start"
         sideOffset={4}
         className={cn(
-          'shadcn-combobox-content w-[max(var(--radix-popover-trigger-width),14rem)] max-w-[calc(100vw-1rem)] p-0 overflow-hidden',
+          'shadcn-combobox-content flex max-h-[calc(var(--radix-popover-content-available-height)/var(--ui-dialog-scale,1))] w-[max(calc(var(--radix-popover-trigger-width)/var(--ui-dialog-scale,1)),14rem)] max-w-[calc((100vw-1rem)/var(--ui-dialog-scale,1))] flex-col p-0 overflow-hidden',
           menuClassName,
         )}
         onEscapeKeyDown={(event) => {
@@ -328,7 +335,7 @@ export function ShadcnEventCombobox({
         }}
       >
         <Command
-          className="rounded-lg"
+          className="min-h-0 flex-1 rounded-lg"
           value={highlighted}
           onValueChange={setHighlighted}
           filter={(_itemValue, query, keywords) => {
@@ -354,7 +361,7 @@ export function ShadcnEventCombobox({
             role="listbox"
             label={ariaLabel}
             aria-label={ariaLabel}
-            className="max-h-[min(320px,55vh)] p-1"
+            className="max-h-[min(320px,55vh)] min-h-0 flex-1 p-1"
             onPointerLeave={() => {
               setHighlighted('')
             }}
@@ -403,93 +410,5 @@ export function ShadcnEventCombobox({
         </Command>
       </PopoverContent>
     </Popover>
-  )
-}
-
-export interface AdaptiveSelectProps {
-  value: string
-  options?: readonly SelectOption[]
-  optionGroups?: readonly SelectOptionGroup[]
-  onChange: (value: string) => void
-  id?: string
-  ariaLabel?: string
-  className?: string
-  shadcnClassName?: string
-  menuClassName?: string
-  disabled?: boolean
-  testId?: string
-  size?: 'sm' | 'default'
-}
-
-/**
- * Replaces a native `<select>` with shadcn/ui Select when Experimental UI
- * components is enabled, while preserving the exact native `<select>` otherwise.
- */
-export function AdaptiveSelect({
-  value,
-  options = [],
-  optionGroups,
-  onChange,
-  id,
-  ariaLabel,
-  className,
-  shadcnClassName,
-  menuClassName,
-  disabled = false,
-  testId,
-  size = 'default',
-}: AdaptiveSelectProps) {
-  const experimentalUi = useExperimentalUi()
-  if (experimentalUi) {
-    return (
-      <ShadcnSelect
-        id={id}
-        value={value}
-        options={options}
-        optionGroups={optionGroups}
-        onChange={onChange}
-        ariaLabel={ariaLabel}
-        className={cn(className, shadcnClassName)}
-        menuClassName={menuClassName}
-        disabled={disabled}
-        testId={testId}
-        size={size}
-      />
-    )
-  }
-
-  return (
-    <select
-      id={id}
-      className={className}
-      aria-label={ariaLabel}
-      data-testid={testId}
-      value={value}
-      disabled={disabled}
-      onChange={(event) => onChange(event.target.value)}
-    >
-      {options.map((option) => (
-        <option
-          key={option.value}
-          value={option.value}
-          disabled={option.disabled}
-        >
-          {selectOptionText(option)}
-        </option>
-      ))}
-      {optionGroups?.map((group) => (
-        <optgroup key={group.label} label={group.label}>
-          {group.options.map((option) => (
-            <option
-              key={option.value}
-              value={option.value}
-              disabled={option.disabled}
-            >
-              {selectOptionText(option)}
-            </option>
-          ))}
-        </optgroup>
-      ))}
-    </select>
   )
 }

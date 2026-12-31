@@ -74,7 +74,6 @@ import { useScramble } from './hooks/useScramble'
 import { useScrambleSeed } from './hooks/useScrambleSeed'
 import { useSessions } from './hooks/useSessions'
 import { useSettings } from './hooks/useSettings'
-import { ExperimentalUiProvider } from './hooks/useExperimentalUi'
 import { OpenAboutContext } from './hooks/useOpenAbout'
 import { SolveTagsContext } from './hooks/useSolveTags'
 import { useTagRename } from './hooks/useTagRename'
@@ -1749,7 +1748,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   if (onboarding) {
     return (
-      <ExperimentalUiProvider enabled={settings.experimentalUiComponents}>
       <div
         className={`${appShellClassName} onboarding-shell`}
         data-accent={settings.appearance.accent ? 'custom' : settings.accentColor}
@@ -1784,7 +1782,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           />
         </Suspense>
       </div>
-      </ExperimentalUiProvider>
     )
   }
 
@@ -2229,7 +2226,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   ) : analyticsView
 
   return (
-    <ExperimentalUiProvider enabled={settings.experimentalUiComponents}>
     <OpenAboutContext value={settingsLocked ? null : handleOpenAbout}>
     <SolveTagsContext value={solveTags}>
     <div
@@ -2591,6 +2587,5 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     </div>
     </SolveTagsContext>
     </OpenAboutContext>
-    </ExperimentalUiProvider>
   )
 }

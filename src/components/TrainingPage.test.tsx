@@ -1,3 +1,4 @@
+import { chooseOption } from '../test/select'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import TrainingPage from './TrainingPage'
@@ -76,7 +77,7 @@ describe('Training interface', () => {
     act(() => { c.beginAttempt(); c.completeAttempt(2500) })
     const stat = screen.getByTestId('training-current-single')
     expect(stat).toHaveTextContent('2.50')
-    fireEvent.change(screen.getByLabelText('Timing series'), { target: { value: 'estimated' } })
+    chooseOption(screen.getByLabelText('Timing series'), /estimated/i)
     expect(stat).toHaveTextContent('1.60')
     fireEvent.click(screen.getByRole('button', { name: /#1.*OLL 27/ }))
     const menu = within(screen.getByRole('menu', { name: 'Attempt 1 actions' }))
@@ -151,9 +152,9 @@ describe('Training interface', () => {
       const preview = screen.getByRole('region', { name: 'Practice setup' }).querySelector('img')
       if (category.endsWith(':recognition')) expect(preview).toBeNull()
     }
-    fireEvent.change(screen.getByLabelText('Timing series'), { target: { value: 'estimated' } })
+    chooseOption(screen.getByLabelText('Timing series'), /estimated/i)
     await act(async () => c.selectCategory('oll:recognition'))
-    expect(screen.getByLabelText('Timing series')).toHaveValue('raw')
+    expect(screen.getByLabelText('Timing series')).toHaveTextContent(/raw/i)
     await act(async () => c.selectCategory('oll:execution'))
     unmount()
     render(<View />)

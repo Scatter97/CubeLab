@@ -347,7 +347,6 @@
 
 .onboarding-event.is-selected,
 .onboarding-main-event-option.is-selected,
-.onboarding-segment:has(input:checked),
 .onboarding-segment[data-state="checked"] {
   color: var(--accent-strong);
   background: var(--accent-soft);
@@ -355,7 +354,6 @@
 }
 
 .onboarding-event input,
-.onboarding-segment input,
 .onboarding-main-event-option input {
   position: absolute;
   width: 1px;
@@ -366,7 +364,6 @@
 }
 
 .onboarding-event:has(input:focus-visible),
-.onboarding-segment:has(input:focus-visible),
 .onboarding-main-event-option:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 1px;

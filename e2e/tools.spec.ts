@@ -879,8 +879,8 @@ test('adds independent panels at opposite corners, remembers changes and reuses 
   await expect(first).toHaveAttribute('data-tool', 'drawScramble')
   await expect(second).toHaveAttribute('data-tool', 'timeTrend')
   await second.getByTestId('tool-select-button').click()
-  await expect(second.getByRole('menuitemradio', { name: 'Draw Scramble' })).toBeDisabled()
-  await second.getByRole('menuitemradio', { name: 'Statistics', exact: true }).click()
+  await expect(page.getByRole('menuitemradio', { name: 'Draw Scramble' })).toBeDisabled()
+  await page.getByRole('menuitemradio', { name: 'Statistics', exact: true }).click()
   await expect(first.getByTestId('scramble-net')).toBeVisible()
   const handle = (await second.getByTestId('tool-panel-resize-handle').boundingBox())!
   await page.mouse.move(handle.x + 6, handle.y + 6)

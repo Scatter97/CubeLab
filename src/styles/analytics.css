@@ -312,79 +312,8 @@
   white-space: nowrap;
 }
 
-.analytics-multiselect-chevron {
-  flex: 0 0 auto;
-  width: 7px;
-  height: 7px;
-  border-right: 1.5px solid var(--text-muted);
-  border-bottom: 1.5px solid var(--text-muted);
-  transform: translateY(-2px) rotate(45deg);
-  transition: transform 0.14s ease;
-}
-
-.analytics-multiselect-trigger[aria-expanded='true']
-  .analytics-multiselect-chevron {
-  transform: translateY(1px) rotate(225deg);
-}
-
-.analytics-multiselect-menu {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% + 5px);
-  left: 0;
-  width: min(330px, calc(100vw - 28px));
-  max-height: 320px;
-  padding: 5px;
-  overflow-y: auto;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: 6px;
-  box-shadow: var(--shadow-menu);
-}
-
-.analytics-multiselect-menu label,
-.analytics-filters .analytics-multiselect-row {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  gap: 8px;
-  align-items: center;
-  justify-content: flex-start;
-  min-height: 34px;
-  padding: 5px 7px;
-  font-size: var(--type-body);
-  font-weight: 500;
-  color: var(--text);
-  text-transform: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.analytics-multiselect-menu label:hover,
-.analytics-filters .analytics-multiselect-row:hover,
-.analytics-filters .analytics-multiselect-row:focus-within {
-  background: var(--surface-soft);
-}
-
-.analytics-multiselect-row input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.analytics-multiselect-row input {
-  flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  accent-color: var(--accent);
-}
-
 .analytics-multiselect.is-tags {
   flex: 0 1 140px;
-}
-
-.analytics-multiselect.is-tags .analytics-multiselect-menu {
-  width: min(270px, calc(100vw - 28px));
 }
 
 .analytics-tag-mode {
@@ -2177,10 +2106,6 @@
   .analytics-pb-columns {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
-  }
-
-  .analytics-multiselect-menu {
-    width: min(330px, calc(100vw - 24px));
   }
 
   .analytics-solve-list-content {

@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { openSelect } from '../test/select'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TOOL_PANEL_LAYOUT_STORAGE_KEY } from '../hooks/useToolPanelLayout'
 import * as cubeNet from '../lib/cubeNet'
@@ -77,7 +78,7 @@ describe('ToolPanel', () => {
 
   it('lists Memo Check only in blindfolded sessions', () => {
     const names = () => {
-      if (!screen.queryByTestId('tool-select-menu')) fireEvent.click(screen.getByTestId('tool-select-button'))
+      if (!screen.queryByTestId('tool-select-menu')) openSelect(screen.getByTestId('tool-select-button'))
       return screen.getAllByRole('menuitemradio').map((item) => item.textContent)
     }
     const { unmount } = render(<ToolPanel {...baseProps} />)
@@ -127,17 +128,16 @@ describe('ToolPanel', () => {
     ).toBeInTheDocument()
   })
 
-  it('opens the Function menu upward with only functional tools', () => {
+  it('opens the Function menu with only functional tools', () => {
     render(<ToolPanel {...baseProps} />)
 
-    fireEvent.click(screen.getByTestId('tool-select-button'))
+    openSelect(screen.getByTestId('tool-select-button'))
     const menu = screen.getByTestId('tool-select-menu')
-    expect(menu).toHaveClass('is-up')
     expect(menu).toHaveAttribute('aria-label', 'Function')
 
     const options = screen.getAllByRole('menuitemradio')
     expect(options).toHaveLength(15)
-    expect(options.map((o) => o.textContent?.trim())).toContain('Draw Scramble✓')
+    expect(options.map((o) => o.textContent?.trim())).toContain('Draw Scramble')
     expect(options.map((o) => o.textContent?.trim())).toContain('Time Trend')
     expect(options.map((o) => o.textContent?.trim())).toContain('Metronome')
     expect(screen.queryByRole('menuitemradio', { name: 'Online Battle' })).toBeNull()
@@ -151,7 +151,7 @@ describe('ToolPanel', () => {
     const onSelectTool = vi.fn()
     render(<ToolPanel {...baseProps} onSelectTool={onSelectTool} />)
 
-    fireEvent.click(screen.getByTestId('tool-select-button'))
+    openSelect(screen.getByTestId('tool-select-button'))
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Draw Scramble' }))
 
     expect(onSelectTool).toHaveBeenCalledWith('drawScramble')
@@ -159,15 +159,15 @@ describe('ToolPanel', () => {
     expect(screen.getByTestId('tool-panel')).toBeInTheDocument()
   })
 
-  it('closes the Function menu with Escape and restores focus', () => {
+  it('closes the Function menu with Escape and restores focus', async () => {
     render(<ToolPanel {...baseProps} />)
     const button = screen.getByTestId('tool-select-button')
-    fireEvent.click(button)
+    openSelect(button)
     expect(screen.getByTestId('tool-select-menu')).toBeInTheDocument()
 
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByTestId('tool-select-menu')).not.toBeInTheDocument()
-    expect(button).toHaveFocus()
+    await waitFor(() => expect(button).toHaveFocus())
   })
 
   it('reports an unparseable scramble without crashing', () => {
