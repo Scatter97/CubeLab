@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.35.261230:2",
+    "title": "Leave an empty training session faster",
+    "changes": [
+      "Opening another page during a training session with no solves no longer asks you to confirm. Sessions with solves still ask."
+    ]
+  },
+  {
     "version": "0.35.261230:1",
     "title": "Easier to press solves",
     "changes": [

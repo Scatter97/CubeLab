@@ -1,19 +1,20 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.35.261230:1`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.35.261230:2`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Leaving an empty Training session — 2026-12-30 (unreleased)
+## Leaving an empty Training session — 2026-12-30 (0.35.261230:2)
 
 Choosing another page during a Training session with no solves ends it at once, with no
 **Confirm to end session** and no report. A session with solves still asks. A second press while
 the end is being saved does nothing (`handleNavigate` in `src/App.tsx`). No schema changes.
 
 **Verification** — typecheck, lint (0 errors) and, in Chromium, `training`, `cstimer-layout`,
-`practice-goal`, `cross-drill` and `phone-layout` (93 cases) pass. Not run: Firefox, WebKit, Vitest
-and the rest of the Playwright suite.
+`practice-goal`, `cross-drill` and `phone-layout` (93 cases) and `bluetooth-timer` pass, as do
+`check:data` and the version history test. Not run: Firefox, WebKit, the full Vitest suite and the
+rest of the Playwright suite.
 
 ## Solve rows open from anywhere — 2026-12-30 (0.35.261230:1)
 
