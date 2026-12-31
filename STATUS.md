@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.36.261230:0`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.36.261230:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Tool panels never overlap — 2026-12-30 (not released)
+## Tool panels never overlap — 2026-12-30 (0.36.261230:1)
 
 Open tool panels no longer cover each other (`src/lib/toolPanelArrangement.ts`). A dragged or
 resized panel stops at the next one. On load, after a restore and in a smaller window, a panel
@@ -13,7 +13,7 @@ whose place is taken moves or shrinks, and one without room is hidden, still ope
 room. Adding a panel or choosing a larger tool is refused with a message when it would not fit.
 Saved places change only when a panel is moved or resized. No storage or backup format changes.
 
-**Verification** — typecheck, lint, the build and the full Vitest suite (2925) pass. Chromium passes
+**Verification** — typecheck, lint, the build and the full Vitest suite (2943) pass. Chromium passes
 `tool-panel-overlap` (new), `tools`, `draw-scramble`, `timer-stability`, `phone-widgets-backup`,
 `time-trend`, `cstimer-layout`, `blind-tools`, `experimental-ui`, `settings-redesign`,
 `keyboard-focus`, `practice-goal`, `phone-layout` and `accessibility`. Firefox passes

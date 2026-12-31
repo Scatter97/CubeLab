@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.36.261230:1",
+    "title": "Tool panels no longer overlap",
+    "changes": [
+      "A tool panel you drag or resize now stops at the edge of the next one instead of covering it.",
+      "In a smaller window, panels move or shrink to fit. One without room is hidden, not closed, and comes back when there is room.",
+      "If there is no room for another panel or a larger tool, CubeLab tells you and leaves your open panels as they are."
+    ]
+  },
+  {
     "version": "0.36.261230:0",
     "title": "+2 and DNF in Training",
     "changes": [
