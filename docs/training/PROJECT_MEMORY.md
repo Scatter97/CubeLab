@@ -5219,9 +5219,10 @@ it"). The details below are Claude's design unless marked as Joshua's.
   minutes, for 3×3 and 3×3 OH; other events get solves only. Amounts follow the median
   gap between records over 30 days (at least 10 gaps, breaks over 5 minutes left out),
   else 30, 20 and 45 seconds. The mix uses only records from before local midnight.
-- **Weak cases.** Five of the Hub's selected cases, from OLL or PLL by turns: up to three
-  starred ones, then more than 1 in 5 DNFs, then the highest (case mean − set mean) ×
-  frequency, by the latest 20 attempts. One place goes to a case with fewer than five
+- **Weak cases.** From the Hub's selected cases of OLL or PLL, by turns. With no attempts
+  in the category, every selected case (owner decision 2026-12-30). Otherwise five: up to
+  three starred ones, then the least tried until each has five attempts, then more than
+  1 in 5 DNFs, then the highest (case mean − set mean) × frequency, by the latest 20
   attempts. Categories are never mixed, and new sets are left out because their
   frequencies are not known here.
 - **Sessions.** Each block begins a normal named session (`keepSelection` leaves the Hub's

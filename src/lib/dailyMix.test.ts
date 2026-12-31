@@ -4,7 +4,7 @@ import { buildDailyMix, mixCaseSet, mixSessionToContinue, pickWeakCases, practic
 import type { PracticeGoal } from './practiceGoal'
 import { closedTrainingHistory, setup } from './training/persistenceFixtures.test-support'
 import { createTrainingAttempt } from './training/records'
-import { withSetPreferences } from './training/setPreferences'
+import { trainingSetPreferences, withSetPreferences } from './training/setPreferences'
 import { createEmptyTrainingData } from './training/storage'
 import type { TrainingAttempt, TrainingCaseId, TrainingData } from './training/types'
 
@@ -63,13 +63,40 @@ describe('weak cases', () => {
     expect(pickWeakCases(selected, [], attempts).slice(0, 3)).toEqual(['pll:v', 'pll:t', 'pll:na'])
   })
 
-  it('keeps one place for a case with too few attempts', () => {
-    const attempts = measured.filter((item) => item.caseId !== 'pll:y')
+  it('uses every selected case while there is no data', () => {
+    expect(pickWeakCases(selected, [], [])).toEqual(selected)
+    expect(pickWeakCases(selected, ['pll:y'], [])).toEqual(selected)
+    // Attempts at a case outside the selection say nothing about these.
+    expect(pickWeakCases(selected, [], times('pll:z', [2_000]))).toEqual(selected)
+  })
+
+  it('then takes the least-tried cases until each has five attempts, starred ones first', () => {
+    const tried = [5, 2, 0, 4, 1, 3, 9]
+    const attempts = selected.flatMap((id, index) => times(id, Array(tried[index]).fill(2_000)))
+    expect(pickWeakCases(selected, [], attempts)).toEqual(['pll:t', 'pll:f', 'pll:ub', 'pll:v', 'pll:na'])
+    expect(pickWeakCases(selected, ['pll:y'], attempts)).toEqual(['pll:y', 'pll:t', 'pll:f', 'pll:ub', 'pll:v'])
+  })
+
+  it('gives places that new cases leave over to the weak ones', () => {
+    const attempts = [...measured.filter((item) => item.caseId !== 'pll:y' && item.caseId !== 'pll:v'), ...times('pll:v', Array(5).fill(9_000))]
     const picked = pickWeakCases(selected, [], attempts)
     expect(picked).toHaveLength(5)
-    expect(picked.at(-1)).toBe('pll:y')
-    expect(pickWeakCases(selected, [], [])).toEqual(selected.slice(0, 5))
+    expect(picked.slice(0, 2)).toEqual(['pll:y', 'pll:v'])
     expect(pickWeakCases(selected.slice(0, 2), [], measured)).toHaveLength(2)
+  })
+
+  it('measures all 21 PLL cases within six days of 30 attempts', () => {
+    const all = trainingSetPreferences(createEmptyTrainingData().preferences, 'pll').enabledCaseIds
+    const attempts: TrainingAttempt[] = []
+    const count = (id: string) => attempts.filter((item) => item.caseId === id).length
+    let days = 0
+    while (all.some((id) => count(id) < 5) && days < 50) {
+      const cases = pickWeakCases(all, [], attempts)
+      for (let index = 0; index < 30; index += 1) attempts.push(attempt(cases[index % cases.length]!, 2_000, TODAY + days * DAY + index))
+      days += 1
+    }
+    expect(all).toHaveLength(21)
+    expect(days).toBeLessThanOrEqual(6)
   })
 
   it('looks at the latest 20 attempts, so an improved case stops being weak', () => {
@@ -84,7 +111,7 @@ describe('the mix', () => {
     const mix = buildDailyMix(GOAL, [], createEmptyTrainingData(), TODAY)
     expect(mix.cross).toMatchObject({ categoryId: 'cross:execution', caseIds: ['cross:u'], target: 10, done: 0 })
     expect(mix.cases).toMatchObject({ categoryId: `${SET}:execution`, target: 30, done: 0 })
-    expect(mix.cases!.caseIds).toHaveLength(5)
+    expect(mix.cases!.caseIds).toEqual(trainingSetPreferences(createEmptyTrainingData().preferences, SET).enabledCaseIds)
     expect(mix.solves).toEqual({ target: 20, done: 0 })
   })
 
@@ -108,11 +135,15 @@ describe('the mix', () => {
   })
 
   it('counts today without letting it change the mix', () => {
-    const before = buildDailyMix(GOAL, solves(40, TODAY - DAY, 90_000), createEmptyTrainingData(), TODAY)
+    const outside = SET === 'oll' ? 'oll:57' : 'pll:z'
+    const empty = createEmptyTrainingData()
+    const enabledCaseIds = trainingSetPreferences(empty.preferences, SET).enabledCaseIds.filter((id) => id !== outside)
+    const data = { ...empty, preferences: withSetPreferences(empty.preferences, SET, { enabledCaseIds }) }
+    const before = buildDailyMix(GOAL, solves(40, TODAY - DAY, 90_000), data, TODAY)
     expect(before.solves.target).toBe(10)
     const weak = before.cases!.caseIds
-    const attempts = [...times(weak[0]!, [9_000, 9_000], TODAY + 60_000), attempt(SET === 'oll' ? 'oll:57' : 'pll:z', 1, TODAY + 1), attempt('cross:udlr', 1, TODAY + 1)]
-    const during = buildDailyMix(GOAL, [...solves(3, TODAY + 600_000, 5_000), ...solves(40, TODAY - DAY, 90_000)], withAttempts(attempts), TODAY)
+    const attempts = [...times(weak[0]!, [9_000, 9_000], TODAY + 60_000), attempt(outside, 1, TODAY + 1), attempt('cross:udlr', 1, TODAY + 1)]
+    const during = buildDailyMix(GOAL, [...solves(3, TODAY + 600_000, 5_000), ...solves(40, TODAY - DAY, 90_000)], withAttempts(attempts, data), TODAY)
     expect(during.solves).toEqual({ target: 10, done: 3 })
     expect(during.cases).toEqual({ ...before.cases, done: 2 })
     // A cross in any color counts.

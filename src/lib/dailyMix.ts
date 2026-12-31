@@ -79,28 +79,28 @@ function caseRecord(id: TrainingCaseId, attempts: readonly TrainingAttempt[]): C
 }
 
 /**
- * Up to five of `selected`: starred cases, then cases that often end in a DNF,
- * then the ones that cost the most time per solve. One place measures a case
- * with too few attempts. `attempts` are earlier ones of a single category.
+ * Every one of `selected` while none has an attempt. Otherwise up to five: starred
+ * cases, then the least-tried ones until each has enough attempts to be measured,
+ * then cases that often end in a DNF, then the ones that cost the most time per
+ * solve. `attempts` are earlier ones of a single category.
  */
 export function pickWeakCases(selected: readonly TrainingCaseId[], starred: readonly TrainingCaseId[], attempts: readonly TrainingAttempt[]): TrainingCaseId[] {
   const records = selected.map((id) => caseRecord(id, attempts))
+  if (records.every((record) => !record.attempts)) return [...selected]
   const measured = records.filter((record) => record.attempts >= MEASURED_ATTEMPTS)
   const means = measured.flatMap((record) => record.meanMs === null ? [] : [record.meanMs])
   const setMean = means.reduce((sum, mean) => sum + mean, 0) / (means.length || 1)
   const cost = (record: CaseRecord) => record.meanMs === null ? 0 : (record.meanMs - setMean) * lastLayerChance(record.id)
-  // Sorting is stable, so ties keep the order of the Hub's selection.
-  const unmeasured = records.filter((record) => record.attempts < MEASURED_ATTEMPTS).sort((a, b) => a.attempts - b.attempts)
 
   const picked = new Set<TrainingCaseId>()
-  const add = (list: readonly CaseRecord[], places: number) => {
+  const add = (list: readonly CaseRecord[], places = MIX_CASES) => {
     for (const record of list) if (picked.size < places) picked.add(record.id)
   }
-  const weakPlaces = MIX_CASES - (unmeasured.length ? 1 : 0)
-  add(records.filter((record) => starred.includes(record.id)).sort((a, b) => a.lastAt - b.lastAt), Math.min(STARRED_CASES, weakPlaces))
-  add(measured.filter((record) => record.dnfRate > MANY_DNFS).sort((a, b) => b.dnfRate - a.dnfRate), weakPlaces)
-  add([...measured].sort((a, b) => cost(b) - cost(a)), weakPlaces)
-  add(unmeasured, MIX_CASES)
+  // Sorting is stable, so ties keep the order of the Hub's selection.
+  add(records.filter((record) => starred.includes(record.id)).sort((a, b) => a.lastAt - b.lastAt), STARRED_CASES)
+  add(records.filter((record) => record.attempts < MEASURED_ATTEMPTS).sort((a, b) => a.attempts - b.attempts || a.lastAt - b.lastAt))
+  add(measured.filter((record) => record.dnfRate > MANY_DNFS).sort((a, b) => b.dnfRate - a.dnfRate))
+  add([...measured].sort((a, b) => cost(b) - cost(a)))
   return [...picked]
 }
 

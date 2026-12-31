@@ -1,5 +1,10 @@
 # CubeLab Training — Current Status
 
+**2026-12-30 Weak cases start with every case (unreleased)** —
+The daily mix uses all selected cases while there is no practice, then the
+least-tried ones until each has five attempts, then the weakest. Cases marked
+difficult come first once there is practice. Training stays at v1.
+
 **2026-12-30 How to hold the cube for a cross scramble (0.35.261230:3)** —
 Cross practice says to hold a single cross color on the bottom, with any side in front,
 beside the setup and in Attempt details. Several colors mean white on top and green in

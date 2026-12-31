@@ -280,8 +280,10 @@ including interaction rules, settings defaults, session overrides and persistenc
   to beat and the minutes you practice each day. The goal counts every official solve of the event
   across sessions, with your trimming, and shows the current average, the time to go and
   the change over 30 days. It is reached the first time the average is under the target
-  after you set it. The mix has crosses, five weak OLL or PLL cases (they take turns by
-  day) and solves, sized to your minutes and usual pace. Events other than 3×3 and 3×3 OH
+  after you set it. The mix has crosses, weak OLL or PLL cases (they take turns by
+  day) and solves, sized to your minutes and usual pace. With no practice yet, the cases are
+  all the ones you selected. After that they are five: up to three marked difficult, then
+  the least-tried ones until each has five attempts, then the weakest. Events other than 3×3 and 3×3 OH
   get solves only. **Start** opens each part, practice you start yourself counts too, and a
   new mix appears at midnight. Multi-blind, fewest moves and MISC can't have a goal.
   With a goal set, a target icon beside Weekly recap has a bar for each part of the mix

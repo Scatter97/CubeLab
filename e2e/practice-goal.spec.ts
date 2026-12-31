@@ -87,7 +87,7 @@ test('a goal shows its progress in the Hub and starts each part of the mix', asy
   await endSession(page)
   await expect(row(page, 'cross')).toContainText('2 of 10')
 
-  // Weak cases of today's set. The Hub keeps its own choices.
+  // With no practice yet, today's set brings every selected case. The Hub keeps its own choices.
   const before = (await training(page)).preferences
   await row(page, 'cases').getByRole('button').click()
   await expect.poll(async () => (await training(page)).activeVisitId).not.toBeNull()
@@ -98,7 +98,7 @@ test('a goal shows its progress in the Hub and starts each part of the mix', asy
   const set = mixCaseSet(new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime())
   expect(visit.startedCategoryId).toBe(`${set}:execution`)
   expect(visit.session!.name).toBe(`Daily ${set.toUpperCase()}`)
-  expect(visit.session!.cases).toHaveLength(5)
+  expect(visit.session!.cases).toHaveLength(set === 'pll' ? 21 : 57)
   expect(data.preferences).toEqual(before)
   await attempt(page)
   await endSession(page)

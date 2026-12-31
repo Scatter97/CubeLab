@@ -137,7 +137,7 @@ export function CaseSelectionDialog({
         <Button
           type="button"
           className="button button-secondary"
-          disabled={locked}
+          disabled={locked || !prefs.difficultCaseIds.length}
           onClick={() => choose(prefs.difficultCaseIds)}
         >
           Practice difficult cases
