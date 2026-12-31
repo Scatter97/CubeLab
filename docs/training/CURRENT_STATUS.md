@@ -1,6 +1,6 @@
 # CubeLab Training — Current Status
 
-**2026-12-30 Inspection in cross practice (unreleased)** —
+**2026-12-30 Inspection in cross practice (0.37.261230:0)** —
 Cross practice has the Timer's 15-second inspection and follows its global settings.
 Going over gives a +2 or DNF. With inspection off, planning is unlimited as before.
 Other sets have no inspection. Training stays at v1. See

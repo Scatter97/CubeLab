@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.36.261230:1`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.37.261230:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Inspection in cross practice — 2026-12-30 (unreleased)
+## Inspection in cross practice — 2026-12-30 (0.37.261230:0)
 
 Cross practice has the Timer's inspection and follows the global inspection settings: on or
 off, direction, 8 and 12 second warnings, spoken calls, csTimer colors and cues, and the bar.

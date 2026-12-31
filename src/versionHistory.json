@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.37.261230:0",
+    "title": "Inspection in cross practice",
+    "changes": [
+      "Cross practice in Training has the Timer's 15-second inspection. Press once to start it, then hold and release to start.",
+      "It follows your Inspection settings, including the warnings and spoken calls. Turn Inspection off to plan for as long as you like.",
+      "Starting after 15 seconds is a +2 and after 17 seconds a DNF. You can change either afterwards.",
+      "Escape or Reset during inspection saves nothing and gives you a new scramble."
+    ]
+  },
+  {
     "version": "0.36.261230:1",
     "title": "Tool panels no longer overlap",
     "changes": [
