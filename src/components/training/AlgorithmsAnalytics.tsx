@@ -48,7 +48,7 @@ export default function AlgorithmsAnalytics({ data, hidden, onStart, onHistory }
             {(['execution', 'recognition'] as const).map(option => <Toggle type="button" key={option}
               className="button button-secondary button-small" aria-pressed={mode === option}
               disabled={option === 'recognition' && !hasRecognition(set)} onClick={() => setMode(option)}>
-              {option === 'execution' ? 'Execution' : 'Recognition (BETA)'}</Toggle>)}
+              {option === 'execution' ? 'Execution' : 'Recognition'}</Toggle>)}
           </div>
           <label>Training set <TrainingSetSelect setId={set} onChange={setSet} /></label>
           <label>Date range <ShadcnSelect

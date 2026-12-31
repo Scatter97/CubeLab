@@ -65,7 +65,7 @@ export default function TrainingArchive({ data, controller, request, error, pend
           options={[
             { value: 'all', label: 'All types' },
             { value: 'execution', label: 'Execution' },
-            { value: 'recognition', label: 'Recognition (BETA)' },
+            { value: 'recognition', label: 'Recognition' },
           ]}
           onChange={(value) => { setMode(value as typeof mode); setLimit(20) }}
         /></label>

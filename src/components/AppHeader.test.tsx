@@ -19,16 +19,11 @@ function renderHeader() {
 }
 
 describe('AppHeader', () => {
-  it('places a non-focusable beta badge at the brand title', () => {
+  it('names CubeLab without a beta mark', () => {
     const { container } = renderHeader()
-    const badge = screen.getByText('Beta')
-
-    expect(badge).toBeVisible()
-    expect(badge.tagName).toBe('SPAN')
-    expect(badge).not.toHaveAttribute('tabindex')
-    expect(badge).not.toHaveAttribute('role')
-    expect(badge.closest('.brand-name')).not.toBeNull()
-    expect(container.querySelector('.brand-name')).toHaveTextContent('CubeLab')
+    expect(container.querySelector('.brand-name')).toHaveTextContent(/^CubeLab$/)
+    expect(screen.getByRole('button', { name: 'About CubeLab' })).toBeEnabled()
+    expect(screen.queryByText(/beta/i)).toBeNull()
     expect(screen.getByRole('button', { name: 'Timer' })).toBeEnabled()
   })
 })
@@ -78,7 +73,7 @@ it('shows the Blindfolded tab only when that training is on', () => {
 it('opens About from the brand unless the timer locks it', () => {
   const props = { inspectionEnabled: false, onOpenSettings: vi.fn(), onOpenAbout: vi.fn(), settingsLocked: false, storageOk: true, view: 'timer' as const, onNavigate: vi.fn() }
   const { rerender } = render(<AppHeader {...props} />)
-  const brand = screen.getByRole('button', { name: 'About CubeLab Beta' })
+  const brand = screen.getByRole('button', { name: 'About CubeLab' })
   fireEvent.click(brand)
   expect(props.onOpenAbout).toHaveBeenCalledOnce()
   rerender(<AppHeader {...props} settingsLocked />)

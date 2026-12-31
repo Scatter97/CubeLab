@@ -1,6 +1,5 @@
 import { Button } from '@/components/ui/elements'
 import { useEffect, useRef, useState } from 'react'
-import { BetaBadge } from './BetaBadge'
 import { BluetoothIcon, SettingsIcon, StopwatchIcon, BarChartIcon, CubeIcon, WeekChartIcon } from './Icons'
 
 import { logoHintDurationMs, subscribeLogoHint } from '../lib/cstimerLayout'
@@ -195,8 +194,7 @@ function ToolsGlyph() {
 function Brand() {
   return (
     <span className="cstimer-logo-brand">
-      Cube<span>Lab</span>{' '}
-      <BetaBadge className="brand-beta" />
+      Cube<span>Lab</span>
     </span>
   )
 }
@@ -265,7 +263,7 @@ function LogoMessages({
         type="button"
         className="cstimer-logo"
         style={{ gridArea: 'logo' }}
-        aria-label="About CubeLab Beta"
+        aria-label="About CubeLab"
         aria-haspopup="dialog"
         disabled={disabled}
         title={disabled ? 'Finish or reset the current timer before opening About' : undefined}

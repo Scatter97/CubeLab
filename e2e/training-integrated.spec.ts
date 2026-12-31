@@ -379,7 +379,7 @@ test('integrated legacy and named history survives capture, end, reload, review,
   await analytics.getByTestId('training-set-select').click()
   await page.getByTestId('training-set-select-option-pll').click()
   await expect(analytics.getByTestId('algorithms-attempt-count')).toHaveText('2')
-  await analytics.getByRole('button', { name: 'Recognition (BETA)', exact: true }).click()
+  await analytics.getByRole('button', { name: 'Recognition', exact: true }).click()
   await expect(analytics.getByTestId('algorithms-attempt-count')).toHaveText('0')
   await analytics.getByTestId('training-set-select').click()
   await page.getByTestId('training-set-select-option-oll').click()

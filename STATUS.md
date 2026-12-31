@@ -15,18 +15,23 @@ the original controls and their styles are gone. `experimentalUiComponents` stay
 unread, so no schema changes. Merged workspace, csTimer layout, csTimer statistics table, csTimer
 table and csTimer solve menu are no longer marked experimental.
 
+The Beta marks are gone too: beside the logo in every layout, on Google Drive backup, on
+Recognition training and on the legal pages. The terms no longer say "beta" but still say that
+features may change or be removed; their date is December 30, 2026.
+
 Defects in these controls fixed on the way: the session list opened behind the csTimer layout's
 panels; menus in dialogs opened away from their button at an interface size other than 100%; the
 event picker left small windows; session settings drew two arrows; a deleted choice left a
 dropdown blank; and a letter on a Settings dropdown also typed in Settings search.
 
-**Verification** — typecheck, lint (0 errors), `check:data` (428) and the full Vitest suite (2,943 in
-239 files) pass on top of 0.36.261230:1. The whole Chromium suite ran once: 746 passed and 22 failed. Those were tests
-written for the old controls or defaults, except one real defect (the Scramble Sheet row no longer
-filled its panel). After the fixes, every affected file passes, as
-do the Training, tool panel, phone and csTimer layout files on the merged code (190). `analytics` and `ui-controls` also
-pass in Firefox. Looked at on desktop and phone sizes in light and dark. Not run: WebKit, the rest
-of the Firefox suite and a real phone.
+**Verification** — typecheck, lint (0 errors), `check:data` (428) and the full Vitest suite (2,945 in
+239 files) pass on top of 0.37.261230:0. The whole Chromium suite ran once on an earlier base: 746
+passed and 22 failed. Those were tests written for the old controls or defaults, except one real
+defect (the Scramble Sheet row no longer filled its panel). After the fixes every affected file
+passes, and so do the Training, tool panel, phone, csTimer layout, backup, legal page and
+`ui-controls` specs on the merged code. `analytics` and `ui-controls` passed in Firefox on the
+earlier base. Looked at on desktop and phone sizes. Not run: WebKit, the rest of the Firefox suite,
+live Google Drive and a real phone.
 
 ## Inspection in cross practice — 2026-12-30 (0.37.261230:0)
 

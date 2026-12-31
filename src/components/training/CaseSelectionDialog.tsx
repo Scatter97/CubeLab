@@ -163,7 +163,7 @@ export function CaseSelectionDialog({
                 checked={draftRecognition}
                 onCheckedChange={next => setDraftRecognition(next)}
               />{' '}
-              Recognition session (BETA)
+              Recognition session
             </label>
           ) : null}
         </div>

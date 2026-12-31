@@ -285,7 +285,7 @@ function TrainingHubSkeleton({ content, cstimerLayout, phone, showFooter = true,
             <div className="training-hub-category">
               {([
                 ['Training set', TRAINING_SETS.map(id => [trainingSetName(id), content.setId === id] as const)],
-                ...(faces.length ? [] : [['Practice type', [['Execution', !content.recognition], ['Recognition (BETA)', content.recognition]]] as const]),
+                ...(faces.length ? [] : [['Practice type', [['Execution', !content.recognition], ['Recognition', content.recognition]]] as const]),
               ] as const).map(([legend, options]) => (
                 <fieldset className="training-hub-switch" key={legend}>
                   <legend>{legend}</legend>

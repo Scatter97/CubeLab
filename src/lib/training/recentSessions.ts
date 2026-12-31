@@ -1,4 +1,4 @@
-import { trainingCategoryType } from './names'
+import { trainingCategoryName } from './names'
 import type { TrainingData, TrainingVisit } from './types'
 
 /** Rows the one-page Hub shows at first, and adds with each Show more. */
@@ -13,7 +13,7 @@ export function recentTrainingSessions(data: TrainingData): TrainingVisit[] {
     .sort((a, b) => b.startedAt - a.startedAt || (a.id < b.id ? -1 : a.id === b.id ? 0 : 1))
 }
 
-/** e.g. "PLL Recognition (BETA)", matching the Hub's practice type buttons. */
+/** e.g. "PLL Recognition", matching the Hub's practice type buttons. */
 export function recentSessionType(visit: TrainingVisit): string {
-  return visit.categoryIds.map(trainingCategoryType).join(', ')
+  return visit.categoryIds.map(trainingCategoryName).join(', ')
 }

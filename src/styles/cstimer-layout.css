@@ -693,10 +693,6 @@
     letter-spacing: 0.04em;
   }
 
-  .cstimer-shell .brand-beta {
-    margin-left: 8px;
-  }
-
   .workspace.is-cstimer .scramble-badge {
     font-size: 14px;
     padding: 4px 9px;
@@ -796,8 +792,7 @@
     grid-template-columns: repeat(3, min(11vw, 46px)) minmax(0, 1fr) repeat(4, min(11vw, 46px));
   }
 
-  .cstimer-dock-button span,
-  .cstimer-logo-brand .brand-beta {
+  .cstimer-dock-button span {
     display: none;
   }
 

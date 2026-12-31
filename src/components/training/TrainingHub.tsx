@@ -148,7 +148,7 @@ export default function TrainingHub({ data, controller, locked, error, onOpenHis
                           ...previous, [setId]: { ...(previous[setId] ?? defaultTrainingSetPreferences(setId)), includeSetupMoves: option === 'recognition' },
                         }))
                       }}>
-                      {option === 'execution' ? 'Execution' : 'Recognition (BETA)'}
+                      {option === 'execution' ? 'Execution' : 'Recognition'}
                     </Toggle>
                   ))}
                 </ButtonGroup>

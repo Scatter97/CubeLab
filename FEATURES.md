@@ -51,8 +51,6 @@ verified local development environment.
   and distributes spare row height; mobile shows every enabled statistic.
 - A bottom-right display version identifies the running build. It is separate
   from storage and backup schema versions.
-- A small uppercase, tilted **BETA** pill sits by the cube mark in the header,
-  and the same inline pill marks **Settings → Data & backups → Google Drive backup**.
 - Toasts report actions, failures and available follow-up actions such as Undo
   or Review Merge. Empty, loading and error states are part of each relevant flow.
 

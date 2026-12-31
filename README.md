@@ -22,9 +22,7 @@ and [`ROADMAP.md`](ROADMAP.md) for the retained follow-ups.
 The header switches between Timer, the read-only Analytics dashboard and
 Training. Training shares the manual timer interactions while keeping its
 attempts, calibration and practice visits separate from ordinary solves.
-Opening Analytics never changes stored solves. A small uppercase, tilted
-**BETA** pill sits by the cube mark in the header, and the same inline pill
-marks **Settings → Data & backups → Google Drive backup**.
+Opening Analytics never changes stored solves.
 
 ## Multiple tabs
 

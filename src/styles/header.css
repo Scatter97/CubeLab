@@ -40,34 +40,6 @@ button.brand:focus-visible {
   place-items: center;
 }
 
-/* Shared beta marker for the header brand and beta data features. */
-.beta-badge {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  padding: 1px 5px;
-  font-family: var(--font-mono);
-  font-size: var(--type-xs);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: 0.06em;
-  color: var(--accent-strong);
-  text-transform: uppercase;
-  white-space: nowrap;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-line);
-  border-radius: 999px;
-}
-
-.brand-beta {
-  padding: 1px 4px;
-  font-size: 0.5rem;
-  line-height: 1.1;
-  letter-spacing: 0.04em;
-  transform: rotate(-8deg);
-  transform-origin: 100% 0;
-}
-
 .brand-mark svg {
   width: 32px;
   height: 32px;
@@ -113,16 +85,6 @@ button.brand:focus-visible {
 
 .brand-name span {
   color: var(--accent);
-}
-
-.brand-beta {
-  padding: 1px 4px;
-  margin-bottom: -2px;
-  font-size: 0.47rem;
-  line-height: 1.1;
-  letter-spacing: 0.04em;
-  transform: rotate(-8deg);
-  transform-origin: 0 100%;
 }
 
 .header-actions {

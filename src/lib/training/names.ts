@@ -16,8 +16,6 @@ export const trainingCategoryName = (category: TrainingCategoryId) => named(cate
 export const trainingCategoryCaption = (category: TrainingCategoryId) => named(category, ' · Execution', ' · Recognition')
 /** e.g. "PLL recognition + execution" */
 export const trainingCategoryLabel = (category: TrainingCategoryId) => named(category, ' execution', ' recognition + execution')
-/** e.g. "PLL Recognition (BETA)", as on the Hub's practice type buttons. */
-export const trainingCategoryType = (category: TrainingCategoryId) => named(category, ' Execution', ' Recognition (BETA)')
 
 /** What an open session practices, e.g. "PLL Execution · 21 cases" or "White cross". */
 export function trainingSessionDetail(category: TrainingCategoryId, { cases }: Pick<TrainingSessionConfiguration, 'cases'>) {

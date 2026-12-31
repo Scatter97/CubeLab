@@ -1,7 +1,6 @@
 import { Button } from '@/components/ui/elements'
 import { useEffect, useState, type ReactNode } from 'react'
 import { backupProgressLabel } from '../lib/transferProgress'
-import { BetaBadge } from './BetaBadge'
 import { BluetoothIcon, CubeMark, SettingsIcon, WeekChartIcon } from './Icons'
 import { useI18n } from '../hooks/useI18n'
 export type AppView = 'timer' | 'analytics' | 'training' | 'blind'
@@ -73,7 +72,7 @@ export function AppHeader({
       {sessionSlot ? <div className="header-session">{sessionSlot}</div> : <button
         type="button"
         className="brand"
-        aria-label="About CubeLab Beta"
+        aria-label="About CubeLab"
         aria-haspopup="dialog"
         disabled={settingsLocked}
         title={settingsLocked ? 'Finish or reset the current timer before opening About' : undefined}
@@ -85,8 +84,7 @@ export function AppHeader({
         </span>
         <span className="brand-copy">
           <span className="brand-name">
-            Cube<span>Lab</span>{' '}
-            <BetaBadge className="brand-beta" />
+            Cube<span>Lab</span>
           </span>
           <span className="brand-about" aria-hidden="true">ABOUT</span>
         </span>

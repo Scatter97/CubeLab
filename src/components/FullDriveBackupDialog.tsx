@@ -5,7 +5,6 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps,
 import { useModalDialog } from '../hooks/useModalDialog'
 import type { useFullDriveBackup } from '../hooks/useFullDriveBackup'
 import type { DriveTransport } from '../lib/driveTransport'
-import { BetaBadge } from './BetaBadge'
 import type { CurrentBackup } from '../lib/currentBackup'
 import type { ListedFullBackup } from '../lib/fullBackup'
 import { getApplicationRepository } from '../lib/repository/authority'
@@ -80,7 +79,7 @@ export function FullDriveBackupDialog({
       <header className="backup-provider">
         <h4 className="settings-subheading" data-keywords="cloud google drive backup">
           <svg viewBox="0 0 32 32" width="21" height="21" aria-hidden="true"><path fill="#188038" d="M11 3h10L8 25H2l-2-4z"/><path fill="#fbbc04" d="M21 3 32 22l-5 8L11 3z"/><path fill="#4285f4" d="M8 22h24l-5 8H3z"/></svg>
-          Google Drive backup <BetaBadge />
+          Google Drive backup
         </h4>
         <span data-testid="drive-account" className="backup-account-value">
           <span className={`backup-status-badge${drive.connected ? ' is-connected' : ''}`}><span className="backup-status-dot" aria-hidden="true"/>{!drive.configured ? 'Unavailable' : drive.connected ? 'Connected' : drive.reconnecting ? 'Reconnecting…' : drive.remembered ? 'Authorization required' : 'Not connected'}</span>
