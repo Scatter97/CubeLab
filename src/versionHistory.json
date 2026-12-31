@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.35.261230:5",
+    "title": "Backups leave your phone's widgets alone",
+    "changes": [
+      "Restoring a Google Drive backup on a phone no longer opens, moves or closes widgets. The ones you have open stay where they are.",
+      "The computer's widget and its position stay in the backup, even in one made on the phone, so another computer still gets them back."
+    ]
+  },
+  {
     "version": "0.35.261230:4",
     "title": "Better picks for weak OLL and PLL cases",
     "changes": [

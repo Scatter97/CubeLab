@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.35.261230:4`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.35.261230:5`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Computer tool panels stay off phones — 2026-12-30 (not released)
+## Computer tool panels stay off phones — 2026-12-30 (0.35.261230:5)
 
 Restoring a Drive backup on a phone no longer opens, moves or closes tool panels, or moves the
 Training Last Result panel. The phone keeps the computer's panels aside in
@@ -13,10 +13,11 @@ Training Last Result panel. The phone keeps the computer's panels aside in
 A phone that never had them backs up none, and that closes nothing on a computer. The backup format
 stays v1; the review is in `tests/fixtures/storage/README.md`.
 
-**Verification** — typecheck, lint (0 errors), `check:data` (426) and the focused Vitest files pass.
+**Verification** — typecheck, lint (0 errors), `check:data` (427) and the focused Vitest files pass.
 Chromium passes `phone-widgets-backup` (new), `full-backup`, `onboarding`, `phone-layout`, `tools`
 and `draw-scramble` (76 cases). Not run: Firefox, WebKit, the full Vitest suite, the rest of the
 Playwright suite, live Drive and a real phone.
+
 ## Weak cases start with every case — 2026-12-30 (0.35.261230:4)
 
 The daily mix's weak cases are every selected case while the category has no practice. After
