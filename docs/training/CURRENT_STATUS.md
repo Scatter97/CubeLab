@@ -1,5 +1,11 @@
 # CubeLab Training — Current Status
 
+**2026-12-30 Inspection in cross practice (unreleased)** —
+Cross practice has the Timer's 15-second inspection and follows its global settings.
+Going over gives a +2 or DNF. With inspection off, planning is unlimited as before.
+Other sets have no inspection. Training stays at v1. See
+[E28](./PROJECT_MEMORY.md#e28-inspection-in-cross-practice--2026-12-30).
+
 **2026-12-30 +2 and DNF like Timer solves (0.36.261230:0)** —
 Attempts in every set can be marked +2 or DNF from their row, their menu, Last Result,
 Attempt details and Ctrl+Shift+1, 2 or 3. A +2 adds two seconds in every Training

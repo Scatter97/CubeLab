@@ -5,6 +5,19 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Inspection in cross practice — 2026-12-30 (unreleased)
+
+Cross practice has the Timer's inspection and follows the global inspection settings: on or
+off, direction, 8 and 12 second warnings, spoken calls, csTimer colors and cues, and the bar.
+Timer session overrides do not apply. Going over records a +2 or DNF through the existing
+Training results. Escape or Reset during inspection records nothing and brings a new scramble.
+Other sets start without inspection. No schema change: the inspection time is not stored.
+
+**Verification** — typecheck, lint (0 errors), the full Vitest suite (2,935) and `check:data` (428)
+pass. Chromium passes `cross-drill`, `practice-goal`, `training`, `inspection-voice`,
+`bluetooth-timer`, `timer`, `timer-stability` and `cstimer-layout`. Looked at on desktop, the
+csTimer layout and phone widths. Not run: Firefox, WebKit, the other Playwright specs and a real phone.
+
 ## Tool panels never overlap — 2026-12-30 (0.36.261230:1)
 
 Open tool panels no longer cover each other (`src/lib/toolPanelArrangement.ts`). A dragged or

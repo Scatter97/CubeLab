@@ -505,7 +505,8 @@ mode/set-spanning visit policy. Legacy multi-category v1 visits remain readable.
 - Historical null estimates are never backfilled, and newer calibrations never
   recalculate historical estimates. Explicit result correction can remove an
   estimate; correcting a DNF to success leaves it `not-recorded`.
-- **The no +2 rule below was replaced by [E27](#e27-2-and-dnf--2026-12-30).**
+- **The no +2 rule below was replaced by [E27](#e27-2-and-dnf--2026-12-30), and cross practice
+  has inspection since [E28](#e28-inspection-in-cross-practice--2026-12-30).**
 - No inspection, including optional inspection, and no +2. Successful completion
   or DNF only. Raw DNF durations remain stored; future manual DNF marking is
   necessary because no smart-cube state detection exists. OLL completion means
@@ -5199,7 +5200,7 @@ it"). The details below are Claude's design unless marked as Joshua's.
 - **A case is a choice of colors**, `cross:` with the faces in the fixed order
   U L F R B D (63 cases, default `cross:u`). Stored IDs must never be renumbered. The
   Hub chooses colors, **All** selects every color, and at least one stays on.
-- **Setup.** An official 3×3 scramble. Planning is not timed and only the cross is. After
+- **Setup.** An official 3×3 scramble. Only the cross is timed; inspection (E28) limits the planning. After
   the attempt `ShortestCross` shows the shortest cross in the chosen colors, from the
   Cross Solver's worker. It never searches while timing and is not stored.
 - **Hold.** Joshua decided on 2026-12-30: one cross color is held on the bottom while
@@ -5302,12 +5303,27 @@ undo that implementation.
 - Do not commit, push, deploy, or publish without explicit authorization.
 
 
+### E28. Inspection in cross practice — 2026-12-30
+
+Joshua asked for inspection in cross practice. This replaces the earlier rule of no
+inspection for the cross set only. The details are Claude's choice.
+
+- `hasInspection` in `src/lib/training/types.ts` names the sets that have it. The other sets
+  start from a case that was just set up, so there is nothing to plan.
+- It is the shared timer's inspection, with the global settings. Training has no session
+  overrides, so those of the open Timer session never apply.
+- A new cross attempt can start as +2 or DNF, passed to `completeAttempt`. It is an
+  ordinary E27 result and can be changed the same way.
+- Escape or Reset during inspection brings a new scramble (`cancelInspection`), as on the
+  Timer. Otherwise a cancelled inspection would be free planning time.
+- The inspection time is not stored, and the schema still refuses it.
+
 ### E27. +2 and DNF — 2026-12-30
 
 Joshua asked to press +2 and DNF in Training as on normal solves. This replaces the
 earlier rule of success or DNF only.
 
-- The timer still records a success. A +2 is added afterwards by
+- The timer records a success, except after a long cross inspection (E28). A +2 is added afterwards by
   `correctTrainingResult`, from the row, its menu, Last Result, Attempt details or
   Ctrl+Shift+2. `PenaltyActions` is shared with the Timer's Solves list.
 - `rawMs` never changes. `trainingAttemptMs` adds the two seconds, and every mean, best,

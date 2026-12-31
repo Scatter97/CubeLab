@@ -291,7 +291,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   on Training for a 3×3 or 3×3 OH goal, and on Blindfolded for a 3×3 BLD goal. In the
   csTimer layout it is a row under the top buttons. A phone shows the icon and bars only.
 - **Training** covers the cross, F2L, VLS, OLL, PLL, COLL, ZBLL and 1LLL. **Cross** gives a full
-  scramble to plan for as long as you like, says how to hold the cube while scrambling
+  scramble to plan, with inspection when it is on in Settings and for as long as you like when it is off, says how to hold the cube while scrambling
   (one cross color goes on the bottom with any side in front, several colors mean white on
   top and green in front), times only the cross, and then shows the
   shortest one. Choose one or more cross colors in the Hub, or **All** for every color. It needs no goal. Training opens the **Training Hub**, which restores the saved set,
@@ -1520,7 +1520,7 @@ first control or follows the first group result without changing any value.
 Escape closes an open dropdown first, then clears search and restores your
 scroll position.
 
-During inspection, **Escape** or **Reset** advances one scramble without
+During inspection, in Timer and cross practice, **Escape** or **Reset** advances one scramble without
 recording a solve, including while arming. Cancelling a hold without
 inspection keeps the current scramble.
 
@@ -1570,6 +1570,8 @@ Fullscreen timer** for the original layout. Training keeps its own workspace.
 ### Inspection rules
 
 When inspection is enabled, the first press starts the 15-second inspection.
+Cross practice in Training has it too and follows the global settings, not a
+session override. The other Training sets start without it.
 The solve starts from a second hold:
 
 - **Through exactly 15 s:** no penalty

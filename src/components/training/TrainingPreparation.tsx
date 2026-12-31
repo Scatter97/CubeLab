@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import type { TrainingController, TrainingControllerState } from '../../lib/training/controller'
 import { CALIBRATION_PROTOCOLS } from '../../lib/training/calibration'
 import { trainingCase } from '../../lib/training/catalog/trainingCases'
-import type { TrainingCategoryId, TrainingSetId } from '../../lib/training/types'
+import { hasInspection, type TrainingCategoryId, type TrainingSetId } from '../../lib/training/types'
 import { CaseDiagram } from './CaseDiagram'
 import { ScrambleHold } from './ScrambleHold'
 import { TrainingActions } from './TrainingActions'
@@ -15,12 +15,13 @@ interface Props {
   setId: TrainingSetId
   locked: boolean
   eligible: boolean
+  inspectionEnabled: boolean
   showUpcomingCase: boolean
   resizeHandle?: ReactNode
 }
 
 const STOP_WHEN: Readonly<Record<TrainingSetId, string>> = {
-  cross: 'Hold the cube as shown to scramble it. When only the bottom color is given, any side can be in front. Plan for as long as you like. Stop when the cross is solved.',
+  cross: 'Hold the cube as shown to scramble it. When only the bottom color is given, any side can be in front. Stop when the cross is solved.',
   f2l: 'Stop when the front-right pair is in its slot. The last layer can remain unsolved.',
   vls: 'Stop when the last pair is in and the last layer is oriented. PLL can remain unsolved.',
   oll: 'Stop after OLL orientation. PLL can remain unsolved.',
@@ -30,7 +31,7 @@ const STOP_WHEN: Readonly<Record<TrainingSetId, string>> = {
   '1lll': 'Stop after the last layer, including AUF if needed.',
 }
 
-export function TrainingPreparation({ state, controller, selectedCategory, setId, locked, eligible, showUpcomingCase, resizeHandle }: Props) {
+export function TrainingPreparation({ state, controller, selectedCategory, setId, locked, eligible, inspectionEnabled, showUpcomingCase, resizeHandle }: Props) {
   const { category, setup, calibration, preparing, pendingSave, error } = state
   const generated = setup?.generated
   const matchesCategory = generated && category === `${generated.setId}:${generated.mode}`
@@ -57,7 +58,10 @@ export function TrainingPreparation({ state, controller, selectedCategory, setId
             {calibration ? <p>Repeat from solved each time. Keep seven valid samples.</p> : <>
               <p>{STOP_WHEN[setId]}</p>
               {selectedCategory.endsWith(':recognition') ? <p>Start before doing the fixed precursor. The target is revealed after the attempt.</p> : null}
-              <p>Training has no inspection. Add a +2 or DNF in Last Result or Attempts.</p>
+              <p>{!hasInspection(setId) ? 'This set has no inspection.' : inspectionEnabled
+                ? 'Press once to start inspection, then hold and release to start. Over 15 seconds is +2 and over 17 is a DNF. Turn inspection off in Settings to plan for longer.'
+                : 'Plan for as long as you like. Turn on inspection in Settings to limit it to 15 seconds.'}</p>
+              <p>Add a +2 or DNF in Last Result or Attempts.</p>
             </>}
           </div>}</TrainingActions>
           {!calibration ? (

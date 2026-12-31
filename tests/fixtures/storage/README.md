@@ -870,3 +870,12 @@ survives, and an older build that opens the data follows it again.
 - `training-v1-cross-hold.json` freezes a history made by the real controller, and
   `training-v1-cross.json` is unchanged. `src/lib/training/crossSet.test.ts` reads
   both and carries them through a backup.
+
+## Training v1 safety review — cross inspection
+
+- Training stays at schema v1 and no field is new. Inspection can give a new cross attempt
+  a +2 or DNF, the same result a correction gives, without `resultCorrectedAt` because
+  nothing was corrected. `rawMs` stays the measured time and the inspection time is not stored.
+- `src/lib/training/crossSet.test.ts` records both through the real controller and carries
+  them through storage and a backup. The +2 rules, recovery, sync and downgrade notes of
+  `training-v1-plus-two.json` apply unchanged.

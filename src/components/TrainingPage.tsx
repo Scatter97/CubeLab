@@ -69,6 +69,8 @@ interface Props {
   onDeleteAttempt: (id: string) => boolean | Promise<boolean>
   toastHostRef?: RefCallback<HTMLDivElement>
   bluetooth?: ComponentProps<typeof TimerStage>['bluetooth']
+  inspectionEnabled?: boolean
+  alert?: ComponentProps<typeof TimerStage>['alert']
   initialHistoryOpen?: boolean
   sessionFlow?: boolean
   onCloseHistory?: () => void
@@ -77,7 +79,7 @@ interface Props {
   showUpcomingCase?: boolean
   cstimerLayout?: boolean
 }
-export default function TrainingPage({ controller, state, timer, settings, onPress, onCancel, onModalChange, onNotify, onDeleteAttempt, toastHostRef, bluetooth, initialHistoryOpen, sessionFlow, onCloseHistory, onRequestEnd, lifecycleLocked, showUpcomingCase: showUpcomingCaseProp, cstimerLayout = false }: Props) {
+export default function TrainingPage({ controller, state, timer, settings, onPress, onCancel, onModalChange, onNotify, onDeleteAttempt, toastHostRef, bluetooth, inspectionEnabled = false, alert, initialHistoryOpen, sessionFlow, onCloseHistory, onRequestEnd, lifecycleLocked, showUpcomingCase: showUpcomingCaseProp, cstimerLayout = false }: Props) {
   const { data, category, setup, calibration, sample } = state
   const { phone } = usePhoneLayout()
   const [dialog, setDialog] = useState<'cases' | 'reports' | 'statistics' | 'customize' | null>(initialHistoryOpen ? 'reports' : null)
@@ -209,7 +211,7 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
     <div className="primary-column">
       {modalOpen ? null : <TrainingSaveRecovery />}
       {showTimer ? <><TrainingPreparation state={state} controller={controller} setId={setId} selectedCategory={displayedCategory}
-        locked={locked} eligible={canPrepare} showUpcomingCase={showUpcomingCase}
+        locked={locked} eligible={canPrepare} inspectionEnabled={inspectionEnabled} showUpcomingCase={showUpcomingCase}
         resizeHandle={cstimerLayout ? (
           <ScrambleHeightHandle
             locked={locked}
@@ -227,16 +229,20 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
         showHoldProgressBar={settings.showHoldProgressBar}
         showInspectionProgressBar={settings.showInspectionProgressBar}
         timerUpdateMode={settings.timerUpdateMode}
-        inspectionElapsedMs={null}
+        inspectionElapsedMs={timer.inspectionElapsedMs}
         holdProgress={timer.holdProgress}
         latestResult={result}
         disabled={!ready && !active}
         disabledHint={state.pendingSave ? 'Retry saving Training changes.' : sample !== null ? 'Review the calibration sample.'
           : state.preparing ? 'Preparing setup…' : !canPrepare ? 'Edit cases to continue.'
           : data.activeVisitId ? 'Prepare a setup to continue.' : category ? 'Resume practice.' : 'Begin training.'}
-        inspectionEnabled={false}
+        inspectionEnabled={inspectionEnabled}
         bluetooth={bluetooth}
-        inspectionCountDirection="down"
+        inspectionCountDirection={settings.inspectionCountDirection}
+        inspectionWarningVisualScope={settings.inspectionWarningVisualScope}
+        csTimerInspectionColors={settings.csTimerInspectionColors}
+        csTimerInspectionCues={settings.csTimerInspectionCues}
+        alert={alert}
         showTimerDecimalSmall={settings.showTimerDecimalSmall}
         onPress={onPress}
         onRelease={timer.release}

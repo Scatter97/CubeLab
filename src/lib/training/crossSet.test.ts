@@ -9,7 +9,9 @@ import { trainingCase, trainingCasesOf } from './catalog/trainingCases'
 import { TrainingController } from './controller'
 import { trainingCategoryLabel, trainingCategoryName, trainingSessionDetail } from './names'
 import { NOW } from './persistenceFixtures.test-support'
+import { correctTrainingResult } from './records'
 import { calculateTrainingReport } from './reports'
+import { trainingAttemptMs } from './results'
 import { trainingSetPreferences, withSetPreferences } from './setPreferences'
 import { createEmptyTrainingData, deserializeTrainingData, loadTraining, serializeTrainingData, TRAINING_STORAGE_KEY } from './storage'
 
@@ -158,6 +160,40 @@ describe('stored cross data', () => {
     const data = JSON.parse(readFileSync('tests/fixtures/storage/training-v1-more-sets.json', 'utf8'))
     data.attempts[0].setup.generatorAlgorithm = null
     expect(loadTraining(memory(JSON.stringify(data)))).toMatchObject({ ok: false })
+  })
+
+  it('records the +2 or DNF that inspection gave', async () => {
+    const { controller, storage, end } = await practice()
+    for (const penalty of ['+2', 'dnf'] as const) {
+      await vi.waitFor(() => expect(controller.getSnapshot().setup).not.toBeNull())
+      scramble.mockResolvedValueOnce(SCRAMBLES[1]!)
+      expect(controller.beginAttempt()).toBe(true)
+      controller.completeAttempt(1500, penalty)
+    }
+    end()
+    const saved = deserializeTrainingData(storage.values.get(TRAINING_STORAGE_KEY)!)
+    const recorded = saved.attempts.slice(-2)
+    expect(recorded.map(({ rawMs, result }) => ({ rawMs, result }))).toEqual([
+      { rawMs: 1500, result: { status: 'valid', penalty: '+2' } },
+      { rawMs: 1500, result: { status: 'valid', penalty: 'dnf' } },
+    ])
+    expect(trainingAttemptMs(recorded[0]!)).toBe(3500)
+    // It can be taken off like one that was added afterwards.
+    expect(correctTrainingResult(recorded[0]!, 'none', recorded[0]!.createdAt)).toMatchObject({ rawMs: 1500, result: { penalty: 'none' } })
+    const parsed = parseTrainingBackupSection(JSON.parse(JSON.stringify(createTrainingBackupSection(saved))))
+    expect(parsed.ok && parsed.section.data).toEqual(saved)
+  })
+
+  it('replaces a setup whose inspection was cancelled', async () => {
+    const { controller } = await practice()
+    await vi.waitFor(() => expect(controller.getSnapshot().setup).not.toBeNull())
+    const seen = controller.getSnapshot().setup!.generated.scramble
+    scramble.mockResolvedValueOnce(SCRAMBLES[1]!)
+    controller.setTimerActive(true)
+    controller.cancelInspection()
+    await vi.waitFor(() => expect(controller.getSnapshot().setup?.generated.scramble).toBe(SCRAMBLES[1]))
+    expect(seen).not.toBe(SCRAMBLES[1])
+    expect(controller.getSnapshot().data!.attempts).toHaveLength(3)
   })
 
   it('merges a color choice with an attempt from another tab', () => {

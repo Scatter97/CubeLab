@@ -1,6 +1,6 @@
 import { hasRecognition, type TrainingSetId } from '../../lib/training/types'
 
-export const trainingModeNote = (setId: TrainingSetId) => setId === 'cross' ? 'Plan for as long as you like. Only the cross is timed.'
+export const trainingModeNote = (setId: TrainingSetId) => setId === 'cross' ? 'Only the cross is timed. Inspection follows Settings.'
   : hasRecognition(setId)
   ? 'Recognition includes setup moves.' : `${setId.toUpperCase()} has execution practice only.`
 

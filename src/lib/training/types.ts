@@ -1,4 +1,5 @@
 /** Local Training domain. Never put these records in PuzzleEvent/Solve/Session. */
+import type { Penalty } from '../../types'
 import type { AlgorithmVerificationMetadata, TrainingAlgorithmRecord } from './catalog/types'
 import type { PllStandardCaseId } from './catalog/standardCases'
 import { OLL_INSERTION, PLL_PRECURSOR } from './cube3'
@@ -38,6 +39,8 @@ export type TrainingRecognitionSetId = keyof typeof TRAINING_PRECURSORS
 export type TrainingPrecursorId = typeof TRAINING_PRECURSORS[TrainingRecognitionSetId]['id']
 
 export const hasRecognition = (setId: TrainingSetId): setId is TrainingRecognitionSetId => setId in TRAINING_PRECURSORS
+/** A cross is planned from a new scramble. Every other set starts from a case that was just set up. */
+export const hasInspection = (setId: TrainingSetId) => setId === 'cross'
 export const trainingSetOf = (categoryId: TrainingCategoryId) => categoryId.slice(0, categoryId.indexOf(':')) as TrainingSetId
 /** The set's category. A set without recognition always gives execution. */
 export const trainingCategory = (setId: TrainingSetId, recognition: boolean) =>
@@ -108,13 +111,12 @@ interface SetupSnapshot<Algorithm, Generated> {
 export type TrainingCaseSetupSnapshot = SetupSnapshot<TrainingAlgorithmSnapshot, GeneratedTrainingSetup>
 export type TrainingSetupSnapshot = TrainingCaseSetupSnapshot | SetupSnapshot<null, TrainingCrossSetup>
 
-/** What the timer records. A +2 is only added afterwards, as a correction. */
-export type TrainingCompletedResult = { readonly status: 'valid'; readonly penalty: 'none' | 'dnf' }
+/** What the timer records. Only inspection gives a new attempt a +2 or DNF. */
+export type TrainingCompletedResult = { readonly status: 'valid'; readonly penalty: Penalty }
 
 /** An invalid result exists only so v1 history stays readable. */
 export type TrainingAttemptResult =
   | TrainingCompletedResult
-  | { readonly status: 'valid'; readonly penalty: '+2' }
   | { readonly status: 'invalid'; readonly reason: string }
 
 export interface TrainingAttempt {

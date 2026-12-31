@@ -6,7 +6,7 @@ import { trainingOutcome, trainingPenalty } from './results'
 import type { Penalty } from '../../types'
 import type { TrainingDomainSettings } from './types'
 import { assertTrainingData, assertTrainingJson, validateTrainingAttempt, validateTrainingVisit } from './schema'
-import { hasRecognition, TRAINING_CATEGORIES, TRAINING_PRECURSORS, TRAINING_SETS, type TrainingAlgorithmSnapshot, type TrainingAttempt, type TrainingCompletedResult, type TrainingCalibrationSnapshot, type TrainingCategoryId, type TrainingData, type TrainingReportDestination, type TrainingSetId, type TrainingSetupSnapshot, type TrainingVisit, type TrainingVisitEndReason } from './types'
+import { hasInspection, hasRecognition, TRAINING_CATEGORIES, TRAINING_PRECURSORS, TRAINING_SETS, type TrainingAlgorithmSnapshot, type TrainingAttempt, type TrainingCompletedResult, type TrainingCalibrationSnapshot, type TrainingCategoryId, type TrainingData, type TrainingReportDestination, type TrainingSetId, type TrainingSetupSnapshot, type TrainingVisit, type TrainingVisitEndReason } from './types'
 
 function detached<T>(value: T): T {
   assertTrainingJson(value)
@@ -34,8 +34,9 @@ export function createTrainingAttempt(input: CreateTrainingAttemptInput): Traini
   const setId = g.setId as TrainingSetId
   const preferred = input.algorithmTracking === false ? null : input.preferredAlgorithm ?? null
   const result = input.result ?? { status: 'valid', penalty: 'none' } as const
-  if (trainingOutcome({ result }) === 'unsupported') throw new Error('A new attempt is a success or DNF; a +2 is added afterwards')
-  if ('inspection' in input || 'inspectionMs' in input) throw new Error('Training has no inspection')
+  if (trainingOutcome({ result, rulesVersion: 1 }) === 'unsupported') throw new Error('Unsupported result for a new attempt')
+  if (result.penalty === '+2' && !hasInspection(setId)) throw new Error('Only a set with inspection can record a +2')
+  if ('inspection' in input || 'inspectionMs' in input) throw new Error('Training does not store inspection')
   const createdAt = input.createdAt ?? Date.now()
   const c = input.calibration ?? null
   if (g.mode === 'recognition' && !isUsableTrainingCalibration(c, setId, createdAt)) throw new Error('Recognition needs valid calibration')

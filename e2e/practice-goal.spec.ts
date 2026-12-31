@@ -23,7 +23,7 @@ async function openWithSolves(page: Page, settings: Partial<Settings> = {}) {
     localStorage.setItem('cubelab:settings:v1', saved)
   }, [
     JSON.stringify({ version: SESSIONS_VERSION, activeSessionId: '2x2', sessions: [session('2x2', '222', []), session('Recent', '333', recent), session('Old', '333', old)] }),
-    JSON.stringify({ version: SETTINGS_STORAGE_VERSION, settings: { ...DEFAULT_SETTINGS, ...settings } }),
+    JSON.stringify({ version: SETTINGS_STORAGE_VERSION, settings: { ...DEFAULT_SETTINGS, inspectionEnabled: false, ...settings } }),
   ] as const)
   await page.goto('/')
 }

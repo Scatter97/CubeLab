@@ -193,7 +193,7 @@ describe('compatible domain persistence extensions', () => {
     const { rulesVersion: _rules, ...legacy } = data.attempts[0]!
     const candidate = { ...data, attempts: [{ ...legacy, id: 'unsupported', result: { status: 'valid' as const, penalty: '+2' as const } }], visits: [{ ...data.visits[0]!, attemptIds: ['unsupported'] }] }
     expect(saveTraining(candidate, raw, storage).ok).toBe(false)
-    expect(() => createTrainingAttempt({ setup: setup(), visitId: 'v', rawMs: 1, inspectionMs: 0 } as Parameters<typeof createTrainingAttempt>[0])).toThrow('no inspection')
+    expect(() => createTrainingAttempt({ setup: setup(), visitId: 'v', rawMs: 1, inspectionMs: 0 } as Parameters<typeof createTrainingAttempt>[0])).toThrow('does not store inspection')
   })
   it('captures custom renewal thresholds without changing previous calibrations or losing completions at equal timestamps', () => {
     const data = populated()

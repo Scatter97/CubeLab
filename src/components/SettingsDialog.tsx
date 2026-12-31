@@ -674,7 +674,7 @@ function SettingsContent({
           <section className="settings-section" aria-labelledby="settings-inspection-title">
             <h4 className="settings-subheading" id="settings-inspection-title">Inspection and display</h4>
             <SettingRow id="inspection-setting" spaced={false} label="Inspection"
-              description="WCA inspection for sessions without an override.">
+              description="WCA inspection for cross practice and for sessions without an override.">
               <SwitchControl
                 id="inspection-setting"
                 checked={settings.inspectionEnabled}

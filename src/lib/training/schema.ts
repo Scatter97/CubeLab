@@ -216,7 +216,7 @@ export function validateTrainingAttempt(value: unknown, path = 'attempt'): void 
   else text(result.reason, `${path}.result.reason`)
   if (a.rulesVersion === 1) {
     check(result.status === 'valid', path, 'Training supports only success, +2 or DNF')
-    check(!('inspection' in a) && !('inspectionMs' in a), path, 'Training has no inspection')
+    check(!('inspection' in a) && !('inspectionMs' in a), path, 'Training does not store inspection')
   }
   if (a.preferredAlgorithmAtStart !== null) algorithmSnapshot(a.preferredAlgorithmAtStart, `${path}.preferredAlgorithmAtStart`)
   const attr = object(a.attribution, `${path}.attribution`)

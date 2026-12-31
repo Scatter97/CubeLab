@@ -82,7 +82,7 @@ import { useTheme } from './hooks/useTheme'
 import { useToolPanels } from './hooks/useToolPanels'
 import { readShowUpcomingCase, saveTrainingPresentation, TRAINING_UPCOMING_CASE_KEY } from './lib/training/statisticsPreferences'
 import type { TrainingRenewals } from './lib/training/controller'
-import { trainingSetOf, type TrainingDomainSettings, type TrainingReportDestination } from './lib/training/types'
+import { hasInspection, trainingSetOf, type TrainingDomainSettings, type TrainingReportDestination } from './lib/training/types'
 import { trainingSetName } from './lib/training/names'
 import { useTraining } from './hooks/useTraining'
 import { useLocalDeletions } from './hooks/useLocalDeletions'
@@ -561,18 +561,23 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const [bluetoothPrompt, setBluetoothPrompt] = useState(() => bluetoothInput && onboarding === null && !phases)
   const [bluetoothPanelOpen, setBluetoothPanelOpen] = useState(false)
 
+  // Training has no session overrides, so it follows the global settings.
+  const trainingInspection = settings.inspectionEnabled && training.state.category !== null &&
+    hasInspection(trainingSetOf(training.state.category))
   const timer = useTimer({
-    inspectionEnabled: view === 'training' ? false : activeInspectionEnabled,
+    inspectionEnabled: view === 'training' ? trainingInspection : activeInspectionEnabled,
     holdDurationMs: view === 'training' ? settings.holdDurationMs : effectiveSettings.holdDurationMs,
     phaseCount: view === 'training' ? undefined : phases?.length,
     onStart: view === 'training' ? training.controller.beginAttempt : undefined,
     onExternalRefused: () => bluetoothTimer.refused(),
     onSolve: (completion) => {
       if (view === 'training') {
-        const outcome = training.controller.completeAttempt(completion.rawMs)
+        const outcome = training.controller.completeAttempt(completion.rawMs, completion.penalty)
         const announce = (value: typeof outcome extends Promise<infer R> ? R : typeof outcome) => {
           setAnnouncement(value === 'sample' ? `Sample ${formatTime(completion.rawMs, settings.useMilliseconds)}. Review to keep or retry.`
-            : value === 'saved' ? `Attempt recorded. ${formatTime(completion.rawMs, settings.useMilliseconds)}.` : '')
+            : value !== 'saved' ? '' : completion.penalty === 'dnf' ? 'Attempt recorded. DNF.'
+            : completion.penalty === '+2' ? `Attempt recorded. ${formatTime(completion.rawMs + 2_000, settings.useMilliseconds)}, plus two.`
+            : `Attempt recorded. ${formatTime(completion.rawMs, settings.useMilliseconds)}.`)
         }
         whenSettled(outcome, announce)
       } else handleSolve(completion)
@@ -781,12 +786,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     if (message) showToast({ message })
   }, [showToast])
 
+  const inspectionSettings = view === 'training' ? settings : effectiveSettings
   useInspectionWarnings({
     state: timer.state,
     inspectionElapsedMs: timer.inspectionElapsedMs,
-    direction: effectiveSettings.inspectionCountDirection,
-    warnAt8s: effectiveSettings.inspectionWarning8s,
-    warnAt12s: effectiveSettings.inspectionWarning12s,
+    direction: inspectionSettings.inspectionCountDirection,
+    warnAt8s: inspectionSettings.inspectionWarning8s,
+    warnAt12s: inspectionSettings.inspectionWarning12s,
     channel: settings.inspectionVoice ? withoutSound(settings.alertChannel) : settings.alertChannel,
     volume: settings.alertVolume,
     announce: setAnnouncement,
@@ -874,9 +880,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     // ignores cancel while running, so clear only the Training attempt context
     // when the timer is not running; otherwise the stop would lose its attempt.
     const running = timerStatusRef.current === 'running'
-    if (cancelTimerBase()) advanceScramble()
-    if (!running) training.controller.cancelAttempt()
-  }, [advanceScramble, cancelTimerBase, training.controller])
+    const inspected = cancelTimerBase()
+    if (inspected && view === 'training') training.controller.cancelInspection()
+    else {
+      if (inspected) advanceScramble()
+      if (!running) training.controller.cancelAttempt()
+    }
+  }, [advanceScramble, cancelTimerBase, training.controller, view])
   const timerPressBase = timer.press
   const bluetoothConnected = useRef(false)
   const askForBluetooth = useRef(() => {})
@@ -2210,7 +2220,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         <TrainingPage controller={training.controller} state={training.state} timer={timer} sessionFlow
         settings={settings} onPress={timerPress} onCancel={handleCancel} onModalChange={setTrainingModalOpen} onNotify={handleNotify} onDeleteAttempt={handleDeleteTrainingAttempt} showUpcomingCase={trainingShowUpcomingCase}
         onRequestEnd={() => endTrainingSession('training')} lifecycleLocked={trainingLifecycleLocked}
-        toastHostRef={setTrainingToastHost} cstimerLayout={cstimerLayout} bluetooth={bluetoothStage?.connected ? bluetoothStage : null} />
+        toastHostRef={setTrainingToastHost} cstimerLayout={cstimerLayout} bluetooth={bluetoothStage?.connected ? bluetoothStage : null}
+        inspectionEnabled={trainingInspection} alert={timerAlert} />
       ) : null}
     </Suspense>
   ) : cstimerLayout ? (

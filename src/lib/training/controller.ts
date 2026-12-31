@@ -703,7 +703,7 @@ export class TrainingController {
     this.busy = true
     return true
   }
-  completeAttempt = (rawMs: number) => {
+  completeAttempt = (rawMs: number, penalty: Penalty = 'none') => {
     this.busy = false
     if (this.calibrationRunning) {
       this.calibrationRunning = false
@@ -712,7 +712,7 @@ export class TrainingController {
     const context = this.context
     this.context = null // consume before save, notification or next generation
     if (!context || !this.state.data) return
-    const attempt = createTrainingAttempt({ ...context, rawMs, createdAt: this.now() })
+    const attempt = createTrainingAttempt({ ...context, rawMs, createdAt: this.now(), result: { status: 'valid', penalty } })
     const next = appendTrainingAttempt(this.state.data, attempt)
     const saved = this.commit(next)
     if (typeof saved !== 'boolean') bufferTrainingAttempt(attempt)
@@ -727,6 +727,11 @@ export class TrainingController {
     return saved ? 'saved' : 'unsaved'
   }
   cancelAttempt = () => { this.busy = false; this.context = null; this.calibrationRunning = false }
+  /** A setup that was inspected is not timed later, so a new one replaces it. */
+  cancelInspection = () => {
+    this.cancelAttempt()
+    void this.prepare()
+  }
   acceptSample = (valid = true) => {
     if (this.busy || !this.writable() || !this.state.calibration || this.state.sample === null) return
     const draft = addCalibrationSample(this.state.calibration, this.state.sample, valid)
