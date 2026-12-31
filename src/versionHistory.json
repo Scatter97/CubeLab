@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.38.261230:0",
+    "title": "New defaults, and no more experimental or Beta labels",
+    "changes": [
+      "The newer dropdowns, menus and event picker are now the only ones, so their setting in Appearance is gone. The event picker has a search box.",
+      "New users start with a fuller statistics table, the session's total time and the Averages style in Solves. If you already use CubeLab, your panels stay as they are.",
+      "Merged workspace, the csTimer layout, the csTimer tables and the csTimer solve menu are no longer marked experimental. They still work on computers only.",
+      "The Beta labels are gone from the logo, Google Drive backup and Recognition training.",
+      "Fixed menus that opened behind the csTimer layout's panels, or away from their button when the interface size was not 100%."
+    ]
+  },
+  {
     "version": "0.37.261230:0",
     "title": "Inspection in cross practice",
     "changes": [

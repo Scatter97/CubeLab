@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.37.261230:0`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.38.261230:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## New defaults and one set of controls — 2026-12-30 (not released)
+## New defaults and one set of controls — 2026-12-30 (0.38.261230:0)
 
 New users start with the statistics table (time, mo3, ao5, ao12, ao25, ao100, ao1000, ao5000 with
 Current, Best, Target, BPA and WPA), the session total time and the Averages Solves panel. Settings
