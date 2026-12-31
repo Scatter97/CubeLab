@@ -95,6 +95,17 @@
 }
 .training-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-block: 6px; }
 .training-scramble .scramble-header { min-height: 34px; gap: 6px; }
+.training-scramble .section-heading { flex: 1; flex-wrap: nowrap; min-width: 0; }
+.training-scramble-hold { margin: 0; font-size: var(--type-sm); line-height: 1.3; color: var(--text-muted); }
+.training-scramble-hold > span { white-space: nowrap; }
+.training-scramble-hold i {
+  display: inline-block;
+  width: .8em;
+  height: .8em;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  vertical-align: -.05em;
+}
 .training-setup-toolbar { display: flex; align-items: center; justify-content: end; gap: 6px; }
 .training-setup-toolbar .button { min-height: 26px; white-space: nowrap; }
 .training-scramble .training-setup-body {

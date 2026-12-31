@@ -250,7 +250,7 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
                   {last.mode === 'recognition' && storedTrainingEstimate(last) !== null ? ` · Est. ${trainingTime(storedTrainingEstimate(last))}` : ''}
                 </p>
               </div>
-              {last.setId === 'cross' ? <ShortestCross scramble={last.setup.generated.scramble} caseId={last.caseId} disabled={active} /> : null}
+              {last.setId === 'cross' ? <ShortestCross setup={last.setup} disabled={active} /> : null}
               <div className="training-actions">
                 {last.setId !== 'cross' && (!sessionFlow || last.mode === 'execution') ? <Button type="button" className="button button-secondary button-small" disabled={locked || !canRetry}
                   title={canRetry ? undefined : 'Enable this case in Edit cases to retry it.'}

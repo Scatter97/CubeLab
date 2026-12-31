@@ -289,7 +289,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   on Training for a 3×3 or 3×3 OH goal, and on Blindfolded for a 3×3 BLD goal. In the
   csTimer layout it is a row under the top buttons. A phone shows the icon and bars only.
 - **Training** covers the cross, F2L, VLS, OLL, PLL, COLL, ZBLL and 1LLL. **Cross** gives a full
-  scramble to plan for as long as you like, times only the cross, and then shows the
+  scramble to plan for as long as you like, says how to hold the cube while scrambling
+  (one cross color goes on the bottom with any side in front, several colors mean white on
+  top and green in front), times only the cross, and then shows the
   shortest one. Choose one or more cross colors in the Hub, or **All** for every color. It needs no goal. Training opens the **Training Hub**, which restores the saved set,
   practice type, and cases. Edit the session name and case selection as a
   draft, see statistics for the selected category, and inspect **Practice

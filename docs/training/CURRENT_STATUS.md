@@ -1,5 +1,11 @@
 # CubeLab Training — Current Status
 
+**2026-12-30 How to hold the cube for a cross scramble (unreleased)** —
+Cross practice says to hold a single cross color on the bottom, with any side in front,
+beside the setup and in Attempt details. Several colors mean white on top and green in
+front. The shortest cross starts from that hold. Earlier attempts keep white on top.
+Training stays at v1.
+
 **2026-12-29 1LLL (0.27.261229:0)** —
 Training has 1-Look Last Layer: 3915 cases, grouped by starting OLL or PLL.
 It starts with every case and has execution and recognition. **Edit cases**

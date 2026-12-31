@@ -4,7 +4,7 @@ import { applyOwnCubeColors } from '../cubeColors'
 import { trainingChanges } from '../repository/tabChanges'
 import { generateScramble } from '../scramble'
 import { createTrainingBackupSection, parseTrainingBackupSection } from './backupSection'
-import { crossCaseId, crossFaces } from './catalog/crossCases'
+import { crossBottom, crossCaseId, crossFaces } from './catalog/crossCases'
 import { trainingCase, trainingCasesOf } from './catalog/trainingCases'
 import { TrainingController } from './controller'
 import { trainingCategoryLabel, trainingCategoryName, trainingSessionDetail } from './names'
@@ -17,6 +17,8 @@ vi.mock('../scramble', async (original) => ({ ...await original<typeof import('.
 const scramble = vi.mocked(generateScramble)
 
 const PATH = 'tests/fixtures/storage/training-v1-cross.json'
+/** Recorded since a single color is held on the bottom to scramble. */
+const HOLD_PATH = 'tests/fixtures/storage/training-v1-cross-hold.json'
 const SCRAMBLES = [
   "D' R2 F2 U' L2 D2 B2 U' R2 U2 F' L D' B U2 R' F D2 L'",
   "R2 B2 U L2 U' F2 D' L2 U B2 R U' F' L' D2 B R2 U' F",
@@ -111,20 +113,21 @@ describe('a cross session', () => {
 
 describe('stored cross data', () => {
   it('is what the app records today, and matches the frozen history', async () => {
-    const { storage, end } = await practice()
+    const { storage, end } = await practice('cross:u')
     end()
     const raw = storage.values.get(TRAINING_STORAGE_KEY)!
     // Only ever written once, when the format was new.
-    if (!existsSync(PATH)) writeFileSync(PATH, `${JSON.stringify(JSON.parse(raw), null, 2)}\n`)
-    expect(JSON.parse(raw)).toEqual(JSON.parse(readFileSync(PATH, 'utf8')))
+    if (!existsSync(HOLD_PATH)) writeFileSync(HOLD_PATH, `${JSON.stringify(JSON.parse(raw), null, 2)}\n`)
+    expect(JSON.parse(raw)).toEqual(JSON.parse(readFileSync(HOLD_PATH, 'utf8')))
   })
 
-  it('reads the frozen history unchanged, and carries it through a backup', () => {
-    const fixture = readFileSync(PATH, 'utf8')
+  it.each([[PATH, null], [HOLD_PATH, 'U']])('reads %s unchanged with its hold, and carries it through a backup', (path, bottom) => {
+    const fixture = readFileSync(path, 'utf8')
     const data = deserializeTrainingData(fixture)
     expect(JSON.parse(serializeTrainingData(data))).toEqual(JSON.parse(fixture))
     const parsed = parseTrainingBackupSection(JSON.parse(JSON.stringify(createTrainingBackupSection(data))))
     expect(parsed.ok && parsed.section.data).toEqual(data)
+    expect(data.attempts.map(attempt => crossBottom(attempt.setup))).toEqual([bottom, bottom, bottom])
   })
 
   const algorithm = { id: 'x', revision: 1, notation: 'R U' }

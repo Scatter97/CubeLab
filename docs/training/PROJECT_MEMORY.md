@@ -5201,6 +5201,13 @@ it"). The details below are Claude's design unless marked as Joshua's.
 - **Setup.** An official 3×3 scramble. Planning is not timed and only the cross is. After
   the attempt `ShortestCross` shows the shortest cross in the chosen colors, from the
   Cross Solver's worker. It never searches while timing and is not stored.
+- **Hold.** Joshua decided on 2026-12-30: one cross color is held on the bottom while
+  scrambling, and the front does not matter. With all colors it is white on top and green
+  in front. Two to five colors use that too (Claude's choice), because one hold cannot put
+  them all on the bottom. `crossBottom` decides, `ScrambleHold` shows it beside the setup
+  and in Attempt details, and the shortest cross starts from it, so a single color needs
+  no turn first. New setups have `generatorVersion` `official-scramble:v2`; `v1` attempts
+  keep white on top. That field is free text, so the schema and older versions accept it.
 - **Goal.** One setting, `practiceGoal` (settings v37). `src/lib/practiceGoal.ts` counts
   every official solve of the event by date with the person's trimming. A single is
   measured by the best one. Reached means the first average under the target whose

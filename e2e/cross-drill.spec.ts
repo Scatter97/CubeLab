@@ -55,6 +55,7 @@ test('times crosses from full scrambles and shows the shortest one', async ({ pa
   await expect(scramble).toHaveText(/^[UDLRFB][2']?( [UDLRFB][2']?){14,}$/, { timeout: 20_000 })
   const first = await scramble.textContent()
   await expect(page.getByLabel('Practice setup')).toContainText('White or yellow cross')
+  await expect(page.getByLabel('Practice setup').getByTestId('scramble-hold')).toHaveText('Hold white on top, green in front')
   await attempt(page)
   const result = page.getByRole('region', { name: 'Last Result', exact: true })
   await expect(result.getByTestId('shortest-cross')).toContainText(/Shortest cross: \d moves?, (white|yellow)/)
@@ -63,6 +64,7 @@ test('times crosses from full scrambles and shows the shortest one', async ({ pa
   await result.getByRole('button', { name: 'Attempt details' }).click()
   const details = page.getByRole('dialog', { name: 'Attempt details' })
   await expect(details).toContainText(first!)
+  await expect(details.getByTestId('scramble-hold')).toBeVisible()
   await expect(details.getByTestId('shortest-cross')).toContainText('Shortest cross')
   await page.keyboard.press('Escape')
 
@@ -77,6 +79,19 @@ test('times crosses from full scrambles and shows the shortest one', async ({ pa
 
   await page.getByRole('button', { name: 'End session', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Practice report' })).toContainText('White or yellow cross')
+})
+
+test('holds a single cross color on the bottom', async ({ page }) => {
+  await openCross(page)
+  await color(page, 'Red').click()
+  await color(page, 'White').click()
+  await begin(page)
+  await expect(page.getByTestId('scramble-hold')).toHaveText('Hold red on the bottom', { timeout: 20_000 })
+  await attempt(page)
+  const shortest = page.getByRole('region', { name: 'Last Result', exact: true }).getByTestId('shortest-cross')
+  await expect(shortest).toContainText('Shortest cross')
+  // Red is there already, so no turn of the whole cube comes first.
+  await expect(shortest).not.toContainText(/[xyz]/)
 })
 
 test('works offline', async ({ page, context }) => {

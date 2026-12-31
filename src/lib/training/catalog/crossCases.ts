@@ -4,6 +4,7 @@
  */
 import { cubeFaceName } from '../../cubeColors'
 import type { CubeFace } from '../../cubeNet'
+import type { TrainingSetupSnapshot } from '../types'
 import type { TrainingCaseDefinition } from './types'
 
 /** The order of the colors in a stored case ID. Never change it. */
@@ -19,6 +20,18 @@ export const crossCaseId = (faces: readonly CubeFace[]) =>
 /** The colors of the given cross cases together. */
 export const crossFaces = (caseIds: readonly string[]): CubeFace[] =>
   FACES.filter((face) => caseIds.some((id) => id.slice(id.indexOf(':')).includes(face.toLowerCase())))
+
+/**
+ * How a cross setup was made. In `v1` every scramble was held with white on top and
+ * green in front. Since `v2` a single cross color is held on the bottom instead.
+ */
+export const CROSS_GENERATOR = 'official-scramble:v2'
+
+/** The color to hold on the bottom while scrambling, with any side in front. `null` for white on top and green in front. */
+export function crossBottom({ generatorVersion, generated }: TrainingSetupSnapshot): CubeFace | null {
+  const faces = crossFaces([generated.caseId])
+  return generatorVersion === CROSS_GENERATOR && faces.length === 1 ? faces[0]! : null
+}
 
 function crossName(faces: readonly CubeFace[]): string {
   if (faces.length === FACES.length) return 'Any color cross'

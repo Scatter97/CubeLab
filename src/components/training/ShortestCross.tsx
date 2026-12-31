@@ -4,7 +4,8 @@ import { runCrossSolver } from '../../lib/crossSolverClient'
 import { cubeFaceName } from '../../lib/cubeColors'
 import type { CubeFace } from '../../lib/cubeNet'
 import { formatMoveCount } from '../../lib/format'
-import { crossFaces } from '../../lib/training/catalog/crossCases'
+import { crossBottom, crossFaces } from '../../lib/training/catalog/crossCases'
+import type { TrainingSetupSnapshot } from '../../lib/training/types'
 import { CrossMoves } from '../CrossMoves'
 
 interface Cross { face: CubeFace; solution: CrossSolution }
@@ -20,9 +21,11 @@ async function findShortest(scramble: string, faces: readonly CubeFace[]): Promi
 }
 
 /** What an attempt's cross can be compared with. Starts no search while `disabled`, when a cross is being timed. */
-export function ShortestCross({ scramble, caseId, disabled = false }: { scramble: string; caseId: string; disabled?: boolean }) {
+export function ShortestCross({ setup, disabled = false }: { setup: TrainingSetupSnapshot; disabled?: boolean }) {
+  const { scramble, caseId } = setup.generated
+  const held = crossBottom(setup) !== null
   // An answer names its question, so it never shows under another attempt.
-  const question = `${caseId} ${scramble}`
+  const question = `${caseId} ${held} ${scramble}`
   const [answer, setAnswer] = useState<{ question: string; cross: Cross | null } | null>(null)
   const current = answer?.question === question ? answer : null
   const searching = !current && !disabled
@@ -31,9 +34,10 @@ export function ShortestCross({ scramble, caseId, disabled = false }: { scramble
     if (!searching) return
     let wanted = true
     const show = (cross: Cross | null) => { if (wanted) setAnswer({ question, cross }) }
-    findShortest(scramble, crossFaces([caseId])).then(show, () => show(null))
+    // A color held on the bottom is the scramble's own D, whichever side is in front.
+    findShortest(scramble, held ? ['D'] : crossFaces([caseId])).then(show, () => show(null))
     return () => { wanted = false }
-  }, [caseId, question, scramble, searching])
+  }, [caseId, held, question, scramble, searching])
 
   const cross = current?.cross
   return (

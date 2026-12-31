@@ -19,6 +19,7 @@ tests. Do not present them as verified historical samples.
 | `training-v1.json` | Current Training schema v1 (`cubelab:training:v1`). |
 | `training-v1-more-sets.json` | Training v1 with F2L, COLL and ZBLL sessions, a COLL calibration, a ZBLL preset and a difficult case. |
 | `training-v1-cross.json` | Training v1 with one finished cross session on white or yellow: two times and a DNF. |
+| `training-v1-cross-hold.json` | The same kind of session on white only, with setups marked `official-scramble:v2` (white held on the bottom to scramble). |
 | `training-v1-vls.json` | Training v1 with one finished VLS session: two times and a difficult case. |
 | `training-v1-1lll.json` | Training v1 with one finished 1LLL session: two times and a difficult case. |
 | `training-pending-attempt-v1.json` | Recovery copy v1 of one unsaved Training attempt (`cubelab:training-pending-attempt:v1:<attempt ID>`). |
@@ -767,7 +768,7 @@ survives, and an older build that opens the data follows it again.
   algorithm, a precursor, recognition, algorithm tracking, moves outside an
   official 3×3 scramble or colors in another order. The bytes stay in place.
 - `training-v1-cross.json` freezes a history made by the real controller.
-  `src/lib/training/crossSet.test.ts` checks that the app still records exactly
+  `src/lib/training/crossSet.test.ts` checked that the app still recorded exactly
   this, and covers the round trip, a native backup, each rejected damage and two
   tabs. `check:data` covers failed writes, recovery and startup.
 - Native and Google Drive backups carry the new set in the existing Training
@@ -819,3 +820,16 @@ survives, and an older build that opens the data follows it again.
   verification, older snapshots default a missing language to `system`. Reject
   lossy full restores. Training shares the language without storing a copy.
 - Before downgrade, preserve a full export. Older readers reject v40.
+
+## Training v1 safety review — cross hold
+
+- Training stays at schema v1 and nothing migrates. New cross setups have
+  `generatorVersion` `official-scramble:v2`, which means that a single cross color
+  is held on the bottom to scramble. `v1` attempts keep white on top and green in
+  front, so their shortest cross does not change.
+- `generatorVersion` was always checked as free text, so older builds, backups,
+  Drive restore and tab merging accept `v2`. An older build shows such an attempt's
+  shortest cross for white on top. No data is lost by a downgrade.
+- `training-v1-cross-hold.json` freezes a history made by the real controller, and
+  `training-v1-cross.json` is unchanged. `src/lib/training/crossSet.test.ts` reads
+  both and carries them through a backup.

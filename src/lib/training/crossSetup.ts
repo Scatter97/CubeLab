@@ -1,6 +1,6 @@
 /** A cross setup is an official 3×3 scramble. Nothing is verified, because any cube has a cross to solve. */
 import { generateScramble } from '../scramble'
-import { CROSS_SCRAMBLE } from './catalog/crossCases'
+import { CROSS_GENERATOR, CROSS_SCRAMBLE } from './catalog/crossCases'
 import type { TrainingCaseId, TrainingSetupSnapshot } from './types'
 
 export async function prepareCrossSetup(caseId: TrainingCaseId): Promise<TrainingSetupSnapshot> {
@@ -10,7 +10,7 @@ export async function prepareCrossSetup(caseId: TrainingCaseId): Promise<Trainin
   return {
     version: 1,
     generatedAt: Date.now(),
-    generatorVersion: 'official-scramble:v1',
+    generatorVersion: CROSS_GENERATOR,
     generatorAlgorithm: null,
     generated: { mode: 'execution', setId: 'cross', caseId, scramble, precursor: null, targetHidden: false },
   }

@@ -5,6 +5,7 @@ import { CALIBRATION_PROTOCOLS } from '../../lib/training/calibration'
 import { trainingCase } from '../../lib/training/catalog/trainingCases'
 import type { TrainingCategoryId, TrainingSetId } from '../../lib/training/types'
 import { CaseDiagram } from './CaseDiagram'
+import { ScrambleHold } from './ScrambleHold'
 import { TrainingActions } from './TrainingActions'
 
 interface Props {
@@ -19,7 +20,7 @@ interface Props {
 }
 
 const STOP_WHEN: Readonly<Record<TrainingSetId, string>> = {
-  cross: 'Plan for as long as you like. Stop when the cross is solved.',
+  cross: 'Hold the cube as shown to scramble it. When only the bottom color is given, any side can be in front. Plan for as long as you like. Stop when the cross is solved.',
   f2l: 'Stop when the front-right pair is in its slot. The last layer can remain unsolved.',
   vls: 'Stop when the last pair is in and the last layer is oriented. PLL can remain unsolved.',
   oll: 'Stop after OLL orientation. PLL can remain unsolved.',
@@ -49,6 +50,7 @@ export function TrainingPreparation({ state, controller, selectedCategory, setId
       <div className="scramble-header">
         <div className="section-heading">
           <h2>{calibration ? `${calibration.setId.toUpperCase()} calibration` : 'Setup'}</h2>
+          {!calibration && matchesCategory && generated.setId === 'cross' ? <ScrambleHold setup={setup} /> : null}
         </div>
         <div className="training-setup-toolbar">
           <TrainingActions label="Practice help" symbol="?">{() => <div className="training-practice-help">
