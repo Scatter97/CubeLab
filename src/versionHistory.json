@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.35.261230:4",
+    "title": "Better picks for weak OLL and PLL cases",
+    "changes": [
+      "The daily mix now starts with all your selected OLL or PLL cases when you have no practice yet, not just the first five.",
+      "After that it picks five a day: up to three you marked difficult, then the ones you have tried least until each has five attempts, then your weakest.",
+      "Practice difficult cases in Edit cases is now grayed out until you mark a case, so it can no longer clear your selection."
+    ]
+  },
+  {
     "version": "0.35.261230:3",
     "title": "How to hold the cube for cross practice",
     "changes": [

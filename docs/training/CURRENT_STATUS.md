@@ -1,6 +1,6 @@
 # CubeLab Training — Current Status
 
-**2026-12-30 Weak cases start with every case (unreleased)** —
+**2026-12-30 Weak cases start with every case (0.35.261230:4)** —
 The daily mix uses all selected cases while there is no practice, then the
 least-tried ones until each has five attempts, then the weakest. Cases marked
 difficult come first once there is practice. Training stays at v1.

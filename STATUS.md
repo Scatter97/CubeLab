@@ -1,19 +1,19 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.35.261230:3`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.35.261230:4`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Weak cases start with every case — 2026-12-30 (unreleased)
+## Weak cases start with every case — 2026-12-30 (0.35.261230:4)
 
 The daily mix's weak cases are every selected case while the category has no practice. After
 that they are five: up to three marked difficult, the least tried until each has five attempts,
 then the weakest (`pickWeakCases` in `src/lib/dailyMix.ts`). **Practice difficult cases** in
 **Edit cases** is off until a case is marked. No schema changes.
 
-**Verification** — typecheck, lint (0 errors), the focused Vitest files (50 cases) and, in
-Chromium, `practice-goal`, `training`, `training-hub` and `training-sets` (68 cases) pass. Not
+**Verification** — typecheck, lint (0 errors), `check:data`, the build, the focused Vitest files and, in
+Chromium, `practice-goal`, `training`, `training-hub`, `training-sets` and `cross-drill` pass. Not
 run: Firefox, WebKit, the full Vitest suite and the rest of the Playwright suite.
 
 ## How to hold the cube for a cross scramble — 2026-12-30 (0.35.261230:3)
