@@ -123,6 +123,12 @@ These are current boundaries; dated repair details are in the
   and 360 × 640, not on a physical phone, and Analytics and Training keep
   their existing narrow layouts.
 
+- **A backup holds one computer tool panel.** Only the first panel and the Training Last
+  Result panel are in a complete backup; more panels stay on their own computer. A phone
+  passes on the panels of the last backup it restored, not a computer's later changes, and
+  its own panels are in no backup. Phones are recognized by their browser name or a small
+  touch screen. A tablet counts as a computer.
+
 - **Swipes on the timer need the phone layout and a touch screen.** A phone
   whose landscape viewport is wider than 900 px gets the desktop layout and so
   has none. Typing mode and Training have none either. They were tested with

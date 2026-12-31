@@ -508,6 +508,23 @@ compatibility, migration, recovery and checked-adoption suites.
   first panel.
 - Comments and tags are saved through the same paths as in the solve menu.
 
+## Tool panels on a phone safety review
+
+- A phone (`src/lib/phoneDevice.ts`) no longer applies `currentTool`, `toolPanelOpen`,
+  `toolPanelLayout` and `trainingLastResultLayout` from a complete Drive backup. It keeps
+  them in the new device-local key `cubelab:computerPanels:v1` and puts that copy, not its
+  own panels, in the backups it makes. A missing or damaged copy backs up as the defaults
+  and never stops a backup.
+- On every device, a backup whose four values are the defaults leaves the panels alone, so
+  a backup from a phone that never held a computer's panels closes nothing. A computer
+  that never opened or moved a panel writes the same values.
+- The complete backup format stays v1 with the same fields, so no new frozen fixture is
+  needed: every existing backup restores, and older builds read new ones. An older build
+  on a phone shows the panels again and ignores the new key. A site reset removes the key.
+- Sessions v10, settings v40, Training v1, IndexedDB, recovery archives, deletion records
+  and native backups do not change. `presentationBackup.test.ts` and
+  `e2e/phone-widgets-backup.spec.ts` cover computer to phone to computer.
+
 ## Solve breakdown section ID safety review
 
 - `analytics.sections` in the settings gains the ID `breakdown`. No key, field or

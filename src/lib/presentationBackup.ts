@@ -2,6 +2,10 @@
  * Portable presentation preferences included in a complete backup.
  * Credentials, the theme cache, onboarding drafts, backup schedule and
  * device identity stay out.
+ *
+ * Tool panels belong to computers. A phone neither shows the panels in a backup
+ * nor puts its own in one. It keeps the restored ones aside, so that its next
+ * backup still carries them to a computer.
  */
 import { isStoredTool, resolveStoredTool, type StoredTool } from './tools'
 import {
@@ -20,12 +24,15 @@ import {
 import { TRAINING_CATEGORIES, type TrainingCategoryId } from './training/types'
 import type { StorageLike } from './storage'
 import { isSiteResetInProgress } from './siteReset'
+import { isPhoneDevice } from './phoneDevice'
 
 export const PRESENTATION_RESTORED_EVENT = 'cubelab:presentation-restored'
 export const CURRENT_TOOL_STORAGE_KEY = 'cubelab:currentTool:v1'
 export const TOOL_PANEL_OPEN_STORAGE_KEY = 'cubelab:toolPanelOpen:v1'
 export const TOOL_PANEL_LAYOUT_STORAGE_KEY = 'cubelab:toolPanelLayout:v1'
 export const TRAINING_RESULT_LAYOUT_KEY = 'cubelab:training-last-result:layout:v1'
+/** On a phone only: the computer's panels from the last restored backup. */
+export const COMPUTER_PANELS_KEY = 'cubelab:computerPanels:v1'
 export const DRAW_SCRAMBLE_MODE_KEY = 'cubelab:drawScrambleMode:v1'
 export const DRAW_SCRAMBLE_MODE_CHOSEN_KEY = 'cubelab:drawScrambleModeChosen:v1'
 
@@ -54,12 +61,21 @@ export interface FullBackupPresentation {
   showUpcomingCase: boolean
 }
 
+type ToolPanels = Pick<
+  FullBackupPresentation,
+  'currentTool' | 'toolPanelOpen' | 'toolPanelLayout' | 'trainingLastResultLayout'
+>
+
+const NO_PANELS: ToolPanels = {
+  currentTool: 'drawScramble',
+  toolPanelOpen: false,
+  toolPanelLayout: null,
+  trainingLastResultLayout: null,
+}
+
 export function emptyPresentation(): FullBackupPresentation {
   return {
-    currentTool: 'drawScramble',
-    toolPanelOpen: false,
-    toolPanelLayout: null,
-    trainingLastResultLayout: null,
+    ...NO_PANELS,
     drawScrambleMode: 'net',
     drawScrambleModeChosen: false,
     trainingStatistics: {},
@@ -151,33 +167,40 @@ function statisticsFromRaw(
   return { ok: true, statistics }
 }
 
-export function capturePresentation(
-  storage?: StorageLike | null,
-): { ok: true; presentation: FullBackupPresentation } | { ok: false; error: string } {
-  const target = storage ?? (typeof localStorage === 'undefined' ? null : localStorage)
-  if (!target) {
-    return { ok: false, error: 'Display preferences could not be read. No backup was uploaded.' }
+function isToolPanels(value: Record<string, unknown>): boolean {
+  return isStoredTool(value.currentTool) &&
+    typeof value.toolPanelOpen === 'boolean' &&
+    (value.toolPanelLayout === null || strictLayout(value.toolPanelLayout) !== null) &&
+    (value.trainingLastResultLayout === null || strictLayout(value.trainingLastResultLayout) !== null)
+}
+
+function panelsOf(value: ToolPanels): ToolPanels {
+  return {
+    currentTool: resolveStoredTool(value.currentTool),
+    toolPanelOpen: value.toolPanelOpen,
+    toolPanelLayout: value.toolPanelLayout,
+    trainingLastResultLayout: value.trainingLastResultLayout,
   }
+}
+
+/** The computer's panels a phone keeps, or none. A damaged copy never stops a backup. */
+function keptComputerPanels(storage: StorageLike): ToolPanels {
+  const kept = readRaw(storage, COMPUTER_PANELS_KEY)
+  if (!kept.ok || kept.raw === null) return NO_PANELS
+  try {
+    const value = JSON.parse(kept.raw) as unknown
+    return isRecord(value) && isToolPanels(value) ? panelsOf(value as unknown as ToolPanels) : NO_PANELS
+  } catch {
+    return NO_PANELS
+  }
+}
+
+function capturePanels(target: StorageLike): { ok: true; panels: ToolPanels } | { ok: false; error: string } {
   const currentToolRaw = readRaw(target, CURRENT_TOOL_STORAGE_KEY)
   const openRaw = readRaw(target, TOOL_PANEL_OPEN_STORAGE_KEY)
   const layoutRaw = readRaw(target, TOOL_PANEL_LAYOUT_STORAGE_KEY)
   const trainingLayoutRaw = readRaw(target, TRAINING_RESULT_LAYOUT_KEY)
-  const modeRaw = readRaw(target, DRAW_SCRAMBLE_MODE_KEY)
-  const chosenRaw = readRaw(target, DRAW_SCRAMBLE_MODE_CHOSEN_KEY)
-  const statisticsRaw = readRaw(target, TRAINING_STATISTICS_KEY)
-  const splitRaw = readRaw(target, TRAINING_SPLIT_KEY)
-  const upcomingRaw = readRaw(target, TRAINING_UPCOMING_CASE_KEY)
-  if (
-    !currentToolRaw.ok ||
-    !openRaw.ok ||
-    !layoutRaw.ok ||
-    !trainingLayoutRaw.ok ||
-    !modeRaw.ok ||
-    !chosenRaw.ok ||
-    !statisticsRaw.ok ||
-    !splitRaw.ok ||
-    !upcomingRaw.ok
-  ) {
+  if (!currentToolRaw.ok || !openRaw.ok || !layoutRaw.ok || !trainingLayoutRaw.ok) {
     return { ok: false, error: 'Display preferences could not be read. No backup was uploaded.' }
   }
   if (currentToolRaw.raw !== null && !isStoredTool(currentToolRaw.raw)) {
@@ -190,6 +213,43 @@ export function capturePresentation(
   const trainingLayout = layoutFromRaw(trainingLayoutRaw.raw)
   if (!layout.ok || !trainingLayout.ok) {
     return { ok: false, error: 'A panel position could not be backed up. No backup was uploaded.' }
+  }
+  return {
+    ok: true,
+    panels: {
+      // A retired selection left on this device is recorded as the default.
+      currentTool: currentToolRaw.raw === null ? 'drawScramble' : resolveStoredTool(currentToolRaw.raw),
+      toolPanelOpen: openRaw.raw === 'true',
+      toolPanelLayout: layout.layout,
+      trainingLastResultLayout: trainingLayout.layout,
+    },
+  }
+}
+
+export function capturePresentation(
+  storage?: StorageLike | null,
+): { ok: true; presentation: FullBackupPresentation } | { ok: false; error: string } {
+  const target = storage ?? (typeof localStorage === 'undefined' ? null : localStorage)
+  if (!target) {
+    return { ok: false, error: 'Display preferences could not be read. No backup was uploaded.' }
+  }
+  const captured = isPhoneDevice()
+    ? { ok: true as const, panels: keptComputerPanels(target) }
+    : capturePanels(target)
+  if (!captured.ok) return captured
+  const modeRaw = readRaw(target, DRAW_SCRAMBLE_MODE_KEY)
+  const chosenRaw = readRaw(target, DRAW_SCRAMBLE_MODE_CHOSEN_KEY)
+  const statisticsRaw = readRaw(target, TRAINING_STATISTICS_KEY)
+  const splitRaw = readRaw(target, TRAINING_SPLIT_KEY)
+  const upcomingRaw = readRaw(target, TRAINING_UPCOMING_CASE_KEY)
+  if (
+    !modeRaw.ok ||
+    !chosenRaw.ok ||
+    !statisticsRaw.ok ||
+    !splitRaw.ok ||
+    !upcomingRaw.ok
+  ) {
+    return { ok: false, error: 'Display preferences could not be read. No backup was uploaded.' }
   }
   if (modeRaw.raw !== null && modeRaw.raw !== 'net' && modeRaw.raw !== '3d') {
     return { ok: false, error: 'The scramble view could not be backed up. No backup was uploaded.' }
@@ -228,13 +288,7 @@ export function capturePresentation(
   return {
     ok: true,
     presentation: {
-      // A retired selection left on this device is recorded as the default.
-      currentTool: currentToolRaw.raw !== null && isStoredTool(currentToolRaw.raw)
-        ? resolveStoredTool(currentToolRaw.raw)
-        : 'drawScramble',
-      toolPanelOpen: openRaw.raw === 'true',
-      toolPanelLayout: layout.layout,
-      trainingLastResultLayout: trainingLayout.layout,
+      ...captured.panels,
       drawScrambleMode: modeRaw.raw === '3d' ? '3d' : 'net',
       drawScrambleModeChosen: chosenRaw.raw === '1',
       trainingStatistics: statistics.statistics,
@@ -263,10 +317,7 @@ export function isFullBackupPresentation(value: unknown): value is FullBackupPre
   if (keys.length !== PRESENTATION_KEYS.length || PRESENTATION_KEYS.some((key) => !keys.includes(key))) {
     return false
   }
-  if (!isStoredTool(value.currentTool)) return false
-  if (typeof value.toolPanelOpen !== 'boolean') return false
-  if (value.toolPanelLayout !== null && !strictLayout(value.toolPanelLayout)) return false
-  if (value.trainingLastResultLayout !== null && !strictLayout(value.trainingLastResultLayout)) return false
+  if (!isToolPanels(value)) return false
   if (value.drawScrambleMode !== 'net' && value.drawScrambleMode !== '3d') return false
   if (typeof value.drawScrambleModeChosen !== 'boolean') return false
   if (!isRecord(value.trainingStatistics)) return false
@@ -284,18 +335,31 @@ export function isFullBackupPresentation(value: unknown): value is FullBackupPre
   return typeof value.showUpcomingCase === 'boolean'
 }
 
+function restorePanels(storage: StorageLike, panels: ToolPanels): boolean {
+  // A phone that never held a computer's panels backs up none. Such a backup
+  // must not close the panels of the computer it is restored on.
+  if (
+    panels.currentTool === NO_PANELS.currentTool && !panels.toolPanelOpen &&
+    !panels.toolPanelLayout && !panels.trainingLastResultLayout
+  ) return true
+  if (isPhoneDevice()) return writeRaw(storage, COMPUTER_PANELS_KEY, JSON.stringify(panels))
+  const layout = (value: ToolPanelLayout | null) => (value ? JSON.stringify(value) : null)
+  return [
+    writeRaw(storage, CURRENT_TOOL_STORAGE_KEY, panels.currentTool),
+    writeRaw(storage, TOOL_PANEL_OPEN_STORAGE_KEY, panels.toolPanelOpen ? 'true' : 'false'),
+    writeRaw(storage, TOOL_PANEL_LAYOUT_STORAGE_KEY, layout(panels.toolPanelLayout)),
+    writeRaw(storage, TRAINING_RESULT_LAYOUT_KEY, layout(panels.trainingLastResultLayout)),
+  ].every(Boolean)
+}
+
 export function applyPresentation(
   presentation: FullBackupPresentation,
   storage?: StorageLike | null,
 ): boolean {
   const target = storage ?? (typeof localStorage === 'undefined' ? null : localStorage)
   if (!target || isSiteResetInProgress() || !isFullBackupPresentation(presentation)) return false
-  const layout = (value: ToolPanelLayout | null) => (value ? JSON.stringify(value) : null)
   const writes = [
-    writeRaw(target, CURRENT_TOOL_STORAGE_KEY, resolveStoredTool(presentation.currentTool)),
-    writeRaw(target, TOOL_PANEL_OPEN_STORAGE_KEY, presentation.toolPanelOpen ? 'true' : 'false'),
-    writeRaw(target, TOOL_PANEL_LAYOUT_STORAGE_KEY, layout(presentation.toolPanelLayout)),
-    writeRaw(target, TRAINING_RESULT_LAYOUT_KEY, layout(presentation.trainingLastResultLayout)),
+    restorePanels(target, panelsOf(presentation)),
     writeRaw(target, DRAW_SCRAMBLE_MODE_KEY, presentation.drawScrambleMode),
     writeRaw(
       target,

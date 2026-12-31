@@ -617,6 +617,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   up every 25 or 100 new solves. First-run onboarding can restore a selected
   complete backup through the same confirmation gate. Older cloud merge files are
   ignored and are not deleted.
+  Tool panels in a backup are for computers: restoring on a phone opens, moves and
+  closes none, and a backup made on the phone still carries the computer's panels.
 - **Local-first persistence** in IndexedDB. Existing localStorage history is
   checked, copied once, and then left as an archive. Later edits are stored
   in blocks and are not written back to the old keys. The pre-paint theme

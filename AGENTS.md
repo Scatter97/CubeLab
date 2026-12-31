@@ -77,6 +77,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Phased sessions | `src/lib/phases.ts`, `src/timer/machine.ts`, `src/components/PhaseFields.tsx`, `src/components/PhaseStrip.tsx`, `src/components/PhaseTimes.tsx`, `e2e/phased-sessions.spec.ts` |
 | Solve tags, their Analytics filter and renaming | `src/lib/solveTags.ts`, `src/hooks/useSolveTags.ts`, `src/hooks/useTagRename.ts`, `src/components/SolveTags.tsx`, `src/components/TagSettings.tsx`, `src/components/AnalyticsTagFilter.tsx`, `e2e/solve-tags.spec.ts`, `e2e/tag-rename.spec.ts` |
 | Backup and csTimer parsing | `src/lib/backup.ts`, `src/lib/portableBackup.ts`, `src/lib/training/backupSection.ts`, `src/lib/csTimerImport.ts` |
+| Tool panels and display preferences in a backup, and what a phone does with them | `src/lib/presentationBackup.ts`, `src/lib/phoneDevice.ts`, `e2e/phone-widgets-backup.spec.ts` |
 | Training deletion records | `src/lib/trainingDeletion.ts` |
 | Complete Drive backup, schedule, replacement recovery and local deletions | `src/lib/fullBackup.ts`, `src/lib/fullBackupDrive.ts`, `src/lib/backupSchedule.ts`, `src/lib/personalBestBackup.ts`, `src/lib/currentBackup.ts`, `src/hooks/useFullDriveBackup.ts`, `src/lib/driveTransport.ts`, `src/lib/driveSignIn.ts`, `src/lib/replacement.ts`, `src/lib/localDeletions.ts`, `src/lib/startupRecovery.ts`, `src/lib/pendingCompletion.ts` |
 | Recovery copies of settings, session and Training edits and new Training attempts not saved yet | `src/lib/pendingEdits.ts`, `src/lib/training/pendingAttempts.ts` |

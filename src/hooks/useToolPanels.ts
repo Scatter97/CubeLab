@@ -5,6 +5,7 @@ import {
   TOOL_PANEL_LAYOUT_STORAGE_KEY,
   TOOL_PANEL_OPEN_STORAGE_KEY,
 } from '../lib/presentationBackup'
+import { isPhoneDevice } from '../lib/phoneDevice'
 import { isSiteResetInProgress } from '../lib/siteReset'
 import {
   isCurrentTool, NEW_PANEL_TOOLS, toolOptionsFor, toolPanelKey, TOOL_OPTIONS, type CurrentTool,
@@ -63,6 +64,8 @@ export function useToolPanels(blindSession: boolean) {
 
   useEffect(() => {
     const refresh = () => {
+      // A restore on a phone leaves its panels alone, and so their order too.
+      if (isPhoneDevice()) return
       setPanels(loadPanels())
       setFront(null)
     }
