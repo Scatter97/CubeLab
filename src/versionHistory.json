@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.35.261230:3",
+    "title": "How to hold the cube for cross practice",
+    "changes": [
+      "Cross practice in Training now says how to hold the cube while you scramble. With one cross color, that color goes on the bottom and any side can be in front.",
+      "With more than one cross color, hold white on top and green in front.",
+      "The shortest cross shown after an attempt starts from the same hold, so with one color you no longer turn the cube over first. Earlier attempts keep the hold they had."
+    ]
+  },
+  {
     "version": "0.35.261230:2",
     "title": "Leave an empty training session faster",
     "changes": [

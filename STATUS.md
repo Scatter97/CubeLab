@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.35.261230:2`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.35.261230:3`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## How to hold the cube for a cross scramble — 2026-12-30 (unreleased)
+## How to hold the cube for a cross scramble — 2026-12-30 (0.35.261230:3)
 
 Cross practice says how to hold the cube, beside the setup and in Attempt details
 (`src/components/training/ScrambleHold.tsx`). A single cross color goes on the bottom with any
@@ -14,10 +14,10 @@ from the same hold. New setups are marked `official-scramble:v2` in the existing
 `generatorVersion`, so earlier attempts keep white on top. Schemas are unchanged, and older
 versions, backups and other tabs accept the value.
 
-**Verification** — typecheck, lint (0 errors) and the Training component tests pass. Chromium
-passes `cross-drill`, `training`, `cstimer-layout` and `phone-layout`. Looked at in light at
-320, 1280 and 1440 px (csTimer layout) and in dark at 390 px. Not run: Firefox, WebKit, the
-full suites and a real phone.
+**Verification** — typecheck, lint (0 errors), `check:data`, the Training and version history
+unit tests pass. Chromium passes `cross-drill`, `training`, `training-hub`, `training-sets`,
+`training-backup`, `cstimer-layout`, `phone-layout` and `practice-goal`. Looked at on phone
+sizes in light and dark. Not run: Firefox, WebKit, the full suites and a real phone.
 
 ## Leaving an empty Training session — 2026-12-30 (0.35.261230:2)
 

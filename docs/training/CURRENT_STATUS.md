@@ -1,6 +1,6 @@
 # CubeLab Training — Current Status
 
-**2026-12-30 How to hold the cube for a cross scramble (unreleased)** —
+**2026-12-30 How to hold the cube for a cross scramble (0.35.261230:3)** —
 Cross practice says to hold a single cross color on the bottom, with any side in front,
 beside the setup and in Attempt details. Several colors mean white on top and green in
 front. The shortest cross starts from that hold. Earlier attempts keep white on top.
