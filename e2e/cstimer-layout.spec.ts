@@ -458,7 +458,6 @@ test('csTimer Scramble panel resizes vertically with hover-only handle, scales t
 
   // Handle hides on narrow mobile even when a desktop height was saved
   await page.getByTestId('timer-nav').click()
-  await page.getByRole('button', { name: 'Confirm to end session' }).click()
   await expect(page.locator('.scramble-text')).toBeVisible()
   await expect(panel).toBeVisible()
   await handle.focus()
@@ -659,7 +658,6 @@ test('Training keeps its own sidebar width beside the timer', async ({ page }) =
   await page.locator('.times-width-handle').press('ArrowRight')
   await expect(side).toHaveCSS('width', '304px')
   await page.getByRole('button', { name: 'Timer', exact: true }).click()
-  await page.getByRole('button', { name: 'Confirm to end session' }).click()
   await expect(page.locator('.side-column')).toHaveCSS('width', '336px')
 })
 

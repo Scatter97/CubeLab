@@ -666,9 +666,41 @@ test('End session immediately returns empty practice to the Hub', async ({ page 
   expect((await read(page)).activeVisitId).toBeNull()
 })
 
-test('an anchored confirmation can cancel or leave an empty session with no report', async ({ page }) => {
+test('leaving an empty session for another page does not ask and saves no report', async ({ page }) => {
+  await seed(page)
+  const leave = page.locator('.training-end-confirmation')
+  for (const name of ['Timer', 'Analytics']) {
+    await begin(page)
+    const tab = page.getByRole('button', { name, exact: true })
+    // A second press while the end is being saved must not ask either.
+    await tab.dblclick()
+    await expect(tab).toHaveAttribute('aria-current', 'page')
+    await expect(leave).toHaveCount(0)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    const data = await read(page)
+    expect(data.activeVisitId).toBeNull()
+    expect(data.visits.at(-1)!.lifecycle).toMatchObject({ endReason: 'navigation', reportPending: false })
+    await page.getByTestId('training-nav').click()
+  }
+  // Deleting the only solve makes the session empty again.
+  await begin(page); await attempt(page)
+  await page.getByRole('button', { name: 'Timer', exact: true }).click()
+  await expect(leave).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByTestId('attempt-history-row').getByRole('button').click()
+  await page.getByRole('menuitem', { name: /^Delete/ }).click()
+  await expect.poll(async () => (await read(page)).attempts.length).toBe(0)
+  await page.getByRole('button', { name: 'Timer', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Timer', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(leave).toHaveCount(0)
+  await page.getByTestId('training-nav').click()
+  await page.getByRole('button', { name: 'View all practice history' }).click()
+  await expect(page.getByText('Completed practice sessions appear here.')).toBeVisible()
+})
+
+test('an anchored confirmation can cancel or leave a session with solves', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 })
-  await seed(page); await begin(page)
+  await seed(page); await begin(page); await attempt(page)
   const id = (await read(page)).activeVisitId
   const timer = page.getByRole('button', { name: 'Timer', exact: true })
   await timer.click()
@@ -686,12 +718,9 @@ test('an anchored confirmation can cancel or leave an empty session with no repo
   await expect(page.getByRole('heading', { name: 'Current session' })).toBeVisible()
   await timer.click()
   await leave.getByRole('button', { name: 'Confirm to end session' }).click()
+  await page.getByRole('dialog', { name: 'OLL Execution' }).getByRole('button', { name: 'Done' }).click()
   await expect(timer).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  expect((await read(page)).visits[0]!.lifecycle).toMatchObject({ endReason: 'navigation', reportPending: false })
-  await page.getByTestId('training-nav').click()
-  await page.getByRole('button', { name: 'View all practice history' }).click()
-  await expect(page.getByText('Completed practice sessions appear here.')).toBeVisible()
+  await expect.poll(async () => (await read(page)).visits[0]!.lifecycle).toMatchObject({ endReason: 'navigation', reportPending: false })
 })
 
 test('recovery returns to Analytics when it was the previous view', async ({ page, context }) => {

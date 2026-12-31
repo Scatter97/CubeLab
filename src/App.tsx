@@ -1156,7 +1156,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   if (view === 'blind' && !settings.blindTraining) setView('timer')
 
   const pendingTrainingDestination = useRef<AppView | null>(null)
-  const endTrainingSession = (destination: AppView) => {
+  const endTrainingSession = useCallback((destination: AppView) => {
     if (timerActive) return
     setTrainingEndRequest(null)
     pendingTrainingDestination.current = destination
@@ -1164,7 +1164,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     // ends the session, then opens after the report.
     const reportDestination: TrainingReportDestination = destination === 'blind' ? 'timer' : destination
     training.controller.endSession({ destination: reportDestination, onEmpty: () => routeTo(destination) })
-  }
+  }, [routeTo, timerActive, training.controller])
 
   const handleNavigate = useCallback(
     (next: AppView, anchor?: HTMLButtonElement) => {
@@ -1172,8 +1172,13 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       if (requiredReport || trainingIdle) return
       if (next === 'blind' && !settings.blindTraining) return
       if (view === 'training' && next !== 'training' && trainingWorkspace) {
-        if (savedTrainingSession || training.state.pendingSave) {
-          if (anchor && !training.state.pendingSave) setTrainingEndRequest({ anchor, destination: next })
+        const session = activeTrainingSession(training.state.data)
+        if (session || savedTrainingSession || training.state.pendingSave) {
+          // Without a shown session, its end is still being saved.
+          if (!session || training.state.pendingSave) return
+          // An empty session has nothing to lose, so it ends without asking.
+          if (session.attemptIds.length === 0) endTrainingSession(next)
+          else if (anchor) setTrainingEndRequest({ anchor, destination: next })
           return
         }
         training.controller.cancelCalibration()
@@ -1181,7 +1186,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       setTrainingEndRequest(null)
       routeTo(next)
     },
-    [timer.state.status, view, training.controller, training.state.pendingSave, trainingWorkspace, savedTrainingSession, requiredReport, trainingIdle, routeTo, settings.blindTraining],
+    [timer.state.status, view, training.controller, training.state.data, training.state.pendingSave, trainingWorkspace, endTrainingSession, savedTrainingSession, requiredReport, trainingIdle, routeTo, settings.blindTraining],
   )
 
   const handlePhoneNavigate = useCallback(
