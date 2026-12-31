@@ -505,6 +505,7 @@ mode/set-spanning visit policy. Legacy multi-category v1 visits remain readable.
 - Historical null estimates are never backfilled, and newer calibrations never
   recalculate historical estimates. Explicit result correction can remove an
   estimate; correcting a DNF to success leaves it `not-recorded`.
+- **The no +2 rule below was replaced by [E27](#e27-2-and-dnf--2026-12-30).**
 - No inspection, including optional inspection, and no +2. Successful completion
   or DNF only. Raw DNF durations remain stored; future manual DNF marking is
   necessary because no smart-cube state detection exists. OLL completion means
@@ -1143,7 +1144,7 @@ Design rules:
 - Filter attempts by `categoryId`; raw and adjusted are separate series.
 - Reuse `roundAggregateMs`, `calculateAverageFromTimes`, trimming, and
   `src/lib/format.ts`.
-- Do not use WCA DNF/+2 semantics for Training.
+- Do not use WCA DNF/+2 semantics for Training. (Replaced by E27: a +2 counts as on the Timer.)
 - Show attempt count, best, mean, current/best ao5/ao12, per-case and
   per-algorithm stats.
 - Recognition offers Raw / Est. adjusted metric views; execution is raw only.
@@ -5300,6 +5301,24 @@ undo that implementation.
   behavior.
 - Do not commit, push, deploy, or publish without explicit authorization.
 
+
+### E27. +2 and DNF — 2026-12-30
+
+Joshua asked to press +2 and DNF in Training as on normal solves. This replaces the
+earlier rule of success or DNF only.
+
+- The timer still records a success. A +2 is added afterwards by
+  `correctTrainingResult`, from the row, its menu, Last Result, Attempt details or
+  Ctrl+Shift+2. `PenaltyActions` is shared with the Timer's Solves list.
+- `rawMs` never changes. `trainingAttemptMs` adds the two seconds, and every mean, best,
+  average, comparison, report and the daily mix uses it. A +2 is a success.
+- The stored recognition estimate also leaves out the +2; `storedTrainingEstimate` adds
+  it when read. Adding and removing a +2 keeps the estimate. A DNF still drops it for
+  good, as decided before. The recognition and execution split leaves out a +2.
+- A +2 counts only with `rulesVersion` 1. One from before those rules stays unsupported
+  and cannot be changed. Attempts of an ended session stay read-only.
+- Storage stays at v1. The safety review is in
+  [tests/fixtures/storage/README.md](../../tests/fixtures/storage/README.md).
 
 ### E26. 1LLL — 2026-12-29
 

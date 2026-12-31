@@ -67,7 +67,7 @@ describe('recovery copies of Training records', () => {
     hold()
     void controller.correctResult('a0', 'dnf')
     void controller.correctResult('a1', 'dnf')
-    void controller.correctResult('a1', 'success')
+    void controller.correctResult('a1', 'none')
     expect((await stored()).attempts.map(attempt => attempt.resultCorrectedAt)).toEqual([undefined, undefined, undefined])
     const next = await restart()
     expect(next).toEqual(shown())
@@ -83,7 +83,7 @@ describe('recovery copies of Training records', () => {
     void controller.correctResult('a0', 'dnf')
     const before = await stored()
     // Marked DNF and successful again elsewhere: the result looks unchanged.
-    const newer = correctTrainingResult(correctTrainingResult(before.attempts[0]!, 'dnf', NOW + 6000), 'success', NOW + 7000)
+    const newer = correctTrainingResult(correctTrainingResult(before.attempts[0]!, 'dnf', NOW + 6000), 'none', NOW + 7000)
     const data = { ...before, attempts: [newer, ...before.attempts.slice(1)] }
     expect(await (await open()).persistTraining(data, serializeTrainingData(data))).toBe(true)
     expect((await restart()).attempts[0]).toEqual(newer)

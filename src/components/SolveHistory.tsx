@@ -23,6 +23,7 @@ import { useHistoryList } from '../hooks/useHistoryList'
 import { useHistoryMenu } from '../hooks/useHistoryMenu'
 import { useSolveSelection } from '../hooks/useSolveSelection'
 import { HistoryActionMenu, HistoryMenuAction } from './HistoryActionMenu'
+import { PenaltyActions } from './PenaltyActions'
 import { PhaseTimes } from './PhaseTimes'
 import { TagEditor, TagList } from './SolveTags'
 import { ScrambleMoves } from './ScrambleMoves'
@@ -126,51 +127,6 @@ function noteTitle(solve: Solve): string | undefined {
   return [solve.comment, solve.tags && `Tags: ${solve.tags.join(', ')}`].filter(Boolean).join('\n') || undefined
 }
 
-function PenaltyActions({ solve, number, onSetPenalty }: Pick<SolveRowProps, 'solve' | 'number' | 'onSetPenalty'>) {
-  return (
-    <div className="history-actions">
-      <button
-        type="button"
-        className={`history-action${solve.penalty === '+2' ? ' is-active is-warning' : ''}`}
-        data-testid="solve-plus-two"
-        aria-pressed={solve.penalty === '+2'}
-        aria-label={
-          solve.penalty === '+2'
-            ? `Remove +2 penalty from solve ${number}`
-            : `Add +2 penalty to solve ${number}`
-        }
-        onClick={() =>
-          onSetPenalty(
-            solve.id,
-            solve.penalty === '+2' ? 'none' : '+2',
-          )
-        }
-      >
-        +2
-      </button>
-      <button
-        type="button"
-        className={`history-action${solve.penalty === 'dnf' ? ' is-active is-danger' : ''}`}
-        data-testid="solve-dnf"
-        aria-pressed={solve.penalty === 'dnf'}
-        aria-label={
-          solve.penalty === 'dnf'
-            ? `Remove DNF from solve ${number}`
-            : `Mark solve ${number} as DNF`
-        }
-        onClick={() =>
-          onSetPenalty(
-            solve.id,
-            solve.penalty === 'dnf' ? 'none' : 'dnf',
-          )
-        }
-      >
-        DNF
-      </button>
-    </div>
-  )
-}
-
 const SolveRow = memo(function SolveRow({
   solve,
   number,
@@ -207,7 +163,7 @@ const SolveRow = memo(function SolveRow({
         'data-testid': 'history-main',
         onClick: event => onOpenMenu(solve, event.currentTarget),
       }}
-      actions={<PenaltyActions solve={solve} number={number} onSetPenalty={onSetPenalty} />}
+      actions={<PenaltyActions id={solve.id} penalty={solve.penalty} label={`solve ${number}`} onSetPenalty={onSetPenalty} />}
     >
       <span className="history-meta">
         <span>#{number}</span>
@@ -767,7 +723,7 @@ export const SolveHistory = memo(function SolveHistory({
       latest={latest ? (
         <div className="solve-latest" data-history-id={latest.id} data-selected={selected.has(latest.id)} data-testid="latest-solve">
           {lineTrigger(latest, solves.length, 'latest-main')}
-          <PenaltyActions solve={latest} number={solves.length} onSetPenalty={handleRowPenalty} />
+          <PenaltyActions id={latest.id} penalty={latest.penalty} label={`solve ${solves.length}`} onSetPenalty={handleRowPenalty} />
         </div>
       ) : null}
       title={competition ? 'Attempts' : 'Solves'}

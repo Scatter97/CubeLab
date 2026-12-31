@@ -160,21 +160,25 @@ export function saveTraining(
         if (!sameJson(previous, attempt)) return { ok: false, reason: 'invalid', error: 'Ended Training session attempts are read-only.' }
         continue
       }
-      // Attribution and success/DNF have explicit corrections. Keep captured timing,
+      // Attribution and the result have explicit corrections. Keep captured timing,
       // category, setup, preferred assumption and calibration history immutable.
       const { attribution: previousAttribution, result: previousResult, resultCorrectedAt: previousCorrection, estimatedRecognitionExecutionMs: previousEstimate, estimateUnavailableReason: previousReason, ...before } = previous
       const { attribution: nextAttribution, result: nextResult, resultCorrectedAt: nextCorrection, estimatedRecognitionExecutionMs: nextEstimate, estimateUnavailableReason: nextReason, ...after } = attempt
       const attributionChanged = !sameJson(previousAttribution, nextAttribution)
       const resultChanged = !sameJson([previousResult, previousCorrection ?? null, previousEstimate, previousReason ?? null], [nextResult, nextCorrection ?? null, nextEstimate, nextReason ?? null])
       const explicitResult = nextCorrection !== undefined && nextCorrection >= Math.max(previous.createdAt, previousCorrection ?? 0) &&
-        trainingOutcome(previousResult) !== 'unsupported' && nextResult.status === 'valid' && (nextResult.penalty === 'none' || nextResult.penalty === 'dnf') && nextEstimate === null &&
-        (attempt.mode === 'execution' ? nextReason === undefined : nextReason === (nextResult.penalty === 'dnf' ? 'dnf' : 'not-recorded'))
+        trainingOutcome(previous) !== 'unsupported' && trainingOutcome(attempt) !== 'unsupported' &&
+        // A DNF drops the estimate for good. Adding or removing a +2 leaves it as it was.
+        ((trainingOutcome(previous) === 'success' && trainingOutcome(attempt) === 'success' &&
+          nextEstimate === previousEstimate && nextReason === previousReason) ||
+        (nextEstimate === null && (attempt.mode === 'execution' ? nextReason === undefined
+          : nextReason === (trainingOutcome(attempt) === 'dnf' ? 'dnf' : 'not-recorded'))))
       if (!sameJson(before, after) || (attributionChanged &&
         !(nextAttribution.kind === 'user-corrected' || (nextAttribution.kind === 'unknown' && nextAttribution.markedAt !== null))) ||
         (resultChanged && !explicitResult)) return { ok: false, reason: 'invalid', error: 'An existing attempt needs an explicit attribution/result correction; captured timing and snapshots are immutable.' }
     }
     for (const setId of TRAINING_SETS) {
-      const added = data.attempts.filter((a) => a.id !== restoredId && !previousAttempts.has(a.id) && a.setId === setId && a.mode === 'recognition' && trainingOutcome(a.result) !== 'unsupported').length
+      const added = data.attempts.filter((a) => a.id !== restoredId && !previousAttempts.has(a.id) && a.setId === setId && a.mode === 'recognition' && trainingOutcome(a) !== 'unsupported').length
       const required = recognitionCount(current.data, setId) + added
       if ((data.recognitionCounts?.[setId] ?? recognitionCount(data, setId)) < required) return { ok: false, reason: 'invalid', error: 'Recognition high-water counts cannot decrease or omit new completions.' }
       if (current.data.recognitionCounts && !data.recognitionCounts) return { ok: false, reason: 'invalid', error: 'Persisted recognition counts must be retained.' }

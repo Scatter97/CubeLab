@@ -1,5 +1,12 @@
 # CubeLab Training — Current Status
 
+**2026-12-30 +2 and DNF like Timer solves (unreleased)** —
+Attempts in every set can be marked +2 or DNF from their row, their menu, Last Result,
+Attempt details and Ctrl+Shift+1, 2 or 3. A +2 adds two seconds in every Training
+statistic, average, report and the daily mix. Results can change until the session ends,
+as before. Training stays at v1. See
+[E27](./PROJECT_MEMORY.md#e27-2-and-dnf--2026-12-30).
+
 **2026-12-30 Weak cases start with every case (0.35.261230:4)** —
 The daily mix uses all selected cases while there is no practice, then the
 least-tried ones until each has five attempts, then the weakest. Cases marked

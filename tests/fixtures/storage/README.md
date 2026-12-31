@@ -22,6 +22,7 @@ tests. Do not present them as verified historical samples.
 | `training-v1-cross-hold.json` | The same kind of session on white only, with setups marked `official-scramble:v2` (white held on the bottom to scramble). |
 | `training-v1-vls.json` | Training v1 with one finished VLS session: two times and a difficult case. |
 | `training-v1-1lll.json` | Training v1 with one finished 1LLL session: two times and a difficult case. |
+| `training-v1-plus-two.json` | Training v1 with two finished OLL sessions, execution and recognition: three +2 results, a DNF and a plain time. |
 | `training-pending-attempt-v1.json` | Recovery copy v1 of one unsaved Training attempt (`cubelab:training-pending-attempt:v1:<attempt ID>`). |
 | `pending-edits-v1.json` | Recovery copies v1 of unsaved settings, session and Training preference edits (`cubelab:pending-edits:v1:<kind>:<random ID>`). `[]` marks an absent value. |
 | `pending-edits-v1-training-records.json` | The same record with a new preset, a calibration, a corrected result and an attempt brought back by Undo. |
@@ -823,6 +824,25 @@ survives, and an older build that opens the data follows it again.
 - Export before downgrading. Once a 1LLL session, calibration or preference is
   saved, an older build blocks the whole local database and a backup that holds
   the set. The data stays intact.
+
+## Training v1 safety review — +2
+
+- Training stays at schema v1. `result.penalty` already allowed `+2`, but only on
+  attempts without `rulesVersion`. An attempt with `rulesVersion` 1 may now have it too.
+  Existing data needs no migration and is not rewritten.
+- `rawMs` and the stored estimate never include the two seconds. A save may change a
+  result only with a newer `resultCorrectedAt`, and may not change the measured time. A +2
+  must leave the estimate as it was. An old +2 without `rulesVersion` still counts nowhere,
+  so stored recognition counts stay valid.
+- `training-v1-plus-two.json` freezes a history made by the real controller.
+  `src/lib/training/plusTwo.test.ts` checks that the app still records exactly this,
+  and covers the round trip, a native backup, two tabs, refused saves and rejected
+  damage. `check:data` covers the frozen fixture, failed writes, recovery and startup.
+- Pending copies of a corrected result, recovery archives, native backups and complete
+  Drive v1 backups carry it in the same fields.
+- Export before downgrading. Once a +2 is saved, an older build blocks the whole local
+  database and a backup that holds it. The data stays intact. A tab still running the
+  older build must be reloaded.
 
 ## Settings v40 safety review — language
 

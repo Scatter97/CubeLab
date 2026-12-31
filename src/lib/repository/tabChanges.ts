@@ -90,7 +90,7 @@ export function trainingChanges(base: TrainingData, edit: TrainingData, current:
   const live = new Set(current.attempts.map(a => a.id))
   // Undo never counts an attempt again.
   const counted = edit.attempts.filter(a => a.id !== restoredId && !known.has(a.id) && live.has(a.id) &&
-    a.mode === 'recognition' && trainingOutcome(a.result) !== 'unsupported')
+    a.mode === 'recognition' && trainingOutcome(a) !== 'unsupported')
   const count = (set: TrainingSetId) => Math.max(0, (current.recognitionCounts?.[set] ?? 0)
     + (edit.recognitionCounts?.[set] ?? 0) - (base.recognitionCounts?.[set] ?? 0)
     - counted.filter(a => a.setId === set).length)

@@ -2,9 +2,12 @@ import { Toggle } from '@/components/ui/controls'
 import { Alert, Button, Card } from '@/components/ui/elements'
 import { downloadTrainingRecovery } from './training/downloadTrainingRecovery'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps, type RefCallback } from 'react'
-import type { Settings } from '../types'
+import type { Penalty, Settings } from '../types'
+import { useSolveShortcuts } from '../hooks/useSolveShortcuts'
 import type { TimerController } from '../hooks/useTimer'
 import type { TimerInput } from '../timer/machine'
+import { resultLabel } from '../lib/shortcuts'
+import { whenSettled } from '../lib/whenSettled'
 import { PRESENTATION_RESTORED_EVENT } from '../lib/presentationBackup'
 import type { TrainingController, TrainingControllerState } from '../lib/training/controller'
 import { canPracticeCase } from '../lib/training/algorithmSelection'
@@ -13,7 +16,7 @@ import { trainingSetPreferences } from '../lib/training/setPreferences'
 import { trainingCategory, trainingSetOf, type TrainingAttempt, type TrainingCategoryId } from '../lib/training/types'
 import { trainingCase } from '../lib/training/catalog/trainingCases'
 import { getTrainingDomainSettings } from '../lib/training/settings'
-import { trainingOutcome } from '../lib/training/results'
+import { trainingPenalty } from '../lib/training/results'
 import { compareTrainingAttempts, storedTrainingEstimate, type TrainingMetric } from '../lib/training/stats'
 import {
   DEFAULT_TRAINING_STATISTICS, parseTrainingStatisticsPreferences, readTrainingPresentation, saveTrainingPresentation,
@@ -46,12 +49,13 @@ import { TrainingPreparation } from './training/TrainingPreparation'
 import { CalibrationReview } from './training/CalibrationReview'
 import { TrainingSaveRecovery, TrainingSaveRecoveryProvider } from './training/TrainingSaveRecovery'
 import { TrainingSetup } from './training/TrainingSetup'
-import { trainingTime } from '../lib/training/format'
+import { trainingResultLabel, trainingTime } from '../lib/training/format'
 import { TrainingReportsDialog } from './training/TrainingReportsDialog'
 import { AttemptDetailsDialog } from './training/AttemptDetailsDialog'
 
 const EMPTY_ATTEMPTS: readonly TrainingAttempt[] = []
 const ignoreToolSelection = () => {}
+const NO_TIME_ENTRY = { current: null }
 
 interface Props {
   controller: TrainingController
@@ -130,14 +134,21 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
   useLayoutEffect(() => { onModalChange(modalOpen) }, [modalOpen, onModalChange])
   useLayoutEffect(() => () => onModalChange(false), [onModalChange])
 
-  const correctAttempt = useCallback((id: string, outcome: 'success' | 'dnf') => {
-    const saved = controller.correctResult(id, outcome)
-    const reveal = () => {
+  const setPenalty = useCallback((id: string, penalty: Penalty, message?: string) => {
+    whenSettled(controller.correctResult(id, penalty), (saved) => {
       if (controller.getSnapshot().pendingSave) setDetailId(id)
-    }
-    if (saved instanceof Promise) void saved.then(reveal)
-    else reveal()
-  }, [controller])
+      else if (saved && message) onNotify(message)
+    })
+  }, [controller, onNotify])
+  useSolveShortcuts(
+    settings.keyboardShortcuts && !locked && !lifecycleLocked && !modalOpen && !calibration,
+    NO_TIME_ENTRY,
+    (action) => {
+      if (action.type !== 'penalty') return
+      if (last) setPenalty(last.id, action.penalty, `Last attempt: ${resultLabel(action.penalty)}`)
+      else onNotify('No attempts in this session yet')
+    },
+  )
   const deleteAttempt = useCallback((id: string) => {
     const deleted = onDeleteAttempt(id)
     const reveal = (ok: boolean | undefined) => {
@@ -173,8 +184,9 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
       <Button type="button" className="button button-secondary" onClick={() => downloadTrainingRecovery(controller)}>Download recovery copy</Button>
     </main>
   )
+  const lastPenalty = last ? trainingPenalty(last) : null
   const result = sample !== null ? { rawMs: sample, penalty: 'none' as const }
-    : !calibration && last ? { rawMs: last.rawMs, penalty: trainingOutcome(last.result) === 'dnf' ? 'dnf' as const : 'none' as const } : null
+    : !calibration && last ? { rawMs: last.rawMs, penalty: lastPenalty ?? 'none' } : null
   const ready = !locked && !lifecycleLocked && (calibration ? calibration.status === 'collecting' && sample === null : Boolean(setup && data.activeVisitId))
   const visit = sessionFlow ? currentSession : latestCategoryVisit(savedData?.visits ?? [], displayedCategory)
   const visitCount = visit && visit.id === savedData?.activeVisitId ? visit.attemptIds.length : null
@@ -246,12 +258,18 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
               <CaseDiagram caseId={last.caseId} size={64} decorative />
               <div>
                 <strong>{trainingCase(last.caseId)?.name}</strong>
-                <p className="training-last-time">{trainingOutcome(last.result) === 'dnf' ? `DNF · Raw ${trainingTime(last.rawMs)}` : `Raw ${trainingTime(last.rawMs)}`}
+                <p className="training-last-time">{lastPenalty === '+2' || lastPenalty === 'dnf' ? `${trainingResultLabel(last)} · ` : ''}Raw {trainingTime(last.rawMs)}
                   {last.mode === 'recognition' && storedTrainingEstimate(last) !== null ? ` · Est. ${trainingTime(storedTrainingEstimate(last))}` : ''}
                 </p>
               </div>
               {last.setId === 'cross' ? <ShortestCross setup={last.setup} disabled={active} /> : null}
               <div className="training-actions">
+                {(['+2', 'dnf'] as const).map(penalty => (
+                  <Toggle key={penalty} type="button" className="button button-secondary button-small" disabled={locked || lastPenalty === null}
+                    aria-pressed={lastPenalty === penalty} onClick={() => setPenalty(last.id, lastPenalty === penalty ? 'none' : penalty)}>
+                    {penalty.toUpperCase()}
+                  </Toggle>
+                ))}
                 {last.setId !== 'cross' && (!sessionFlow || last.mode === 'execution') ? <Button type="button" className="button button-secondary button-small" disabled={locked || !canRetry}
                   title={canRetry ? undefined : 'Enable this case in Edit cases to retry it.'}
                   onClick={() => { setMinimizedResultId(null); void controller.retryCase(last.caseId) }}>
@@ -299,7 +317,7 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
         )}>
         <TrainingAttempts key={displayedCategory} attempts={newestFirst} selectedId={detailId} locked={locked}
           showEstimated={preferences.metric === 'estimated'} onOpen={setDetailId}
-          onCorrectResult={correctAttempt} onDelete={deleteAttempt} onNotify={onNotify} />
+          onSetPenalty={setPenalty} onDelete={deleteAttempt} onNotify={onNotify} />
       </SidebarSplit>
     </aside> : null}
     {dialog === 'statistics' ? <TrainingDetailedStatistics data={data} attempts={attempts} history={categoryHistory} category={displayedCategory}

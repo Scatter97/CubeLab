@@ -2,7 +2,7 @@ import { Disclosure, Button, Table } from '@/components/ui/elements'
 import type { calculateTrainingReport } from '../../lib/training/reports'
 import type { TrainingVisit } from '../../lib/training/types'
 import { trainingCase } from '../../lib/training/catalog/trainingCases'
-import { trainingChangeLabel, trainingTime } from '../../lib/training/format'
+import { trainingChangeLabel, trainingTime, trainingTimeWithPenalty } from '../../lib/training/format'
 import { trainingCategoryLabel } from '../../lib/training/names'
 import { trainingPercentage } from '../../lib/training/statisticsView'
 import { trainingVisitElapsed } from '../../lib/training/records'
@@ -45,7 +45,7 @@ export function TrainingSessionReport({ visit, report, onOpenAttempt }: {
           series={[{ key: 'measured', label: 'Measured time', color: 'var(--accent-strong)', values: points.map(point => point.measuredMs) }]}
           xLabel={index => {
             const point = points[index]
-            return `#${index + 1}${point?.outcome === 'dnf' ? ' DNF' : point?.outcome === 'unsupported' ? ' Unavailable' : ''}`
+            return `#${index + 1}${point?.outcome === 'dnf' ? ' DNF' : point?.outcome === 'unsupported' ? ' Unavailable' : point?.plusTwo ? ' +2' : ''}`
           }}
           formatValue={trainingTime} formatTick={trainingTime}
           onSelectIndex={index => { const point = points[index]; if (point) onOpenAttempt(point.id) }}
@@ -65,7 +65,7 @@ export function TrainingSessionReport({ visit, report, onOpenAttempt }: {
     })}
     <Disclosure title="Visit attempts"><div className="training-report-list">
       {report.categories?.flatMap(category => category.points).map(point => <Button key={point.id} type="button" className="button button-secondary"
-        onClick={() => onOpenAttempt(point.id)}>{trainingCase(point.caseId)?.name} · {point.outcome === 'dnf' ? 'DNF' : point.outcome === 'unsupported' ? 'Unavailable' : trainingTime(point.measuredMs)}
+        onClick={() => onOpenAttempt(point.id)}>{trainingCase(point.caseId)?.name} · {point.outcome === 'dnf' ? 'DNF' : point.outcome === 'unsupported' ? 'Unavailable' : trainingTimeWithPenalty(point.measuredMs, point.plusTwo)}
         {point.combinedMs !== null ? ` · Combined ${trainingTime(point.combinedMs)}` : ''}
         {point.recognitionMs !== null ? ` · Recognition ${trainingTime(point.recognitionMs)} · Execution ${trainingTime(point.executionMs)}` : ''}
       </Button>)}

@@ -5,7 +5,7 @@ import { canPracticeCase } from './training/algorithmSelection'
 import { trainingArchiveVisits } from './training/archive'
 import { crossCaseId, crossFaces } from './training/catalog/crossCases'
 import { lastLayerChance } from './training/caseFrequency'
-import { trainingOutcome } from './training/results'
+import { trainingAttemptMs, trainingOutcome } from './training/results'
 import { trainingSetPreferences } from './training/setPreferences'
 import { trainingCategory, type TrainingAttempt, type TrainingCaseId, type TrainingCategoryId, type TrainingData } from './training/types'
 
@@ -68,9 +68,9 @@ interface CaseRecord {
 }
 
 function caseRecord(id: TrainingCaseId, attempts: readonly TrainingAttempt[]): CaseRecord {
-  const recent = attempts.filter((attempt) => attempt.caseId === id && trainingOutcome(attempt.result) !== 'unsupported')
+  const recent = attempts.filter((attempt) => attempt.caseId === id && trainingOutcome(attempt) !== 'unsupported')
     .sort((a, b) => b.createdAt - a.createdAt).slice(0, RECENT_ATTEMPTS)
-  const times = recent.filter((attempt) => trainingOutcome(attempt.result) === 'success').map((attempt) => attempt.rawMs)
+  const times = recent.filter((attempt) => trainingOutcome(attempt) === 'success').map(trainingAttemptMs)
   return {
     id, attempts: recent.length, lastAt: recent[0]?.createdAt ?? 0,
     dnfRate: recent.length ? 1 - times.length / recent.length : 0,

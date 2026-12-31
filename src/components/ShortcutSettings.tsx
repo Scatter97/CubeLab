@@ -20,7 +20,7 @@ export function ShortcutSettings({ enabled, onChange }: {
             Shortcuts for the last solve and scramble
           </Label>
           <span className="settings-row-description" id="keyboard-shortcuts-help">
-            Work on the Timer page while the timer is stopped.
+            Work on the Timer page while the timer is stopped. In Training, the OK, +2 and DNF keys change the last attempt.
           </span>
         </div>
         <Checkbox

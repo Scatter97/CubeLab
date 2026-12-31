@@ -57,7 +57,7 @@ export function TrainingPreparation({ state, controller, selectedCategory, setId
             {calibration ? <p>Repeat from solved each time. Keep seven valid samples.</p> : <>
               <p>{STOP_WHEN[setId]}</p>
               {selectedCategory.endsWith(':recognition') ? <p>Start before doing the fixed precursor. The target is revealed after the attempt.</p> : null}
-              <p>Training has no inspection or +2. Mark a DNF in Attempt details.</p>
+              <p>Training has no inspection. Add a +2 or DNF in Last Result or Attempts.</p>
             </>}
           </div>}</TrainingActions>
           {!calibration ? (

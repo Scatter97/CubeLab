@@ -215,7 +215,7 @@ export function validateTrainingAttempt(value: unknown, path = 'attempt'): void 
   if (result.status === 'valid') check(['none', '+2', 'dnf'].includes(result.penalty as string), `${path}.result.penalty`)
   else text(result.reason, `${path}.result.reason`)
   if (a.rulesVersion === 1) {
-    check(result.status === 'valid' && (result.penalty === 'none' || result.penalty === 'dnf'), path, 'Training supports only success or DNF, without +2')
+    check(result.status === 'valid', path, 'Training supports only success, +2 or DNF')
     check(!('inspection' in a) && !('inspectionMs' in a), path, 'Training has no inspection')
   }
   if (a.preferredAlgorithmAtStart !== null) algorithmSnapshot(a.preferredAlgorithmAtStart, `${path}.preferredAlgorithmAtStart`)
@@ -439,7 +439,7 @@ export function assertTrainingData(value: unknown): asserts value is TrainingDat
   })
   if (data.recognitionCounts) for (const setId of TRAINING_SETS) {
     const count = data.recognitionCounts[setId] ?? 0
-    check(count >= data.attempts.filter((a) => a.setId === setId && a.mode === 'recognition' && trainingOutcome(a.result) !== 'unsupported').length, 'recognitionCounts', 'counter is below retained completions')
+    check(count >= data.attempts.filter((a) => a.setId === setId && a.mode === 'recognition' && trainingOutcome(a) !== 'unsupported').length, 'recognitionCounts', 'counter is below retained completions')
     for (const c of [...data.calibrations, ...data.attempts.flatMap((a) => a.calibration ? [a.calibration] : [])]) {
       if (c.setId === setId) check(count >= c.recognitionAttemptsAtMeasurement, 'recognitionCounts', 'counter is below captured calibration offset')
     }

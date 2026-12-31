@@ -1,17 +1,18 @@
+import { Toggle } from '@/components/ui/controls'
 import { Button } from '@/components/ui/elements'
 import { useState } from 'react'
 import type { TrainingAttempt } from '../../lib/training/types'
 import type { TrainingController } from '../../lib/training/controller'
 import { copyText } from '../../lib/clipboard'
 import { dateTimeAttribute } from '../../lib/dates'
-import { trainingOutcome } from '../../lib/training/results'
+import { trainingPenalty } from '../../lib/training/results'
 import { trainingCase } from '../../lib/training/catalog/trainingCases'
 import { TrainingDialog } from './TrainingDialog'
 import { CaseDiagram } from './CaseDiagram'
 import { ScrambleHold } from './ScrambleHold'
 import { ShortestCross } from './ShortestCross'
 import { storedTrainingEstimate } from '../../lib/training/stats'
-import { trainingTime } from '../../lib/training/format'
+import { trainingResultLabel, trainingTime } from '../../lib/training/format'
 import { trainingCategoryLabel } from '../../lib/training/names'
 
 interface Props {
@@ -35,13 +36,7 @@ export function AttemptDetailsDialog({
   onClose,
 }: Props) {
   const [copyStatus, setCopyStatus] = useState('')
-  const outcome = trainingOutcome(attempt.result)
-  const outcomeLabel =
-    outcome === 'dnf'
-      ? 'DNF'
-      : outcome === 'unsupported'
-        ? 'Unsupported legacy result'
-        : 'Successful'
+  const penalty = trainingPenalty(attempt)
   const raw = trainingTime(attempt.rawMs)
   const setup = attempt.setup.generated.scramble
 
@@ -61,10 +56,16 @@ export function AttemptDetailsDialog({
           </time>
         </div>
         <div className="training-attempt-result" aria-label="Attempt result">
-          <strong className={outcome === 'dnf' ? 'is-dnf' : undefined}>
-            {outcome === 'dnf' ? 'DNF' : raw}
+          <strong className={penalty === 'dnf' ? 'is-dnf' : undefined}>
+            {trainingResultLabel(attempt)}
           </strong>
-          <p>{outcome === 'dnf' ? `Raw ${raw}` : outcomeLabel}</p>
+          <p>
+            {penalty === null
+              ? 'Unsupported legacy result'
+              : penalty === 'none'
+                ? 'Successful'
+                : `Raw ${raw}`}
+          </p>
         </div>
       </div>
       {attempt.mode === 'recognition' ? (
@@ -124,19 +125,25 @@ export function AttemptDetailsDialog({
         </> : null}
       </section>
       <footer className="training-attempt-footer">
-        <Button
-          type="button"
-          className="button button-secondary button-small"
-          disabled={locked || outcome === 'unsupported'}
-          onClick={() =>
-            controller.correctResult(
-              attempt.id,
-              outcome === 'dnf' ? 'success' : 'dnf',
-            )
-          }
-        >
-          {outcome === 'dnf' ? 'Mark successful' : 'Mark as DNF'}
-        </Button>
+        <div className="training-actions" role="group" aria-label="Result">
+          {(['none', '+2', 'dnf'] as const).map((value) => (
+            <Toggle
+              key={value}
+              type="button"
+              className="button button-secondary button-small"
+              aria-label={value === 'none' ? 'OK, no penalty' : value.toUpperCase()}
+              aria-pressed={penalty === value}
+              disabled={
+                locked ||
+                penalty === null ||
+                (value === '+2' && attempt.rulesVersion !== 1)
+              }
+              onClick={() => controller.correctResult(attempt.id, value)}
+            >
+              {value === 'none' ? 'OK' : value.toUpperCase()}
+            </Toggle>
+          ))}
+        </div>
         <Button
           type="button"
           className="button button-small training-attempt-delete"

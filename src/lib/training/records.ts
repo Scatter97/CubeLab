@@ -2,7 +2,8 @@
 import { createId } from '../id'
 import { estimateRecognitionTime, isUsableTrainingCalibration, recognitionCounts } from './calibration'
 import { DEFAULT_TRAINING_DOMAIN_SETTINGS, assertTrainingDomainSettings } from './settings'
-import { trainingOutcome } from './results'
+import { trainingOutcome, trainingPenalty } from './results'
+import type { Penalty } from '../../types'
 import type { TrainingDomainSettings } from './types'
 import { assertTrainingData, assertTrainingJson, validateTrainingAttempt, validateTrainingVisit } from './schema'
 import { hasRecognition, TRAINING_CATEGORIES, TRAINING_PRECURSORS, TRAINING_SETS, type TrainingAlgorithmSnapshot, type TrainingAttempt, type TrainingCompletedResult, type TrainingCalibrationSnapshot, type TrainingCategoryId, type TrainingData, type TrainingReportDestination, type TrainingSetId, type TrainingSetupSnapshot, type TrainingVisit, type TrainingVisitEndReason } from './types'
@@ -33,7 +34,7 @@ export function createTrainingAttempt(input: CreateTrainingAttemptInput): Traini
   const setId = g.setId as TrainingSetId
   const preferred = input.algorithmTracking === false ? null : input.preferredAlgorithm ?? null
   const result = input.result ?? { status: 'valid', penalty: 'none' } as const
-  if (trainingOutcome(result) === 'unsupported') throw new Error('Training supports only success or DNF; no +2 or invalid attempts')
+  if (trainingOutcome({ result }) === 'unsupported') throw new Error('A new attempt is a success or DNF; a +2 is added afterwards')
   if ('inspection' in input || 'inspectionMs' in input) throw new Error('Training has no inspection')
   const createdAt = input.createdAt ?? Date.now()
   const c = input.calibration ?? null
@@ -90,7 +91,7 @@ export function appendTrainingAttempt(data: TrainingData, attempt: TrainingAttem
   if (visit.lifecycle && visit.startedCategoryId !== attempt.categoryId) throw new Error('Category switch needs a new practice visit')
   if (attempt.rulesVersion !== 1) throw new Error('New attempts must use current Training rules')
   const saved = recognitionCounts(data)
-  const counts = attempt.mode === 'recognition' && trainingOutcome(attempt.result) !== 'unsupported'
+  const counts = attempt.mode === 'recognition' && trainingOutcome(attempt) !== 'unsupported'
     ? { ...saved, [attempt.setId]: (saved[attempt.setId] ?? 0) + 1 } : saved
   const next: TrainingData = {
     ...data, recognitionCounts: counts, attempts: [...data.attempts, detached(attempt)],
@@ -112,7 +113,7 @@ export function finishTrainingVisit(data: TrainingData, visitId: string, at = Da
     visits: data.visits.map((v) => {
       if (v.id !== visitId) return v
       if (!v.lifecycle) return { ...v, endedAt: at }
-      const reportPending = v.session ? v.attemptIds.length > 0 : data.attempts.some((a) => a.visitId === v.id && trainingOutcome(a.result) !== 'unsupported')
+      const reportPending = v.session ? v.attemptIds.length > 0 : data.attempts.some((a) => a.visitId === v.id && trainingOutcome(a) !== 'unsupported')
       return { ...v, endedAt: at, lifecycle: { ...v.lifecycle, endReason: reason, reportPending,
         ...(v.session && reportPending && reportDestination ? { reportDestination } : {}),
       } }
@@ -155,18 +156,19 @@ export function selectTrainingAttempts(data: Pick<TrainingData, 'attempts'>, fil
   )
 }
 
-/** Explicit user result correction. A DNF made successful has no backfilled estimate. */
-export function correctTrainingResult(attempt: TrainingAttempt, outcome: 'success' | 'dnf', at: number): TrainingAttempt {
-  if (trainingOutcome(attempt.result) === 'unsupported') throw new Error('Unsupported legacy results need a separate explicit migration')
+/** Explicit user result correction. A +2 keeps the estimate; a DNF loses it, and removing the DNF never backfills it. */
+export function correctTrainingResult(attempt: TrainingAttempt, penalty: Penalty, at: number): TrainingAttempt {
+  if (trainingOutcome(attempt) === 'unsupported') throw new Error('Unsupported legacy results need a separate explicit migration')
   if (at < (attempt.resultCorrectedAt ?? attempt.createdAt)) throw new Error('Result correction predates the recorded result')
-  if (outcome !== 'success' && outcome !== 'dnf') throw new Error('Training has no penalties')
-  if (trainingOutcome(attempt.result) === outcome) return detached(attempt)
-  const record: TrainingAttempt = {
-    ...attempt, result: { status: 'valid', penalty: outcome === 'success' ? 'none' : 'dnf' }, resultCorrectedAt: at,
-    estimatedRecognitionExecutionMs: null,
-  }
-  const { estimateUnavailableReason: _reason, ...base } = record
-  const next = attempt.mode === 'recognition' ? { ...base, estimateUnavailableReason: outcome === 'dnf' ? 'dnf' as const : 'not-recorded' as const } : base
+  if (penalty !== 'none' && penalty !== '+2' && penalty !== 'dnf') throw new Error('Unknown Training result')
+  if (penalty === '+2' && attempt.rulesVersion !== 1) throw new Error('Attempts from before the current rules cannot have a +2')
+  const previous = trainingPenalty(attempt)
+  if (previous === penalty) return detached(attempt)
+  const corrected: TrainingAttempt = { ...attempt, result: { status: 'valid', penalty }, resultCorrectedAt: at }
+  const losesEstimate = attempt.mode === 'recognition' && (penalty === 'dnf' || previous === 'dnf')
+  const next: TrainingAttempt = losesEstimate
+    ? { ...corrected, estimatedRecognitionExecutionMs: null, estimateUnavailableReason: penalty === 'dnf' ? 'dnf' : 'not-recorded' }
+    : corrected
   validateTrainingAttempt(next)
   return detached(next)
 }

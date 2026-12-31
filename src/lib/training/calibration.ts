@@ -46,7 +46,7 @@ export function isUsableTrainingCalibration(value: TrainingCalibrationSnapshot |
 
 /** Seed legacy totals conservatively, including captured offsets. Deletion never lowers a persisted total. */
 export function recognitionCount(data: TrainingData, setId: TrainingSetId): number {
-  const attempts = data.attempts.filter((a) => a.setId === setId && a.mode === 'recognition' && trainingOutcome(a.result) !== 'unsupported')
+  const attempts = data.attempts.filter((a) => a.setId === setId && a.mode === 'recognition' && trainingOutcome(a) !== 'unsupported')
   let total = Math.max(data.recognitionCounts?.[setId] ?? 0, attempts.length)
   const timestamps = attempts.map((a) => a.createdAt).sort((a, b) => a - b)
   const atCalibrationTime = new Map<string, number>()
@@ -151,7 +151,7 @@ export function decideTrainingActivation(input: { readonly event: 'open-training
 export type RecognitionEstimate = { readonly status: 'valid' | 'renewal-due' | 'missing-calibration' | 'invalid-calibration' | 'below-calibration' | 'dnf' | 'unsupported-result'; readonly estimateMs: number | null }
 export function estimateRecognitionTime(rawMs: number, result: TrainingAttemptResult, calibration: TrainingCalibrationSnapshot | null, setId: TrainingSetId, at: number, count: number): RecognitionEstimate {
   if (!Number.isFinite(rawMs) || rawMs < 0) throw new Error('Invalid raw Training duration')
-  const outcome = trainingOutcome(result)
+  const outcome = trainingOutcome({ result })
   if (outcome !== 'success') return { status: outcome === 'dnf' ? 'dnf' : 'unsupported-result', estimateMs: null }
   const state = calibrationState(calibration, setId, at, count)
   if (state.status === 'missing-calibration' || state.status === 'invalid-calibration') return { status: state.status, estimateMs: null }

@@ -341,12 +341,13 @@ including interaction rules, settings defaults, session overrides and persistenc
   **Customize** in Statistics options sets the visible rows, order, and Current/Best columns
   for each category. **Raw** and **Estimated** switch the recognition timing
   series. **Detailed statistics** opens a searchable case view. Select an **Attempts** row to open the same action menu used by Timer.
-  From it you can correct the result, copy the setup or attempt, open the compact
+  From it you can add or remove a **+2** or **DNF**, copy the setup or attempt, open the compact
   **Attempt details** dialog, or delete the attempt. Attempt details shows the
   case, time, setup and result. **Delete attempt** takes effect
   immediately and offers **Undo** in the notification.
-  The floating **Last Result** shows the previous case and allows retrying and
-  marking it difficult. It docks below the timer when space is tight.
+  Wider layouts also have **+2** and **DNF** buttons in each row.
+  The floating **Last Result** shows the previous case, has the same **+2** and
+  **DNF** buttons, and allows retrying the case and marking it difficult. It docks below the timer when space is tight.
   The Hub shows recent sessions and opens the filterable Practice history. In the
   standard desktop layout it fits one page: setup, statistics and activity on the
   left, and Recent sessions on the right as the only part that scrolls. The csTimer
@@ -355,7 +356,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   with coverage and a keyboard-inspectable attempt chart. Historical review
   is read-only. Holding **Delete session** removes an acknowledged archived
   session and its attempts after the local deletion record is saved. Deleting a saved
-  preset offers Undo. Timing is manual with success or DNF. Training history
+  preset offers Undo. Timing is manual. A +2 adds two
+  seconds in every Training statistic, average and report, and the measured time is
+  kept. Results can change until the session ends. Training history
   is included in native backup files, which use checked gzip above the compact
   10 MB form, and in every complete Google Drive snapshot. Older
   `cubelab-training-*` files are left in place and are not read or deleted. See
@@ -987,7 +990,7 @@ and wider).
 | Add a solve by typing its time | Set **Settings → Timer → Add solves by** to **Typing**, type the time in the box that replaces the timer (`1234` or `12.34`, `12.34+` for a +2, `DNF(12.34)` for a DNF) and press <kbd>Enter</kbd> |
 | Use a GAN Bluetooth timer | Set **Settings → Timer → Add solves by** to **Bluetooth timer**, press **Connect** and choose the timer in the browser's list. A Bluetooth icon beside Backup and Settings shows while it is connected |
 | Comment on the latest solve from the Timer page | Enable **Settings → Timer → Type to comment** and start typing while the timer is idle; press <kbd>Enter</kbd> to save and close, or click outside / press <kbd>Esc</kbd> to dismiss |
-| Set the last solve to OK, +2 or DNF | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> |
+| Set the last solve, or the last attempt in Training, to OK, +2 or DNF | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> |
 | Delete the last solve | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Backspace</kbd> |
 | Undo a result change, deletion or tag rename | <kbd>Ctrl</kbd>+<kbd>Z</kbd> |
 | Delete the last solve, add or remove its +2, or get a new scramble on a phone | Swipe left, up or down on the stopped timer |

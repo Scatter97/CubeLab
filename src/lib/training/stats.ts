@@ -1,7 +1,7 @@
-/** Training statistics use measured milliseconds, without WCA penalties or precision rules. */
+/** Training statistics use measured milliseconds plus any +2, without WCA precision rules. */
 import { selectTrainingAttempts, type TrainingAttemptFilter } from './records'
 import { assertBaselinePolicy, assertPositiveInteger, assertTrainingTimestamp, assertTrimPercent, TRAINING_DAY_MS } from './settings'
-import { trainingOutcome } from './results'
+import { trainingAttemptMs, trainingOutcome, trainingPenaltyMs } from './results'
 import { TRAINING_CATEGORIES, type TrainingAlgorithmSnapshot, type TrainingAttempt, type TrainingBaselinePolicy } from './types'
 
 export type TrainingMetric = 'raw' | 'estimated'
@@ -39,22 +39,23 @@ function timeStatistics(times: readonly (number | null)[]): TrainingTimeStatisti
     meanMs: values.length ? values.reduce((sum, v) => sum + v / values.length, 0) : null,
     bestMs: values.length ? values.reduce((best, v) => Math.min(best, v), Infinity) : null }
 }
-/** Stored estimates only: never backfill nulls or subtract a newer calibration. */
+/** The stored estimate plus any +2: never backfill nulls or subtract a newer calibration. */
 export function storedTrainingEstimate(attempt: TrainingAttempt): number | null {
-  if (attempt.mode !== 'recognition' || trainingOutcome(attempt.result) !== 'success') return null
-  return attempt.estimatedRecognitionExecutionMs
+  if (attempt.mode !== 'recognition' || trainingOutcome(attempt) !== 'success') return null
+  const estimate = attempt.estimatedRecognitionExecutionMs
+  return estimate === null ? null : estimate + trainingPenaltyMs(attempt)
 }
 export function trainingStatistics(attempts: readonly TrainingAttempt[], filter: TrainingAttemptFilter, recentCount = 10): TrainingStatistics {
   if (!Number.isSafeInteger(recentCount) || recentCount < 0) throw new Error('Invalid recent-attempt count')
   const selected = scoped(attempts, filter)
-  const supported = selected.filter((a) => trainingOutcome(a.result) !== 'unsupported')
-  const successes = supported.filter((a) => trainingOutcome(a.result) === 'success')
+  const supported = selected.filter((a) => trainingOutcome(a) !== 'unsupported')
+  const successes = supported.filter((a) => trainingOutcome(a) === 'success')
   const dnfAttempts = supported.length - successes.length
   return {
     recordedAttempts: selected.length, unsupportedAttempts: selected.length - supported.length,
     totalAttempts: supported.length, successfulAttempts: successes.length, dnfAttempts,
     dnfPercentage: supported.length ? dnfAttempts / supported.length * 100 : null,
-    raw: timeStatistics(successes.map((a) => a.rawMs)),
+    raw: timeStatistics(successes.map(trainingAttemptMs)),
     estimated: filter.categoryId.endsWith(':recognition') ? timeStatistics(successes.map(storedTrainingEstimate)) : null,
     recentAttempts: recentCount ? selected.slice(-recentCount).reverse() : [],
   }
@@ -134,11 +135,11 @@ function evaluateTrainingWindow(selected: readonly TrainingAttempt[], size: numb
   const trimCount = Math.ceil(size * trimPercent / 100)
   if (selected.length < size) return { status: 'insufficient-history' }
   if (trimCount * 2 >= size) return { status: 'insufficient-window' }
-  if (selected.some((a) => trainingOutcome(a.result) === 'unsupported')) return { status: 'unsupported-result' }
-  const dnfs = selected.filter((a) => trainingOutcome(a.result) === 'dnf').length
+  if (selected.some((a) => trainingOutcome(a) === 'unsupported')) return { status: 'unsupported-result' }
+  const dnfs = selected.filter((a) => trainingOutcome(a) === 'dnf').length
   if (dnfs > trimCount) return { status: 'dnf' }
-  const successes = selected.filter((a) => trainingOutcome(a.result) === 'success')
-  const times = successes.map((a) => metric === 'raw' ? a.rawMs : storedTrainingEstimate(a))
+  const successes = selected.filter((a) => trainingOutcome(a) === 'success')
+  const times = successes.map((a) => metric === 'raw' ? trainingAttemptMs(a) : storedTrainingEstimate(a))
   if (times.some((ms) => ms === null)) return { status: 'unavailable-estimate' }
   const sorted = (times as number[]).sort((a, b) => a - b)
   const counted = sorted.slice(trimCount, sorted.length - (trimCount - dnfs))

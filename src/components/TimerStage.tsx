@@ -1,5 +1,5 @@
 import { useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import type { InspectionCountDirection, InspectionWarningVisualScope, Settings, Solve, TimerUpdateMode } from '../types'
+import type { InspectionCountDirection, InspectionWarningVisualScope, Penalty, Settings, Solve, TimerUpdateMode } from '../types'
 import { useRunningElapsed } from '../hooks/useRunningElapsed'
 import { useTimerSwipe, type TimerSwipes } from '../hooks/useTimerSwipe'
 import type { AlertTone } from '../lib/alerts'
@@ -55,7 +55,7 @@ interface TimerStageProps {
   holdProgress: number
   latestSolve?: Solve | null
   /** Presentation-only Training result; never a Solve/session record. */
-  latestResult?: { rawMs: number; penalty: 'none' | 'dnf' } | null
+  latestResult?: { rawMs: number; penalty: Penalty } | null
   disabled: boolean
   disabledHint?: string
   inspectionEnabled: boolean

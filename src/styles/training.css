@@ -1161,6 +1161,7 @@
 }
 .weekly-recap-open { margin-left: auto; }
 .analytics-view-switcher [aria-pressed='true'],
+.training-actions [aria-pressed='true'],
 .training-algorithms-filters [aria-pressed='true'] {
   color: var(--accent-strong);
   background: var(--accent-soft);

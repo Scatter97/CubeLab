@@ -1,7 +1,7 @@
-import { trainingTime, trainingWindowCell } from '../../lib/training/format'
+import { trainingResultLabel, trainingWindowCell } from '../../lib/training/format'
 import { trainingCase } from '../../lib/training/catalog/trainingCases'
 import { trainingOutcome } from '../../lib/training/results'
-import { storedTrainingEstimate, trainingTimingWindows, type TrainingMetric, type TrainingTimingWindow } from '../../lib/training/stats'
+import { trainingTimingWindows, type TrainingMetric, type TrainingTimingWindow } from '../../lib/training/stats'
 import type { TrainingAttempt } from '../../lib/training/types'
 import { TrainingDialog } from './TrainingDialog'
 
@@ -24,15 +24,12 @@ export function TrainingTimingDetails({ label, size, trim, metric, attempts, onC
         {cell.title ? <p>{cell.title}</p> : null}
         {window && window.end >= size ? (
           <ol className="training-timing-list">
-            {attempts.slice(window.end - size, window.end).map(attempt => {
-              const outcome = trainingOutcome(attempt.result)
-              return (
-                <li key={attempt.id}>
-                  <span>{trainingCase(attempt.caseId)?.name ?? attempt.caseId}</span>
-                  <strong>{outcome === 'dnf' ? 'DNF' : outcome === 'unsupported' ? 'Legacy result' : trainingTime(metric === 'raw' ? attempt.rawMs : storedTrainingEstimate(attempt))}</strong>
-                </li>
-              )
-            })}
+            {attempts.slice(window.end - size, window.end).map(attempt => (
+              <li key={attempt.id}>
+                <span>{trainingCase(attempt.caseId)?.name ?? attempt.caseId}</span>
+                <strong>{trainingOutcome(attempt) === 'unsupported' ? 'Legacy result' : trainingResultLabel(attempt, metric)}</strong>
+              </li>
+            ))}
           </ol>
         ) : null}
       </section>

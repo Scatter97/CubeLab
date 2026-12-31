@@ -1,12 +1,12 @@
 /** Reports are derived from retained history. No frozen aggregates are persisted. */
 import { isUsableTrainingCalibration } from './calibration'
-import { trainingOutcome } from './results'
+import { trainingAttemptMs, trainingOutcome, trainingPenaltyMs } from './results'
 import { compareTrainingAttempts, historicalAttempts, perAlgorithmStatistics, perCaseStatistics, trainingStatistics } from './stats'
 import { assertTrainingTimestamp } from './settings'
 import type { TrainingAttempt, TrainingBaselinePolicy, TrainingCaseId, TrainingCategoryId, TrainingData } from './types'
 
 function measuredSuccess(attempt: TrainingAttempt) {
-  return trainingOutcome(attempt.result) === 'success'
+  return trainingOutcome(attempt) === 'success'
 }
 
 export function trainingReportComparison(
@@ -32,8 +32,8 @@ export function trainingReportComparison(
   const cases = caseIds.map(caseId => {
     const before = historicalAttempts(previousByCase.get(caseId) ?? [], { categoryId, caseId }, cutoff, policy).filter(measuredSuccess)
     const after = currentByCase.get(caseId) ?? []
-    const priorMean = mean(before.map(attempt => attempt.rawMs))
-    const currentMean = mean(after.map(attempt => attempt.rawMs))
+    const priorMean = mean(before.map(trainingAttemptMs))
+    const currentMean = mean(after.map(trainingAttemptMs))
     const changePercent = before.length >= minimum && after.length >= minimum && priorMean !== null && priorMean > 0 && currentMean !== null
       ? (currentMean - priorMean) / priorMean * 100 : null
     return { caseId, historicalSuccesses: before.length, currentSuccesses: after.length, changePercent }
@@ -60,14 +60,16 @@ function reportPoints(attempts: readonly TrainingAttempt[], history: readonly Tr
   const executionByCase = new Map<TrainingCaseId, readonly TrainingAttempt[]>()
   const medians = new Map<string, number | null>()
   return attempts.map(attempt => {
-    const outcome = trainingOutcome(attempt.result)
-    const measuredMs = outcome === 'success' ? attempt.rawMs : null
+    const outcome = trainingOutcome(attempt)
+    const measuredMs = outcome === 'success' ? trainingAttemptMs(attempt) : null
     let combinedMs: number | null = null
     let executionMs: number | null = attempt.mode === 'execution' ? measuredMs : null
     let recognitionMs: number | null = null
     if (attempt.mode === 'recognition' && measuredMs !== null &&
-      isUsableTrainingCalibration(attempt.calibration, attempt.setId, attempt.createdAt) && measuredMs >= attempt.calibration.medianMs) {
-      combinedMs = measuredMs - attempt.calibration.medianMs
+      isUsableTrainingCalibration(attempt.calibration, attempt.setId, attempt.createdAt) && attempt.rawMs >= attempt.calibration.medianMs) {
+      // A +2 is neither recognition nor execution, so only the combined time has it.
+      const splitMs = attempt.rawMs - attempt.calibration.medianMs
+      combinedMs = splitMs + trainingPenaltyMs(attempt)
       if (policy && attempt.attribution.kind !== 'unknown') {
         const { id, revision } = attempt.attribution.algorithm
         const key = JSON.stringify([attempt.caseId, id, revision])
@@ -83,13 +85,13 @@ function reportPoints(attempts: readonly TrainingAttempt[], history: readonly Tr
           )))
         }
         const estimate = medians.get(key)
-        if (estimate != null && estimate <= combinedMs) {
+        if (estimate != null && estimate <= splitMs) {
           executionMs = estimate
-          recognitionMs = combinedMs - estimate
+          recognitionMs = splitMs - estimate
         }
       }
     }
-    return { id: attempt.id, caseId: attempt.caseId, outcome, measuredMs, combinedMs, executionMs, recognitionMs }
+    return { id: attempt.id, caseId: attempt.caseId, outcome, plusTwo: trainingPenaltyMs(attempt) > 0, measuredMs, combinedMs, executionMs, recognitionMs }
   })
 }
 

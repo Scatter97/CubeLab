@@ -108,9 +108,10 @@ interface SetupSnapshot<Algorithm, Generated> {
 export type TrainingCaseSetupSnapshot = SetupSnapshot<TrainingAlgorithmSnapshot, GeneratedTrainingSetup>
 export type TrainingSetupSnapshot = TrainingCaseSetupSnapshot | SetupSnapshot<null, TrainingCrossSetup>
 
+/** What the timer records. A +2 is only added afterwards, as a correction. */
 export type TrainingCompletedResult = { readonly status: 'valid'; readonly penalty: 'none' | 'dnf' }
 
-/** Legacy alternatives exist only so v1 history stays readable. */
+/** An invalid result exists only so v1 history stays readable. */
 export type TrainingAttemptResult =
   | TrainingCompletedResult
   | { readonly status: 'valid'; readonly penalty: '+2' }
@@ -132,14 +133,14 @@ export interface TrainingAttempt {
   readonly createdAt: number
   readonly visitId: string
   readonly rawMs: number
-  /** Legacy +2/invalid values remain readable, but new Training is success or DNF only. */
+  /** A +2 counts only with `rulesVersion` 1. An older +2 or invalid value stays readable and counts nowhere. */
   readonly result: TrainingAttemptResult
   readonly preferredAlgorithmAtStart: TrainingAlgorithmSnapshot | null
   readonly attribution: TrainingAlgorithmAttribution
   readonly setup: TrainingSetupSnapshot
   readonly precursorId: TrainingPrecursorId | null
   readonly calibration: TrainingCalibrationSnapshot | null
-  /** Estimated recognition + execution; never replaces rawMs or gets backfilled. */
+  /** Estimated recognition + execution, without a +2; never replaces rawMs or gets backfilled. */
   readonly estimatedRecognitionExecutionMs: number | null
 }
 

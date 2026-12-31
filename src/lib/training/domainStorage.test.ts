@@ -82,7 +82,7 @@ describe('checked named Training sessions', () => {
       .toMatchObject({ ok: false, reason: 'invalid' })
     const archived = saveTraining(ended, restored.raw, storage)
     if (!archived.ok) throw Error(archived.error)
-    expect(saveTraining({ ...ended, attempts: [correctTrainingResult(attempt, 'success', NOW + 30)] }, archived.raw, storage))
+    expect(saveTraining({ ...ended, attempts: [correctTrainingResult(attempt, 'none', NOW + 30)] }, archived.raw, storage))
       .toMatchObject({ ok: false, reason: 'invalid' })
     const emptyEnd = finishTrainingVisit(withoutAttempt, 'named', NOW + 20, 'manual')
     expect(saveTraining(emptyEnd, archived.raw, storage)).toMatchObject({ ok: false, reason: 'invalid' })
@@ -180,7 +180,7 @@ describe('compatible domain persistence extensions', () => {
     expect(corrected.calibration).toEqual(data.attempts[0]!.calibration)
     expect(corrected.estimatedRecognitionExecutionMs).toBeNull()
     expect(calculateTrainingReport(next, 'v', NOW + 60).categories![0]!.statistics.dnfPercentage).toBe(100)
-    const restored = { ...next, attempts: [correctTrainingResult(corrected, 'success', NOW + 70)] }
+    const restored = { ...next, attempts: [correctTrainingResult(corrected, 'none', NOW + 70)] }
     expect(saveTraining(restored, saved.raw, storage).ok).toBe(true)
     expect(restored.attempts[0]!.estimatedRecognitionExecutionMs).toBeNull()
     expect(restored.attempts[0]!.estimateUnavailableReason).toBe('not-recorded')
