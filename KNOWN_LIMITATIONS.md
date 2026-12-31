@@ -138,9 +138,9 @@ These are current boundaries; dated repair details are in the
   participate in the readout's layout, so opening, dragging, resizing, or
   switching tools cannot move the timer. A panel stays where it is
   released or resized, even over the timer, and a smaller window can bring a
-  saved position over it. Multiple panels may overlap each
-  other on small screens or at saved positions. Click or focus a panel to
-  bring it forward. Each tool can be open once. The 3D Draw Scramble renderer is intentionally frozen during
+  saved position over it. Panels never cover each other, so a small window can move or
+  shrink some of them, and one without room stays open but hidden until there is
+  room. Each tool can be open once. The 3D Draw Scramble renderer is intentionally frozen during
   a resize gesture and adopts the new size when the handle is released, avoiding
   repeated renderer resizing.
 - **3D Draw Scramble rotation is optional and camera-only.** Dragging the 3D

@@ -936,28 +936,3 @@ test('two phone panels keep both close buttons and the left Function menu reacha
   await expect(panels).toHaveCount(0)
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
 })
-
-test('crowded panels can be brought forward and the add button returns after closing one', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 })
-  await waitForApp(page)
-  const add = page.getByTestId('current-tool-button')
-  const panels = page.getByTestId('tool-panel')
-  for (let i = 1; i < 15; i++) await add.click()
-  await expect(panels).toHaveCount(15)
-  await expect(add).toBeDisabled()
-  for (const close of await panels.getByTestId('tool-panel-close').all()) {
-    await close.click({ trial: true })
-  }
-  const trend = page.locator('.tool-panel[data-tool="timeTrend"]')
-  await trend.getByTestId('tool-select-button').click()
-  await expect(trend).toHaveAttribute('data-front', 'true')
-  await expect(trend.getByRole('menuitemradio', { disabled: true })).toHaveCount(14)
-  await page.keyboard.press('Escape')
-  await trend.getByTestId('tool-panel-close').click()
-  await expect(panels).toHaveCount(14)
-  await expect(add).toBeEnabled()
-  await add.click()
-  await expect(trend).toBeVisible()
-  await trend.getByTestId('tool-panel-close').click({ trial: true })
-  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
-})

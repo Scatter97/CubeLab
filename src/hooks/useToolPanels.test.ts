@@ -122,4 +122,44 @@ describe('floating tool panels', () => {
     expect(result.current.panels).toEqual([{ slot: 1, tool: 'dailyStats' }])
     expect(write).not.toHaveBeenCalled()
   })
+
+  const area = { stage: { width: 500, height: 280 }, start: { x: 12, y: 12, width: 476, height: 256 }, phone: false }
+  const layoutKey = 'cubelab:toolPanelLayout:v1'
+
+  it('refuses a panel or a larger tool without room, and leaves the open ones alone', () => {
+    const notify = vi.fn()
+    const { result } = renderHook(() => useToolPanels(false, notify))
+    result.current.areaRef.current = area
+    act(() => result.current.add())
+    act(() => result.current.add())
+    act(() => result.current.add())
+    const open = result.current.panels
+    expect(open.length).toBeGreaterThanOrEqual(2)
+    for (let i = 0; i < 3; ++i) act(() => result.current.add())
+    const full = result.current.panels
+    expect(notify).toHaveBeenLastCalledWith('No room for another tool panel. Close one or make the window larger.')
+    expect(localStorage.getItem(`${TOOL_PANEL_OPEN_STORAGE_KEY}:${full.length + 1}`)).toBeNull()
+    result.current.areaRef.current = { ...area, stage: { width: 330, height: 200 }, start: { x: 12, y: 12, width: 306, height: 176 } }
+    act(() => result.current.select(0, 'crossSolver'))
+    expect(result.current.panels).toEqual(full)
+    expect(notify).toHaveBeenLastCalledWith('No room for Cross Solver. Close another tool panel or make the window larger.')
+  })
+
+  it('saves only the moved panel unless the others would shift', () => {
+    localStorage.setItem(layoutKey, JSON.stringify({ x: 0, y: 0, width: 200, height: 200 }))
+    const { result } = renderHook(() => useToolPanels(false))
+    result.current.areaRef.current = { stage: { width: 1000, height: 700 }, start: { x: 12, y: 12, width: 976, height: 676 }, phone: false }
+    act(() => result.current.add())
+    act(() => result.current.add())
+    const first = { x: 0, y: 0, width: 200, height: 200 }
+    const start = { x: 12, y: 438, width: 220, height: 250 }
+    const moved = { x: 300, y: 0, width: 200, height: 200 }
+    act(() => result.current.place(0, moved, new Map([[0, first], [1, start]])))
+    expect(JSON.parse(localStorage.getItem(layoutKey)!)).toEqual(moved)
+    expect(localStorage.getItem(`${layoutKey}:2`)).toBeNull()
+    // The second panel is on screen away from its start, so it is saved there.
+    const aside = { ...start, x: 400 }
+    act(() => result.current.place(0, first, new Map([[0, moved], [1, aside]])))
+    expect(JSON.parse(localStorage.getItem(`${layoutKey}:2`)!)).toEqual(aside)
+  })
 })

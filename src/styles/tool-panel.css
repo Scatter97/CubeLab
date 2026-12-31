@@ -83,8 +83,8 @@
   text-align: center;
 }
 
-/* Floating tools start in the two bottom corners. Dragging or resizing
-   replaces the anchor with a persisted, clamped layout. */
+/* Floating tools start in the two bottom corners. Dragging or resizing one
+   saves its place. src/lib/toolPanelArrangement.ts keeps them apart. */
 
 .timer-stage {
   --draw-panel-width: 220px;
@@ -114,51 +114,27 @@
   box-shadow: var(--shadow-toast);
 }
 
-.timer-stage .tool-panel[data-anchor] {
-  --tool-base: calc(var(--footer-space, 0px) + var(--draw-panel-gap));
-  --tool-space: calc(100% - var(--tool-base) - var(--draw-panel-gap));
-  /* Fit complete rows before staggering them on a crowded stage. */
-  --tool-height: clamp(200px, (100% - var(--tool-base)) / var(--tool-rows) - var(--draw-panel-gap), 250px);
-  --tool-step: min(
-    var(--tool-height) + var(--draw-panel-gap),
-    max(0px, (var(--tool-space) - var(--tool-height)) / max(1, var(--tool-rows) - 1))
+/* Never seen. Its box is where panels start before anyone moves them, clear of
+   Times and the footer. ToolPanels measures it. */
+.tool-panel-area {
+  position: absolute;
+  top: var(--draw-panel-gap);
+  right: var(--draw-panel-gap);
+  bottom: calc(var(--footer-space, 0px) + var(--draw-panel-gap));
+  left: min(
+    var(--tray-right) + var(--draw-panel-gap),
+    max(0px, 100% - 2 * (var(--draw-panel-width) + var(--draw-panel-gap)))
   );
-  height: min(var(--tool-height), var(--tool-space));
-  bottom: min(100% - var(--tool-min-height), var(--tool-base) + var(--tool-row) * var(--tool-step));
-  /* Paint lower rows over the footers above, leaving header handles exposed. */
-  z-index: calc(11 - var(--tool-row));
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .timer-stage:has(> .tool-panel ~ .tool-panel) > .tool-panel {
   background: var(--surface);
 }
 
-/* Small tools stay on the grid of the others. Where rows overlap, one keeps its
-   header level with them so the panel below does not cover it. */
-.timer-stage .tool-panel[data-anchor][data-compact] {
-  height: min(var(--tool-min-height), var(--tool-space));
-  bottom: min(
-    100% - var(--tool-min-height),
-    var(--tool-base) + var(--tool-row) * var(--tool-step) + min(1, var(--tool-row)) *
-      min(var(--tool-height) - var(--tool-min-height), var(--tool-height) + var(--draw-panel-gap) - var(--tool-step))
-  );
-}
-
-.workspace.is-phone .tool-panel[data-anchor] {
-  --tool-height: clamp(200px, 38%, 250px);
-  width: min(25%, 220px);
-}
-
-.tool-panel[data-anchor='left'] {
-  right: auto;
-  left: min(
-    var(--tray-right) + var(--draw-panel-gap),
-    max(0px, 100% - 2 * (var(--draw-panel-width) + var(--draw-panel-gap)))
-  );
-}
-
-/* The PG3D canvas lives just above its panel at 13. A different panel
-   brought forward must cover the canvas too. */
+/* The PG3D canvas lives just above its panel at 13. The menu of a
+   panel in use must cover the canvas too. */
 .timer-stage .tool-panel[data-tool='drawScramble'][data-mode='3d'] {
   z-index: 12;
 }

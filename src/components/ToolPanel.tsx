@@ -37,6 +37,7 @@ import {
   hasChosenDrawScrambleMode,
   markDrawScrambleModeChosen,
 } from '../hooks/useDrawScrambleMode'
+import { limitToolPanelResize, nearestFreeLayout } from '../lib/toolPanelArrangement'
 import { TOOL_PANEL_LAYOUT_STORAGE_KEY, useToolPanelLayout } from '../hooks/useToolPanelLayout'
 import { toolLabel, toolOptionsFor, toolPanelKey, type CurrentTool } from '../lib/tools'
 import type { BlindSetup, Penalty, Session, Solve, TimeTrendCutoff, TimeTrendScale } from '../types'
@@ -296,9 +297,18 @@ function TwistyCube({
   )
 }
 
+/** Where a panel is among the other open ones. */
+export interface ToolPanelPlace {
+  /** `null` while there is no room for the panel, which stays open unseen. */
+  layout: ToolPanelLayout | null
+  others: readonly ToolPanelLayout[]
+  onMove: (layout: ToolPanelLayout) => void
+}
+
 interface Props {
   slot?: number
-  rows?: number
+  /** Without it the panel keeps its own place, as in Training. */
+  place?: ToolPanelPlace
   inFront?: boolean
   onActivate?: () => void
   onClose?: () => void
@@ -357,7 +367,7 @@ interface InteractionState {
 }
 
 export function ToolPanel({
-  slot = 0, rows = 1, inFront, onActivate, onClose, openTools = [],
+  slot = 0, place, inFront, onActivate, onClose, openTools = [],
   scramble, event, cubeSize, seed, seedNumber = null, mode, onSelectMode, rotate3d = false, activeTool, onSelectTool,
   sessions = [], activeSessionId = '', solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING,
   timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty, onSetComment, onNotify,
@@ -451,8 +461,9 @@ export function ToolPanel({
   }, [cancelInteraction, stageSize])
 
   // A constrained viewport projects the preferred layout without replacing it.
-  // The panel stays where the user put it, even over the timer.
-  const projected = layout && stageBounds
+  // The panel may cover the timer, but never another tool panel.
+  const waiting = place?.layout === null
+  const projected = place ? place.layout : layout && stageBounds
     ? clampToolPanelLayout(layout, stageBounds, minimum)
     : layout
   const renderedLayout = dragLayout ?? projected
@@ -532,15 +543,16 @@ export function ToolPanel({
       const dy = (event.clientY - state.startY) / state.scale
 
       if (state.mode === 'drag') {
-        const next = clampToolPanelLayout(
+        const wanted = clampToolPanelLayout(
           { ...state.origin, x: state.origin.x + dx, y: state.origin.y + dy },
           state.stage,
           minimum,
         )
+        const next = place ? nearestFreeLayout(wanted, place.others, state.stage) ?? state.latest : wanted
         state.latest = next
         setDragLayout(next)
       } else {
-        const next = resizeToolPanelLayout(
+        const wanted = resizeToolPanelLayout(
           state.origin,
           state.origin.width + (resizeEdge === 'right' ? dx : -dx),
           state.origin.height - dy,
@@ -548,6 +560,7 @@ export function ToolPanel({
           minimum,
           resizeEdge,
         )
+        const next = place ? limitToolPanelResize(wanted, place.others, minimum, resizeEdge) ?? state.latest : wanted
         state.latest = next
         if (!freezeResizePreview) {
           // Reflow the active tool continuously. The 3D Draw Scramble keeps
@@ -564,7 +577,7 @@ export function ToolPanel({
         }
       }
     },
-    [freezeResizePreview, minimum, resizeEdge],
+    [freezeResizePreview, minimum, place, resizeEdge],
   )
 
   const endInteraction = useCallback(
@@ -576,11 +589,15 @@ export function ToolPanel({
       const finalLayout = state.latest
       if (finalLayout.x !== state.origin.x || finalLayout.y !== state.origin.y ||
         finalLayout.width !== state.origin.width || finalLayout.height !== state.origin.height) {
+        if (place) {
+          place.onMove(finalLayout)
+          return
+        }
         setLayout(finalLayout)
         persist(finalLayout)
       }
     },
-    [cancelInteraction, persist, setLayout],
+    [cancelInteraction, persist, place, setLayout],
   )
 
   const cancelPointer = (event: ReactPointerEvent<HTMLElement>) => {
@@ -677,12 +694,11 @@ export function ToolPanel({
       data-scramble={scramble ?? ''}
       data-interaction={interaction ?? undefined}
       data-resize-edge={resizeEdge}
-      data-anchor={panelId || renderedLayout ? undefined : slot % 2 ? 'left' : 'right'}
       data-front={inFront || undefined}
       data-compact={!panelId && isCompactTool(activeTool) ? '' : undefined}
       onPointerDownCapture={onActivate}
       onFocusCapture={onActivate}
-      style={renderedLayout ? (panelId ? {
+      style={waiting ? { display: 'none' } : renderedLayout ? (panelId ? {
         '--tool-left': `${renderedLayout.x}px`,
         '--tool-top': `${renderedLayout.y}px`,
         '--tool-right': 'auto',
@@ -694,10 +710,7 @@ export function ToolPanel({
         width: renderedLayout.width, height: renderedLayout.height,
       }) : panelId ? undefined : {
         minWidth: minimum.width, minHeight: minimum.height,
-        '--tool-row': Math.floor(slot / 2),
-        '--tool-rows': rows,
-        '--tool-min-height': `${minimum.height}px`,
-      } as CSSProperties}>
+      }}>
 
       <div className="scramble-draw-header" data-testid="tool-panel-drag-handle" title={panelId ? undefined : 'Drag to move'} onPointerDown={beginInteraction('drag')} onPointerMove={moveInteraction} onPointerUp={endInteraction} onPointerCancel={cancelPointer} onLostPointerCapture={cancelPointer}>
         <span>{title ?? toolLabel(activeTool)}</span>
@@ -806,7 +819,7 @@ export function ToolPanel({
           />
         ) : activeTool === 'comment' ? (
           <CommentTool solve={solves[0] ?? null} disabled={timerActive}
-            onSetComment={onSetComment} onNotify={onNotify} boxRef={commentRef} />
+            onSetComment={onSetComment} onNotify={onNotify} boxRef={waiting ? undefined : commentRef} />
         ) : activeTool === 'tags' ? (
           <TagTool solve={solves[0] ?? null} disabled={timerActive} onNotify={onNotify ?? ignore} />
         ) : activeTool === 'statistics' ? (

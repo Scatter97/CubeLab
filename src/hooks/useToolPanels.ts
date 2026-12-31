@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   CURRENT_TOOL_STORAGE_KEY,
   PRESENTATION_RESTORED_EVENT,
@@ -8,13 +8,14 @@ import {
 import { isPhoneDevice } from '../lib/phoneDevice'
 import { isSiteResetInProgress } from '../lib/siteReset'
 import {
-  isCurrentTool, NEW_PANEL_TOOLS, toolOptionsFor, toolPanelKey, TOOL_OPTIONS, type CurrentTool,
+  isCurrentTool, NEW_PANEL_TOOLS, toolLabel, toolOptionsFor, toolPanelKey, TOOL_OPTIONS, type CurrentTool,
 } from '../lib/tools'
-
-interface Panel {
-  slot: number
-  tool: CurrentTool
-}
+import {
+  arrangeToolPanels, sameLayout,
+  type OpenToolPanel as Panel, type ToolPanelArea, type ToolPanelArrangement, type ToolPanelLayouts,
+} from '../lib/toolPanelArrangement'
+import type { ToolPanelLayout } from '../lib/toolPanelLayout'
+import { loadToolPanelLayout } from './useToolPanelLayout'
 
 function read(key: string, slot: number) {
   try {
@@ -53,13 +54,24 @@ function loadPanels() {
   return panels
 }
 
+function loadLayouts(): ToolPanelLayouts {
+  return Object.fromEntries([...TOOL_OPTIONS.keys()].map(slot =>
+    [slot, loadToolPanelLayout(toolPanelKey(TOOL_PANEL_LAYOUT_STORAGE_KEY, slot))]))
+}
+
 /**
  * A blindfolded tool keeps its place while another kind of session is open. It
  * is not drawn there, and comes back with the next blindfolded session.
  */
-export function useToolPanels(blindSession: boolean) {
+export function useToolPanels(blindSession: boolean, onNotify: (message: string) => void = () => {}) {
   const options = toolOptionsFor(blindSession)
   const [panels, setPanels] = useState(loadPanels)
+  const [layouts, setLayouts] = useState(loadLayouts)
+  // Panels that had no room when the person last moved one. They choose last,
+  // so that they never push a visible panel away.
+  const [last, setLast] = useState<readonly number[]>([])
+  /** The measured stage while the Timer is on screen. */
+  const areaRef = useRef<ToolPanelArea | null>(null)
   const [front, setFront] = useState<number | null>(null)
 
   useEffect(() => {
@@ -67,23 +79,44 @@ export function useToolPanels(blindSession: boolean) {
       // A restore on a phone leaves its panels alone, and so their order too.
       if (isPhoneDevice()) return
       setPanels(loadPanels())
+      setLayouts(loadLayouts())
+      setLast([])
       setFront(null)
     }
     window.addEventListener(PRESENTATION_RESTORED_EVENT, refresh)
     return () => window.removeEventListener(PRESENTATION_RESTORED_EVENT, refresh)
   }, [])
 
+  const visible = (list: readonly Panel[]) =>
+    list.filter(panel => options.some(option => option.id === panel.tool))
+
+  /** Whether `next` has room for the panel in `slot` without hiding another. */
+  function fits(next: readonly Panel[], slot: number) {
+    const area = areaRef.current
+    if (!area) return true
+    const before = arrangeToolPanels(visible(panels), layouts, area, last)
+    const after = arrangeToolPanels(visible(next), layouts, area, last.filter(other => other !== slot))
+    return after.has(slot) && [...before.keys()].every(shownSlot => after.has(shownSlot))
+  }
+
+  function show(slot: number, tool: CurrentTool) {
+    const next = [...panels, { slot, tool }]
+    if (!fits(next, slot)) {
+      onNotify('No room for another tool panel. Close one or make the window larger.')
+      return
+    }
+    setPanels(next)
+    setLast(last.filter(other => other !== slot))
+    setFront(slot)
+    write(CURRENT_TOOL_STORAGE_KEY, slot, tool)
+    write(TOOL_PANEL_OPEN_STORAGE_KEY, slot, 'true')
+  }
+
   function add() {
     const slot = TOOL_OPTIONS.findIndex((_, i) => !panels.some(panel => panel.slot === i))
     if (slot < 0) return
     const tool = availableTool(panels, slot, options)
-    if (!tool) return
-    setPanels([...panels, { slot, tool }])
-    // A saved position may be behind another panel. For fresh anchors let
-    // the default stacking order expose every header, even in a short stage.
-    setFront(read(TOOL_PANEL_LAYOUT_STORAGE_KEY, slot) ? slot : null)
-    write(CURRENT_TOOL_STORAGE_KEY, slot, tool)
-    write(TOOL_PANEL_OPEN_STORAGE_KEY, slot, 'true')
+    if (tool) show(slot, tool)
   }
 
   /** Opens one tool, in the panel that last held it if that one is free. */
@@ -95,11 +128,7 @@ export function useToolPanels(blindSession: boolean) {
     }
     const free = [...TOOL_OPTIONS.keys()].filter(i => !panels.some(panel => panel.slot === i))
     const slot = free.find(i => read(CURRENT_TOOL_STORAGE_KEY, i) === tool) ?? free[0]
-    if (slot === undefined) return
-    setPanels([...panels, { slot, tool }])
-    setFront(slot)
-    write(CURRENT_TOOL_STORAGE_KEY, slot, tool)
-    write(TOOL_PANEL_OPEN_STORAGE_KEY, slot, 'true')
+    if (slot !== undefined) show(slot, tool)
   }
 
   function close(slot: number) {
@@ -110,15 +139,44 @@ export function useToolPanels(blindSession: boolean) {
 
   function select(slot: number, tool: CurrentTool) {
     if (panels.some(panel => panel.tool === tool)) return
-    setPanels(panels.map(panel => panel.slot === slot ? { slot, tool } : panel))
+    const next = panels.map(panel => panel.slot === slot ? { slot, tool } : panel)
+    if (!fits(next, slot)) {
+      onNotify(`No room for ${toolLabel(tool)}. Close another tool panel or make the window larger.`)
+      return
+    }
+    setPanels(next)
+    setLast(last.filter(other => other !== slot))
     write(CURRENT_TOOL_STORAGE_KEY, slot, tool)
   }
 
-  const shown = panels.filter(panel => options.some(option => option.id === panel.tool))
+  /**
+   * Saves where a panel was dropped or resized to. The others stay where they
+   * are on screen: if the change would move one, their places are saved too.
+   */
+  function place(slot: number, layout: ToolPanelLayout, onScreen: ToolPanelArrangement) {
+    const area = areaRef.current
+    const changed = new Map([[slot, layout]])
+    if (area) {
+      const waiting = panels.map(panel => panel.slot).filter(other => !onScreen.has(other))
+      const after = arrangeToolPanels(visible(panels), { ...layouts, [slot]: layout }, area, waiting)
+      const others = [...onScreen].filter(([other]) => other !== slot)
+      if (!sameLayout(after.get(slot), layout) || others.some(([other, rect]) => !sameLayout(after.get(other), rect))) {
+        for (const [other, rect] of others) changed.set(other, rect)
+      }
+      setLast(waiting)
+    }
+    setLayouts({ ...layouts, ...Object.fromEntries(changed) })
+    for (const [other, rect] of changed) write(TOOL_PANEL_LAYOUT_STORAGE_KEY, other, JSON.stringify(rect))
+  }
+
+  const shown = visible(panels)
   return {
     panels: shown, add, open, close, select,
     openTools: shown.map(panel => panel.tool),
-    rows: 1 + Math.floor(Math.max(0, ...shown.map(panel => panel.slot)) / 2),
+    last,
+    layouts,
+    areaRef,
+    place,
     allOpen: shown.length === options.length,
     front,
     bringToFront: setFront,

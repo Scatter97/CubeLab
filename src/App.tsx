@@ -43,6 +43,7 @@ import {
 import { ScramblePanel } from './components/ScramblePanel'
 import { TimeCuesIndicator } from './components/TimeCuesIndicator'
 import { ToolPanel } from './components/ToolPanel'
+import { ToolPanels } from './components/ToolPanels'
 import { GoalsButton } from './components/practice/GoalsButton'
 import type { TodayProps } from './components/practice/TodayCard'
 import { AnalyticsView, type AnalyticsMode } from './components/AnalyticsView'
@@ -425,7 +426,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const trainingLifecycleLocked = Boolean(requiredReport || trainingIdle || trainingEndRequest)
   const [trainingArchive, setTrainingArchive] = useState<TrainingArchiveRequest | null>(null)
   const [trainingModalOpen, setTrainingModalOpen] = useState(false)
-  const tools = useToolPanels(isBlindfoldedEvent(activeEvent))
+  const tools = useToolPanels(isBlindfoldedEvent(activeEvent), message => showToast({ message }))
   const [blindSetupOpen, setBlindSetupOpen] = useState(false)
   const setBlindSetup = useCallback((blind: BlindSetup) => updateSettings({ blind }), [updateSettings])
   const addToolRef = useRef<HTMLButtonElement>(null)
@@ -2036,10 +2037,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             onPress={timerPress}
             onRelease={timerRelease}
             onCancel={handleCancel}
-            overlay={tools.panels.map(({ slot, tool }) => (
+            overlay={<ToolPanels tools={tools} onNotify={handleNotify} render={({ slot, tool }, place) => (
               <ToolPanel
                 key={slot}
                 slot={slot}
+                place={place}
                 inFront={tools.front === slot}
                 onActivate={() => tools.bringToFront(slot)}
                 onClose={() => {
@@ -2047,7 +2049,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                   requestAnimationFrame(() => addToolRef.current?.focus({ preventScroll: true }))
                 }}
                 openTools={tools.openTools}
-                rows={tools.rows}
                 scramble={scramble}
                 event={activeEvent}
                 cubeSize={cubeSize}
@@ -2074,7 +2075,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 onBlindSetup={setBlindSetup}
                 onOpenBlindSetup={() => setBlindSetupOpen(true)}
               />
-            ))}
+            )} />}
           />
 
           {virtualCube ? (

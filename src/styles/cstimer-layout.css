@@ -436,10 +436,10 @@
     bottom: calc(var(--footer-space) + max(10px, env(safe-area-inset-bottom)));
   }
 
-  /* Only a default left tool needs the computed inset. Keep the resize
+  /* Only the starting area of the tools needs the computed inset. Keep the resize
      variable itself off the timer and its descendants. */
-  .workspace.is-cstimer[data-times='open'] .timer-stage:has(> [data-anchor='left']),
-  .workspace.is-cstimer[data-times='open'] .tool-panel[data-anchor='left'] {
+  .workspace.is-cstimer[data-times='open'] .timer-stage:has(> .tool-panel-area),
+  .workspace.is-cstimer[data-times='open'] .tool-panel-area {
     --tray-right: inherit;
   }
 

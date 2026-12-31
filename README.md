@@ -692,7 +692,11 @@ only very short panels scroll. Use the arrow keys when focused, and double-click
 or press Enter to return to automatic height, where long scrambles also shrink
 to fit. Floating tool panels stay above every
 workspace panel (including the dock, Scramble, Times, and restore tabs) and can
-be dragged onto the bottom footer covering the solve summary and version.
+be dragged onto the bottom footer covering the solve summary and version. They never
+cover each other: a dragged or resized panel stops at the next one. In a smaller
+window, panels move or shrink to fit, and one without room is hidden until there is
+room again. Adding a panel, or choosing a larger tool, is refused with a message when
+it would not fit. Saved positions change only when you move or resize a panel.
 
 **CubeLab logo messages** has separate switches for session and personal
 bests, each split into singles and averages, plus scramble copies. The
@@ -1996,8 +2000,10 @@ src/
   lib/toolPanelLayout.ts Tool panel geometry, clamping, and persisted layout parsing
   lib/tools.ts           Current-tool registry and labels
   hooks/useDrawScrambleMode.ts  Persisted 2D/3D visualization preference
-  hooks/useToolPanels.ts        Tool panel selection, visibility and stacking
+  hooks/useToolPanels.ts        Tool panel selection, visibility and saved places
+  lib/toolPanelArrangement.ts   Keeps open tool panels from covering each other
   hooks/useToolPanelLayout.ts   Persisted stage-relative panel position and size
+  components/ToolPanels.tsx  Measures the stage and places the open tool panels
   components/ToolPanel.tsx  Draggable and resizable tool panels
   components/TimeTrend.tsx  Compact chart, hover/PB cards, keyboard inspection and five viewport controls
   lib/timeTrend.ts       Trend data, Auto cutoff, viewport math, nearest-point lookup and PB result windows
