@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.36.261230:0",
+    "title": "+2 and DNF in Training",
+    "changes": [
+      "You can now mark a Training attempt +2 or DNF like a Timer solve: with the buttons on the attempt or in Last Result, in the attempt's menu or details, or with the same keyboard shortcuts.",
+      "A +2 adds two seconds in your training times, averages, reports and the daily mix. You can change a result until you end the training session.",
+      "Reload CubeLab on all your devices before you use +2 in Training. An older version cannot open training data or a backup that has one."
+    ]
+  },
+  {
     "version": "0.35.261230:5",
     "title": "Backups leave your phone's widgets alone",
     "changes": [

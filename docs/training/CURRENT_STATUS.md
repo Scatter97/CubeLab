@@ -1,6 +1,6 @@
 # CubeLab Training — Current Status
 
-**2026-12-30 +2 and DNF like Timer solves (unreleased)** —
+**2026-12-30 +2 and DNF like Timer solves (0.36.261230:0)** —
 Attempts in every set can be marked +2 or DNF from their row, their menu, Last Result,
 Attempt details and Ctrl+Shift+1, 2 or 3. A +2 adds two seconds in every Training
 statistic, average, report and the daily mix. Results can change until the session ends,

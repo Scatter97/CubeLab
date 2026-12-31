@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.35.261230:5`. This is the current implementation/verification record
+**Updated:** 2026-12-30. Release `0.36.261230:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## +2 and DNF in Training — 2026-12-30 (unreleased)
+## +2 and DNF in Training — 2026-12-30 (0.36.261230:0)
 
 Training attempts take a +2 or DNF as Timer solves do: in the row, its menu, Last Result,
 Attempt details and with Ctrl+Shift+1, 2 or 3. `trainingAttemptMs` adds the two seconds
@@ -13,7 +13,7 @@ wherever Training counts a time; the measured time and stored estimate stay as r
 Training stays at v1 with a new frozen fixture (`training-v1-plus-two.json`). An older build
 cannot open data or a backup that has a Training +2.
 
-Verified on Arch Linux: typecheck and lint pass, the full Vitest suite passes (2,912 tests) and
+Verified on Arch Linux: typecheck and lint pass, the full Vitest suite passes (2,933 tests) and
 `npm run check:data` passes (428). In Chromium the Training, cross drill, practice goal, shortcuts,
 csTimer layout, timer and accessibility specs pass. Firefox, WebKit and the other Playwright specs
 were not run.
