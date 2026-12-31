@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { mixCaseSet } from '../src/lib/dailyMix'
 import { DEFAULT_SETTINGS, SESSIONS_VERSION, SETTINGS_STORAGE_VERSION } from '../src/lib/storage'
 import type { TrainingData } from '../src/lib/training/types'
+import { RESTART_GUARD_MS } from '../src/timer/machine'
 import type { Settings } from '../src/types'
 import { settleColors } from './interactions'
 import { readLiveRepository } from './liveRepository'
@@ -51,6 +52,8 @@ async function attempt(page: Page) {
   await page.waitForTimeout(80)
   await page.keyboard.press('Space')
   await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+  // The timer ignores a press this soon after a stop, so a double tap starts nothing.
+  await page.waitForTimeout(RESTART_GUARD_MS)
 }
 
 async function endSession(page: Page) {
