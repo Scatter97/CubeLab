@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Session, Solve } from '../types'
 import { DEFAULT_AVERAGE_TRIMMING } from './averageTrimming'
-import { buildPbCards, drawScramble } from './pbCard'
+import { bestSteps, buildPbCards, drawScramble } from './pbCard'
 import { solveWindows } from './personalBests'
 
 const NOW = new Date(2026, 11, 28, 12).getTime()
@@ -25,21 +25,24 @@ describe('buildPbCards', () => {
     expect(card).toMatchObject({
       name: '3×3 single',
       time: '10.25',
-      improvement: '1.75 faster than 12.00',
+      improvement: '1.75 seconds faster',
       solves: [{ time: '10.25', excluded: false, scramble: "R U R' U'" }],
       fileName: 'CubeLab 3x3 single 10.25 2026-12-28.png',
     })
     expect(card!.history.map(point => point.ms)).toEqual([12_000, 13_000, 10_250])
-    expect(card!.historyLabel).toContain('3 solves since')
     expect(card!.alt).toContain('Personal best 3×3 single: 10.25')
     expect(card!.net?.stickers).toHaveLength(54)
+  })
+
+  it('does not call a time with minutes seconds', () => {
+    expect(cards(session([200_000, 74_500]))[0]!.improvement).toBe('2:05.50 faster')
   })
 
   it('lists an average oldest first and marks the solves it leaves out', () => {
     const all = cards(session([20_000, 16_000, 15_000, 14_000, 13_000, 9_500], { penalty: '+2' }))
     expect(all.map(card => card.kind)).toEqual(['single', 'ao5'])
     expect(all[0]!.time).toBe('11.50+')
-    expect(all[1]).toMatchObject({ time: '14.00', improvement: '1.00 faster than 15.00', net: null })
+    expect(all[1]).toMatchObject({ time: '14.00', improvement: '1.00 seconds faster', net: null })
     expect(all[1]!.solves.map(({ time, excluded }) => [time, excluded])).toEqual([
       ['16.00', true], ['15.00', false], ['14.00', false], ['13.00', false], ['11.50+', true],
     ])
@@ -54,7 +57,7 @@ describe('buildPbCards', () => {
   it('leaves out what a first result or a missing date cannot say', () => {
     const [card] = cards(session([75_000], { createdAt: Number.NaN }))
     expect(card).toMatchObject({
-      time: '1:15.00', improvement: null, date: null, historyLabel: '1 solve', fileName: 'CubeLab 3x3 single 1-15.00.png',
+      time: '1:15.00', improvement: null, date: null, fileName: 'CubeLab 3x3 single 1-15.00.png',
     })
   })
 
@@ -65,6 +68,13 @@ describe('buildPbCards', () => {
 
   it('makes no card for a result that is not a best', () => {
     expect(cards(session([10_000, 11_000]))).toEqual([])
+  })
+})
+
+describe('bestSteps', () => {
+  it('has a step for each new best, without ties, slower results and DNFs', () => {
+    const history = [null, 15_000, 16_000, 15_000, 14_000, null, 12_000].map(ms => ({ ms, createdAt: 0 }))
+    expect(bestSteps(history)).toEqual([{ index: 1, ms: 15_000 }, { index: 4, ms: 14_000 }, { index: 6, ms: 12_000 }])
   })
 })
 

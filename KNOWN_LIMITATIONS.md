@@ -619,9 +619,11 @@ These are current boundaries; dated repair details are in the
 - **PB cards trust the recorded dates.** Earlier results in other sessions are found
   by date, so a wrong device clock or an import without dates can change which old
   results count as personal bests. Results without a date count as earlier.
-- **A PB card shows a 2D net only where Draw Scramble has one.** Other puzzles, relays
-  and multi-blind show the scramble as text. The text of a very large N×N scramble is
-  cut short.
+- **A PB card shows a 2D net only for a first result**, and only where Draw Scramble has
+  one. Every other card has the staircase in its place, with the scramble as text. The text
+  of a very large N×N scramble is cut short.
+- **The staircase of a PB card starts after the first few results.** Results far slower than
+  those are left out above it, so that the newer steps stay visible.
 - **A PB celebration is placed once.** Its stickers leave the time, the averages and the
   scramble free where those are when it starts. If the timer changes size in the next 2
   seconds, such as when a phone turns, they can end up behind them. It only follows a solve that

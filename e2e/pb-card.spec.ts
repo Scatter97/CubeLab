@@ -5,12 +5,14 @@ const NOW = Date.UTC(2026, 11, 28, 17)
 
 interface Options {
   times?: number[]
+  /** The second session's. */
+  earlier?: number[]
   settings?: Record<string, unknown>
 }
 
 /** Seeds one session, oldest time first, plus a slower second session. */
-async function open(page: Page, { times = [16_000, 15_000, 14_000, 13_000, 12_000], settings = {} }: Options = {}) {
-  await page.addInitScript(({ times, settings, now }) => {
+async function open(page: Page, { times = [16_000, 15_000, 14_000, 13_000, 12_000], earlier = [20_000, 18_000], settings = {} }: Options = {}) {
+  await page.addInitScript(({ times, earlier, settings, now }) => {
     if (localStorage.getItem('cubelab:sessions:v1')) return
     const solves = (name: string, values: number[], end: number) => values.toReversed().map((rawMs, index) => ({
       id: `${name}-${index}`, rawMs, event: '333', createdAt: end - index * 60_000, penalty: 'none', comment: '',
@@ -21,11 +23,11 @@ async function open(page: Page, { times = [16_000, 15_000, 14_000, 13_000, 12_00
       activeSessionId: 'main',
       sessions: [
         { id: 'main', name: 'Main', event: '333', createdAt: 1, updatedAt: 1, solves: solves('main', times, now) },
-        { id: 'old', name: 'Old', event: '333', createdAt: 1, updatedAt: 1, solves: solves('old', [20_000, 18_000], now - 90_000_000) },
+        { id: 'old', name: 'Old', event: '333', createdAt: 1, updatedAt: 1, solves: solves('old', earlier, now - 90_000_000) },
       ],
     }))
     localStorage.setItem('cubelab:settings:v1', JSON.stringify({ version: 34, settings: { inspectionEnabled: false, ...settings } }))
-  }, { times, settings, now: NOW })
+  }, { times, earlier, settings, now: NOW })
   await page.goto('/')
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
 }
@@ -41,7 +43,7 @@ async function enter(page: Page, time: string) {
 const card = (page: Page) => page.getByTestId('pb-card-dialog')
 const share = (page: Page) => page.getByRole('button', { name: 'Share PB card' })
 
-/** The picture is a real square PNG with more than one colour in it. */
+/** The picture is a real square PNG: the staircase in the accent color, on the timer's background. */
 async function expectPicture(page: Page) {
   const picture = card(page).getByRole('img')
   await expect(picture).toBeVisible()
@@ -55,9 +57,23 @@ async function expectPicture(page: Page) {
     const { data } = context.getImageData(0, 0, 1080, 1080)
     const seen = new Set<string>()
     for (let index = 0; index < data.length; index += 4) seen.add(data.slice(index, index + 3).join())
-    return { count: seen.size, red: seen.has('255,0,0'), blue: seen.has('0,0,255') }
+    const shown = (variable: string) => {
+      const probe = document.createElement('span')
+      probe.style.color = `var(${variable})`
+      document.body.append(probe)
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color.match(/\d+/g)!.join()
+    }
+    return {
+      count: seen.size, red: seen.has('255,0,0'), blue: seen.has('0,0,255'),
+      top: data.slice(0, 3).join(), bottom: data.slice(-4, -1).join(),
+      background: shown('--timer-bg'), accent: shown('--accent'),
+    }
   })
   expect(colors.count).toBeGreaterThan(50)
+  expect(colors.top).toBe(colors.background)
+  expect(colors.bottom).toBe(colors.accent)
   return colors
 }
 
@@ -69,8 +85,8 @@ test('Share on a new best shows its card, which can be saved', async ({ page }) 
   await expect(page.locator('.toast')).toHaveCount(0)
 
   await expect(card(page).getByRole('img', { name: /^Personal best 3×3 single: 11\.25, / })).toBeVisible()
-  const colors = await expectPicture(page)
-  expect(colors).toMatchObject({ red: true, blue: true })
+  // The staircase replaces the scramble's net.
+  expect(await expectPicture(page)).toMatchObject({ red: false, blue: false })
   const saved = page.waitForEvent('download')
   await card(page).getByRole('button', { name: 'Save' }).click()
   const download = await saved
@@ -125,6 +141,25 @@ test('csTimer layout opens the card from the solve window and from a statistic',
   await page.getByRole('button', { name: /^Best mo3 / }).first().click()
   await page.getByRole('dialog', { name: /^mo3/ }).getByRole('button', { name: 'PB card' }).click()
   await expect(card(page).getByRole('img', { name: /^Personal best 3×3 mo3: 13\.00/ })).toBeVisible()
+})
+
+for (const [name, settings, accent] of [
+  ['preset', { accentColor: 'violet', theme: 'light' }, '107,63,160'],
+  ['own', { appearance: { accent: '#ffe94d', background: null, timerBackground: '#202020', timerText: null } }, '255,233,77'],
+] as const) {
+  test(`the card uses ${name} colors`, async ({ page }) => {
+    await open(page, { settings: { solveEntryMode: 'typing', ...settings } })
+    await enter(page, '11.25')
+    await share(page).click()
+    expect((await expectPicture(page)).accent).toBe(accent)
+  })
+}
+
+test('a first best has no earlier ones, so its scramble is drawn instead', async ({ page }) => {
+  await open(page, { times: [14_000], earlier: [] })
+  await page.getByTestId('history-main').nth(0).click()
+  await page.getByRole('menuitem', { name: 'PB card' }).click()
+  expect(await expectPicture(page)).toMatchObject({ red: true, blue: true })
 })
 
 test('the card and its buttons fit a phone, in dark mode', async ({ page }) => {

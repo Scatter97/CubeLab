@@ -123,8 +123,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   original round incomplete. Competition solves count normally in Analytics and
   PBs. Conversion to practice is one-way and flattens rounds; practice sessions
   can never become competition sessions, including through split.
-- **PB cards** turn a personal best into a square picture with the time, how much
-  faster it was, a graph of every result so far, the scramble and its 2D net. An
+- **PB cards** turn a personal best into a square picture in your theme's colors, with the
+  time, how much faster it was, a staircase of all your bests so far, and the scramble. An
   average lists its solves instead. See [PB cards](#pb-cards).
 - **PB celebrations** fill the timer with scrambled stickers that solve themselves after a
   new single, ao5 or ao12 personal best. Choose which of them celebrate, or turn it off.
@@ -1736,15 +1736,18 @@ was set, including old ones, and in the report of any mean or average that was. 
 personal best beats every earlier result of its kind for that event in all your sessions,
 unofficial ones included; a tie does not count. Each N×N size is its own puzzle.
 
-The card shows the time, the improvement, the date, and a graph with every earlier
-result and the best so far. A single adds its scramble, with a 2D net for cubes and the
-FTO. An average up to ao5 lists each time with its scramble when they fit, up to ao25
-the times, and a longer one its fastest and slowest solve. If the solve set more than
-one best, choose which one to show.
+The card shows the time, how much faster it was, the date, and a staircase: every step down
+is a new best, and the new one stands on the last step. Earlier bests are written under
+their steps where there is room, and each dot is a result. Averages over more than 12 solves
+have no dots, because they follow the staircase too closely. A single adds its scramble, an
+average up to ao12 its times, and a longer one its fastest and slowest solve. A first result
+has no staircase, so a single shows its 2D net there, for cubes and the FTO. If the solve set
+more than one best, choose which one to show.
 
 **Save** downloads a 1080 × 1080 PNG. **Copy** and **Share** appear where the browser
-supports them for pictures. The picture uses the colors on screen. It is drawn in the
-browser and goes nowhere unless you share it.
+supports them for pictures. The staircase is in your accent color on the timer's background,
+so the card follows your theme and your own colors. If an own color would hide the text, the
+card uses black or white text. It is drawn in the browser and goes nowhere unless you share it.
 
 ### PB celebrations
 

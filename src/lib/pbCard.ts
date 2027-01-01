@@ -26,6 +26,7 @@ export interface PbCard {
   /** "3×3 single". */
   name: string
   time: string
+  /** "1.33 seconds faster", or null for the first result of its kind. */
   improvement: string | null
   date: string | null
   /** The solves behind it, oldest first. */
@@ -35,10 +36,11 @@ export interface PbCard {
   net: ScrambleDrawing | null
   /** Every result of this kind up to this one, oldest first. */
   history: BestHistoryPoint[]
-  historyLabel: string
   alt: string
   fileName: string
 }
+
+const improvementLabel = (ms: number) => `${formatTime(ms)}${ms < 60_000 ? ' seconds' : ''} faster`
 
 const cardDate = (timestamp: number) =>
   new Date(timestamp).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -75,17 +77,13 @@ export function buildPbCards(
     const event = cube ? `${cube}×${cube}` : getEventLabel(newest.event)
     const time = best.size === 1 ? solveTime(newest) : formatTime(best.ms)
     const date = isDateTimestamp(newest.createdAt) ? cardDate(newest.createdAt) : null
-    const since = history.find(point => isDateTimestamp(point.createdAt))?.createdAt
-    const count = `${history.length.toLocaleString()} ${best.size > 1 ? `${kind} result${history.length === 1 ? '' : 's'}` : history.length === 1 ? 'solve' : 'solves'}`
     const finished = solves.flatMap(solve => effectiveTimeMs(solve) ?? [])
     const name = `${event} ${kind}`
     return {
       kind,
       name,
       time,
-      improvement: best.previousMs === null
-        ? null
-        : `${formatTime(best.previousMs - best.ms)} faster than ${formatTime(best.previousMs)}`,
+      improvement: best.previousMs === null ? null : improvementLabel(best.previousMs - best.ms),
       date,
       solves: solves.map(solve => ({
         time: solve.penalty === 'dnf' ? 'DNF' : solveTime(solve),
@@ -97,11 +95,22 @@ export function buildPbCards(
         : null,
       net: best.size === 1 ? drawScramble(newest.event, newest.scramble) : null,
       history,
-      historyLabel: since === undefined ? count : `${count} since ${cardDate(since)}`,
       alt: `Personal best ${name}: ${time}${date ? `, ${date}` : ''}`,
       fileName: safeFileName(`CubeLab ${event.replaceAll('×', 'x')} ${kind} ${time.replaceAll(':', '-')}${isDateTimestamp(newest.createdAt) ? ` ${localDate(new Date(newest.createdAt))}` : ''}`) + '.png',
     }
   })
+}
+
+/** Every new best in the history, oldest first. The last one is the card's own. */
+export function bestSteps(history: readonly BestHistoryPoint[]): { index: number; ms: number }[] {
+  const steps: { index: number; ms: number }[] = []
+  let best = Infinity
+  history.forEach(({ ms }, index) => {
+    if (ms === null || ms >= best) return
+    best = ms
+    steps.push({ index, ms })
+  })
+  return steps
 }
 
 /** Flat sticker shapes. `color` is the CSS variable that Draw Scramble uses. */
