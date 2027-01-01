@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.43.270101:0",
+    "title": "Let tool panels overlap",
+    "changes": [
+      "Settings, under Appearance, has a new switch: Let tool panels overlap. Turn it on to put tool panels on top of each other and keep every tool open at once. The panel you use comes to the front.",
+      "It is off by default, so tool panels still keep apart. If you turn it off again, overlapping panels move apart, and any without room are hidden until there is space.",
+      "If you have not moved a panel since, turning the switch on again brings back the overlapping positions."
+    ]
+  },
+  {
     "version": "0.42.270101:0",
     "title": "A new PB card",
     "changes": [

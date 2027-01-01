@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2027-01-01. Release `0.42.270101:0`. This is the current implementation/verification record
+**Updated:** 2027-01-01. Release `0.43.270101:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## A setting for overlapping tool panels — 2027-01-01 (not released)
+## A setting for overlapping tool panels — 2027-01-01 (0.43.270101:0)
 
 **Settings → Appearance → Let tool panels overlap** (`toolPanelOverlap`, off by default) lets panels
 cover each other: every panel keeps its own place, none is refused or hidden, and the one in use is
