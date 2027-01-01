@@ -269,6 +269,8 @@ const SETTING_DEFINITIONS: SettingDefinitions = {
   timerAverageStyle: choice('stacked', ['stacked', 'inline']),
   // v1–29 always showed the footer.
   showTimerFooter: toggle(true),
+  // v1–40 had no choice. Absent keeps tool panels apart.
+  toolPanelOverlap: toggle(false),
   useMilliseconds: toggle(false),
   timerInputMode: choice('keyboard', ['keyboard', 'mouse', 'both']),
   // v1–25 always added solves with the timer.

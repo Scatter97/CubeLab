@@ -140,7 +140,8 @@ These are current boundaries; dated repair details are in the
   released or resized, even over the timer, and a smaller window can bring a
   saved position over it. Panels never cover each other, so a small window can move or
   shrink some of them, and one without room stays open but hidden until there is
-  room. Each tool can be open once. The 3D Draw Scramble renderer is intentionally frozen during
+  room. **Let tool panels overlap** in Settings turns this off; panels can then hide
+  each other. Each tool can be open once. The 3D Draw Scramble renderer is intentionally frozen during
   a resize gesture and adopts the new size when the handle is released, avoiding
   repeated renderer resizing.
 - **3D Draw Scramble rotation is optional and camera-only.** Dragging the 3D

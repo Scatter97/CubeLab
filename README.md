@@ -697,6 +697,10 @@ cover each other: a dragged or resized panel stops at the next one. In a smaller
 window, panels move or shrink to fit, and one without room is hidden until there is
 room again. Adding a panel, or choosing a larger tool, is refused with a message when
 it would not fit. Saved positions change only when you move or resize a panel.
+**Settings → Appearance → Let tool panels overlap** (off by default) lets you put panels
+on top of each other instead: none moves, shrinks or is hidden for another, and the one you
+use comes to the front. Turning it off moves overlapping panels apart. If you do not move
+any, turning it on again brings back the overlapping positions.
 
 **CubeLab logo messages** has separate switches for session and personal
 bests, each split into singles and averages, plus scramble copies. The

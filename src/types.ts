@@ -315,6 +315,8 @@ export interface Settings {
   timerAverageStyle: TimerAverageStyle
   /** Show the version below the timer. Off gives the timer that space. */
   showTimerFooter: boolean
+  /** Let open tool panels cover each other on the Timer page. Off keeps them apart. */
+  toolPanelOverlap: boolean
   useMilliseconds: boolean
   timerInputMode: 'keyboard' | 'mouse' | 'both'
   /**

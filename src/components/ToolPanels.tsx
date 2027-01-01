@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { useToolPanels } from '../hooks/useToolPanels'
-import { arrangeToolPanels, type OpenToolPanel, type ToolPanelArea } from '../lib/toolPanelArrangement'
+import { arrangeToolPanels, toolPanelLayer, type OpenToolPanel, type ToolPanelArea } from '../lib/toolPanelArrangement'
 import { toolLabel } from '../lib/tools'
 import type { ToolPanelPlace } from './ToolPanel'
 
@@ -23,9 +23,9 @@ interface Props {
   render: (panel: OpenToolPanel, place: ToolPanelPlace | undefined) => ReactNode
 }
 
-/** The open tool panels, kept clear of each other on the timer stage. */
+/** The open tool panels, kept clear of each other on the timer stage unless they may overlap. */
 export function ToolPanels({ tools, onNotify, render }: Props) {
-  const { panels, last, layouts, areaRef, place } = tools
+  const { panels, last, overlap, layouts, areaRef, place } = tools
   const startRef = useRef<HTMLSpanElement | null>(null)
   const [area, setArea] = useState<ToolPanelArea | null>(null)
 
@@ -53,7 +53,7 @@ export function ToolPanels({ tools, onNotify, render }: Props) {
   // `panels` is a new array on every render, so its content is the key.
   const key = panels.map(panel => `${panel.slot}:${panel.tool}`).join()
   // oxlint-disable-next-line react-hooks/exhaustive-deps
-  const arrangement = useMemo(() => area && arrangeToolPanels(panels, layouts, area, last), [area, key, layouts, last])
+  const arrangement = useMemo(() => area && arrangeToolPanels(panels, layouts, area, last, overlap), [area, key, layouts, last, overlap])
 
   const waiting = arrangement ? panels.filter(panel => !arrangement.has(panel.slot)) : []
   const notice = waiting.length === 0 ? null
@@ -72,7 +72,9 @@ export function ToolPanels({ tools, onNotify, render }: Props) {
       <span ref={startRef} className="tool-panel-area" aria-hidden="true" />
       {panels.map(panel => render(panel, arrangement ? {
         layout: arrangement.get(panel.slot) ?? null,
-        others: [...arrangement].filter(([slot]) => slot !== panel.slot).map(([, rect]) => rect),
+        layer: overlap ? toolPanelLayer(panel.slot) : undefined,
+        // Nothing stops a panel that may cover the others.
+        others: overlap ? [] : [...arrangement].filter(([slot]) => slot !== panel.slot).map(([, rect]) => rect),
         onMove: layout => place(panel.slot, layout, arrangement),
       } : undefined))}
     </>

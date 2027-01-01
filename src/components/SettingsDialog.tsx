@@ -978,6 +978,11 @@ function SettingsContent({
               ))}
             </div>
 
+            <SettingToggle id="tool-panel-overlap" testId="tool-panel-overlap-setting" label="Let tool panels overlap"
+              keywords="function tools floating windows cover stack on top apart"
+              description="Lets you put open tool panels on top of each other. When this is off, panels move apart so that none covers another."
+              {...toggle('toolPanelOverlap')} />
+
             <SettingSelect testId="ui-zoom" label="Interface zoom"
               options={[70, 80, 90, 100, 110, 125, 150].map(value => ({ value: String(value), label: `${value}%` }))}
               value={String(settings.uiZoomPercent)}

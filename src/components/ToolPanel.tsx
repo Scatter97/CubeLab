@@ -300,7 +300,10 @@ function TwistyCube({
 export interface ToolPanelPlace {
   /** `null` while there is no room for the panel, which stays open unseen. */
   layout: ToolPanelLayout | null
+  /** The panels this one stops at. */
   others: readonly ToolPanelLayout[]
+  /** Its height in the stack while panels may overlap. */
+  layer?: number
   onMove: (layout: ToolPanelLayout) => void
 }
 
@@ -438,7 +441,7 @@ export function ToolPanel({
   }, [cancelInteraction, stageSize])
 
   // A constrained viewport projects the preferred layout without replacing it.
-  // The panel may cover the timer, but never another tool panel.
+  // The panel may cover the timer, but another tool panel only if `place` allows it.
   const waiting = place?.layout === null
   const projected = place ? place.layout : layout && stageBounds
     ? clampToolPanelLayout(layout, stageBounds, minimum)
@@ -661,7 +664,8 @@ export function ToolPanel({
       } as CSSProperties : {
         left: renderedLayout.x, top: renderedLayout.y, right: 'auto', bottom: 'auto',
         width: renderedLayout.width, height: renderedLayout.height,
-      }) : panelId ? undefined : {
+        ...(place?.layer ? { '--tool-layer': place.layer } : {}),
+      } as CSSProperties) : panelId ? undefined : {
         minWidth: minimum.width, minHeight: minimum.height,
       }}>
 

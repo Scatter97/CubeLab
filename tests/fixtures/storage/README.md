@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v10.json` | Session collection schemas 1–10 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. v9 adds a phased session. v10 adds tags to a solve. |
-| `settings-v1.json` … `settings-v40.json` | Settings schemas 1–40 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. v34 turns keyboard shortcuts off. v35 chooses two cube colors. v36 has a blind setup with its own lettering, buffers and two words. v37 sets a practice goal. v38 turns the PB card message off and celebrates only an ao5 or ao12. v39 turns the Blindfolded tab off. v40 adds the interface language. |
+| `settings-v1.json` … `settings-v41.json` | Settings schemas 1–41 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. v34 turns keyboard shortcuts off. v35 chooses two cube colors. v36 has a blind setup with its own lettering, buffers and two words. v37 sets a practice goal. v38 turns the PB card message off and celebrates only an ao5 or ao12. v39 turns the Blindfolded tab off. v40 adds the interface language. v41 lets tool panels overlap. |
 | `sessions-v8-practice.json` | Variable cube, multiline relay and Diamond sessions, including csTimer source codes. Synthetic moves are abbreviated. |
 | `sessions-v8-ufo.json` | Retired UFO session with one local and one imported solve. |
 | `sessions-v7-fto.json` | Sessions v7 with the `fto` event: one local solve and one imported from csTimer. |
@@ -894,3 +894,17 @@ survives, and an older build that opens the data follows it again.
 - `src/lib/training/crossSet.test.ts` records both through the real controller and carries
   them through storage and a backup. The +2 rules, recovery, sync and downgrade notes of
   `training-v1-plus-two.json` apply unchanged.
+
+## Settings v41 safety review — overlapping tool panels
+
+- Version 41 adds `toolPanelOverlap` (default `false`). New installs, v1–40 records and
+  damaged values keep panels apart, as before. Storage keys, the IndexedDB layout and the
+  session and Training schemas do not change. The frozen v41 fixture covers the field and
+  all earlier fixtures still round-trip.
+- Changing the setting writes only the setting. Panel places keep their own keys and
+  format, and are still written only when the person moves or resizes a panel.
+- The existing checked migration, archive, failed-write, recovery and future-version tests
+  run against version 41. Settings never rewrite solve data.
+- Native v1 and complete Drive v1 backups carry the field with the other global settings.
+  Older backups have none and restore as `false`.
+- Before a downgrade, keep a full export. Older readers reject v41 and leave it unchanged.

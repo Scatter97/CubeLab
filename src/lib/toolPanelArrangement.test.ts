@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  arrangeToolPanels, limitToolPanelResize, nearestFreeLayout,
+  arrangeToolPanels, limitToolPanelResize, nearestFreeLayout, toolPanelLayer,
   type OpenToolPanel, type ToolPanelArea,
 } from './toolPanelArrangement'
 import { toolPanelMinimum, type ToolPanelLayout } from './toolPanelLayout'
@@ -84,6 +84,30 @@ describe('tool panel arrangement', () => {
       const hidden = open.map(({ slot }) => slot).filter((slot) => !placed.has(slot))
       const again = arrangeToolPanels(open, { ...layouts, ...Object.fromEntries(placed) }, place, hidden)
       for (const [slot, rect] of placed) expect(again.get(slot)).toEqual(rect)
+    }
+  })
+})
+
+describe('tool panels that may overlap', () => {
+  it('keeps every saved place, also on top of another, and inside a smaller stage', () => {
+    const layouts = { 0: box(300, 200), 1: box(320, 210, 200, 220), 2: box(320, 210, 200, 220) }
+    expect(Object.fromEntries(arrangeToolPanels(panels(3), layouts, area(1000, 700), [2], true))).toEqual(layouts)
+    const small = arrangeToolPanels(panels(3), layouts, area(320, 300), [], true)
+    expect(small.size).toBe(3)
+    for (const { x, y, width, height } of small.values()) {
+      expect(x + width).toBeLessThanOrEqual(320)
+      expect(y + height).toBeLessThanOrEqual(300)
+    }
+  })
+
+  it('starts like separate panels, and draws rows closer together when they do not fit', () => {
+    expect(arrangeToolPanels(panels(3), {}, area(1000, 700), [], true)).toEqual(arrangeToolPanels(panels(3), {}, area(1000, 700)))
+    const all = arrangeToolPanels(panels(TOOL_OPTIONS.length), {}, area(1000, 700), [], true)
+    expect(all.size).toBe(TOOL_OPTIONS.length)
+    for (const [slot, { y }] of all) {
+      const below = all.get(slot - 2)
+      if (below) expect(below.y - y).toBeGreaterThan(20)
+      if (below) expect(toolPanelLayer(slot)).toBeLessThan(toolPanelLayer(slot - 2))
     }
   })
 })

@@ -63,7 +63,12 @@ function loadLayouts(): ToolPanelLayouts {
  * A blindfolded tool keeps its place while another kind of session is open. It
  * is not drawn there, and comes back with the next blindfolded session.
  */
-export function useToolPanels(blindSession: boolean, onNotify: (message: string) => void = () => {}) {
+export function useToolPanels(
+  blindSession: boolean,
+  onNotify: (message: string) => void = () => {},
+  /** The Let tool panels overlap setting. */
+  overlap = false,
+) {
   const options = toolOptionsFor(blindSession)
   const [panels, setPanels] = useState(loadPanels)
   const [layouts, setLayouts] = useState(loadLayouts)
@@ -94,8 +99,8 @@ export function useToolPanels(blindSession: boolean, onNotify: (message: string)
   function fits(next: readonly Panel[], slot: number) {
     const area = areaRef.current
     if (!area) return true
-    const before = arrangeToolPanels(visible(panels), layouts, area, last)
-    const after = arrangeToolPanels(visible(next), layouts, area, last.filter(other => other !== slot))
+    const before = arrangeToolPanels(visible(panels), layouts, area, last, overlap)
+    const after = arrangeToolPanels(visible(next), layouts, area, last.filter(other => other !== slot), overlap)
     return after.has(slot) && [...before.keys()].every(shownSlot => after.has(shownSlot))
   }
 
@@ -156,7 +161,8 @@ export function useToolPanels(blindSession: boolean, onNotify: (message: string)
   function place(slot: number, layout: ToolPanelLayout, onScreen: ToolPanelArrangement) {
     const area = areaRef.current
     const changed = new Map([[slot, layout]])
-    if (area) {
+    // Overlapping panels never move each other, so there is nothing else to save.
+    if (area && !overlap) {
       const waiting = panels.map(panel => panel.slot).filter(other => !onScreen.has(other))
       const after = arrangeToolPanels(visible(panels), { ...layouts, [slot]: layout }, area, waiting)
       const others = [...onScreen].filter(([other]) => other !== slot)
@@ -174,6 +180,7 @@ export function useToolPanels(blindSession: boolean, onNotify: (message: string)
     panels: shown, add, open, close, select,
     openTools: shown.map(panel => panel.tool),
     last,
+    overlap,
     layouts,
     areaRef,
     place,

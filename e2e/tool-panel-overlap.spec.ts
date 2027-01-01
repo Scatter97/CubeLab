@@ -170,3 +170,81 @@ for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['csTime
     await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
   })
 }
+
+async function setOverlap(page: Page, on: boolean) {
+  await page.getByTestId('settings-button').click()
+  const dialog = page.getByRole('dialog', { name: 'Settings' })
+  await dialog.getByRole('searchbox').fill('tool panels overlap')
+  const control = dialog.getByTestId('tool-panel-overlap-setting')
+  await expect(control).toBeChecked({ checked: !on })
+  await control.click()
+  await expect(control).toBeChecked({ checked: on })
+  await page.keyboard.press('Escape')
+  if (await dialog.isVisible()) await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+}
+
+test('the setting lets panels overlap, and turning it off moves them apart until it is on again', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  await ready(page)
+  await addPanel(page)
+  await addPanel(page)
+  const right = page.locator('#tool-panel')
+  const left = page.locator('#tool-panel-2')
+  await setOverlap(page, true)
+  const target = (await right.boundingBox())!
+  const grip = (await left.getByTestId('tool-panel-drag-handle').boundingBox())!
+  await page.mouse.move(grip.x + 50, grip.y + 6)
+  await page.mouse.down()
+  await page.mouse.move(target.x + 10, target.y - 54, { steps: 8 })
+  await page.mouse.up()
+  const dropped = (await left.boundingBox())!
+  expect(dropped.x + dropped.width).toBeGreaterThan(target.x + 100)
+  expect(dropped.y + dropped.height).toBeGreaterThan(target.y + 100)
+  expect(await right.boundingBox()).toEqual(target)
+
+  // The panel in use is in front, in both directions.
+  const inFront = () => page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest('.tool-panel')?.id,
+    [target.x + 60, target.y + 60])
+  expect(await inFront()).toBe('tool-panel-2')
+  await page.mouse.click(target.x + target.width - 50, target.y + target.height - 40)
+  await expect.poll(inFront).toBe('tool-panel')
+  await page.keyboard.press('Escape')
+
+  await page.reload()
+  await ready(page)
+  await expect.poll(() => left.boundingBox()).toEqual(dropped)
+  const saved = () => page.evaluate((key) => [localStorage.getItem(key), localStorage.getItem(`${key}:2`)], LAYOUT)
+  const before = await saved()
+  await setOverlap(page, false)
+  expect(Object.keys(await panelsApart(page))).toHaveLength(2)
+  expect(await saved()).toEqual(before)
+  await setOverlap(page, true)
+  await expect.poll(() => left.boundingBox()).toEqual(dropped)
+  expect(await right.boundingBox()).toEqual(target)
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+})
+
+test('with overlap on, every tool opens and every header stays in reach', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.addInitScript(() => localStorage.setItem('cubelab:settings:v1', JSON.stringify({
+    version: 41, settings: { inspectionEnabled: false, toolPanelOverlap: true },
+  })))
+  await page.goto('/')
+  await ready(page)
+  const add = page.getByTestId('current-tool-button')
+  const panels = page.getByTestId('tool-panel')
+  for (let open = 1; await add.isEnabled(); open += 1) {
+    await add.click()
+    await expect(panels).toHaveCount(open)
+  }
+  expect(await panels.count()).toBeGreaterThanOrEqual(15)
+  // The newest panel is in front, over the ones below it, until another is used.
+  await page.locator('#tool-panel').getByTestId('tool-panel-drag-handle').click()
+  for (const close of await panels.getByTestId('tool-panel-close').all()) await close.click({ trial: true })
+  await page.setViewportSize({ width: 960, height: 560 })
+  for (const panel of await panels.all()) await expect(panel).toBeVisible()
+  await expect(page.locator('.toast')).toHaveCount(0)
+  await expect(page.locator(TIMER)).toHaveAttribute('data-phase', 'idle')
+})

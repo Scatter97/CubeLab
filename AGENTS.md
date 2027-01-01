@@ -50,7 +50,7 @@ configurable trimmed statistics, the compact Time Trend/PB cards, the lazy
 Analytics dashboard, the Training workspace (cross, F2L, VLS, OLL, PLL, COLL, ZBLL, 1LLL), practice goals with a daily mix, floating scramble/chart
 tools, native JSON/checked-gzip backup, additive csTimer import, optional solve
 and Training Drive sync, light/dark/system themes and an offline-capable PWA.
-Sessions use schema **v10**; settings use **v40**; Training remains **v1**. Storage-key
+Sessions use schema **v10**; settings use **v41**; Training remains **v1**. Storage-key
 suffixes remain `v1`; do not confuse key names with payload schema versions.
 
 | Area | Owner |
@@ -87,7 +87,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Weekly recap button and window | `src/lib/weeklyRecap.ts`, `src/lib/weeklyRecapNotice.ts`, `src/hooks/useWeeklyRecap.ts`, `src/components/WeeklyRecapDialog.tsx`, `e2e/weekly-recap.spec.ts` |
 | Training workspace, calibration, reports and persistence | `src/lib/training/`, `src/hooks/useTraining.ts`, `src/components/TrainingPage.tsx`, `src/components/training/` |
 | Events, official scrambles, pasted lists and visualizations | `src/lib/events.ts`, `src/lib/scramble.ts`, `src/lib/scrambleList.ts`, `src/components/ToolPanel.tsx`, `src/components/ConfirmTimeTool.tsx` |
-| Tool panel places, kept from overlapping | `src/lib/toolPanelArrangement.ts`, `src/hooks/useToolPanels.ts`, `src/components/ToolPanels.tsx`, `e2e/tool-panel-overlap.spec.ts` |
+| Tool panel places, kept from overlapping unless the setting allows it | `src/lib/toolPanelArrangement.ts`, `src/hooks/useToolPanels.ts`, `src/components/ToolPanels.tsx`, `e2e/tool-panel-overlap.spec.ts` |
 | Repeatable (seeded) scrambles and their version | `src/lib/scrambleSeed.ts`, `src/lib/seededRandom.ts`, `src/lib/seededSearchWorker.ts`, `src/hooks/useScrambleSeed.ts`, `src/components/SeededScramblesTool.tsx`, `e2e/scramble-seed.spec.ts` |
 | Scramble sheet tool | `src/lib/scrambleSheet.ts`, `src/components/ScrambleSheetTool.tsx` |
 | Cross and x-cross solver tool | `src/lib/crossSolver.ts`, `src/lib/crossSolverClient.ts`, `src/lib/crossSolverWorker.ts`, `src/components/CrossSolverTool.tsx`, `e2e/cross-solver.spec.ts` |

@@ -5,6 +5,8 @@
  * free. Otherwise the panel takes the nearest free spot, then a smaller size,
  * then every panel gets smaller. One that still has no room waits unseen. The
  * result is only shown: saved places change when the person moves something.
+ *
+ * With Let tool panels overlap on, every panel has its own place instead.
  */
 import {
   clampToolPanelLayout,
@@ -105,8 +107,14 @@ export function limitToolPanelResize(
   return best
 }
 
-/** Panels start in the bottom corners, right first, and then above those. */
-function startLayout({ slot, tool }: OpenToolPanel, rows: number, area: ToolPanelArea): ToolPanelLayout {
+/** Rows of starting places, two panels in each. */
+const toolPanelRow = (slot: number) => Math.floor(slot / 2)
+
+/**
+ * Panels start in the bottom corners, right first, and then above those. Where
+ * they may overlap, rows that do not fit are drawn closer together.
+ */
+function startLayout({ slot, tool }: OpenToolPanel, rows: number, area: ToolPanelArea, overlap: boolean): ToolPanelLayout {
   const { stage, start, phone } = area
   const minimum = toolPanelMinimum(tool)
   const bottom = start.y + start.height
@@ -117,9 +125,16 @@ function startLayout({ slot, tool }: OpenToolPanel, rows: number, area: ToolPane
   )
   const width = Math.max(minimum.width, phone ? Math.min(stage.width / 4, PANEL_WIDTH) : PANEL_WIDTH)
   const height = Math.max(minimum.height, isCompactTool(tool) ? 0 : Math.floor(rowHeight))
+  const row = toolPanelRow(slot)
+  const fullStep = Math.floor(rowHeight) + TOOL_PANEL_GAP
+  const step = overlap && rows > 1
+    ? Math.min(fullStep, Math.max(0, Math.floor((start.height - rowHeight) / (rows - 1))))
+    : fullStep
+  // A small tool keeps its header level with its row, clear of the row below.
+  const lift = row > 0 ? Math.max(0, Math.min(Math.floor(rowHeight) - height, fullStep - step)) : 0
   return {
     x: slot % 2 ? start.x : start.x + start.width - width,
-    y: Math.max(0, bottom - Math.floor(slot / 2) * (Math.floor(rowHeight) + TOOL_PANEL_GAP) - height),
+    y: Math.max(0, bottom - row * step - lift - height),
     width,
     height,
   }
@@ -146,16 +161,19 @@ export function arrangeToolPanels(
   area: ToolPanelArea,
   /** Slots that only take room the others leave, so that none moves for them. */
   last: readonly number[] = [],
+  /** Panels may cover each other, so all of them have room. */
+  overlap = false,
 ): ToolPanelArrangement {
   const { stage } = area
   const first = panels.filter((panel) => !last.includes(panel.slot))
   const inOrder = [...first, ...panels.filter((panel) => last.includes(panel.slot))]
-  const rows = 1 + Math.floor(Math.max(0, ...panels.map((panel) => panel.slot)) / 2)
+  const rows = 1 + toolPanelRow(Math.max(0, ...panels.map((panel) => panel.slot)))
   const wanted = inOrder.map((panel) => {
     const minimum = toolPanelMinimum(panel.tool)
-    const layout = layouts[panel.slot] ?? startLayout(panel, rows, area)
+    const layout = layouts[panel.slot] ?? startLayout(panel, rows, area, overlap)
     return { slot: panel.slot, minimum, layout: clampToolPanelLayout(layout, stage, minimum) }
   })
+  if (overlap) return new Map(wanted.map(({ slot, layout }) => [slot, layout]))
 
   const attempt = (largest: number, packed = false) => {
     const placed = new Map<number, ToolPanelLayout>()
@@ -185,6 +203,11 @@ export function arrangeToolPanels(
     if (firstPlaced(next) > firstPlaced(best)) best = next
   }
   return best
+}
+
+/** Overlapping panels: lower rows are drawn over the ones above, which keeps every header in reach. */
+export function toolPanelLayer(slot: number): number {
+  return Math.max(4, 11 - toolPanelRow(slot))
 }
 
 export function sameLayout(a: ToolPanelLayout | undefined, b: ToolPanelLayout | undefined): boolean {

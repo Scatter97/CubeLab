@@ -425,7 +425,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   const trainingLifecycleLocked = Boolean(requiredReport || trainingIdle || trainingEndRequest)
   const [trainingArchive, setTrainingArchive] = useState<TrainingArchiveRequest | null>(null)
   const [trainingModalOpen, setTrainingModalOpen] = useState(false)
-  const tools = useToolPanels(isBlindfoldedEvent(activeEvent), message => showToast({ message }))
+  const tools = useToolPanels(
+    isBlindfoldedEvent(activeEvent), message => showToast({ message }), settings.toolPanelOverlap,
+  )
   const [blindSetupOpen, setBlindSetupOpen] = useState(false)
   const setBlindSetup = useCallback((blind: BlindSetup) => updateSettings({ blind }), [updateSettings])
   const addToolRef = useRef<HTMLButtonElement>(null)

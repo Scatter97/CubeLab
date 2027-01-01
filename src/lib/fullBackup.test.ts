@@ -137,6 +137,8 @@ describe('complete backup format', () => {
     }
     expect(resealed.data.settings.uiLanguage).toBe('system')
     delete resealed.data.settings.uiLanguage
+    expect(resealed.data.settings.toolPanelOverlap).toBe(false)
+    delete resealed.data.settings.toolPanelOverlap
     expect(resealed.data.settings.analytics.sections.pop()).toEqual({ id: 'breakdown', visible: true, wide: false })
     expect(resealed.data).toEqual(file.data)
     expect(await sha256Hex(new TextEncoder().encode(canonicalJson(resealed.data))))

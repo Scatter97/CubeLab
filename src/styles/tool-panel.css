@@ -6,7 +6,8 @@
 }
 
 /* Floating tools start in the two bottom corners. Dragging or resizing one
-   saves its place. src/lib/toolPanelArrangement.ts keeps them apart. */
+   saves its place. src/lib/toolPanelArrangement.ts keeps them apart
+   unless Let tool panels overlap is on. */
 
 .timer-stage {
   --draw-panel-width: 220px;
@@ -17,7 +18,7 @@
   position: absolute;
   right: var(--draw-panel-gap);
   bottom: var(--draw-panel-gap);
-  z-index: 3;
+  z-index: var(--tool-layer, 3);
   display: flex;
   transition: opacity 180ms ease;
   flex-direction: column;
@@ -56,7 +57,8 @@
 }
 
 /* The PG3D canvas lives just above its panel at 13. The menu of a
-   panel in use must cover the canvas too. */
+   panel in use, or the whole panel where panels may overlap, must cover the
+   canvas too. */
 .timer-stage .tool-panel[data-tool='drawScramble'][data-mode='3d'] {
   z-index: 12;
 }

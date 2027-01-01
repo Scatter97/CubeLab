@@ -162,4 +162,21 @@ describe('floating tool panels', () => {
     act(() => result.current.place(0, first, new Map([[0, moved], [1, aside]])))
     expect(JSON.parse(localStorage.getItem(`${layoutKey}:2`)!)).toEqual(aside)
   })
+
+  it('opens every tool and saves only the moved panel where panels may overlap', () => {
+    const notify = vi.fn()
+    const { result } = renderHook(() => useToolPanels(false, notify, true))
+    result.current.areaRef.current = area
+    for (let i = 0; i < TOOL_OPTIONS.length; ++i) act(() => result.current.add())
+    expect(result.current.allOpen).toBe(true)
+    act(() => result.current.close(0))
+    act(() => result.current.open('crossSolver'))
+    expect(notify).not.toHaveBeenCalled()
+    const covering = { x: 20, y: 20, width: 220, height: 250 }
+    act(() => result.current.place(1, covering, new Map(result.current.panels.map(({ slot }) =>
+      [slot, { x: 0, y: 0, width: 200, height: 200 }]))))
+    expect(JSON.parse(localStorage.getItem(`${layoutKey}:2`)!)).toEqual(covering)
+    expect(localStorage.getItem(layoutKey)).toBeNull()
+    expect(localStorage.getItem(`${layoutKey}:3`)).toBeNull()
+  })
 })

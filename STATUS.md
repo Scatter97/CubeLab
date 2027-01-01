@@ -5,6 +5,20 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## A setting for overlapping tool panels — 2027-01-01 (not released)
+
+**Settings → Appearance → Let tool panels overlap** (`toolPanelOverlap`, off by default) lets panels
+cover each other: every panel keeps its own place, none is refused or hidden, and the one in use is
+in front. New panels that do not fit start in closer rows that leave their headers clear. Turning it
+off moves panels apart on screen without changing saved places, so turning it on again restores them
+unless one was moved meanwhile. Settings become schema **v41**; the safety review is in
+`tests/fixtures/storage/README.md`.
+
+**Verification** — typecheck, lint (0 errors), the full Vitest suite (2,957), `check:data` (429) and
+the build pass. Chromium passes `tool-panel-overlap`, `tools`, `settings-redesign`,
+`cstimer-layout`, `phone-layout` and `accessibility`; Firefox passes `tool-panel-overlap`. Looked at
+in light at 1280x800 and 390x844. Not run: WebKit, the other Playwright specs and a real phone.
+
 ## The PB card as a staircase — 2027-01-01 (0.42.270101:0)
 
 The owner picked the new PB card from mockups and asked for only "x seconds faster" and the theme's
