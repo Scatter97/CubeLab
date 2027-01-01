@@ -1,9 +1,20 @@
 # CubeLab status
 
-**Updated:** 2026-12-31. Release `0.39.261231:0`. This is the current implementation/verification record
+**Updated:** 2027-01-01. Release `0.40.270101:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Exact date and time in the solve menu — 2027-01-01 (0.40.270101:0)
+
+Every solve menu shows when the solve was done, to the second, on its own line (`SolveHistory.tsx`).
+The one-line views keep the age for solves under a week old (`formatAge` in `format.ts`). The
+detailed list's date tooltip also has seconds. No storage or backup format changes.
+
+**Verification** — typecheck, lint (0 errors), `check:data` and the full Vitest suite pass.
+Chromium passes `solve-tags`, `cstimer-solves`, `phased-sessions` and
+`pb-card`. Looked at in light at 1280 and 320 px wide. Not run: Firefox, WebKit, the other
+Playwright specs and a real phone.
 
 ## Three rows on the Blindfolded page — 2026-12-31 (0.39.261231:0)
 

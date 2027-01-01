@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.40.270101:0",
+    "title": "Exact date and time in the solve menu",
+    "changes": [
+      "A solve's menu now shows the exact date and time you did it, to the second, in every Solves panel style.",
+      "In the Averages and Pace styles, the menu still shows the age of solves from the last week, such as 2h ago. Older solves show the full date with the year."
+    ]
+  },
+  {
     "version": "0.39.261231:0",
     "title": "A new Blindfolded page",
     "changes": [
