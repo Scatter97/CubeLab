@@ -367,9 +367,13 @@ including interaction rules, settings defaults, session overrides and persistenc
   takes. **Memo** shows a whole 3×3 or 5–30 random pairs to remember, then you type
   them back; memo and recall are timed separately and missed pairs are marked.
   **Timed solves** opens your latest session that times memo and execution separately,
-  or makes one, and shows the mean of each over the last 12 solves. Practice results
-  stay on this browser. The default desktop page fits the window. The csTimer layout
-  keeps the dock and puts a short practice note under it.
+  or makes one, and shows the mean of each over the last 12 solves. Each practice is a
+  row: its controls, then its results. Letter pairs lists your weakest pairs, and Memo
+  and Timed solves draw the last 12 results as bars split in two. Memo shows results for
+  the chosen kind only. Before the first result, a row shows an example. Practice
+  results stay on this browser. The default desktop page fills the window, and narrow
+  screens stack each row. The csTimer layout keeps the dock and puts a short practice
+  note under it.
 - **Analytics dashboard** opened from the header **Analytics** tab. Global event,
   session, date-range, latest-count, penalty, and tag filters drive overview cards,
   time and average progression, historical PBs, a clickable distribution,

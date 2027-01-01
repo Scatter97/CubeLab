@@ -148,7 +148,7 @@ test('practices pairs and a memo, then opens a session that times both parts', a
   const total = memo.Corners.length + memo.Edges.length
   await expect(trainer.getByRole('status')).toHaveText(`${total} of ${total} pairs right`)
   await trainer.getByRole('button', { name: 'Done' }).click()
-  await expect(trainer.getByRole('cell', { name: `${total} of ${total} pairs` })).toBeVisible()
+  await expect(trainer.getByRole('cell', { name: `${total}/${total}` })).toHaveCount(1)
 
   await trainer.getByRole('button', { name: 'Open in Timer' }).click()
   await expect(phase(page)).toBeVisible()
@@ -192,4 +192,26 @@ test('keeps the Blindfolded tab off until Settings turns it on', async ({ page }
   await page.keyboard.press('Escape')
   await page.getByTestId('blind-nav').click()
   await expect(page.getByTestId('blind-trainer')).toBeVisible()
+})
+
+test('shows the practices as three rows that fill the window and stack on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open(page, '333', null)
+  await page.getByTestId('blind-nav').click()
+  const rows = page.locator('.blind-trainer-row')
+  await expect(rows).toHaveCount(3)
+  const boxes = () => rows.evaluateAll((all) => all.map((row) => {
+    const { top, bottom, width } = row.getBoundingClientRect()
+    return { top, bottom, width, side: getComputedStyle(row).flexDirection }
+  }))
+  const desktop = await boxes()
+  expect(desktop.map(({ side }) => side)).toEqual(['row', 'row', 'row'])
+  expect(desktop[2]!.bottom).toBeGreaterThan(860)
+  expect(desktop[2]!.bottom).toBeLessThanOrEqual(900)
+
+  await page.setViewportSize({ width: 360, height: 740 })
+  await expect.poll(async () => (await boxes()).map(({ side }) => side)).toEqual(['column', 'column', 'column'])
+  expect(await page.getByTestId('blind-trainer').evaluate((main) => main.scrollWidth <= main.clientWidth)).toBe(true)
+  const start = await page.getByRole('button', { name: 'Practice pairs' }).boundingBox()
+  expect(start!.height).toBeGreaterThanOrEqual(44)
 })

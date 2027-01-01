@@ -9,7 +9,7 @@ import { PIECE_LABELS } from '../../lib/blind/scrambleMemo'
 import { wordFor } from '../../lib/blind/words'
 import { getEventLabel } from '../../lib/events'
 import { formatOptionalTime, formatSolveCount, formatTime } from '../../lib/format'
-import { phaseMeans, sessionPhases } from '../../lib/phases'
+import { phaseMeans, phaseTimes, sessionPhases } from '../../lib/phases'
 import type { BlindSetup, PuzzleEvent, Session } from '../../types'
 import { ArrowLeftIcon } from '../Icons'
 import { Select } from '../Select'
@@ -20,13 +20,19 @@ import { WordInput } from './WordInput'
 import './blind.css'
 
 const ROUND_PAIRS = 20
-const RECENT_MEMOS = 8
+const RECENT_MEMOS = 12
+const WEAKEST_PAIRS = 10
 const TIMED_SOLVES = 12
 const TIMED_EVENTS = ['333bf', '444bf', '555bf', '333mbf'] as const satisfies readonly PuzzleEvent[]
 const MEMO_KINDS = [
   { value: 'cube', label: 'A whole 3×3' },
   ...[5, 10, 15, 20, 30].map((count) => ({ value: String(count), label: `${count} random pairs` })),
 ]
+
+/** Pairs with plain words, for the page before the first round. */
+const EXAMPLE_PAIRS = ['CB', 'DG', 'FH', 'RO', 'SN', 'TG', 'PA', 'MN', 'KI']
+
+const memoKindOf = (memo: MemoResult) => (memo.kind === 'cube' ? 'cube' : String(memo.pairs))
 
 interface MemoPart { label: string | null; letters: string }
 
@@ -53,7 +59,11 @@ export default function BlindTrainer({
   const [practice, setPractice] = useState(loadPractice)
   const [round, setRound] = useState<Round | null>(null)
   const [drill, setDrill] = useState('weakest')
-  const [memoKind, setMemoKind] = useState('cube')
+  // Starts with what was practiced last, so its results are on the page.
+  const [memoKind, setMemoKind] = useState(() => {
+    const last = practice.memos[0]
+    return last && MEMO_KINDS.some(({ value }) => value === memoKindOf(last)) ? memoKindOf(last) : 'cube'
+  })
   const [event, setEvent] = useState<PuzzleEvent>('333bf')
   const letters = useMemo(() => (setup ? lettersOf(setup) : []), [setup])
   // The chosen letter may since have been replaced in the lettering.
@@ -98,42 +108,54 @@ export default function BlindTrainer({
       onAgain={startMemo} onDone={() => setRound(null)} />
   ) : (
     <div className="blind-trainer-cards">
-      <Card className="panel blind-trainer-card" aria-labelledby="blind-pairs-title">
-        <h2 id="blind-pairs-title">Letter pairs</h2>
-        <p>See a pair, think of its word, then check yourself. {ROUND_PAIRS} pairs a round.</p>
-        <div className="blind-trainer-field">
-          <span>Pairs</span>
-          <Select ariaLabel="Pairs to practice" testId="blind-drill-pairs" value={chosenDrill} onChange={setDrill}
-            options={[
-              { value: 'weakest', label: 'Weakest first' },
-              { value: 'any', label: 'Any pair' },
-              ...letters.map((letter) => ({ value: letter, label: `Starting with ${letter}` })),
-            ]} />
+      <Card className="panel blind-trainer-row" aria-labelledby="blind-pairs-title">
+        <div className="blind-trainer-controls">
+          <h2 id="blind-pairs-title">Letter pairs</h2>
+          <p>See a pair, think of its word, then check yourself. {ROUND_PAIRS} pairs a round.</p>
+          <div className="blind-trainer-start">
+            <div className="blind-trainer-field">
+              <span>Pairs</span>
+              <Select ariaLabel="Pairs to practice" testId="blind-drill-pairs" value={chosenDrill} onChange={setDrill}
+                options={[
+                  { value: 'weakest', label: 'Weakest first' },
+                  { value: 'any', label: 'Any pair' },
+                  ...letters.map((letter) => ({ value: letter, label: `Starting with ${letter}` })),
+                ]} />
+            </div>
+            <Button type="button" className="button button-primary" onClick={startPairs}>Practice pairs</Button>
+          </div>
         </div>
-        <Button type="button" className="button button-primary" onClick={startPairs}>Practice pairs</Button>
         <PairStatistics practice={practice} letters={letters} words={setup.words} />
       </Card>
 
-      <Card className="panel blind-trainer-card" aria-labelledby="blind-memo-title">
-        <h2 id="blind-memo-title">Memo</h2>
-        <p>Remember the pairs, then type them back. Memo and recall are timed separately.</p>
-        <div className="blind-trainer-field">
-          <span>Remember</span>
-          <Select ariaLabel="What to remember" testId="blind-memo-kind" value={memoKind} onChange={setMemoKind} options={MEMO_KINDS} />
+      <Card className="panel blind-trainer-row" aria-labelledby="blind-memo-title">
+        <div className="blind-trainer-controls">
+          <h2 id="blind-memo-title">Memo</h2>
+          <p>Remember the pairs, then type them back. Memo and recall are timed separately.</p>
+          <div className="blind-trainer-start">
+            <div className="blind-trainer-field">
+              <span>Remember</span>
+              <Select ariaLabel="What to remember" testId="blind-memo-kind" value={memoKind} onChange={setMemoKind} options={MEMO_KINDS} />
+            </div>
+            <Button type="button" className="button button-primary" onClick={startMemo}>Practice memo</Button>
+          </div>
         </div>
-        <Button type="button" className="button button-primary" onClick={startMemo}>Practice memo</Button>
-        <RecentMemos memos={practice.memos} />
+        <RecentMemos memos={practice.memos} kind={memoKind} letters={letters} words={setup.words} />
       </Card>
 
-      <Card className="panel blind-trainer-card" aria-labelledby="blind-solves-title">
-        <h2 id="blind-solves-title">Timed solves</h2>
-        <p>Solve in the Timer. Stop once when your memo is done and again when the cube is.</p>
-        <div className="blind-trainer-field">
-          <span>Event</span>
-          <Select ariaLabel="Blindfolded event" testId="blind-solve-event" value={event} onChange={setEvent}
-            options={TIMED_EVENTS.map((id) => ({ value: id, label: getEventLabel(id) }))} />
+      <Card className="panel blind-trainer-row" aria-labelledby="blind-solves-title">
+        <div className="blind-trainer-controls">
+          <h2 id="blind-solves-title">Timed solves</h2>
+          <p>Solve in the Timer. Stop once when your memo is done and again when the cube is.</p>
+          <div className="blind-trainer-start">
+            <div className="blind-trainer-field">
+              <span>Event</span>
+              <Select ariaLabel="Blindfolded event" testId="blind-solve-event" value={event} onChange={setEvent}
+                options={TIMED_EVENTS.map((id) => ({ value: id, label: getEventLabel(id) }))} />
+            </div>
+            <Button type="button" className="button button-primary" onClick={() => onTimeSolves(event)}>Open in Timer</Button>
+          </div>
         </div>
-        <Button type="button" className="button button-primary" onClick={() => onTimeSolves(event)}>Open in Timer</Button>
         <SolvePhases sessions={sessions} event={event} />
       </Card>
     </div>
@@ -167,40 +189,152 @@ function Numbers({ items }: { items: readonly (readonly [label: string, value: s
   )
 }
 
+/** The right side of a row before its first result: what the practice is about. */
+function RowIntro({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
+  return (
+    <div className="blind-trainer-results is-intro">
+      <div className="blind-trainer-about"><h3>{title}</h3><p>{text}</p></div>
+      {children ? <div className="blind-trainer-detail">{children}</div> : null}
+    </div>
+  )
+}
+
+function PairTiles({ pairs, words }: { pairs: readonly string[]; words: BlindSetup['words'] }) {
+  return (
+    <ul className="blind-trainer-pairs">
+      {pairs.map((pair) => <li key={pair}><b>{pair}</b><small>{wordFor(pair, words) || 'No word'}</small></li>)}
+    </ul>
+  )
+}
+
+/** The plain examples, or other pairs with a word when the person uses other letters. */
+function examplePairs(letters: readonly string[], words: BlindSetup['words']): string[] {
+  const usable = (pair: string) => Boolean(wordFor(pair, words))
+  const pairs = allPairs(letters)
+  const examples = EXAMPLE_PAIRS.filter((pair) => pairs.includes(pair) && usable(pair))
+  return examples.length === EXAMPLE_PAIRS.length ? examples : pairs.filter(usable).slice(0, EXAMPLE_PAIRS.length)
+}
+
+interface Bar {
+  key: string | number
+  label: string
+  missed?: boolean
+  title: string
+  times: readonly [first: number, second: number]
+}
+
+/** Two times for each result, stacked. The oldest is on the left. A hidden table holds the same numbers. */
+function TimeBars({ caption, labels, names, bars }: {
+  caption: string
+  /** What the labels above the bars say. They show only where there is room. */
+  labels?: string
+  names: readonly [string, string]
+  bars: readonly Bar[]
+}) {
+  const longest = Math.max(1, ...bars.map(({ times }) => times[0] + times[1]))
+  return (
+    <>
+      <div className="blind-trainer-legend">
+        <span>{caption}{labels ? <span className="blind-trainer-labels">, {labels}</span> : null}</span>
+        {names.map((name) => <span key={name}><i aria-hidden="true" />{name}</span>)}
+      </div>
+      <div className="blind-trainer-bars" aria-hidden="true">
+        {bars.map(({ key, label, missed, title, times }) => (
+          <div key={key} title={title}>
+            <span className={missed ? 'is-missed' : undefined}>{label}</span>
+            <div>
+              <i style={{ height: `${(times[1] / longest) * 100}%` }} />
+              <i style={{ height: `${(times[0] / longest) * 100}%` }} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <table className="sr-only">
+        <caption>{caption}</caption>
+        <thead><tr>{names.map((name) => <th key={name} scope="col">{name}</th>)}<th scope="col">Result</th></tr></thead>
+        <tbody>
+          {bars.map(({ key, label, times }) => (
+            <tr key={key}><td>{formatTime(times[0])}</td><td>{formatTime(times[1])}</td><td>{label}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  )
+}
+
 function PairStatistics({ practice, letters, words }: { practice: BlindPractice; letters: readonly string[]; words: BlindSetup['words'] }) {
   const pairs = allPairs(letters)
   const seen = pairs.filter((pair) => practice.pairs[pair])
-  if (!seen.length) return <p>No pairs practiced yet.</p>
+  if (!seen.length) {
+    const examples = examplePairs(letters, words).slice(0, 8)
+    return examples.length ? (
+      <RowIntro title="Some of the words" text="Pairs start with a word. Change any of them in Lettering and buffers.">
+        <PairTiles pairs={examples} words={words} />
+      </RowIntro>
+    ) : <RowIntro title="No words yet" text="Add a word for each pair in Lettering and buffers, or during a round." />
+  }
   const results = seen.map((pair) => practice.pairs[pair]!)
   const times = results.flatMap(({ meanMs }) => (meanMs === null ? [] : [meanMs]))
   const total = results.reduce((sum, result) => sum + result.seen, 0)
   const known = total - results.reduce((sum, result) => sum + result.missed, 0)
-  const weakest = [...seen].sort((a, b) => weakness(practice.pairs[b]) - weakness(practice.pairs[a])).slice(0, 5)
+  const weakest = [...seen].sort((a, b) => weakness(practice.pairs[b]) - weakness(practice.pairs[a])).slice(0, WEAKEST_PAIRS)
   return (
-    <>
+    <div className="blind-trainer-results">
       <Numbers items={[
         ['Practiced', `${seen.length} of ${pairs.length}`],
         ['Known', `${Math.round((known / total) * 100)}%`],
         ['Mean time', formatOptionalTime(times.length ? times.reduce((sum, ms) => sum + ms, 0) / times.length : null)],
       ]} />
-      <p>Weakest: {weakest.map((pair) => `${pair} (${wordFor(pair, words) || 'no word'})`).join(', ')}</p>
-    </>
+      <div className="blind-trainer-detail">
+        <h3>Weakest pairs</h3>
+        <PairTiles pairs={weakest} words={words} />
+      </div>
+    </div>
   )
 }
 
-function RecentMemos({ memos }: { memos: readonly MemoResult[] }) {
-  if (!memos.length) return <p>No memos practiced yet.</p>
+function RecentMemos({ memos, kind, letters, words }: {
+  memos: readonly MemoResult[]
+  kind: string
+  letters: readonly string[]
+  words: BlindSetup['words']
+}) {
+  const recent = memos.filter((memo) => memoKindOf(memo) === kind).slice(0, RECENT_MEMOS)
+  if (!recent.length) {
+    const examples = examplePairs(letters, words)
+    return kind === 'cube' ? (
+      <RowIntro title="What you will see" text="The corners and edges of a mixed cube, as pairs. Hide the words to make it harder.">
+        {examples.length ? <>
+          <h3>Corners</h3>
+          <PairTiles pairs={examples.slice(0, 3)} words={words} />
+          <h3>Edges</h3>
+          <PairTiles pairs={examples.slice(3)} words={words} />
+        </> : null}
+      </RowIntro>
+    ) : (
+      <RowIntro title="What you will see" text={`${kind} random pairs in a row. Hide the words to make it harder.`}>
+        {examples.length ? <PairTiles pairs={examples.slice(0, 5)} words={words} /> : null}
+      </RowIntro>
+    )
+  }
+  const sum = (value: (memo: MemoResult) => number) => recent.reduce((total, memo) => total + value(memo), 0)
   return (
-    <table>
-      <thead><tr><th scope="col">Memo</th><th scope="col">Recall</th><th scope="col">Right</th></tr></thead>
-      <tbody>
-        {memos.slice(0, RECENT_MEMOS).map((memo) => (
-          <tr key={memo.at} title={`${new Date(memo.at).toLocaleString()}, ${memo.kind === 'cube' ? 'whole 3×3' : 'random pairs'}`}>
-            <td>{formatTime(memo.memoMs)}</td><td>{formatTime(memo.recallMs)}</td><td>{memo.right} of {memo.pairs} pairs</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="blind-trainer-results">
+      <Numbers items={[
+        ['Mean memo', formatTime(sum((memo) => memo.memoMs) / recent.length)],
+        ['Mean recall', formatTime(sum((memo) => memo.recallMs) / recent.length)],
+        ['Pairs right', `${sum((memo) => memo.right)} of ${sum((memo) => memo.pairs)}`],
+      ]} />
+      <div className="blind-trainer-detail">
+        <TimeBars caption={recent.length === 1 ? 'Last memo' : `Last ${recent.length} memos`} labels="pairs right" names={['Memo', 'Recall']}
+          bars={[...recent].reverse().map((memo) => ({
+            key: memo.at,
+            label: `${memo.right}/${memo.pairs}`,
+            title: `${new Date(memo.at).toLocaleString()}: memo ${formatTime(memo.memoMs)}, recall ${formatTime(memo.recallMs)}`,
+            times: [memo.memoMs, memo.recallMs],
+          }))} />
+      </div>
+    </div>
   )
 }
 
@@ -210,17 +344,39 @@ const timesMemo = (session: Session, event: PuzzleEvent) => session.event === ev
 function SolvePhases({ sessions, event }: { sessions: readonly Session[]; event: PuzzleEvent }) {
   const recent = useMemo(() => sessions.filter((session) => timesMemo(session, event)).flatMap((session) => session.solves)
     .sort((a, b) => b.createdAt - a.createdAt).slice(0, TIMED_SOLVES), [event, sessions])
-  if (!recent.length) return <p>No solves with a separate memo time yet.</p>
+  if (!recent.length) return (
+    <RowIntro title="One solve, two times" text="Your means show here after your first solve.">
+      <div className="blind-trainer-split">
+        <div><b>Memo</b><b>Execution</b></div>
+        <div><span>Start</span><span>Stop once</span><span>Stop again</span></div>
+      </div>
+    </RowIntro>
+  )
   const means = phaseMeans(recent, 2)
+  const bars = [...recent].reverse().flatMap((solve): Bar[] => {
+    const times = phaseTimes(solve, 2)
+    if (!times) return []
+    const [memo, execution] = times as [number, number]
+    const dnf = solve.penalty === 'dnf'
+    return [{
+      key: solve.id,
+      label: dnf ? 'DNF' : `${formatTime(solve.rawMs)}${solve.penalty === '+2' ? '+2' : ''}`,
+      missed: dnf,
+      title: `${new Date(solve.createdAt).toLocaleString()}: memo ${formatTime(memo)}, execution ${formatTime(execution)}`,
+      times: [memo, execution],
+    }]
+  })
   return (
-    <>
+    <div className="blind-trainer-results">
       <Numbers items={[
-        ['Memo', formatOptionalTime(means?.[0] ?? null)],
-        ['Execution', formatOptionalTime(means?.[1] ?? null)],
+        ['Mean memo', formatOptionalTime(means?.[0] ?? null)],
+        ['Mean execution', formatOptionalTime(means?.[1] ?? null)],
         ['Solved', `${recent.filter((solve) => solve.penalty !== 'dnf').length} of ${recent.length}`],
       ]} />
-      <p>Means of the last {formatSolveCount(recent.length)}, without DNFs.</p>
-    </>
+      <div className="blind-trainer-detail">
+        <TimeBars caption={`Last ${formatSolveCount(recent.length)}. Means leave out DNFs.`} names={['Memo', 'Execution']} bars={bars} />
+      </div>
+    </div>
   )
 }
 

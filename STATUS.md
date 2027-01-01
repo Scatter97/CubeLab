@@ -1,9 +1,25 @@
 # CubeLab status
 
-**Updated:** 2026-12-30. Release `0.38.261230:0`. This is the current implementation/verification record
+**Updated:** 2026-12-31. Release `0.39.261231:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Three rows on the Blindfolded page — 2026-12-31 (0.39.261231:0)
+
+The Blindfolded page shows its practices as three rows, controls on the left and results on the
+right (`BlindTrainer.tsx`, `blind.css`). Rows stack by container width, not by device. Letter pairs
+lists up to ten weakest pairs; Memo and Timed solves draw the last 12 results as stacked bars, with
+a visually hidden table of the same numbers. Memo results cover the chosen kind only, and the page
+opens on the kind practiced last. A row without results shows an example in the person's own
+lettering. No storage or backup format changes.
+
+**Verification** — typecheck, lint (0 errors), `check:data` and the full Vitest suite pass; one
+`SettingsDialog` test timed out while the browser tests ran beside it and passes alone. Chromium
+passes `blind-tools`, `accessibility` and `practice-goal`. In `phone-layout`, the csTimer Training
+Hub skeleton test is 4 px off in the cloud container used here, and equally so on 0.38.261230:0.
+Looked at in dark and light, the csTimer layout, a phone in both directions and narrow windows.
+Not run: Firefox, WebKit, the other Playwright specs and a real phone.
 
 ## New defaults and one set of controls — 2026-12-30 (0.38.261230:0)
 

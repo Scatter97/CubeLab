@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { loadPractice } from '../../lib/blind/practice'
+import { loadPractice, recordMemo } from '../../lib/blind/practice'
 import { BLIND_METHODS, blindSetupFor } from '../../lib/blind/setup'
 import { wordFor } from '../../lib/blind/words'
 import type { BlindSetup, Session, Solve } from '../../types'
@@ -158,9 +158,45 @@ it('sums up memo and execution from sessions that time both', () => {
   ] } as unknown as Session
   render(<Harness sessions={[session, { ...session, id: 't', event: '444bf' }]} />)
   const card = within(screen.getByRole('region', { name: 'Timed solves' }))
-  expect(card.getByText('30.00')).toBeInTheDocument()
-  expect(card.getByText('40.00')).toBeInTheDocument()
+  const number = (name: string) => card.getByText(name, { selector: 'dt' }).nextElementSibling
+  expect(number('Mean memo')).toHaveTextContent('30.00')
+  expect(number('Mean execution')).toHaveTextContent('40.00')
+  // Oldest first, with the DNF kept among the bars.
+  expect(card.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent)))
+    .toEqual([['1.00', '1.00', 'DNF'], ['40.00', '50.00', '1:30.00'], ['20.00', '30.00', '50.00']])
   expect(card.getByText('2 of 3')).toBeInTheDocument()
   press('Open in Timer')
   expect(onTimeSolves).toHaveBeenCalledWith('333bf')
+})
+
+it('explains each practice before its first result', () => {
+  render(<Harness />)
+  const row = (name: string) => within(screen.getByRole('region', { name }))
+  expect(row('Letter pairs').getAllByRole('listitem')[0]).toHaveTextContent(`CB${wordFor('CB', {})}`)
+  expect(row('Memo').getByRole('heading', { name: 'Edges' })).toBeInTheDocument()
+  choose('blind-memo-kind', '10')
+  expect(row('Memo').getByText('10 random pairs in a row. Hide the words to make it harder.')).toBeInTheDocument()
+  expect(row('Timed solves').getByText('Stop once')).toBeInTheDocument()
+})
+
+it('asks for words instead of showing examples when the letters have none', () => {
+  const setup = blindSetupFor(BLIND_METHODS[0]!)
+  const letters = 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ'
+  render(<Harness start={{ ...setup, letters: { corners: letters, edges: letters, wings: letters, xCenters: letters, tCenters: letters } }} />)
+  expect(screen.getByRole('heading', { name: 'No words yet' })).toBeInTheDocument()
+  expect(screen.queryByRole('listitem')).toBeNull()
+})
+
+it('shows memos of the chosen kind, starting with the newest', () => {
+  recordMemo({ at: 1, kind: 'cube', pairs: 10, right: 9, memoMs: 60_000, recallMs: 30_000 })
+  recordMemo({ at: 2, kind: 'pairs', pairs: 5, right: 5, memoMs: 10_000, recallMs: 4000 })
+  recordMemo({ at: 3, kind: 'pairs', pairs: 5, right: 3, memoMs: 20_000, recallMs: 6000 })
+  render(<Harness />)
+  const memo = within(screen.getByRole('region', { name: 'Memo' }))
+  expect(memo.getByText('8 of 10')).toBeInTheDocument()
+  expect(memo.getByText('15.00')).toBeInTheDocument()
+  expect(memo.getAllByRole('row')).toHaveLength(3)
+  choose('blind-memo-kind', 'cube')
+  expect(memo.getByText('9 of 10')).toBeInTheDocument()
+  expect(memo.getAllByRole('row')).toHaveLength(2)
 })

@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.39.261231:0",
+    "title": "A new Blindfolded page",
+    "changes": [
+      "Letter pairs, Memo and Timed solves are now three rows that fill the page, each with its controls beside its results. On a phone, each one stacks.",
+      "Letter pairs shows your ten weakest pairs with their words, or as many as fit.",
+      "Your last 12 memos and timed solves are bars split into memo and recall, or memo and execution. Hover over a bar for its exact times.",
+      "Memo shows results only for the kind you chose, such as a whole 3×3 or 10 pairs, and opens on the kind you practiced last.",
+      "Before your first result, each row shows an example of the practice."
+    ]
+  },
+  {
     "version": "0.38.261230:0",
     "title": "New defaults, and no more experimental or Beta labels",
     "changes": [
