@@ -290,7 +290,7 @@ test.describe('analytics dashboard', () => {
     ).toBeVisible()
   })
 
-  test('compares two sessions, events and months side by side', async ({ page }) => {
+  test('compares two sessions, events, months and days side by side', async ({ page }) => {
     await seed(page)
     await openAnalytics(page)
     await page.getByRole('tab', { name: 'Comparison' }).click()
@@ -311,6 +311,18 @@ test.describe('analytics dashboard', () => {
 
     await section.getByRole('button', { name: 'Two months' }).click()
     await expect(section.getByTestId('analytics-compare-summary')).toBeVisible()
+
+    await section.getByRole('button', { name: 'Two days' }).click()
+    await expect(row('Mean')).toHaveText(['19.00', '16.87 (better)', '2.13'])
+    const calendar = page.getByTestId('analytics-day-calendar')
+    await page.getByTestId('analytics-compare-left').click()
+    await expect(calendar.locator('[aria-pressed="true"]')).toBeFocused()
+    // The month list opens over the calendar without closing it.
+    await calendar.getByTestId('analytics-day-month').click()
+    await page.getByRole('option').last().click()
+    await calendar.getByRole('button', { name: /, 1 solve$/ }).first().click()
+    await expect(calendar).toBeHidden()
+    await expect(row('Mean')).toHaveText(['10.00 (better)', '16.87', '6.87'])
 
     for (const [width, height] of [[1280, 720], [390, 844], [320, 568]]) {
       await page.setViewportSize({ width: width!, height: height! })

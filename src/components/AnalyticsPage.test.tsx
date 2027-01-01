@@ -817,6 +817,37 @@ describe('AnalyticsPage', () => {
       expect(row('Mean')).toEqual(['14.00', '10.00 (better)', '4.00'])
     })
 
+    it('compares two days picked from a calendar', () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(NOW)
+      render(<Harness data={[{
+        ...sessions[0]!,
+        solves: [
+          solve('d3', 10_000, -1_000),
+          solve('d2', 12_000, -2 * 86_400_000),
+          solve('d1', 14_000, -62 * 86_400_000),
+        ],
+      }]} />)
+      chooseOption('analytics-date-range', '7d')
+      selectAnalysis('Comparison')
+      mode('Two days')
+      expect(row('Mean')).toEqual(['12.00', '10.00 (better)', '2.00'])
+      expect(screen.queryByRole('row', { name: /^Active days/ })).toBeNull()
+      expect(screen.getByText(/The date range above does not apply here/)).toBeVisible()
+
+      fireEvent.click(screen.getByTestId('analytics-compare-left'))
+      const calendar = within(screen.getByTestId('analytics-day-calendar'))
+      // Steps over months without solves, and only practiced days can be picked.
+      fireEvent.click(calendar.getByRole('button', { name: 'Earlier month with solves' }))
+      expect(calendar.getByRole('button', { name: 'Earlier month with solves' })).toBeDisabled()
+      const days = calendar.getAllByRole('button', { name: /, 1 solve$/ })
+      expect(days).toHaveLength(1)
+      expect(calendar.getAllByRole('button', { name: /, 0 solves$/ })[0]).toBeDisabled()
+      fireEvent.click(days[0]!)
+      expect(screen.queryByTestId('analytics-day-calendar')).toBeNull()
+      expect(row('Mean')).toEqual(['14.00', '10.00 (better)', '4.00'])
+    })
+
     it('stays usable when the page filters match nothing', () => {
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(NOW + 40 * 86_400_000)

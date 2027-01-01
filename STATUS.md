@@ -5,6 +5,20 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Two days in Comparison — 2027-01-01 (not released yet)
+
+Owner request: compare two specific days. The owner chose Comparison in Analytics, which now has
+**Two days** after **Two months**. `comparison.ts` groups solves by local calendar day and keeps a
+picked day when the page filters empty it. Each side is picked in `DayPicker.tsx`, a month calendar in
+which only days with solves can be chosen. Its arrows and month list skip months without solves. The
+month grid is shared with the Analytics date range (`src/lib/calendar.ts`). The Active days row is left
+out for days. Nothing new is stored, and no schema changes.
+
+**Verification** — typecheck, lint (0 errors) and the full Vitest suite (2,954) pass. Chromium passes
+`analytics` and `analytics-layout` (36). The case for the event menus at 320x568 and 150% zoom fails now
+and then, equally often on the build of 0.42.270101:0. Looked at in light, dark and the csTimer layout
+at 1280 px, and at 390 and 320 px. Not run: Firefox, WebKit, the other Playwright specs and a real phone.
+
 ## A setting for overlapping tool panels — 2027-01-01 (0.43.270101:0)
 
 **Settings → Appearance → Let tool panels overlap** (`toolPanelOverlap`, off by default) lets panels

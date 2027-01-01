@@ -14,7 +14,7 @@ import { formatTime } from './format'
 import { trendStep } from './timeTrend'
 
 /** What the two sides of a comparison are. */
-export type ComparisonMode = 'sessions' | 'events' | 'months'
+export type ComparisonMode = 'sessions' | 'events' | 'months' | 'days'
 /** Left and right choice IDs. */
 export type ComparisonPair = readonly [string, string]
 
@@ -30,7 +30,7 @@ export const DEFAULT_COMPARISON: ComparisonState = { mode: 'sessions', picks: {}
 const AVERAGE_SIZES = [5, 12, 50, 100] as const
 
 export interface ComparisonChoice {
-  /** Session ID, event ID, or `YYYY-MM`. */
+  /** Session ID, event ID, `YYYY-MM` or `YYYY-MM-DD`. */
   readonly id: string
   readonly label: string
   /** Matching solves, oldest first. */
@@ -42,13 +42,22 @@ function monthId(timestamp: number): string {
   return `${String(date.getFullYear()).padStart(4, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}`
 }
 
+/** The local calendar day, as `YYYY-MM-DD`. */
+export function dayId(timestamp: number): string {
+  return `${monthId(timestamp)}-${String(new Date(timestamp).getDate()).padStart(2, '0')}`
+}
+
+const DAY_LABEL = new Intl.DateTimeFormat(undefined, {
+  weekday: 'short', year: 'numeric', month: 'short', day: 'numeric',
+})
+
 function monthLabel(timestamp: number): string {
   return new Date(timestamp).toLocaleDateString(undefined, { year: 'numeric', month: 'short' })
 }
 
 /**
  * Everything that can be put on either side. The filter that the sides replace
- * is ignored: each side is its own session, event or month. The others apply.
+ * is ignored: each side is its own session, event, month or day. The others apply.
  * The latest-solves limit is left to `buildComparisonSide`, which counts it per side.
  */
 export function comparisonChoices(
@@ -57,11 +66,12 @@ export function comparisonChoices(
   mode: ComparisonMode,
   now = Date.now(),
 ): ComparisonChoice[] {
+  const wholeDates = mode === 'months' || mode === 'days'
   const scope: AnalyticsFilters = {
     ...filters,
     event: mode === 'events' ? 'all' : filters.event,
-    sessionIds: mode === 'months' ? filters.sessionIds : null,
-    datePreset: mode === 'months' ? 'all' : filters.datePreset,
+    sessionIds: wholeDates ? filters.sessionIds : null,
+    datePreset: wholeDates ? 'all' : filters.datePreset,
     solveLimit: null,
   }
   const groups = new Map<string, AnalyticsSolve[]>()
@@ -69,7 +79,8 @@ export function comparisonChoices(
     const id =
       mode === 'sessions' ? solve.sessionId
         : mode === 'events' ? solve.event
-          : monthId(solve.createdAt)
+          : mode === 'months' ? monthId(solve.createdAt)
+            : dayId(solve.createdAt)
     const group = groups.get(id)
     if (group) group.push(solve)
     else groups.set(id, [solve])
@@ -91,6 +102,26 @@ export function comparisonChoices(
       }))
   }
 
+  if (mode === 'days') {
+    // Like sessions, a day of this event stays listed when the other filters
+    // leave it empty.
+    const days = new Map<string, number>()
+    for (const session of sessions) {
+      for (const solve of session.solves) {
+        if (filters.event === 'all' || solve.event === filters.event) {
+          days.set(dayId(solve.createdAt), solve.createdAt)
+        }
+      }
+    }
+    return [...days]
+      .sort(([, a], [, b]) => b - a)
+      .map(([id, timestamp]) => ({
+        id,
+        label: DAY_LABEL.format(timestamp),
+        solves: groups.get(id) ?? [],
+      }))
+  }
+
   const choices = [...groups].map(([id, solves]): ComparisonChoice => ({
     id,
     label: mode === 'events' ? getEventLabel(id) : monthLabel(solves[0]!.createdAt),
@@ -108,8 +139,8 @@ function latest(choice: ComparisonChoice): number {
 /**
  * The pair to show: the picked one while both sides are still listed, else the
  * best available. `preferred` IDs (the page's own filters) come first, then the
- * most practiced events or the most recent sessions and months. Sessions and
- * months read left to right, older to newer. Null when there is no second side.
+ * most practiced events or the most recent sessions, months and days. All but
+ * events read left to right, older to newer. Null when there is no second side.
  */
 export function resolveComparisonPair(
   choices: readonly ComparisonChoice[],
@@ -234,7 +265,11 @@ function relativeSpread({ overview }: ComparisonSide): number | null {
     : null
 }
 
-export function comparisonRows(left: ComparisonSide, right: ComparisonSide): ComparisonRow[] {
+export function comparisonRows(
+  left: ComparisonSide,
+  right: ComparisonSide,
+  mode?: ComparisonMode,
+): ComparisonRow[] {
   const sameEvent = sharesEvent(left, right)
   const row = (
     label: string,
@@ -288,7 +323,7 @@ export function comparisonRows(left: ComparisonSide, right: ComparisonSide): Com
     row('DNF rate', PERCENT, (side) => (side.overview.count > 0 ? side.overview.dnfPercent : null), 'lower'),
     row('+2 rate', PERCENT, (side) => side.plusTwoPercent, 'lower'),
     row('Practice time', DURATION, (side) => side.overview.totalTimeMs),
-    row('Active days', COUNT, (side) => side.overview.activeDays),
+    ...(mode === 'days' ? [] : [row('Active days', COUNT, (side) => side.overview.activeDays)]),
   ]
 }
 

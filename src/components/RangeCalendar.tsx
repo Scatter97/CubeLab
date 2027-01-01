@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { dateValue, monthCells, parseDateValue, WEEKDAYS } from '../lib/calendar'
 
-const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const
 const MONTHS = [
   'January',
   'February',
@@ -16,22 +16,6 @@ const MONTHS = [
   'December',
 ] as const
 
-const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
-
-function parseDate(value: string): Date | null {
-  const match = DATE_PATTERN.exec(value)
-  if (!match) return null
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
-  return Number.isNaN(date.getTime()) ? null : date
-}
-
-function toDateValue(date: Date): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
 function sameDay(left: Date, right: Date): boolean {
   return (
     left.getFullYear() === right.getFullYear() &&
@@ -41,8 +25,8 @@ function sameDay(left: Date, right: Date): boolean {
 }
 
 function formatRange(start: string, end: string): string {
-  const from = parseDate(start)
-  const to = parseDate(end)
+  const from = parseDateValue(start)
+  const to = parseDateValue(end)
   const formatter = new Intl.DateTimeFormat(undefined, {
     month: 'short',
     day: 'numeric',
@@ -77,7 +61,7 @@ interface RangeCalendarProps {
 export function RangeCalendar({ start, end, onChange }: RangeCalendarProps) {
   const [open, setOpen] = useState(false)
   const [month, setMonth] = useState(() => {
-    const initial = parseDate(start) ?? new Date()
+    const initial = parseDateValue(start) ?? new Date()
     return new Date(initial.getFullYear(), initial.getMonth(), 1)
   })
   const rootRef = useRef<HTMLDivElement>(null)
@@ -112,30 +96,14 @@ export function RangeCalendar({ start, end, onChange }: RangeCalendarProps) {
     return () => window.cancelAnimationFrame(frame)
   }, [open])
 
-  const days = useMemo(() => {
-    const first = new Date(month.getFullYear(), month.getMonth(), 1)
-    const startOffset = first.getDay()
-    const count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
-    const cells: Array<{ date: Date | null; key: string }> = []
-    for (let index = 0; index < startOffset; index += 1) {
-      cells.push({ date: null, key: `blank-${index}` })
-    }
-    for (let day = 1; day <= count; day += 1) {
-      const date = new Date(month.getFullYear(), month.getMonth(), day)
-      cells.push({ date, key: toDateValue(date) })
-    }
-    while (cells.length % 7 !== 0) {
-      cells.push({ date: null, key: `tail-${cells.length}` })
-    }
-    return cells
-  }, [month])
+  const days = useMemo(() => monthCells(month), [month])
 
-  const startDate = parseDate(start)
-  const endDate = parseDate(end)
+  const startDate = parseDateValue(start)
+  const endDate = parseDateValue(end)
   const [today] = useState(() => new Date())
 
   const chooseDay = (date: Date) => {
-    const value = toDateValue(date)
+    const value = dateValue(date)
     if (!startDate || (startDate && endDate)) {
       onChange(value, '')
       return

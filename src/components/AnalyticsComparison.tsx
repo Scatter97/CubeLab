@@ -20,6 +20,7 @@ import { getEventLabel } from '../lib/events'
 import { formatSolveCount, formatTime } from '../lib/format'
 import type { AverageTrimming, PuzzleEvent, Session } from '../types'
 import { AnalyticsLineChart, type AnalyticsSeries } from './AnalyticsCharts'
+import { DayPicker } from './DayPicker'
 import { Select } from './Select'
 import './analytics-comparison.css'
 
@@ -27,6 +28,7 @@ const MODES: readonly { id: ComparisonState['mode']; label: string }[] = [
   { id: 'sessions', label: 'Two sessions' },
   { id: 'events', label: 'Two events' },
   { id: 'months', label: 'Two months' },
+  { id: 'days', label: 'Two days' },
   { id: 'all', label: 'Every session' },
 ]
 
@@ -34,6 +36,7 @@ const TOO_FEW: Record<ComparisonMode, string> = {
   sessions: 'Only one session here has solves. Compare two months instead, or change the filters above.',
   events: 'Only one event here has solves. Compare two months instead, or change the filters above.',
   months: 'Only one month here has solves. Compare two sessions instead, or change the filters above.',
+  days: 'Only one day here has solves. Compare two sessions instead, or change the filters above.',
 }
 
 const SIDE_COLORS = ['var(--trend-ao12)', 'var(--trend-ao5)'] as const
@@ -53,7 +56,7 @@ interface ComparisonSectionProps {
   allSessions: ReactNode
 }
 
-/** Two sessions, events or months next to each other. */
+/** Two sessions, events, months or days next to each other. */
 export function ComparisonSection({ state, onChange, allSessions, ...props }: ComparisonSectionProps) {
   const { mode } = state
   return (
@@ -115,7 +118,7 @@ function SideBySide({
     const [left, right] = pair.map((id) => buildComparisonSide(
       choices.find((choice) => choice.id === id)!, filters.solveLimit, trimming, targetFor,
     )) as [ComparisonSide, ComparisonSide]
-    return { pair, left, right, rows: comparisonRows(left, right), summary: comparisonSummary(left, right) }
+    return { pair, left, right, rows: comparisonRows(left, right, mode), summary: comparisonSummary(left, right) }
   }, [choices, mode, picked, event, filters.sessionIds, filters.solveLimit, trimming, targetFor])
 
   if (!comparison) {
@@ -135,21 +138,23 @@ function SideBySide({
     if (id === pair[1 - side]) onPick([pair[1], pair[0]])
     else onPick(side === 0 ? [id, pair[1]] : [pair[0], id])
   }
-  const options = choices.map((choice) => ({
+  const options = mode === 'days' ? [] : choices.map((choice) => ({
     value: choice.id,
     label: `${choice.label} (${choice.solves.length.toLocaleString()})`,
     text: choice.label,
   }))
-  const picker = (side: 0 | 1) => (
-    <Select
-      className="analytics-compare-select"
-      value={pair[side]}
-      options={options}
-      ariaLabel={`${side === 0 ? 'Left' : 'Right'} ${mode.slice(0, -1)}`}
-      testId={`analytics-compare-${side === 0 ? 'left' : 'right'}`}
-      onChange={(id) => pick(side, id)}
-    />
-  )
+  const picker = (side: 0 | 1) => {
+    const shared = {
+      className: 'analytics-compare-select',
+      value: pair[side],
+      ariaLabel: `${side === 0 ? 'Left' : 'Right'} ${mode.slice(0, -1)}`,
+      testId: `analytics-compare-${side === 0 ? 'left' : 'right'}`,
+      onChange: (id: string) => pick(side, id),
+    }
+    return mode === 'days'
+      ? <DayPicker {...shared} days={choices} />
+      : <Select {...shared} options={options} />
+  }
 
   return (
     <div className="analytics-compare">
@@ -172,6 +177,10 @@ function SideBySide({
       {mode === 'months' && filters.datePreset !== 'all' ? (
         <p className="analytics-note">
           The date range above does not apply here. Each side is a whole month.
+        </p>
+      ) : mode === 'days' && filters.datePreset !== 'all' ? (
+        <p className="analytics-note">
+          The date range above does not apply here. Pick any two days.
         </p>
       ) : mode === 'events' && filters.sessionIds !== null ? (
         <p className="analytics-note">

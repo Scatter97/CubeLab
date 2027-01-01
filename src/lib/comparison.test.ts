@@ -53,7 +53,7 @@ function compare(
     choices.find((choice) => choice.id === id)!, filter.solveLimit, DEFAULT_AVERAGE_TRIMMING,
     (event) => (event === '333oh' ? 20_000 : target),
   ))
-  const rows = comparisonRows(left!, right!)
+  const rows = comparisonRows(left!, right!, mode)
   return {
     pair, left: left!, right: right!, rows,
     row: (label: string) => rows.find((entry) => entry.label === label),
@@ -90,6 +90,32 @@ describe('comparison choices', () => {
       ['2026-12', 1], ['2026-11', 3], ['2026-10', 2], ['2026-09', 1],
     ])
     expect(comparisonChoices(data, filters({ sessionIds: ['old'] }), 'months', NOW)).toHaveLength(1)
+  })
+
+  it('splits days at local midnight and keeps a day that the filters empty', () => {
+    const edge = [
+      session('a', [
+        ...solves([10_000], new Date(2026, 11, 1, 0, 0).getTime()),
+        ...solves([11_000], new Date(2026, 10, 30, 23, 59).getTime()),
+      ]),
+      session('b', solves([12_000, 13_000], at(11, 30))),
+      session('oh', solves([20_000], at(12, 20), '333oh')),
+    ]
+    const counts = (extra: Partial<AnalyticsFilters>) =>
+      comparisonChoices(edge, filters(extra), 'days', NOW).map((choice) => [choice.id, choice.solves.length])
+    expect(counts({ datePreset: '7d' })).toEqual([['2026-12-01', 1], ['2026-11-30', 3]])
+    expect(counts({ sessionIds: ['b'] })).toEqual([['2026-12-01', 0], ['2026-11-30', 2]])
+
+    const both = compare(edge, 'days')
+    expect(both.pair).toEqual(['2026-11-30', '2026-12-01'])
+    expect(both.left.overview.meanMs).toBe(12_000)
+    expect(both.row('Active days')).toBeUndefined()
+    // A picked day is not swapped for another one when a filter empties it.
+    const emptied = compare(edge, 'days', {
+      filter: filters({ sessionIds: ['b'] }), picked: ['2026-12-01', '2026-11-30'],
+    })
+    expect(emptied.pair).toEqual(['2026-12-01', '2026-11-30'])
+    expect(emptied.summary).toMatch(/2026 has no solves that match the filters above\.$/)
   })
 
   it('applies the tag filter to every side', () => {

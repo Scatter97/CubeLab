@@ -130,3 +130,26 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* One day of a comparison: only days with solves can be picked. */
+.day-picker {
+  width: 286px;
+  max-width: calc(100vw - 20px);
+  padding: 10px;
+}
+
+.day-picker .range-calendar-heading .day-picker-month {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.day-picker .range-calendar-day:disabled {
+  color: var(--text-muted);
+  cursor: default;
+  background: transparent;
+  opacity: 0.45;
+}
+
+.day-picker .range-calendar-day:enabled:not(.is-edge) {
+  font-weight: 700;
+}

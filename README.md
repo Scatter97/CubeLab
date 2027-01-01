@@ -1784,11 +1784,13 @@ excluded from valid-time statistics and distribution bins.
 Global filters apply consistently. The session-type filter flows through the
 same filtered dataset and **Comparison**.
 
-Comparison puts two sessions, two events or two months next to each other, such
-as one cube against another. It starts with the two latest sessions or months, or
-the page's event and the most practiced other one. The picked sides replace one
+Comparison puts two sessions, two events, two months or two days next to each
+other, such as one cube against another. It starts with the two latest sessions,
+months or days, or the page's event and the most practiced other one. Days are
+picked from a calendar in which only days with solves can be chosen; a day runs
+from local midnight to midnight. The picked sides replace one
 page filter: Two events ignores the event and session filters, Two sessions the
-session filter, and Two months the date range. The other filters apply to both
+session filter, and Two months and Two days the date range. The other filters apply to both
 sides, and the last-solves limit counts per side. The summary says how often one
 side's solve beats the other's (a DNF loses) and whether a gap that size could be
 chance: a Mann–Whitney test at the 5% level. Different events are compared by

@@ -109,6 +109,15 @@
 }
 
 @container (max-width: 460px) {
+  .day-picker-count {
+    display: none;
+  }
+
+  .analytics-compare-pickers .analytics-multiselect-trigger {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+
   .analytics-compare-pair th,
   .analytics-compare-pair td {
     padding-inline: 6px;
