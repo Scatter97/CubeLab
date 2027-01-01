@@ -212,9 +212,11 @@ function settingsComparable(original: Record<string, unknown>): Record<string, u
       filled[key] = parseSetting(key, original)
     }
   }
-  // Two settings were replaced. The parser has already read their old values.
+  // Three settings were replaced. The parser has already read their old values.
   if (typeof original.showTimerProgressBars === 'boolean') delete filled.showTimerProgressBars
   if (typeof original.mergedWorkspace === 'boolean') delete filled.mergedWorkspace
+  if (original.practiceGoal === null || (isRecord(original.practiceGoal) &&
+    sameJson(filled.practiceGoals, [{ ...original.practiceGoal, pinned: true }]))) delete filled.practiceGoal
   // An event added after the backup has no Sub-X target in it; the parser
   // supplies the default. Every target the file does contain stays compared.
   if (isRecord(original.analytics) && isRecord(original.analytics.subXTargetsMs)) {

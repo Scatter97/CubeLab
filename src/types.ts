@@ -400,8 +400,8 @@ export interface Settings {
   showSessionTotalTime: boolean
   /** Analytics page layout and per-puzzle Sub-X targets. */
   analytics: AnalyticsSettings
-  /** The one practice goal, or null. */
-  practiceGoal: import('./lib/practiceGoal').PracticeGoal | null
+  /** The practice goals in the order they were added. */
+  practiceGoals: import('./lib/practiceGoal').PracticeGoal[]
   /** Not used. It chose the bests for a message with the PB card, which the celebration's Share replaced. */
   pbCard: PersonalBestChoice
   /** Which bests get the celebration and the label with Share. */

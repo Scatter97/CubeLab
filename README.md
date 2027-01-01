@@ -273,7 +273,7 @@ including interaction rules, settings defaults, session overrides and persistenc
   **+N** button. The click track stops when the tool closes. Its settings stay
   on this browser.
 
-- **Today** shows your practice goal and a daily mix. **Set a goal** in the Training Hub's
+- **Today** shows your practice goals and a daily mix for each. **Set a goal** in the Training Hub's
   Today panel, or the Timer's Today tool: an event, a single, ao5, ao12 or ao100, a time
   to beat and the minutes you practice each day. The goal counts every official solve of the event
   across sessions, with your trimming, and shows the current average, the time to go and
@@ -284,8 +284,11 @@ including interaction rules, settings defaults, session overrides and persistenc
   the least-tried ones until each has five attempts, then the weakest. Events other than 3×3 and 3×3 OH
   get solves only. **Start** opens each part, practice you start yourself counts too, and a
   new mix appears at midnight. Multi-blind, fewest moves and MISC can't have a goal.
-  With a goal set, a target icon beside Weekly recap has a bar for each part of the mix
-  and opens the same card. It shows only where practice counts toward the goal: on Timer,
+  **Add goal** sets another one, and each event and average can have one goal. The buttons beside
+  **Today** switch between them, or a menu in the Timer's tool, and practice counts toward every goal it fits.
+  **Pin** puts one goal in the top bar; your first goal is pinned for you, and pressing **Pin** again
+  removes it. The pinned goal is a target icon beside Weekly recap with a bar for each part of its mix.
+  It opens the same card. It shows only where practice counts toward the goal: on Timer,
   on Training for a 3×3 or 3×3 OH goal, and on Blindfolded for a 3×3 BLD goal. In the
   csTimer layout it is a row under the top buttons. A phone shows the icon and bars only.
 - **Training** covers the cross, F2L, VLS, OLL, PLL, COLL, ZBLL and 1LLL. **Cross** gives a full
@@ -1040,7 +1043,8 @@ and wider).
 | Practice letter pairs or a memo | Turn on **Blindfolded training** in setup or **Settings → Timer**, then open **Blindfolded** |
 | Turn on the Blindfolded tab | In first-run setup, turn on **Blindfolded training**, or later in **Settings → Timer** |
 | Set a practice goal | Select **Set a goal** in the Training Hub's Today panel, or **Function → Today** on the Timer |
-| See today's goals | With a goal set, press the target icon with the bars beside Weekly recap |
+| See today's goals | With a goal pinned, press the target icon with the bars beside Weekly recap |
+| Choose the goal in the top bar | Select the goal in Today, then **Pin** |
 | Practice only the cross | In **Training**, choose **Cross**, pick your colors, then **Begin training** |
 | Start a metronome | Select **Function → Metronome**, set the interval (type, slide or **Tap tempo**) and volume, then **Start** |
 | Beep at set times during a solve | Select **Function → Metronome**, add the times in seconds under **Time cues**, then turn on the **Time cues** switch |
@@ -2036,7 +2040,7 @@ src/
   components/blind/      Memo Check and Letter Pairs tools, their setup window and the trainer
   lib/blind/             Cube reading, memo tracing and checking, lettering setup, pair words, practice results
   components/practice/   Today card, goal window and the goals button beside Weekly recap
-  lib/practiceGoal.ts    The goal, its validation and progress
+  lib/practiceGoal.ts    The goals, their pin, validation and progress
   lib/dailyMix.ts        Today's practice mix, worked out from saved records
   components/MetronomeTool.tsx Metronome controls and time-cue list
   components/TimeCuesIndicator.tsx Sign that time cues are on with the panel closed

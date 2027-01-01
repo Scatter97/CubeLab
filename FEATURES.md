@@ -66,10 +66,11 @@ It reuses the timer machine, input handling, readout and floating Tools frame.
 - **Cross** gives a full 3×3 scramble with untimed planning, times only the cross and
   then shows the shortest one in the chosen colors. One or more colors can be on. It has
   no algorithms, cases or difficult marks.
-- A **practice goal** (one event, single/ao5/ao12/ao100, a target time and 15–60 minutes
-  a day) shows the current average, time to go and 30-day change, across sessions. Its
+- **Practice goals** (each one event, single/ao5/ao12/ao100, a target time and 15–60 minutes
+  a day) show the current average, time to go and 30-day change, across sessions. There can
+  be one for each event and average, and **Pin** puts one in the top bar. Each goal's
   **daily mix** has crosses, five weak OLL or PLL cases and solves sized to the usual
-  pace; **Start** opens each part. Both are on the Hub and in the Timer's **Today** tool,
+  pace; **Start** opens each part. They are on the Hub and in the Timer's **Today** tool,
   and nothing else needs a goal.
 - The 78 approved OLL and PLL diagrams, and generated ones for the 41 F2L, 216 VLS, 40 COLL,
   472 ZBLL and 3915 1LLL cases. VLS, ZBLL and 1LLL start with every case. Independent enabled selections, mathematical
@@ -550,7 +551,8 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
 - **Letter Pairs** shows a memo with the fewest letters for the saved buffers, choosing
   pairs with easy words where that costs no letter. For a 4×4, which has no fixed
   centers, it also picks the hold that needs the fewest.
-- **Today** shows the practice goal and the daily mix, or **Set a goal** in that panel.
+- **Today** shows a practice goal and its daily mix, or **Set a goal** in that panel. With
+  several goals, a menu switches between them.
   Its buttons are off while a solve is timed.
 - **Add Comment** is one box for the latest solve's comment, which saves by itself.
   Typing on the Timer page goes to it, except Space, keys within half a second of a
@@ -794,7 +796,7 @@ storage keys to the user; keys here make the inventory auditable.
 | Background picture / not a setting | None | A picture behind the timer in Timer and Training, 10–80% strong. CubeLab keeps a smaller copy on this device only (up to 2,560 px and 2 MB). Holding and ready still tint the timer. |
 | Blindfolded training / `blindTraining` | Off | Adds a Blindfolded tab for letter pairs, memos and timed solves. First-run setup asks; Settings can turn it on later. Older records without the field keep the tab on. |
 | Blindfolded lettering and buffers / `blind` | Not chosen | Letters for each piece type, buffers, the held top and front colors, two edges left swapped for parity, and own words for pairs (up to 1,200, 40 characters each). |
-| Practice goal / `practiceGoal` | None | One event, average, target time, minutes a day and start time, edited in the Training Hub or the Today tool. Progress and the daily mix are worked out, not stored. |
+| Practice goals / `practiceGoals` | None | A list. Each has an event, average, target time, minutes a day, start time and whether it is pinned to the top bar, edited in the Training Hub or the Today tool. Progress and the daily mix are worked out, not stored. |
 | Hide even seconds / `hideEvenTimerSeconds` | Off | Masks the whole-second part while it is even; saved times are unchanged. |
 | Visible cards / `statVisibility` | Single, mo3, ao5, ao12 on | Each of the 11 built-in statistic keys independently visible; remaining seven initially off. |
 | Custom averages / `customAverages` | Empty | Up to five `{id, size, visible}` entries; valid integer size 3–10,000, excluding built-in average sizes and duplicates; add/edit/show/hide/remove. |

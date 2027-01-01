@@ -128,7 +128,7 @@ import type { StatWindow } from './lib/statWindows'
 import { stageTrainingSnapshot } from './lib/training/storage'
 import { getEventLabel, isBlindfoldedEvent, isUnscrambledEvent } from './lib/events'
 import { mixSessionToContinue, sessionForGoal, type MixTrainingBlock } from './lib/dailyMix'
-import { canHaveGoal, goalBelongsOn } from './lib/practiceGoal'
+import { canHaveGoal, goalBelongsOn, goalKey, pinGoal, saveGoal, type PracticeGoal } from './lib/practiceGoal'
 import { formatSolveCount, formatStatValue, formatTime } from './lib/format'
 import { countSolves, getSessionSummary } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
@@ -437,7 +437,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   const [createSessionOpen, setCreateSessionOpen] = useState(false)
   const [createSessionEvent, setCreateSessionEvent] = useState<PuzzleEvent | null>(null)
-  const [goalOpen, setGoalOpen] = useState(false)
+  /** The goal in the goal window. Null adds one. */
+  const [editedGoal, setEditedGoal] = useState<PracticeGoal | null | undefined>(undefined)
+  const [shownGoal, setShownGoal] = useState<string | null>(null)
   const [goalsOpen, setGoalsOpen] = useState(false)
   const createSessionOpenPrev = useRef(false)
 
@@ -864,7 +866,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     transfers.splitSource !== null ||
     createSessionOpen ||
     blindSetupOpen ||
-    goalOpen ||
+    editedGoal !== undefined ||
     goalsOpen ||
     siteReset.blocking ||
     solvesConfirming
@@ -1788,20 +1790,24 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   }
 
   const trainingBusy = Boolean(requiredReport || training.state.data?.activeVisitId || training.state.needsContinuity || training.state.pendingSave)
-  const goalSession = settings.practiceGoal ? sessionForGoal(sessions, activeSession, settings.practiceGoal) : null
+  const { practiceGoals } = settings
   const trainingData = savedTrainingData ?? training.state.data
   const today: TodayProps = {
-    goal: settings.practiceGoal,
+    goals: practiceGoals,
+    shownGoal,
+    onShowGoal: setShownGoal,
     sessions,
     training: trainingData,
     trimming: averageTrimming,
     disabled: timerActive || insightsBehind || trainingBusy,
-    solvesReady: view === 'timer' && goalSession === activeSession,
-    onEditGoal: () => setGoalOpen(true),
-    onStartSolves: () => {
+    solvesReady: goal => view === 'timer' && sessionForGoal(sessions, activeSession, goal) === activeSession,
+    onEditGoal: setEditedGoal,
+    onPinGoal: key => updateSettings({ practiceGoals: pinGoal(practiceGoals, key) }),
+    onStartSolves: goal => {
+      const goalSession = sessionForGoal(sessions, activeSession, goal)
       if (goalSession) handleSelectSession(goalSession.id)
       else {
-        setCreateSessionEvent(settings.practiceGoal!.event)
+        setCreateSessionEvent(goal.event)
         setCreateSessionOpen(true)
       }
       handleNavigate('timer')
@@ -1820,8 +1826,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     },
   }
 
-  const goalsButton = settings.practiceGoal && goalBelongsOn(settings.practiceGoal, view) ? (
-    <GoalsButton goal={settings.practiceGoal} sessions={sessions} training={trainingData} dock={cstimerLayout}
+  const pinnedGoal = practiceGoals.find(goal => goal.pinned)
+  const goalsButton = pinnedGoal && goalBelongsOn(pinnedGoal, view) ? (
+    <GoalsButton goal={pinnedGoal} sessions={sessions} training={trainingData} dock={cstimerLayout}
       locked={settingsLocked} onOpen={() => { if (timer.state.status === 'idle') setGoalsOpen(true) }} />
   ) : null
 
@@ -2517,18 +2524,24 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         </Suspense>
       ) : null}
 
-      {goalOpen ? (
+      {editedGoal !== undefined ? (
         <Suspense fallback={<DialogLoadingFallback />}>
           <GoalDialog
-            goal={settings.practiceGoal}
+            goal={editedGoal}
+            goals={practiceGoals}
             defaultEvent={canHaveGoal(activeEvent) ? activeEvent : '333'}
             sessions={sessions}
             trimming={averageTrimming}
-            onSave={practiceGoal => {
-              updateSettings({ practiceGoal })
-              setGoalOpen(false)
+            onSave={goal => {
+              updateSettings({ practiceGoals: saveGoal(practiceGoals, editedGoal, goal) })
+              setShownGoal(goalKey(goal))
+              setEditedGoal(undefined)
             }}
-            onClose={() => setGoalOpen(false)}
+            onRemove={() => {
+              updateSettings({ practiceGoals: practiceGoals.filter(goal => goalKey(goal) !== goalKey(editedGoal!)) })
+              setEditedGoal(undefined)
+            }}
+            onClose={() => setEditedGoal(undefined)}
           />
         </Suspense>
       ) : null}

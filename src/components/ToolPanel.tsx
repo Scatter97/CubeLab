@@ -801,7 +801,7 @@ export function ToolPanel({
           <LetterPairsTool scramble={scramble} event={event} solves={solves} disabled={timerActive}
             setup={blindSetup} onSetup={onBlindSetup} onOpenSetup={onOpenBlindSetup} />
         ) : activeTool === 'today' && today ? (
-          <div className="tool-today today-panel"><TodayCard today={today} /></div>
+          <div className="tool-today today-panel"><TodayCard small today={today} /></div>
         ) : null)}
       </div>
       {!children ? <footer className="scramble-draw-footer">

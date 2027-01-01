@@ -129,8 +129,8 @@ describe('complete backup format', () => {
     delete resealed.data.settings.blindTraining
     expect(resealed.data.settings.experimentalUiComponents).toBe(false)
     delete resealed.data.settings.experimentalUiComponents
-    expect(resealed.data.settings.practiceGoal).toBeNull()
-    delete resealed.data.settings.practiceGoal
+    expect(resealed.data.settings.practiceGoals).toEqual([])
+    delete resealed.data.settings.practiceGoals
     for (const key of ['pbCard', 'pbCelebration']) {
       expect(resealed.data.settings[key]).toEqual({ enabled: true, single: true, ao5: true, ao12: true })
       delete resealed.data.settings[key]
@@ -267,6 +267,37 @@ describe('complete backup format', () => {
     file.data.presentation.currentTool = 'not-a-tool'
     file.integrity.digest = await sha256Hex(new TextEncoder().encode(canonicalJson(file.data)))
     expect((await parseFullBackup(JSON.stringify(file))).ok).toBe(false)
+  })
+
+  it('carries the goals, and turns the one goal of an older snapshot into a pinned one', async () => {
+    const sealed = await sealedFixture()
+    if (!sealed.ok) throw new Error(sealed.error)
+    const file = JSON.parse(new TextDecoder().decode(await gunzipBytes(sealed.bytes)))
+    const { settings } = file.data
+    const reseal = async () => {
+      file.integrity.digest = await sha256Hex(new TextEncoder().encode(canonicalJson(file.data)))
+      return parseFullBackup(JSON.stringify(file))
+    }
+    const { pinned: _pinned, ...goal } = settings.practiceGoals[0]
+    settings.practiceGoals = JSON.parse(readFileSync(join(FIXTURES, 'settings-v42.json'), 'utf8')).settings.practiceGoals
+    const carried = await reseal()
+    if (!carried.ok) throw new Error(carried.error)
+    expect(carried.backup.settings.practiceGoals).toEqual(settings.practiceGoals)
+    settings.practiceGoals = [{ ...goal, pinned: true, minutes: 31 }]
+    expect((await reseal()).ok).toBe(false)
+
+    delete settings.practiceGoals
+    for (const [practiceGoal, practiceGoals] of [[null, []], [goal, [{ ...goal, pinned: true }]]]) {
+      settings.practiceGoal = practiceGoal
+      const older = await reseal()
+      if (!older.ok) throw new Error(older.error)
+      expect(older.backup.settings.practiceGoals).toEqual(practiceGoals)
+      expect(older.backup.settings).not.toHaveProperty('practiceGoal')
+    }
+    for (const damaged of ['ao100', { ...goal, minutes: 31 }, { ...goal, extra: 1 }]) {
+      settings.practiceGoal = damaged
+      expect((await reseal()).ok).toBe(false)
+    }
   })
 
   it('accepts only missing settings defaults in an intact older snapshot', async () => {

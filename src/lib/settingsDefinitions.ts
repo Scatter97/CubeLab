@@ -17,7 +17,7 @@ import {
   MAX_CUSTOM_AVERAGES,
   isValidCustomAverageSize,
 } from './statDefinitions'
-import { parsePracticeGoal } from './practiceGoal'
+import { parsePracticeGoals } from './practiceGoal'
 import { isUiLanguage } from './i18n/languages'
 import {
   isValidStatTargetKey,
@@ -359,7 +359,8 @@ const SETTING_DEFINITIONS: SettingDefinitions = {
   timeTrendScale: choice('full', ['auto', 'full']),
   timeTrendCutoff: choice('balanced', ['gentle', 'balanced', 'strong']),
   analytics: { default: createDefaultAnalyticsSettings(), parse: parseAnalyticsSettings },
-  practiceGoal: { default: null, parse: parsePracticeGoal },
+  // v37–41 had a single goal in `practiceGoal`.
+  practiceGoals: { default: [], parse: (value, saved) => parsePracticeGoals(value, saved.practiceGoal) },
   // pbCard is not used since Share took the place of its message. It stays so the record and backups keep their format.
   pbCard: { default: parsePersonalBestChoice(null), parse: parsePersonalBestChoice },
   pbCelebration: { default: parsePersonalBestChoice(null), parse: parsePersonalBestChoice },

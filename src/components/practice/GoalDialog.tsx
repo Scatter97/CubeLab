@@ -2,25 +2,28 @@ import { Button, Input } from '@/components/ui/elements'
 import { useId, useMemo, useState, type FormEvent } from 'react'
 import { EVENT_MENU_GROUPS } from '../../lib/events'
 import { formatStatValue, formatTime } from '../../lib/format'
-import { DEFAULT_GOAL_MINUTES, GOAL_AVERAGES, GOAL_MINUTES, goalEvents, goalResult, goalSolves, type PracticeGoal } from '../../lib/practiceGoal'
+import { DEFAULT_GOAL_MINUTES, GOAL_AVERAGES, GOAL_MINUTES, goalEvents, goalKey, goalName, goalResult, goalSolves, type PracticeGoal } from '../../lib/practiceGoal'
 import { parseStatTarget } from '../../lib/statTargets'
 import type { AverageTrimming, PuzzleEvent, Session } from '../../types'
 import { Select } from '../Select'
 import { TrainingDialog } from '../training/TrainingDialog'
 
 interface Props {
+  /** The goal to edit, or null to add one. */
   goal: PracticeGoal | null
+  goals: readonly PracticeGoal[]
   defaultEvent: PuzzleEvent
   sessions: readonly Session[]
   trimming: AverageTrimming
-  onSave: (goal: PracticeGoal | null) => void
+  onSave: (goal: Omit<PracticeGoal, 'pinned'>) => void
+  onRemove: () => void
   onClose: () => void
 }
 
 const AVERAGE_LABELS = { single: 'Single', ao5: 'ao5', ao12: 'ao12', ao100: 'ao100' }
 const option = (value: string, label: string) => ({ value, label, text: label })
 
-export default function GoalDialog({ goal, defaultEvent, sessions, trimming, onSave, onClose }: Props) {
+export default function GoalDialog({ goal, goals, defaultEvent, sessions, trimming, onSave, onRemove, onClose }: Props) {
   const [event, setEvent] = useState(goal?.event ?? defaultEvent)
   const [average, setAverage] = useState(goal?.average ?? 'ao100')
   const [target, setTarget] = useState(goal ? formatTime(goal.targetMs) : '')
@@ -34,6 +37,8 @@ export default function GoalDialog({ goal, defaultEvent, sessions, trimming, onS
     submitted.preventDefault()
     const parsed = parseStatTarget(target)
     if (!parsed.ok) { setError(parsed.error); return }
+    const taken = goals.some((other) => goalKey(other) === goalKey({ event, average }) && (!goal || goalKey(other) !== goalKey(goal)))
+    if (taken) { setError(`You already have a goal for ${goalName({ event, average })}. Edit that one instead.`); return }
     const same = goal?.event === event && goal.average === average && goal.targetMs === parsed.ms
     if (!same && current?.status === 'value' && current.ms < parsed.ms) {
       setError(`Your ${average === 'single' ? 'best single' : average} is already ${formatStatValue(current)}. Choose a faster time.`)
@@ -72,7 +77,7 @@ export default function GoalDialog({ goal, defaultEvent, sessions, trimming, onS
             onChange={(value) => setMinutes(GOAL_MINUTES.find((item) => String(item) === value)!)} />
         </div>
         <div className="goal-actions">
-          {goal ? <Button type="button" className="button button-secondary goal-remove" onClick={() => onSave(null)}>Remove goal</Button> : null}
+          {goal ? <Button type="button" className="button button-secondary goal-remove" onClick={onRemove}>Remove goal</Button> : null}
           <Button type="submit" className="button button-primary">Save goal</Button>
         </div>
       </form>

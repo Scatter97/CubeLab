@@ -17,7 +17,7 @@ interface Props {
   onOpen: () => void
 }
 
-/** Today's part of the goal beside Weekly recap. It opens the full card. */
+/** Today's part of the pinned goal beside Weekly recap. It opens the full card. */
 export function GoalsButton({ goal, sessions: liveSessions, training: liveTraining, dock, locked, onOpen }: Props) {
   const dayStart = useLocalDayRefresh()
   // The result of the last solve is on screen first.
@@ -33,7 +33,7 @@ export function GoalsButton({ goal, sessions: liveSessions, training: liveTraini
       aria-haspopup="dialog" disabled={locked} data-testid="goals-button"
       title={locked ? "Finish or reset the current timer before opening today's goals" : `${goalLabel(goal)}\nToday: ${progress}`}
       onClick={onOpen}>
-      <span className="sr-only">{`Today's goals. ${progress}`}</span>
+      <span className="sr-only">{`Today's goals. ${goalLabel(goal)}. ${progress}`}</span>
       <GoalBars parts={parts} />
     </button>
   )

@@ -10,7 +10,7 @@ tests. Do not present them as verified historical samples.
 | File | Contract |
 | --- | --- |
 | `sessions-v1.json` … `sessions-v10.json` | Session collection schemas 1–10 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. v9 adds a phased session. v10 adds tags to a solve. |
-| `settings-v1.json` … `settings-v41.json` | Settings schemas 1–41 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. v34 turns keyboard shortcuts off. v35 chooses two cube colors. v36 has a blind setup with its own lettering, buffers and two words. v37 sets a practice goal. v38 turns the PB card message off and celebrates only an ao5 or ao12. v39 turns the Blindfolded tab off. v40 adds the interface language. v41 lets tool panels overlap. |
+| `settings-v1.json` … `settings-v42.json` | Settings schemas 1–42 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. v34 turns keyboard shortcuts off. v35 chooses two cube colors. v36 has a blind setup with its own lettering, buffers and two words. v37 sets a practice goal. v38 turns the PB card message off and celebrates only an ao5 or ao12. v39 turns the Blindfolded tab off. v40 adds the interface language. v41 lets tool panels overlap. v42 has two practice goals with the second one pinned. |
 | `sessions-v8-practice.json` | Variable cube, multiline relay and Diamond sessions, including csTimer source codes. Synthetic moves are abbreviated. |
 | `sessions-v8-ufo.json` | Retired UFO session with one local and one imported solve. |
 | `sessions-v7-fto.json` | Sessions v7 with the `fto` event: one local solve and one imported from csTimer. |
@@ -908,3 +908,23 @@ survives, and an older build that opens the data follows it again.
 - Native v1 and complete Drive v1 backups carry the field with the other global settings.
   Older backups have none and restore as `false`.
 - Before a downgrade, keep a full export. Older readers reject v41 and leave it unchanged.
+
+## Settings v42 safety review — several practice goals
+
+- Version 42 replaces `practiceGoal` with `practiceGoals`, a list of the same goals, each with
+  `pinned`. Records without the list read the v37–41 goal as one pinned goal, so it stays in the
+  top bar after an update; v1–36 records and `null` read as an empty list. Once the list is saved,
+  the old field is not read.
+- The parser leaves out a damaged goal, a second goal for the same event and average, and every
+  pin after the first. One damaged goal does not remove the others. The frozen v42 fixture has two
+  goals, and v1–42 round-trip.
+- The existing checked migration, archive, failed-write, recovery and future-version tests run
+  against version 42. Storage keys, the IndexedDB layout and the session and Training schemas do
+  not change, and solves are never rewritten.
+- A goal edited in an older version in the moment before the update, and not saved yet, is not
+  carried over by its pending copy; the goal saved before it is.
+- Native v1 and complete Drive v1 backups carry the list. A backup from v37–41 restores its goal as
+  the pinned one. A complete backup whose goal or list would have to change is refused, as before;
+  `fullBackup.test.ts` covers both.
+- Before a downgrade, keep a full export. Older readers reject v42 and leave it unchanged, refuse a
+  newer complete backup, and drop the goals from a native one.

@@ -72,6 +72,15 @@ export function WeekChartIcon(props: IconProps) {
   )
 }
 
+/** A pin: keeps a goal in the top bar. */
+export function PinIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M9 4h6l-1 6 4 4H6l4-4zM12 14v6" />
+    </Icon>
+  )
+}
+
 /** A target: the practice goal. */
 export function TargetIcon(props: IconProps) {
   return (

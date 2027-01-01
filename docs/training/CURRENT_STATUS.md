@@ -1,5 +1,11 @@
 # CubeLab Training — Current Status
 
+**2027-01-01 Several goals and a pin (not released)** —
+The Hub's Today panel and the Timer's Today tool hold several goals, one for each event and
+average, each with its own daily mix. **Pin** chooses the one in the top bar. Settings become
+v42; the one goal of older versions carries over, pinned. Training stays at v1. See
+[E23](./PROJECT_MEMORY.md#e23-cross-practice-goals-and-the-daily-mix--2026-12-29).
+
 **2026-12-30 Inspection in cross practice (0.37.261230:0)** —
 Cross practice has the Timer's 15-second inspection and follows its global settings.
 Going over gives a +2 or DNF. With inspection off, planning is unlimited as before.

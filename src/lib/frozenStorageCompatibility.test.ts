@@ -159,7 +159,7 @@ describe('frozen fixtures for events added within v7 and v8', () => {
   })
 })
 
-describe('frozen settings fixtures v1–v41', () => {
+describe('frozen settings fixtures v1–v42', () => {
   for (let version = 1; version <= SETTINGS_STORAGE_VERSION; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {
       const raw = readText(`settings-v${version}.json`)
@@ -172,7 +172,7 @@ describe('frozen settings fixtures v1–v41', () => {
       expect(first.raw).toBe(raw)
       const fixture = JSON.parse(raw) as { settings: Record<string, unknown> }
       for (const [key, value] of Object.entries(fixture.settings)) {
-        if (key === 'mergedWorkspace' || key === 'showTimerProgressBars') continue
+        if (key === 'mergedWorkspace' || key === 'showTimerProgressBars' || key === 'practiceGoal') continue
         expect(first.settings).toHaveProperty(key)
         if (typeof value !== 'object' || value === null) {
           expect((first.settings as unknown as Record<string, unknown>)[key]).toEqual(value)
@@ -206,6 +206,8 @@ describe('frozen settings fixtures v1–v41', () => {
       expect(first.settings.solveEntryMode).toBe(version >= 26 ? 'typing' : 'timer')
       expect(first.settings.uiLanguage).toBe(version >= 40 ? 'fr-fr' : 'system')
       expect(first.settings.toolPanelOverlap).toBe(version >= 41)
+      expect(first.settings.practiceGoals).toEqual(version >= 42 ? fixture.settings.practiceGoals
+        : version >= 37 ? [{ ...fixture.settings.practiceGoal as object, pinned: true }] : [])
       expect(first.settings.timerUpdateMode === 'none').toBe(version >= 28)
       expect(first.settings.useMilliseconds).toBe(version >= 17)
       expect(first.settings.csTimerStats).toBe(version >= 18)

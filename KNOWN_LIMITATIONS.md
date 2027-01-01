@@ -450,11 +450,12 @@ These are current boundaries; dated repair details are in the
   it is to turn. It is worked out again when shown, not stored. After a cross session is
   saved, builds without cross practice cannot open any local CubeLab data or a backup of
   it, as with the sets above.
-- **Goals and the daily mix.** There is one goal at a time. Its average spans sessions,
-  so it can differ from the Timer's. Weak cases come from OLL and PLL only, by the latest
+- **Goals and the daily mix.** Each event and average has one goal, and one goal at a time is in
+  the top bar. Goals for the same event count the same solves, and each has its own
+  minutes, so their amounts are not added up. A goal's average spans sessions, so it can differ from the Timer's. Weak cases come from OLL and PLL only, by the latest
   20 attempts of each case. The mix is not stored: deleting old attempts, or changing
   starred cases or the Hub's cases, can change today's. An older build refuses a complete
-  Google Drive backup made after this update, and drops the goal from a native backup.
+  Google Drive backup made after this update, and drops the goals from a native backup.
 
 ## Onboarding
 

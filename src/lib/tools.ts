@@ -111,7 +111,7 @@ export const TOOL_OPTIONS: readonly ToolOption[] = [
   {
     id: 'today',
     label: 'Today',
-    description: 'Your goal and the practice for today',
+    description: 'Your goals and the practice for today',
   },
 ]
 

@@ -11,7 +11,7 @@ export type GoalMinutes = typeof GOAL_MINUTES[number]
 export const DEFAULT_GOAL_MINUTES: GoalMinutes = 30
 const GOAL_CHANGE_DAYS = 30
 
-/** The one practice goal: a result strictly under `targetMs`. */
+/** A practice goal: a result strictly under `targetMs`. Each event and average has at most one. */
 export interface PracticeGoal {
   event: PuzzleEvent
   average: GoalAverage
@@ -20,7 +20,12 @@ export interface PracticeGoal {
   minutes: GoalMinutes
   /** When the goal was set. Only later results can reach it. */
   setAt: number
+  /** Shown in the top bar. At most one goal is. */
+  pinned: boolean
 }
+
+/** Names a goal, because no two share an event and an average. */
+export const goalKey = (goal: Pick<PracticeGoal, 'event' | 'average'>) => `${goal.event}:${goal.average}`
 
 /** Multi-blind and fewest moves are not scored by time, and MISC mixes puzzles. */
 export function canHaveGoal(event: PuzzleEvent): boolean {
@@ -33,16 +38,44 @@ function isOneOf<T>(options: readonly T[], value: unknown): value is T {
   return options.some((option) => option === value)
 }
 
-/** A damaged or unknown goal reads as no goal. */
-export function parsePracticeGoal(value: unknown): PracticeGoal | null {
+/** A damaged or unknown goal reads as null. */
+function parsePracticeGoal(value: unknown): PracticeGoal | null {
   if (typeof value !== 'object' || value === null) return null
-  const { event, average, targetMs, minutes, setAt } = value as Record<string, unknown>
+  const { event, average, targetMs, minutes, setAt, pinned } = value as Record<string, unknown>
   if (!isPuzzleEventValue(event) || !canHaveGoal(event) || !isOneOf(GOAL_AVERAGES, average)
     || !isOneOf(GOAL_MINUTES, minutes)) return null
   if (typeof targetMs !== 'number' || !Number.isInteger(targetMs)
     || targetMs < MIN_STAT_TARGET_MS || targetMs > MAX_STAT_TARGET_MS) return null
   if (typeof setAt !== 'number' || !Number.isInteger(setAt) || Number.isNaN(new Date(setAt).getTime())) return null
-  return { event, average, targetMs, minutes, setAt }
+  return { event, average, targetMs, minutes, setAt, pinned: pinned === true }
+}
+
+/** Reads the saved goals, or the single `older` goal of settings v37–41, which was always in the top bar. */
+export function parsePracticeGoals(value: unknown, older?: unknown): PracticeGoal[] {
+  if (value === undefined) {
+    const goal = parsePracticeGoal(older)
+    return goal ? [{ ...goal, pinned: true }] : []
+  }
+  const goals = new Map<string, PracticeGoal>()
+  let pinned = false
+  for (const item of Array.isArray(value) ? value : []) {
+    const goal = parsePracticeGoal(item)
+    if (!goal || goals.has(goalKey(goal))) continue
+    goals.set(goalKey(goal), { ...goal, pinned: goal.pinned && !pinned })
+    pinned ||= goal.pinned
+  }
+  return [...goals.values()]
+}
+
+/** Puts `next` in the place of `previous`, or adds it. The first goal goes to the top bar by itself. */
+export function saveGoal(goals: readonly PracticeGoal[], previous: PracticeGoal | null, next: Omit<PracticeGoal, 'pinned'>): PracticeGoal[] {
+  const index = previous ? goals.findIndex((goal) => goalKey(goal) === goalKey(previous)) : -1
+  return index < 0 ? [...goals, { ...next, pinned: !goals.length }] : goals.with(index, { ...next, pinned: goals[index]!.pinned })
+}
+
+/** Keeps only this goal in the top bar, or none. */
+export function pinGoal(goals: readonly PracticeGoal[], key: string | null): PracticeGoal[] {
+  return goals.map((goal) => ({ ...goal, pinned: goalKey(goal) === key }))
 }
 
 /** The Training workspace is for the 3×3, so only these goals get cross and case practice. */
@@ -115,7 +148,12 @@ export function goalProgress(solves: readonly Solve[], goal: PracticeGoal, trimm
   }
 }
 
+/** "3×3 ao100" */
+export function goalName(goal: Pick<PracticeGoal, 'event' | 'average'>): string {
+  return `${getEventLabel(goal.event)} ${goal.average}`
+}
+
 /** "3×3 ao100 under 15.00" */
 export function goalLabel(goal: Pick<PracticeGoal, 'event' | 'average' | 'targetMs'>): string {
-  return `${getEventLabel(goal.event)} ${goal.average} under ${formatTime(goal.targetMs)}`
+  return `${goalName(goal)} under ${formatTime(goal.targetMs)}`
 }

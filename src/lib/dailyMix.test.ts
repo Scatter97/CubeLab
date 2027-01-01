@@ -10,7 +10,7 @@ import type { TrainingAttempt, TrainingCaseId, TrainingData } from './training/t
 
 const TODAY = new Date(2026, 11, 29).getTime()
 const DAY = 86_400_000
-const GOAL: PracticeGoal = { event: '333', average: 'ao100', targetMs: 15_000, minutes: 30, setAt: 0 }
+const GOAL: PracticeGoal = { event: '333', average: 'ao100', targetMs: 15_000, minutes: 30, setAt: 0, pinned: true }
 const SET = mixCaseSet(TODAY)
 
 let serial = 0

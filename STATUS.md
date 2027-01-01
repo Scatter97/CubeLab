@@ -5,6 +5,23 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Several practice goals and a pin — 2027-01-01 (not released yet)
+
+Owner request: several goals at once, and one pinned to the top bar. `practiceGoals` (settings **v42**)
+replaces the single `practiceGoal`, which carries over pinned, also from a backup. Each event and
+average can have one goal, each with its own daily mix. Buttons in the Today card switch between goals,
+or a menu in the Timer's Today tool (`small`), where there is no room for buttons. **Pin** chooses the
+goal for the button beside Weekly recap, and pressing it again leaves the top bar without one. The
+pinned goal keeps the owner's rule to show only on pages where its practice counts. The first goal is
+pinned by itself. The safety review is in `tests/fixtures/storage/README.md`.
+
+**Verification** — typecheck, lint (0 errors) and the full Vitest suite pass (2,969 tests), including settings
+v1 to v42 and restoring older backups. Chromium passes 137 of 138 tests in 14 browser files, among them
+`practice-goal`, `phone-layout`, `cstimer-layout`, `tool-panel-overlap`, `full-backup` and `accessibility`.
+The one failure is the csTimer Training Hub skeleton test, 4 px off in the cloud container and equally
+so on 0.44.270101:1. Looked at with one, three and eight goals, in light, dark and the csTimer layout, and
+at 390 and 360 px. Not run: Firefox, WebKit, the other Playwright specs and a real phone.
+
 ## PB stickers behind the time — 2027-01-01 (0.44.270101:1)
 
 The owner asked for the stickers to run behind the time as well. `celebration.ts` now only gets the

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { PuzzleEvent, Session, Solve } from '../types'
 import { DEFAULT_AVERAGE_TRIMMING } from './averageTrimming'
-import { canHaveGoal, goalBelongsOn, goalEvents, goalLabel, goalProgress, goalSolves, parsePracticeGoal, type PracticeGoal } from './practiceGoal'
+import { canHaveGoal, goalBelongsOn, goalEvents, goalLabel, goalProgress, goalSolves, parsePracticeGoals, pinGoal, saveGoal, type PracticeGoal } from './practiceGoal'
 import { cloneDefaultSettings, parseSettingsData } from './settingsDefinitions'
 
 const TODAY = new Date(2026, 11, 29).getTime()
 const DAY = 86_400_000
-const GOAL: PracticeGoal = { event: '333', average: 'ao5', targetMs: 15_000, minutes: 30, setAt: TODAY - 10 * DAY }
+const GOAL: PracticeGoal = { event: '333', average: 'ao5', targetMs: 15_000, minutes: 30, setAt: TODAY - 10 * DAY, pinned: true }
 
 const solve = (rawMs: number, createdAt: number, extra: Partial<Solve> = {}): Solve =>
   ({ id: `s-${createdAt}-${rawMs}`, event: '333', rawMs, penalty: 'none', scramble: '', comment: '', createdAt, ...extra })
@@ -17,11 +17,29 @@ const session = (id: string, solves: Solve[], extra: Partial<Session> = {}) =>
 const progress = (solves: readonly Solve[], goal: Partial<PracticeGoal> = {}) =>
   goalProgress(solves, { ...GOAL, ...goal }, DEFAULT_AVERAGE_TRIMMING, TODAY)
 
-describe('the saved goal', () => {
-  it('round-trips through settings and defaults to none', () => {
-    expect(cloneDefaultSettings().practiceGoal).toBeNull()
-    expect(parseSettingsData({ ...cloneDefaultSettings(), practiceGoal: GOAL })?.practiceGoal).toEqual(GOAL)
-    expect(parseSettingsData({ inspectionEnabled: true })?.practiceGoal).toBeNull()
+const SECOND: PracticeGoal = { ...GOAL, event: '222', pinned: false }
+
+describe('the saved goals', () => {
+  it('round-trip through settings and default to none', () => {
+    expect(cloneDefaultSettings().practiceGoals).toEqual([])
+    expect(parseSettingsData({ ...cloneDefaultSettings(), practiceGoals: [SECOND, GOAL] })?.practiceGoals).toEqual([SECOND, GOAL])
+    expect(parseSettingsData({ inspectionEnabled: true })?.practiceGoals).toEqual([])
+  })
+
+  it('carry over the one goal of settings v37 to v41, pinned', () => {
+    const { pinned: _pinned, ...older } = GOAL
+    const read = (saved: object) => parseSettingsData({ inspectionEnabled: true, ...saved })?.practiceGoals
+    expect(read({ practiceGoal: older })).toEqual([GOAL])
+    expect(read({ practiceGoal: null })).toEqual([])
+    expect(read({ practiceGoal: { ...older, minutes: 31 } })).toEqual([])
+    // Goals saved since then win, even when there are none left.
+    expect(read({ practiceGoal: older, practiceGoals: [] })).toEqual([])
+  })
+
+  it('keep one goal for each event and average, and one pin', () => {
+    const goals = [GOAL, { ...GOAL, targetMs: 12_000 }, { ...SECOND, pinned: true }, { ...GOAL, average: 'ao12', pinned: 'yes' }]
+    expect(parsePracticeGoals(goals)).toEqual([GOAL, SECOND, { ...GOAL, average: 'ao12', pinned: false }])
+    expect(parsePracticeGoals('goals')).toEqual([])
   })
 
   it.each([
@@ -30,15 +48,27 @@ describe('the saved goal', () => {
     ['an unknown average', { ...GOAL, average: 'ao50' }], ['no target', { ...GOAL, targetMs: 0 }],
     ['a target that is not a number', { ...GOAL, targetMs: '15' }], ['a fraction', { ...GOAL, targetMs: 14_999.5 }],
     ['other minutes', { ...GOAL, minutes: 31 }], ['an impossible date', { ...GOAL, setAt: 9e15 }],
-  ])('reads %s as no goal', (_name, value) => {
-    expect(parsePracticeGoal(value)).toBeNull()
+  ])('leave out only %s', (_name, value) => {
+    expect(parsePracticeGoals([value, SECOND])).toEqual([SECOND])
   })
 
-  it('drops unknown fields', () => {
-    expect(parsePracticeGoal({ ...GOAL, extra: 1 })).toEqual(GOAL)
+  it('drop unknown fields', () => {
+    expect(parsePracticeGoals([{ ...GOAL, extra: 1 }])).toEqual([GOAL])
   })
 
-  it('offers events that are scored by time', () => {
+  it('pin the first goal by itself, and later only the chosen one', () => {
+    const { pinned: _pinned, ...goal } = GOAL
+    const first = saveGoal([], null, goal)
+    expect(first).toEqual([GOAL])
+    const both = saveGoal(first, null, { ...goal, event: '222' })
+    expect(both).toEqual([GOAL, SECOND])
+    expect(pinGoal(both, '222:ao5').map((item) => item.pinned)).toEqual([false, true])
+    expect(pinGoal(both, null).map((item) => item.pinned)).toEqual([false, false])
+    // An edited goal keeps its place and its pin, also with another event.
+    expect(saveGoal(both, GOAL, { ...goal, event: '444' })).toEqual([{ ...GOAL, event: '444' }, SECOND])
+  })
+
+  it('offer events that are scored by time', () => {
     const ids = goalEvents().map((event) => event.id)
     expect(ids).toEqual(expect.arrayContaining(['333', '333oh', '333bf', 'r3']))
     expect(ids.every((id) => canHaveGoal(id as PuzzleEvent))).toBe(true)

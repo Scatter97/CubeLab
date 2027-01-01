@@ -148,7 +148,8 @@ export function StartupShell({ hint }: { hint: StartupShellHint }) {
     />
   )
 
-  const goals = settings.practiceGoal ? <GoalsPlaceholder goal={settings.practiceGoal} dock={cstimerLayout} /> : null
+  const pinnedGoal = settings.practiceGoals.find((goal) => goal.pinned)
+  const goals = pinnedGoal ? <GoalsPlaceholder goal={pinnedGoal} dock={cstimerLayout} /> : null
 
   const workspace = (
     <main
