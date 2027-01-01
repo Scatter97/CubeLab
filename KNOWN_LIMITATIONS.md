@@ -625,9 +625,9 @@ These are current boundaries; dated repair details are in the
   of a very large N×N scramble is cut short.
 - **The staircase of a PB card starts after the first few results.** Results far slower than
   those are left out above it, so that the newer steps stay visible.
-- **A PB celebration is placed once.** Its stickers leave the time, the averages and the
-  scramble free where those are when it starts. If the timer changes size in the next 2
-  seconds, such as when a phone turns, they can end up behind them. It only follows a solve that
+- **A PB celebration is placed once.** In the csTimer layout its stickers leave the
+  scramble and the panels free where those are when it starts. If the timer changes size in the
+  next 2 seconds, such as when a phone turns, they can end up behind them. It only follows a solve that
   you just finished on the Timer, not one from an import, another tab or a corrected
   penalty. An older build refuses a complete Google Drive backup made after this update.
 - **Session order is last-writer-wins, not review-gated.** Concurrent reorders

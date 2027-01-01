@@ -5,14 +5,14 @@ import { SeededRandom } from './seededRandom'
 
 const FACES = Object.values(CUBE_FACE_COLORS)
 const SOLVED = 'green'
-const READOUT: Box = { left: 300, top: 170, right: 660, bottom: 480 }
+const TIME = { x: 480, y: 325 }
 
 interface Sticker extends Box { color: string }
 
 /** What is on the panel at one moment. */
-function at(time: number, { width = 956, height = 635, readout = READOUT, avoid = [] as Box[] } = {}) {
+function at(time: number, { width = 956, height = 635, from = TIME, avoid = [] as Box[] } = {}) {
   const draw = createCelebration({
-    width, height, readout, avoid, faces: FACES, solved: SOLVED, edge: 'black', random: new SeededRandom('stickers').random,
+    width, height, from, avoid, faces: FACES, solved: SOLVED, edge: 'black', random: new SeededRandom('stickers').random,
   })
   const stickers: Sticker[] = []
   const context = {
@@ -45,25 +45,28 @@ describe('createCelebration', () => {
 
   it('starts at the time and spreads to the corners', () => {
     const { stickers } = at(200)
-    const distance = ({ left, right, top, bottom }: Box) => Math.hypot((left + right) / 2 - 480, (top + bottom) / 2 - 325)
+    const distance = ({ left, right, top, bottom }: Box) => Math.hypot((left + right) / 2 - TIME.x, (top + bottom) / 2 - TIME.y)
     expect(stickers.length).toBeGreaterThan(0)
     expect(Math.max(...stickers.map(distance))).toBeLessThan(Math.max(...at(650).stickers.map(distance)) - 50)
   })
 
-  it('never covers the time or anything else that has to stay readable', () => {
+  it('runs behind the time but not behind what has to stay free', () => {
     const scramble: Box = { left: 200, top: 0, right: 956, bottom: 90 }
-    for (const time of [650, 1100, 1650, 1900]) {
-      const { stickers } = at(time, { avoid: [scramble] })
-      expect(stickers.length).toBeGreaterThan(0)
-      expect(stickers.filter(sticker => touches(sticker, READOUT) || touches(sticker, scramble))).toEqual([])
+    const time: Box = { left: TIME.x - 20, top: TIME.y - 20, right: TIME.x + 20, bottom: TIME.y + 20 }
+    for (const moment of [650, 1100, 1650]) {
+      const { stickers } = at(moment, { avoid: [scramble] })
+      expect(stickers.some(sticker => touches(sticker, time))).toBe(true)
+      expect(stickers.filter(sticker => touches(sticker, scramble))).toEqual([])
     }
   })
 
-  it('leaves the whole row free where only a strip would fit beside the time', () => {
-    const readout: Box = { left: 24, top: 130, right: 354, bottom: 320 }
-    const { stickers } = at(650, { width: 378, height: 472, readout })
-    expect(stickers.filter(sticker => sticker.bottom > readout.top && sticker.top < readout.bottom)).toEqual([])
-    expect(stickers.some(sticker => sticker.bottom < readout.top)).toBe(true)
-    expect(stickers.some(sticker => sticker.top > readout.bottom)).toBe(true)
+  it('leaves no hole in the panel', () => {
+    for (const size of [{ width: 956, height: 635 }, { width: 378, height: 472 }, { width: 590, height: 276 }]) {
+      const { stickers } = at(650, { ...size, from: { x: size.width / 2, y: size.height * 0.45 } })
+      for (let x = 20; x < size.width; x += 40) for (let y = 20; y < size.height; y += 40) {
+        // Two stickers are never further apart than a few pixels.
+        expect(stickers.some(sticker => touches(sticker, { left: x - 6, right: x + 6, top: y - 6, bottom: y + 6 }))).toBe(true)
+      }
+    }
   })
 })

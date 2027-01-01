@@ -1757,8 +1757,9 @@ card uses black or white text. It is drawn in the browser and goes nowhere unles
 
 The same new bests set off a celebration on the timer: it fills with scrambled stickers in
 your cube colors, they flip to your accent color like a cube being solved, and then they
-clear. That takes a little over 2 seconds. The stickers leave the time, its label, the
-averages and the scramble free. A label above the time says what fell and by how much,
+clear. That takes a little over 2 seconds. The stickers run behind the time, its label
+and the averages, which keep an edge or a backing in the timer's color so that they stay
+readable. They leave the scramble free. A label above the time says what fell and by how much,
 such as **PB, single −0.43, ao5 −0.11**.
 
 It takes no clicks, keys or focus. Starting the next solve ends it at once, and so does

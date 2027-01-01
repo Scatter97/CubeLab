@@ -79,17 +79,25 @@ async function expectDrawn(page: Page) {
   })).toBe(4)
 }
 
-/** How much is drawn behind the time, its label and its averages. */
-const coveredReadout = (page: Page) => stickers(page).evaluate((canvas: HTMLCanvasElement) => {
+/** What keeps the time and its averages readable on the stickers: the panel's own color around them. */
+const backing = (page: Page) => page.getByTestId('timer-surface').evaluate(surface => {
+  const panel = getComputedStyle(surface.closest('.timer-stage')!).backgroundColor
+  const digits = getComputedStyle(surface.querySelector('.timer-display')!)
+  const averages = [...surface.querySelectorAll('.quick-stats > *')].map(row => getComputedStyle(row).backgroundColor)
+  return {
+    digits: parseFloat(digits.webkitTextStrokeWidth) >= 8 && digits.webkitTextStrokeColor === panel && digits.paintOrder.startsWith('stroke'),
+    averages: averages.length === 2 && averages.every(color => color === panel),
+  }
+})
+
+/** How much of the middle of the time has stickers behind it, from 0 to 1. */
+const behindTime = (page: Page) => stickers(page).evaluate((canvas: HTMLCanvasElement) => {
   const panel = canvas.getBoundingClientRect()
   const scale = canvas.width / panel.width
-  const context = canvas.getContext('2d')!
-  const parts = canvas.parentElement!.querySelectorAll('.timer-display:not(.time-entry), .timer-best, .time-entry-input, .quick-stats')
-  return [...parts].reduce((sum, part) => {
-    const box = part.getBoundingClientRect()
-    const { data } = context.getImageData((box.left - panel.left) * scale, (box.top - panel.top) * scale, box.width * scale, box.height * scale)
-    return sum + data.filter((value, index) => index % 4 === 3 && value > 0).length
-  }, 0)
+  const box = canvas.parentElement!.querySelector('.timer-display:not(.time-entry), .time-entry-input')!.getBoundingClientRect()
+  const { data } = canvas.getContext('2d')!.getImageData(
+    (box.left - panel.left) * scale, (box.top - panel.top) * scale, box.width * scale, box.height * scale)
+  return data.filter((value, index) => index % 4 === 3 && value > 200).length / (data.length / 4)
 })
 
 test('a new best fills the timer with stickers, which take no clicks and end by themselves', async ({ page }) => {
@@ -109,7 +117,6 @@ test('a new best fills the timer with stickers, which take no clicks and end by 
         document.elementFromPoint(left + width * x, top + height * y))).filter(found => found === canvas || !stage.contains(found)).length,
     }
   })).toEqual({ fills: true, caught: 0 })
-  expect(await coveredReadout(page)).toBe(0)
   await expect(page.getByTestId('time-entry')).toBeFocused()
 
   await expect(stickers(page)).toHaveCount(0, { timeout: 10_000 })
@@ -132,9 +139,13 @@ test('holding for the next solve ends it at once, and each solve is saved once',
   await expect(page.getByTestId('solve-count')).toHaveText('6')
   await expect(stickers(page)).toBeVisible()
   await expectDrawn(page)
+  // They run behind the time too, and it stays readable until they are gone.
+  await expect.poll(() => behindTime(page)).toBeGreaterThan(0.6)
+  expect(await backing(page)).toEqual({ digits: true, averages: true })
 
   await start()
   await expect(stickers(page)).toHaveCount(0, AT_ONCE)
+  expect(await backing(page)).toEqual({ digits: false, averages: false })
   await expectLabel(page, '')
   await page.waitForTimeout(3000)
   await page.keyboard.press('Space')

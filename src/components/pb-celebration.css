@@ -17,3 +17,36 @@
 .pb-celebration ~ .timer-surface .meter-zone {
   visibility: hidden;
 }
+
+/* The time is cut out of the stickers: it has an edge in the panel's own color. */
+.pb-celebration ~ .timer-surface .timer-display,
+.pb-celebration ~ [data-celebration-readout] {
+  -webkit-text-stroke: max(10px, 0.12em) var(--timer-bg);
+  paint-order: stroke fill;
+}
+
+/* Seven-segment digits are a drawing, 191 units high. */
+.pb-celebration ~ .timer-surface .segment-clock {
+  overflow: visible;
+  stroke: var(--timer-bg);
+  stroke-width: 20;
+  stroke-linejoin: round;
+}
+
+/* Small text gets the whole color behind it. A speck above a decimal point would look like a colon. */
+.pb-celebration ~ .timer-surface :is(.cl-diff, .timer-suffix, .time-entry-hint, .phase-note),
+.workspace:has(.pb-celebration) .quick-stats > * {
+  background: var(--timer-bg);
+  border-radius: 3px;
+  /* Wider than the text, but not onto the digits above it. */
+  box-shadow: -0.2em 0 0 2px var(--timer-bg), 0.2em 0 0 2px var(--timer-bg);
+}
+
+/* Nothing over the digits it stands beside. */
+.pb-celebration ~ .timer-surface .cl-diff {
+  clip-path: inset(-1em -1em -1em 0);
+}
+
+.pb-celebration ~ .timer-surface :is(.timer-best, .time-entry-input, .time-entry-hint, .cl-diff, .timer-suffix) {
+  -webkit-text-stroke: 0;
+}
