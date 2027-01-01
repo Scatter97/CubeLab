@@ -1,105 +1,69 @@
 import { describe, expect, it } from 'vitest'
-import { createCelebration } from './celebration'
+import { createCelebration, type Box } from './celebration'
 import { CUBE_FACE_COLORS } from './cubeColors'
 import { SeededRandom } from './seededRandom'
 
-const FRAME = 1000 / 60
+const FACES = Object.values(CUBE_FACE_COLORS)
+const SOLVED = 'green'
+const READOUT: Box = { left: 300, top: 170, right: 660, bottom: 480 }
 
-interface Mark { name: string; values: number[]; color: unknown; line: number; alpha: number }
+interface Sticker extends Box { color: string }
 
-/** A canvas that writes down what is drawn on it. */
-function recorder() {
-  const marks: Mark[] = []
-  const state: Record<string, unknown> = { globalAlpha: 1, lineWidth: 1 }
-  const context = new Proxy(state, {
-    get: (target, name: string) => name in target ? target[name] : (...values: number[]) => {
-      marks.push({ name, values, color: name === 'fillRect' ? target.fillStyle : target.strokeStyle,
-        line: target.lineWidth as number, alpha: target.globalAlpha as number })
-      return name === 'createRadialGradient' ? { addColorStop: () => {} } : undefined
+/** What is on the panel at one moment. */
+function at(time: number, { width = 956, height = 635, readout = READOUT, avoid = [] as Box[] } = {}) {
+  const draw = createCelebration({
+    width, height, readout, avoid, faces: FACES, solved: SOLVED, edge: 'black', random: new SeededRandom('stickers').random,
+  })
+  const stickers: Sticker[] = []
+  const context = {
+    fillStyle: '',
+    beginPath: () => {}, fill: () => {}, stroke: () => {},
+    roundRect(left: number, top: number, wide: number, high: number) {
+      stickers.push({ left, top, right: left + wide, bottom: top + high, color: this.fillStyle })
     },
-  })
-  return { context: context as unknown as CanvasRenderingContext2D, marks }
-}
-
-/** Plays it to the end and returns what every fourth frame drew, and the last one. */
-function play(sizes: number[], { width = 1440, height = 900, layers = 3, frame = FRAME } = {}) {
-  const celebration = createCelebration({
-    width, height, sizes, layers,
-    origin: { x: width / 2, y: height / 2 },
-    faces: CUBE_FACE_COLORS,
-    random: new SeededRandom('confetti').random,
-  })
-  const frames: Mark[][] = []
-  let steps = 0
-  for (let more = true; more; steps += 1) {
-    more = celebration.step(frame)
-    if (steps > 1000) throw new Error('It never ends')
-    if (more && steps % 4) continue
-    const { context, marks } = recorder()
-    celebration.draw(context)
-    frames.push(marks.filter(({ name }) => name !== 'save' && name !== 'restore'))
   }
-  return { frames, seconds: steps * frame / 1000 }
+  const more = draw(context as unknown as CanvasRenderingContext2D, time)
+  return { stickers, more }
 }
 
-const count = (marks: readonly Mark[], name: string) => marks.filter(mark => mark.name === name).length
-const most = (frames: readonly Mark[][], name: string) => Math.max(...frames.map(marks => count(marks, name)))
+const colors = (stickers: readonly Sticker[]) => new Set(stickers.map(sticker => sticker.color))
+const touches = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
 
 describe('createCelebration', () => {
-  it('ends by itself after a few seconds, and leaves nothing behind', () => {
-    const one = play([1])
-    const all = play([1, 5, 12])
-    expect(one.seconds).toBeGreaterThan(3)
-    expect(one.seconds).toBeLessThan(all.seconds)
-    expect(all.seconds).toBeLessThan(7)
-    for (const { frames } of [one, all]) {
-      expect(frames[15]!.some(mark => mark.alpha > 0.9)).toBe(true)
-      expect(frames.at(-1)!.every(mark => mark.alpha < 0.05)).toBe(true)
+  it('scrambles the panel, solves it and leaves nothing behind in under three seconds', () => {
+    expect(at(0).stickers).toEqual([])
+    const scrambled = at(650)
+    expect(colors(scrambled.stickers)).toEqual(new Set(FACES))
+    const halfway = colors(at(1100).stickers)
+    expect(halfway.has(SOLVED) && halfway.size > 1).toBe(true)
+    const solved = at(1650)
+    expect(colors(solved.stickers)).toEqual(new Set([SOLVED]))
+    expect(solved.stickers).toHaveLength(scrambled.stickers.length)
+    expect([scrambled.more, solved.more]).toEqual([true, true])
+    expect(at(3000)).toEqual({ stickers: [], more: false })
+  })
+
+  it('starts at the time and spreads to the corners', () => {
+    const { stickers } = at(200)
+    const distance = ({ left, right, top, bottom }: Box) => Math.hypot((left + right) / 2 - 480, (top + bottom) / 2 - 325)
+    expect(stickers.length).toBeGreaterThan(0)
+    expect(Math.max(...stickers.map(distance))).toBeLessThan(Math.max(...at(650).stickers.map(distance)) - 50)
+  })
+
+  it('never covers the time or anything else that has to stay readable', () => {
+    const scramble: Box = { left: 200, top: 0, right: 956, bottom: 90 }
+    for (const time of [650, 1100, 1650, 1900]) {
+      const { stickers } = at(time, { avoid: [scramble] })
+      expect(stickers.length).toBeGreaterThan(0)
+      expect(stickers.filter(sticker => touches(sticker, READOUT) || touches(sticker, scramble))).toEqual([])
     }
   })
 
-  it('draws only real numbers, also after slow frames', () => {
-    for (const frame of [FRAME, 100]) {
-      const { frames } = play([1, 5, 12], { frame })
-      expect(frames.flat().filter(mark => ![...mark.values, mark.alpha].every(Number.isFinite))).toEqual([])
-    }
-    expect(play([5], { frame: 100 }).seconds).toBeCloseTo(play([5]).seconds, 0)
-  })
-
-  it('sends up one firework for each solve in the results', () => {
-    const height = 900
-    const fireworks = (sizes: number[]) => {
-      // A rocket flies on one line, so its line meets the bottom edge at the same place in every frame.
-      const starts = new Set<number>()
-      for (const marks of play(sizes, { height }).frames) {
-        marks.forEach(({ name, line, color }, index) => {
-          if (name !== 'stroke' || color === 'rgba(0, 0, 0, 0.4)' || Math.abs(line - 3 * height / 850) > 0.001) return
-          const [x1, y1] = marks[index - 3]!.values as [number, number]
-          const [x2, y2] = marks[index - 2]!.values as [number, number]
-          starts.add(Math.round(x1 + (x2 - x1) * (height - y1) / (y2 - y1)))
-        })
-      }
-      return starts.size
-    }
-    expect(fireworks([1])).toBe(1)
-    expect(fireworks([5])).toBe(5)
-    expect(fireworks([1, 5, 12])).toBe(18)
-  })
-
-  it('celebrates more for more kinds, and less on a phone', () => {
-    const pieces = (sizes: number[], options = {}) => most(play(sizes, options).frames, 'strokeRect')
-    expect(pieces([1, 5, 12])).toBeGreaterThan(pieces([1]) * 1.3)
-    expect(pieces([1], { width: 390, height: 844 })).toBeLessThan(pieces([1]) * 0.7)
-  })
-
-  it('uses the sticker colors of the cube', () => {
-    const colors = new Set(play([12]).frames.flat().filter(mark => mark.name === 'fillRect').map(mark => mark.color))
-    expect(colors).toEqual(new Set([...Object.values(CUBE_FACE_COLORS), 'rgba(0, 0, 0, 0.25)']))
-  })
-
-  it('keeps the small cubes of a very large puzzle simple', () => {
-    const { frames } = play([1], { layers: 25 })
-    expect(most(frames, 'closePath')).toBe(most(play([1], { layers: 7 }).frames, 'closePath'))
-    expect(most(frames, 'closePath')).toBeGreaterThan(most(play([1], { layers: 3 }).frames, 'closePath'))
+  it('leaves the whole row free where only a strip would fit beside the time', () => {
+    const readout: Box = { left: 24, top: 130, right: 354, bottom: 320 }
+    const { stickers } = at(650, { width: 378, height: 472, readout })
+    expect(stickers.filter(sticker => sticker.bottom > readout.top && sticker.top < readout.bottom)).toEqual([])
+    expect(stickers.some(sticker => sticker.bottom < readout.top)).toBe(true)
+    expect(stickers.some(sticker => sticker.top > readout.bottom)).toBe(true)
   })
 })

@@ -38,12 +38,14 @@ export function chosenBests(bests: readonly PersonalBest[], choice: PersonalBest
   return choice.enabled ? bests.filter(({ size, mean }) => !mean && sizes.includes(size)) : []
 }
 
-/** "PB single by 0.43, ao5 by 0.11". A line may break only after a comma. */
-export function bestsLabel(bests: readonly PersonalBest[]): string {
-  return bests.map((best, index) => {
-    const faster = best.previousMs === null ? '' : ` by ${formatTime(best.previousMs - best.ms)}`
-    return `${index ? '' : 'PB '}${windowLabel(best)}${faster}`.replaceAll(' ', '\u00a0')
-  }).join(', ')
+/** A best and how much faster it was, such as "single" and "0.43". */
+export interface BestGain { kind: string; by: string }
+
+export function bestGains(bests: readonly PersonalBest[]): BestGain[] {
+  return bests.map(best => ({
+    kind: windowLabel(best),
+    by: best.previousMs === null ? '' : formatTime(best.previousMs - best.ms),
+  }))
 }
 
 /** Solves that compete for the same best. Each N×N size is its own puzzle. */

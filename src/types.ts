@@ -402,7 +402,7 @@ export interface Settings {
   practiceGoal: import('./lib/practiceGoal').PracticeGoal | null
   /** Not used. It chose the bests for a message with the PB card, which the celebration's Share replaced. */
   pbCard: PersonalBestChoice
-  /** Which bests get the confetti and the label with Share. */
+  /** Which bests get the celebration and the label with Share. */
   pbCelebration: PersonalBestChoice
 }
 

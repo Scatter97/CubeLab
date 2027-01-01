@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Penalty, Session, Solve } from '../types'
 import { DEFAULT_AVERAGE_TRIMMING } from './averageTrimming'
-import { bestHistory, bestsLabel, chosenBests, personalBests, solveWindows, type PersonalBest } from './personalBests'
+import { bestHistory, bestGains, chosenBests, personalBests, solveWindows, type PersonalBest } from './personalBests'
 
 const HOUR = 3_600_000
 const NOW = 1_766_000_000_000
@@ -126,17 +126,16 @@ describe('chosenBests', () => {
   })
 })
 
-describe('bestsLabel', () => {
+describe('bestGains', () => {
   const best = (size: number, previousMs: number | null): PersonalBest => ({ id: 'a-0', size, mean: false, ms: 9_000, previousMs })
 
-  it('says how much faster each best is, and only breaks after a comma', () => {
-    expect(bestsLabel([best(1, 9_430)])).toBe('PB\u00a0single\u00a0by\u00a00.43')
-    expect(bestsLabel([best(1, 75_000), best(5, 9_110), best(12, 9_010)]).split(' '))
-      .toEqual(['PB\u00a0single\u00a0by\u00a01:06.00,', 'ao5\u00a0by\u00a00.11,', 'ao12\u00a0by\u00a00.01'])
+  it('says how much faster each best is', () => {
+    expect(bestGains([best(1, 75_000), best(5, 9_110), best(12, 9_010)]))
+      .toEqual([{ kind: 'single', by: '1:06.00' }, { kind: 'ao5', by: '0.11' }, { kind: 'ao12', by: '0.01' }])
   })
 
   it('has no difference for a first result', () => {
-    expect(bestsLabel([best(12, null)])).toBe('PB\u00a0ao12')
+    expect(bestGains([best(12, null)])).toEqual([{ kind: 'ao12', by: '' }])
   })
 })
 

@@ -126,13 +126,13 @@ import { sessionCsv, sessionCsvFileName } from './lib/sessionCsv'
 import { downloadFile } from './lib/downloadFile'
 import type { StatWindow } from './lib/statWindows'
 import { stageTrainingSnapshot } from './lib/training/storage'
-import { getEventDefinition, getEventLabel, isBlindfoldedEvent, isUnscrambledEvent } from './lib/events'
+import { getEventLabel, isBlindfoldedEvent, isUnscrambledEvent } from './lib/events'
 import { mixSessionToContinue, sessionForGoal, type MixTrainingBlock } from './lib/dailyMix'
 import { canHaveGoal, goalBelongsOn } from './lib/practiceGoal'
 import { formatSolveCount, formatStatValue, formatTime } from './lib/format'
 import { countSolves, getSessionSummary } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
-import { bestsLabel, chosenBests, personalBests, solveWindows, windowLabel, type PersonalBest } from './lib/personalBests'
+import { bestGains, chosenBests, personalBests, solveWindows, windowLabel, type PersonalBest } from './lib/personalBests'
 import type { PbCardRequest } from './components/PbCardDialog'
 import { resultLabel, type ShortcutAction } from './lib/shortcuts'
 import { calculateAverage, getSessionStats, type StatResult } from './lib/stats'
@@ -450,7 +450,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   // session changes also refresh the statistics but never set this marker.
   const pendingRecord = useRef<string | null>(null)
   const pendingBest = useRef<string | null>(null)
-  // The label stays above the time until the next solve. The confetti ends on its own.
+  // The label stays above the time until the next solve. The stickers end on their own.
   const [celebration, setCelebration] = useState<{ solve: Solve; bests: PersonalBest[]; over: boolean } | null>(null)
   const handleSolve = useCallback(
     (completion: TimerCompletion, typedScramble?: string) => {
@@ -1053,7 +1053,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     : personalBests(sessions, activeSessionId, [{ id: solveDetails.id, size: solveDetails.size, mean: !!solveDetails.mean }], averageTrimming),
   [activeSessionId, averageTrimming, findBests, sessions, solveDetails])
   const timerBest: TimerBest | undefined = celebrated.length
-    ? { label: bestsLabel(celebrated), onShare: () => openSessionPbCard(celebrated) }
+    ? { bests: bestGains(celebrated), onShare: () => openSessionPbCard(celebrated) }
     : undefined
   // The readout below the timer has its own switches and keeps a dash until a
   // full window exists. Hidden Statistics rows are not in stats.averages.
@@ -1997,6 +1997,10 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             holdProgress={timer.holdProgress}
             latestSolve={solves[0] ?? null}
             personalBest={timerBest}
+            celebration={celebration && !celebration.over ? (
+              <PbCelebration key={celebration.solve.id}
+                onDone={() => setCelebration(current => current && { ...current, over: true })} />
+            ) : null}
             averages={timerCsTimerLayout ? undefined : timerAverages}
             disabled={!canStart && !timerActive}
             disabledHint={
@@ -2315,12 +2319,6 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
       </div>
-
-      {celebration && !celebration.over ? (
-        <PbCelebration key={celebration.solve.id} sizes={celebration.bests.map(best => best.size)}
-          layers={getEventDefinition(celebration.solve.event)?.cubeSize ?? 3}
-          onDone={() => setCelebration(current => current && { ...current, over: true })} />
-      ) : null}
 
       <SolveDetailsDialog
         solves={solves}

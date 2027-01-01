@@ -130,6 +130,24 @@
 .settings-dialog .best-setting:nth-child(even) { background: var(--surface-soft); }
 .best-kinds { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: center; padding: 0 10px 8px; }
 .best-kinds > .settings-action { margin-left: auto; }
+/* A small timer for the celebration to play on. */
+.best-preview {
+  position: relative;
+  display: grid;
+  height: 168px;
+  margin-top: 8px;
+  place-items: center;
+  overflow: hidden;
+  background: var(--timer-bg);
+  border: 1px solid var(--timer-border);
+  border-radius: 3px;
+}
+.best-preview > span {
+  position: relative;
+  font: 600 3.25rem / 0.9 var(--font-mono);
+  letter-spacing: -0.09em;
+  color: var(--timer-display);
+}
 .settings-action {
   flex: none;
   padding: 4px 9px;

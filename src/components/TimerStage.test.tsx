@@ -305,7 +305,7 @@ describe('timer display and input isolation', () => {
   it('opens the card from Share without starting the timer, also while the next scramble loads', () => {
     const onPress = vi.fn()
     const onShare = vi.fn()
-    const best = { label: 'PB single by 0.75', onShare }
+    const best = { bests: [{ kind: 'single', by: '0.75' }], onShare }
     const latestSolve = { id: 'a', rawMs: 11_250, event: '333' as const, createdAt: 1, penalty: 'none' as const, comment: '', scramble: 'R' }
     const stage = (more: object) => <TimerStage {...props} state={{ status: 'idle' }} latestSolve={latestSolve}
       timerInputMode="both" personalBest={best} onPress={onPress} {...more} />

@@ -1,9 +1,19 @@
-/* Below the messages (100) and above everything else on the page. */
+/* On the timer panel, behind the time and everything else on it. */
 .pb-celebration {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 90;
   width: 100%;
   height: 100%;
+  /* The stickers of the solved cube. */
+  color: var(--accent);
   pointer-events: none;
+}
+
+.pb-celebration ~ .timer-surface {
+  position: relative;
+}
+
+/* The bar would cross the stickers. Holding for the next solve ends them and brings it back. */
+.pb-celebration ~ .timer-surface .meter-zone {
+  visibility: hidden;
 }

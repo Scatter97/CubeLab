@@ -81,6 +81,8 @@ interface TimerStageProps {
   averages?: TimerAverage[]
   /** A new personal best, on a label above the digits. */
   personalBest?: TimerBest
+  /** What plays behind the time after a new best. */
+  celebration?: ReactNode
   /** Swipes that act on the last solve and the scramble. Only phones give these. */
   swipes?: TimerSwipes
   /** `at` is when a touch landed, if the press was kept back to rule out a swipe. */
@@ -156,6 +158,7 @@ export function TimerStage({
   runningAction = 'stop',
   averages = [],
   personalBest,
+  celebration,
   swipes,
   onPress,
   onRelease,
@@ -374,6 +377,7 @@ export function TimerStage({
 
   return (
     <section className={stageClass} aria-label="Timer">
+      {celebration}
       {alert ? (
         <span
           key={alert.id}
