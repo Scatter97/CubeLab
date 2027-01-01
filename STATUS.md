@@ -1,9 +1,27 @@
 # CubeLab status
 
-**Updated:** 2027-01-01. Release `0.41.270101:0`. This is the current implementation/verification record
+**Updated:** 2027-01-01. Release `0.42.270101:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## The PB card as a staircase — 2027-01-01 (0.42.270101:0)
+
+The owner picked the new PB card from mockups and asked for only "x seconds faster" and the theme's
+colors. `pbCardImage.ts` draws every new best (`bestSteps` in `pbCard.ts`) as a step down in
+`--accent` on `--timer-bg`, with the new one on the last step and the big time below. Text uses
+`--on-accent` and `--text`, or black or white where an own color would hide them (`readable`). The
+text stands on the bottom edge, so a long scramble makes the time and the staircase smaller. Averages
+up to ao12 list their times, without scrambles. Only a first result shows the 2D net. The window, its
+buttons, the file name, settings and stored data do not change.
+
+**Verification** — typecheck, lint (0 errors) and `check:data` pass. The full Vitest suite passed 2,950
+of 2,952 tests in a copy without `docs/training`; the other two, in `svgAssets.test.ts`, need those
+files and pass on the owner's computer. Chromium passes `pb-card`, `pb-celebration` and
+`cstimer-solves`; Firefox passes `pb-card` (its clipboard test skips there). Looked at 20 cards: single,
+ao5, ao12, ao100 and mo3, first results, Megaminx, 7x7 and 17x17 scrambles, times over an hour,
+12,000 solves, all four accents in light or dark, and own colors; and the window at 1280x800, on a
+phone upright and sideways. Not run: WebKit, the other Playwright specs and a real phone.
 
 ## A new PB celebration — 2027-01-01 (0.41.270101:0)
 

@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.42.270101:0",
+    "title": "A new PB card",
+    "changes": [
+      "The PB card now draws your personal bests as a staircase. Every step down is a new best, earlier times are written under their steps, and the new one stands on the last step.",
+      "The time is much bigger, and the card says only how much faster you were.",
+      "The card uses your theme, your accent color and your own colors.",
+      "An average up to ao12 lists its times without their scrambles. The picture of the scramble now appears only on a first result, which has no staircase yet."
+    ]
+  },
+  {
     "version": "0.41.270101:0",
     "title": "A new PB celebration",
     "changes": [
