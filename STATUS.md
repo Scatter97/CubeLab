@@ -1,9 +1,27 @@
 # CubeLab status
 
-**Updated:** 2027-01-01. Release `0.40.270101:0`. This is the current implementation/verification record
+**Updated:** 2027-01-01. Release `0.41.270101:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## A new PB celebration — 2027-01-01 (0.41.270101:0)
+
+The confetti, fireworks and gold label are gone; the owner picked the replacement from mockups.
+A new best fills the timer with scrambled stickers that flip to the accent color and clear, in
+2.3 seconds (`celebration.ts`). `PbCelebrationCanvas.tsx` now lies in the timer stage, behind the
+readout, and measures it once: the stickers leave the time, label, averages, scramble and csTimer
+panels free. The label is a strip with each best and Share (`BestLabel.tsx`). **Preview** plays on
+a small timer in Settings. The choice of bests, when it ends, and stored data do not change.
+
+**Verification** — typecheck, lint, the data check and the full unit suite pass (2,948 tests). In
+Chromium 16 affected browser files ran: 147 of 149 tests passed. The other two, one in
+`timer-stability.spec.ts` (a second Space press on stop) and one in `timer-swipes.spec.ts` (a swipe
+that begins on an average), pass alone and fail now and then on a busy computer, also on the build
+of 0.40.270101:0. Looked at in light and dark, the csTimer layout, typed times and phones upright
+and sideways. In Firefox 162 a scripted new best played in 2.3 seconds at 60 frames a second, at
+1280x800 and 390x844; the browser tests were not run there. WebKit, a real phone and the other
+browser files were not run.
 
 ## Exact date and time in the solve menu — 2027-01-01 (0.40.270101:0)
 

@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.41.270101:0",
+    "title": "A new PB celebration",
+    "changes": [
+      "A new best single, ao5 or ao12 now fills the timer with scrambled stickers in your cube colors. They flip to your accent color like a cube being solved, then clear, all in about 2 seconds. The confetti and fireworks are gone.",
+      "The stickers stay on the timer and never cover your time, your averages or the scramble.",
+      "The label above the time is now a plain strip that shows each best, how much faster it was, and Share. On a phone, Share is an icon.",
+      "Preview in Settings, under Timer, plays the celebration on a small timer there."
+    ]
+  },
+  {
     "version": "0.40.270101:0",
     "title": "Exact date and time in the solve menu",
     "changes": [
