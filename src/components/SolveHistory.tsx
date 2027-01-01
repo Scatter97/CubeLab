@@ -9,6 +9,7 @@ import {
   type CompetitionRound,
 } from '../lib/competition'
 import {
+  formatAge,
   formatEffectiveSolveTime,
   formatRelativeTime,
   formatTimeWithPrecision,
@@ -108,7 +109,7 @@ function fullTimestamp(timestamp: number): string {
   if (!isDateTimestamp(timestamp)) return 'Unknown date'
   return new Intl.DateTimeFormat(undefined, {
     dateStyle: 'medium',
-    timeStyle: 'short',
+    timeStyle: 'medium',
   }).format(timestamp)
 }
 
@@ -536,6 +537,10 @@ export const SolveHistory = memo(function SolveHistory({
     ? `Effective ${formatEffectiveSolveTime(solve)}`
     : solve?.penalty === 'dnf' ? `Raw ${formatTime(solve.rawMs)}` : null
 
+  const solvedAt = solve ? (
+    <time className="solve-menu-date" dateTime={dateTimeAttribute(solve.createdAt)}>{fullTimestamp(solve.createdAt)}</time>
+  ) : null
+
   const bests = useMemo(() => openMenuId && findBests ? findBests(openMenuId) : [], [findBests, openMenuId])
   const pbCardAction = bests.length > 0 && onOpenPbCard ? (
     <HistoryMenuAction icon={<ImageIcon size={14} aria-hidden="true" />} onClick={() => {
@@ -551,15 +556,11 @@ export const SolveHistory = memo(function SolveHistory({
       menuRef={menuRef} rect={openMenu.rect} className="solve-card"
       label={`Solve ${openMenu.number} actions`} title={`Solve #${openMenu.number}`}
       time={<>{formatEffectiveSolveTime(solve)}{solve.penalty === '+2' ? <span className="time-suffix">+2</span> : null}</>}
-      secondary={(
-        <>
-          <time dateTime={dateTimeAttribute(solve.createdAt)} title={fullTimestamp(solve.createdAt)}>
-            {formatRelativeTime(solve.createdAt)}
-          </time>
-          {solve.penalty === 'none' ? null : ` · Raw ${formatTime(solve.rawMs)}`}
-        </>
-      )}
-      preview={<PhaseTimes solve={solve} phases={phases} />}
+      secondary={[
+        formatAge(solve.createdAt),
+        solve.penalty === 'none' ? null : `Raw ${formatTime(solve.rawMs)}`,
+      ].filter(Boolean).join(' · ')}
+      preview={<>{solvedAt}<PhaseTimes solve={solve} phases={phases} /></>}
       editor={(
         <>
           <SolveCommentEditor key={solve.id} solve={solve} autoFocus={false}
@@ -606,6 +607,7 @@ export const SolveHistory = memo(function SolveHistory({
       secondary={secondary}
       preview={(
         <>
+          {solvedAt}
           <PhaseTimes solve={solve} phases={phases} />
           {solve.comment && !commenting ? <p className="solve-menu-comment-preview">{solve.comment}</p> : null}
         </>

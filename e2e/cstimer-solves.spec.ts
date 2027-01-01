@@ -292,7 +292,9 @@ test('averages and pace panels are opt-in, pin the latest solve and move details
   const card = page.getByRole('menu', { name: 'Solve 19 actions' })
   await expect(card).toBeInViewport({ ratio: 1 })
   await expect(card).toContainText('F R U')
-  await expect(card.locator('time')).toHaveText('Just now')
+  await expect(card).toContainText('Just now')
+  // The exact time, to the second.
+  await expect(card.locator('time')).toHaveText(/\d:\d{2}:\d{2}/)
   await card.getByRole('textbox', { name: 'Solve comment' }).fill('Good cross')
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('timer-surface')).toHaveAttribute('data-phase', 'idle')

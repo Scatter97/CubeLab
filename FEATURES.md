@@ -410,6 +410,8 @@ Owners: [sessions](src/lib/sessions.ts),
   detailed list, one-line Averages (time, ao5, ao12; the default for new users) and one-line Pace (bars
   against the session mean). The last two pin the latest solve with +2 and DNF
   and move the scramble and age into the solve's menu.
+- Every solve menu shows the date and time the solve was done, to the second. In
+  Averages and Pace it also shows the age of a solve from the last week.
 - The same menu offers a compact csTimer table with
   independent ao5 and ao12 columns. Completed averages open a copyable report.
   The separate csTimer solve menu switch opens a dialog for time and number

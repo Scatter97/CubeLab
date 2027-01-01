@@ -360,6 +360,18 @@ describe('one-line Solves views', () => {
     expect(props.onOpenDetails).toHaveBeenCalledWith('13', 1)
   })
 
+  it.each(['list', 'pace'] as const)('shows when the solve was done, to the second, in the %s menu', view => {
+    const createdAt = new Date(2026, 0, 1, 23, 46, 5).getTime()
+    const exact = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' }).format(createdAt)
+    const { rerender } = render(<SolveHistory {...props} solves={[{ ...solve, createdAt }]} view={view} />)
+    fireEvent.click(screen.getByTestId(view === 'list' ? 'history-main' : 'latest-main'))
+    const menu = screen.getByRole('menu', { name: 'Solve 1 actions' })
+    expect(menu).toHaveTextContent(exact)
+    expect(exact).toMatch(/46.05/)
+    rerender(<SolveHistory {...props} solves={[{ ...solve, createdAt: Number.NaN }]} view={view} />)
+    expect(menu).toHaveTextContent('Unknown date')
+  })
+
   it('keeps every attempt under its round in competition sessions', () => {
     const attempts = solves.slice(8)
     render(<SolveHistory {...props} solves={attempts} view="averages" competition={{

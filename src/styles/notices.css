@@ -375,7 +375,8 @@
   color: var(--text);
 }
 
-.solve-menu-effective {
+.solve-menu-effective,
+.solve-menu-date {
   font-size: 0.58rem;
   color: var(--text-muted);
 }
@@ -498,7 +499,8 @@
 }
 
 .solve-card .solve-menu-title,
-.solve-card .solve-menu-effective {
+.solve-card .solve-menu-effective,
+.solve-card .solve-menu-date {
   font-size: var(--type-body);
   letter-spacing: 0;
   text-transform: none;
@@ -509,6 +511,10 @@
   grid-template-columns: auto auto 1fr;
   gap: 2px 8px;
   align-items: baseline;
+}
+
+.solve-card .solve-menu-date {
+  grid-column: 1 / -1;
 }
 
 .solve-card .solve-menu-time {

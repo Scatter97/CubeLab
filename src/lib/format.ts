@@ -98,8 +98,9 @@ export function formatSessionHours(ms: number): string {
   return `${formatted} h`
 }
 
-export function formatRelativeTime(timestamp: number, now = Date.now()): string {
-  if (!isDateTimestamp(timestamp)) return 'Unknown date'
+/** How long ago, or null for an unknown date or one at least a week old. */
+export function formatAge(timestamp: number, now = Date.now()): string | null {
+  if (!isDateTimestamp(timestamp)) return null
   const elapsed = Math.max(0, now - timestamp)
   if (elapsed < 60_000) return 'Just now'
   if (elapsed < 3_600_000) {
@@ -111,8 +112,12 @@ export function formatRelativeTime(timestamp: number, now = Date.now()): string 
     return `${hours}h ago`
   }
   const days = Math.floor(elapsed / 86_400_000)
-  if (days < 7) return `${days}d ago`
-  return new Intl.DateTimeFormat(undefined, {
+  return days < 7 ? `${days}d ago` : null
+}
+
+export function formatRelativeTime(timestamp: number, now = Date.now()): string {
+  if (!isDateTimestamp(timestamp)) return 'Unknown date'
+  return formatAge(timestamp, now) ?? new Intl.DateTimeFormat(undefined, {
     month: 'short',
     day: 'numeric',
   }).format(timestamp)

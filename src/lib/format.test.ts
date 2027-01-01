@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  formatAge,
   formatOptionalTime,
   formatRelativeTime,
   formatSessionHours,
@@ -79,5 +80,8 @@ describe('time formatting', () => {
     expect(formatRelativeTime(now - 5 * 60_000, now)).toBe('5m ago')
     expect(formatRelativeTime(now - 3 * 3_600_000, now)).toBe('3h ago')
     expect(formatRelativeTime(now - 2 * 86_400_000, now)).toBe('2d ago')
+    expect(formatAge(now - 6 * 86_400_000, now)).toBe('6d ago')
+    expect(formatAge(now - 7 * 86_400_000, now)).toBeNull()
+    expect(formatAge(Number.NaN, now)).toBeNull()
   })
 })
