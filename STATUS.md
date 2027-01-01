@@ -1,9 +1,22 @@
 # CubeLab status
 
-**Updated:** 2027-01-01. Release `0.44.270101:0`. This is the current implementation/verification record
+**Updated:** 2027-01-01. Release `0.44.270101:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## PB stickers behind the time — 2027-01-01 (0.44.270101:1)
+
+The owner asked for the stickers to run behind the time as well. `celebration.ts` now only gets the
+point where they start and the boxes to avoid, which are the scramble, the version and the panels of
+the csTimer layout. While the canvas is there, `pb-celebration.css` gives the digits an edge in
+`--timer-bg` and the averages, the difference and other small text a solid backing. A speck of color
+above a decimal point looked like a colon without it.
+
+**Verification** — typecheck, lint and the full unit suite pass (2,952 tests), and 92 Chromium tests
+in 8 timer browser files, all on 0.42.270101:0. On this base typecheck, lint, 4 focused unit files and
+`pb-celebration.spec.ts` in Chromium and Firefox pass. Looked at in light and dark, both layouts, typed times,
+seven-segment digits, a background picture and phones. WebKit and a real phone were not run.
 
 ## Two days in Comparison — 2027-01-01 (0.44.270101:0)
 

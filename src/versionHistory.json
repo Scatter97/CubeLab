@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.44.270101:1",
+    "title": "PB stickers behind the time",
+    "changes": [
+      "The stickers after a new best now run behind the time, the averages and the PB label too. There is no empty block in the middle of the timer any more.",
+      "While they play, the digits have a thick edge in the timer's color and the averages a solid backing, so you can still read them."
+    ]
+  },
+  {
     "version": "0.44.270101:0",
     "title": "Compare two days",
     "changes": [
