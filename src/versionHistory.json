@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.44.270101:0",
+    "title": "Compare two days",
+    "changes": [
+      "Comparison in Analytics has a new choice, Two days. Pick any two days you practiced and see them side by side, with a sentence on which was faster, the same table and the same charts as the other comparisons.",
+      "Each day is picked from a calendar. Only days with solves can be chosen, and the arrows and the list of months skip the months without any.",
+      "The event, session, penalty and tag filters apply to both days. The date range does not, and the page says so."
+    ]
+  },
+  {
     "version": "0.43.270101:0",
     "title": "Let tool panels overlap",
     "changes": [
