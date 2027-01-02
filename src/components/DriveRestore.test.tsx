@@ -1158,3 +1158,67 @@ it('shows the backup this browser is on, and whether the data changed since', as
   fireEvent.click(screen.getByTestId('drive-disconnect'))
   expect(screen.getByTestId('drive-current-backup')).toHaveTextContent('Current backup:')
 })
+
+it('merges a Drive backup that shares solves and adds new solves while keeping local-only solves and settings', async () => {
+  const f = await fixture()
+  await f.transport.connect()
+  const baseSession = f.original.sessions[0]!
+  const sharedSolve = baseSession.solves[0]!
+  const driveOnlySolve = { ...sharedSolve, id: 'drive-only-solve', rawMs: 14_321, createdAt: sharedSolve.createdAt + 5_000 }
+  const localOnlySolve = { ...sharedSolve, id: 'local-only-extra', rawMs: 11_222, createdAt: sharedSolve.createdAt + 9_000 }
+
+  // Publish a Drive backup containing sharedSolve + driveOnlySolve.
+  const driveData = {
+    ...f.original,
+    sessions: f.original.sessions.map((session, index) =>
+      index === 0 ? { ...session, solves: [driveOnlySolve, ...session.solves] } : session,
+    ),
+  }
+  expect(await f.repository.saveSessions(driveData)).toBe(true)
+  const mergedBackup = await createSealedBackup(f.repository, 'Other PC')
+  if (!mergedBackup.ok) throw new Error(mergedBackup.error)
+  const publishedMerged = await publishSealedBackup(f.transport, f.repository, mergedBackup.sealed)
+  if (!publishedMerged.ok) throw new Error(publishedMerged.error)
+
+  // Now put local data into a diverged state with sharedSolve + localOnlySolve and a custom setting.
+  const localData = {
+    ...f.original,
+    sessions: f.original.sessions.map((session, index) =>
+      index === 0 ? { ...session, solves: [localOnlySolve, ...session.solves] } : session,
+    ),
+  }
+  expect(await f.repository.saveSessions(localData)).toBe(true)
+  const localSettings = f.repository.settingsSnapshot()
+  if (!localSettings.ok) throw new Error(localSettings.message)
+  expect(await f.repository.saveSettings({ ...localSettings.settings, holdDurationMs: 777 })).toBe(true)
+
+  f.upload.mockClear()
+  renderScreen('Settings', f)
+  const restoreLatest = await screen.findByTestId('drive-restore-latest')
+  await waitFor(() => expect(restoreLatest).toBeEnabled())
+  fireEvent.click(restoreLatest)
+  const dialog = await screen.findByRole('dialog', { name: 'Restore backup?' })
+  expect(within(dialog).getByText(/merges them without duplicating solves/)).toBeVisible()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Restore backup' }))
+
+  expect(await screen.findByText(/Backup merged: 1 solve added/)).toBeVisible()
+  expect(f.upload).not.toHaveBeenCalled()
+
+  const adopted = f.repository.getSessionsData()
+  const mergedSolveIds = adopted.sessions[0]!.solves.map((s) => s.id)
+  expect(mergedSolveIds).toContain('drive-only-solve')
+  expect(mergedSolveIds).toContain('local-only-extra')
+  expect(mergedSolveIds).toContain(sharedSolve.id)
+  expect(new Set(mergedSolveIds).size).toBe(mergedSolveIds.length)
+  const savedSettings = f.repository.settingsSnapshot()
+  expect(savedSettings.ok && savedSettings.settings.holdDurationMs).toBe(777)
+
+  // Verify persistence across repository reopen.
+  f.repository.close()
+  installApplicationRepository(null)
+  expect((await openLocalRepository(f.idb)).status).toBe('active')
+  const reopenedIds = getApplicationRepository()!.getSessionsData().sessions[0]!.solves.map((s) => s.id)
+  expect(reopenedIds).toContain('drive-only-solve')
+  expect(reopenedIds).toContain('local-only-extra')
+  expect(new Set(reopenedIds).size).toBe(reopenedIds.length)
+})

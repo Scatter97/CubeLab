@@ -78,7 +78,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Add Comment and Add Tags tools | `src/components/LatestSolveTools.tsx`, `src/hooks/useCommentAutosave.ts`, `src/components/SolveTags.tsx`, `e2e/tools.spec.ts` |
 | Phased sessions | `src/lib/phases.ts`, `src/timer/machine.ts`, `src/components/PhaseFields.tsx`, `src/components/PhaseStrip.tsx`, `src/components/PhaseTimes.tsx`, `e2e/phased-sessions.spec.ts` |
 | Solve tags, their Analytics filter and renaming | `src/lib/solveTags.ts`, `src/hooks/useSolveTags.ts`, `src/hooks/useTagRename.ts`, `src/components/SolveTags.tsx`, `src/components/TagSettings.tsx`, `src/components/AnalyticsTagFilter.tsx`, `e2e/solve-tags.spec.ts`, `e2e/tag-rename.spec.ts` |
-| Backup and csTimer parsing | `src/lib/backup.ts`, `src/lib/portableBackup.ts`, `src/lib/training/backupSection.ts`, `src/lib/csTimerImport.ts` |
+| Backup and csTimer parsing, and backup merging | `src/lib/backup.ts`, `src/lib/backupMerge.ts`, `src/lib/portableBackup.ts`, `src/lib/training/backupSection.ts`, `src/lib/csTimerImport.ts` |
 | Tool panels and display preferences in a backup, and what a phone does with them | `src/lib/presentationBackup.ts`, `src/lib/phoneDevice.ts`, `e2e/phone-widgets-backup.spec.ts` |
 | Training deletion records | `src/lib/trainingDeletion.ts` |
 | Complete Drive backup, schedule, replacement recovery and local deletions | `src/lib/fullBackup.ts`, `src/lib/fullBackupDrive.ts`, `src/lib/backupSchedule.ts`, `src/lib/personalBestBackup.ts`, `src/lib/currentBackup.ts`, `src/hooks/useFullDriveBackup.ts`, `src/lib/driveTransport.ts`, `src/lib/driveSignIn.ts`, `src/lib/replacement.ts`, `src/lib/localDeletions.ts`, `src/lib/startupRecovery.ts`, `src/lib/pendingCompletion.ts` |
@@ -188,7 +188,13 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   switch. `src/lib/backupWorker.ts` seals, exports and opens backups, with the
   page as fallback; both run the same checks.
   A restore must never start an upload. A failure before that pointer leaves
-  the previous data in place. Retention keeps the newest 10 verified files in
+  the previous data in place. Explicit local backup merging (`Merge from file`,
+  `src/lib/backupMerge.ts`) and Drive restore auto-merge (when a confirmed Drive
+  backup both shares history with local data and adds new records) combine
+  sessions/solves, Training v1, and matches v1 without duplicating solves,
+  keeping local settings intact and never reviving the retired background cloud
+  merge protocol. Solves match by ID first, then one-to-one by
+  `(event, createdAt, rawMs, scramble, phaseSplitsMs)`. Retention keeps the newest 10 verified files in
   that namespace and never selects `cubelab-backup-*` or `cubelab-training-*`.
   The automatic schedule (default off) and the three backup-after-PB switches (single,
   ao5, ao12; default on, owner decision 2026-12-21) are device-local and are not part of a backup. Do not describe the upload, retention, or restore as a cross-file

@@ -364,12 +364,55 @@ it('exposes direct local actions without a nested modal and blocks them during c
   const view = renderDataDialog({ embedded: true, onExport })
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(screen.getByTestId('import-backup')).toBeEnabled()
+  expect(screen.getByTestId('merge-backup')).toBeEnabled()
   expect(screen.getByTestId('import-cstimer')).toBeEnabled()
   fireEvent.click(screen.getByTestId('export-backup'))
   await waitFor(() => expect(onExport).toHaveBeenCalledOnce())
   view.unmount()
   renderDataDialog({ embedded: true, externallyDisabled: true })
-  for (const id of ['import-backup', 'import-cstimer', 'export-backup']) expect(screen.getByTestId(id)).toBeDisabled()
+  for (const id of ['import-backup', 'merge-backup', 'import-cstimer', 'export-backup']) {
+    expect(screen.getByTestId(id)).toBeDisabled()
+  }
+})
+
+it('passes importMode merge when selecting a native backup via Merge from file and blocks busy Training', async () => {
+  const onImport = vi.fn()
+  const backup = createBackup(
+    {
+      activeSessionId: 'session-1',
+      sessions: [session('session-1', 'Morning')],
+    },
+    DEFAULT_SETTINGS,
+    new Date('2026-11-20T00:00:00.000Z'),
+    closedTrainingHistory(),
+  )
+  const view = renderDataDialog({
+    embedded: true,
+    onImport,
+    trainingData: closedTrainingHistory(),
+  })
+  fireEvent.click(screen.getByTestId('merge-backup'))
+  fireEvent.change(screen.getByTestId('backup-file-input'), {
+    target: { files: [textFile(serializeBackup(backup), 'backup.json')] },
+  })
+  await waitFor(() => expect(onImport).toHaveBeenCalledOnce())
+  expect(onImport.mock.calls[0]![0]).toEqual({ ...backup, importMode: 'merge' })
+
+  view.unmount()
+  const blockedImport = vi.fn()
+  renderDataDialog({
+    onImport: blockedImport,
+    trainingData: closedTrainingHistory(),
+    trainingImportBlockedReason: 'An active Training session is open.',
+  })
+  fireEvent.click(screen.getByTestId('merge-backup'))
+  fireEvent.change(screen.getByTestId('backup-file-input'), {
+    target: { files: [textFile(serializeBackup(backup), 'backup.json')] },
+  })
+  expect(await screen.findByTestId('backup-error')).toHaveTextContent(
+    'Training history cannot be merged yet: An active Training session is open.',
+  )
+  expect(blockedImport).not.toHaveBeenCalled()
 })
 
 it('keeps csTimer imports on the additive preview path from the direct action', async () => {

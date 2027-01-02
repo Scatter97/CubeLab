@@ -281,6 +281,38 @@
   margin: 0;
 }
 
+.import-mode-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.import-mode-choices + .merge-preview-summary,
+.data-error + .import-mode-choices {
+  margin-top: 8px;
+}
+
+.import-mode-option,
+.merge-include-deleted {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.merge-include-deleted {
+  margin-top: 8px;
+  color: var(--text-soft);
+}
+
+.confirm-details .merge-preview-summary li::marker {
+  color: var(--accent);
+}
+
 .confirm-dialog .button:disabled {
   opacity: 0.5;
 }

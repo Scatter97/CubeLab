@@ -777,6 +777,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   const {
     pendingImport,
+    importMode,
+    setImportMode,
+    includeDeleted,
+    setIncludeDeleted,
+    mergeReport,
+    mergeError,
     importProgress,
     importChanged,
     exportBackup,
@@ -787,6 +793,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     sessionsData: syncSessionsData,
     settings,
     trainingController: training.controller,
+    matchesData,
     timerStatus: timer.state.status,
     commitDurableReplacement,
     restoreHeaderSettingsFocus,
@@ -1708,9 +1715,24 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     if (deleteAllOpen) return confirmDeleteAllSessionsContent(sessions.length, totalSolveCount, confirmDeleteAllSessions)
     if (resetAllOpen) return confirmResetAllSolvesContent(sessions.length, totalSolveCount, confirmResetAll)
     if (pendingImport) {
-      return confirmImportContent(pendingImport, sessions, savedTrainingData, importChanged, () => {
-        void confirmImport()
-      }, matchesData.matches.length)
+      return confirmImportContent(
+        pendingImport,
+        sessions,
+        savedTrainingData,
+        importChanged,
+        () => {
+          void confirmImport()
+        },
+        matchesData.matches.length,
+        {
+          mode: importMode,
+          onModeChange: setImportMode,
+          includeDeleted,
+          onIncludeDeletedChange: setIncludeDeleted,
+          report: mergeReport,
+          error: mergeError,
+        },
+      )
     }
     if (convertToPracticeOpen) return confirmConvertToPracticeContent(activeSession.name, confirmConvertToPractice)
     if (sessionToDelete) return confirmDeleteSessionContent(sessionToDelete, confirmDeleteSession)
@@ -1730,6 +1752,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     pendingImport,
     resetAllOpen,
     importChanged,
+    importMode,
+    includeDeleted,
+    mergeError,
+    mergeReport,
+    setImportMode,
+    setIncludeDeleted,
     matchesData.matches.length,
     savedTrainingData,
     saveTagRename,
@@ -2591,6 +2619,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         details={confirmContent?.details}
         cancelLabel={confirmContent?.cancelLabel ?? 'Cancel'}
         confirmLabel={confirmContent?.confirmLabel ?? 'Confirm'}
+        confirmVariant={confirmContent?.confirmVariant}
         holdToConfirm={confirmContent?.holdToConfirm}
         progress={pendingImport ? importProgress : null}
         onCancel={cancelConfirm}

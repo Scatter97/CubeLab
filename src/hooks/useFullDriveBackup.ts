@@ -45,6 +45,8 @@ import {
 import { runWithDriveWriteLock } from '../lib/driveCoordination'
 import { TRANSFER_STEP_LABEL, type TransferProgress, type TransferStep } from '../lib/transferProgress'
 import { selectFullBackupDeletions, sortFullBackups, type FullBackupCounts, type FullBackupSummary, type ListedFullBackup, type OpenedFullBackup } from '../lib/fullBackup'
+import { formatMergeSummary, mergeBackupData } from '../lib/backupMerge'
+import { getLocalDeviceId } from '../lib/localDeletions'
 import type { SessionsData, Settings } from '../types'
 import type { TrainingData } from '../lib/training/types'
 import type { MatchesData } from '../lib/multiplayer/types'
@@ -699,25 +701,62 @@ export function useFullDriveBackup(options: {
         }
       }
       const incoming = opened
+      const localSettings = repository.settingsSnapshot()
+      const localTraining = repository.readTrainingLoad()
+      const merged = mergeBackupData({
+        primary: {
+          sessions: repository.getSessionsData(),
+          settings: localSettings.ok ? localSettings.settings : incoming.settings,
+          ...(localTraining.ok ? { training: localTraining.data } : {}),
+          matches: repository.getMatchesData(),
+        },
+        incoming: {
+          sessions: incoming.sessions,
+          settings: incoming.settings,
+          training: incoming.training,
+          matches: incoming.matches,
+        },
+        includeDeleted: true,
+        now: Date.now(),
+        editorId: getLocalDeviceId(),
+      })
+      const shouldMerge = merged.report.hasOverlap && merged.report.hasIncomingAdditions
       showStep('replace')
       const replaced = await runWithDriveWriteLock(() => exclusiveActivity(async () => {
         checkReady()
-        return repository.replacePortableData(incoming, revision, {
-          signal: transfer.signal,
-          onProgress: fraction => transfer.onProgress(fraction, 1),
-          beforeActivate: () => {
-            checkReady()
-            setCancellable(false)
+        return repository.replacePortableData(
+          shouldMerge
+            ? {
+                sessions: merged.data.sessions,
+                ...(merged.data.training ? { training: merged.data.training } : {}),
+                ...(merged.data.matches ? { matches: merged.data.matches } : {}),
+              }
+            : incoming,
+          revision,
+          {
+            ...(shouldMerge ? { keepSchedule: true } : {}),
+            signal: transfer.signal,
+            onProgress: fraction => transfer.onProgress(fraction, 1),
+            beforeActivate: () => {
+              checkReady()
+              setCancellable(false)
+            },
           },
-        })
+        )
       }, () => { throw Error(BUSY_MESSAGE) }))
       if (!replaced.ok) throw new Error(replaced.error)
       downloadRef.current = null
-      clearMatchDeletionTombstones()
-      const presentationSaved = applyPresentation(opened.presentation)
-      setSchedule(loadBackupSchedule())
-      autoAttemptPending.current = null
-      resetPersonalBests()
+      let presentationSaved = true
+      if (shouldMerge) {
+        setSchedule(loadBackupSchedule())
+        autoAttemptPending.current = null
+      } else {
+        clearMatchDeletionTombstones()
+        presentationSaved = applyPresentation(opened.presentation)
+        setSchedule(loadBackupSchedule())
+        autoAttemptPending.current = null
+        resetPersonalBests()
+      }
       onAdopted({
         sessions: replaced.sessions,
         settings: replaced.settings,
@@ -727,13 +766,19 @@ export function useFullDriveBackup(options: {
       })
       const next = { ...loadFullBackupStatus(), lastRestoreAt: Date.now() }
       saveFullBackupStatus(next)
-      noteDataReplaced({
-        backupId: backup.backupId, createdAt: backup.createdTime, deviceLabel: backup.deviceLabel, revision: replaced.revision,
-      })
+      if (shouldMerge) {
+        noteDataReplaced(null)
+      } else {
+        noteDataReplaced({
+          backupId: backup.backupId, createdAt: backup.createdTime, deviceLabel: backup.deviceLabel, revision: replaced.revision,
+        })
+      }
       setStatus(next)
-      const restoredMessage = presentationSaved
-        ? (replaced.cleanupWarning ?? 'Backup restored.')
-        : 'History was restored. Some display preferences could not be saved on this browser.'
+      const restoredMessage = shouldMerge
+        ? (replaced.cleanupWarning ?? formatMergeSummary(merged.report))
+        : presentationSaved
+          ? (replaced.cleanupWarning ?? 'Backup restored.')
+          : 'History was restored. Some display preferences could not be saved on this browser.'
       setMessage(restoredMessage)
       onNotify(restoredMessage)
       return replaced.sessions

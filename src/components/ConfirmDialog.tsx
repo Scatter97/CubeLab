@@ -15,6 +15,7 @@ interface ConfirmDialogProps {
   details?: ReactNode
   cancelLabel: string
   confirmLabel: string
+  confirmVariant?: 'danger' | 'primary'
   /** Destructive actions run only after the confirm button is held. */
   holdToConfirm?: boolean
   /** The confirmed action is running. The dialog stays, locked, until it ends. */
@@ -31,6 +32,7 @@ export function ConfirmDialog({
   details,
   cancelLabel,
   confirmLabel,
+  confirmVariant = 'danger',
   holdToConfirm = false,
   progress = null,
   onCancel,
@@ -90,7 +92,7 @@ export function ConfirmDialog({
           ) : (
             <Button
               type="button"
-              className="button button-danger"
+              className={confirmVariant === 'primary' ? 'button button-primary' : 'button button-danger'}
               onClick={onConfirm}
               disabled={progress !== null}
             >

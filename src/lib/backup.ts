@@ -36,10 +36,11 @@ export interface Backup {
   settings: Settings
   /**
    * How imported sessions should be applied: 'replace' overwrites local
-   * sessions (native CubeLab backups), 'add' appends them as new sessions
+   * sessions (native CubeLab backups), 'merge' combines them with local data
+   * without duplicating solves, and 'add' appends them as new sessions
    * (csTimer imports). Defaults to 'replace'.
    */
-  importMode?: 'replace' | 'add'
+  importMode?: 'replace' | 'add' | 'merge'
   /**
    * Optional complete Training store. Native exports include it when the key
    * exists; Drive snapshots and csTimer imports never do. Older readers ignore

@@ -155,8 +155,8 @@ export function DataDialog({
     onClose()
   }
 
-  const [importKind, setImportKind] = useState<'any' | 'native' | 'cstimer'>('any')
-  const chooseFile = (kind: 'native' | 'cstimer') => {
+  const [importKind, setImportKind] = useState<'any' | 'native' | 'merge' | 'cstimer'>('any')
+  const chooseFile = (kind: 'native' | 'merge' | 'cstimer') => {
     setError(null)
     setImportKind(kind)
     fileInputRef.current?.click()
@@ -192,7 +192,7 @@ export function DataDialog({
       if (result.ok && importKind === "cstimer") { setError("Choose a csTimer backup file."); return }
       if (!result.ok) {
         // A compressed file is never treated as a csTimer payload.
-        if (importKind !== "native" && !portable.compressed && isCsTimerBackup(raw)) {
+        if (importKind !== "native" && importKind !== "merge" && !portable.compressed && isCsTimerBackup(raw)) {
           const analyzed = analyzeCsTimerBackup(raw, {
             existingSessionNames: sessions.map((session) => session.name),
           })
@@ -209,11 +209,13 @@ export function DataDialog({
       }
       if (result.backup.training && trainingImportBlockedReason) {
         setError(
-          `Training history cannot be replaced yet: ${trainingImportBlockedReason} The backup was not imported.`,
+          importKind === 'merge'
+            ? `Training history cannot be merged yet: ${trainingImportBlockedReason} The backup was not imported.`
+            : `Training history cannot be replaced yet: ${trainingImportBlockedReason} The backup was not imported.`,
         )
         return
       }
-      onImport(result.backup)
+      onImport(importKind === 'merge' ? { ...result.backup, importMode: 'merge' } : result.backup)
     } catch {
       if (readId === readIdRef.current) setError('Could not read that file.')
     } finally {
@@ -306,8 +308,14 @@ export function DataDialog({
             onClick={() => chooseFile('native')}>
             <BackupActionIcon kind="file-upload"/>Restore from file
           </Button>
+          <Button type="button" className="button button-secondary"
+            data-testid="merge-backup" data-search-action data-keywords="merge combine backup native CubeLab"
+            disabled={busy || externallyDisabled}
+            onClick={() => chooseFile('merge')}>
+            <BackupActionIcon kind="merge"/>Merge from file
+          </Button>
         </div>
-        <p className="settings-note">Restoring a CubeLab file replaces local sessions, settings, and match history after confirmation.</p>
+        <p className="settings-note">Restore replaces local sessions, settings, Training, and match history; Merge adds missing solves, Training, and matches without duplicating solves and keeps your settings.</p>
         {localTraining && (
           <p className="settings-note" data-testid="data-training-summary">
             Training: {formatCount(localTraining.attempts)} {plural(localTraining.attempts, 'attempt', 'attempts')} · {formatCount(localTraining.sessions)} {plural(localTraining.sessions, 'session', 'sessions')} · {formatCount(localTraining.calibrations)} {plural(localTraining.calibrations, 'calibration', 'calibrations')}
@@ -510,11 +518,20 @@ export function DataDialog({
                   ref={importBackupRef}
                   type="button"
                   className="button button-secondary"
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => chooseFile('native')}
                   disabled={busy}
                   data-testid="import-backup"
                 >
                   {isReading ? 'Reading…' : 'Import backup'}
+                </Button>
+                <Button
+                  type="button"
+                  className="button button-secondary"
+                  onClick={() => chooseFile('merge')}
+                  disabled={busy}
+                  data-testid="merge-backup"
+                >
+                  Merge backup
                 </Button>
                 <Button
                   type="button"

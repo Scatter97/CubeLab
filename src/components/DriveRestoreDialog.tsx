@@ -43,7 +43,7 @@ function RestoreReview({
           ? `We found ${request.backups.length} ${request.backups.length === 1 ? 'backup' : 'backups'} in Google Drive. Choose a backup to restore on this device. `
           : ''}
         <strong>This will replace your local sessions, solves, settings, Training history and match history.</strong>{' '}
-        Your existing data will not be merged.
+        If this backup shares history with your local data and includes additional solves, Training attempts, or matches, CubeLab merges them without duplicating solves and keeps your settings.
       </p>
       {choosing ? (
         <fieldset className="drive-restore-choices">

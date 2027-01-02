@@ -1,14 +1,22 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { createBackup, type Backup } from '../lib/backup'
+import {
+  formatMergeSummary,
+  mergeBackupData,
+  type BackupMergeReport,
+  type BackupMergeResult,
+} from '../lib/backupMerge'
 import { downloadFile } from '../lib/downloadFile'
 import { exportStoredBackup } from '../lib/exportStoredBackup'
-import { loadLocalDeletionsChecked } from '../lib/localDeletions'
+import { getLocalDeviceId, loadLocalDeletionsChecked } from '../lib/localDeletions'
 import { preparePortableBackupExport } from '../lib/portableBackup'
 import { getApplicationRepository } from '../lib/repository/authority'
 import { appendSessionsInOrder } from '../lib/sessions'
 import { applyPendingSolveRestores, loadSolveRecoveryChecked } from '../lib/solveRecovery'
 import type { TrainingController } from '../lib/training/controller'
-import { createEmptyMatchesData } from '../lib/multiplayer/storage'
+import { createEmptyMatchesData, loadMatchDeletions } from '../lib/multiplayer/storage'
+import type { MatchesData } from '../lib/multiplayer/types'
+import { loadTrainingDeletions } from '../lib/trainingDeletion'
 import type { TransferProgress } from '../lib/transferProgress'
 import type { TimerPhase } from '../timer/machine'
 import type { SessionsData, Settings } from '../types'
@@ -19,6 +27,7 @@ interface BackupFileOptions {
   sessionsData: SessionsData
   settings: Settings
   trainingController: TrainingController
+  matchesData?: MatchesData
   timerStatus: TimerPhase
   commitDurableReplacement: (plan: DurableReplacementPlan) => Promise<boolean>
   restoreHeaderSettingsFocus: () => void
@@ -27,11 +36,12 @@ interface BackupFileOptions {
   showToast: UseToastResult['showToast']
 }
 
-/** Exports a backup file, and imports one after it has been confirmed. */
+/** Exports a backup file, and imports or merges one after it has been confirmed. */
 export function useBackupFiles({
   sessionsData,
   settings,
   trainingController,
+  matchesData,
   timerStatus,
   commitDurableReplacement,
   restoreHeaderSettingsFocus,
@@ -40,8 +50,11 @@ export function useBackupFiles({
   showToast,
 }: BackupFileOptions) {
   const [pendingImport, setPendingImport] = useState<Backup | null>(null)
+  const [importMode, setImportMode] = useState<'replace' | 'merge'>('replace')
+  const [includeDeleted, setIncludeDeleted] = useState(false)
   const [importProgress, setImportProgress] = useState<TransferProgress | null>(null)
   const reviewedRevision = useRef<number | undefined>(undefined)
+  const [mergeNow, setMergeNow] = useState(0)
   const [importChanged, setImportChanged] = useState(false)
 
   const exportBackup = useCallback(async (): Promise<
@@ -125,10 +138,65 @@ export function useBackupFiles({
     }
   }, [restoreHeaderSettingsFocus, sessionsData, setSettingsOpen, settings, showToast, timerStatus, trainingController])
 
+  const mergePreview = useMemo((): { result: BackupMergeResult | null; error: string | null } | null => {
+    if (!pendingImport || pendingImport.importMode === 'add' || importMode !== 'merge') return null
+    const deletionRead = loadLocalDeletionsChecked()
+    if (!deletionRead.ok) return { result: null, error: deletionRead.message }
+    const trainingDeletions = pendingImport.training ? loadTrainingDeletions() : null
+    if (pendingImport.training && !trainingDeletions) {
+      return { result: null, error: 'Training deletion records could not be read safely.' }
+    }
+    const matchDeletions = pendingImport.matches ? loadMatchDeletions() : null
+    if (pendingImport.matches && !matchDeletions) {
+      return { result: null, error: 'Match deletion records could not be read safely.' }
+    }
+    const trainingSnapshot = trainingController.getBackupSnapshot()
+    if (pendingImport.training && trainingSnapshot.status === 'blocked') {
+      return { result: null, error: trainingSnapshot.reason }
+    }
+    const currentTraining = trainingSnapshot.status === 'ready' ? trainingSnapshot.data : undefined
+    const currentMatches =
+      getApplicationRepository()?.getMatchesData() ?? matchesData ?? createEmptyMatchesData()
+    try {
+      const result = mergeBackupData({
+        primary: {
+          sessions: sessionsData,
+          settings,
+          ...(currentTraining ? { training: currentTraining } : {}),
+          matches: currentMatches,
+        },
+        incoming: {
+          sessions: pendingImport.sessions,
+          settings: pendingImport.settings,
+          ...(pendingImport.training ? { training: pendingImport.training.data } : {}),
+          ...(pendingImport.matches ? { matches: pendingImport.matches.data } : {}),
+        },
+        solveTombstones: deletionRead.data.tombstones,
+        trainingTombstones: trainingDeletions?.tombstones,
+        matchTombstones: matchDeletions?.tombstones,
+        includeDeleted,
+        now: mergeNow,
+        editorId: getLocalDeviceId(),
+      })
+      return { result, error: null }
+    } catch (caught) {
+      return {
+        result: null,
+        error: caught instanceof Error ? caught.message : 'The backup could not be merged safely.',
+      }
+    }
+  }, [importMode, includeDeleted, matchesData, mergeNow, pendingImport, sessionsData, settings, trainingController])
+
+  const mergeReport: BackupMergeReport | null = mergePreview?.result?.report ?? null
+  const mergeError: string | null = mergePreview?.error ?? null
+
   const requestImport = useCallback((backup: Backup) => {
     setSettingsOpen(false)
     setDriveOpen(false)
     reviewedRevision.current = getApplicationRepository()?.contentRevision()
+    setMergeNow(Date.now())
+    setImportMode(backup.importMode === 'merge' ? 'merge' : 'replace')
+    setIncludeDeleted(false)
     setImportChanged(false)
     setPendingImport(backup)
   }, [setDriveOpen, setSettingsOpen])
@@ -140,6 +208,7 @@ export function useBackupFiles({
     // The open confirmation says so and shows the new counts. Confirming again accepts them.
     const onStale = () => {
       reviewedRevision.current = getApplicationRepository()?.contentRevision()
+      setMergeNow(Date.now())
       setImportChanged(true)
     }
     setImportChanged(false)
@@ -178,6 +247,79 @@ export function useBackupFiles({
       return
     }
 
+    if (importMode === 'merge') {
+      const deletionRead = loadLocalDeletionsChecked()
+      if (!deletionRead.ok) {
+        showToast({ message: `Backup merge blocked: ${deletionRead.message}` })
+        return
+      }
+      const trainingDeletions = pendingImport.training ? loadTrainingDeletions() : null
+      if (pendingImport.training && !trainingDeletions) {
+        showToast({ message: 'Backup merge blocked: Training deletion records could not be read safely.' })
+        return
+      }
+      const matchDeletions = pendingImport.matches ? loadMatchDeletions() : null
+      if (pendingImport.matches && !matchDeletions) {
+        showToast({ message: 'Backup merge blocked: Match deletion records could not be read safely.' })
+        return
+      }
+      const trainingSnapshot = trainingController.getBackupSnapshot()
+      if (pendingImport.training && trainingSnapshot.status === 'blocked') {
+        showToast({ message: `Backup merge blocked: ${trainingSnapshot.reason}` })
+        return
+      }
+      const currentTraining = trainingSnapshot.status === 'ready' ? trainingSnapshot.data : undefined
+      const currentMatches =
+        getApplicationRepository()?.getMatchesData() ?? matchesData ?? createEmptyMatchesData()
+      let merged: BackupMergeResult
+      try {
+        merged = mergeBackupData({
+          primary: {
+            sessions: sessionsData,
+            settings,
+            ...(currentTraining ? { training: currentTraining } : {}),
+            matches: currentMatches,
+          },
+          incoming: {
+            sessions: pendingImport.sessions,
+            settings: pendingImport.settings,
+            ...(pendingImport.training ? { training: pendingImport.training.data } : {}),
+            ...(pendingImport.matches ? { matches: pendingImport.matches.data } : {}),
+          },
+          solveTombstones: deletionRead.data.tombstones,
+          trainingTombstones: trainingDeletions?.tombstones,
+          matchTombstones: matchDeletions?.tombstones,
+          includeDeleted,
+          now: mergeNow || Date.now(),
+          editorId: getLocalDeviceId(),
+        })
+      } catch (caught) {
+        showToast({
+          message: `Backup merge blocked: ${
+            caught instanceof Error ? caught.message : 'the backup could not be merged safely.'
+          }`,
+        })
+        return
+      }
+      await commitDurableReplacement({
+        kind: 'additive-import',
+        onProgress,
+        sessionsData: merged.data.sessions,
+        ...(pendingImport.training && merged.data.training ? { trainingData: merged.data.training } : {}),
+        ...(pendingImport.matches && merged.data.matches ? { matchesData: merged.data.matches } : {}),
+        reviewedRevision: reviewedRevision.current,
+        basedOn: sessionsData,
+        onStale,
+        successMessage: formatMergeSummary(merged.report),
+        failurePrefix: 'Backup merge blocked',
+        onSuccess: () => {
+          setPendingImport(null)
+          restoreHeaderSettingsFocus()
+        },
+      })
+      return
+    }
+
     await commitDurableReplacement({
       kind: 'native-import',
       onProgress,
@@ -202,12 +344,33 @@ export function useBackupFiles({
     }
   }, [
     commitDurableReplacement,
+    importMode,
+    includeDeleted,
+    matchesData,
+    mergeNow,
     pendingImport,
     sessionsData,
+    settings,
+    showToast,
+    trainingController,
     restoreHeaderSettingsFocus,
   ])
 
   const cancelImport = useCallback(() => setPendingImport(null), [])
 
-  return { pendingImport, importProgress, importChanged, exportBackup, requestImport, confirmImport, cancelImport }
+  return {
+    pendingImport,
+    importMode,
+    setImportMode,
+    includeDeleted,
+    setIncludeDeleted,
+    mergeReport,
+    mergeError,
+    importProgress,
+    importChanged,
+    exportBackup,
+    requestImport,
+    confirmImport,
+    cancelImport,
+  }
 }

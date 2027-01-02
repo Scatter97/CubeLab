@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Alert } from '@/components/ui/elements'
 import type { Backup } from '../lib/backup'
+import { totalSkippedDeleted, type BackupMergeReport } from '../lib/backupMerge'
 import { formatSolveCount } from '../lib/format'
 import { countSolves } from '../lib/sessions'
 import type { TagRenamePlan } from '../lib/solveTags'
@@ -16,8 +17,18 @@ export interface ConfirmContent {
   details?: ReactNode
   cancelLabel: string
   confirmLabel: string
+  confirmVariant?: 'danger' | 'primary'
   holdToConfirm?: boolean
   onConfirm: () => void
+}
+
+export interface ConfirmImportMergeOptions {
+  mode: 'replace' | 'merge'
+  onModeChange: (mode: 'replace' | 'merge') => void
+  includeDeleted: boolean
+  onIncludeDeletedChange: (value: boolean) => void
+  report: BackupMergeReport | null
+  error?: string | null
 }
 
 const trainingDateFormatter = new Intl.DateTimeFormat('en-US', {
@@ -157,13 +168,15 @@ export function confirmImportContent(
   changed: boolean,
   onConfirm: () => void,
   localMatchCount = 0,
+  mergeOptions?: ConfirmImportMergeOptions,
 ): ConfirmContent {
-  const details = changed ? (
+  const staleAlert = changed ? (
     <Alert className="data-error" role="alert">
       Your data changed after you opened this import, so nothing was imported. Check it,
       then confirm again. If this repeats, reload CubeLab.
     </Alert>
-  ) : undefined
+  ) : null
+  const details = staleAlert ?? undefined
   const importedSolveCount = countSolves(backup.sessions.sessions)
   const importedSessionCount = backup.sessions.sessions.length
   const isAdd = backup.importMode === 'add'
@@ -184,6 +197,154 @@ export function confirmImportContent(
       details,
       confirmLabel: 'Import sessions',
       cancelLabel: 'Cancel import',
+      onConfirm,
+    }
+  }
+
+  const modeChoices = mergeOptions ? (
+    <fieldset className="import-mode-choices" data-testid="import-mode-choices">
+      <legend className="sr-only">How to apply this backup</legend>
+      <label className="import-mode-option">
+        <input
+          type="radio"
+          name="cubelab-import-mode"
+          value="merge"
+          checked={mergeOptions.mode === 'merge'}
+          onChange={() => mergeOptions.onModeChange('merge')}
+          data-testid="import-mode-merge"
+        />
+        <span>Merge into local data</span>
+      </label>
+      <label className="import-mode-option">
+        <input
+          type="radio"
+          name="cubelab-import-mode"
+          value="replace"
+          checked={mergeOptions.mode === 'replace'}
+          onChange={() => mergeOptions.onModeChange('replace')}
+          data-testid="import-mode-replace"
+        />
+        <span>Replace local data</span>
+      </label>
+    </fieldset>
+  ) : null
+
+  if (mergeOptions?.mode === 'merge') {
+    const report = mergeOptions.report
+    const skippedDeleted = report ? totalSkippedDeleted(report) : 0
+    const summaryItems: ReactNode[] = []
+    if (report) {
+      summaryItems.push(
+        <li key="solves-added">
+          <strong>{formatSolveCount(report.solvesAdded)}</strong> added
+        </li>,
+      )
+      summaryItems.push(
+        <li key="solves-dupes">
+          <strong>{formatTrainingCount(report.solvesDuplicateExact)}</strong>{' '}
+          {report.solvesDuplicateExact === 1 ? 'duplicate solve' : 'duplicate solves'} skipped
+        </li>,
+      )
+      if (report.solvesDuplicateCombined > 0) {
+        summaryItems.push(
+          <li key="solves-combined">
+            <strong>{formatTrainingCount(report.solvesDuplicateCombined)}</strong>{' '}
+            {report.solvesDuplicateCombined === 1 ? 'duplicate solve' : 'duplicate solves'} with edits combined
+          </li>,
+        )
+      }
+      if (report.sessionsAdded > 0) {
+        summaryItems.push(
+          <li key="sessions-added">
+            <strong>{formatTrainingCount(report.sessionsAdded)}</strong>{' '}
+            {report.sessionsAdded === 1 ? 'new session' : 'new sessions'} added
+            {report.sessionsRenamed > 0
+              ? ` (${formatTrainingCount(report.sessionsRenamed)} renamed)`
+              : ''}
+          </li>,
+        )
+      }
+      if (report.sessionsUpdated > 0) {
+        summaryItems.push(
+          <li key="sessions-updated">
+            <strong>{formatTrainingCount(report.sessionsUpdated)}</strong>{' '}
+            {report.sessionsUpdated === 1 ? 'existing session' : 'existing sessions'} updated
+          </li>,
+        )
+      }
+      if (backup.training) {
+        summaryItems.push(
+          <li key="training">
+            Training: <strong>{formatTrainingCount(report.trainingAttemptsAdded)}</strong>{' '}
+            {report.trainingAttemptsAdded === 1 ? 'attempt' : 'attempts'},{' '}
+            <strong>{formatTrainingCount(report.trainingVisitsAdded)}</strong>{' '}
+            {report.trainingVisitsAdded === 1 ? 'visit' : 'visits'} and{' '}
+            <strong>{formatTrainingCount(report.trainingCalibrationsAdded)}</strong>{' '}
+            {report.trainingCalibrationsAdded === 1 ? 'calibration' : 'calibrations'} added
+            {report.trainingAttemptsDuplicate > 0
+              ? ` (${formatTrainingCount(report.trainingAttemptsDuplicate)} duplicate ${report.trainingAttemptsDuplicate === 1 ? 'attempt' : 'attempts'} skipped)`
+              : ''}
+          </li>,
+        )
+      }
+      if (backup.matches) {
+        summaryItems.push(
+          <li key="matches">
+            Matches: <strong>{formatTrainingCount(report.matchesAdded)}</strong> added
+            {report.matchesUpdated > 0
+              ? `, ${formatTrainingCount(report.matchesUpdated)} updated`
+              : ''}
+            {report.matchesDuplicate > 0
+              ? ` (${formatTrainingCount(report.matchesDuplicate)} duplicate ${report.matchesDuplicate === 1 ? 'match' : 'matches'} skipped)`
+              : ''}
+          </li>,
+        )
+      }
+    }
+    return {
+      eyebrow: 'Merge backup',
+      title: 'Merge backup into your data?',
+      description: (
+        <>
+          Combine this backup with your current local data without duplicating solves.
+          Your existing solves and settings stay intact.
+          {!backup.training ? ' This backup has no Training section, so local Training stays unchanged.' : ''}
+          {!backup.matches ? ' This backup has no match history section, so local matches stay unchanged.' : ''}{' '}
+          Merging cannot be undone; export first if you need a copy.
+        </>
+      ),
+      details: (
+        <>
+          {staleAlert}
+          {mergeOptions.error ? (
+            <Alert className="data-error" role="alert" data-testid="merge-preview-error">
+              {mergeOptions.error}
+            </Alert>
+          ) : null}
+          {modeChoices}
+          {report ? (
+            <ul className="merge-preview-summary" data-testid="merge-preview-summary">
+              {summaryItems}
+            </ul>
+          ) : null}
+          {skippedDeleted > 0 || mergeOptions.includeDeleted ? (
+            <label className="merge-include-deleted">
+              <input
+                type="checkbox"
+                checked={mergeOptions.includeDeleted}
+                onChange={(event) => mergeOptions.onIncludeDeletedChange(event.target.checked)}
+                data-testid="merge-include-deleted"
+              />
+              <span>
+                Include previously deleted items from this backup ({formatTrainingCount(skippedDeleted)} skipped)
+              </span>
+            </label>
+          ) : null}
+        </>
+      ),
+      cancelLabel: 'Cancel merge',
+      confirmLabel: 'Merge backup',
+      confirmVariant: 'primary',
       onConfirm,
     }
   }
@@ -263,9 +424,15 @@ export function confirmImportContent(
         Export first if you need a copy.
       </>
     ),
-    details,
+    details: staleAlert || modeChoices ? (
+      <>
+        {staleAlert}
+        {modeChoices}
+      </>
+    ) : undefined,
     cancelLabel: 'Cancel import',
     confirmLabel: 'Import backup',
+    confirmVariant: 'danger',
     onConfirm,
   }
 }

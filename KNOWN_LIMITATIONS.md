@@ -68,7 +68,16 @@ These are current boundaries; dated repair details are in the
   Backups are prepared in a worker, but confirming a restore of 50,000 solves
   still pauses the page a few times, for up to about 0.12 s each.
   The previous solve and Training merge protocol has been removed from this
-  branch. Existing `cubelab-backup-*` and `cubelab-training-*` files are not
+  branch. Explicit backup merging (**Merge from file** and Drive restore
+  auto-merge when a verified backup overlaps local history and adds new
+  records) runs only on user confirmation and never starts an upload. It is
+  union-only and cannot be undone (export first): deletions made only on the
+  other device before its backup was exported are not propagated, and a solve
+  whose raw time was edited on a different solve ID will not match by content
+  key and can appear twice. Local file merge skips items with active local
+  deletion tombstones by default, with an opt-in checkbox to include them; Drive
+  restore auto-merge includes everything in the backup the user chose to
+  restore. Existing `cubelab-backup-*` and `cubelab-training-*` files are not
   read or deleted. A backup that exceeds the existing 16 MiB compressed or
   64 MiB JSON limit is rejected. On 2026-12-09, 100,000 synthetic solves
   sealed and restored; 1,000,000 solves produced 122,794,649 bytes of JSON
