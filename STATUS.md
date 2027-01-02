@@ -1,14 +1,13 @@
 # CubeLab status
 
-**Updated:** 2027-01-01. Release `0.46.270101:1` (working tree includes Local multiplayer, unreleased — version not bumped). This is the current implementation/verification record
+**Updated:** 2027-01-01. Release `0.47.270101:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Local multiplayer (unreleased working tree) — 2027-01-01
+## Local multiplayer — 2027-01-01 (0.47.270101:0)
 
-Implemented the full **Local match** workspace (two players on one device) in one cohesive change
-without bumping `src/release.json` or `src/versionHistory.json`: dedicated lazy-loaded full-screen
+Implemented the full **Local match** workspace (two players on one device) in one cohesive release: dedicated lazy-loaded full-screen
 workspace entered from **Local match** in the header, **Match** in the csTimer dock, or the phone
 header/landscape-rail icon button; unified adapter interface supporting GAN Bluetooth, wired StackMat
 G4/G5, keyboard and manual entry across all 7 requested pairings and all 3 extra exposed pairings

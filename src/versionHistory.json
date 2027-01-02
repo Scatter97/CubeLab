@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.47.270101:0",
+    "title": "Local match",
+    "changes": [
+      "Two players can now race side by side on one device with the same scramble. Open Local match from the header, Match in the csTimer dock, or the icon button on phones. Solo sessions, PBs and statistics stay separate.",
+      "Pick GAN Bluetooth, Wired StackMat (two separate audio inputs), Keyboard, or Manual independently for each seat — including mixed pairings in either seating order.",
+      "Keyboard controls default to Left Ctrl for Player 1 and Right Ctrl for Player 2. Change, swap or reset them in Settings under Timer → Local multiplayer, where Stop with any key is also editable even when solo input is Mouse. Space never starts or stops either player.",
+      "Shared inspection defaults to your global Inspection setting and can be turned off in match setup. Review both results together, adjust penalties or rulings, undo before the next countdown (including a winning round), rematch, filter match history, export CSV, and keep matches in backups."
+    ]
+  },
+  {
     "version": "0.46.270101:1",
     "title": "Solves count beside the heading",
     "changes": [
