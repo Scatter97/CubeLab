@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.53.270102:0",
+    "title": "Session dropdown typeahead and locked inspection penalties",
+    "changes": [
+      "You can now type one or more letters while a session dropdown is open (Timer Sessions, Analytics Sessions filter, and themed Select menus) to focus and scroll to the matching session without switching immediately.",
+      "Typing ASCII x matches × (for example, typing 3x3 o jumps to 3×3 OH), mid-query Space continues multi-word names, Backspace trims the active query, and repeating a single letter cycles through matching sessions. Press Enter to select.",
+      "Global timer and comment typing shortcuts no longer steal keys while a dropdown popover is open.",
+      "A +2 or DNF applied automatically for inspecting past 15 s or 17 s is now permanently locked in Timer, Training cross practice, and Local multiplayer round review. Buttons, menus, keyboard shortcuts, and phone swipes cannot alter it, while deleting, commenting, tagging, and copying still work."
+    ]
+  },
+  {
     "version": "0.52.270102:0",
     "title": "Scramble preview in solve menus",
     "changes": [

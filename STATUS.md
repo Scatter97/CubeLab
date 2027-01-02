@@ -1,9 +1,36 @@
 # CubeLab status
 
-**Updated:** 2027-01-02. Release `0.52.270102:0`. This is the current implementation/verification record
+**Updated:** 2027-01-02. Release `0.53.270102:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Session dropdown typeahead and locked inspection penalties — 2027-01-02 (0.53.270102:0)
+
+Added multi-character typeahead (`src/lib/typeahead.ts`) across the Timer **Sessions** popover
+(`SessionPanel.tsx`), **Analytics** Sessions multi-select popover (`AnalyticsPage.tsx`), and themed
+`Select` / combobox dropdowns (`ShadcnSelectAdapter.tsx`). Typing focuses and scrolls to matching
+sessions without switching or toggling immediately, normalizes ASCII `x` to match `×`, keeps Space
+inside active multi-word queries, supports Backspace and repeated-letter cycling, and prevents global
+timer/comment key listeners from stealing keys while popovers are open (`OPEN_POPUP_SELECTOR` in
+`keyboardTargets.ts`, `pointerFocus.ts`, and `useTimerKeyboard.ts`). Also permanently locked `+2` and
+`DNF` penalties applied automatically from exceeding the 15 s / 17 s WCA inspection limits across
+Timer solves (Sessions schema **v11 → v12** with optional `inspectionPenalty`, frozen fixture
+`tests/fixtures/storage/sessions-v12.json`, safety review in `tests/fixtures/storage/README.md`, and
+merge preservation in `solveMerge.ts`/`backupMerge.ts`), Training cross practice (schema remains v1),
+and Local multiplayer round review (`lockedSeatInspectionPenalty` in `src/lib/multiplayer/machine.ts`).
+Settings v44, Matches v1, IndexedDB v2, Native Backup v2, and Complete Drive Backup v2 are unchanged.
+
+**Verification:** `npm run typecheck` and `npm run lint` (0 errors, 17 pre-existing warnings);
+`npm run check:data` (18/18 files, 445/445 tests); focused Vitest (14 files, 302/302 tests after
+updating expectations in `machine.test.ts`, `useTimer.test.ts`, and `SessionPanel.test.tsx`);
+Chromium Playwright `--workers=4` (`session-typeahead`, `inspection-penalty-lock`, `keyboard-focus`,
+`session-management`, `cross-drill`, `local-multiplayer`, `ui-controls` — 84/85 passing after fixing
+duplicate `data-session-id` in `SessionPanel.tsx` and spec selectors; the remaining failure is the
+pre-existing `e2e/ui-controls.spec.ts:101` assertion matching `0.51.270102:0`'s experimental backup
+merge setting text); clean non-mock `npm run build` (`dist/sw.js` precached 205 entries, 8532.93 KiB);
+`src/lib/versionHistory.test.ts` and `git diff --check`. Not run: Firefox, WebKit, and the full
+Vitest/Playwright suites.
 
 ## Scramble preview in solve menus — 2027-01-02 (0.52.270102:0)
 
