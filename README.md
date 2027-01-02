@@ -768,7 +768,9 @@ panel looks in any Timer layout. Phones always use the detailed list.
   session mean. Bars reach full length at the 90th percentile difference, so
   one very slow solve does not flatten the rest. DNFs have no bar.
 - In both, the latest solve stays at the top with **+2** and **DNF** buttons and
-  the heading shows the session mean. Click a solve for its scramble, age,
+  the heading shows the session mean. Click a solve for its scramble, **Show 2D net**
+  or **Show 3D** diagram (following **Settings → Draw Scramble visualization** and
+  **Drag to rotate 3D Draw Scramble**), age,
   penalties, comment, tags, copy actions and **Delete**. Small marks mean the solve
   has a comment or tags. Competition attempts also stay under their rounds.
 - **csTimer table** shows the completed count, mean and a compact
@@ -789,8 +791,9 @@ on for the centered dialog. Switching panels retains the menu and column choices
 In the csTimer dialog, OK in the penalty strip clears a penalty. Penalty
 changes save immediately. Start typing to focus the comment box, and press
 <kbd>Enter</kbd> to save and close (<kbd>Shift</kbd>+<kbd>Enter</kbd> adds a
-line); comments also save on their own as you type and when the dialog closes. Click the displayed time or scramble
-to copy it. Use **1-solve stat. → Copy** to share the full result, or **Export CSV**
+line); comments also save on their own as you type and when the dialog closes. Click the displayed time or scramble to copy it, or use **Show 2D net** /
+**Show 3D** below the scramble to preview that solve's scramble using your
+**Draw Scramble visualization** setting. Use **1-solve stat. → Copy** to share the full result, or **Export CSV**
 to save it as a file.
 Copy feedback uses the usual temporary notification or, for scrambles,
 the CubeLab logo when enabled. Save errors stay in the dialog.

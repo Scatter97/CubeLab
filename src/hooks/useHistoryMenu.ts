@@ -64,6 +64,7 @@ export function useHistoryMenu<T extends { id: string }>(
 
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target as Node
+      if (target instanceof Element && target.closest('[data-solve-menu-portal="true"]')) return
       if (!menuRef.current?.contains(target) && !anchor.trigger.contains(target)) closeMenu()
     }
     const handleResize = () => closeMenu(false)

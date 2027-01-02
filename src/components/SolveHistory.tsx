@@ -28,8 +28,11 @@ import { PenaltyActions } from './PenaltyActions'
 import { PhaseTimes } from './PhaseTimes'
 import { TagEditor, TagList } from './SolveTags'
 import { ScrambleMoves } from './ScrambleMoves'
+import { ScrambleDiagram } from './ScrambleDiagram'
 import { HistoryPanel, HistoryRow } from './HistoryPanel'
 import { ConfirmDialog } from './ConfirmDialog'
+import { canDrawSolveScramble, solveScrambleButtonLabel } from '../lib/scrambleDiagram'
+import type { DrawScrambleMode } from '../hooks/useDrawScrambleMode'
 import { solvePace, solveTableData, type SolveColumn, type SolveSort } from '../lib/solveTable'
 import { roundAggregateMs } from '../lib/stats'
 import type { StatWindow } from '../lib/statWindows'
@@ -37,6 +40,7 @@ import { MAX_SOLVE_COMMENT_LENGTH, type SessionSummary } from '../lib/sessions'
 import {
   CloseIcon,
   CopyIcon,
+  CubeIcon,
   PencilIcon,
   TagIcon,
   TrashIcon,
@@ -47,6 +51,8 @@ interface SolveHistoryProps {
   view?: SolvesView
   compact?: boolean
   csTimerSolveMenu?: boolean
+  drawScrambleMode?: DrawScrambleMode
+  drawScrambleRotate?: boolean
   showAo5?: boolean
   showAo12?: boolean
   precision?: StatPrecision
@@ -280,6 +286,8 @@ export const SolveHistory = memo(function SolveHistory({
   view = 'list',
   compact = false,
   csTimerSolveMenu = false,
+  drawScrambleMode = 'net',
+  drawScrambleRotate = false,
   showAo5 = true,
   showAo12 = true,
   precision,
@@ -420,7 +428,11 @@ export const SolveHistory = memo(function SolveHistory({
   const history = useHistoryList(historyItems, solves[0]?.id)
   const { scrollRef, captureAnchor } = history
   const [commenting, setCommenting] = useState(false)
-  const closeEditor = useCallback(() => setCommenting(false), [])
+  const [diagramSolveId, setDiagramSolveId] = useState<string | null>(null)
+  const closeEditor = useCallback(() => {
+    setCommenting(false)
+    setDiagramSolveId(null)
+  }, [])
   // The menu finds its place on every render.
   const [, placeMenu] = useReducer((renders: number) => renders + 1, 0)
   const canTag = useSolveTags() !== null
@@ -431,6 +443,7 @@ export const SolveHistory = memo(function SolveHistory({
   // Pressing Enter in the comment box returns to the timer without leaving a focus ring on the row.
   const handleCloseMenu = useCallback(() => closeMenu(false), [closeMenu])
   const openMenuId = openMenu?.id
+  if (diagramSolveId && !openMenuId) setDiagramSolveId(null)
 
   const canSelect = Boolean(onDeleteMany) && !timerActive
   const shownIds = () => {
@@ -541,6 +554,18 @@ export const SolveHistory = memo(function SolveHistory({
     <time className="solve-menu-date" dateTime={dateTimeAttribute(solve.createdAt)}>{fullTimestamp(solve.createdAt)}</time>
   ) : null
 
+  const showDiagram = Boolean(solve && diagramSolveId === solve.id)
+  const drawScrambleAction = solve && canDrawSolveScramble(solve.event, solve.scramble) ? (
+    <HistoryMenuAction icon={<CubeIcon size={14} />} active={showDiagram} ariaExpanded={showDiagram}
+      onClick={() => setDiagramSolveId(current => current === solve.id ? null : solve.id)}>
+      {solveScrambleButtonLabel(drawScrambleMode, showDiagram)}
+    </HistoryMenuAction>
+  ) : null
+  const scrambleDiagram = solve && showDiagram ? (
+    <ScrambleDiagram key={`diagram:${solve.id}`} event={solve.event} scramble={solve.scramble}
+      mode={drawScrambleMode} rotate3d={drawScrambleRotate} onLayoutChange={placeMenu} />
+  ) : null
+
   const bests = useMemo(() => openMenuId && findBests ? findBests(openMenuId) : [], [findBests, openMenuId])
   const pbCardAction = bests.length > 0 && onOpenPbCard ? (
     <HistoryMenuAction icon={<ImageIcon size={14} aria-hidden="true" />} onClick={() => {
@@ -594,8 +619,10 @@ export const SolveHistory = memo(function SolveHistory({
           onClick={() => void handleCopy(`${solveTimeText(solve)} — ${solve.scramble}`, 'Solve copied to clipboard')}>
           Copy solve
         </HistoryMenuAction>
+        {drawScrambleAction}
         {pbCardAction}
       </div>
+      {scrambleDiagram}
     </HistoryActionMenu>
   ) : null
 
@@ -614,6 +641,7 @@ export const SolveHistory = memo(function SolveHistory({
       )}
       editor={(
         <>
+          {scrambleDiagram}
           {commenting ? (
             <SolveCommentEditor key={solve.id} solve={solve}
               onSetComment={handleSetComment} onNotify={onNotify} onClose={handleCloseMenu} />
@@ -645,6 +673,7 @@ export const SolveHistory = memo(function SolveHistory({
         onClick={() => void handleCopy(`${solveTimeText(solve)} — ${solve.scramble}`, 'Solve copied to clipboard')}>
         Copy solve text
       </HistoryMenuAction>
+      {drawScrambleAction}
       {pbCardAction}
       <HistoryMenuAction icon={<PencilIcon size={14} />} onClick={() => setCommenting(open => !open)}>
         {solve.comment ? 'Edit comment' : 'Add comment'}

@@ -994,6 +994,34 @@ button.solve-line-average:hover {
   overflow-wrap: anywhere;
 }
 
+.solve-details-scramble-wrap {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.solve-details-diagram-toggle {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-self: start;
+  min-height: 28px;
+  padding: 3px 9px;
+  font-size: var(--type-body);
+}
+
+.solve-details .solve-scramble-diagram {
+  margin: 0;
+}
+
+.solve-details .solve-scramble-diagram .scramble-net {
+  max-height: 200px;
+}
+
+.solve-details .solve-scramble-diagram .scramble-draw-3d {
+  height: 200px;
+}
+
 .solve-details-scramble {
   min-height: 28px;
   padding: 0;

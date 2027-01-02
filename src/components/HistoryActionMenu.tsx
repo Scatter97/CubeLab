@@ -58,6 +58,7 @@ interface HistoryMenuActionProps {
   icon?: ReactNode
   onClick: MouseEventHandler<HTMLButtonElement>
   active?: boolean
+  ariaExpanded?: boolean
   danger?: boolean
   disabled?: boolean
   title?: string
@@ -65,10 +66,10 @@ interface HistoryMenuActionProps {
   children: ReactNode
 }
 
-export function HistoryMenuAction({ icon, onClick, active, danger, disabled, title, dataPenalty, children }: HistoryMenuActionProps) {
+export function HistoryMenuAction({ icon, onClick, active, ariaExpanded, danger, disabled, title, dataPenalty, children }: HistoryMenuActionProps) {
   return (
     <button type="button" role="menuitem" className={`solve-menu-action${danger ? ' is-danger' : ''}${active ? ' is-active' : ''}`}
-      title={title} data-penalty={dataPenalty} disabled={disabled} onClick={onClick}>
+      aria-expanded={ariaExpanded} title={title} data-penalty={dataPenalty} disabled={disabled} onClick={onClick}>
       {icon}
       {children}
     </button>

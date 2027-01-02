@@ -221,3 +221,36 @@ it('offers a PB card on a personal best, in the details and in the report', () =
   fireEvent.click(screen.getByRole('button', { name: 'PB card' }))
   expect(onOpenPbCard).toHaveBeenCalledTimes(2)
 })
+
+it('toggles the scramble diagram using drawScrambleMode and unmounts it on report view', () => {
+  const props = {
+    solves: [{ id: 'a', event: '333' as const, rawMs: 12340, scramble: "R U R' U'", penalty: 'none' as const, comment: '', createdAt: 100 }],
+    index: 0, size: 1, event: '333' as const, trimming: DEFAULT_AVERAGE_TRIMMING, precision: 'centiseconds' as const,
+    onNotify: vi.fn(), onSetPenalty: vi.fn(), onSetComment: vi.fn().mockResolvedValue(true), onDelete: vi.fn(), onReplay: vi.fn(), onClose: vi.fn(),
+  }
+  const { rerender } = render(<SolveDetailsDialog {...props} drawScrambleMode="net" />)
+  const toggle = screen.getByRole('button', { name: 'Show 2D net' })
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.click(toggle)
+  expect(screen.getByRole('button', { name: 'Hide 2D net' })).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByTestId('solve-scramble-diagram')).toHaveAttribute('data-mode', 'net')
+  expect(screen.getByTestId('scramble-net')).toHaveAttribute('data-size', '3')
+
+  // Switching to 1-solve stat. unmounts the diagram.
+  fireEvent.click(screen.getByRole('button', { name: '1-solve stat.' }))
+  expect(screen.queryByTestId('solve-scramble-diagram')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+  expect(screen.queryByTestId('solve-scramble-diagram')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Show 2D net' })).toHaveAttribute('aria-expanded', 'false')
+
+  // 3D mode switches button label and diagram mode.
+  rerender(<SolveDetailsDialog {...props} drawScrambleMode="3d" />)
+  fireEvent.click(screen.getByRole('button', { name: 'Show 3D' }))
+  expect(screen.getByTestId('solve-scramble-diagram')).toHaveAttribute('data-mode', '3d')
+
+  // Empty or MISC scrambles hide the toggle.
+  rerender(<SolveDetailsDialog {...props} solves={[{ ...props.solves[0]!, scramble: '   ' }]} />)
+  expect(screen.queryByRole('button', { name: /Show (2D net|3D)/ })).toBeNull()
+  rerender(<SolveDetailsDialog {...props} event="misc" solves={[{ ...props.solves[0]!, event: 'misc' }]} />)
+  expect(screen.queryByRole('button', { name: /Show (2D net|3D)/ })).toBeNull()
+})

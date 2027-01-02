@@ -430,4 +430,68 @@ describe('one-line Solves views', () => {
     expect(screen.getByRole('menu', { name: 'Solve 2 actions' })).toBeVisible()
     expect(screen.queryByRole('menuitem', { name: 'PB card' })).toBeNull()
   })
+
+  it.each(['list', 'averages'] as const)('toggles the 2D scramble net in the %s solve menu', view => {
+    const target = view === 'list' ? 'history-main' : 'latest-main'
+    render(<SolveHistory {...props} solves={[solve]} view={view} drawScrambleMode="net" />)
+    fireEvent.click(screen.getByTestId(target))
+    const show = screen.getByRole('menuitem', { name: 'Show 2D net' })
+    expect(show).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByTestId('solve-scramble-diagram')).toBeNull()
+
+    fireEvent.click(show)
+    const hide = screen.getByRole('menuitem', { name: 'Hide 2D net' })
+    expect(hide).toHaveAttribute('aria-expanded', 'true')
+    const diagram = screen.getByTestId('solve-scramble-diagram')
+    expect(diagram).toHaveAttribute('data-mode', 'net')
+    expect(diagram.querySelector('[data-testid="scramble-net"]')).toHaveAttribute('data-size', '3')
+
+    fireEvent.click(hide)
+    expect(screen.queryByTestId('solve-scramble-diagram')).toBeNull()
+    expect(screen.getByRole('menuitem', { name: 'Show 2D net' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('uses 3D labels when drawScrambleMode is 3d and resets when switching solves', () => {
+    const twoSolves = [
+      { ...solve, id: 's2', scramble: "R U R' U'" },
+      { ...solve, id: 's1', scramble: "F' L2 D" },
+    ]
+    render(<SolveHistory {...props} solves={twoSolves} drawScrambleMode="3d" />)
+    const rows = screen.getAllByTestId('history-main')
+    fireEvent.click(rows[0]!)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Show 3D' }))
+    expect(screen.getByRole('menuitem', { name: 'Hide 3D' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByTestId('solve-scramble-diagram')).toHaveAttribute('data-mode', '3d')
+
+    fireEvent.click(rows[1]!)
+    expect(screen.getByRole('menuitem', { name: 'Show 3D' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByTestId('solve-scramble-diagram')).toBeNull()
+  })
+
+  it('shows unavailable text for non-cube 2D nets, navigates MBLD cubes, and hides the button when unscrambled', () => {
+    const pyramSolve: Solve = { ...solve, id: 'p1', event: 'pyram', scramble: 'U R L B' }
+    const mbldSolve: Solve = { ...solve, id: 'm1', event: '333mbf', scramble: '1) x\n2) y\n3) R' }
+    const miscSolve: Solve = { ...solve, id: 'x1', event: 'misc', scramble: 'custom' }
+    const emptySolve: Solve = { ...solve, id: 'e1', event: '333', scramble: '   ' }
+    const { rerender } = render(<SolveHistory {...props} solves={[pyramSolve]} drawScrambleMode="net" />)
+    fireEvent.click(screen.getByTestId('history-main'))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Show 2D net' }))
+    expect(screen.getByTestId('solve-scramble-unavailable')).toHaveTextContent('2D net is not available for Pyraminx')
+
+    rerender(<SolveHistory {...props} solves={[mbldSolve]} drawScrambleMode="net" />)
+    fireEvent.click(screen.getByTestId('history-main'))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Show 2D net' }))
+    const picker = screen.getByRole('group', { name: 'Cube to draw' })
+    expect(picker).toHaveTextContent('Cube 1 of 3')
+    fireEvent.click(screen.getByRole('button', { name: 'Next cube' }))
+    expect(picker).toHaveTextContent('Cube 2 of 3')
+
+    rerender(<SolveHistory {...props} solves={[miscSolve]} drawScrambleMode="net" />)
+    fireEvent.click(screen.getByTestId('history-main'))
+    expect(screen.queryByRole('menuitem', { name: /Show (2D net|3D)/ })).toBeNull()
+
+    rerender(<SolveHistory {...props} solves={[emptySolve]} drawScrambleMode="net" />)
+    fireEvent.click(screen.getByTestId('history-main'))
+    expect(screen.queryByRole('menuitem', { name: /Show (2D net|3D)/ })).toBeNull()
+  })
 })

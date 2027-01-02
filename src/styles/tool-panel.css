@@ -245,6 +245,36 @@ body:has(dialog[open]) .scramble-draw-3d-floating-host.is-rotatable {
   height: 100%;
 }
 
+.solve-scramble-3d-floating-host {
+  position: fixed;
+  inset: auto;
+  z-index: 65;
+  display: none;
+  width: 0;
+  height: 0;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  pointer-events: none;
+  background: transparent;
+  border: 0;
+}
+
+.solve-scramble-3d-floating-host.is-rotatable {
+  pointer-events: auto;
+  touch-action: none;
+}
+
+body:has(.is-timer-fullscreen) .solve-scramble-3d-floating-host {
+  visibility: hidden;
+}
+
+.solve-scramble-3d-floating-host twisty-player {
+  display: grid;
+  width: 100%;
+  height: 100%;
+}
+
 .scramble-draw-status {
   margin: 0;
   padding: 10px 4px;

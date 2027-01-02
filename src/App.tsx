@@ -2281,6 +2281,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               precision={settings.statPrecision}
               trimming={averageTrimming}
               csTimerSolveMenu={settings.csTimerSolveMenu && !phone}
+              drawScrambleMode={drawScrambleMode}
+              drawScrambleRotate={drawScrambleRotate}
               onOpenDetails={openSolveDetails}
               findBests={findBests}
               onOpenPbCard={openSessionPbCard}
@@ -2440,6 +2442,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         phases={phases ?? undefined}
         trimming={averageTrimming}
         precision={settings.statPrecision}
+        drawScrambleMode={drawScrambleMode}
+        drawScrambleRotate={drawScrambleRotate}
         onSetPenalty={setPenaltyWithUndo}
         onSetComment={handleSetComment}
         onDelete={handleDelete}

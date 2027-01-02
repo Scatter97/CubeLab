@@ -1,6 +1,5 @@
 import { Toggle } from '@/components/ui/controls'
 import { Alert, Button } from '@/components/ui/elements'
-import { variableCube } from '../lib/practiceScramble'
 import {
   useCallback,
   useEffect,
@@ -8,21 +7,17 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
   type CSSProperties,
 } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  activeCubeColors, applyCubeFaceColors, applyFtoFaceColors, subscribeCubeColors,
-  type PuzzleGeometryColors,
-} from '../lib/cubeColors'
+import { applyCubeFaceColors, applyFtoFaceColors } from '../lib/cubeColors'
 import { cubeNetForScramble } from '../lib/cubeNet'
 import { ftoNetForScramble } from '../lib/ftoNet'
-import { splitMultiScramble } from '../lib/multiScramble'
-import { getEventDefinition, getEventLabel, hasScrambleNet, isBlindfoldedEvent, isUnscrambledEvent } from '../lib/events'
+import { isBlindfoldedEvent } from '../lib/events'
+import { resolveScrambleDiagram, toolTwistySlot } from '../lib/scrambleDiagram'
 import {
   clampToolPanelLayout,
   isCompactTool,
@@ -44,6 +39,7 @@ import type { BlindSetup, Penalty, Session, Solve, TimeTrendCutoff, TimeTrendSca
 import type { PuzzleEvent } from '../types'
 import { FtoScrambleNet } from './FtoScrambleNet'
 import { ArrowLeftIcon, ArrowRightIcon, CloseIcon } from './Icons'
+import { TwistyCube } from './ScrambleDiagram'
 import { ScrambleNet } from './ScrambleNet'
 import { DEFAULT_AVERAGE_TRIMMING } from '../lib/averageTrimming'
 import type { AverageTrimming } from '../types'
@@ -74,228 +70,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ChevronUpIcon } from 'lucide-react'
-
-interface TwistyPlayerElement extends HTMLElement {
-  pause?: () => void
-  experimentalModel?: {
-    twistySceneModel: {
-      orbitCoordinatesRequest: { set: (value: 'auto') => void }
-    }
-  }
-}
-
-// cubing.js allocates dedicated WebGL renderers for only the first two 3D
-// vantages and then copies a shared renderer into a 2D canvas. Its inner scene
-// wrappers also add another vantage whenever the player is disconnected and
-// reconnected. Keep one player connected to a persistent offscreen host for the
-// lifetime of the app, and only move/hide that host's fixed overlay. This avoids
-// both the shared-renderer path and unbounded graphics-context allocation.
-let floatingTwistyHost: HTMLDivElement | null = null
-let floatingTwistyPlayer: TwistyPlayerElement | null = null
-/** The colours the player's current scene was built with. */
-let floatingTwistyColors = activeCubeColors()
-/** A colour picker reports every step of a drag; the scene is rebuilt after the last one. */
-const RECOLOR_DELAY_MS = 250
-
-function ensureFloatingTwistyHost(): HTMLDivElement {
-  if (floatingTwistyHost) return floatingTwistyHost
-  const host = document.createElement('div')
-  host.className = 'scramble-draw-3d-host scramble-draw-3d-floating-host'
-  host.setAttribute('aria-hidden', 'true')
-  document.body.appendChild(host)
-  floatingTwistyHost = host
-  return host
-}
-
-function applyTwistyRotate(enabled: boolean) {
-  const host = floatingTwistyHost
-  if (host) host.classList.toggle('is-rotatable', enabled)
-  const player = floatingTwistyPlayer
-  if (!player) return
-  player.setAttribute('experimental-drag-input', enabled ? 'auto' : 'none')
-  player.setAttribute('experimental-move-press-input', 'none')
-  if (!enabled) player.experimentalModel?.twistySceneModel.orbitCoordinatesRequest.set('auto')
-}
-
-function TwistyCube({
-  scramble,
-  puzzle,
-  applyColors,
-  rotate,
-  onActivate,
-}: {
-  scramble: string
-  puzzle: string
-  /** Recolours the shared geometry to match the 2D net; `null` keeps cubing.js' palette. */
-  applyColors: ((geometry: PuzzleGeometryColors) => void) | null
-  rotate: boolean
-  onActivate?: () => void
-}) {
-  const targetRef = useRef<HTMLDivElement | null>(null)
-  const scrambleRef = useRef(scramble)
-  const rotateRef = useRef(rotate)
-  const colors = useSyncExternalStore(subscribeCubeColors, activeCubeColors)
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-
-  useEffect(() => { scrambleRef.current = scramble }, [scramble])
-  useEffect(() => { rotateRef.current = rotate }, [rotate])
-
-  useLayoutEffect(() => {
-    const target = targetRef.current
-    const host = floatingTwistyHost
-    if (!target || !host) return
-
-    const update = () => {
-      const rect = target.getBoundingClientRect()
-      host.style.left = `${rect.left}px`
-      host.style.top = `${rect.top}px`
-      host.style.width = `${rect.width}px`
-      host.style.height = `${rect.height}px`
-    }
-    update()
-    const observer =
-      typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null
-    observer?.observe(target)
-    // Resizing Times can move a left-anchored 3D diagram without resizing it.
-    const times = target.closest('.workspace.is-cstimer')?.querySelector('.side-column')
-    if (times) observer?.observe(times)
-    window.addEventListener('resize', update)
-    window.addEventListener('scroll', update, true)
-    return () => {
-      observer?.disconnect()
-      window.removeEventListener('resize', update)
-      window.removeEventListener('scroll', update, true)
-    }
-  })
-
-  useEffect(() => {
-    let cancelled = false
-    const target = targetRef.current
-    if (!target) return
-    const host = ensureFloatingTwistyHost()
-    const rect = target.getBoundingClientRect()
-    host.style.left = `${rect.left}px`
-    host.style.top = `${rect.top}px`
-    host.style.width = `${rect.width}px`
-    host.style.height = `${rect.height}px`
-    const player = floatingTwistyPlayer
-    const samePuzzle = player?.getAttribute('puzzle') === puzzle
-    if (player && samePuzzle) {
-      host.style.display = 'block'
-      player.setAttribute('alg', scrambleRef.current)
-      // oxlint-disable-next-line react/set-state-in-effect
-      setStatus('ready')
-    } else {
-      host.style.display = 'none'
-      // oxlint-disable-next-line react/set-state-in-effect
-      setStatus('loading')
-    }
-
-    void (async () => {
-      try {
-        const { puzzles } = await import('cubing/puzzles')
-        const loader = puzzles[puzzle]
-        const geometry = await loader?.pg?.()
-        if (geometry && applyColors) {
-          applyColors(geometry as unknown as PuzzleGeometryColors)
-          const typed = geometry as unknown as PuzzleGeometryColors & {
-            get3d?: (...args: unknown[]) => unknown
-            __cubeColorsWrapped?: boolean
-          }
-          if (typeof typed.get3d === 'function' && !typed.__cubeColorsWrapped) {
-            const originalGet3d = typed.get3d.bind(typed)
-            typed.get3d = (...args: unknown[]) => {
-              applyColors(typed)
-              return originalGet3d(...args)
-            }
-            typed.__cubeColorsWrapped = true
-          }
-          if (loader && typeof loader.pg === 'function') {
-            const loaderTyped = loader as { pg: () => Promise<unknown>; __cubeColorsWrapped?: boolean }
-            if (!loaderTyped.__cubeColorsWrapped) {
-              const originalPg = loaderTyped.pg.bind(loader)
-              loaderTyped.pg = async () => {
-                const g = await originalPg()
-                applyColors(g as unknown as PuzzleGeometryColors)
-                return g
-              }
-              loaderTyped.__cubeColorsWrapped = true
-            }
-          }
-        }
-        if (cancelled) return
-        let nextPlayer = floatingTwistyPlayer
-        if (!nextPlayer) {
-          await import('cubing/twisty')
-          if (cancelled) return
-          nextPlayer = document.createElement('twisty-player') as TwistyPlayerElement
-          nextPlayer.setAttribute('data-testid', 'draw-scramble-player')
-          nextPlayer.setAttribute('visualization', 'PG3D')
-          nextPlayer.setAttribute('background', 'none')
-          nextPlayer.setAttribute('control-panel', 'none')
-          nextPlayer.setAttribute('experimental-drag-input', rotateRef.current ? 'auto' : 'none')
-          nextPlayer.setAttribute('experimental-move-press-input', 'none')
-          nextPlayer.style.display = 'grid'
-          nextPlayer.style.width = '100%'
-          nextPlayer.style.height = '100%'
-          host.replaceChildren(nextPlayer)
-          floatingTwistyPlayer = nextPlayer
-        }
-        if (applyColors && samePuzzle && floatingTwistyColors !== colors) {
-          await new Promise((resolve) => setTimeout(resolve, RECOLOR_DELAY_MS))
-          if (cancelled) return
-          // The player keeps its scene for the same puzzle, so switch away and back.
-          host.style.display = 'none'
-          nextPlayer.setAttribute('puzzle', puzzle === '2x2x2' ? '3x3x3' : '2x2x2')
-          await new Promise((resolve) => setTimeout(resolve, RECOLOR_DELAY_MS))
-          if (cancelled) return
-        }
-        floatingTwistyColors = colors
-        nextPlayer.setAttribute('puzzle', puzzle)
-        nextPlayer.setAttribute('alg', scrambleRef.current)
-        applyTwistyRotate(rotateRef.current)
-        host.style.display = 'block'
-        if (!cancelled) setStatus('ready')
-      } catch {
-        if (!cancelled) setStatus('error')
-      }
-    })()
-
-    return () => {
-      cancelled = true
-      host.style.display = 'none'
-      host.classList.remove('is-rotatable')
-    }
-  }, [puzzle, applyColors, colors])
-
-  useEffect(() => {
-    const player = floatingTwistyPlayer
-    if (player) player.setAttribute('alg', scramble)
-  }, [scramble])
-
-  useEffect(() => {
-    applyTwistyRotate(rotate)
-  }, [rotate, status])
-
-  useEffect(() => {
-    const host = floatingTwistyHost
-    if (!host || !rotate || !onActivate) return
-    const activate = () => onActivate()
-    host.addEventListener('pointerdown', activate)
-    return () => host.removeEventListener('pointerdown', activate)
-  }, [rotate, onActivate, status])
-
-  return (
-    <div className="scramble-draw-3d">
-      <div className="scramble-draw-3d-host" ref={targetRef} />
-      {status !== 'ready' ? (
-        <p className="scramble-draw-status" role={status === 'error' ? 'alert' : 'status'}>
-          {status === 'error' ? '3D diagram unavailable' : 'Loading 3D diagram…'}
-        </p>
-      ) : null}
-    </div>
-  )
-}
 
 /** Where a panel is among the other open ones. */
 export interface ToolPanelPlace {
@@ -594,29 +368,15 @@ export function ToolPanel({
     return () => window.removeEventListener('blur', handler)
   }, [cancelInteraction])
 
-  const definition = getEventDefinition(event)
-  const customEvent = isUnscrambledEvent(event)
+  const [pickedCube, setPickedCube] = useState<{ scramble: string | null; index: number }>({ scramble: null, index: 0 })
+  const requestedIndex = pickedCube.scramble === scramble ? pickedCube.index : 0
   // A multi-cube scramble is drawn one cube at a time, starting at the first
   // cube of every new scramble.
-  const cubes = useMemo(
-    () =>
-      scramble && (definition?.scrambleFormat === 'multi-cube' || definition?.relay)
-        ? splitMultiScramble(scramble)
-        : null,
-    [definition, scramble],
-  )
-  const [pickedCube, setPickedCube] = useState<{ scramble: string | null; index: number }>({ scramble: null, index: 0 })
-  const cubeIndex = pickedCube.scramble === scramble ? pickedCube.index : 0
-  const leg = definition?.relay?.[cubeIndex]
-  const drawing = leg ? getEventDefinition(leg) : definition
-  const label = getEventLabel(leg ?? event)
-  const variable = event === 'cubennn' && scramble ? variableCube(scramble) : null
-  const size = variable?.size ?? drawing?.cubeSize ?? null
-  const puzzle = drawing?.puzzleId
-  const isFto = puzzle === 'fto'
-  const hasNet = hasScrambleNet(drawing)
-  const line = cubes ? cubes[cubeIndex] ?? '' : scramble
-  const drawnScramble = variable?.moves ?? (leg ? line?.split(' · ').at(-1) : line)
+  const { definition, customEvent, cubes, cubeIndex, leg, label, variable, size, puzzle, isFto, hasNet, drawnScramble } =
+    useMemo(
+      () => resolveScrambleDiagram(event, scramble, requestedIndex),
+      [event, scramble, requestedIndex],
+    )
   const net = useMemo(
     () =>
       activeTool === 'drawScramble' && mode === 'net' && drawnScramble && size
@@ -752,6 +512,7 @@ export function ToolPanel({
             </p>
           ) : (
             <TwistyCube
+              slot={toolTwistySlot}
               scramble={drawnScramble ?? ''}
               puzzle={puzzle}
               applyColors={isFto ? applyFtoFaceColors : size !== null ? applyCubeFaceColors : null}

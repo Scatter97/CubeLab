@@ -2,6 +2,7 @@ import { Toggle } from '@/components/ui/controls'
 import { Button, ButtonGroup, Textarea } from '@/components/ui/elements'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useCommentAutosave } from '../hooks/useCommentAutosave'
+import type { DrawScrambleMode } from '../hooks/useDrawScrambleMode'
 import { useModalDialog } from '../hooks/useModalDialog'
 import { useSolveTags } from '../hooks/useSolveTags'
 import { getAverageTrimCounts } from '../lib/averageTrimming'
@@ -9,11 +10,13 @@ import { copyText, SCRAMBLE_COPIED } from '../lib/clipboard'
 import { isDateTimestamp } from '../lib/dates'
 import { isUnscrambledEvent } from '../lib/events'
 import { formatEffectiveSolveTime, formatStatValue, formatTime } from '../lib/format'
+import { canDrawSolveScramble, solveScrambleButtonLabel } from '../lib/scrambleDiagram'
 import { MAX_SOLVE_COMMENT_LENGTH } from '../lib/sessions'
 import { calculateAverage, calculateMeanOf3, effectiveTimeMs } from '../lib/stats'
 import type { AverageTrimming, Penalty, PuzzleEvent, Solve, StatPrecision } from '../types'
-import { CloseIcon, CopyIcon, TrashIcon } from './Icons'
+import { CloseIcon, CopyIcon, CubeIcon, TrashIcon } from './Icons'
 import { PhaseTimes } from './PhaseTimes'
+import { ScrambleDiagram } from './ScrambleDiagram'
 import { ScrambleMoves } from './ScrambleMoves'
 import { TagEditor } from './SolveTags'
 
@@ -32,6 +35,8 @@ interface Props {
   phases?: readonly string[]
   trimming: AverageTrimming
   precision: StatPrecision
+  drawScrambleMode?: DrawScrambleMode
+  drawScrambleRotate?: boolean
   onSetPenalty: (id: string, penalty: Penalty) => boolean | Promise<boolean>
   onSetComment: (id: string, comment: string) => boolean | Promise<boolean>
   onDelete: (id: string) => void
@@ -135,11 +140,12 @@ function SolveDetails(
   const { busy, setBusy } = props
   const content = useRef<HTMLDivElement>(null)
   const commentRef = useRef<HTMLTextAreaElement>(null)
-  const { solves, solve, size, mean, startWithReport, onExportCsv, onOpenPbCard, index, onSetPenalty, onSetComment, onDelete, onClose, onCloseFromComment, onReplay, phases } = props
+  const { solves, solve, size, mean, startWithReport, drawScrambleMode = 'net', drawScrambleRotate = false, onExportCsv, onOpenPbCard, index, onSetPenalty, onSetComment, onDelete, onClose, onCloseFromComment, onReplay, phases } = props
   const { draft, setDraft, flush, failed } = useCommentAutosave(solve, onSetComment, props.onNotify)
   const canTag = useSolveTags() !== null
   const [report, setReport] = useState(size > 1 || !!startWithReport)
   const [deleting, setDeleting] = useState(false)
+  const [showDiagram, setShowDiagram] = useState(false)
   const [message, setMessage] = useState('')
   const number = solves.length - index
   const time = resultText(solve)
@@ -231,7 +237,7 @@ function SolveDetails(
               </Toggle>
             ))}
             <Button type="button" title="Delete solve" aria-label="Delete solve" disabled={busy}
-              onClick={() => setDeleting(true)}><TrashIcon size={16} /></Button>
+              onClick={() => { setShowDiagram(false); setDeleting(true) }}><TrashIcon size={16} /></Button>
           </div>
           <label className="solve-details-field">Comment
             <Textarea ref={commentRef} rows={2} value={draft} placeholder="Add a comment" disabled={busy}
@@ -257,10 +263,22 @@ function SolveDetails(
             </div>
           ) : null}
           <div className="solve-details-field">Scramble
-            <Button type="button" className="solve-details-scramble" title="Copy scramble" aria-label="Copy scramble"
-              disabled={!solve.scramble} onClick={() => void copy(solve.scramble, SCRAMBLE_COPIED)}>
-              {solve.scramble ? <ScrambleMoves text={solve.scramble} /> : '—'} <CopyIcon size={14} />
-            </Button>
+            <div className="solve-details-scramble-wrap">
+              <Button type="button" className="solve-details-scramble" title="Copy scramble" aria-label="Copy scramble"
+                disabled={!solve.scramble} onClick={() => void copy(solve.scramble, SCRAMBLE_COPIED)}>
+                {solve.scramble ? <ScrambleMoves text={solve.scramble} /> : '—'} <CopyIcon size={14} />
+              </Button>
+              {canDrawSolveScramble(solve.event, solve.scramble) ? (
+                <Button type="button" className="button button-secondary solve-details-diagram-toggle" disabled={busy}
+                  aria-expanded={showDiagram} onClick={() => setShowDiagram(open => !open)}>
+                  <CubeIcon size={14} />
+                  {solveScrambleButtonLabel(drawScrambleMode, showDiagram)}
+                </Button>
+              ) : null}
+              {showDiagram ? (
+                <ScrambleDiagram event={solve.event} scramble={solve.scramble} mode={drawScrambleMode} rotate3d={drawScrambleRotate} />
+              ) : null}
+            </div>
           </div>
           {solve.phaseSplitsMs && phases ? (
             <div className="solve-details-field">Phases <PhaseTimes solve={solve} phases={phases} /></div>
@@ -268,7 +286,7 @@ function SolveDetails(
           <div className="solve-details-field">Date <span>{date}</span></div>
           <ButtonGroup className="dialog-actions">
             <Button type="button" className="button button-secondary" disabled={busy}
-              onClick={() => finish(() => setReport(true))}>1-solve stat.</Button>
+              onClick={() => finish(() => { setShowDiagram(false); setReport(true) })}>1-solve stat.</Button>
             {onOpenPbCard && (
               <Button type="button" className="button button-secondary" disabled={busy} onClick={onOpenPbCard}>PB card</Button>
             )}
