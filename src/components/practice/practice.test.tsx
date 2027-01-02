@@ -86,6 +86,7 @@ describe('several goals', () => {
     const list = within(screen.getByRole('group', { name: 'Goals' }))
     expect(screen.getByText('3×3 ao5 under 15.00')).toBeTruthy()
     expect(list.getByRole('button', { name: '3×3 ao5, pinned' })).toHaveAttribute('aria-pressed', 'true')
+    expect(list.getAllByRole('button').map((button) => button.textContent)).toEqual(['3×3 ao5', '2×2 ao12'])
     fireEvent.click(list.getByRole('button', { name: '2×2 ao12' }))
     expect(props.onShowGoal).toHaveBeenCalledExactlyOnceWith('222:ao12')
 

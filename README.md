@@ -286,8 +286,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   new mix appears at midnight. Multi-blind, fewest moves and MISC can't have a goal.
   **Add goal** sets another one, and each event and average can have one goal. The buttons beside
   **Today** switch between them, or a menu in the Timer's tool, and practice counts toward every goal it fits.
-  **Pin** puts one goal in the top bar; your first goal is pinned for you, and pressing **Pin** again
-  removes it. The pinned goal is a target icon beside Weekly recap with a bar for each part of its mix.
+  **Pin** puts one goal in the top bar and first in the list. An only goal is pinned for you, and
+  pressing **Pin** again takes it out of the top bar. The pinned goal is a target icon beside Weekly recap with a bar for each part of its mix.
   It opens the same card. It shows only where practice counts toward the goal: on Timer,
   on Training for a 3×3 or 3×3 OH goal, and on Blindfolded for a 3×3 BLD goal. In the
   csTimer layout it is a row under the top buttons. A phone shows the icon and bars only.

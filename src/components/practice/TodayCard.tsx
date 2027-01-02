@@ -6,7 +6,7 @@ import { usePostPaintValue } from '../../hooks/usePostPaintValue'
 import { buildDailyMix, mixParts, type MixTrainingBlock } from '../../lib/dailyMix'
 import { getEventLabel } from '../../lib/events'
 import { formatOptionalTime, formatSolveCount, formatStatValue, formatTime } from '../../lib/format'
-import { goalKey, goalLabel, goalName, goalProgress, goalSolves, type GoalProgress, type PracticeGoal } from '../../lib/practiceGoal'
+import { goalKey, goalLabel, goalName, goalProgress, goalSolves, pinnedFirst, type GoalProgress, type PracticeGoal } from '../../lib/practiceGoal'
 import type { TrainingData } from '../../lib/training/types'
 import type { AverageTrimming, Session } from '../../types'
 import { PinIcon } from '../Icons'
@@ -46,9 +46,9 @@ function progressNote({ current, solvesNeeded, toGoMs, changeMs }: GoalProgress,
 
 /** One goal with today's practice and the way to the others, or the way to set a goal. `small` is for a tool panel. */
 export function TodayCard({ today, small = false }: { today: TodayProps; small?: boolean }) {
-  const { goals, shownGoal } = today
-  const goal = goals.find((item) => goalKey(item) === shownGoal) ?? goals.find((item) => item.pinned) ?? goals[0]
-  return goal ? <Today today={today} goal={goal} small={small} /> : <TodayEmpty today={today} />
+  const goals = pinnedFirst(today.goals)
+  const goal = goals.find((item) => goalKey(item) === today.shownGoal) ?? goals[0]
+  return goal ? <Today today={today} goals={goals} goal={goal} small={small} /> : <TodayEmpty today={today} />
 }
 
 function TodayEmpty({ today }: { today: TodayProps }) {
@@ -68,13 +68,13 @@ function TodayEmpty({ today }: { today: TodayProps }) {
   )
 }
 
-function Today({ today, goal, small }: { today: TodayProps; goal: PracticeGoal; small: boolean }) {
+function Today({ today, goals, goal, small }: { today: TodayProps; goals: readonly PracticeGoal[]; goal: PracticeGoal; small: boolean }) {
   const titleId = useId()
   const dayStart = useLocalDayRefresh()
   // Working through every solve waits until the result of the last one is on screen.
   const sessions = usePostPaintValue(today.sessions)
   const training = usePostPaintValue(today.training)
-  const { goals, trimming, disabled } = today
+  const { trimming, disabled } = today
   const onEditGoal = () => today.onEditGoal(goal)
   const solves = useMemo(() => goalSolves(sessions, goal.event), [sessions, goal.event])
   const progress = useMemo(() => goalProgress(solves, goal, trimming, dayStart), [solves, goal, trimming, dayStart])
@@ -88,7 +88,7 @@ function Today({ today, goal, small }: { today: TodayProps; goal: PracticeGoal; 
         <TrainingActions label="How Today works" symbol="?">{() => <div className="training-practice-help">
           <p>Your goal counts every official {getEventLabel(goal.event)} solve, across sessions. The Timer averages one session, so its numbers can differ.</p>
           <p>The amounts follow your usual pace. Practice you start yourself counts too, and a new mix appears at midnight.</p>
-          <p>Practice counts toward every goal it fits. The pinned goal is in the top bar on the pages where its practice counts.</p>
+          <p>Practice counts toward every goal it fits. The pinned goal comes first, and it is in the top bar on the pages where its practice counts.</p>
         </div>}</TrainingActions>
         {goals.length > 1 && !small ? <ButtonGroup className="competition-kind-toggle today-goals" aria-label="Goals">
           {goals.map((item) => {

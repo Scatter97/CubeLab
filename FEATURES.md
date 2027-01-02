@@ -68,7 +68,7 @@ It reuses the timer machine, input handling, readout and floating Tools frame.
   no algorithms, cases or difficult marks.
 - **Practice goals** (each one event, single/ao5/ao12/ao100, a target time and 15–60 minutes
   a day) show the current average, time to go and 30-day change, across sessions. There can
-  be one for each event and average, and **Pin** puts one in the top bar. Each goal's
+  be one for each event and average, and **Pin** puts one first and in the top bar. Each goal's
   **daily mix** has crosses, five weak OLL or PLL cases and solves sized to the usual
   pace; **Start** opens each part. They are on the Hub and in the Timer's **Today** tool,
   and nothing else needs a goal.

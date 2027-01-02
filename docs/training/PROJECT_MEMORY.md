@@ -5212,8 +5212,10 @@ it"). The details below are Claude's design unless marked as Joshua's.
   keep white on top. That field is free text, so the schema and older versions accept it.
 - **Several goals.** Joshua asked on 2027-01-01 for several goals at once and to pin one to
   the top bar. `practiceGoals` (settings v42) replaces `practiceGoal`, whose goal carries over
-  pinned. Claude's choices: one goal for each event and average, each with its own mix; the
-  first goal is pinned by itself; removing the pinned goal pins no other; and the pinned goal
+  pinned. Joshua decided the same day that an only goal is pinned by itself, that the pinned goal
+  comes first in Today, and that any goal can be unpinned. Claude's choices: one goal for each
+  event and average, each with its own mix; removing the pinned goal pins the one left, but with
+  two or more left it pins none; a goal the user unpinned stays unpinned; and the pinned goal
   keeps Joshua's rule of 2026-12-30 to show only on pages where its practice counts.
 - **Goal.** `src/lib/practiceGoal.ts` counts
   every official solve of the event by date with the person's trimming. A single is

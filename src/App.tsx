@@ -128,7 +128,7 @@ import type { StatWindow } from './lib/statWindows'
 import { stageTrainingSnapshot } from './lib/training/storage'
 import { getEventLabel, isBlindfoldedEvent, isUnscrambledEvent } from './lib/events'
 import { mixSessionToContinue, sessionForGoal, type MixTrainingBlock } from './lib/dailyMix'
-import { canHaveGoal, goalBelongsOn, goalKey, pinGoal, saveGoal, type PracticeGoal } from './lib/practiceGoal'
+import { canHaveGoal, goalBelongsOn, goalKey, pinGoal, removeGoal, saveGoal, type PracticeGoal } from './lib/practiceGoal'
 import { formatSolveCount, formatStatValue, formatTime } from './lib/format'
 import { countSolves, getSessionSummary } from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
@@ -2538,7 +2538,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
               setEditedGoal(undefined)
             }}
             onRemove={() => {
-              updateSettings({ practiceGoals: practiceGoals.filter(goal => goalKey(goal) !== goalKey(editedGoal!)) })
+              updateSettings({ practiceGoals: removeGoal(practiceGoals, goalKey(editedGoal!)) })
               setEditedGoal(undefined)
             }}
             onClose={() => setEditedGoal(undefined)}

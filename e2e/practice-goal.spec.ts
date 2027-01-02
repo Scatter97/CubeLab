@@ -273,8 +273,10 @@ test('several goals stay side by side, and the pinned one is in the top bar', as
   await expect.poll(() => savedGoals(page)).toEqual(['333 ao100 pinned', '222 ao100'])
 
   // A 2×2 goal has no practice in Training, so its button shows on the Timer only.
+  await expect(goals.getByRole('button')).toHaveText(['3×3 ao100', '2×2 ao100'])
   await pin.click()
   await expect(pin).toHaveAttribute('aria-pressed', 'true')
+  await expect(goals.getByRole('button')).toHaveText(['2×2 ao100', '3×3 ao100'])
   await expect(button).toHaveCount(0)
   await expect.poll(() => savedGoals(page)).toEqual(['333 ao100', '222 ao100 pinned'])
   await page.reload()
@@ -293,8 +295,18 @@ test('several goals stay side by side, and the pinned one is in the top bar', as
   await goals.getByRole('button', { name: '2×2 ao100, pinned' }).click()
   await window.getByRole('button', { name: 'Edit goal' }).click()
   await page.getByRole('dialog', { name: 'Edit goal' }).getByRole('button', { name: 'Remove goal' }).click()
+
+  // The only goal left is pinned by itself, and can still be taken out of the top bar for good.
+  await expect(button).toHaveAccessibleName(/3×3 ao100/)
+  await expect.poll(() => savedGoals(page)).toEqual(['333 ao100 pinned'])
+  await button.click()
+  await pin.click()
   await expect(button).toHaveCount(0)
   await expect.poll(() => savedGoals(page)).toEqual(['333 ao100'])
+  await page.reload()
+  await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
+  await expect(button).toHaveCount(0)
+  expect(await savedGoals(page)).toEqual(['333 ao100'])
 })
 
 test('the goal of an older CubeLab stays in the top bar', async ({ page }) => {
@@ -312,7 +324,7 @@ test('the Timer tool switches goals in a menu without scrolling', async ({ page 
     localStorage.setItem('cubelab:currentTool:v1', 'today')
     localStorage.setItem('cubelab:toolPanelOpen:v1', 'true')
   })
-  await openWithSolves(page, { practiceGoals: [GOAL, SECOND] })
+  await openWithSolves(page, { practiceGoals: [SECOND, GOAL] })
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
   const menu = card(page).getByRole('combobox', { name: 'Goal' })
   await expect(menu).toHaveText('3×3 ao5 < 15.00')
@@ -326,6 +338,7 @@ test('the Timer tool switches goals in a menu without scrolling', async ({ page 
     }
   }
   await menu.click()
+  await expect(page.getByRole('option')).toHaveText(['3×3 ao5 < 15.00', '2×2 ao12 < 4.00'])
   await page.getByRole('option', { name: '2×2 ao12 < 4.00' }).click()
   await expect(card(page).getByRole('listitem')).toHaveCount(1)
   await expect(card(page)).toContainText('12 solves until your first ao12')

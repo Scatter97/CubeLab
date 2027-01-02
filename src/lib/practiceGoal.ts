@@ -73,9 +73,20 @@ export function saveGoal(goals: readonly PracticeGoal[], previous: PracticeGoal 
   return index < 0 ? [...goals, { ...next, pinned: !goals.length }] : goals.with(index, { ...next, pinned: goals[index]!.pinned })
 }
 
+/** A goal that is left alone takes over the pin of the removed one. Without a pin, none goes to the top bar. */
+export function removeGoal(goals: readonly PracticeGoal[], key: string): PracticeGoal[] {
+  const left = goals.filter((goal) => goalKey(goal) !== key)
+  return left.length === 1 && goals.some((goal) => goal.pinned) ? [{ ...left[0]!, pinned: true }] : left
+}
+
 /** Keeps only this goal in the top bar, or none. */
 export function pinGoal(goals: readonly PracticeGoal[], key: string | null): PracticeGoal[] {
   return goals.map((goal) => ({ ...goal, pinned: goalKey(goal) === key }))
+}
+
+/** The order on screen: the pinned goal, then the others as they were added. */
+export function pinnedFirst(goals: readonly PracticeGoal[]): PracticeGoal[] {
+  return goals.toSorted((left, right) => Number(right.pinned) - Number(left.pinned))
 }
 
 /** The Training workspace is for the 3×3, so only these goals get cross and case practice. */

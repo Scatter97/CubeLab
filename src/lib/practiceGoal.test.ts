@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PuzzleEvent, Session, Solve } from '../types'
 import { DEFAULT_AVERAGE_TRIMMING } from './averageTrimming'
-import { canHaveGoal, goalBelongsOn, goalEvents, goalLabel, goalProgress, goalSolves, parsePracticeGoals, pinGoal, saveGoal, type PracticeGoal } from './practiceGoal'
+import { canHaveGoal, goalBelongsOn, goalEvents, goalLabel, goalProgress, goalSolves, parsePracticeGoals, pinGoal, pinnedFirst, removeGoal, saveGoal, type PracticeGoal } from './practiceGoal'
 import { cloneDefaultSettings, parseSettingsData } from './settingsDefinitions'
 
 const TODAY = new Date(2026, 11, 29).getTime()
@@ -66,6 +66,22 @@ describe('the saved goals', () => {
     expect(pinGoal(both, null).map((item) => item.pinned)).toEqual([false, false])
     // An edited goal keeps its place and its pin, also with another event.
     expect(saveGoal(both, GOAL, { ...goal, event: '444' })).toEqual([{ ...GOAL, event: '444' }, SECOND])
+  })
+
+  it('show the pinned goal first and the others as they were added', () => {
+    const third: PracticeGoal = { ...SECOND, event: '444' }
+    expect(pinnedFirst([SECOND, third, GOAL])).toEqual([GOAL, SECOND, third])
+    expect(pinnedFirst([SECOND, third])).toEqual([SECOND, third])
+  })
+
+  it('pin the only goal left, unless nothing was pinned', () => {
+    const third: PracticeGoal = { ...SECOND, event: '444' }
+    expect(removeGoal([GOAL, SECOND], '333:ao5')).toEqual([{ ...SECOND, pinned: true }])
+    expect(removeGoal([GOAL, SECOND], '222:ao5')).toEqual([GOAL])
+    // With more than one left, choosing is up to the user, and so is an empty top bar.
+    expect(removeGoal([GOAL, SECOND, third], '333:ao5')).toEqual([SECOND, third])
+    expect(removeGoal([SECOND, third], '444:ao5')).toEqual([SECOND])
+    expect(removeGoal([GOAL], '333:ao5')).toEqual([])
   })
 
   it('offer events that are scored by time', () => {
