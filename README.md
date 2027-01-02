@@ -1726,7 +1726,8 @@ single result. Under **Statistics**, scroll to **Customize statistics panel**
 to choose the same rows, custom averages
 and Current, Best, Target, BPA and WPA metrics in either layout. Switching
 layouts keeps your choices. The table fills the height selected with the same
-divider as the cards. Wide results wrap within table cells.
+divider as the cards. Every time, heading and label stays on one line: when the panel is
+too narrow for them, the text gets smaller.
 
 Click a value under **current** or **best** in the csTimer table to see the solves
 behind it: one solve for the time row, or every solve in that mean or average. **Copy**

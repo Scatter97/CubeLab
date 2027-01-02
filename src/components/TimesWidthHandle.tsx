@@ -45,16 +45,24 @@ const PINNED_TEXT = [
   ]],
 ] as const
 
-interface Pin { column: HTMLElement; containers: HTMLElement[] }
+interface Pin {
+  column: HTMLElement
+  containers: HTMLElement[]
+  /** The column's width when the drag started, and the statistics tables' widths in it. */
+  width: number
+  tables: { box: HTMLElement; width: number }[]
+}
 
 // A drag holds the text at its drag-start size, so the resized panels need no
 // container queries until release (see styles/cstimer-layout.css). Each container keeps its
 // own sizes: StatisticsPanel's hidden measuring copy is narrower than the
 // visible table. Read before pinning: these are the browser's values at rest.
-function pinText(handle: HTMLElement): Pin | null {
+function pinText(handle: HTMLElement, width: number): Pin | null {
   const column = handle.parentElement?.querySelector<HTMLElement>(':scope > .side-column')
   if (!column) return null
   const containers: HTMLElement[] = []
+  const tables = Array.from(column.querySelectorAll<HTMLElement>('.stats-table-scroll'),
+    box => ({ box, width: box.clientWidth }))
   for (const [selector, texts] of PINNED_TEXT) {
     for (const container of column.querySelectorAll<HTMLElement>(selector)) {
       for (const [name, sampleSelector] of texts) {
@@ -64,8 +72,19 @@ function pinText(handle: HTMLElement): Pin | null {
       containers.push(container)
     }
   }
+  const pin = { column, containers, width, tables }
+  fitTables(pin, width)
   column.setAttribute('data-text-pinned', '')
-  return { column, containers }
+  return pin
+}
+
+// Statistics keep every value on one line, so a column narrower than at the
+// start of the drag tells the tables how much room is left (see styles/stats.css).
+// A wider one keeps the starting room, and nothing restyles.
+function fitTables(pin: Pin | null, width: number) {
+  for (const table of pin?.tables ?? []) {
+    table.box.style.setProperty('--stats-room', `${table.width + Math.min(0, width - pin!.width)}px`)
+  }
 }
 
 function releaseText(pin: Pin | null) {
@@ -73,6 +92,7 @@ function releaseText(pin: Pin | null) {
   pin.column.removeAttribute('data-text-pinned')
   for (const container of pin.containers) {
     for (const [, texts] of PINNED_TEXT) for (const [name] of texts) container.style.removeProperty(name)
+    container.style.removeProperty('--stats-room')
   }
 }
 
@@ -92,7 +112,10 @@ export function TimesWidthHandle({ locked, scope, grid = false }: {locked: boole
   const clamp = (value: number) => Math.round(Math.max(MIN, Math.min(max, value)))
   const width = clamp(saved ?? initial)
 
-  const apply = (value: number) => applyWidth(grip.current, value, grid ? initial : null)
+  const apply = (value: number) => {
+    applyWidth(grip.current, value, grid ? initial : null)
+    fitTables(pinned.current, value)
+  }
   const release = () => {
     releaseText(pinned.current)
     pinned.current = null
@@ -117,8 +140,9 @@ export function TimesWidthHandle({ locked, scope, grid = false }: {locked: boole
   // A changed maximum also re-clamps a drag in progress.
   useLayoutEffect(() => {
     const active = drag.current
-    applyWidth(grip.current, active ? Math.round(Math.max(MIN, Math.min(max, active.current))) : width,
-      grid ? initial : null)
+    const value = active ? Math.round(Math.max(MIN, Math.min(max, active.current))) : width
+    applyWidth(grip.current, value, grid ? initial : null)
+    fitTables(pinned.current, value)
   }, [width, max, grid, initial])
 
   useLayoutEffect(() => {
@@ -162,7 +186,7 @@ export function TimesWidthHandle({ locked, scope, grid = false }: {locked: boole
       const pane = event.currentTarget.parentElement!
       event.currentTarget.setPointerCapture(event.pointerId)
       drag.current = { id: event.pointerId, x: event.clientX, width, current: width, scale: pane.getBoundingClientRect().width / pane.offsetWidth || 1 }
-      pinned.current = pinText(event.currentTarget)
+      pinned.current = pinText(event.currentTarget, width)
       setDragging(true)
     }}
     onPointerMove={event => {

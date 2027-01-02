@@ -50,16 +50,24 @@
   container-type: inline-size;
 }
 
+/* Every value, heading and label stays on one line. useStatsTableFit measures
+   the ems that takes, and the text shrinks when the panel has less room. The 2%
+   left over absorbs rounding. --stats-room stands in for the container's width
+   while the Times width is dragged. */
 .stats-table {
+  --stats-fit: calc(0.98 * var(--stats-room, 100cqi) / var(--stats-em, 24));
+
   width: 100%;
   height: 100%;
   border-spacing: 0;
   color: var(--text);
-  font-size: clamp(0.6875rem, 4.5cqi, 0.875rem);
+  font-size: min(clamp(0.6875rem, 4.5cqi, 0.875rem), var(--stats-fit));
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
   text-align: center;
-  overflow-wrap: anywhere;
+  /* Keep glyph widths in proportion to the font size at every size. */
+  text-rendering: geometricPrecision;
+  white-space: nowrap;
 }
 
 .stats-table :is(th, td) {
@@ -86,12 +94,16 @@
 }
 
 .stats-panel:has(.stats-reorder-done) .stats-table {
-  table-layout: fixed;
-  font-size: clamp(0.625rem, 3.7cqi, 0.875rem);
+  font-size: min(clamp(0.625rem, 3.7cqi, 0.875rem), var(--stats-fit));
 }
 
-.stats-panel:has(.stats-reorder-done) .stats-table thead th:first-child {
-  width: 13%;
+/* Only the visible table has equal columns. The hidden copy measures each one. */
+.stats-panel:has(.stats-reorder-done) .stats-scroll .stats-table {
+  table-layout: fixed;
+}
+
+.stats-panel:has(.stats-reorder-done) .stats-scroll .stats-table thead th:first-child {
+  width: calc(var(--stats-label-em, 4) * 1em);
 }
 
 .stats-drag-hint {
@@ -159,7 +171,6 @@
   padding: 0;
   font: inherit;
   color: inherit;
-  overflow-wrap: anywhere;
   background: transparent;
   border: none;
   outline-offset: -2px;

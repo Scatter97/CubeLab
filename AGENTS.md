@@ -85,6 +85,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Recovery copies of settings, session and Training edits and new Training attempts not saved yet | `src/lib/pendingEdits.ts`, `src/lib/training/pendingAttempts.ts` |
 | Display release version, version history and release commands | `src/release.json`, `src/versionHistory.json`, `src/lib/version.ts`, `src/lib/versionHistory.ts`, `src/components/VersionHistory.tsx`, `scripts/release.mjs` |
 | Statistics, trimming, session summaries and trend data | `src/lib/stats.ts`, `src/lib/averageTrimming.ts`, `src/lib/timeTrend.ts`, `src/lib/sessions.ts` |
+| Statistics table text size, which keeps every value on one line | `src/hooks/useStatsTableFit.ts`, `src/styles/stats.css`, `src/components/TimesWidthHandle.tsx` (during a drag), `e2e/statistics.spec.ts` |
 | Analytics dashboard, filters and reporting | `src/lib/analytics.ts`, `src/lib/analyticsSettings.ts`, `src/lib/solveBreakdown.ts`, `src/lib/comparison.ts`, `src/components/AnalyticsPage.tsx`, `src/components/SolveBreakdown.tsx`, `src/components/AnalyticsComparison.tsx`, `src/components/DayPicker.tsx`, `src/components/AnalyticsCharts.tsx` |
 | Weekly recap button and window | `src/lib/weeklyRecap.ts`, `src/lib/weeklyRecapNotice.ts`, `src/hooks/useWeeklyRecap.ts`, `src/components/WeeklyRecapDialog.tsx`, `e2e/weekly-recap.spec.ts` |
 | Training workspace, calibration, reports and persistence | `src/lib/training/`, `src/hooks/useTraining.ts`, `src/components/TrainingPage.tsx`, `src/components/training/` |

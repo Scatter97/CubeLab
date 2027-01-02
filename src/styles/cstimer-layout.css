@@ -325,7 +325,9 @@
      it read at drag start, and these panels stop being query containers.
      Firefox restyles a query container's whole subtree and lays it out again
      on every size change. Inline-size containment is kept, so nothing moves
-     when the pin starts. Release restores container units. */
+     when the pin starts. Release restores container units. The statistics
+     table alone still shrinks with a narrower column, to keep each value on
+     one line. */
   .side-column[data-text-pinned] :is(.stats-table-scroll, .history-panel[data-compact=true]) {
     container-type: normal;
     contain: inline-size style;
@@ -340,7 +342,7 @@
   }
 
   .side-column[data-text-pinned] .stats-table {
-    font-size: var(--pin-stats-font);
+    font-size: min(var(--pin-stats-font), var(--stats-fit));
   }
 
   /* Omit z-index here so primary-column does not create a stacking context

@@ -81,7 +81,7 @@ const sessions = {
   ],
 }
 
-async function seed(page: Page, settings?: Record<string, unknown>) {
+async function seed(page: Page, settings?: Record<string, unknown>, saved = sessions) {
   await page.addInitScript(
     ({ payload, storedSettings }) => {
       if (sessionStorage.getItem('cubelab-statistics-seeded')) return
@@ -97,7 +97,7 @@ async function seed(page: Page, settings?: Record<string, unknown>) {
         localStorage.setItem('cubelab:settings:v1', JSON.stringify({ version: 39, settings: { inspectionEnabled: true } }))
       }
     },
-    { payload: sessions, storedSettings: settings },
+    { payload: saved, storedSettings: settings },
   )
   await page.goto('/')
   await expect(page.locator('.scramble-text')).toBeVisible({ timeout: 30_000 })
@@ -696,6 +696,68 @@ test('csTimer columns follow dragged headers, cancel on Escape and persist only 
   await expect(table.getByTestId('stat-row-ao5').locator('td').first()).toHaveAttribute('data-testid', 'wpa-ao5')
   await expect(table.getByTestId('stat-row-single').locator('td').first()).toHaveText('—')
 })
+
+/** Cells whose text takes more than one line, and how far the table sticks out of its panel. */
+function brokenText(page: Page) {
+  return page.locator('.stats-scroll .stats-table').evaluate(table => {
+    const split: string[] = []
+    const texts = document.createTreeWalker(table, NodeFilter.SHOW_TEXT)
+    while (texts.nextNode()) {
+      const range = document.createRange()
+      range.selectNodeContents(texts.currentNode)
+      if (range.getClientRects().length > 1) split.push(range.toString())
+    }
+    return { split, overflow: Math.max(0, table.scrollWidth - table.parentElement!.clientWidth) }
+  })
+}
+
+const whole = { split: [], overflow: 0 }
+
+for (const [length, minutes] of [['usual', 1], ['very long', 166]] as const) {
+  test(`csTimer table keeps ${length} times on one line at every panel width`, async ({ page }) => {
+    await page.setViewportSize({ width: 901, height: 800 })
+    const saved = structuredClone(sessions)
+    for (const entry of saved.sessions[0]!.solves) entry.rawMs += minutes * 60_000 + 30_530
+    await seed(page, undefined, saved)
+    await enableMetrics(page, allMetrics)
+    await toggleTable(page, true)
+    await expect(page.getByTestId('current-single')).toHaveText(new RegExp(`^${minutes}:4`))
+    const handle = page.getByRole('separator', { name: 'Resize Sessions, Statistics and Solves' })
+    const fontSize = () => page.getByTestId('current-ao5')
+      .evaluate(node => Number.parseFloat(getComputedStyle(node).fontSize))
+
+    for (const width of [901, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      for (const key of ['Enter', 'End', 'Home']) {
+        await handle.press(key)
+        expect(await brokenText(page), `${width} px, ${key}`).toEqual(whole)
+      }
+    }
+    // Text shrinks no further than the narrowest panel needs.
+    expect(await fontSize()).toBeGreaterThan(minutes > 99 ? 7 : 9.5)
+
+    // The text is held at its starting size during a drag, except where that would not fit.
+    await handle.press('End')
+    const box = (await handle.boundingBox())!
+    const y = box.y + box.height / 2
+    await page.mouse.move(box.x + box.width / 2, y)
+    await page.mouse.down()
+    for (const x of [400, 300, 200, 420]) {
+      await page.mouse.move(x, y)
+      expect(await brokenText(page), `dragged to ${x}`).toEqual(whole)
+    }
+    await page.mouse.move(200, y)
+    await page.mouse.up()
+    await expect(handle).toHaveAttribute('aria-valuenow', '256')
+    expect(await brokenText(page)).toEqual(whole)
+
+    const settings = await openSettings(page)
+    await settings.getByTestId('settings-category-statistics').click()
+    await settings.getByRole('button', { name: 'Reorder columns' }).click()
+    await expect(page.getByRole('button', { name: 'Done reordering columns' })).toBeVisible()
+    expect(await brokenText(page), 'column editor').toEqual(whole)
+  })
+}
 
 
 test('reordering from Analytics opens the actual Timer panel with no solves, and is not offered on mobile', async ({ page }) => {

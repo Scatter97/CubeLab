@@ -1,7 +1,7 @@
 import { Button, Table } from '@/components/ui/elements'
 import { memo, useMemo } from 'react'
 import { StatColumns, StatisticsPanel } from './StatisticsPanel'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import {
   formatOptionalTime,
   formatSessionHours,
@@ -29,6 +29,7 @@ import type {
   StatVisibility,
 } from '../types'
 import { useStatColumns, type StatColumn } from '../hooks/useStatColumns'
+import { useStatsTableFit } from '../hooks/useStatsTableFit'
 import { GripVerticalIcon } from './Icons'
 import { CompetitionRounds } from './competition/CompetitionRounds'
 
@@ -298,6 +299,12 @@ const StatRow = memo(function StatRow({
   )
 })
 
+/** A component of its own so the hidden copy sizes the text before StatisticsPanel reads its height. */
+function TableBox({ measurement, editing, children }: { measurement: boolean; editing: boolean; children: ReactNode }) {
+  const box = useStatsTableFit(measurement, editing)
+  return <div className="stats-table-scroll" aria-hidden={measurement || undefined} ref={box}>{children}</div>
+}
+
 export const StatsPanel = memo(function StatsPanel({
   stats,
   csTimerStats = false,
@@ -414,7 +421,7 @@ export const StatsPanel = memo(function StatsPanel({
   function renderTable(measurement: boolean) {
     const interactive = editing && !measurement
     return (
-      <div className="stats-table-scroll" aria-hidden={measurement || undefined}>
+      <TableBox measurement={measurement} editing={editing}>
         <Table ref={interactive ? tableRef : undefined} className="stats-table" aria-label="Session statistics">
           <thead>
             <tr {...(interactive ? rowHandlers : {})}>
@@ -446,7 +453,7 @@ export const StatsPanel = memo(function StatsPanel({
             ))}
           </tbody>
         </Table>
-      </div>
+      </TableBox>
     )
   }
 

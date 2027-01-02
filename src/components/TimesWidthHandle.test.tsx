@@ -214,6 +214,20 @@ describe('TimesWidthHandle text pinning', () => {
     expect(pins(side)).toEqual(released)
   })
 
+  it('tells the statistics tables how much room a narrower column leaves', () => {
+    const { handle } = renderWithPanels()
+    const room = (id: string) => screen.getByTestId(id).style.getPropertyValue('--stats-room')
+    Object.defineProperty(screen.getByTestId('measure'), 'clientWidth', { configurable: true, value: 266 })
+    Object.defineProperty(screen.getByTestId('stats'), 'clientWidth', { configurable: true, value: 268 })
+    fireEvent.pointerDown(handle, { pointerId: 1, button: 0, clientX: 300 })
+    moveWithoutRender(handle, 280)
+    expect([room('measure'), room('stats')]).toEqual(['246px', '248px'])
+    moveWithoutRender(handle, 340)
+    expect([room('measure'), room('stats')]).toEqual(['266px', '268px'])
+    fireEvent.pointerUp(handle, { pointerId: 1, clientX: 340 })
+    expect([room('measure'), room('stats')]).toEqual(['', ''])
+  })
+
   it.each(['pointerCancel', 'lostPointerCapture'] as const)('releases the text sizes after %s', (type) => {
     const { side, handle } = renderWithPanels()
     fireEvent.pointerDown(handle, { pointerId: 1, button: 0, clientX: 300 })
