@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2027-01-01. Release `0.49.270101:0`. This is the current implementation/verification record
+**Updated:** 2027-01-02. Release `0.50.270102:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Duplicate solves in the backup list — 2027-01-02
+## Duplicate solves in the backup list — 2027-01-02 (0.50.270102:0)
 
 Each Google Drive backup in a list, and in the restore popup, shows how many of its solves are already
 in this browser and how many are new, by the same rules as a merge. Drive properties hold only totals,

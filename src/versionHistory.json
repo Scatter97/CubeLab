@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.50.270102:0",
+    "title": "Duplicate solves in the backup list",
+    "changes": [
+      "Each Google Drive backup now shows how many of its solves are already in this browser and how many are new, in the list and before you restore.",
+      "Solves are compared the same way as in a merge, and older backups work too.",
+      "CubeLab downloads a backup once to count it, when you first see it in the list, and remembers the result on this device. Counting never changes your solves."
+    ]
+  },
+  {
     "version": "0.49.270101:0",
     "title": "Backup names",
     "changes": [
