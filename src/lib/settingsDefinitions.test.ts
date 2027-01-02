@@ -72,7 +72,21 @@ describe('settings definitions', () => {
     copy.appearance.accent = '#123456'
     copy.customAverages.push({ id: 'a', size: 7, visible: true })
     copy.analytics.subXTargetsMs['333'] = 1
+    copy.multiplayerStartKeys.left = 'KeyA'
     expect(cloneDefaultSettings()).toEqual(DEFAULT_SETTINGS)
     expect(DEFAULT_SETTINGS.statVisibility.ao5).toBe(true)
+    expect(DEFAULT_SETTINGS.multiplayerStartKeys).toEqual({
+      left: 'ControlLeft',
+      right: 'ControlRight',
+    })
+  })
+
+  it('rejects duplicate or unsupported multiplayer start keys and defaults older settings', () => {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, multiplayerStartKeys: { left: 'KeyA', right: 'KeyA' } })?.multiplayerStartKeys)
+      .toEqual({ left: 'ControlLeft', right: 'ControlRight' })
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, multiplayerStartKeys: { left: 'Space', right: 'KeyL' } })?.multiplayerStartKeys)
+      .toEqual({ left: 'ControlLeft', right: 'ControlRight' })
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, multiplayerStartKeys: { left: 'KeyF', right: 'KeyJ' } })?.multiplayerStartKeys)
+      .toEqual({ left: 'KeyF', right: 'KeyJ' })
   })
 })

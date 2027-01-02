@@ -120,3 +120,25 @@ it('shows a Bluetooth timer icon beside Backup and Settings only while a timer i
   expect(screen.getByTestId('bluetooth-timer-button')).toBeEnabled()
   expect(screen.queryByTestId('recap-button')).toBeNull()
 })
+
+it('shows Local match in desktop navigation and phone header actions without altering existing action order', () => {
+  const onOpenLocalMatch = vi.fn()
+  const props = {
+    inspectionEnabled: false, onOpenSettings: vi.fn(), onOpenAbout: vi.fn(), onOpenBackups: vi.fn(),
+    onOpenRecap: vi.fn(), onOpenBluetooth: vi.fn(), onOpenLocalMatch, settingsLocked: false, storageOk: true,
+    view: 'timer' as const, onNavigate: vi.fn(), bluetooth: { name: 'GAN-STA90' },
+  }
+  const { rerender } = render(<AppHeader {...props} />)
+  const navButton = screen.getByTestId('local-match-nav')
+  expect(navButton.closest('nav')).not.toBeNull()
+  const actions = screen.getByTestId('settings-button').parentElement!
+  expect([...actions.querySelectorAll('button')].map((node) => node.getAttribute('data-testid'))).toEqual([
+    'recap-button', 'home-backups-button', 'bluetooth-timer-button', 'settings-button',
+  ])
+  fireEvent.click(navButton)
+  expect(onOpenLocalMatch).toHaveBeenCalledOnce()
+  rerender(<AppHeader {...props} settingsLocked />)
+  expect(screen.getByTestId('local-match-nav')).toBeDisabled()
+  rerender(<AppHeader {...props} phone settingsLocked={false} />)
+  expect(screen.getByTestId('local-match-nav')).toBeEnabled()
+})

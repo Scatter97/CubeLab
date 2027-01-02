@@ -75,25 +75,38 @@ function listed(id: string, createdTime: string, fileId = id): ListedFullBackup 
     sessions: 1,
     solves: 1,
     trainingAttempts: 0,
+    matches: 0,
     sha256: 'a'.repeat(64),
   }
 }
 
 describe('complete backup format', () => {
-  it('matches the frozen format contract and rejects a future version', async () => {
-    const contract = JSON.parse(readFileSync(join(FIXTURES, 'full-backup-v1.json'), 'utf8')) as {
+  it('matches the frozen v1 and v2 format contracts and rejects future versions', async () => {
+    const contractV1 = JSON.parse(readFileSync(join(FIXTURES, 'full-backup-v1.json'), 'utf8')) as {
       format: string
       version: number
       keep: number
     }
-    expect(contract).toMatchObject({
+    expect(contractV1).toMatchObject({
+      format: FULL_BACKUP_FORMAT,
+      version: 1,
+      keep: FULL_BACKUP_KEEP,
+    })
+    const contractV2 = JSON.parse(readFileSync(join(FIXTURES, 'full-backup-v2.json'), 'utf8')) as {
+      format: string
+      version: number
+      keep: number
+    }
+    expect(contractV2).toMatchObject({
       format: FULL_BACKUP_FORMAT,
       version: FULL_BACKUP_VERSION,
       keep: FULL_BACKUP_KEEP,
     })
-    const future = readFileSync(join(FIXTURES, 'full-backup-v1-future.json'), 'utf8')
-    const parsed = await parseFullBackup(future)
-    expect(parsed.ok).toBe(false)
+    for (const file of ['full-backup-v1-future.json', 'full-backup-v2-future.json']) {
+      const future = readFileSync(join(FIXTURES, file), 'utf8')
+      const parsed = await parseFullBackup(future)
+      expect(parsed.ok, file).toBe(false)
+    }
   })
 
   it('opens a complete backup made before 0.08.261223 and seals its data to the same digest', async () => {
@@ -101,12 +114,16 @@ describe('complete backup format', () => {
     const file = JSON.parse(raw)
     const parsed = await parseFullBackup(raw)
     if (!parsed.ok) throw new Error(parsed.error)
-    expect(parsed.backup.counts).toEqual({ sessions: 2, solves: 2, trainingAttempts: 1 })
+    expect(parsed.backup.counts).toEqual({ sessions: 2, solves: 2, trainingAttempts: 1, matches: 0 })
     const sealed = await sealFullBackup(parsed.backup)
     if (!sealed.ok) throw new Error(sealed.error)
     const text = new TextDecoder().decode(await gunzipBytes(sealed.bytes))
-    // Settings added since then arrive as defaults; everything it held is unchanged.
+    // Settings and sections added since then arrive as defaults; everything it held is unchanged.
     const resealed = JSON.parse(text)
+    expect(resealed.data.matches).toEqual({ version: 1, data: { version: 1, matches: [], draft: null } })
+    delete resealed.data.matches
+    expect(resealed.data.settings.multiplayerStartKeys).toEqual({ left: 'ControlLeft', right: 'ControlRight' })
+    delete resealed.data.settings.multiplayerStartKeys
     expect(resealed.data.settings.timerAverageStyle).toBe('stacked')
     delete resealed.data.settings.timerAverageStyle
     expect(resealed.data.settings.showTimerFooter).toBe(true)
@@ -501,5 +518,35 @@ describe('complete backup format', () => {
     })
     installApplicationRepository(null)
     expect(sealed.ok ? null : sealed.error).toBeNull()
+  })
+
+  it('round-trips matches in a v2 backup and rejects tampered matches or mismatched counts', async () => {
+    const fixtureMatches = JSON.parse(readFileSync(join(FIXTURES, 'matches-v1.json'), 'utf8'))
+    const idb = createMemoryIdb()
+    const opened = await openLocalRepository(idb)
+    if (opened.status !== 'needs-migration') throw new Error('expected migration')
+    expect((await migrateLocalStorageInto(opened.database, new MemoryStorage())).ok).toBe(true)
+    const repository = getApplicationRepository()!
+    expect(await repository.saveMatches(fixtureMatches)).toBe(true)
+    const captured = await repository.captureCommitted()
+    installApplicationRepository(null)
+    if (!captured.ok) throw new Error(captured.error)
+    const sealed = await sealFullBackup({
+      ...captured.data,
+      presentation: emptyPresentation(),
+      deviceLabel: 'Browser abcd',
+    })
+    if (!sealed.ok) throw new Error(sealed.error)
+    expect(sealed.opened.counts.matches).toBe(fixtureMatches.matches.length)
+    expect(sealed.opened.matches).toEqual(fixtureMatches)
+
+    const text = new TextDecoder().decode(await gunzipBytes(sealed.bytes))
+    const tampered = JSON.parse(text)
+    tampered.data.matches.data.matches[0].players.left.name = 'Tampered'
+    expect((await parseFullBackup(JSON.stringify(tampered))).ok).toBe(false)
+
+    const badCount = JSON.parse(text)
+    badCount.counts.matches = 99
+    expect((await parseFullBackup(JSON.stringify(badCount))).ok).toBe(false)
   })
 })

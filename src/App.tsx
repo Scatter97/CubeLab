@@ -1,7 +1,12 @@
 import { Card } from '@/components/ui/elements'
 import { Button } from '@/components/ui/elements'
 import { DEFAULT_CUBE_SIZE } from './lib/practiceScramble'
-import { STORED_DATA_CHANGED, timingActive } from './lib/repository/tabLocks'
+import { getApplicationRepository } from './lib/repository/authority'
+import { STORED_DATA_CHANGED, TAB_REFRESH, timingActive } from './lib/repository/tabLocks'
+import { isFullBackupBusy } from './lib/fullBackupDrive'
+import { createEmptyMatchesData, MATCHES_STORAGE_KEY, parseMatchesData } from './lib/multiplayer/storage'
+import type { MatchesData, Seat } from './lib/multiplayer/types'
+import { SoloTimerHandoffDialog } from './components/multiplayer/SoloTimerHandoffDialog'
 import { useTabUpdates } from './hooks/useTabUpdates'
 import type { SessionsSnapshot, SettingsSnapshot } from './lib/storage'
 import type { OnboardingBootstrap } from './lib/onboarding'
@@ -176,6 +181,7 @@ const TrainingPage = lazy(() => import('./components/TrainingPage'))
 const TrainingHub = lazy(() => import('./components/training/TrainingHub'))
 const BlindTrainer = lazy(() => import('./components/blind/BlindTrainer'))
 const BlindSetupDialog = lazy(() => import('./components/blind/BlindSetupDialog'))
+const LocalMatchPage = lazy(() => import('./components/multiplayer/LocalMatchPage'))
 const GoalDialog = lazy(() => import('./components/practice/GoalDialog'))
 const GoalsDialog = lazy(() => import('./components/practice/GoalsDialog'))
 const TrainingLifecycleDialog = lazy(() => import('./components/training/TrainingLifecycleDialog'))
@@ -413,6 +419,32 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   } | null>(null)
   const [pbCard, setPbCard] = useState<PbCardRequest | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [focusMultiplayerKey, setFocusMultiplayerKey] = useState(0)
+  const [localMatchOpen, setLocalMatchOpen] = useState(false)
+  const [localMatchLocked, setLocalMatchLocked] = useState(false)
+  const [soloHandoffOpen, setSoloHandoffOpen] = useState(false)
+  const [handoffDevice, setHandoffDevice] = useState<{ seat: Seat; device: BluetoothDevice } | null>(null)
+  const localMatchAnchorRef = useRef<HTMLElement | null>(null)
+  const [matchesData, setMatchesData] = useState<MatchesData>(() => {
+    const repo = getApplicationRepository()
+    if (repo) return repo.getMatchesData()
+    try {
+      const raw = localStorage.getItem(MATCHES_STORAGE_KEY)
+      if (!raw) return createEmptyMatchesData()
+      const parsed = parseMatchesData(JSON.parse(raw))
+      return parsed.ok ? parsed.data : createEmptyMatchesData()
+    } catch {
+      return createEmptyMatchesData()
+    }
+  })
+  useEffect(() => {
+    const syncMatches = () => {
+      const repo = getApplicationRepository()
+      if (repo) setMatchesData(repo.getMatchesData())
+    }
+    window.addEventListener(TAB_REFRESH, syncMatches)
+    return () => window.removeEventListener(TAB_REFRESH, syncMatches)
+  }, [])
   const [aboutOpen, setAboutOpen] = useState(false)
   const [recapOpen, setRecapOpen] = useState(false)
   const [reorderingColumns, setReorderingColumns] = useState(false)
@@ -642,9 +674,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   )
 
   const handleNotify = useCallback(
-    (message: string) => {
+    (message: string, undo?: () => void) => {
       if (onboardingRef.current) return
-      showToast({ message })
+      showToast(undo ? { message, actionLabel: 'Undo', onAction: undo } : { message })
     },
     [showToast],
   )
@@ -719,6 +751,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     stageTraining: stageTrainingSnapshot,
     replaceTraining: (data, raw) => {
       training.controller.adoptSavedTraining(data, raw)
+    },
+    replaceMatches: (data) => {
+      setMatchesData(data)
     },
     onCollectionReplaced: deletions.noteReplacedCollection,
     trainingBlockedReason: trainingImportBlockedReason,
@@ -813,7 +848,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   // A press waits a moment for the tab lock before the timer's state changes.
   // A window opened in that moment would sit over the running solve.
   const solveStarted = useCallback(() => timingActive() || timerStatusRef.current !== 'idle', [])
-  const settingsLocked = timerActive || Boolean(requiredReport) || trainingIdle
+  const settingsLocked = timerActive || Boolean(requiredReport) || trainingIdle || localMatchLocked
   // Typed entry replaces the Timer view's timer. Training always uses the
   // timer, and a solve that is somehow in flight keeps its timer to the end.
   // Phase times come only from the timer, so a phased session always uses it.
@@ -855,6 +890,8 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     trainingModalOpen ||
     onboarding !== null ||
     settingsOpen ||
+    localMatchOpen ||
+    soloHandoffOpen ||
     aboutOpen ||
     recapOpen ||
     reorderingColumns ||
@@ -1157,6 +1194,25 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     if (timer.state.status !== 'idle') return
     setBluetoothPanelOpen(true)
   }, [timer.state.status])
+
+  const handleOpenLocalMatch = useCallback((anchor?: HTMLElement | null) => {
+    if (timerStatusRef.current !== 'idle' || settingsLocked || isFullBackupBusy()) return
+    localMatchAnchorRef.current = anchor ?? null
+    if (bluetoothTimer.status === 'connected') {
+      setSoloHandoffOpen(true)
+      return
+    }
+    setLocalMatchOpen(true)
+  }, [bluetoothTimer.status, settingsLocked])
+
+  const handleCloseLocalMatch = useCallback(() => {
+    setLocalMatchOpen(false)
+    setLocalMatchLocked(false)
+    setHandoffDevice(null)
+    window.requestAnimationFrame(() => {
+      localMatchAnchorRef.current?.focus({ preventScroll: true })
+    })
+  }, [])
 
   const routeTo = useCallback((next: AppView, analyticsTarget: AnalyticsMode = 'solves') => {
     setTrainingArchive(null)
@@ -1590,6 +1646,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   }, [timer.state.status])
 
   const fullBackupBlockedReason = useCallback((): string | null => {
+    if (localMatchLocked) return 'Finish or exit the active local match first.'
     if (localBackupBusy || pendingImport) return "Finish the local file operation first."
     if (timerStatusRef.current !== 'idle') {
       return 'Wait for the timer to return to idle.'
@@ -1605,7 +1662,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     }
     return null
   }, [
-    localBackupBusy, pendingImport, timerStatusRef,
+    localBackupBusy, localMatchLocked, pendingImport, timerStatusRef,
     training.state.data?.activeVisitId,
     training.state.needsContinuity,
     training.state.pendingSave,
@@ -1630,6 +1687,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       replaceSessions(restored.sessions)
       replaceSettings(restored.settings)
       training.controller.adoptSavedTraining(restored.training, restored.trainingRaw)
+      if (restored.matches) setMatchesData(restored.matches)
       setTrainingShowUpcomingCase(readShowUpcomingCase())
     },
     onNotify: handleNotify,
@@ -1652,7 +1710,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     if (pendingImport) {
       return confirmImportContent(pendingImport, sessions, savedTrainingData, importChanged, () => {
         void confirmImport()
-      })
+      }, matchesData.matches.length)
     }
     if (convertToPracticeOpen) return confirmConvertToPracticeContent(activeSession.name, confirmConvertToPractice)
     if (sessionToDelete) return confirmDeleteSessionContent(sessionToDelete, confirmDeleteSession)
@@ -1672,6 +1730,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     pendingImport,
     resetAllOpen,
     importChanged,
+    matchesData.matches.length,
     savedTrainingData,
     saveTagRename,
     sessionToDelete,
@@ -2261,6 +2320,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onOpenBackups={handleOpenHomeBackups}
         onOpenRecap={handleOpenRecap}
         onOpenBluetooth={handleOpenBluetooth}
+        onOpenLocalMatch={handleOpenLocalMatch}
         recapReady={recapReady}
         bluetooth={bluetoothShortcut}
         backupState={{ connected: driveBackup.connected, backingUp: driveBackup.backingUp, percent: transferPercent(driveBackup.progress), reconnecting: driveBackup.reconnecting, error: Boolean(driveBackup.error || (driveBackup.remembered && !driveBackup.connected)), lastBackupAt: driveBackup.status.lastBackupAt }}
@@ -2302,6 +2362,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             onOpenBackups={handleOpenHomeBackups}
             onOpenRecap={handleOpenRecap}
             onOpenBluetooth={handleOpenBluetooth}
+            onOpenLocalMatch={handleOpenLocalMatch}
             recapReady={recapReady}
             bluetooth={bluetoothShortcut}
             onOpenAbout={handleOpenAbout}
@@ -2324,6 +2385,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           onNavigate={handlePhoneNavigate}
           onOpenSettings={handleOpenSettings}
           onOpenBluetooth={handleOpenBluetooth}
+          onOpenLocalMatch={handleOpenLocalMatch}
         />
       ) : null}
 
@@ -2365,6 +2427,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       />
       <SettingsDialog
         open={settingsOpen}
+        focusMultiplayerKey={focusMultiplayerKey}
         onOpenBlindSetup={() => {
           setSettingsOpen(false)
           setBlindSetupOpen(true)
@@ -2425,6 +2488,45 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         onClose={() => { setBluetoothPrompt(false); setBluetoothPanelOpen(false) }}
         onUseKeyboard={() => chooseBluetoothInput(false)}
       />
+
+      <SoloTimerHandoffDialog
+        open={soloHandoffOpen}
+        timerName={bluetoothTimer.name}
+        onTransfer={(seat) => {
+          const device = bluetoothTimer.detachForMatch()
+          setSoloHandoffOpen(false)
+          if (device) setHandoffDevice({ seat, device })
+          setLocalMatchOpen(true)
+        }}
+        onDisconnect={() => {
+          bluetoothTimer.disconnect()
+          setSoloHandoffOpen(false)
+          setHandoffDevice(null)
+          setLocalMatchOpen(true)
+        }}
+        onCancel={() => setSoloHandoffOpen(false)}
+      />
+
+      {localMatchOpen ? (
+        <div className="mp-overlay-host">
+          <Suspense fallback={<DialogLoadingFallback />}>
+            <LocalMatchPage
+              matchesData={matchesData}
+              onMatchesChange={setMatchesData}
+              settings={settings}
+              onOpenKeyboardSettings={() => {
+                setFocusMultiplayerKey((k) => k + 1)
+                setSettingsOpen(true)
+              }}
+              onNotify={handleNotify}
+              onExit={handleCloseLocalMatch}
+              onMatchLockChange={setLocalMatchLocked}
+              handoffDevice={handoffDevice}
+              onHandoffConsumed={() => setHandoffDevice(null)}
+            />
+          </Suspense>
+        </div>
+      ) : null}
 
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
 

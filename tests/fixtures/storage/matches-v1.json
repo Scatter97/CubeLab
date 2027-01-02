@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "matches": [
+    {
+      "id": "match-fixture-1",
+      "version": 1,
+      "revision": 3,
+      "createdAt": 1767268800000,
+      "updatedAt": 1767268920000,
+      "event": "333",
+      "players": {
+        "left": {
+          "name": "Alex",
+          "inputKind": "keyboard"
+        },
+        "right": {
+          "name": "Jordan",
+          "inputKind": "gan"
+        }
+      },
+      "targetWins": 2,
+      "inspection": {
+        "enabled": true,
+        "countDirection": "down",
+        "warning8s": true,
+        "warning12s": true
+      },
+      "status": "completed",
+      "roundOrder": ["round-fixture-1", "round-fixture-2", "round-fixture-3"],
+      "rounds": [
+        {
+          "id": "round-fixture-1",
+          "ordinal": 1,
+          "scramble": "R U R' U' F2 D L2 B' R2 U2 L2 F2 U R2 D' B2",
+          "state": "committed",
+          "seats": {
+            "left": {
+              "source": "keyboard",
+              "rawMs": 10438,
+              "penalty": "none",
+              "inspectionRuling": "none",
+              "originalReading": null,
+              "manualOverride": false
+            },
+            "right": {
+              "source": "gan",
+              "rawMs": 10439,
+              "penalty": "none",
+              "inspectionRuling": "none",
+              "originalReading": null,
+              "manualOverride": false
+            }
+          },
+          "confirmedAt": 1767268840000,
+          "idempotencyKey": "commit-fixture-1"
+        },
+        {
+          "id": "round-fixture-2",
+          "ordinal": 2,
+          "scramble": "F2 R2 U2 B2 L2 D2 R' U F' D2 B L' U2 R F2 U",
+          "state": "committed",
+          "seats": {
+            "left": {
+              "source": "keyboard",
+              "rawMs": 9820,
+              "penalty": "+2",
+              "inspectionRuling": "+2",
+              "originalReading": {
+                "source": "keyboard",
+                "rawMs": 9820,
+                "penalty": "none",
+                "inspectionRuling": "none"
+              },
+              "manualOverride": true,
+              "note": "Adjusted inspection boundary"
+            },
+            "right": {
+              "source": "gan",
+              "rawMs": 11210,
+              "penalty": "none",
+              "inspectionRuling": "none",
+              "originalReading": null,
+              "manualOverride": false
+            }
+          },
+          "confirmedAt": 1767268880000,
+          "idempotencyKey": "commit-fixture-2"
+        },
+        {
+          "id": "round-fixture-3",
+          "ordinal": 3,
+          "scramble": "U2 B2 L2 U' R2 D B2 U2 L' B R2 D' F' U L' D",
+          "state": "committed",
+          "seats": {
+            "left": {
+              "source": "keyboard",
+              "rawMs": null,
+              "penalty": "dnf",
+              "inspectionRuling": "dnf",
+              "originalReading": null,
+              "manualOverride": false
+            },
+            "right": {
+              "source": "gan",
+              "rawMs": 10950,
+              "penalty": "none",
+              "inspectionRuling": "none",
+              "originalReading": null,
+              "manualOverride": false
+            }
+          },
+          "confirmedAt": 1767268920000,
+          "idempotencyKey": "commit-fixture-3"
+        }
+      ]
+    }
+  ],
+  "draft": null
+}

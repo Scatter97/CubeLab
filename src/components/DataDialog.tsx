@@ -307,7 +307,7 @@ export function DataDialog({
             <BackupActionIcon kind="file-upload"/>Restore from file
           </Button>
         </div>
-        <p className="settings-note">Restoring a CubeLab file replaces local sessions and settings after confirmation.</p>
+        <p className="settings-note">Restoring a CubeLab file replaces local sessions, settings, and match history after confirmation.</p>
         {localTraining && (
           <p className="settings-note" data-testid="data-training-summary">
             Training: {formatCount(localTraining.attempts)} {plural(localTraining.attempts, 'attempt', 'attempts')} · {formatCount(localTraining.sessions)} {plural(localTraining.sessions, 'session', 'sessions')} · {formatCount(localTraining.calibrations)} {plural(localTraining.calibrations, 'calibration', 'calibrations')}
@@ -325,7 +325,7 @@ export function DataDialog({
       <section className="backup-import" aria-label="Import from another timer">
         <div>
           <h4 className="settings-subheading">Import from another timer</h4>
-          <p className="settings-note">Preview and add sessions without replacing your solves or settings.</p>
+          <p className="settings-note">Preview and add sessions without replacing your solves, settings, or match history.</p>
         </div>
         <Button type="button" ref={csButton} className="button button-secondary" data-search-action
           data-testid="import-cstimer" disabled={busy || externallyDisabled}

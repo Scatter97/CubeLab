@@ -375,3 +375,23 @@ it('keeps tags other tabs add while one tab renames, and never brings the old na
   expect(solves.find(s => s.id === 'one')!.tags).toEqual(['before', 'new'])
   expect(solves.find(s => s.id === 'two')!.tags).toEqual(['new', 'after'])
 })
+
+it('merges distinct matches across tabs and refuses stale match revisions', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { join } = await import('node:path')
+  const fixture = JSON.parse(readFileSync(join(process.cwd(), 'tests/fixtures/storage/matches-v1.json'), 'utf8'))
+  const baseMatch = fixture.matches[0]
+  const { open, database } = await setup()
+  const a = await open()
+  const b = await open()
+  const empty = a.getMatchesData()
+  expect(await a.saveMatches({ version: 1, matches: [{ ...baseMatch, id: 'match-a' }], draft: null }, empty)).toBe(true)
+  expect(await b.saveMatches({ version: 1, matches: [{ ...baseMatch, id: 'match-b' }], draft: null }, empty)).toBe(true)
+  const fresh = await open()
+  expect(fresh.getMatchesData().matches.map(m => m.id).sort()).toEqual(['match-a', 'match-b'])
+  const staleRev = fresh.contentRevision() - 1
+  expect(await fresh.saveMatchesIfRevision(empty, staleRev)).toBe(false)
+  const stored = await readStoreValue(database, 'matches', 'current') as { matches: unknown[] }
+  await writeRepositoryRecords(database, [{ store: 'matches', type: 'put', key: 'current', value: { ...stored, external: true } }])
+  expect(await fresh.saveMatches({ version: 1, matches: [{ ...baseMatch, id: 'match-c' }], draft: null })).toBe(false)
+})

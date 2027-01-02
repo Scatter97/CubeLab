@@ -95,7 +95,7 @@ test('Settings offers restore on explicit login, confirms manual restore and kee
   await expect(offered).toBeHidden()
   await expect(again.getByTestId('drive-account')).toContainText('mock')
   expect((await readLiveSessions(page))?.sessions[0]?.solves).toHaveLength(2)
-  await expect(again.getByText('Restoring a backup replaces this browser’s sessions, solves, settings, and Training history.')).toBeVisible()
+  await expect(again.getByText('Restoring a backup replaces this browser’s sessions, solves, settings, Training history, and match history.')).toBeVisible()
   const row = again.getByTestId('drive-latest')
   await row.getByText(/1 solve/).click()
   expect((await readLiveSessions(page))?.sessions[0]?.solves).toHaveLength(2)

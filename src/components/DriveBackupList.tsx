@@ -29,7 +29,8 @@ export function DriveBackupSummary({ backup, latest = false, current = false }: 
         {backup.deviceLabel} · {formatBytes(backup.byteSize)} ·{' '}
         {countLabel(backup.sessions, 'session', 'sessions')} ·{' '}
         {countLabel(backup.solves, 'solve', 'solves')} ·{' '}
-        {countLabel(backup.trainingAttempts, 'training attempt', 'training attempts')}
+        {countLabel(backup.trainingAttempts, 'training attempt', 'training attempts')} ·{' '}
+        {countLabel(backup.matches, 'match', 'matches')}
       </span>
     </span>
   )
@@ -45,7 +46,7 @@ export function DriveBackupList({ backups, busy, onRequestRestore, showWarning =
   return (
     <>
       {showWarning && backups.length > 0 ? (
-        <p>Restoring a backup replaces this browser’s sessions, solves, settings, and Training history.</p>
+        <p>Restoring a backup replaces this browser’s sessions, solves, settings, Training history, and match history.</p>
       ) : null}
       <ul className="full-backup-list" data-testid="drive-backup-list">
         {backups.length === 0 ? (

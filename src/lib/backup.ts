@@ -13,17 +13,24 @@ import {
   type TrainingBackupSection,
 } from './training/backupSection'
 import type { TrainingData } from './training/types'
+import {
+  createMatchesBackupSection,
+  parseMatchesBackupSection,
+  type MatchesBackupSection,
+} from './multiplayer/storage'
+import type { MatchesData } from './multiplayer/types'
 
 export const BACKUP_APP = 'CubeLab'
 export const BACKUP_FORMAT = 'cubelab-backup'
-export const BACKUP_VERSION = 1
+export const MIN_BACKUP_VERSION = 1
+export const BACKUP_VERSION = 2
 
 export { MAX_BACKUP_BYTES } from './backupLimits'
 
 export interface Backup {
   app: typeof BACKUP_APP
   format: typeof BACKUP_FORMAT
-  version: typeof BACKUP_VERSION
+  version: 1 | 2
   exportedAt: string
   sessions: SessionsData
   settings: Settings
@@ -39,6 +46,12 @@ export interface Backup {
    * the additive field.
    */
   training?: TrainingBackupSection
+  /**
+   * Optional complete Local multiplayer match history store (introduced in v2).
+   * Native exports include it when available; v1 backups omit it (meaning empty
+   * match history on a confirmed full replacement).
+   */
+  matches?: MatchesBackupSection
 }
 
 export type BackupParseResult =
@@ -55,6 +68,7 @@ export function createBackup(
   settings: Settings,
   exportedAt = new Date(),
   training?: TrainingData,
+  matches?: MatchesData,
 ): Backup {
   return {
     app: BACKUP_APP,
@@ -133,8 +147,10 @@ export function createBackup(
         ]),
       ),
       analytics: cloneAnalyticsSettings(settings.analytics),
+      multiplayerStartKeys: { ...settings.multiplayerStartKeys },
     },
     ...(training ? { training: createTrainingBackupSection(training) } : {}),
+    ...(matches ? { matches: createMatchesBackupSection(matches) } : {}),
   }
 }
 
@@ -238,9 +254,10 @@ export function parseBackupValue(parsed: unknown): BackupParseResult {
   if (parsed.app !== BACKUP_APP || parsed.format !== BACKUP_FORMAT) {
     return { ok: false, error: 'That file is not a CubeLab backup.' }
   }
-  if (parsed.version !== BACKUP_VERSION) {
+  if (parsed.version !== MIN_BACKUP_VERSION && parsed.version !== BACKUP_VERSION) {
     return { ok: false, error: 'This backup version is not supported.' }
   }
+  const version = parsed.version as 1 | 2
   if (typeof parsed.exportedAt !== 'string' || parsed.exportedAt.length === 0) {
     return { ok: false, error: 'The backup is missing its export date.' }
   }
@@ -280,16 +297,29 @@ export function parseBackupValue(parsed: unknown): BackupParseResult {
     training = parsedTraining.section
   }
 
+  let matches: MatchesBackupSection | undefined
+  if (parsed.matches !== undefined) {
+    const parsedMatches = parseMatchesBackupSection(parsed.matches)
+    if (!parsedMatches.ok) {
+      return {
+        ok: false,
+        error: `${parsedMatches.error} CubeLab did not change your local data.`,
+      }
+    }
+    matches = parsedMatches.section
+  }
+
   return {
     ok: true,
     backup: {
       app: BACKUP_APP,
       format: BACKUP_FORMAT,
-      version: BACKUP_VERSION,
+      version,
       exportedAt: parsed.exportedAt,
       sessions,
       settings,
       ...(training ? { training } : {}),
+      ...(matches ? { matches } : {}),
     },
   }
 }

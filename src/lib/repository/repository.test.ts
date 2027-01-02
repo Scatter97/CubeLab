@@ -126,8 +126,8 @@ function trackStoreAccess(idb: IDBFactory, accessed: Set<string>): IDBFactory {
 }
 
 describe('IndexedDB repository migration', () => {
-  it('matches the frozen repository schema', () => {
-    const schema = JSON.parse(fixture('idb-repository-v1.json')) as {
+  it('matches the frozen v1 and v2 repository schemas', () => {
+    const schemaV1 = JSON.parse(fixture('idb-repository-v1.json')) as {
       format: string
       version: number
       database: string
@@ -135,7 +135,23 @@ describe('IndexedDB repository migration', () => {
       solveBlockSize: number
       attemptBlockSize: number
     }
-    expect(schema).toMatchObject({
+    expect(schemaV1).toMatchObject({
+      format: MIGRATION_FORMAT,
+      version: MIGRATION_VERSION,
+      database: REPOSITORY_DB_NAME,
+      databaseVersion: 1,
+      solveBlockSize: SOLVE_BLOCK_SIZE,
+      attemptBlockSize: ATTEMPT_BLOCK_SIZE,
+    })
+    const schemaV2 = JSON.parse(fixture('idb-repository-v2.json')) as {
+      format: string
+      version: number
+      database: string
+      databaseVersion: number
+      solveBlockSize: number
+      attemptBlockSize: number
+    }
+    expect(schemaV2).toMatchObject({
       format: MIGRATION_FORMAT,
       version: MIGRATION_VERSION,
       database: REPOSITORY_DB_NAME,
@@ -143,6 +159,28 @@ describe('IndexedDB repository migration', () => {
       solveBlockSize: SOLVE_BLOCK_SIZE,
       attemptBlockSize: ATTEMPT_BLOCK_SIZE,
     })
+  })
+
+  it('upgrades a v1 database to v2 and preserves existing records with empty matches', async () => {
+    const idb = createMemoryIdb()
+    const v1Db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = idb.open(REPOSITORY_DB_NAME, 1)
+      req.onupgradeneeded = () => {
+        for (const name of ['meta', 'collection', 'solveBlocks', 'settings', 'trainingMeta', 'trainingBlocks', 'archive']) {
+          req.result.createObjectStore(name)
+        }
+      }
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+    v1Db.close()
+    const opened = await openLocalRepository(idb)
+    expect(opened.status).toBe('needs-migration')
+    if (opened.status !== 'needs-migration') return
+    expect(opened.database.objectStoreNames.contains('matches')).toBe(true)
+    const migrated = await migrateLocalStorageInto(opened.database, seededStorage())
+    expect(migrated.ok).toBe(true)
+    expect(getApplicationRepository()?.getMatchesData()).toEqual({ version: 1, matches: [], draft: null })
   })
 
   it('moves checked local history into IndexedDB and stops reading the old keys', async () => {
@@ -340,7 +378,7 @@ describe('IndexedDB generation restore', () => {
     expect(schema).toMatchObject({
       format: GENERATION_FORMAT,
       version: GENERATION_VERSION,
-      databaseVersion: REPOSITORY_DB_VERSION,
+      databaseVersion: 1,
     })
   })
 
@@ -502,6 +540,7 @@ describe('IndexedDB generation restore', () => {
 
   it('refuses the switch when a stored record changed behind this tab', async () => {
     const { idb, repository, sessions, settings, training } = await bootForReplacement()
+    const matches = repository.getMatchesData()
     const database = await openDatabase(idb)
     const keys = await request<IDBValidKey[]>(database.transaction('solveBlocks').objectStore('solveBlocks').getAllKeys())
     const block = (await readValue(idb, 'solveBlocks', keys[0]!)) as { solves: { comment: string }[] }
@@ -509,7 +548,7 @@ describe('IndexedDB generation restore', () => {
     block.solves[0]!.comment = 'changed elsewhere'
     await request(database.transaction('solveBlocks', 'readwrite').objectStore('solveBlocks').put(block, keys[0]!))
     expect(await repository.storedDataIntact()).toBe(false)
-    const result = await repository.replacePortableData({ sessions, settings, training }, await repository.noteRevision())
+    const result = await repository.replacePortableData({ sessions, settings, training, matches }, await repository.noteRevision())
     expect(result).toMatchObject({ ok: false, error: expect.stringContaining('changed outside this page') })
     installApplicationRepository(null)
     expect((await openLocalRepository(idb)).status).toBe('active')
@@ -521,16 +560,18 @@ describe('IndexedDB generation restore', () => {
     ['Training summary', 'trainingMeta', { canonicalRaw: null }],
   ] as const)('refuses the switch when the stored %s changed behind this tab', async (_name, store, change) => {
     const { idb, repository, sessions, settings, training } = await bootForReplacement()
+    const matches = repository.getMatchesData()
     const database = await openDatabase(idb)
     const changed = { ...(await readValue(idb, store, 'current')) as object, ...change }
     await request(database.transaction(store, 'readwrite').objectStore(store).put(changed, 'current'))
-    const result = await repository.replacePortableData({ sessions, settings, training }, await repository.noteRevision())
+    const result = await repository.replacePortableData({ sessions, settings, training, matches }, await repository.noteRevision())
     expect(result).toMatchObject({ ok: false, error: expect.stringContaining('changed outside this page') })
     expect(await readValue(idb, store, 'current')).toEqual(changed)
   })
 
   it('refuses the switch when a stored Training attempt changed behind this tab', async () => {
     const { idb, repository, sessions, settings, training } = await bootForReplacement()
+    const matches = repository.getMatchesData()
     const history = closedTrainingHistory()
     expect(await repository.persistTraining(history, serializeTrainingData(history))).toBe(true)
     const database = await openDatabase(idb)
@@ -538,7 +579,7 @@ describe('IndexedDB generation restore', () => {
     const block = (await readValue(idb, 'trainingBlocks', key!)) as { attempts: { rawMs: number }[] }
     block.attempts[0]!.rawMs = 4_321
     await request(database.transaction('trainingBlocks', 'readwrite').objectStore('trainingBlocks').put(block, key!))
-    const result = await repository.replacePortableData({ sessions, settings, training }, await repository.noteRevision())
+    const result = await repository.replacePortableData({ sessions, settings, training, matches }, await repository.noteRevision())
     expect(result).toMatchObject({ ok: false, error: expect.stringContaining('changed outside this page') })
     expect(await readValue(idb, 'trainingBlocks', key!)).toEqual(block)
   })

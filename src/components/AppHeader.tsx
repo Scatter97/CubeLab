@@ -12,6 +12,7 @@ interface AppHeaderProps {
   onOpenBackups?: () => void
   onOpenRecap?: () => void
   onOpenBluetooth?: () => void
+  onOpenLocalMatch?: (anchor?: HTMLElement | null) => void
   /** Last week's recap has not been opened yet. */
   recapReady?: boolean
   /** Set while a Bluetooth timer is connected. */
@@ -38,6 +39,7 @@ export function AppHeader({
   onOpenBackups,
   onOpenRecap,
   onOpenBluetooth,
+  onOpenLocalMatch,
   recapReady = false,
   bluetooth,
   backupState,
@@ -119,6 +121,11 @@ export function AppHeader({
           disabled={settingsLocked} onClick={event => onNavigate('training', event.currentTarget)} data-testid="training-nav">{t('training')}</Button>
         {blindTraining ? <Button type="button" className="app-nav-button" aria-current={view === 'blind' ? 'page' : undefined}
           disabled={settingsLocked} onClick={event => onNavigate('blind', event.currentTarget)} data-testid="blind-nav">{t('blindfolded')}</Button> : null}
+        {onOpenLocalMatch ? <Button type="button" className="app-nav-button"
+          disabled={settingsLocked}
+          title={settingsLocked ? 'Finish or reset the current timer before opening Local match' : 'Two players on one device'}
+          onClick={event => onOpenLocalMatch(event.currentTarget)}
+          data-testid="local-match-nav">{t('localMatch')}</Button> : null}
       </nav>}
 
       <div className="header-actions">
@@ -144,6 +151,24 @@ export function AppHeader({
           <span className="backup-shortcut-indicator" aria-hidden="true">{backupIndicator === 'success' ? '✓' : backupIndicator === 'error' ? '!' : null}</span>
           {backupIndicator === 'backing' && backupState?.percent != null ? <span className="backup-shortcut-percent" aria-hidden="true">{backupState.percent}%</span> : null}
         </button> : null}
+        {phone && onOpenLocalMatch ? (
+          <button
+            type="button"
+            className="settings-button"
+            aria-label={t('localMatch')}
+            disabled={settingsLocked}
+            onClick={event => onOpenLocalMatch(event.currentTarget)}
+            data-testid="local-match-nav"
+            title="Two players on one device"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="9" cy="8" r="3" />
+              <circle cx="17" cy="9" r="2.5" />
+              <path d="M3 19a6 6 0 0 1 12 0" />
+              <path d="M15 19a4 4 0 0 1 6-3" />
+            </svg>
+          </button>
+        ) : null}
         {bluetooth && onOpenBluetooth ? <button type="button" className="settings-button bluetooth-shortcut" aria-label={`${bluetooth.name || 'Bluetooth timer'} connected`}
           aria-haspopup="dialog" title={settingsLocked ? 'Finish or reset the current timer before opening the Bluetooth timer' : `${bluetooth.name || 'Bluetooth timer'} connected`}
           disabled={settingsLocked} onClick={onOpenBluetooth} data-testid="bluetooth-timer-button">

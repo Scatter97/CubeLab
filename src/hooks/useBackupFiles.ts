@@ -8,6 +8,7 @@ import { getApplicationRepository } from '../lib/repository/authority'
 import { appendSessionsInOrder } from '../lib/sessions'
 import { applyPendingSolveRestores, loadSolveRecoveryChecked } from '../lib/solveRecovery'
 import type { TrainingController } from '../lib/training/controller'
+import { createEmptyMatchesData } from '../lib/multiplayer/storage'
 import type { TransferProgress } from '../lib/transferProgress'
 import type { TimerPhase } from '../timer/machine'
 import type { SessionsData, Settings } from '../types'
@@ -93,9 +94,10 @@ export function useBackupFiles({
         exportData = materialized.data
       }
       const trainingData = trainingSnapshot.status === 'ready' ? trainingSnapshot.data : undefined
+      const matchesData = getApplicationRepository()?.getMatchesData()
       const serialized = (exportData === sessionsData
-        ? await exportStoredBackup({ sessions: exportData, settings, training: trainingData })
-        : null) ?? await preparePortableBackupExport(createBackup(exportData, settings, new Date(), trainingData))
+        ? await exportStoredBackup({ sessions: exportData, settings, training: trainingData, matches: matchesData })
+        : null) ?? await preparePortableBackupExport(createBackup(exportData, settings, new Date(), trainingData, matchesData))
       if (!serialized.ok) {
         return { ok: false, error: `Backup not exported: ${serialized.error}` }
       }
@@ -184,6 +186,8 @@ export function useBackupFiles({
       clearLocalDeletions: true,
       trainingData: pendingImport.training?.data,
       ...(pendingImport.training ? { clearTrainingDeletions: true } : {}),
+      matchesData: pendingImport.matches?.data ?? createEmptyMatchesData(),
+      clearMatchDeletions: true,
       reviewedRevision: reviewedRevision.current,
       onStale,
       successMessage: 'Backup imported',

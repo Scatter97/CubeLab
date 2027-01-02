@@ -117,6 +117,21 @@ describe('csTimer dock', () => {
     expect(screen.getByTestId('bluetooth-timer-button')).toBeDisabled()
   })
 
+  it('shows Local match tile when provided and respects timer lock', () => {
+    const onOpenLocalMatch = vi.fn()
+    renderDock()
+    expect(screen.queryByTestId('local-match-nav')).toBeNull()
+    cleanup()
+    renderDock({ onOpenLocalMatch, blindTraining: true })
+    expect(screen.getByTestId('cstimer-dock')).toHaveClass('has-blind', 'has-multiplayer')
+    const button = screen.getByTestId('local-match-nav')
+    fireEvent.click(button)
+    expect(onOpenLocalMatch).toHaveBeenCalledOnce()
+    cleanup()
+    renderDock({ onOpenLocalMatch, settingsLocked: true })
+    expect(screen.getByTestId('local-match-nav')).toBeDisabled()
+  })
+
   it('swaps the logo to ABOUT on hover, cancels active hints, and opens About on click', () => {
     const { onOpenAbout } = renderDock()
     const logo = screen.getByTestId('cstimer-logo')

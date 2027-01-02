@@ -25,6 +25,7 @@ interface CsTimerDockProps {
   onOpenBackups: () => void
   onOpenRecap: () => void
   onOpenBluetooth?: () => void
+  onOpenLocalMatch?: (anchor?: HTMLElement | null) => void
   onOpenAbout: () => void
   onAddToolPanel: () => void
   onNavigate: (view: AppView, anchor: HTMLButtonElement) => void
@@ -51,6 +52,7 @@ export function CsTimerDock({
   onOpenBackups,
   onOpenRecap,
   onOpenBluetooth,
+  onOpenLocalMatch,
   onOpenAbout,
   onAddToolPanel,
   onNavigate,
@@ -58,7 +60,7 @@ export function CsTimerDock({
   goals = null,
 }: CsTimerDockProps) {
   return (
-    <div className={`cstimer-dock${blindTraining ? ' has-blind' : ''}${bluetooth ? ' has-bluetooth' : ''}${goals ? ' has-goals' : ''}`} data-testid="cstimer-dock" aria-label="Workspace controls">
+    <div className={`cstimer-dock${blindTraining ? ' has-blind' : ''}${onOpenLocalMatch ? ' has-multiplayer' : ''}${bluetooth ? ' has-bluetooth' : ''}${goals ? ' has-goals' : ''}`} data-testid="cstimer-dock" aria-label="Workspace controls">
       <button
         type="button"
         className="cstimer-dock-button cstimer-dock-top"
@@ -138,6 +140,13 @@ export function CsTimerDock({
           <Icon size={19} /><span>{label}</span>
         </Button>
       ))}
+      {onOpenLocalMatch ? (
+        <Button type="button" style={{ gridArea: 'match' }} className="cstimer-dock-button"
+          aria-label="Local match" data-testid="local-match-nav"
+          disabled={settingsLocked} onClick={event => onOpenLocalMatch(event.currentTarget)}>
+          <MatchIcon size={19} /><span>Match</span>
+        </Button>
+      ) : null}
       <Button
         type="button"
         className="cstimer-dock-button cstimer-dock-top"
@@ -162,6 +171,17 @@ export function CsTimerDock({
       </Button>
       {timeCuesIndicator}
     </div>
+  )
+}
+
+function MatchIcon({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="9" cy="8" r="3" />
+      <circle cx="17" cy="9" r="2.5" />
+      <path d="M3 19a6 6 0 0 1 12 0" />
+      <path d="M15 19a4 4 0 0 1 6-3" />
+    </svg>
   )
 }
 

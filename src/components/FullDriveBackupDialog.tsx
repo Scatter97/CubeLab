@@ -203,7 +203,7 @@ export function FullDriveBackupDialog({
       {drive.connected && drive.backupListAvailable && latest && (
         <div className="drive-history">
           <div data-testid="drive-latest"><DriveBackupSummary backup={latest} latest current={latest.backupId === drive.currentBackup?.backupId} /></div>
-          <p>Restoring a backup replaces this browser’s sessions, solves, settings, and Training history.</p>
+          <p>Restoring a backup replaces this browser’s sessions, solves, settings, Training history, and match history.</p>
           {older.length > 0 && (
             <OlderBackups backups={older} currentId={drive.currentBackup?.backupId} busy={busy} onRequestRestore={drive.requestRestore} />
           )}

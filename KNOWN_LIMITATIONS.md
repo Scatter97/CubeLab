@@ -756,6 +756,41 @@ These are current boundaries; dated repair details are in the
 - **No automatic connection.** Browsers require choosing the timer again after
   each page load.
 
+## Local multiplayer
+
+- **Real dual hardware is not yet verified on physical devices.** All 16 ordered
+  input combinations pass automated Chromium simulation, but physical hardware
+  validation (dual GAN BLE links, dual USB audio StackMat G4/G5 capture, mixed
+  hardware rounds, keyboard rollover on physical keyboards, and 20-round reverse
+  order matrices) has not been executed yet. Only a single GAN Halo has been
+  tested on real Linux hardware previously.
+- **Dual Web Bluetooth varies by OS and adapter.** Some host Bluetooth stacks
+  drop or stall simultaneous BLE notification links; CubeLab enforces separate
+  chooser actions and rejects duplicate `BluetoothDevice.id` values, and offers
+  an explicit **Use manual instead** fallback per seat. Firefox, Safari and
+  ordinary iPhone/iPad browsers still lack Web Bluetooth.
+- **Wired StackMat requires two independent audio inputs.** Passive splitters
+  combine or mirror signals and cannot separate two timers; setup runs a
+  waveform-correlation isolation check and blocks mirrored pairs. Use two USB
+  audio adapters with mic/line inputs and compatible G4/G5 data cables (with
+  headset breakout where needed). Microphone permission is requested only from
+  setup on HTTPS or `localhost`, processed silently via `/stackmat-worklet.js`
+  with zero speaker monitoring or audio storage, and released on exit.
+  Real G4/G5 hardware traces (cable polarity, adapter AGC/filtering, sample-rate
+  jitter) remain unverified.
+- **Browser-reserved keys and keyboard rollover.** OS/browser-reserved shortcuts
+  and matrix-limited laptop keyboards may drop simultaneous key combinations
+  (for example stopping while the opponent holds Ctrl). Setup provides a live
+  rehearsal map and rebinding for any supported printable key or either Ctrl.
+- **Persistence and downgrade compatibility.** Local match history bumps
+  IndexedDB `cubelab` to **v2** (`matches` store), Settings to **v43**
+  (`multiplayerStartKeys`), Native Backup to **v2**, and Complete Drive Backup
+  to **v2** (`sessions` **v11** and `Training` **v1** are unchanged). Older v1
+  readers fail closed with `VersionError` rather than dropping match history.
+  Older v1 backup snapshots remain readable and import with `0` matches on a
+  confirmed full replacement. Downgrading to an older build requires an
+  explicit native export and cannot preserve v2 match history in a v1 reader.
+
 ## Tools and appearance
 
 - **Typed solve entry records what is typed.** With **Add solves by** set to

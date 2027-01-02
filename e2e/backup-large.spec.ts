@@ -119,7 +119,7 @@ test.describe('a frozen connection', () => {
         id: `older-${index}`, name: fullBackupFileName(id), size: '1000', createdTime: createdAt, modifiedTime: createdAt,
         sha256Checksum: 'ab'.repeat(32),
         appProperties: publicationProperties({
-          id, createdAt, deviceLabel: 'Test', counts: { sessions: 1, solves: 1, trainingAttempts: 0 },
+          id, createdAt, deviceLabel: 'Test', counts: { sessions: 1, solves: 1, trainingAttempts: 0, matches: 0 },
           sha256: 'ab'.repeat(32), status: 'complete',
         }),
       }

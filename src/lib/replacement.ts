@@ -13,6 +13,7 @@ import {
 } from './storage'
 import { TRAINING_STORAGE_KEY } from './training/storage'
 import { TRAINING_DELETIONS_KEY } from './trainingDeletion'
+import { MATCH_DELETIONS_KEY, MATCHES_STORAGE_KEY } from './multiplayer/storage'
 import { getApplicationRepository } from './repository/authority'
 import { isSiteResetInProgress } from './siteReset'
 
@@ -36,6 +37,8 @@ export type ReplacementKey =
   | 'trainingSync'
   | 'localDeletions'
   | 'trainingDeletions'
+  | 'matches'
+  | 'matchDeletions'
 
 export interface ReplacementJournal {
   version: typeof REPLACEMENT_VERSION
@@ -79,6 +82,8 @@ const REPLACEMENT_STORAGE_KEYS: Record<ReplacementKey, string> = {
   trainingSync: LEGACY_TRAINING_SYNC_STORAGE_KEY,
   localDeletions: LOCAL_DELETIONS_KEY,
   trainingDeletions: TRAINING_DELETIONS_KEY,
+  matches: MATCHES_STORAGE_KEY,
+  matchDeletions: MATCH_DELETIONS_KEY,
 }
 
 function getDefaultStorage(): StorageLike | null {
@@ -325,6 +330,7 @@ function readReplacementValue(
   if (repository && key === 'sessions') return repository.getCommittedSessionsRaw()
   if (repository && key === 'settings') return repository.getCommittedSettingsRaw()
   if (repository && key === 'training') return repository.getCommittedTrainingRaw()
+  if (repository && key === 'matches') return repository.getCommittedMatchesRaw()
   return storage.getItem(REPLACEMENT_STORAGE_KEYS[key])
 }
 
@@ -378,13 +384,15 @@ export async function rollbackReplacementDurable(
     ReplacementKey,
     string | null,
   ][]) {
-    if (key === 'sessions' || key === 'settings' || key === 'training') {
+    if (key === 'sessions' || key === 'settings' || key === 'training' || key === 'matches') {
       const current =
         key === 'sessions'
           ? repository.getCommittedSessionsRaw()
           : key === 'settings'
             ? repository.getCommittedSettingsRaw()
-            : repository.getCommittedTrainingRaw()
+            : key === 'training'
+              ? repository.getCommittedTrainingRaw()
+              : repository.getCommittedMatchesRaw()
       // A failed candidate write leaves the previous record in place. Do not
       // rewrite it while that store is still failing.
       if (current === value) continue

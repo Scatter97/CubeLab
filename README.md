@@ -1001,6 +1001,8 @@ and wider).
 | Copy the scramble | Click or tap the scramble text, or focus it and press Enter |
 | Browse scrambles | Use **← Last scramble** and **Next scramble →**. Next generates a new scramble at the end. The tab keeps up to 100 previous scrambles until reload or an event change. |
 | Add a solve by typing its time | Set **Settings → Timer → Add solves by** to **Typing**, type the time in the box that replaces the timer (`1234` or `12.34`, `12.34+` for a +2, `DNF(12.34)` for a DNF) and press <kbd>Enter</kbd> |
+| Open Local match (two players) | Click **Local match** in the header, **Match** in the csTimer dock, or the phone header/rail icon button (only while solo timing is idle and no blocking operation is running) |
+| Rebind Local match start keys | **Settings → Timer → Local multiplayer** (defaults: <kbd>Left Ctrl</kbd> and <kbd>Right Ctrl</kbd>; press-to-bind, atomic swap, restore defaults, shared **Stop with any key**) |
 | Use a GAN Bluetooth timer | Set **Settings → Timer → Add solves by** to **Bluetooth timer**, press **Connect** and choose the timer in the browser's list. A Bluetooth icon beside Backup and Settings shows while it is connected |
 | Comment on the latest solve from the Timer page | Enable **Settings → Timer → Type to comment** and start typing while the timer is idle; press <kbd>Enter</kbd> to save and close, or click outside / press <kbd>Esc</kbd> to dismiss |
 | Set the last solve, or the last attempt in Training, to OK, +2 or DNF | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> |
@@ -2299,6 +2301,64 @@ Rolldown merges shared worker modules into the browser entry, which then execute
 React inside the worker and fails with `document is not defined`. The offline
 Playwright test is the regression guard for this setup. Do not remove the
 `manualChunks` or `modulePreload: false` settings without rerunning that test.
+
+## Local multiplayer
+
+**Local match** lets two players race side by side on one device using the same
+scramble, independent timing controls, explicit review before scoring, and a
+separate persistent match history that never affects solo sessions, PBs,
+statistics, goals or Training.
+
+- **Entry points:** **Local match** in the desktop header (`nav.app-nav`),
+  **Match** in the csTimer dock, and the header/landscape-rail icon button on
+  phones. Solo session, queued scramble, seed position, tools and input mode
+  stay preserved. A connected solo Bluetooth timer opens an explicit handoff
+  dialog (**Transfer to Player 1**, **Transfer to Player 2**, **Disconnect**, or
+  **Cancel**).
+- **Setup:** Distinct player names, any eligible single elapsed-time event from
+  the event registry (3×3 by default; score-based, multi-result, custom-list,
+  phased and Training events excluded), win target (1, 3, 5 or custom 1–99),
+  **Shared inspection** toggle (defaults to the global **Inspection** setting
+  and can be turned off for the match), seat swap, separate per-seat status and
+  **Test** checks, and explicit **Use manual instead** fallback.
+- **Pairings:** Two independent source selectors support **GAN Bluetooth**,
+  **Wired StackMat**, **Keyboard** and **Manual** through one unified adapter
+  interface — covering all seven requested pairings (GAN+GAN, GAN+StackMat,
+  StackMat+StackMat, GAN+keyboard, GAN+manual, Manual+manual, Keyboard+keyboard)
+  and all three additional exposed combinations (StackMat+keyboard,
+  StackMat+manual, Keyboard+manual) in either seating order.
+- **Keyboard contract:** One physical control scheme — Player 1 defaults to
+  **Left Ctrl** (`ControlLeft`) and Player 2 defaults to **Right Ctrl**
+  (`ControlRight`). Each player holds and releases their own key independently;
+  bindings are editable in **Settings → Timer → Local multiplayer** (searchable,
+  press-to-bind, conflict rejection, Escape cancel, atomic swap, restore
+  defaults) and snapshot before countdown. **Stop with any key** reuses the
+  global `settings.stopWithAnyKey` preference (editable in the multiplayer
+  section even when solo input is **Mouse**) with the US physical split
+  (`5|6`, `T|Y`, `G|H`, `B|N`), resolving bound keys before the physical table.
+  **Space** never starts or stops either player in a local match; **Esc**
+  interrupts an active round. Setup includes a two-color key map and rehearsal.
+- **Dual GAN Bluetooth:** Holds a single `cubelab-bluetooth-timer` Web Lock for
+  the whole match with two independent device sessions, rejects duplicate
+  `BluetoothDevice.id` selections even when names match, and keeps the opponent
+  live across reconnects.
+- **Wired StackMat (G4/G5):** Uses two separate audio inputs (recommended: two
+  USB audio adapters with compatible data cables; passive splitters are
+  unsupported and fail the setup isolation check). Audio is decoded locally by a
+  silent bundled `AudioWorklet` (`/stackmat-worklet.js`) with zero speaker
+  monitoring and zero audio recording or storage.
+- **Manual entry:** Reuses CubeLab's typed-time syntax (`1234`, `12.34`,
+  `12.345`, `12.34+` storing pre-penalty raw time, `DNF(12.34)`), plus untimed
+  DNF and an explicit per-seat inspection ruling when shared inspection is on.
+- **Round review, scoring & history:** Reuses `src/lib/stats.ts` precision and
+  effective-time rules. Raw ms, penalty, inspection ruling, original reading and
+  manual overrides stay distinct. Both seats commit atomically once; ties and
+  double DNFs award no point. Supports undo before the next countdown (including
+  a winning round), void & replace, rematches with new match IDs, player/event
+  filtering, RFC-4180 CSV export with spreadsheet formula guards, and
+  hold-to-confirm deletion. Matches persist in IndexedDB (`cubelab` **v2**,
+  `matches` store) and are included in native backup **v2** and complete Drive
+  backup **v2** snapshots.
 
 ## Privacy
 

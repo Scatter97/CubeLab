@@ -231,7 +231,11 @@ describe('backup validation', () => {
 
   it('rejects unsupported versions and missing dates', () => {
     const base = createBackup(sessions(), { ...DEFAULT_SETTINGS, inspectionEnabled: false })
-    expect(parseBackup(JSON.stringify({ ...base, version: 2 }))).toEqual({
+    expect(parseBackup(JSON.stringify({ ...base, version: 3 }))).toEqual({
+      ok: false,
+      error: 'This backup version is not supported.',
+    })
+    expect(parseBackup(JSON.stringify({ ...base, version: 0 }))).toEqual({
       ok: false,
       error: 'This backup version is not supported.',
     })
@@ -398,6 +402,16 @@ describe('import trust boundaries', () => {
     expect(backup.settings.customAverages[0]?.visible).toBe(true)
     expect(backup.settings.statMetricVisibility.bpa).toBe(true)
     expect(backup.settings.statTargetsMs['333']?.ao5).toBe(15_000)
+  })
+
+  it('detaches multiplayerStartKeys from later mutation', () => {
+    const live = {
+      ...DEFAULT_SETTINGS,
+      multiplayerStartKeys: { left: 'KeyF', right: 'KeyJ' },
+    }
+    const backup = createBackup(sessions(), live)
+    live.multiplayerStartKeys.left = 'KeyA'
+    expect(backup.settings.multiplayerStartKeys).toEqual({ left: 'KeyF', right: 'KeyJ' })
   })
 })
 
@@ -879,6 +893,7 @@ describe('parseBackupValue', () => {
     if (name.startsWith('sessions-')) candidates.push({ ...native, sessions: value })
     if (name.startsWith('settings-')) candidates.push({ ...native, settings: value?.settings })
     if (name.startsWith('training-')) candidates.push({ ...native, training: { version: 1, data: value?.data ?? value } })
+    if (name.startsWith('matches-')) candidates.push({ ...native, version: 2, matches: { version: 1, data: value } })
     for (const candidate of candidates) {
       expect(parseBackupValue(freeze(structuredClone(candidate)))).toEqual(parseBackup(JSON.stringify(candidate)))
     }

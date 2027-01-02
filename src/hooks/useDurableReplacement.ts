@@ -14,6 +14,12 @@ import {
   type Tombstone,
 } from '../lib/localDeletions'
 import { clearTrainingDeletionTombstones } from '../lib/trainingDeletion'
+import {
+  clearMatchDeletionTombstones,
+  MATCHES_STORAGE_KEY,
+  serializeMatchesData,
+} from '../lib/multiplayer/storage'
+import type { MatchesData } from '../lib/multiplayer/types'
 import type { ReplacementKind, ReplacementKey } from '../lib/replacement'
 import {
   beginReplacement,
@@ -39,10 +45,14 @@ export interface DurableReplacementPlan {
   settingsData?: Settings
   /** Complete checked Training store. Omitted by csTimer imports. */
   trainingData?: TrainingData
+  /** Complete checked Local multiplayer store. Omitted by csTimer imports (preserving local matches). */
+  matchesData?: MatchesData
   /** Clears solve/session/event tombstones after the new collection is committed. */
   clearLocalDeletions?: boolean
   /** Clears Training deletion tombstones after a replace-only Training restore. */
   clearTrainingDeletions?: boolean
+  /** Clears match deletion tombstones after a replace-only native restore. */
+  clearMatchDeletions?: boolean
   /** The saved revision when the person was shown what will be replaced. */
   reviewedRevision?: number
   /** The collection an additive plan extends. It must still be the saved one. */
@@ -64,6 +74,7 @@ export interface UseDurableReplacementOptions {
   replaceSettings: (settings: Settings) => void
   stageTraining?: (data: TrainingData) => TrainingSaveResult | Promise<TrainingSaveResult>
   replaceTraining?: (data: TrainingData, raw: string) => void
+  replaceMatches?: (data: MatchesData, raw: string) => void
   trainingBlockedReason?: () => string | null
   onCollectionReplaced?: (data: SessionsData) => void
   onNotify: (message: string) => void
@@ -90,6 +101,7 @@ export function useDurableReplacement(
     replaceSettings,
     stageTraining,
     replaceTraining,
+    replaceMatches,
     trainingBlockedReason,
     onCollectionReplaced,
     onNotify,
@@ -197,6 +209,7 @@ export function useDurableReplacement(
               sessions: sessionsData,
               ...(plan.settingsData ? { settings: plan.settingsData } : {}),
               ...(plan.trainingData ? { training: plan.trainingData } : {}),
+              ...(plan.matchesData ? { matches: plan.matchesData } : {}),
             },
             revision,
             {
@@ -218,11 +231,13 @@ export function useDurableReplacement(
           const recordsCleared = [
             !plan.clearLocalDeletions || clearLocalDeletionTombstones(),
             !plan.clearTrainingDeletions || clearTrainingDeletionTombstones(),
+            !plan.clearMatchDeletions || clearMatchDeletionTombstones(),
           ].every(Boolean)
           onCollectionReplaced?.(replaced.sessions)
           replaceSessions(replaced.sessions)
           if (plan.settingsData) replaceSettings(replaced.settings)
           if (plan.trainingData) replaceTraining!(replaced.training, replaced.trainingRaw)
+          if (plan.matchesData) replaceMatches?.(replaced.matches, replaced.matchesRaw)
           plan.onSuccess()
           const acknowledged = completion
             ? acknowledgePendingCompletion(completion, { data: sessionsData, tombstones })
@@ -239,6 +254,8 @@ export function useDurableReplacement(
         if (plan.settingsData) keys.push('settings')
         if (plan.trainingData) keys.push('training')
         if (plan.clearTrainingDeletions) keys.push('trainingDeletions')
+        if (plan.matchesData) keys.push('matches')
+        if (plan.clearMatchDeletions) keys.push('matchDeletions')
         const begun = beginReplacement(plan.kind, keys)
         if (!begun.ok) {
           onNotify(`${plan.failurePrefix}: ${begun.error}`)
@@ -268,11 +285,23 @@ export function useDurableReplacement(
           if (!staged.ok) return fail('the Training history could not be saved.')
           trainingRaw = staged.raw
         }
+        let matchesRaw: string | null = null
+        if (plan.matchesData) {
+          try {
+            matchesRaw = serializeMatchesData(plan.matchesData)
+            if (typeof localStorage !== 'undefined') localStorage.setItem(MATCHES_STORAGE_KEY, matchesRaw)
+          } catch {
+            return fail('the match history could not be saved.')
+          }
+        }
         if (plan.clearLocalDeletions && !clearLocalDeletionTombstones()) {
           return fail('the local deletion records could not be updated.')
         }
         if (plan.clearTrainingDeletions && !clearTrainingDeletionTombstones()) {
           return fail('the Training deletion records could not be updated.')
+        }
+        if (plan.clearMatchDeletions && !clearMatchDeletionTombstones()) {
+          return fail('the match deletion records could not be updated.')
         }
         if (!markReplacementCommitted(journal)) {
           return fail('the durable commit marker could not be saved.')
@@ -283,6 +312,9 @@ export function useDurableReplacement(
         if (plan.settingsData) replaceSettings(plan.settingsData)
         if (plan.trainingData && trainingRaw !== null) {
           replaceTraining!(plan.trainingData, trainingRaw)
+        }
+        if (plan.matchesData && matchesRaw !== null) {
+          replaceMatches?.(plan.matchesData, matchesRaw)
         }
         plan.onSuccess()
 
@@ -304,6 +336,7 @@ export function useDurableReplacement(
       replaceSessions,
       replaceSettings,
       replaceTraining,
+      replaceMatches,
       stageSessions,
       stageSettings,
       stageTraining,

@@ -25,13 +25,19 @@
  *   fails closed instead of opening an empty copy. Returning to older bytes
  *   requires an explicit native export and restore. The original localStorage
  *   bytes stay archived in this database and are not a second writer.
+ * - Schema decision (2027-01-01, repository version 2):
+ *   Database version bumps to 2 to add the generation-scoped `matches` object
+ *   store for Local multiplayer history and recovery drafts. Existing v1 stores
+ *   stay untouched on upgrade; absent `matches` records default cleanly to empty
+ *   history. Older v1 readers fail closed with `VersionError` instead of
+ *   opening and dropping match history.
  * - This database is not a cloud merge log and does not read `cubelab-backup-*`
  *   or `cubelab-training-*` files. Complete backups use
  *   `cubelab-full-backup-<uuid>.json.gz` and are not written by those readers.
  */
 
 export const REPOSITORY_DB_NAME = 'cubelab'
-export const REPOSITORY_DB_VERSION = 1
+export const REPOSITORY_DB_VERSION = 2
 export const MIGRATION_FORMAT = 'cubelab-idb-migration'
 export const MIGRATION_VERSION = 1
 export const SOURCE_ARCHIVE_FORMAT = 'cubelab-idb-source-archive'
@@ -47,6 +53,7 @@ export const REPOSITORY_STORES = [
   'settings',
   'trainingMeta',
   'trainingBlocks',
+  'matches',
   'archive',
 ] as const
 
@@ -56,6 +63,7 @@ export const MIGRATION_KEY = 'migration'
 export const COLLECTION_KEY = 'current'
 export const SETTINGS_KEY = 'current'
 export const TRAINING_META_KEY = 'current'
+export const MATCHES_KEY = 'current'
 export const SOURCE_ARCHIVE_KEY = 'local-storage-source'
 export const GENERATION_FORMAT = 'cubelab-idb-generation'
 export const GENERATION_VERSION = 1

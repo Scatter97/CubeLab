@@ -47,6 +47,8 @@ import { TRANSFER_STEP_LABEL, type TransferProgress, type TransferStep } from '.
 import { selectFullBackupDeletions, sortFullBackups, type FullBackupCounts, type FullBackupSummary, type ListedFullBackup, type OpenedFullBackup } from '../lib/fullBackup'
 import type { SessionsData, Settings } from '../types'
 import type { TrainingData } from '../lib/training/types'
+import type { MatchesData } from '../lib/multiplayer/types'
+import { clearMatchDeletionTombstones } from '../lib/multiplayer/storage'
 import { getApplicationRepository } from '../lib/repository/authority'
 import type { ApplicationRepository } from '../lib/repository/repository'
 import { countSolves } from '../lib/sessions'
@@ -93,6 +95,7 @@ export function useFullDriveBackup(options: {
     settings: Settings
     training: TrainingData
     trainingRaw: string
+    matches?: MatchesData
   }) => void
   onNotify: (message: string) => void
 }) {
@@ -237,6 +240,7 @@ export function useFullDriveBackup(options: {
         sessions: sessions.length,
         solves: countSolves(sessions),
         trainingAttempts: training.data.attempts.length,
+        matches: repository.getMatchesData().matches.length,
       },
     }
     reviewRef.current = { request, repository, revision: repository.contentRevision() }
@@ -709,6 +713,7 @@ export function useFullDriveBackup(options: {
       }, () => { throw Error(BUSY_MESSAGE) }))
       if (!replaced.ok) throw new Error(replaced.error)
       downloadRef.current = null
+      clearMatchDeletionTombstones()
       const presentationSaved = applyPresentation(opened.presentation)
       setSchedule(loadBackupSchedule())
       autoAttemptPending.current = null
@@ -718,6 +723,7 @@ export function useFullDriveBackup(options: {
         settings: replaced.settings,
         training: replaced.training,
         trainingRaw: replaced.trainingRaw,
+        matches: replaced.matches,
       })
       const next = { ...loadFullBackupStatus(), lastRestoreAt: Date.now() }
       saveFullBackupStatus(next)

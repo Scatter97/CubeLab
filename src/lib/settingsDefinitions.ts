@@ -18,6 +18,7 @@ import {
   isValidCustomAverageSize,
 } from './statDefinitions'
 import { parsePracticeGoals } from './practiceGoal'
+import { DEFAULT_MULTIPLAYER_START_KEYS, parseMultiplayerStartKeys } from './multiplayer/keyboard'
 import { isUiLanguage } from './i18n/languages'
 import {
   isValidStatTargetKey,
@@ -364,6 +365,11 @@ const SETTING_DEFINITIONS: SettingDefinitions = {
   // pbCard is not used since Share took the place of its message. It stays so the record and backups keep their format.
   pbCard: { default: parsePersonalBestChoice(null), parse: parsePersonalBestChoice },
   pbCelebration: { default: parsePersonalBestChoice(null), parse: parsePersonalBestChoice },
+  // v1–42 had no local multiplayer start-key pair. Absent defaults to Left Ctrl and Right Ctrl.
+  multiplayerStartKeys: {
+    default: { ...DEFAULT_MULTIPLAYER_START_KEYS },
+    parse: parseMultiplayerStartKeys,
+  },
 }
 
 /** Every persisted settings field. Cross-tab adoption compares these one by one. */

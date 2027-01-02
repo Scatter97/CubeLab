@@ -2285,7 +2285,7 @@ test('backup export and import restore sessions, comments, and settings', async 
   }
   expect(backup.app).toBe('CubeLab')
   expect(backup.format).toBe('cubelab-backup')
-  expect(backup.version).toBe(1)
+  expect(backup.version).toBe(2)
   expect(backup.sessions.sessions).toHaveLength(2)
   expect(backup.sessions.sessions.map((session) => session.name)).toEqual([
     'Session 1',

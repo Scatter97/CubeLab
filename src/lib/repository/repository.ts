@@ -1,7 +1,7 @@
 import { changeScheduleRecord, readScheduleRecord, scheduleWrite } from './schedule'
 import { noteSelectionSaved } from '../currentBackup'
 import { beginBackupSeal, projectSchedule, type BackupScheduleState } from '../backupSchedule'
-import { fields, sessionChanges, trainingChanges } from './tabChanges'
+import { fields, matchChanges, sessionChanges, trainingChanges } from './tabChanges'
 import { announceRevision, STORED_DATA_CHANGED, TAB_REFRESH, withWriter } from './tabLocks'
 import type { Session, SessionsData, Settings, Solve } from '../../types'
 import { isSiteResetInProgress } from '../siteReset'
@@ -70,6 +70,7 @@ import {
   GENERATION_KEY,
   GENERATION_VERSION,
   generationRecordKey,
+  MATCHES_KEY,
   MIGRATION_FORMAT,
   MIGRATION_KEY,
   MIGRATION_VERSION,
@@ -84,6 +85,15 @@ import {
   TRAINING_META_KEY,
 } from './schema'
 import { createTrainingBackupSection, parseTrainingBackupSection } from '../training/backupSection'
+import {
+  createEmptyMatchesData,
+  createMatchesBackupSection,
+  MATCHES_STORAGE_KEY,
+  parseMatchesBackupSection,
+  parseMatchesData,
+  serializeMatchesData,
+} from '../multiplayer/storage'
+import type { MatchesData } from '../multiplayer/types'
 import { loadReplacementJournal } from '../replacement'
 
 interface SessionMeta extends Omit<Session, 'solves'> {
@@ -120,6 +130,8 @@ export interface LoadedRepository {
   settingsRaw: string
   training: TrainingData
   trainingRaw: string | null
+  matches: MatchesData
+  matchesRaw: string
   solveBlocks: Map<string, SolveBlock[]>
   attemptBlocks: AttemptBlock[]
   activeGeneration: string | null
@@ -127,12 +139,14 @@ export interface LoadedRepository {
   storedCollection: unknown
   storedSettings: unknown
   storedTraining: unknown
+  storedMatches: unknown
 }
 
 export interface PortableRepositoryData {
   sessions: SessionsData
   settings: Settings
   training: TrainingData
+  matches: MatchesData
 }
 
 /** A part left out keeps the data this browser already has, byte for byte. */
@@ -163,6 +177,8 @@ export type ReplacePortableResult =
       settings: Settings
       training: TrainingData
       trainingRaw: string
+      matches: MatchesData
+      matchesRaw: string
       /** The saved revision that holds exactly this data. */
       revision: number
       cleanupWarning: string | null
@@ -263,12 +279,15 @@ export class ApplicationRepository {
     private settingsRaw: string,
     private training: TrainingData,
     private trainingRaw: string | null,
+    private matches: MatchesData,
+    private matchesRaw: string,
     private solveBlocks: Map<string, SolveBlock[]>,
     private attemptBlocks: AttemptBlock[],
     private activeGeneration: string | null,
     private storedCollection: unknown,
     private storedSettings: unknown,
     private storedTraining: unknown,
+    private storedMatchesRecord: unknown,
     private dataRevision = 0,
   ) {}
 
@@ -287,12 +306,15 @@ export class ApplicationRepository {
       loaded.settingsRaw,
       loaded.training,
       loaded.trainingRaw,
+      loaded.matches,
+      loaded.matchesRaw,
       loaded.solveBlocks,
       loaded.attemptBlocks,
       loaded.activeGeneration,
       loaded.storedCollection,
       loaded.storedSettings,
       loaded.storedTraining,
+      loaded.storedMatches,
       revision,
     )
   }
@@ -330,7 +352,7 @@ export class ApplicationRepository {
     return this.enqueue(async () => {
       try {
         const loaded = await this.readGeneration(this.activeGeneration)
-        if (!sameContent(this.sessions, this.settings, this.training, loaded)) {
+        if (!sameContent(this.sessions, this.settings, this.training, this.matches, loaded)) {
           return {
             ok: false,
             error:
@@ -345,6 +367,7 @@ export class ApplicationRepository {
             sessions: loaded.sessions,
             settings: loaded.settings,
             training: loaded.training,
+            matches: loaded.matches,
           },
         }
       } catch (error) {
@@ -405,6 +428,7 @@ export class ApplicationRepository {
       { store: 'collection', key, value: this.storedCollection },
       { store: 'settings', key, value: this.storedSettings },
       { store: 'trainingMeta', key, value: this.storedTraining },
+      { store: 'matches', key, value: this.storedMatchesRecord },
     ]
     for (const [sessionId, blocks] of this.solveBlocks) {
       for (const block of blocks) {
@@ -518,6 +542,14 @@ export class ApplicationRepository {
     return this.trainingRaw
   }
 
+  getMatchesData(): MatchesData {
+    return this.matches
+  }
+
+  getCommittedMatchesRaw(): string {
+    return this.matchesRaw
+  }
+
   /** Test and diagnostics access to the planned blocks for one session. */
   sessionBlockCount(sessionId: string): number {
     return this.solveBlocks.get(sessionId)?.length ?? 0
@@ -582,8 +614,24 @@ export class ApplicationRepository {
     }).catch(() => false)
   }
 
+  saveMatches(next: MatchesData, base = this.matches, scheduleCount = 0): Promise<boolean> {
+    if (isSiteResetInProgress()) return Promise.resolve(false)
+    return this.enqueue(async () => {
+      const merged = matchChanges(base, next, this.matches)
+      return merged !== null && this.writeMatches(merged, scheduleCount)
+    }).catch(() => false)
+  }
+
+  saveMatchesIfRevision(next: MatchesData, revision: number, scheduleCount = 0): Promise<boolean> {
+    if (isSiteResetInProgress()) return Promise.resolve(false)
+    return this.enqueue(async () => {
+      if (this.dataRevision !== revision) return false
+      return this.writeMatches(next, scheduleCount)
+    }).catch(() => false)
+  }
+
   async restoreCanonical(
-    key: 'sessions' | 'settings' | 'training',
+    key: 'sessions' | 'settings' | 'training' | 'matches',
     raw: string | null,
   ): Promise<boolean> {
     try {
@@ -603,6 +651,12 @@ export class ApplicationRepository {
         const settings = parseSettingsData(parsed.settings)
         if (!settings) return false
         return this.saveSettings(settings)
+      }
+      if (key === 'matches') {
+        if (raw === null) return this.saveMatches(createEmptyMatchesData())
+        const parsed = parseMatchesData(JSON.parse(raw))
+        if (!parsed.ok) return false
+        return this.saveMatches(parsed.data)
       }
       if (raw === null) {
         const empty = loadTraining(emptyStorage())
@@ -644,11 +698,14 @@ export class ApplicationRepository {
     this.settingsRaw = loaded.settingsRaw
     this.training = loaded.training
     this.trainingRaw = loaded.trainingRaw
+    this.matches = loaded.matches
+    this.matchesRaw = loaded.matchesRaw
     this.solveBlocks = loaded.solveBlocks
     this.attemptBlocks = loaded.attemptBlocks
     this.storedCollection = loaded.storedCollection
     this.storedSettings = loaded.storedSettings
     this.storedTraining = loaded.storedTraining
+    this.storedMatchesRecord = loaded.storedMatches
     this.dataRevision = latest
     return true
   }
@@ -862,6 +919,48 @@ export class ApplicationRepository {
     return true
   }
 
+  private async writeMatches(next: MatchesData, scheduleCount = 0): Promise<boolean> {
+    let matches: MatchesData
+    let raw: string
+    try {
+      raw = serializeMatchesData(next)
+      const parsed = parseMatchesData(JSON.parse(raw))
+      if (!parsed.ok) return false
+      matches = parsed.data
+      raw = serializeMatchesData(matches)
+    } catch {
+      return false
+    }
+    const writes: RepositoryWrite[] = [
+      { store: 'matches', type: 'put', key: this.recordKey(), value: matches },
+    ]
+    let schedule: BackupScheduleState | undefined
+    if (scheduleCount > 0) {
+      schedule = await readScheduleRecord(this.database)
+      if (schedule.mode !== 'off') {
+        if (schedule.sealing) schedule.duringSeal += scheduleCount
+        else schedule.pending += scheduleCount
+        writes.push(scheduleWrite(schedule))
+      }
+    }
+    try {
+      await writeRepositoryRecords(
+        this.database,
+        [...writes, this.nextRevision()],
+        [{ store: 'matches', key: this.recordKey(), value: this.storedMatchesRecord }],
+      )
+    } catch (error) {
+      noteRefusal(error)
+      return false
+    }
+    if (schedule && schedule.mode !== 'off') projectSchedule(schedule)
+    this.matches = matches
+    this.storedMatchesRecord = matches
+    this.matchesRaw = raw
+    this.dataRevision += 1
+    return true
+  }
+
   private recordKey(): string {
     return this.activeGeneration ? generationRecordKey(this.activeGeneration) : 'current'
   }
@@ -919,7 +1018,8 @@ export class ApplicationRepository {
       sessions: incoming.sessions,
       settings: incoming.settings ?? this.settings,
       ...(incoming.training ? { training: incoming.training } : {}),
-    }, this.training)
+      ...(incoming.matches ? { matches: incoming.matches } : {}),
+    }, this.training, this.matches)
     if (!normalized.ok) return normalized
     const trainingRaw = incoming.training ? serializeTrainingData(normalized.data.training) : this.trainingRaw
     const { signal, onProgress } = options
@@ -1019,6 +1119,9 @@ export class ApplicationRepository {
     this.training = normalized.data.training
     this.trainingRaw = trainingRaw
     this.storedTraining = trainingMeta(normalized.data.training, trainingRaw)
+    this.matches = normalized.data.matches
+    this.matchesRaw = serializeMatchesData(normalized.data.matches)
+    this.storedMatchesRecord = normalized.data.matches
     this.solveBlocks = solveBlocksFor(generation, normalized.data.sessions)
     this.attemptBlocks = attemptBlocksFor(normalized.data.training, generation)
     this.storedCollection = collectionFrom(normalized.data.sessions)
@@ -1041,6 +1144,8 @@ export class ApplicationRepository {
       settings: this.settings,
       training: this.training,
       trainingRaw: this.trainingRaw ?? serializeTrainingData(this.training),
+      matches: this.matches,
+      matchesRaw: this.matchesRaw,
       revision: this.dataRevision,
       cleanupWarning,
     }
@@ -1111,6 +1216,7 @@ async function openUnderLock(
       records.collection = await readStoreValue(database, 'collection', key)
       records.settings = await readStoreValue(database, 'settings', key)
       records.trainingMeta = await readStoreValue(database, 'trainingMeta', key)
+      records.matches = await readStoreValue(database, 'matches', key)
     }
     const loaded = assembleLoaded(records, activeId)
     try {
@@ -1163,6 +1269,22 @@ export async function migrateLocalStorageInto(
   if (!settingsChecked.ok) return { ok: false, message: settingsChecked.message }
   const trainingChecked = loadTraining(storage)
   if (!trainingChecked.ok) return { ok: false, message: trainingChecked.error }
+  let matches: MatchesData = createEmptyMatchesData()
+  let matchesRawText: string | null = null
+  try {
+    matchesRawText = storage.getItem(MATCHES_STORAGE_KEY)
+  } catch {
+    return { ok: false, message: UNAVAILABLE }
+  }
+  if (matchesRawText !== null) {
+    try {
+      const parsedMatches = parseMatchesData(JSON.parse(matchesRawText))
+      if (!parsedMatches.ok) return { ok: false, message: parsedMatches.error }
+      matches = parsedMatches.data
+    } catch {
+      return { ok: false, message: 'Saved match history could not be read safely.' }
+    }
+  }
 
   const sessions = sessionsChecked.ok ? sessionsChecked.data : loadSessions(storage)
   const settings = settingsChecked.settings
@@ -1192,6 +1314,7 @@ export async function migrateLocalStorageInto(
         settings,
         training,
         trainingWasAbsent ? null : serializeTrainingData(training),
+        matches,
         archive,
         staged,
         existing,
@@ -1200,7 +1323,7 @@ export async function migrateLocalStorageInto(
     await options.onPhase?.('staged')
     const readBack = await readRepositoryRecords(database)
     const loaded = assembleLoaded(readBack)
-    if (!sameContent(sessions, settings, training, loaded)) {
+    if (!sameContent(sessions, settings, training, matches, loaded)) {
       return {
         ok: false,
         message:
@@ -1239,6 +1362,7 @@ function recordsFor(
   settings: Settings,
   training: TrainingData,
   trainingRaw: string | null,
+  matches: MatchesData,
   archive: SourceArchiveRecord,
   migration: MigrationRecord,
   existing: Awaited<ReturnType<typeof readRepositoryRecords>>,
@@ -1268,6 +1392,12 @@ function recordsFor(
       type: 'put',
       key: TRAINING_META_KEY,
       value: trainingMeta(training, trainingRaw),
+    },
+    {
+      store: 'matches',
+      type: 'put',
+      key: MATCHES_KEY,
+      value: matches,
     },
   )
   for (const session of sessions.sessions) {
@@ -1411,6 +1541,13 @@ function assembleTraining(
   return { training, attemptBlocks, canonicalRaw }
 }
 
+function assembleMatches(records: StoredRecords): MatchesData {
+  if (records.matches === undefined) return createEmptyMatchesData()
+  const parsed = parseMatchesData(records.matches)
+  if (!parsed.ok) throw new Error('Saved match history could not be validated.')
+  return parsed.data
+}
+
 function assembleLoaded(records: StoredRecords, generation: string | null = null): LoadedRepository {
   const { sessions, solveBlocks } = assembleSessions(records, generation)
   // Validate the exact bytes this repository will treat as committed, and keep
@@ -1421,6 +1558,7 @@ function assembleLoaded(records: StoredRecords, generation: string | null = null
   }
   const settings = assembleSettings(records)
   const { training, attemptBlocks, canonicalRaw } = assembleTraining(records, generation)
+  const matches = assembleMatches(records)
   const trainingRaw =
     canonicalRaw === null
       ? null
@@ -1434,12 +1572,15 @@ function assembleLoaded(records: StoredRecords, generation: string | null = null
     settingsRaw: serializeSettingsData(settings),
     training,
     trainingRaw,
+    matches,
+    matchesRaw: serializeMatchesData(matches),
     solveBlocks,
     attemptBlocks,
     activeGeneration: generation,
     storedCollection: records.collection,
     storedSettings: records.settings,
     storedTraining: records.trainingMeta,
+    storedMatches: records.matches,
   }
 }
 
@@ -1467,8 +1608,9 @@ function generationPointer(value: unknown): string | null | 'newer' | 'corrupt' 
 }
 
 function normalizePortable(
-  incoming: Omit<PortableRepositoryData, 'training'> & Partial<PortableRepositoryData>,
+  incoming: Pick<PortableRepositoryData, 'sessions' | 'settings'> & Partial<PortableRepositoryData>,
   currentTraining: TrainingData,
+  currentMatches: MatchesData,
 ): { ok: true; data: PortableRepositoryData } | { ok: false; error: string } {
   try {
     const sessions = parseSessionsData(JSON.parse(serializeSessionsData(incoming.sessions)))
@@ -1481,14 +1623,25 @@ function normalizePortable(
     if (!settings) {
       return { ok: false, error: 'The backup settings could not be validated. Local data was not changed.' }
     }
-    if (!incoming.training) return { ok: true, data: { sessions, settings, training: currentTraining } }
-    const training = parseTrainingBackupSection(createTrainingBackupSection(incoming.training))
-    if (!training.ok) {
-      return { ok: false, error: `${training.error} Local data was not changed.` }
+    let trainingData = currentTraining
+    if (incoming.training) {
+      const training = parseTrainingBackupSection(createTrainingBackupSection(incoming.training))
+      if (!training.ok) {
+        return { ok: false, error: `${training.error} Local data was not changed.` }
+      }
+      trainingData = training.section.data
+    }
+    let matchesData = currentMatches
+    if (incoming.matches) {
+      const matches = parseMatchesBackupSection(createMatchesBackupSection(incoming.matches))
+      if (!matches.ok) {
+        return { ok: false, error: `${matches.error} Local data was not changed.` }
+      }
+      matchesData = matches.section.data
     }
     return {
       ok: true,
-      data: { sessions, settings, training: training.section.data },
+      data: { sessions, settings, training: trainingData, matches: matchesData },
     }
   } catch (error) {
     return {
@@ -1512,6 +1665,7 @@ function generationWrites(generation: string, data: PortableRepositoryData, trai
       key,
       value: trainingMeta(data.training, trainingRaw),
     },
+    { store: 'matches', type: 'put', key, value: data.matches },
   ]
   for (const session of data.sessions.sessions) {
     const plan = planSolveBlocks(session.id, [], session.solves)
@@ -1570,7 +1724,7 @@ async function discardInactiveGenerations(
 ): Promise<void> {
   await deleteRepositoryRecords(
     database,
-    ['collection', 'solveBlocks', 'settings', 'trainingMeta', 'trainingBlocks'],
+    ['collection', 'solveBlocks', 'settings', 'trainingMeta', 'trainingBlocks', 'matches'],
     (key) => isInactiveGenerationKey(key, active),
   )
   const staging = await readStoreValue(database, 'meta', RESTORE_STAGING_KEY)
@@ -1589,7 +1743,8 @@ function storedCopyMatches(records: StoredRecords, generation: string, expected:
   return (
     sameJson(expected.sessions, assembleSessions(records, generation).sessions) &&
     sameJson(expected.settings, assembleSettings(records)) &&
-    sameJson(expected.training, assembleTraining(records, generation).training)
+    sameJson(expected.training, assembleTraining(records, generation).training) &&
+    sameJson(expected.matches, assembleMatches(records))
   )
 }
 
@@ -1597,12 +1752,14 @@ function sameContent(
   sessions: SessionsData,
   settings: Settings,
   training: TrainingData,
+  matches: MatchesData,
   loaded: LoadedRepository,
 ): boolean {
   return (
     sameJson(sessions, loaded.sessions) &&
     sameJson(settings, loaded.settings) &&
-    sameJson(training, loaded.training)
+    sameJson(training, loaded.training) &&
+    sameJson(matches, loaded.matches)
   )
 }
 
@@ -1639,6 +1796,7 @@ function readSourceArchive(
     SOLVES_STORAGE_KEY,
     SETTINGS_STORAGE_KEY,
     TRAINING_STORAGE_KEY,
+    MATCHES_STORAGE_KEY,
     PENDING_COMPLETION_STORAGE_KEY,
     ...pendingEntryKeys(storage),
   ]

@@ -47,10 +47,10 @@ The implemented product includes 18 WCA events and 45 practice events plus a MIS
 events are retired and migrate to MISC),
 first-run onboarding, inspection, named sessions, solve comments/actions,
 configurable trimmed statistics, the compact Time Trend/PB cards, the lazy
-Analytics dashboard, the Training workspace (cross, F2L, VLS, OLL, PLL, COLL, ZBLL, 1LLL), practice goals with a daily mix, floating scramble/chart
+Analytics dashboard, the Training workspace (cross, F2L, VLS, OLL, PLL, COLL, ZBLL, 1LLL), Local match (two-player local multiplayer with GAN Bluetooth, wired StackMat, keyboard and manual sources), practice goals with a daily mix, floating scramble/chart
 tools, native JSON/checked-gzip backup, additive csTimer import, optional solve
 and Training Drive sync, light/dark/system themes and an offline-capable PWA.
-Sessions use schema **v11**; settings use **v42**; Training remains **v1**. Storage-key
+Sessions use schema **v11**; settings use **v43**; Training remains **v1**; matches use **v1**; IndexedDB `cubelab`, Native Backup and Complete Drive Backup use **v2**. Storage-key
 suffixes remain `v1`; do not confuse key names with payload schema versions.
 
 | Area | Owner |
@@ -64,7 +64,9 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Keyboard shortcuts and undo for the last solve | `src/lib/shortcuts.ts`, `src/hooks/useSolveShortcuts.ts`, `src/hooks/useSolveUndo.ts`, `src/components/ShortcutSettings.tsx`, `e2e/shortcuts.spec.ts` |
 | Phone swipes on the stopped timer | `src/timer/swipe.ts`, `src/hooks/useTimerSwipe.ts`, `src/lib/timerSwipes.ts`, `src/components/SwipeSettings.tsx`, `e2e/timer-swipes.spec.ts` |
 | Spoken inspection calls | `src/lib/inspectionVoice.ts`, `src/assets/voice/`, `src/hooks/useInspectionVoice.ts`, `src/components/InspectionVoiceSetting.tsx`, `e2e/inspection-voice.spec.ts` |
-| Bluetooth timers and events from outside timers | `src/timer/external.ts`, `src/lib/bluetooth/`, `src/hooks/useBluetoothTimer.ts`, `src/components/BluetoothTimerDialog.tsx`, `e2e/bluetooth-timer.spec.ts` |
+| Bluetooth timers and events from outside timers | `src/timer/external.ts`, `src/lib/bluetooth/` (`deviceSession.ts`, `matchBluetooth.ts`), `src/hooks/useBluetoothTimer.ts`, `src/components/BluetoothTimerDialog.tsx`, `e2e/bluetooth-timer.spec.ts` |
+| Local multiplayer (domain, keyboard split, state, storage, CSV, UI, settings) | `src/lib/multiplayer/`, `src/hooks/useLocalMatch.ts`, `src/hooks/useMatchInputs.ts`, `src/components/multiplayer/`, `src/components/MultiplayerSettings.tsx`, `src/styles/multiplayer.css`, `e2e/local-multiplayer.spec.ts` |
+| Wired StackMat G4/G5 audio capture and streaming decoder | `public/stackmat-worklet.js`, `src/lib/stackmat/` (`protocol.ts`, `audioCapture.ts`) |
 | Typed solve entry (Add solves by → Typing) | `src/lib/timeEntry.ts`, `src/components/TimeEntry.tsx`, `e2e/typed-entry.spec.ts` |
 | Live readout and delayed insight presentation | `src/hooks/useRunningElapsed.ts`, `src/hooks/usePostPaintValue.ts` |
 | Sessions, competition rounds, merge/split transfers, ordering, summaries, settings and storage validation | `src/lib/sessions.ts`, `src/lib/competition.ts`, `src/lib/sessionTransfers.ts`, `src/hooks/useSessions.ts`, `src/hooks/useSettings.ts`, `src/lib/storage.ts`, `src/lib/dates.ts` |

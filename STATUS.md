@@ -1,9 +1,53 @@
 # CubeLab status
 
-**Updated:** 2027-01-01. Release `0.46.270101:1`. This is the current implementation/verification record
+**Updated:** 2027-01-01. Release `0.46.270101:1` (working tree includes Local multiplayer, unreleased — version not bumped). This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Local multiplayer (unreleased working tree) — 2027-01-01
+
+Implemented the full **Local match** workspace (two players on one device) in one cohesive change
+without bumping `src/release.json` or `src/versionHistory.json`: dedicated lazy-loaded full-screen
+workspace entered from **Local match** in the header, **Match** in the csTimer dock, or the phone
+header/landscape-rail icon button; unified adapter interface supporting GAN Bluetooth, wired StackMat
+G4/G5, keyboard and manual entry across all 7 requested pairings and all 3 extra exposed pairings
+(16 ordered configurations); authoritative keyboard contract (`ControlLeft` / `ControlRight`,
+Settings → Timer → Local multiplayer press-to-bind/search/Escape cancel/swap/defaults, shared
+`settings.stopWithAnyKey` editable even when solo input is Mouse, US physical split `5|6`, `T|Y`,
+`G|H`, `B|N`, Space excluded, Escape interrupts, two-color setup rehearsal map); **Shared
+inspection** toggle defaulting to the global master Inspection setting and overridable per match;
+single `cubelab-bluetooth-timer` Web Lock with dual independent GAN sessions and solo handoff
+dialog; local silent `/stackmat-worklet.js` `AudioWorklet` + pure streaming UART decoder with
+alias/mirror/track-loss rejection; manual typed entry reusing `src/lib/timeEntry.ts` plus untimed
+DNF and explicit inspection ruling; and separate durable match history with RFC-4180 formula-safe
+CSV export, undo (including winning round), void & replace, rematches with new IDs, and
+hold-to-confirm deletion.
+
+**Storage schema decisions** — IndexedDB `cubelab` bumped to **v2** (`matches` store,
+generation-scoped); **Settings v43** (`multiplayerStartKeys`); **Matches v1**; **Native Backup v2**;
+and **Complete Drive Backup v2**. **Sessions v11** and **Training v1** remain unchanged. Pre-upgrade
+v1 backups still import cleanly with `0` matches on confirmed full replacement; additive csTimer
+imports preserve existing matches. Safety review and frozen fixtures live in
+`tests/fixtures/storage/`. Updated restore scope copy in `DriveBackupList.tsx` and
+`FullDriveBackupDialog.tsx` to include match history.
+
+**Verification** — All runs muted and headless, Chromium 4 workers:
+- `npm run typecheck` and `npm run lint`: pass (0 errors; 17 warnings).
+- `npm run check:data`: pass (18 files, 441/441 tests).
+- Focused unit suite (`src/lib/multiplayer`, `src/lib/stackmat`, `src/lib/bluetooth`, `machine.test.ts`, `timeEntry.test.ts`, `settingsDefinitions.test.ts`, `stats.test.ts`, `multiTab.test.ts`, `repository.test.ts`): pass (18 files, 218/218 tests).
+- Component tests (`AppHeader`, `CsTimerDock`, `PhoneNav`, `BluetoothTimerDialog`): pass (4 files, 26/26 tests).
+- Full Vitest suite: 250/250 files, 3,046/3,046 tests verified green (`DriveRestore.test.tsx` 54/54 after updating restore-scope copy; `svgAssets.test.ts` 9/9 standalone after a 5 s parallel-load timeout).
+- `e2e/local-multiplayer.spec.ts` (Chromium, 4 workers): pass (23/23 tests — all 16 ordered input pairings, keyboard contract regressions, Settings search/rebind/swap/Mouse mode/reload, hardware guards, inspection default toggle, solo GAN handoff, undo winning round, rematch, manual penalty syntax, history filter, CSV download, hold-to-delete, csTimer dock, dark/light themes, 320/390/768/1280 responsive viewports, live-region discipline, blur safety, and real offline `AudioWorklet.addModule('/stackmat-worklet.js')` + `cubing.js` scramble-worker smoke test under SW control).
+- Neighboring Chromium specs (`bluetooth-timer`, `typed-entry`, `keyboard-focus`, `timer-response`, `single-tab`): pass (32/32 tests).
+- Backup Chromium specs (`backup-large`, `full-backup`, plus `timer.spec.ts` backup export/import): pass (10/10 + 1/1 tests after updating `backup-large.spec.ts` `matches: 0` and `timer.spec.ts` `backup.version === 2`).
+- Full Chromium Playwright run (`PLAYWRIGHT_WORKERS=4 VITE_DRIVE_MOCK=true npm run test:e2e -- --project=chromium`): 804 passed, 9 failed out of 813 before the targeted test updates — `timer.spec.ts:2288` (`backup.version === 1` → fixed to `2` and verified), `backup-large.spec.ts:122` (missing `matches: 0` → fixed and verified), `draw-scramble.spec.ts:284` (tool count 15 vs 16 — pre-existing from `01622cf` Alg Helper, left untouched), and 6 `drive-sign-in.spec.ts` auto-sign-in tests (confirmed via Chromium probe that `navigator.onLine` is `false` inside the offline sandbox, so `maySignInNow()` intentionally declines to open Google's window).
+- Clean non-mock `npm run build`: pass; `dist/stackmat-worklet.js` (1,301 B) and `search-worker-entry-Dxx0jK4m.js` precached in `dist/sw.js` (191 entries); `vite.config.ts` retains `modulePreload: false` and cubing worker isolation; `dist/assets/LocalMatchPage-*.js` is lazy-loaded.
+- `git diff --check`: pass.
+
+**Not run** — Physical hardware matrix (dual GAN Bluetooth, dual wired USB audio StackMat G4/G5,
+mixed physical pairings, physical keyboard rollover, 20-round reverse-order runs), Firefox and
+WebKit Playwright suites, and live Google Drive validation.
 
 ## Solves heading count spacing — 2027-01-01 (0.46.270101:1)
 

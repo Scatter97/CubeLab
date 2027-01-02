@@ -98,6 +98,7 @@ export async function readRepositoryRecords(
   settings: unknown
   trainingMeta: unknown
   trainingBlocks: unknown[]
+  matches: unknown
 }> {
   const transaction = database.transaction(
     REPOSITORY_STORES.filter((store) => store !== 'archive'),
@@ -114,6 +115,7 @@ export async function readRepositoryRecords(
   const settingsRequest = transaction.objectStore('settings').get(recordKey)
   const trainingRequest = transaction.objectStore('trainingMeta').get(recordKey)
   const attemptRequest = transaction.objectStore('trainingBlocks').getAll(blocks)
+  const matchesRequest = transaction.objectStore('matches').get(recordKey)
   const records = {
     migration: undefined as unknown,
     generation: undefined as unknown,
@@ -122,6 +124,7 @@ export async function readRepositoryRecords(
     settings: undefined as unknown,
     trainingMeta: undefined as unknown,
     trainingBlocks: [] as unknown[],
+    matches: undefined as unknown,
   }
   migrationRequest.onsuccess = () => {
     records.migration = migrationRequest.result
@@ -143,6 +146,9 @@ export async function readRepositoryRecords(
   }
   attemptRequest.onsuccess = () => {
     records.trainingBlocks = attemptRequest.result as unknown[]
+  }
+  matchesRequest.onsuccess = () => {
+    records.matches = matchesRequest.result
   }
   await transactionDone(transaction)
   return records

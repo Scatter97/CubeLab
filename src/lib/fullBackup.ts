@@ -40,6 +40,12 @@ import {
   parseTrainingBackupSection,
 } from './training/backupSection'
 import type { TrainingData } from './training/types'
+import {
+  createEmptyMatchesData,
+  createMatchesBackupSection,
+  parseMatchesBackupSection,
+} from './multiplayer/storage'
+import type { MatchesData } from './multiplayer/types'
 import type { DriveFile } from './driveTransport'
 import {
   capturePresentation,
@@ -49,7 +55,8 @@ import {
 
 export const FULL_BACKUP_APP = 'CubeLab'
 export const FULL_BACKUP_FORMAT = 'cubelab-full-backup'
-export const FULL_BACKUP_VERSION = 1
+export const MIN_FULL_BACKUP_VERSION = 1
+export const FULL_BACKUP_VERSION = 2
 export const FULL_BACKUP_KEEP = 10
 export const FULL_BACKUP_FILE_PREFIX = 'cubelab-full-backup-'
 
@@ -57,6 +64,7 @@ export interface FullBackupCounts {
   sessions: number
   solves: number
   trainingAttempts: number
+  matches: number
 }
 
 export interface FullBackupPortable {
@@ -64,6 +72,7 @@ export interface FullBackupPortable {
   settings: Settings
   training: TrainingData
   presentation: FullBackupPresentation
+  matches: MatchesData
 }
 
 export interface OpenedFullBackup extends FullBackupPortable {
@@ -89,6 +98,7 @@ export interface ListedFullBackup {
   sessions: number
   solves: number
   trainingAttempts: number
+  matches: number
   sha256: string
 }
 
@@ -161,6 +171,7 @@ function countsFor(data: FullBackupPortable): FullBackupCounts {
     sessions: data.sessions.sessions.length,
     solves: countSolves(data.sessions.sessions),
     trainingAttempts: data.training.attempts.length,
+    matches: data.matches.matches.length,
   }
 }
 
@@ -248,6 +259,7 @@ export async function sealFullBackup(
     sessions: SessionsData
     settings: Settings
     training: TrainingData
+    matches?: MatchesData
     presentation?: FullBackupPresentation
     deviceLabel: string
     id?: string
@@ -271,9 +283,23 @@ export async function sealFullBackup(
           : 'Training history could not be backed up.',
     }
   }
+  let matchesSection: ReturnType<typeof createMatchesBackupSection>
+  try {
+    matchesSection = createMatchesBackupSection(input.matches ?? createEmptyMatchesData())
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? `Match history could not be backed up: ${error.message}`
+          : 'Match history could not be backed up.',
+    }
+  }
   await pause()
   const checkedTraining = parseTrainingBackupSection(trainingSection)
   if (!checkedTraining.ok) return { ok: false, error: checkedTraining.error }
+  const checkedMatches = parseMatchesBackupSection(matchesSection)
+  if (!checkedMatches.ok) return { ok: false, error: checkedMatches.error }
   const capturedPresentation = input.presentation
     ? { ok: true as const, presentation: input.presentation }
     : capturePresentation()
@@ -294,6 +320,7 @@ export async function sealFullBackup(
     settings,
     training: checkedTraining.section.data,
     presentation: capturedPresentation.presentation,
+    matches: checkedMatches.section.data,
   }
   const id = (input.id ?? crypto.randomUUID()).toLowerCase()
   if (!UUID_PATTERN.test(id)) {
@@ -310,6 +337,7 @@ export async function sealFullBackup(
     settings: portable.settings,
     training: checkedTraining.section,
     presentation: portable.presentation,
+    matches: checkedMatches.section,
   }
   await pause()
   const dataBytes = new TextEncoder().encode(canonicalJson(data))
@@ -433,12 +461,14 @@ export async function parseFullBackup(
   if (parsed.app !== FULL_BACKUP_APP || parsed.format !== FULL_BACKUP_FORMAT) {
     return { ok: false, error: 'That file is not a complete CubeLab backup. Local data was not changed.' }
   }
-  if (parsed.version !== FULL_BACKUP_VERSION) {
+  if (parsed.version !== MIN_FULL_BACKUP_VERSION && parsed.version !== FULL_BACKUP_VERSION) {
     return {
       ok: false,
       error: 'This complete backup version is not supported. Local data was not changed.',
     }
   }
+  const version = parsed.version as 1 | 2
+  const isV2 = version === 2
   if (
     !sameKeys(parsed, [
       'app',
@@ -466,13 +496,17 @@ export async function parseFullBackup(
   if (typeof parsed.deviceLabel !== 'string' || sanitizeDeviceLabel(parsed.deviceLabel) !== parsed.deviceLabel) {
     return { ok: false, error: 'The backup device label is not valid. Local data was not changed.' }
   }
-  if (!isRecord(parsed.counts) || !sameKeys(parsed.counts, ['sessions', 'solves', 'trainingAttempts'])) {
+  const expectedCountKeys = isV2
+    ? ['sessions', 'solves', 'trainingAttempts', 'matches']
+    : ['sessions', 'solves', 'trainingAttempts']
+  if (!isRecord(parsed.counts) || !sameKeys(parsed.counts, expectedCountKeys)) {
     return { ok: false, error: 'The backup counts are not valid. Local data was not changed.' }
   }
   const sessions = nonNegativeInt(parsed.counts.sessions)
   const solves = nonNegativeInt(parsed.counts.solves)
   const trainingAttempts = nonNegativeInt(parsed.counts.trainingAttempts)
-  if (sessions === null || solves === null || trainingAttempts === null) {
+  const matches = isV2 ? nonNegativeInt(parsed.counts.matches) : 0
+  if (sessions === null || solves === null || trainingAttempts === null || matches === null) {
     return { ok: false, error: 'The backup counts are not valid. Local data was not changed.' }
   }
   if (
@@ -484,9 +518,12 @@ export async function parseFullBackup(
   ) {
     return { ok: false, error: 'The backup integrity record is not valid. Local data was not changed.' }
   }
+  const expectedDataKeys = isV2
+    ? ['sessions', 'settings', 'training', 'presentation', 'matches']
+    : ['sessions', 'settings', 'training', 'presentation']
   if (
     !isRecord(parsed.data) ||
-    !sameKeys(parsed.data, ['sessions', 'settings', 'training', 'presentation'])
+    !sameKeys(parsed.data, expectedDataKeys)
   ) {
     return {
       ok: false,
@@ -524,12 +561,19 @@ export async function parseFullBackup(
     sessions: parsed.data.sessions,
     settings: parsed.data.settings,
     training: parsed.data.training,
+    ...(isV2 ? { matches: parsed.data.matches } : {}),
   })
   if (!native.ok) return { ok: false, error: `${native.error} Local data was not changed.` }
   if (!native.backup.training) {
     return {
       ok: false,
       error: 'The backup is missing Training history. Local data was not changed.',
+    }
+  }
+  if (isV2 && !native.backup.matches) {
+    return {
+      ok: false,
+      error: 'The backup is missing match history. Local data was not changed.',
     }
   }
   if (!isFullBackupPresentation(parsed.data.presentation)) {
@@ -539,11 +583,13 @@ export async function parseFullBackup(
     }
   }
   await pause()
+  const emptyMatchesSection = createMatchesBackupSection(createEmptyMatchesData())
   const normalized = {
     sessions: native.backup.sessions,
     settings: native.backup.settings,
     training: native.backup.training,
     presentation: parsed.data.presentation,
+    matches: native.backup.matches ?? emptyMatchesSection,
   }
   // Older snapshots may lack newer preferences. Compare after verifying
   // the original digest, preserving every supplied value (including invalid ones).
@@ -551,7 +597,10 @@ export async function parseFullBackup(
   const comparable = isRecord(original.settings)
     ? { ...original, settings: settingsComparable(original.settings) }
     : original
-  const changedSection = (['sessions', 'settings', 'training', 'presentation'] as const).find(
+  const checkedSections = isV2
+    ? (['sessions', 'settings', 'training', 'presentation', 'matches'] as const)
+    : (['sessions', 'settings', 'training', 'presentation'] as const)
+  const changedSection = checkedSections.find(
     (section) => !sameJson(normalized[section], comparable[section]),
   )
   if (changedSection) {
@@ -565,12 +614,14 @@ export async function parseFullBackup(
     settings: normalized.settings,
     training: normalized.training.data,
     presentation: normalized.presentation,
+    matches: normalized.matches.data,
   }
   const actual = countsFor(portable)
   if (
     actual.sessions !== sessions ||
     actual.solves !== solves ||
-    actual.trainingAttempts !== trainingAttempts
+    actual.trainingAttempts !== trainingAttempts ||
+    actual.matches !== matches
   ) {
     return { ok: false, error: 'The backup counts do not match its contents. Local data was not changed.' }
   }
@@ -605,6 +656,7 @@ export function publicationProperties(input: {
     sessions: String(input.counts.sessions),
     solves: String(input.counts.solves),
     trainingAttempts: String(input.counts.trainingAttempts),
+    matches: String(input.counts.matches),
     sha256: input.sha256,
   }
 }
@@ -614,20 +666,28 @@ export function readPublication(file: DriveFile): ListedFullBackup | null {
   const properties = file.appProperties
   if (!backupId || !properties) return null
   if (properties.app !== FULL_BACKUP_APP || properties.format !== FULL_BACKUP_FORMAT) return null
-  if (properties.version !== String(FULL_BACKUP_VERSION) || properties.status !== 'complete') return null
+  if (
+    (properties.version !== String(MIN_FULL_BACKUP_VERSION) && properties.version !== String(FULL_BACKUP_VERSION)) ||
+    properties.status !== 'complete'
+  ) {
+    return null
+  }
   if (properties.backupId?.toLowerCase() !== backupId) return null
   if (!properties.sha256 || !/^[0-9a-f]{64}$/i.test(properties.sha256)) return null
   if (!file.createdTime || !Number.isFinite(Date.parse(file.createdTime))) return null
   const sessions = Number(properties.sessions)
   const solves = Number(properties.solves)
   const trainingAttempts = Number(properties.trainingAttempts)
+  const matches = properties.version === '1' && properties.matches === undefined ? 0 : Number(properties.matches)
   if (
     !Number.isInteger(sessions) ||
     !Number.isInteger(solves) ||
     !Number.isInteger(trainingAttempts) ||
+    !Number.isInteger(matches) ||
     sessions < 0 ||
     solves < 0 ||
-    trainingAttempts < 0
+    trainingAttempts < 0 ||
+    matches < 0
   ) {
     return null
   }
@@ -643,6 +703,7 @@ export function readPublication(file: DriveFile): ListedFullBackup | null {
     sessions,
     solves,
     trainingAttempts,
+    matches,
     sha256: properties.sha256.toLowerCase(),
   }
 }

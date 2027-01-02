@@ -221,7 +221,7 @@ it.each(['Settings', 'Onboarding'])('%s manual Restore requires confirmation, ch
   }
   const label = await screen.findByText(/Older device/)
   expect(screen.queryByRole('dialog', { name: 'Restore your CubeLab data?' })).not.toBeInTheDocument()
-  expect(screen.getByText('Restoring a backup replaces this browser’s sessions, solves, settings, and Training history.')).toBeVisible()
+  expect(screen.getByText('Restoring a backup replaces this browser’s sessions, solves, settings, Training history, and match history.')).toBeVisible()
   fireEvent.click(label)
 
   let manual = await requestManualRestore(f)

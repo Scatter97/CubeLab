@@ -1,0 +1,13 @@
+{
+  "format": "cubelab-full-backup",
+  "version": 2,
+  "fileName": "cubelab-full-backup-<uuid>.json.gz",
+  "codec": "gzip",
+  "encodedBytes": 16777216,
+  "decodedJsonBytes": 67108864,
+  "keep": 10,
+  "required": ["sessions", "settings", "training", "presentation", "matches"],
+  "counts": ["sessions", "solves", "trainingAttempts", "matches"],
+  "downgrade": "Older builds reject version 2 complete backups instead of silently dropping match history. Current builds read version 1 complete backups with zero matches after showing the exact replacement counts.",
+  "legacyFiles": "Names must not match cubelab-backup-* or cubelab-training-* cleanup. Those files are never deleted by this retention pass."
+}

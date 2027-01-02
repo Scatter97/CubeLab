@@ -57,6 +57,7 @@ export function confirmSiteResetContent(onConfirm: () => void): ConfirmContent {
       <ul>
         <li>All locally stored solves and sessions</li>
         <li>All Training attempts, calibration, and practice history</li>
+        <li>All local multiplayer match history and active round drafts</li>
         <li>All settings and preferences</li>
         <li>All onboarding and first-visit flags</li>
         <li>All IndexedDB databases owned by CubeLab</li>
@@ -155,6 +156,7 @@ export function confirmImportContent(
   /** The last confirmation was refused because the data had changed. */
   changed: boolean,
   onConfirm: () => void,
+  localMatchCount = 0,
 ): ConfirmContent {
   const details = changed ? (
     <Alert className="data-error" role="alert">
@@ -175,7 +177,7 @@ export function confirmImportContent(
           Add <strong>{importedSessionCount}</strong>{' '}
           {importedSessionCount === 1 ? 'new session' : 'new sessions'} with{' '}
           <strong>{formatSolveCount(importedSolveCount)}</strong> to your
-          existing local data. Existing sessions and solves remain untouched.
+          existing local data. Existing sessions, solves, and match history remain untouched.
           Settings are not changed.
         </>
       ),
@@ -193,6 +195,7 @@ export function confirmImportContent(
   const localTraining = trainingData
     ? summarizeTrainingData(trainingData)
     : null
+  const incomingMatchCount = backup.matches?.data.matches.length ?? 0
 
   return {
     eyebrow: 'Import backup',
@@ -253,6 +256,10 @@ export function confirmImportContent(
         ) : (
           <>This backup has no Training section, so local Training stays unchanged.</>
         )}{' '}
+        Match history will be replaced: <strong>{formatTrainingCount(localMatchCount)}</strong>{' '}
+        {localMatchCount === 1 ? 'local match' : 'local matches'} with{' '}
+        <strong>{formatTrainingCount(incomingMatchCount)}</strong>{' '}
+        {incomingMatchCount === 1 ? 'match' : 'matches'}.{' '}
         Export first if you need a copy.
       </>
     ),

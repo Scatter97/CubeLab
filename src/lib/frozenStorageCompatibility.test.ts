@@ -30,6 +30,11 @@ import {
   loadReplacementJournal,
   recoverPendingReplacement,
 } from './replacement'
+import {
+  MATCHES_STORAGE_KEY,
+  parseMatchesData,
+  serializeMatchesData,
+} from './multiplayer/storage'
 
 const FIXTURES = join(process.cwd(), 'tests/fixtures/storage')
 
@@ -161,7 +166,7 @@ describe('frozen fixtures for events added within v7 and v8', () => {
   })
 })
 
-describe('frozen settings fixtures v1–v42', () => {
+describe('frozen settings fixtures v1–v43', () => {
   for (let version = 1; version <= SETTINGS_STORAGE_VERSION; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {
       const raw = readText(`settings-v${version}.json`)
@@ -208,6 +213,9 @@ describe('frozen settings fixtures v1–v42', () => {
       expect(first.settings.solveEntryMode).toBe(version >= 26 ? 'typing' : 'timer')
       expect(first.settings.uiLanguage).toBe(version >= 40 ? 'fr-fr' : 'system')
       expect(first.settings.toolPanelOverlap).toBe(version >= 41)
+      expect(first.settings.multiplayerStartKeys).toEqual(
+        version >= 43 ? { left: 'KeyF', right: 'KeyJ' } : { left: 'ControlLeft', right: 'ControlRight' },
+      )
       expect(first.settings.practiceGoals).toEqual(version >= 42 ? fixture.settings.practiceGoals
         : version >= 37 ? [{ ...fixture.settings.practiceGoal as object, pinned: true }] : [])
       expect(first.settings.timerUpdateMode === 'none').toBe(version >= 28)
@@ -360,6 +368,25 @@ describe('corrupt and future fixtures never authorize destructive writes', () =>
       expect(recoverPendingReplacement(storage).status).toBe('invalid')
       expect(storage.writes).toBe(0)
       expect(storage.getItem(REPLACEMENT_STORAGE_KEY)).toBe(raw)
+    }
+  })
+
+  it('round-trips matches-v1 and rejects malformed and future match history fixtures', () => {
+    const validRaw = readText('matches-v1.json')
+    const parsed = parseMatchesData(JSON.parse(validRaw))
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    const serialized = serializeMatchesData(parsed.data)
+    const reloaded = parseMatchesData(JSON.parse(serialized))
+    expect(reloaded).toEqual(parsed)
+
+    for (const file of ['matches-malformed.json', 'matches-future.json']) {
+      const raw = readText(file)
+      const storage = new MemoryStorage()
+      storage.seed(MATCHES_STORAGE_KEY, raw)
+      expect(parseMatchesData(JSON.parse(raw)).ok).toBe(false)
+      expect(storage.writes).toBe(0)
+      expect(storage.getItem(MATCHES_STORAGE_KEY)).toBe(raw)
     }
   })
 })

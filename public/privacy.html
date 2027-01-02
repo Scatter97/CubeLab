@@ -128,7 +128,7 @@
             leave your device, and the choices you have.
           </p>
           <p class="meta">
-            <span>Last updated: <time datetime="2026-12-23">December 23, 2026</time></span>
+            <span>Last updated: <time datetime="2027-01-01">January 1, 2027</time></span>
             <span>Applies to the CubeLab website and installed PWA</span>
           </p>
         </header>
@@ -217,6 +217,13 @@
               statistics, and Training preferences.
             </li>
             <li>
+              Local multiplayer match history, including player display names,
+              shared scrambles, raw and scored round results, penalties,
+              inspection rulings, corrections, and active round recovery drafts.
+              Hardware identifiers, Bluetooth addresses, and audio recordings are
+              never persisted in match history.
+            </li>
+            <li>
               App settings, theme and appearance choices, tool-panel layout,
               onboarding state, and local interface preferences.
             </li>
@@ -270,6 +277,17 @@
             Scrambles are generated locally by the bundled open-source
             <code>cubing.js</code> library. Fonts and app assets are served by
             the site or cached locally.
+          </p>
+          <h3>Microphone access for wired StackMat timers</h3>
+          <p>
+            If you choose <strong>Wired StackMat</strong> in a local multiplayer
+            match, CubeLab requests microphone permission only after you click
+            the audio setup button. Incoming audio is decoded locally in your
+            browser through a silent <code>AudioWorklet</code> strictly to read
+            timer packets. Audio is never recorded, stored, played back through
+            your speakers, or transmitted off your device. You can revoke
+            microphone permission at any time in your browser settings or use
+            manual entry instead.
           </p>
           <h3>Local exports and imports</h3>
           <p>

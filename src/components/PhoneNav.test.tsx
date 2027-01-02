@@ -61,4 +61,15 @@ describe('PhoneNav', () => {
     rerender(<PhoneNav {...base} bluetooth={{ name: 'GAN-STA90' }} onOpenBluetooth={onOpenBluetooth} />)
     expect(screen.queryByTestId('bluetooth-timer-button')).toBeNull()
   })
+
+  it('shows Local match only in the landscape rail when provided', () => {
+    const onOpenLocalMatch = vi.fn()
+    const { rerender } = render(<PhoneNav {...base} onOpenLocalMatch={onOpenLocalMatch} />)
+    expect(screen.queryByTestId('local-match-nav')).toBeNull()
+    rerender(<PhoneNav {...base} rail onOpenLocalMatch={onOpenLocalMatch} />)
+    fireEvent.click(screen.getByTestId('local-match-nav'))
+    expect(onOpenLocalMatch).toHaveBeenCalledOnce()
+    rerender(<PhoneNav {...base} rail locked onOpenLocalMatch={onOpenLocalMatch} />)
+    expect(screen.getByTestId('local-match-nav')).toBeDisabled()
+  })
 })

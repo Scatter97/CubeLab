@@ -10,6 +10,7 @@ const COUNT_ROWS: ReadonlyArray<{ label: string; key: keyof FullBackupCounts }> 
   { label: 'Sessions', key: 'sessions' },
   { label: 'Solves', key: 'solves' },
   { label: 'Training attempts', key: 'trainingAttempts' },
+  { label: 'Matches', key: 'matches' },
 ]
 
 function RestoreReview({
@@ -41,7 +42,7 @@ function RestoreReview({
         {choosing
           ? `We found ${request.backups.length} ${request.backups.length === 1 ? 'backup' : 'backups'} in Google Drive. Choose a backup to restore on this device. `
           : ''}
-        <strong>This will replace your local sessions, solves, settings and Training history.</strong>{' '}
+        <strong>This will replace your local sessions, solves, settings, Training history and match history.</strong>{' '}
         Your existing data will not be merged.
       </p>
       {choosing ? (

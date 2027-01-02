@@ -56,6 +56,13 @@ export function startup<T>(work: () => Promise<T>): Promise<T> {
 }
 
 export const REVIEW_LOCK = 'cubelab-restore-review'
+export const MATCH_WRITER_LOCK = 'cubelab-match-writer'
+export const STACKMAT_CAPTURE_LOCK = 'cubelab-stackmat-capture'
+
+export function withMatchWriter<T>(work: () => Promise<T>): Promise<T> {
+  if (!globalThis.navigator?.locks) return work()
+  return navigator.locks.request(MATCH_WRITER_LOCK, work)
+}
 
 /** Request before releasing the timer lock, so replacement cannot overtake a pending save. */
 export function holdShared(name: string): () => void {

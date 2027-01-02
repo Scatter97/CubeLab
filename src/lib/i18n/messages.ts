@@ -4,6 +4,7 @@ export const EN_MESSAGES = {
   analytics: 'Analytics',
   training: 'Training',
   blindfolded: 'Blindfolded',
+  localMatch: 'Local match',
   settings: 'Settings',
   backups: 'Backup',
   recap: 'Weekly recap',

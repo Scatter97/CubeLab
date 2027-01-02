@@ -1,4 +1,5 @@
 import type { Session, SessionsData, Solve } from '../../types'
+import type { MatchesData, MatchRecord } from '../multiplayer/types'
 import { TRAINING_SETS, type PerTrainingSet, type TrainingData, type TrainingSetId } from '../training/types'
 import { trainingOutcome } from '../training/results'
 import { reapplyTags } from '../solveTags'
@@ -121,5 +122,46 @@ export function trainingChanges(base: TrainingData, edit: TrainingData, current:
       [...current.calibrations].reverse()).reverse(),
     presets: byId(base.presets, edit.presets, current.presets),
     customAlgorithms: byId(base.customAlgorithms, edit.customAlgorithms, current.customAlgorithms),
+  }
+}
+
+export function matchChanges(base: MatchesData, edit: MatchesData, current: MatchesData): MatchesData | null {
+  if (same(base, current)) return edit
+  let draft = current.draft
+  if (!same(base.draft, edit.draft)) {
+    if (!same(base.draft, current.draft) && !same(edit.draft, current.draft)) return null
+    draft = edit.draft
+  }
+  const before = new Map<string, MatchRecord>(base.matches.map(item => [item.id, item]))
+  const after = new Map<string, MatchRecord>(edit.matches.map(item => [item.id, item]))
+  const live = new Map<string, MatchRecord>(current.matches.map(item => [item.id, item]))
+  for (const [id, old] of before) {
+    const changed = after.get(id)
+    const active = live.get(id)
+    if (!changed && !same(old, active)) return null
+    if (changed && !active && !same(old, changed)) return null
+    if (changed && active && !same(old, changed) && !same(old, active) && !same(changed, active)) {
+      return null
+    }
+  }
+  for (const [id, added] of after) {
+    if (before.has(id)) continue
+    const active = live.get(id)
+    if (active && !same(added, active)) return null
+  }
+  const seen = new Set<string>()
+  const kept: MatchRecord[] = []
+  for (const item of current.matches) {
+    seen.add(item.id)
+    const old = before.get(item.id)
+    const changed = after.get(item.id)
+    if (!old) kept.push(item)
+    else if (changed) kept.push(same(old, changed) ? item : changed)
+  }
+  const added = edit.matches.filter(item => !before.has(item.id) && !seen.has(item.id))
+  return {
+    version: current.version,
+    matches: [...added, ...kept],
+    draft,
   }
 }

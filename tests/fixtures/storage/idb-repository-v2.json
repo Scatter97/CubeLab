@@ -1,0 +1,20 @@
+{
+  "format": "cubelab-idb-migration",
+  "version": 1,
+  "database": "cubelab",
+  "databaseVersion": 2,
+  "solveBlockSize": 100,
+  "attemptBlockSize": 100,
+  "stores": [
+    "meta",
+    "collection",
+    "solveBlocks",
+    "settings",
+    "trainingMeta",
+    "trainingBlocks",
+    "matches",
+    "archive"
+  ],
+  "downgrade": "Database version 2 adds the generation-scoped matches store. Older builds that open version 1 fail closed with VersionError instead of truncating match history. Returning to an older build requires exporting sessions and settings and omitting match history.",
+  "cloud": "This database is not compatible with cubelab-backup-* or cubelab-training-* merge files. Complete backups use cubelab-full-backup v2 and read v1 as empty match history."
+}

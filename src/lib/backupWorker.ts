@@ -26,10 +26,10 @@ const jobs = {
     input: { generation: string | null; presentation: FullBackupPresentation; deviceLabel: string },
     onRead: () => void,
   ) {
-    const { sessions, settings, training } = await readStored(input.generation)
+    const { sessions, settings, training, matches } = await readStored(input.generation)
     onRead()
     const sealed = await sealFullBackup({
-      sessions, settings, training, presentation: input.presentation, deviceLabel: input.deviceLabel,
+      sessions, settings, training, matches, presentation: input.presentation, deviceLabel: input.deviceLabel,
     })
     return sealed.ok
       ? { ok: true as const, sealed: { bytes: sealed.bytes, sha256: sealed.sha256, opened: backupSummary(sealed.opened) } }
@@ -40,13 +40,14 @@ const jobs = {
     input: { generation: string | null; activeSessionId: string; training: boolean },
     onRead: () => void,
   ) {
-    const { sessions, settings, training } = await readStored(input.generation)
+    const { sessions, settings, training, matches } = await readStored(input.generation)
     onRead()
     return preparePortableBackupExport(createBackup(
       { ...sessions, activeSessionId: input.activeSessionId },
       settings,
       new Date(),
       input.training ? training : undefined,
+      matches,
     ))
   },
 

@@ -20,6 +20,7 @@ interface Props {
   onNavigate: (destination: PhoneDestination, anchor: HTMLButtonElement) => void
   onOpenSettings: () => void
   onOpenBluetooth?: () => void
+  onOpenLocalMatch?: (anchor?: HTMLElement | null) => void
 }
 
 const icon = (path: ReactNode) => (
@@ -45,7 +46,7 @@ const BLIND_DESTINATION = {
  * Phone navigation: a bottom bar in portrait and a side rail in landscape.
  * Timer and Solves are two panes of the Timer view.
  */
-export function PhoneNav({ view, pane, locked, rail, blindTraining = false, bluetooth, onNavigate, onOpenSettings, onOpenBluetooth }: Props) {
+export function PhoneNav({ view, pane, locked, rail, blindTraining = false, bluetooth, onNavigate, onOpenSettings, onOpenBluetooth, onOpenLocalMatch }: Props) {
   const current: PhoneDestination = view === 'timer' ? pane : view
   const destinations = blindTraining ? [...DESTINATIONS, BLIND_DESTINATION] : DESTINATIONS
   return (
@@ -65,6 +66,24 @@ export function PhoneNav({ view, pane, locked, rail, blindTraining = false, blue
           {destination.label}
         </Button>
       ))}
+      {rail && onOpenLocalMatch ? (
+        <button
+          type="button"
+          className="phone-nav-settings"
+          aria-label="Local match"
+          disabled={locked}
+          data-testid="local-match-nav"
+          title="Two players on one device"
+          onClick={event => onOpenLocalMatch(event.currentTarget)}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="9" cy="8" r="3" />
+            <circle cx="17" cy="9" r="2.5" />
+            <path d="M3 19a6 6 0 0 1 12 0" />
+            <path d="M15 19a4 4 0 0 1 6-3" />
+          </svg>
+        </button>
+      ) : null}
       {rail && bluetooth && onOpenBluetooth ? (
         <button
           type="button"

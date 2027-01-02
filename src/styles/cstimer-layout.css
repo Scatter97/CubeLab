@@ -40,6 +40,30 @@
   --dock-pages: "timer timer timer analytics analytics analytics training training training blind blind blind";
 }
 
+.cstimer-dock.has-multiplayer {
+  --dock-pages: "timer timer timer analytics analytics analytics training training training match match match";
+}
+
+.cstimer-dock.has-blind.has-multiplayer {
+  grid-template-columns: repeat(60, minmax(0, 1fr));
+  --dock-top: "settings settings settings settings settings settings settings settings settings settings settings settings settings settings settings backup backup backup backup backup backup backup backup backup backup backup backup backup backup backup recap recap recap recap recap recap recap recap recap recap recap recap recap recap recap tools tools tools tools tools tools tools tools tools tools tools tools tools tools tools";
+  --dock-pages: "timer timer timer timer timer timer timer timer timer timer timer timer analytics analytics analytics analytics analytics analytics analytics analytics analytics analytics analytics analytics training training training training training training training training training training training training blind blind blind blind blind blind blind blind blind blind blind blind match match match match match match match match match match match match";
+  grid-template-areas: var(--dock-top)
+    "logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo"
+    var(--dock-pages);
+}
+
+.cstimer-dock.has-blind.has-multiplayer.has-bluetooth {
+  --dock-top: "settings settings settings settings settings settings settings settings settings settings backup backup backup backup backup backup backup backup backup backup recap recap recap recap recap recap recap recap recap recap bluetooth bluetooth bluetooth bluetooth bluetooth bluetooth bluetooth bluetooth bluetooth bluetooth tools tools tools tools tools tools tools tools tools tools tools tools tools tools tools tools tools tools tools tools";
+}
+
+.cstimer-dock.has-blind.has-multiplayer.has-goals {
+  grid-template-areas: var(--dock-top)
+    "goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals goals"
+    "logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo logo"
+    var(--dock-pages);
+}
+
 .cstimer-dock.has-bluetooth {
   --dock-top: "settings settings backup backup recap recap bluetooth bluetooth tools tools tools tools";
 }

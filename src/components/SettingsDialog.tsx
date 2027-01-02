@@ -29,6 +29,7 @@ import { AppearanceControls } from './AppearanceControls'
 import { BackgroundPictureSettings } from './BackgroundPictureSettings'
 import { CubeColorSettings } from './CubeColorSettings'
 import { InspectionVoiceSetting } from './InspectionVoiceSetting'
+import { MultiplayerSettings } from './MultiplayerSettings'
 import { PersonalBestSettings } from './PersonalBestSettings'
 import { TagSettings, type TagSettingsProps } from './TagSettings'
 import { SettingRow, SettingSelect, SettingToggle } from './SettingRow'
@@ -277,6 +278,8 @@ interface SettingsDialogProps {
   onReorderColumns?: () => void
   /** Opens the lettering and buffers of the blindfolded tools. */
   onOpenBlindSetup?: () => void
+  /** Incremented when opening Settings directly to Local multiplayer bindings. */
+  focusMultiplayerKey?: number
   open: boolean
   settings: Settings
   storageOk: boolean
@@ -320,6 +323,7 @@ export function SettingsDialog({
   open,
   onReorderColumns,
   onOpenBlindSetup,
+  focusMultiplayerKey = 0,
   settings,
   storageOk,
   sessionCount,
@@ -358,8 +362,16 @@ export function SettingsDialog({
     }
   })
   useEffect(() => {
-    if (open) restoreCategory()
-  }, [open])
+    if (!open) return
+    if (focusMultiplayerKey > 0) {
+      setCategory('timer')
+      requestAnimationFrame(() => {
+        dialogRef.current?.querySelector<HTMLElement>('#settings-local-multiplayer')?.scrollIntoView?.({ block: 'start' })
+      })
+      return
+    }
+    restoreCategory()
+  }, [focusMultiplayerKey, open])
 
   return (
     <dialog
@@ -850,6 +862,8 @@ function SettingsContent({
               onChange={next => onChange({ keyboardShortcuts: next })}
             />
           )}
+
+          <MultiplayerSettings settings={settings} onChange={onChange} />
 
           <section className="settings-section" aria-labelledby="settings-alerts-title">
             <h4 className="settings-subheading" id="settings-alerts-title">Feedback and warnings</h4>

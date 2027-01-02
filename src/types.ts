@@ -406,6 +406,8 @@ export interface Settings {
   pbCard: PersonalBestChoice
   /** Which bests get the celebration and the label with Share. */
   pbCelebration: PersonalBestChoice
+  /** Physical KeyboardEvent.code bindings for Player 1 (left) and Player 2 (right) in Local match. */
+  multiplayerStartKeys: import('./lib/multiplayer/types').MultiplayerStartKeys
 }
 
 /**

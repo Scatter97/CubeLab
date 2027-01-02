@@ -35,3 +35,4 @@
 @import './styles/settings-window.css';   /* Settings window layout and search */
 @import './styles/cstimer-pages.css';     /* csTimer layout for Analytics and Training */
 @import './styles/phone.css';             /* Phone layout */
+@import './styles/multiplayer.css';       /* Local multiplayer match workspace */

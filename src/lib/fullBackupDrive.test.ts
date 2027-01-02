@@ -210,7 +210,7 @@ describe('complete Drive backup', () => {
           id,
           createdAt: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
           deviceLabel: 'Browser abcd',
-          counts: { sessions: 1, solves: index, trainingAttempts: 0 },
+          counts: { sessions: 1, solves: index, trainingAttempts: 0, matches: 0 },
           sha256: 'ab'.repeat(32),
           status: 'complete',
         }),
@@ -349,7 +349,7 @@ describe('publishing a new backup', () => {
         name: fullBackupFileName(id), bytes: new Uint8Array([1, 2, 3]), mimeType: 'application/gzip',
         appProperties: publicationProperties({
           id, createdAt: new Date(Date.UTC(2026, 0, index + 1)).toISOString(), deviceLabel: 'Browser abcd',
-          counts: { sessions: 1, solves: index, trainingAttempts: 0 }, sha256: 'ab'.repeat(32), status: 'complete',
+          counts: { sessions: 1, solves: index, trainingAttempts: 0, matches: 0 }, sha256: 'ab'.repeat(32), status: 'complete',
         }),
       })
     }
