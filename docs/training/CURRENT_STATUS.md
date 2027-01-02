@@ -1,8 +1,8 @@
 # CubeLab Training — Current Status
 
-**2027-01-01 Several goals and a pin (not released)** —
+**2027-01-01 Several goals and a pin (0.45.270101:0)** —
 The Hub's Today panel and the Timer's Today tool hold several goals, one for each event and
-average, each with its own daily mix. **Pin** chooses the one in the top bar. Settings become
+average, each with its own daily mix. **Pin** puts one first and in the top bar. Settings become
 v42; the one goal of older versions carries over, pinned. Training stays at v1. See
 [E23](./PROJECT_MEMORY.md#e23-cross-practice-goals-and-the-daily-mix--2026-12-29).
 

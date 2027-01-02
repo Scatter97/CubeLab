@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.45.270101:0",
+    "title": "Several goals and a pin",
+    "changes": [
+      "You can have several goals at once, one for each event and average, and each has its own daily practice. A solve counts toward every goal it fits. Your current goal stays as it is.",
+      "Pin puts one goal in the top bar and first in the list. If you have only one goal, it is pinned for you, and pressing Pin again takes it out of the top bar.",
+      "As before, the top bar shows a goal only on pages where its practice counts, so a 2×2 goal shows on the Timer but not in Training."
+    ]
+  },
+  {
     "version": "0.44.270101:1",
     "title": "PB stickers behind the time",
     "changes": [
