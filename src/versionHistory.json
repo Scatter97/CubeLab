@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.51.270102:1",
+    "title": "Statistics stay on one line",
+    "changes": [
+      "Times, headings and labels in the Statistics table no longer break onto a second line. When the panel is too narrow for them, the text gets a little smaller instead.",
+      "This also holds while you drag the panel’s width and while you reorder its columns."
+    ]
+  },
+  {
     "version": "0.51.270102:0",
     "title": "Experimental toggle for backup merging",
     "changes": [

@@ -1,9 +1,24 @@
 # CubeLab status
 
-**Updated:** 2027-01-02. Release `0.51.270102:0`. This is the current implementation/verification record
+**Updated:** 2027-01-02. Release `0.51.270102:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Statistics table stays on one line — 2027-01-02 (0.51.270102:1)
+
+The csTimer statistics table wrapped times, headings and labels in the middle of a word when the Times
+column was near its 256 px minimum. Cells no longer wrap. `useStatsTableFit` measures the hidden copy of
+the table at a fixed 100 px font and sets the ems it needs as `--stats-em`; `stats.css` caps the font
+from that and the container width, so a resize needs no new measurement. While the Times width is
+dragged, `TimesWidthHandle` gives the tables their remaining room as `--stats-room`. At the minimum
+width, text is about 10 px for times of one to two minutes and about 8 px for times over 100 minutes.
+No schema changes.
+
+**Verification:** typecheck; lint of the changed folders; Vitest `TimesWidthHandle` and `StatsPanel`
+(32 tests) and `versionHistory`; Chromium `e2e/statistics.spec.ts` csTimer table tests; the two new
+one-line tests also in Firefox, and confirmed to fail on the previous code; `npm run build`. Kept small
+on the owner's request to save CPU. Not run: WebKit and the full Vitest and Playwright suites.
 
 ## Experimental backup merge toggle — 2027-01-02 (0.51.270102:0)
 
