@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.46.270101:1",
+    "title": "Solves count beside the heading",
+    "changes": [
+      "The completed/total solve count now sits right beside Solves instead of drifting toward the middle or the far edge of the heading."
+    ]
+  },
+  {
     "version": "0.46.270101:0",
     "title": "Alg Helper",
     "changes": [

@@ -1,9 +1,23 @@
 # CubeLab status
 
-**Updated:** 2027-01-01. Release `0.46.270101:0`. This is the current implementation/verification record
+**Updated:** 2027-01-01. Release `0.46.270101:1`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Solves heading count spacing — 2027-01-01 (0.46.270101:1)
+
+Owner request: the completed/total solve count (`29 / 29`) sat too far from **Solves**. Adding
+`margin-inline-end: auto` to `.solve-totals` in `src/styles/solves.css` keeps the count right beside
+**Solves** (10 px gap) while pushing **Mean** to the right edge and preserving clean wrapping in narrow
+panels. Added a heading-gap assertion to `e2e/timer-footer.spec.ts`. Sessions, settings and Training
+schemas are unchanged.
+
+**Verification** — typecheck, lint (0 errors), `versionHistory.test.ts` and a production build pass.
+Chromium `timer-footer` and `solve-selection` passed 27 of 27. Screenshots and bounding-box checks in
+headless Chromium confirmed a 10 px gap from **Solves** to `29 / 29` in averages (296 px and 340 px
+sidebar), pace, list and phone (375 px) views. Not run: Firefox, WebKit, the rest of Vitest and the
+rest of the Playwright suite.
 
 ## Alg Helper — 2027-01-01 (0.46.270101:0)
 
