@@ -35,6 +35,8 @@ import {
   setActiveSession,
   setSessionInspection,
   setSessionPreferences,
+  isUntouchedDefaultSession,
+  setSessionAlgHelper,
   setSessionUnofficial,
   setSolveComment,
   setSolveTag,
@@ -1581,6 +1583,35 @@ describe('splitting sessions', () => {
       'transfer-1',
       'transfer-2',
     ])
+  })
+})
+
+describe('Alg Helper text', () => {
+  const start = () => createSession(data(), 'Other', { id: 'other' })!.data
+
+  it('belongs to one session, and empty text removes it', () => {
+    const typed = setSessionAlgHelper(start(), 'session-1', "  R U R'\n\nF2 ", 50)
+    expect(typed.sessions.map((session) => session.algHelper)).toEqual(["R U R'\n\nF2", undefined])
+    expect(typed.sessions[0]!.updatedAt).toBe(50)
+    expect(setSessionAlgHelper(typed, 'session-1', "R U R'\n\nF2")).toBe(typed)
+    expect(setSessionAlgHelper(typed, 'missing', 'x')).toBe(typed)
+    expect(setSessionAlgHelper(typed, 'session-1', ' ').sessions[0]).not.toHaveProperty('algHelper')
+    expect(setSessionAlgHelper(typed, 'session-1', 'x'.repeat(6_000)).sessions[0]!.algHelper).toHaveLength(5_000)
+  })
+
+  it('keeps the placeholder session once something is typed', () => {
+    const placeholder = { id: 'p', name: 'Session 1', createdAt: 1, updatedAt: 1, solves: [] }
+    const before = isUntouchedDefaultSession(placeholder)
+    expect(isUntouchedDefaultSession({ ...placeholder, algHelper: 'R' })).toBe(false)
+    expect(before).toBe(true)
+  })
+
+  it('moves along when its session is merged into another', () => {
+    const typed = ['session-1', 'other'].reduce((all, id) => setSessionAlgHelper(all, id, `for ${id}`), start())
+    expect(mergeSessions(typed, 'session-1', ['other'])?.sessions.map((session) => session.algHelper)).toEqual(['for session-1\nfor other'])
+    const same = ['session-1', 'other'].reduce((all, id) => setSessionAlgHelper(all, id, 'same'), start())
+    expect(mergeSessions(same, 'session-1', ['other'])?.sessions[0]!.algHelper).toBe('same')
+    expect(mergeSessions(start(), 'session-1', ['other'])?.sessions[0]).not.toHaveProperty('algHelper')
   })
 })
 

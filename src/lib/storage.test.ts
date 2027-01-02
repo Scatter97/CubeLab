@@ -1518,7 +1518,7 @@ describe('solve tags schema v10', () => {
     const storage = new MemoryStorage()
     const data = sessionsData({ sessions: [session({ solves: [tagged] })] })
     expect(saveSessions(data, storage)).toBe(true)
-    expect(JSON.parse(storage.getItem(SESSIONS_STORAGE_KEY)!).version).toBe(10)
+    expect(JSON.parse(storage.getItem(SESSIONS_STORAGE_KEY)!).version).toBe(SESSIONS_VERSION)
     expect(loadSessions(storage)).toEqual(data)
   })
 
@@ -1530,6 +1530,29 @@ describe('solve tags schema v10', () => {
 
   it('keeps the readable tags of a solve', () => {
     expect(load({ ...solve(), tags: ['  a   b ', 3, 'A B', 'a b', 'c'] })[0]!.tags).toEqual(['a b', 'A B', 'c'])
+  })
+})
+
+describe('Alg Helper schema v11', () => {
+  const load = (value: unknown, version = 11) => {
+    const storage = new MemoryStorage()
+    storage.seed(SESSIONS_STORAGE_KEY, JSON.stringify({ version, ...sessionsData({ sessions: [value as Session] }) }))
+    return loadSessions(storage).sessions[0]!
+  }
+
+  it('reads v10 sessions unchanged and keeps each text with its own session', () => {
+    expect(load(session(), 10)).toEqual(session())
+    const storage = new MemoryStorage()
+    const data = sessionsData({ sessions: [session({ algHelper: "T: R U R'\nSune" }), session({ id: 'other' })] })
+    expect(saveSessions(data, storage)).toBe(true)
+    expect(JSON.parse(storage.getItem(SESSIONS_STORAGE_KEY)!).version).toBe(11)
+    expect(loadSessions(storage)).toEqual(data)
+  })
+
+  it.each([7, null, {}, ['a'], '', ' \n '])('keeps a session whose text is %j', (algHelper) => {
+    const loaded = load({ ...session(), algHelper })
+    expect(loaded).toEqual(session())
+    expect(loaded).not.toHaveProperty('algHelper')
   })
 })
 

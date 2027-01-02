@@ -35,6 +35,13 @@ describe('tool panel arrangement', () => {
     ])
   })
 
+  it('starts Alg Helper above the time, whichever panel holds it', () => {
+    const open: OpenToolPanel[] = [{ slot: 0, tool: 'drawScramble' }, { slot: 3, tool: 'algHelper' }]
+    expect(arrangeToolPanels(open, {}, area(1000, 700)).get(3)).toEqual(box(310, 12, 380, 140))
+    expect(arrangeToolPanels(open, {}, { ...area(1000, 700), above: { center: 520, top: 190, bottom: 320 } }).get(3)).toEqual(box(330, 190, 380, 130))
+    expect(arrangeToolPanels([open[1]!], {}, area(300, 400, true)).get(3)).toEqual(box(12, 12, 276, 140))
+  })
+
   it('keeps every free saved place exactly', () => {
     const layouts = { 0: box(0, 0), 1: box(200, 0, 200, 220), 2: box(400, 300, 300, 250) }
     const placed = arrangeToolPanels(panels(3), layouts, area(1000, 700))
@@ -105,6 +112,7 @@ describe('tool panels that may overlap', () => {
     const all = arrangeToolPanels(panels(TOOL_OPTIONS.length), {}, area(1000, 700), [], true)
     expect(all.size).toBe(TOOL_OPTIONS.length)
     for (const [slot, { y }] of all) {
+      if (TOOL_OPTIONS[slot]!.id === 'algHelper') continue
       const below = all.get(slot - 2)
       if (below) expect(below.y - y).toBeGreaterThan(20)
       if (below) expect(toolPanelLayer(slot)).toBeLessThan(toolPanelLayer(slot - 2))

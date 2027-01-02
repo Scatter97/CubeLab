@@ -47,7 +47,7 @@ async function selectTool(page: import('@playwright/test').Page, name: string) {
 test('tool panel offers the csTimer-style extras without arming the timer', async ({ page, browserName }) => {
   await waitForApp(page)
   await page.getByTestId('tool-select-button').click()
-  await expect(page.getByRole('menuitemradio')).toHaveCount(15)
+  await expect(page.getByRole('menuitemradio')).toHaveCount(16)
   await page.keyboard.press('Escape')
 
   await selectTool(page, 'Confirm Time')

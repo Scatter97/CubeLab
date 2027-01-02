@@ -206,7 +206,9 @@ including interaction rules, settings defaults, session overrides and persistenc
   **Confirm Time** sets the latest solve to OK, +2 or DNF with three large
   buttons; **Add Comment** is a small box for the latest solve's comment, and with
   it open you can just start typing; **Add Tags** is a small panel that adds and
-  removes the latest solve's tags; **Statistics** summarizes the session, keeps an all-DNF
+  removes the latest solve's tags; **Alg Helper** is a text box for the algs you need,
+  which opens above the time, stays there when the timer fills the screen, and has
+  its own text in each session; **Statistics** summarizes the session, keeps an all-DNF
   session visible with its real counts and unavailable time metrics, and uses
   only valid times for time statistics; **Time Distribution** shows each occupied
   range in seconds, its count and **Streak/Total**. For example, 77/7,183
@@ -1032,6 +1034,7 @@ and wider).
 | Adjust the Time Trend Auto cutoff | Open **Settings → Statistics → Time Trend preferences** and choose **Gentle**, **Standard**, or **Strong** |
 | Confirm the latest solve | Select **Function → Confirm Time**, then choose **OK**, **+2** or **DNF** |
 | Comment on the latest solve | Select **Function → Add Comment** and, with the timer stopped, start typing; <kbd>Enter</kbd> or <kbd>Escape</kbd> saves and gives <kbd>Space</kbd> back to the timer. With **Add solves by → Typing**, click the box first |
+| Keep algs above the timer | Select **Function → Alg Helper** and type them, one on each line. <kbd>Escape</kbd> gives <kbd>Space</kbd> back to the timer |
 | Tag the latest solve | Select **Function → Add Tags**, then press a tag, or **+** to type a new one. <kbd>Enter</kbd> or <kbd>Escape</kbd> adds it and gives <kbd>Space</kbd> back to the timer |
 | Review session statistics or distribution | Select **Function → Statistics**, **Time Distribution**, **Daily Statistics**, or **Heat Map** |
 | Share scrambles with a seed | Select **Function → Seeded Scrambles**, enter a seed and press **Start**. **Copy** gives the code to share, and **Stop** returns to random scrambles |

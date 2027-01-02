@@ -25,6 +25,7 @@ import { normalizeStoredEvent } from './events'
 import { parseTags } from './solveTags'
 import {
   DEFAULT_SESSION_NAME,
+  MAX_ALG_HELPER_LENGTH,
   MAX_SOLVE_COMMENT_LENGTH,
   normalizeSessionName,
   sortSessionsByOrder,
@@ -41,7 +42,7 @@ export const SOLVES_STORAGE_KEY = 'cubelab:solves:v1'
 export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
-export const SESSIONS_VERSION = 10
+export const SESSIONS_VERSION = 11
 export const SETTINGS_STORAGE_VERSION = 42
 
 export interface StorageLike {
@@ -329,6 +330,10 @@ function parseSession(value: unknown): Session | null {
     ...(phases ? { phases } : {}),
     // v1–7 had no unofficial sessions. Absent means official.
     ...(value.unofficial === true ? { unofficial: true } : {}),
+    // v1–10 had no Alg Helper text. Unreadable text is left out; the session stays.
+    ...(typeof value.algHelper === 'string' && value.algHelper.trim()
+      ? { algHelper: value.algHelper.slice(0, MAX_ALG_HELPER_LENGTH) }
+      : {}),
     event:
       value.event === undefined
         ? '333'

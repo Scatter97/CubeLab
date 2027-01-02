@@ -32,6 +32,7 @@ import {
   renameSession as renameSessionInData,
   restoreSolve as restoreSolveInData,
   setActiveSession as setActiveSessionInData,
+  setSessionAlgHelper as setSessionAlgHelperInData,
   setSessionInspection as setSessionInspectionInData,
   setSessionPreferences as setSessionPreferencesInData,
   setSessionUnofficial as setSessionUnofficialInData,
@@ -93,6 +94,8 @@ export interface UseSessionsResult {
   undoTagRename: (changes: readonly TagChange[]) => boolean | Promise<boolean>
   setInspection: (id: string, enabled: boolean | undefined) => void
   setUnofficial: (id: string, unofficial: boolean) => void
+  /** Shows the text at once and keeps a recovery copy until it is saved. */
+  setAlgHelper: (id: string, text: string) => void
   setPreferences: (id: string, changes: Partial<SessionPreferences>) => void
   deleteSolve: (id: string) => RemovedSolve | null | Promise<RemovedSolve | null>
   deleteSolves: (ids: readonly string[]) => RemovedSolve[] | null | Promise<RemovedSolve[] | null>
@@ -632,6 +635,13 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     [commitEdit],
   )
 
+  const setAlgHelper = useCallback(
+    (id: string, text: string) => {
+      commitEdit((current) => setSessionAlgHelperInData(current, id, text))
+    },
+    [commitEdit],
+  )
+
   const setPreferences = useCallback(
     (id: string, changes: Partial<SessionPreferences>) => {
       commitEdit((current) =>
@@ -995,6 +1005,7 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
     undoTagRename,
     setInspection,
     setUnofficial,
+    setAlgHelper,
     setPreferences,
     deleteSolve,
     deleteSolves,

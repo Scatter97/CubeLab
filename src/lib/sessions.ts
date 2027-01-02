@@ -29,6 +29,8 @@ import {
 
 export { MAX_SESSION_NAME_LENGTH, normalizeSessionName } from './sessionNames'
 export const MAX_SOLVE_COMMENT_LENGTH = 500
+/** Room for a few hundred algorithms in one session's Alg Helper. */
+export const MAX_ALG_HELPER_LENGTH = 5_000
 export const DEFAULT_SESSION_NAME = 'Session 1'
 
 export interface SessionNameCandidate {
@@ -207,6 +209,7 @@ export function isUntouchedDefaultSession(session: Session): boolean {
     session.competitionFormat === undefined &&
     session.phases === undefined &&
     session.unofficial === undefined &&
+    session.algHelper === undefined &&
     session.solves.length === 0 &&
     session.inspectionEnabled === undefined &&
     !(session.preferences && Object.keys(session.preferences).length > 0) &&
@@ -1034,6 +1037,28 @@ export function setSessionUnofficial(
   }
 }
 
+/** Saves a session's Alg Helper text. Empty text removes it. */
+export function setSessionAlgHelper(
+  data: SessionsData,
+  sessionId: string,
+  text: string,
+  now = Date.now(),
+): SessionsData {
+  const session = data.sessions.find((candidate) => candidate.id === sessionId)
+  const value = text.trim().slice(0, MAX_ALG_HELPER_LENGTH)
+  if (!session || (session.algHelper ?? '') === value) return data
+  return {
+    ...data,
+    sessions: data.sessions.map((candidate) => {
+      if (candidate.id !== sessionId) return candidate
+      const next: Session = { ...candidate, updatedAt: now }
+      if (value) next.algHelper = value
+      else delete next.algHelper
+      return next
+    }),
+  }
+}
+
 export function setSessionInspection(
   data: SessionsData,
   sessionId: string,
@@ -1449,13 +1474,18 @@ export function mergeSessions(
     return right.id.localeCompare(left.id)
   })
 
+  // The sources go away, so what was typed in their Alg Helper moves along.
+  const algHelper = [...new Set([target, ...sources].flatMap((session) => session.algHelper ?? []))]
+    .join('\n')
+    .slice(0, MAX_ALG_HELPER_LENGTH)
+
   let next: SessionsData = {
     ...data,
     activeSessionId: targetId,
     sessions: data.sessions
       .map((session) =>
         session.id === targetId
-          ? { ...session, solves: mergedSolves, updatedAt: now }
+          ? { ...session, ...(algHelper ? { algHelper } : {}), solves: mergedSolves, updatedAt: now }
           : session,
       )
       .filter((session) => !sourceIdSet.has(session.id)),

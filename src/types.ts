@@ -488,6 +488,8 @@ export interface Session {
   phases?: string[]
   /** True keeps every solve in this session out of Analytics. Absent means official. */
   unofficial?: boolean
+  /** What the person typed in the Alg Helper tool. Absent when it is empty. */
+  algHelper?: string
   /** True only for CubeLab's untouched, auto-created local placeholder. */
   isAutoCreatedDefault?: boolean
   /** The WCA puzzle event for every solve in this session. */

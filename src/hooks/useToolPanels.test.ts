@@ -2,6 +2,7 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   CURRENT_TOOL_STORAGE_KEY,
+  TOOL_PANEL_LAYOUT_STORAGE_KEY,
   TOOL_PANEL_OPEN_STORAGE_KEY,
   applyPresentation,
   capturePresentation,
@@ -96,6 +97,26 @@ describe('floating tool panels', () => {
     act(() => result.current.open('metronome'))
     expect(result.current.panels).toHaveLength(1)
     expect(result.current.front).toBe(1)
+  })
+
+  it('gives Alg Helper a place of its own in any panel', () => {
+    const saved = { x: 500, y: 300, width: 220, height: 250 }, moved = { x: 40, y: 20, width: 300, height: 160 }
+    localStorage.setItem(TOOL_PANEL_LAYOUT_STORAGE_KEY, JSON.stringify(saved))
+    const { result, unmount } = renderHook(() => useToolPanels(false))
+    act(() => result.current.add())
+    expect(result.current.layouts[0]).toEqual(saved)
+    act(() => result.current.select(0, 'algHelper'))
+    expect(result.current.layouts[0]).toBeNull()
+    act(() => result.current.place(0, moved, new Map([[0, moved]])))
+    expect(result.current.layouts[0]).toEqual(moved)
+    act(() => result.current.select(0, 'drawScramble'))
+    expect(result.current.layouts[0]).toEqual(saved)
+    expect(JSON.parse(localStorage.getItem(TOOL_PANEL_LAYOUT_STORAGE_KEY)!)).toEqual(saved)
+    unmount()
+    const again = renderHook(() => useToolPanels(false)).result
+    act(() => again.current.add())
+    act(() => again.current.select(1, 'algHelper'))
+    expect(again.current.layouts[1]).toEqual(moved)
   })
 
   it('falls back for retired IDs and invalid visibility without writing on load', () => {

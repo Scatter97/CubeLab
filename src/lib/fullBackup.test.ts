@@ -45,7 +45,7 @@ class MemoryStorage implements StorageLike {
   }
 }
 
-async function sealedFixture(sessionFile = 'sessions-v10.json') {
+async function sealedFixture(sessionFile = 'sessions-v11.json') {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
     [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, sessionFile), 'utf8'),
@@ -167,6 +167,7 @@ describe('complete backup format', () => {
     expect(isFullBackupFileName('cubelab-backup.json')).toBe(false)
     expect(isFullBackupFileName('cubelab-backup-device.json')).toBe(false)
     expect(isFullBackupFileName(`cubelab-training-device-${sealed.opened.id}.json`)).toBe(false)
+    expect(sealed.opened.sessions.sessions.map((session) => session.algHelper)).toEqual([expect.stringMatching(/^T: .+\nSune: /), undefined, undefined])
     expect(sealed.opened.sessions.sessions.map((session) => session.unofficial)).toEqual([true, undefined, undefined])
     expect(sealed.opened.sessions.sessions[2]).toMatchObject({
       kind: 'phased', phases: ['Cross', 'F2L', 'OLL', 'PLL'], solves: [{ phaseSplitsMs: [1500, 8200, 10100] }],
@@ -225,6 +226,7 @@ describe('complete backup format', () => {
     ['splits', (session: { solves: Array<Record<string, unknown>> }) => { session.solves[0]!.phaseSplitsMs = [9_000, 8_000, 10_000] }],
     ['phases', (session: Record<string, unknown>) => { session.phases = ['Only'] }],
     ['tags', (session: { solves: Array<Record<string, unknown>> }) => { session.solves[0]!.tags = ['pop', 'pop'] }],
+    ['Alg Helper text', (session: Record<string, unknown>) => { session.algHelper = 'x'.repeat(5_001) }],
   ])('refuses a snapshot whose %s it would have to change', async (_, damage) => {
     const sealed = await sealedFixture()
     if (!sealed.ok) throw new Error(sealed.error)

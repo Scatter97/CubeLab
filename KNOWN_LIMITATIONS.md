@@ -775,6 +775,12 @@ These are current boundaries; dated repair details are in the
   a stray letter struck just before Space can put Space in the comment. Confirm Time does not show phase times, and CubeLab does not store
   reconstructions, so those csTimer fields are not available. Changes use the
   normal solve persistence path.
+- **Alg Helper needs room above the time.** In a very low window, such as a phone held
+  sideways, its panel covers part of the time until it is moved. During a full-screen solve a
+  long list gets smaller letters, down to 12 px; what still does not fit is cut off at the
+  bottom. It is on the Timer page only, not in Training. A new session made by splitting
+  starts empty, and merging sessions joins their texts up to 5,000 characters. An older
+  CubeLab version drops the texts from sessions it saves and refuses a complete backup with them.
 - **Comment edits require a durable write.** A quota failure or a pending
   replacement keeps the typed draft and editor available with failure feedback.
   Comments save after a 500 ms pause in typing and when the editor closes. If the

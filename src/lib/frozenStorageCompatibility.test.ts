@@ -56,7 +56,7 @@ class MemoryStorage implements StorageLike {
   }
 }
 
-describe('frozen sessions fixtures v1–v10', () => {
+describe('frozen sessions fixtures v1–v11', () => {
   for (let version = 1; version <= SESSIONS_VERSION; version += 1) {
     it(`round-trips v${version} without losing identities or solve fields`, () => {
       const raw = readText(`sessions-v${version}.json`)
@@ -67,6 +67,7 @@ describe('frozen sessions fixtures v1–v10', () => {
           solves: Array<Record<string, unknown>>
           competitionFormat?: unknown
           unofficial?: boolean
+          algHelper?: string
           kind?: unknown
           phases?: unknown
           fieldUpdates?: unknown
@@ -90,6 +91,7 @@ describe('frozen sessions fixtures v1–v10', () => {
         const session = first.data.sessions[index]!
         expect(session.id).toBe(fixtureSession.id)
         expect(session.unofficial).toBe(fixtureSession.unofficial)
+        expect(session.algHelper).toBe(fixtureSession.algHelper)
         expect(session.kind).toBe(fixtureSession.kind)
         expect(session.phases).toEqual(fixtureSession.phases)
         expect(session.solves.map((solve) => solve.id)).toEqual(

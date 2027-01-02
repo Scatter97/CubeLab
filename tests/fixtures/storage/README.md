@@ -9,7 +9,7 @@ tests. Do not present them as verified historical samples.
 
 | File | Contract |
 | --- | --- |
-| `sessions-v1.json` … `sessions-v10.json` | Session collection schemas 1–10 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. v9 adds a phased session. v10 adds tags to a solve. |
+| `sessions-v1.json` … `sessions-v11.json` | Session collection schemas 1–11 at `cubelab:sessions:v1`. v7 includes a competition session, ordering and a transfer record. v8 marks a session unofficial. v9 adds a phased session. v10 adds tags to a solve. v11 adds Alg Helper text to a session. |
 | `settings-v1.json` … `settings-v42.json` | Settings schemas 1–42 at `cubelab:settings:v1`. v16 opts into mouse timing. v15 and v16 hide progress bars. v14–v16 opt out of the fullscreen timer. Earlier fixtures default to fullscreen. v19 opts into the merged Timer workspace. v20 selects the csTimer layout. v21 disables all five logo messages. v24 hides the previous-solve difference. v25 hides the ao5 below the timer but keeps the ao12. v26 adds solves by typing. v27 selects the averages Solves panel. v28 hides the running time. v29 draws the averages below the timer on one line. v30 hides the timer footer. v31 enables Timer page type-to-comment. v32 enables experimental UI components. v33 hides the Confirm Time comment box. v34 turns keyboard shortcuts off. v35 chooses two cube colors. v36 has a blind setup with its own lettering, buffers and two words. v37 sets a practice goal. v38 turns the PB card message off and celebrates only an ao5 or ao12. v39 turns the Blindfolded tab off. v40 adds the interface language. v41 lets tool panels overlap. v42 has two practice goals with the second one pinned. |
 | `sessions-v8-practice.json` | Variable cube, multiline relay and Diamond sessions, including csTimer source codes. Synthetic moves are abbreviated. |
 | `sessions-v8-ufo.json` | Retired UFO session with one local and one imported solve. |
@@ -928,3 +928,23 @@ survives, and an older build that opens the data follows it again.
   `fullBackup.test.ts` covers both.
 - Before a downgrade, keep a full export. Older readers reject v42 and leave it unchanged, refuse a
   newer complete backup, and drop the goals from a native one.
+
+## Sessions v11 safety review — Alg Helper text
+
+- Version 11 adds one optional session field, `algHelper`: the text typed in the Alg Helper tool,
+  trimmed and at most 5,000 characters. A session without text has no field. v1–10 data has none
+  and loads unchanged. `sessions-v11.json` freezes a session with two lines.
+- Solves are never read or rewritten for it. Text that cannot be read is left out and the session
+  stays. A session with text no longer counts as the untouched first session, so an import or setup
+  cannot replace it.
+- An edit shows at once and has the same recovery copy as a renamed session, so a reload right after
+  typing keeps it. Two tabs merge it as one field; the later save wins. Splitting leaves it with the
+  source, merging joins the texts, and clearing solves keeps it.
+- The bump makes an older build refuse a v11 envelope. The existing checked migration archives v7 to
+  v10 bytes before writing v11. Tests cover each archive and a failed write that leaves the old bytes
+  in place, and unknown versions are still rejected. IndexedDB stays v1 and its session records carry
+  the field. Settings, Training v1, deletion records and the backup schedule do not change.
+- Native v1 and complete Drive v1 backups carry the text. Older backups have none. A complete backup
+  whose text would have to change is refused. The panel's place is device-local and not in a backup.
+- Export before downgrading. Older builds drop the text from sessions they save and refuse a complete
+  backup that has it. Nothing else is affected.

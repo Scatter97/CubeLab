@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { useToolPanels } from '../hooks/useToolPanels'
 import { arrangeToolPanels, toolPanelLayer, type OpenToolPanel, type ToolPanelArea } from '../lib/toolPanelArrangement'
+import { TOOL_PANEL_GAP } from '../lib/toolPanelLayout'
 import { toolLabel } from '../lib/tools'
 import type { ToolPanelPlace } from './ToolPanel'
 
@@ -10,7 +11,18 @@ const NOTICE_DELAY_MS = 600
 function measure(start: HTMLElement): ToolPanelArea | null {
   const stage = start.parentElement
   if (!stage || stage.clientWidth <= 0 || stage.clientHeight <= 0) return null
+  const { left, top, bottom } = stage.getBoundingClientRect()
+  const time = stage.querySelector('.timer-display')?.getBoundingClientRect()
+  // In the csTimer layout the scramble lies over the top of the stage.
+  const scramble = stage.closest('.workspace')?.querySelector('.scramble-panel')?.getBoundingClientRect()
+  const covered = scramble && scramble.bottom > top && scramble.bottom < bottom ? scramble.bottom - top : 0
   return {
+    above: {
+      center: Math.round(time?.width ? time.left + time.width / 2 - left : stage.clientWidth / 2),
+      top: Math.round(Math.max(start.offsetTop, covered + TOOL_PANEL_GAP)),
+      // The line of the digits has some empty room above them.
+      bottom: Math.round(time?.height ? time.top + time.height * 0.1 - top : stage.clientHeight),
+    },
     stage: { width: stage.clientWidth, height: stage.clientHeight },
     start: { x: start.offsetLeft, y: start.offsetTop, width: start.offsetWidth, height: start.offsetHeight },
     phone: stage.closest('.is-phone') !== null,
@@ -42,6 +54,8 @@ export function ToolPanels({ tools, onNotify, render }: Props) {
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null
     observer?.observe(stage)
     observer?.observe(start)
+    const scramble = stage.closest('.workspace')?.querySelector('.scramble-panel')
+    if (scramble) observer?.observe(scramble)
     window.addEventListener('resize', update)
     return () => {
       observer?.disconnect()

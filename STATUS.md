@@ -5,6 +5,22 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Alg Helper — 2027-01-01
+
+Owner request: a text box for the algs they need, above the time and also while the timer fills the
+screen, with separate text per session that backups carry. It is a tool in the **Function** menu. Sessions
+move to **v11** for the optional `algHelper` text; the safety review is in `tests/fixtures/storage/README.md`.
+`ToolPanels.tsx` measures the free space above the time, and the panel keeps its own saved place
+(`cubelab:toolPanelLayout:v1:algHelper`), so it never opens where another tool was left. In a full-screen
+solve `tools.css` shows only the text, and presses go through it to the timer.
+
+**Verification** — typecheck and lint (0 errors) pass. The full Vitest suite had one failure in 2,991, the
+tool count in `ToolPanel.test.tsx`, corrected and passing. Chromium passes `alg-helper` (6) in all three
+layouts and on a phone, and 58 of 60 tests in 7 neighboring files: one wrongly included this tool and
+passes without it, and the other is the csTimer Training Hub skeleton test known to be 4 px off in the
+cloud container. Looked at in light, dark and the csTimer layout, and on a phone both ways. Not run:
+Firefox, WebKit, the other Playwright specs and a real phone.
+
 ## Several practice goals and a pin — 2027-01-01 (0.45.270101:0)
 
 Owner request: several goals at once, and one pinned to the top bar. `practiceGoals` (settings **v42**)

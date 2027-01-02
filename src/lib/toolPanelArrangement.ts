@@ -23,6 +23,8 @@ export interface ToolPanelArea {
   stage: StageSize
   /** Where panels without a saved place start: clear of Times and the footer. */
   start: ToolPanelLayout
+  /** The middle of the time, and the free space above it. */
+  above?: { center: number; top: number; bottom: number }
   phone: boolean
 }
 
@@ -39,6 +41,9 @@ export type ToolPanelArrangement = ReadonlyMap<number, ToolPanelLayout>
 const PANEL_WIDTH = 220
 const PANEL_MAX_HEIGHT = 250
 const PANEL_FIT_HEIGHT = 200
+/** Alg Helper starts wide enough for most algorithms on one line. */
+const ALG_HELPER_WIDTH = 380
+const ALG_HELPER_HEIGHT = 140
 /** From the wanted size down to the smallest readable one. */
 const SIZE_STEPS = [1, 0.75, 0.5, 0.25, 0] as const
 
@@ -111,12 +116,18 @@ export function limitToolPanelResize(
 const toolPanelRow = (slot: number) => Math.floor(slot / 2)
 
 /**
- * Panels start in the bottom corners, right first, and then above those. Where
+ * Alg Helper starts above the time. Other panels start in the bottom corners, right first, and then above those. Where
  * they may overlap, rows that do not fit are drawn closer together.
  */
 function startLayout({ slot, tool }: OpenToolPanel, rows: number, area: ToolPanelArea, overlap: boolean): ToolPanelLayout {
   const { stage, start, phone } = area
   const minimum = toolPanelMinimum(tool)
+  if (tool === 'algHelper') {
+    const width = Math.max(minimum.width, Math.min(ALG_HELPER_WIDTH, stage.width - 2 * TOOL_PANEL_GAP))
+    const { center, top, bottom } = area.above ?? { center: stage.width / 2, top: start.y, bottom: stage.height }
+    const height = Math.max(minimum.height, Math.min(ALG_HELPER_HEIGHT, Math.floor(bottom - top)))
+    return { x: Math.max(0, Math.round(center - width / 2)), y: Math.round(top), width, height }
+  }
   const bottom = start.y + start.height
   const rowHeight = Math.min(
     start.height,

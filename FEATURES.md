@@ -511,7 +511,7 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   Scramble**, **Seeded Scrambles**, **Time Trend**, **Confirm Time**, **Add Comment**,
   **Add Tags**, **Statistics**, **Time
   Distribution**, **Daily Statistics**, **Heat Map**, **Metronome**,
-  **Scramble Sheet**, **Cross Solver**, **Letter Pairs**, **Today** and, in blindfolded
+  **Scramble Sheet**, **Cross Solver**, **Letter Pairs**, **Today**, **Alg Helper** and, in blindfolded
   sessions, **Memo Check**;
   Draw Scramble is the default when no valid selection is stored. The first Draw
   Scramble open shows an animated 2D net / 3D cube pill switch with a Confirm
@@ -523,8 +523,8 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   constrained to the timer area; saved position/size is committed at the end of
   the gesture.
 - Open state, geometry and the selected tool persist for each panel. Complete
-  Drive backups carry only the first panel. Panels 2–16 use the same local keys
-  with an extra numbered suffix (`:2` to `:16`).
+  Drive backups carry only the first panel. Panels 2–17 use the same local keys
+  with an extra numbered suffix (`:2` to `:17`).
 - Pointer activity inside the panel is isolated from timer gestures.
 - **Daily Statistics** lists the current session's valid solves over total
   attempts, best and mean for each local calendar day.
@@ -559,7 +559,12 @@ Owners: [statistics](src/lib/stats.ts), [trimming](src/lib/averageTrimming.ts),
   stop, and typed time entry. **Enter** or **Escape** leaves the box.
 - **Add Tags** adds and removes the latest solve's tags with the solve menu's editor
   and up to four suggestions. **Enter** or **Escape** in its box adds the tag and closes it.
-- Both open smaller than other tools (120 and 156 px high), can be made larger, are off
+- **Alg Helper** is a text box for the algs you need, up to 5,000 characters. Each session
+  has its own text, which saves by itself and is part of both kinds of backup. It opens
+  above the time whatever panel holds it, and remembers its own place on this device.
+  When the timer fills the screen, only the text stays, centered above the time, and a
+  press on it goes to the timer. **Escape** leaves the box; **Enter** starts a new line.
+- Add Comment and Add Tags open smaller than other tools (120 and 156 px high), can be made larger, are off
   during a solve, and give the keyboard back to the timer.
 - **Metronome** covers csTimer's metronome (tempo, volume, Start/Stop and
   timed "beep at" times) with an interval in place of BPM. The interval

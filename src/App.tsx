@@ -253,6 +253,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     undoTagRename,
     setInspection,
     setUnofficial,
+    setAlgHelper,
     deleteSolve,
     deleteSolves,
     restoreSolve,
@@ -2088,6 +2089,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
                 timeTrendCutoff={settings.timeTrendCutoff}
                 onSetPenalty={handleSetPenalty}
                 onSetComment={handleSetComment}
+                onSetAlgHelper={setAlgHelper}
                 onNotify={handleNotify}
                 today={today}
                 commentRef={commentToolRef}

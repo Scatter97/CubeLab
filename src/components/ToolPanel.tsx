@@ -56,6 +56,7 @@ import {
   DistributionTool,
   StatisticsTool,
 } from './SessionTools'
+import { AlgHelperTool } from './AlgHelperTool'
 import { MetronomeTool } from './MetronomeTool'
 import { ScrambleSheetTool } from './ScrambleSheetTool'
 import { CrossSolverTool } from './CrossSolverTool'
@@ -343,6 +344,7 @@ interface Props {
   timeTrendCutoff?: TimeTrendCutoff
   onSetPenalty?: (id: string, penalty: Penalty) => void
   onSetComment?: (id: string, comment: string) => boolean | Promise<boolean>
+  onSetAlgHelper?: (sessionId: string, text: string) => void
   onNotify?: (message: string) => void
   today?: TodayProps
   /** Add Comment's text box, focused when typing starts elsewhere. */
@@ -372,7 +374,7 @@ export function ToolPanel({
   slot = 0, place, inFront, onActivate, onClose, openTools = [],
   scramble, event, cubeSize, seed, seedNumber = null, mode, onSelectMode, rotate3d = false, activeTool, onSelectTool,
   sessions = [], activeSessionId = '', solves = [], timerActive = false, trimming = DEFAULT_AVERAGE_TRIMMING,
-  timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty, onSetComment, onNotify,
+  timeTrendScale = 'full', timeTrendCutoff = 'balanced', onSetPenalty, onSetComment, onSetAlgHelper, onNotify,
   commentRef, today,
   blindSetup = null, onBlindSetup = ignore, onOpenBlindSetup,
   panelId, title, children, defaultSide = 'right', minimized = false, onToggleMinimized,
@@ -779,6 +781,9 @@ export function ToolPanel({
             onSetComment={onSetComment} onNotify={onNotify} boxRef={waiting ? undefined : commentRef} />
         ) : activeTool === 'tags' ? (
           <TagTool solve={solves[0] ?? null} disabled={timerActive} onNotify={onNotify ?? ignore} />
+        ) : activeTool === 'algHelper' ? (
+          <AlgHelperTool key={activeSessionId} sessionId={activeSessionId} disabled={timerActive} onSave={onSetAlgHelper}
+            text={sessions.find(({ id }) => id === activeSessionId)?.algHelper ?? ''} />
         ) : activeTool === 'statistics' ? (
           <StatisticsTool solves={solves} />
         ) : activeTool === 'distribution' ? (

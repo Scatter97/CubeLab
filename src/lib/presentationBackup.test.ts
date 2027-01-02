@@ -52,7 +52,7 @@ describe('retired tool selections', () => {
     expect(storage.getItem(CURRENT_TOOL_STORAGE_KEY)).toBe('drawScramble')
   })
 
-  it.each(['heatMap', 'scrambleSheet', 'crossSolver', 'seededScrambles', 'memoCheck', 'letterPairs', 'today', 'comment', 'tags'])('carries the %s tool through a backup and restore', (tool) => {
+  it.each(['heatMap', 'scrambleSheet', 'crossSolver', 'seededScrambles', 'memoCheck', 'letterPairs', 'today', 'comment', 'tags', 'algHelper'])('carries the %s tool through a backup and restore', (tool) => {
     const source = new MemoryStorage()
     source.setItem(CURRENT_TOOL_STORAGE_KEY, tool)
     const captured = capturePresentation(source)

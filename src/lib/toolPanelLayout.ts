@@ -53,6 +53,7 @@ const TOOL_MINIMUMS: Partial<Record<CurrentTool, ToolPanelMinimum>> = {
   memoCheck: { width: 210, height: 240 },
   letterPairs: { width: 210, height: 240 },
   today: { width: 210, height: 240 },
+  algHelper: { width: 150, height: 120 },
 }
 
 export function toolPanelMinimum(tool: CurrentTool): ToolPanelMinimum {
@@ -61,7 +62,7 @@ export function toolPanelMinimum(tool: CurrentTool): ToolPanelMinimum {
 
 /** Small tools open at their minimum height instead of the height of the others. */
 export function isCompactTool(tool: CurrentTool): boolean {
-  return tool === 'comment' || tool === 'tags'
+  return tool === 'comment' || tool === 'tags' || tool === 'algHelper'
 }
 
 const LAYOUT_KEYS = ['x', 'y', 'width', 'height'] as const

@@ -15,6 +15,7 @@ export type CurrentTool =
   | 'memoCheck'
   | 'letterPairs'
   | 'today'
+  | 'algHelper'
 
 export interface ToolOption {
   id: CurrentTool
@@ -112,6 +113,11 @@ export const TOOL_OPTIONS: readonly ToolOption[] = [
     id: 'today',
     label: 'Today',
     description: 'Your goals and the practice for today',
+  },
+  {
+    id: 'algHelper',
+    label: 'Alg Helper',
+    description: 'Type the algorithms you need and keep them above the timer',
   },
 ]
 

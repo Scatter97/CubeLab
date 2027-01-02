@@ -7,20 +7,20 @@ export const COMMENT_AUTOSAVE_DELAY_MS = 500
 
 type SaveResult = boolean | Promise<boolean>
 
-const normalize = (value: string) =>
-  value.trim().slice(0, MAX_SOLVE_COMMENT_LENGTH)
-
 /**
  * Comment draft that saves itself: after a pause in typing, and at once on
  * `flush` (blur), when the page is hidden and when the editor goes away.
  * Key the calling component by solve ID; a draft belongs to one solve.
+ * Alg Helper uses it for a session's text, with the session's ID.
  */
 export function useCommentAutosave(
-  solve: Solve,
+  solve: Pick<Solve, 'id' | 'comment'>,
   onSave: ((id: string, comment: string) => SaveResult) | undefined,
   onNotify?: (message: string) => void,
+  maxLength = MAX_SOLVE_COMMENT_LENGTH,
 ) {
   const { id, comment } = solve
+  const normalize = useCallback((value: string) => value.trim().slice(0, maxLength), [maxLength])
   const [draft, setDraftState] = useState(comment)
   const [failed, setFailed] = useState(false)
   const draftRef = useRef(comment)
@@ -44,7 +44,7 @@ export function useCommentAutosave(
     draftRef.current = comment
     // oxlint-disable-next-line react/set-state-in-effect
     setDraftState(comment)
-  }, [comment])
+  }, [comment, normalize])
 
   const flush = useCallback((): SaveResult => {
     window.clearTimeout(timer.current)
@@ -69,7 +69,7 @@ export function useCommentAutosave(
     })
     pending.current = result
     return result
-  }, [id])
+  }, [id, normalize])
 
   const setDraft = useCallback((value: string) => {
     draftRef.current = value

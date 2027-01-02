@@ -745,6 +745,42 @@
 }
 .comment-tool textarea:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
 .comment-tool textarea:disabled { cursor: not-allowed; opacity: 0.5; }
+.alg-helper textarea { font-family: var(--font-mono); overflow-wrap: anywhere; }
+/* Readable while the timer is armed or running; only typing is off. */
+.alg-helper textarea:disabled { opacity: 1; }
+.alg-helper-sheet { display: none; }
+/* While the timer fills the screen only the text stays, above the time. Presses go
+   through it to the timer. Long lists get smaller letters to fit the free space. */
+.is-timer-fullscreen .tool-panel[data-tool='algHelper']:has(.alg-helper-sheet) {
+  --alg-space: calc(50cqh - 0.42 * min(20cqw, 43cqh) - 32px);
+  inset: max(16px, env(safe-area-inset-top)) auto auto 50% !important;
+  width: max-content !important;
+  max-width: calc(100cqw - 24px);
+  height: auto !important;
+  max-height: var(--alg-space);
+  padding: 0;
+  overflow: hidden;
+  visibility: visible;
+  pointer-events: none;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  transform: translateX(-50%);
+  container-type: normal;
+  transition: none;
+}
+.is-timer-fullscreen .tool-panel[data-tool='algHelper'] :is(.scramble-draw-header, .scramble-draw-footer, .scramble-draw-resize, textarea) { display: none; }
+.is-timer-fullscreen .alg-helper-sheet {
+  display: block;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: clamp(12px, min(var(--alg-space) / (var(--lines) * 1.4), (100cqw - 28px) / (var(--longest) * 0.61)), 28px);
+  line-height: 1.4;
+  color: var(--text-soft);
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .comment-tool-error { font-size: 0.62rem; line-height: 1.3; color: var(--danger); }
 .tag-tool { width: 100%; height: 100%; padding: 2px; overflow-y: auto; text-align: left; }
 /* One flow for the solve's tags, the suggestions and +, so they fill each row. */

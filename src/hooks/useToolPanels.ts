@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   CURRENT_TOOL_STORAGE_KEY,
   PRESENTATION_RESTORED_EVENT,
@@ -16,6 +16,15 @@ import {
 } from '../lib/toolPanelArrangement'
 import type { ToolPanelLayout } from '../lib/toolPanelLayout'
 import { loadToolPanelLayout } from './useToolPanelLayout'
+
+/** Alg Helper keeps a place of its own, so it opens above the time in any panel. */
+const ALG_HELPER_LAYOUT_KEY = `${TOOL_PANEL_LAYOUT_STORAGE_KEY}:algHelper`
+
+const algHelperSlot = (panels: readonly Panel[]) => panels.find(panel => panel.tool === 'algHelper')?.slot
+
+function withAlgHelper(layouts: ToolPanelLayouts, slot: number | undefined, place: ToolPanelLayout | null): ToolPanelLayouts {
+  return slot === undefined ? layouts : { ...layouts, [slot]: place }
+}
 
 function read(key: string, slot: number) {
   try {
@@ -71,7 +80,10 @@ export function useToolPanels(
 ) {
   const options = toolOptionsFor(blindSession)
   const [panels, setPanels] = useState(loadPanels)
-  const [layouts, setLayouts] = useState(loadLayouts)
+  const [slotLayouts, setSlotLayouts] = useState(loadLayouts)
+  const [algHelperLayout, setAlgHelperLayout] = useState(() => loadToolPanelLayout(ALG_HELPER_LAYOUT_KEY))
+  const algSlot = algHelperSlot(panels)
+  const layouts = useMemo(() => withAlgHelper(slotLayouts, algSlot, algHelperLayout), [slotLayouts, algSlot, algHelperLayout])
   // Panels that had no room when the person last moved one. They choose last,
   // so that they never push a visible panel away.
   const [last, setLast] = useState<readonly number[]>([])
@@ -84,7 +96,7 @@ export function useToolPanels(
       // A restore on a phone leaves its panels alone, and so their order too.
       if (isPhoneDevice()) return
       setPanels(loadPanels())
-      setLayouts(loadLayouts())
+      setSlotLayouts(loadLayouts())
       setLast([])
       setFront(null)
     }
@@ -100,7 +112,7 @@ export function useToolPanels(
     const area = areaRef.current
     if (!area) return true
     const before = arrangeToolPanels(visible(panels), layouts, area, last, overlap)
-    const after = arrangeToolPanels(visible(next), layouts, area, last.filter(other => other !== slot), overlap)
+    const after = arrangeToolPanels(visible(next), withAlgHelper(slotLayouts, algHelperSlot(next), algHelperLayout), area, last.filter(other => other !== slot), overlap)
     return after.has(slot) && [...before.keys()].every(shownSlot => after.has(shownSlot))
   }
 
@@ -171,7 +183,13 @@ export function useToolPanels(
       }
       setLast(waiting)
     }
-    setLayouts({ ...layouts, ...Object.fromEntries(changed) })
+    const algHelper = algSlot === undefined ? undefined : changed.get(algSlot)
+    if (algSlot !== undefined && algHelper) {
+      changed.delete(algSlot)
+      setAlgHelperLayout(algHelper)
+      write(ALG_HELPER_LAYOUT_KEY, 0, JSON.stringify(algHelper))
+    }
+    setSlotLayouts({ ...slotLayouts, ...Object.fromEntries(changed) })
     for (const [other, rect] of changed) write(TOOL_PANEL_LAYOUT_STORAGE_KEY, other, JSON.stringify(rect))
   }
 
