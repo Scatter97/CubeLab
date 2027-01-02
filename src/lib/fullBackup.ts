@@ -59,6 +59,8 @@ export const MIN_FULL_BACKUP_VERSION = 1
 export const FULL_BACKUP_VERSION = 2
 export const FULL_BACKUP_KEEP = 10
 export const FULL_BACKUP_FILE_PREFIX = 'cubelab-full-backup-'
+/** Google allows 124 bytes for a property's key and value together. Forty characters always fit beside `name`. */
+export const MAX_BACKUP_NAME_LENGTH = 40
 
 export interface FullBackupCounts {
   sessions: number
@@ -94,6 +96,10 @@ export interface ListedFullBackup {
   createdTime: string
   byteSize: number | null
   backupId: string
+  /** The name a person gave it. */
+  label?: string
+  /** Set on the copy a rename saved, so it wins over the file it replaces. */
+  renamedAt?: string
   deviceLabel: string
   sessions: number
   solves: number
@@ -149,6 +155,16 @@ function withoutControlCharacters(value: string): string {
 export function sanitizeDeviceLabel(value: string): string {
   const cleaned = withoutControlCharacters(value).replace(/\s+/g, ' ').trim()
   return (cleaned.length > 0 ? cleaned : 'This browser').slice(0, 80)
+}
+
+/** An empty result means no name. */
+export function sanitizeBackupName(value: string): string {
+  let name = ''
+  for (const character of withoutControlCharacters(value).replace(/\s+/g, ' ').trim()) {
+    if (name.length + character.length > MAX_BACKUP_NAME_LENGTH) break
+    name += character
+  }
+  return name.trim()
 }
 
 export async function sha256Hex(bytes: Uint8Array): Promise<string> {
@@ -661,6 +677,29 @@ export function publicationProperties(input: {
   }
 }
 
+/**
+ * Properties for the named copy of an existing backup. They live beside the
+ * file, so its bytes, ID and checksum stay those of the original. An older
+ * build ignores the three extra fields.
+ */
+export function renamedProperties(
+  original: Record<string, string>,
+  rename: { label: string; createdTime: string; renamedAt: string; status: 'pending' | 'complete' },
+): Record<string, string> {
+  const { name: _previous, ...kept } = original
+  return {
+    ...kept,
+    ...(rename.label ? { name: rename.label } : {}),
+    status: rename.status,
+    originalCreatedTime: rename.createdTime,
+    renamedAt: rename.renamedAt,
+  }
+}
+
+function validTime(value: string | null | undefined): string | undefined {
+  return value && Number.isFinite(Date.parse(value)) ? value : undefined
+}
+
 export function readPublication(file: DriveFile): ListedFullBackup | null {
   const backupId = backupIdFromFileName(file.name)
   const properties = file.appProperties
@@ -674,7 +713,10 @@ export function readPublication(file: DriveFile): ListedFullBackup | null {
   }
   if (properties.backupId?.toLowerCase() !== backupId) return null
   if (!properties.sha256 || !/^[0-9a-f]{64}$/i.test(properties.sha256)) return null
-  if (!file.createdTime || !Number.isFinite(Date.parse(file.createdTime))) return null
+  const renamedAt = validTime(properties.renamedAt)
+  // A renamed copy keeps its place in the list, even if Google dated it today.
+  const createdTime = (renamedAt && validTime(properties.originalCreatedTime)) ?? validTime(file.createdTime)
+  if (!createdTime) return null
   const sessions = Number(properties.sessions)
   const solves = Number(properties.solves)
   const trainingAttempts = Number(properties.trainingAttempts)
@@ -693,12 +735,15 @@ export function readPublication(file: DriveFile): ListedFullBackup | null {
   }
   const deviceLabel = properties.deviceLabel ?? ''
   if (sanitizeDeviceLabel(deviceLabel) !== deviceLabel) return null
+  const label = sanitizeBackupName(properties.name ?? '')
   return {
     fileId: file.id,
     name: file.name,
-    createdTime: file.createdTime,
+    createdTime,
     byteSize: file.size ?? null,
     backupId,
+    ...(label ? { label } : {}),
+    ...(renamedAt ? { renamedAt } : {}),
     deviceLabel,
     sessions,
     solves,
@@ -714,6 +759,32 @@ export function sortFullBackups(backups: readonly ListedFullBackup[]): ListedFul
     if (byTime !== 0) return byTime
     return left.fileId.localeCompare(right.fileId)
   })
+}
+
+/**
+ * A rename saves a named copy, then deletes the original. If that deletion did
+ * not happen, both files hold the same backup: only the last rename counts.
+ */
+export function splitRenamed(backups: readonly ListedFullBackup[]): {
+  current: ListedFullBackup[]
+  replaced: Array<{ backup: ListedFullBackup; by: ListedFullBackup }>
+} {
+  const winners = new Map<string, ListedFullBackup>()
+  const key = (backup: ListedFullBackup) => `${backup.backupId}:${backup.sha256}`
+  for (const backup of backups) {
+    if (!backup.renamedAt) continue
+    const best = winners.get(key(backup))
+    const order = best ? Date.parse(backup.renamedAt) - Date.parse(best.renamedAt!) : 1
+    if (order > 0 || (order === 0 && backup.fileId < best!.fileId)) winners.set(key(backup), backup)
+  }
+  const current: ListedFullBackup[] = []
+  const replaced: Array<{ backup: ListedFullBackup; by: ListedFullBackup }> = []
+  for (const backup of backups) {
+    const by = winners.get(key(backup))
+    if (by && by.fileId !== backup.fileId) replaced.push({ backup, by })
+    else current.push(backup)
+  }
+  return { current, replaced }
 }
 
 /** Newest 10 stay. The protected upload stays even when that temporarily exceeds 10. */

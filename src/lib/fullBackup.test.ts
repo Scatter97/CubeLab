@@ -14,6 +14,8 @@ import {
   selectFullBackupDeletions,
   sortFullBackups,
   type ListedFullBackup,
+  MAX_BACKUP_NAME_LENGTH,
+  sanitizeBackupName,
 } from './fullBackup'
 import { gunzipBytes } from './portableBackup'
 import { canonicalJson } from './repository/blocks'
@@ -549,4 +551,13 @@ describe('complete backup format', () => {
     badCount.counts.matches = 99
     expect((await parseFullBackup(JSON.stringify(badCount))).ok).toBe(false)
   })
+})
+
+it('fits any backup name in a Google Drive property', () => {
+  for (const text of ['x', 'é', '界', '🧊']) {
+    const name = sanitizeBackupName(text.repeat(200))
+    expect(new TextEncoder().encode(`name${name}`).byteLength).toBeLessThanOrEqual(124)
+    expect(name.length).toBe(MAX_BACKUP_NAME_LENGTH)
+  }
+  expect(sanitizeBackupName(' \n\t ')).toBe('')
 })

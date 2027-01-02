@@ -11,11 +11,14 @@ import {
   openSealedFullBackup,
   publicationProperties,
   readPublication,
+  renamedProperties,
+  sanitizeBackupName,
   sanitizeDeviceLabel,
   sealFullBackup,
   selectFullBackupDeletions,
   sha256Hex,
   sortFullBackups,
+  splitRenamed,
   type FullBackupSummary,
   type ListedFullBackup,
   type OpenedFullBackup,
@@ -353,15 +356,31 @@ export async function createSealedBackup(
   return { ok: true, sealed: { ...sealed, opened: backupSummary(sealed.opened), revision: captured.revision } }
 }
 
+function publishedFiles(files: readonly DriveFile[]): ListedFullBackup[] {
+  return files.flatMap((file) => {
+    const published = readPublication(file)
+    return published ? [published] : []
+  })
+}
+
+/** A named copy whose rename stopped before it was checked. */
+function isUnfinishedRename(file: DriveFile): boolean {
+  return file.appProperties?.renamedAt !== undefined && file.appProperties.status === 'pending'
+}
+
 async function findSealedFile(
   transport: BinaryTransport,
   sealed: SealedCloudBackup,
 ): Promise<DriveFile | null> {
   const name = fullBackupFileName(sealed.opened.id)
   const files = await transport.listAppData()
-  const matches = files.filter(
-    (file) => file.name === name || file.appProperties?.backupId?.toLowerCase() === sealed.opened.id,
+  const found = files.filter(
+    (file) => (file.name === name || file.appProperties?.backupId?.toLowerCase() === sealed.opened.id) &&
+      !isUnfinishedRename(file),
   )
+  // A backup renamed elsewhere can still have its original beside it.
+  const { replaced } = splitRenamed(publishedFiles(found))
+  const matches = found.filter((file) => !replaced.some(({ backup }) => backup.fileId === file.id))
   if (matches.length > 1) {
     throw new Error(
       'More than one Google Drive file matches this backup. CubeLab did not overwrite either file.',
@@ -566,12 +585,7 @@ export async function listFullBackups(
 ): Promise<{ ok: true; backups: ListedFullBackup[] } | { ok: false; error: string }> {
   try {
     const files = await binaryTransport(transport).listAppData()
-    const backups = sortFullBackups(
-      files.flatMap((file) => {
-        const published = readPublication(file)
-        return published ? [published] : []
-      }),
-    )
+    const backups = sortFullBackups(splitRenamed(publishedFiles(files)).current)
     return { ok: true, backups }
   } catch (error) {
     return {
@@ -653,10 +667,7 @@ export async function pruneFullBackups(
           : 'Older backups were kept because the file list was incomplete.',
     }
   }
-  const eligible = files.flatMap((file) => {
-    const published = readPublication(file)
-    return published ? [published] : []
-  })
+  const { current: eligible, replaced } = splitRenamed(publishedFiles(files))
   const victims = selectFullBackupDeletions(eligible, protectedFileId)
   const failed: string[] = []
   const removed = new Set<string>()
@@ -676,6 +687,19 @@ export async function pruneFullBackups(
       failed.push(victim.backupId)
     }
   }
+  // Originals that a rename could not delete. Each still has its named copy.
+  for (const { backup, by } of replaced) {
+    try {
+      await deleteReplaced(drive, backup.fileId, by)
+    } catch {
+      failed.push(backup.backupId)
+    }
+  }
+  // Copies left by a rename that was cut off. A day leaves room for one still running elsewhere.
+  for (const file of files) {
+    if (!isUnfinishedRename(file) || !(Date.parse(file.appProperties!.renamedAt!) < Date.now() - 86_400_000)) continue
+    await drive.deleteBackup(file.id).catch(() => undefined)
+  }
   const backups = sortFullBackups(eligible.filter(backup => !removed.has(backup.fileId)))
   if (failed.length === 0) return { ok: true, warning: null, backups }
   return {
@@ -683,6 +707,88 @@ export async function pruneFullBackups(
     backups,
     warning: `The new backup is saved. ${failed.length} older backup${failed.length === 1 ? '' : 's'} could not be removed and will be retried after the next successful backup.`,
   }
+}
+
+/** Deletes a file only while its named copy is complete on Google Drive. */
+async function deleteReplaced(drive: BinaryTransport, fileId: string, by: ListedFullBackup): Promise<void> {
+  const kept = await drive.readFile(by.fileId)
+  const copy = kept && readPublication(kept)
+  if (!copy || copy.backupId !== by.backupId || copy.sha256 !== by.sha256) {
+    throw new Error('The renamed backup could not be confirmed.')
+  }
+  await drive.deleteBackup(fileId)
+}
+
+const NOT_RENAMED = 'The name was not saved, and the original backup was kept.'
+
+/**
+ * Saves the same backup again under a new name, checks it, and only then
+ * deletes the original. An empty name removes the name. Local data is neither
+ * read nor changed. Call inside the Drive lock.
+ */
+export async function renameFullBackup(
+  transport: DriveTransport,
+  backup: ListedFullBackup,
+  name: string,
+): Promise<{ ok: true; backup: ListedFullBackup; warning: string | null } | { ok: false; error: string }> {
+  const label = sanitizeBackupName(name)
+  let drive: BinaryTransport
+  let copy: DriveFile | null = null
+  let saved: ListedFullBackup | null
+  let leftovers: DriveFile[]
+  try {
+    drive = binaryTransport(transport)
+    const files = await drive.listAppData()
+    const original = files.find((file) => file.id === backup.fileId)
+    const published = original && readPublication(original)
+    if (!original?.appProperties || published?.backupId !== backup.backupId || published.sha256 !== backup.sha256) {
+      return { ok: false, error: 'That backup is no longer on Google Drive, so it was not renamed.' }
+    }
+    const sameBackup = files.filter((file) =>
+      file.appProperties?.backupId?.toLowerCase() === backup.backupId &&
+      file.appProperties.sha256?.toLowerCase() === backup.sha256)
+    leftovers = sameBackup.filter((file) => readPublication(file) || isUnfinishedRename(file))
+    // Later than every earlier rename, also when this device's clock is behind.
+    const renamedAt = new Date(Math.max(
+      Date.now(),
+      ...sameBackup.map((file) => (Date.parse(file.appProperties?.renamedAt ?? '') || 0) + 1),
+    )).toISOString()
+    const properties = (status: 'pending' | 'complete') => renamedProperties(original.appProperties!, {
+      label, renamedAt, status, createdTime: published.createdTime,
+    })
+    const bytes = await drive.downloadFileBytes(backup.fileId, MAX_PORTABLE_BACKUP_BYTES)
+    if ((await sha256Hex(bytes)) !== backup.sha256) {
+      return { ok: false, error: `This backup does not match its integrity record. ${NOT_RENAMED}` }
+    }
+    copy = await drive.uploadImmutableFile({
+      name: backup.name,
+      bytes,
+      mimeType: 'application/gzip',
+      appProperties: properties('pending'),
+      // Older builds sort and clean up by this date.
+      createdTime: published.createdTime,
+    })
+    if (copy.sha256Checksum !== backup.sha256 || copy.size !== bytes.byteLength) {
+      if (!sameBytes(await drive.downloadFileBytes(copy.id, MAX_PORTABLE_BACKUP_BYTES), bytes)) {
+        throw new Error('The renamed copy did not match the original.')
+      }
+    }
+    saved = readPublication(await drive.updateFileAppProperties(copy.id, properties('complete')))
+    if (!saved || (saved.label ?? '') !== label) throw new Error('Google Drive did not keep the name.')
+  } catch (error) {
+    // The original is untouched. An unfinished copy is never listed or restored.
+    if (copy) await drive!.deleteBackup(copy.id).catch(() => undefined)
+    return { ok: false, error: `${error instanceof Error ? error.message : 'Google Drive could not be reached.'} ${NOT_RENAMED}` }
+  }
+  let warning: string | null = null
+  for (const file of leftovers) {
+    try {
+      await deleteReplaced(drive, file.id, saved)
+    } catch {
+      warning = 'The name is saved. The original copy could not be removed yet and will be retried after the next successful backup.'
+    }
+  }
+  return { ok: true, backup: saved, warning }
 }
 
 export type InflightInspection =

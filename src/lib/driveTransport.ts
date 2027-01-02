@@ -133,6 +133,8 @@ export interface DriveTransport {
     bytes: Uint8Array
     mimeType: string
     appProperties: Record<string, string>
+    /** Keeps the date of a file this one is a copy of. */
+    createdTime?: string
   }, options?: DriveTransferOptions): Promise<DriveFile>
   downloadFileBytes?(fileId: string, maxBytes: number, options?: DriveTransferOptions): Promise<Uint8Array>
   updateFileAppProperties?(
@@ -1031,6 +1033,7 @@ export function createGoogleDriveTransport(
         name: request.name,
         parents: ['appDataFolder'],
         appProperties: request.appProperties,
+        ...(request.createdTime ? { createdTime: request.createdTime } : {}),
       }
       const boundary = `cubelab-${crypto.randomUUID()}`
       const encoder = new TextEncoder()
@@ -1186,7 +1189,7 @@ export function createMemoryDriveTransport(
     async uploadImmutableFile(request, options) {
       assertActive()
       if (options?.signal?.aborted) throw new DriveTransferError('cancelled')
-      if ([...files.values()].some((file) => file.name === request.name)) {
+      if (!request.createdTime && [...files.values()].some((file) => file.name === request.name)) {
         throw new Error(
           'A Google Drive backup with that name already exists. CubeLab did not overwrite it.',
         )
@@ -1199,7 +1202,7 @@ export function createMemoryDriveTransport(
       const next: MemoryFile = {
         id,
         name: request.name,
-        createdTime: modifiedTime,
+        createdTime: request.createdTime ?? modifiedTime,
         modifiedTime,
         bytes,
         size: bytes.byteLength,

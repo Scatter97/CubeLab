@@ -20,6 +20,7 @@ import {
   listFullBackups,
   pruneFullBackups,
   publishSealedBackup,
+  renameFullBackup,
 } from './fullBackupDrive'
 import { fullBackupFileName, publicationProperties, type ListedFullBackup } from './fullBackup'
 import { BACKUP_SCHEDULE_KEY, loadBackupSchedule } from './backupSchedule'
@@ -473,5 +474,118 @@ describe('publishing a new backup', () => {
     await vi.waitFor(async () => expect(await isStoredInflight(q.repository, q.sealed)).toBe(true))
     expect((await inspectInflight(q.transport, q.repository)).status).not.toBe('recovered')
     expect(await q.repository.readSchedule()).toMatchObject({ pending: 25, sealing: false })
+  })
+})
+
+describe('renaming a backup', () => {
+  async function prepare(count = 2) {
+    const { repository } = await boot()
+    const transport = createMemoryDriveTransport()
+    await transport.connect()
+    for (let index = 0; index < count; index += 1) {
+      const sealed = await createSealedBackup(repository, `Device ${index}`)
+      if (!sealed.ok) throw new Error(sealed.error)
+      expect((await publishSealedBackup(transport, repository, sealed.sealed)).ok).toBe(true)
+    }
+    const list = async () => {
+      const listed = await listFullBackups(transport)
+      if (!listed.ok) throw new Error(listed.error)
+      return listed.backups
+    }
+    return { repository, transport, list, files: () => transport.__peekRemote!() }
+  }
+
+  it('saves a named copy with the same contents, date and place, then deletes the original', async () => {
+    const p = await prepare()
+    const [latest, older] = await p.list()
+    const order: string[] = []
+    const { updateFileAppProperties: update, deleteBackup: remove } = p.transport
+    p.transport.updateFileAppProperties = (...args) => { order.push('complete'); return update!(...args) }
+    p.transport.deleteBackup = (id) => { order.push(`delete ${id}`); return remove(id) }
+    const renamed = await renameFullBackup(p.transport, older!, '  Before   the comp ')
+    expect(order).toEqual(['complete', `delete ${older!.fileId}`])
+    if (!renamed.ok) throw new Error(renamed.error)
+    expect(renamed.warning).toBeNull()
+    expect(renamed.backup).toMatchObject({
+      label: 'Before the comp', backupId: older!.backupId, sha256: older!.sha256, createdTime: older!.createdTime,
+    })
+    expect(renamed.backup.fileId).not.toBe(older!.fileId)
+    expect(await p.list()).toEqual([latest, renamed.backup])
+    expect(p.files()).toHaveLength(2)
+    expect((await downloadFullBackup(p.transport, renamed.backup)).ok).toBe(true)
+
+    const cleared = await renameFullBackup(p.transport, renamed.backup, ' ')
+    expect(cleared.ok && cleared.backup.label).toBeUndefined()
+    expect((await p.list()).map(backup => backup.backupId)).toEqual([latest!.backupId, older!.backupId])
+  })
+
+  it('keeps the place in the list when Google dates the copy today', async () => {
+    const p = await prepare()
+    const [latest, older] = await p.list()
+    const listFiles = p.transport.listAppData!
+    const renamed = await renameFullBackup(p.transport, older!, 'Old')
+    if (!renamed.ok) throw new Error(renamed.error)
+    p.transport.listAppData = async () => (await listFiles()).map(file =>
+      file.id === renamed.backup.fileId ? { ...file, createdTime: '2099-01-01T00:00:00.000Z' } : file)
+    expect((await p.list()).map(backup => backup.backupId)).toEqual([latest!.backupId, older!.backupId])
+  })
+
+  it.each(['download', 'upload', 'corrupt copy', 'complete', 'lost name'])('keeps the original when it fails at: %s', async (step) => {
+    const p = await prepare(1)
+    const before = p.files()
+    const [backup] = await p.list()
+    const fail = async () => { throw new Error('offline') }
+    const upload = p.transport.uploadImmutableFile!
+    const update = p.transport.updateFileAppProperties!
+    if (step === 'download') p.transport.downloadFileBytes = fail
+    if (step === 'upload') p.transport.uploadImmutableFile = fail
+    if (step === 'corrupt copy') {
+      p.transport.uploadImmutableFile = request => upload({ ...request, bytes: request.bytes.slice(1) })
+    }
+    if (step === 'complete') p.transport.updateFileAppProperties = fail
+    if (step === 'lost name') {
+      p.transport.updateFileAppProperties = (id, { name: _name, ...rest }) => update(id, rest)
+    }
+    const renamed = await renameFullBackup(p.transport, backup!, 'Name')
+    expect(renamed).toMatchObject({ ok: false, error: expect.stringContaining('the original backup was kept') })
+    expect(p.files()).toEqual(before)
+  })
+
+  it('shows one backup when the original could not be deleted, and the next cleanup removes it', async () => {
+    const p = await prepare(1)
+    const [backup] = await p.list()
+    const remove = p.transport.deleteBackup
+    p.transport.deleteBackup = async () => { throw new Error('offline') }
+    const renamed = await renameFullBackup(p.transport, backup!, 'Name')
+    if (!renamed.ok) throw new Error(renamed.error)
+    expect(renamed.warning).toContain('could not be removed yet')
+    expect(p.files()).toHaveLength(2)
+    expect(await p.list()).toEqual([renamed.backup])
+    p.transport.deleteBackup = remove
+    expect(await pruneFullBackups(p.transport, 'another-file')).toMatchObject({ ok: true, warning: null, backups: [renamed.backup] })
+    expect(p.files().map(file => file.id)).toEqual([renamed.backup.fileId])
+  })
+
+  it('never lists a copy that was cut off, and removes it after a day', async () => {
+    const p = await prepare(1)
+    const [backup] = await p.list()
+    const original = p.files()[0]!
+    const leave = (renamedAt: string) => p.transport.uploadImmutableFile!({
+      name: original.name, bytes: new Uint8Array([1]), mimeType: 'application/gzip', createdTime: backup!.createdTime,
+      appProperties: { ...original.appProperties, status: 'pending', renamedAt },
+    })
+    await leave('2020-01-01T00:00:00.000Z')
+    const recent = await leave(new Date().toISOString())
+    expect(await p.list()).toEqual([backup])
+    await pruneFullBackups(p.transport, backup!.fileId)
+    expect(p.files().map(file => file.id).sort()).toEqual([backup!.fileId, recent.id].sort())
+  })
+
+  it('refuses a backup that is gone', async () => {
+    const p = await prepare(1)
+    const [backup] = await p.list()
+    await p.transport.deleteBackup(backup!.fileId)
+    expect(await renameFullBackup(p.transport, backup!, 'Name')).toMatchObject({ ok: false })
+    expect(p.files()).toHaveLength(0)
   })
 })

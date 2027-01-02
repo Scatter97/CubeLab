@@ -68,6 +68,7 @@ export function FullDriveBackupDialog({
   }, [inline, open, refresh])
 
   const account = transport?.accountLabel
+  const rename = { busy, savingId: drive.renamingId, onRename: drive.renameBackup }
   const close = () => {
     if (closeLocked) return
     dialogRef.current?.close()
@@ -202,10 +203,11 @@ export function FullDriveBackupDialog({
       {drive.connected && drive.backupListAvailable && !drive.backups.length && <p className="backup-retention-note">No complete backups yet.</p>}
       {drive.connected && drive.backupListAvailable && latest && (
         <div className="drive-history">
-          <div data-testid="drive-latest"><DriveBackupSummary backup={latest} latest current={latest.backupId === drive.currentBackup?.backupId} /></div>
+          <div data-testid="drive-latest"><DriveBackupSummary key={latest.backupId} backup={latest} latest
+            current={latest.backupId === drive.currentBackup?.backupId} rename={rename} /></div>
           <p>Restoring a backup replaces this browser’s sessions, solves, settings, Training history, and match history.</p>
           {older.length > 0 && (
-            <OlderBackups backups={older} currentId={drive.currentBackup?.backupId} busy={busy} onRequestRestore={drive.requestRestore} />
+            <OlderBackups backups={older} currentId={drive.currentBackup?.backupId} busy={busy} rename={rename} onRequestRestore={drive.requestRestore} />
           )}
         </div>
       )}
@@ -291,7 +293,7 @@ function CurrentBackupLine({ current, backups }: {
   ].filter(Boolean)
   return (
     <p className="backup-current" data-testid="drive-current-backup">
-      <strong>Current backup: {formatWhen(listed?.createdTime ?? current.createdAt)}</strong>
+      <strong>Current backup: {listed?.label ? `${listed.label} · ` : ''}{formatWhen(listed?.createdTime ?? current.createdAt)}</strong>
       {(device || notes.length > 0) && <span>{[device, notes.join(' ')].filter(Boolean).join(' · ')}</span>}
     </p>
   )

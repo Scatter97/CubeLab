@@ -48,7 +48,11 @@ These are current boundaries; dated repair details are in the
   original localStorage bytes, but those bytes are not updated and are not a
   second authority. A newer or unreadable database stays closed. Complete
   backups upload gzip snapshots named `cubelab-full-backup-<uuid>.json.gz`
-  and keep the newest 10 verified files. Clicking **Restore** on a backup opens
+  and keep the newest 10 verified files. Renaming a backup uploads a named copy of
+  the same file and then deletes the original; the two steps are not one
+  transaction. If the deletion fails, only the named copy is listed and the next
+  cleanup removes the other. A named backup is not protected from the limit of 10.
+  Builds before this feature show the backup without its name. Clicking **Restore** on a backup opens
   an explicit confirmation, not a download. Its incoming counts are listed
   metadata checked against the downloaded snapshot before mutation, not an
   exact per-record diff. A successful restore activates a new IndexedDB

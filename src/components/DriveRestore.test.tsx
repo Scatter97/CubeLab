@@ -1222,3 +1222,48 @@ it('merges a Drive backup that shares solves and adds new solves while keeping l
   expect(reopenedIds).toContain('local-only-extra')
   expect(new Set(reopenedIds).size).toBe(reopenedIds.length)
 })
+
+it('renames a backup from its name, with a loading circle until the original is replaced', async () => {
+  const f = await fixture()
+  renderScreen('Settings', f)
+  fireEvent.click(within(await connectionOffer(f)).getByRole('button', { name: 'Restore later' }))
+  fireEvent.click(screen.getByTestId('drive-show-restore'))
+
+  const row = () => screen.getByTestId(`restore-backup-${f.olderId}`).closest('li')!
+  fireEvent.click(within(row()).getByRole('button', { name: /^Rename backup/ }))
+  const input = within(row()).getByRole('textbox', { name: 'Backup name' })
+  expect(input).toHaveFocus()
+  fireEvent.keyDown(input, { key: 'Escape' })
+  expect(within(row()).queryByRole('textbox')).not.toBeInTheDocument()
+  expect(f.upload).not.toHaveBeenCalled()
+
+  // A failure keeps the typed name for another try.
+  f.upload.mockRejectedValueOnce(new Error('offline.'))
+  fireEvent.click(within(row()).getByRole('button', { name: /^Rename backup/ }))
+  fireEvent.change(within(row()).getByRole('textbox'), { target: { value: 'Before comp' } })
+  fireEvent.keyDown(within(row()).getByRole('textbox'), { key: 'Enter' })
+  expect(await screen.findByTestId('drive-backup-error')).toHaveTextContent('the original backup was kept')
+  await waitFor(() => expect(within(row()).getByRole('textbox')).toHaveValue('Before comp'))
+
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  const remove = f.transport.deleteBackup
+  const deleted = vi.spyOn(f.transport, 'deleteBackup').mockImplementation(async id => { await held; await remove(id) })
+  fireEvent.click(within(row()).getByRole('button', { name: 'Save' }))
+  expect(await within(row()).findByTestId('drive-backup-saving')).toBeVisible()
+  expect(screen.getByTestId('drive-restore-latest')).toBeDisabled()
+  await waitFor(() => expect(deleted).toHaveBeenCalledWith(f.olderFileId))
+  await act(async () => { release() })
+  const title = await within(row()).findByRole('button', { name: 'Rename backup Before comp' })
+  await waitFor(() => expect(title).toHaveFocus())
+  expect(screen.getByTestId('drive-backup-status')).toHaveTextContent('Backup renamed.')
+  expect(f.onNotify).toHaveBeenCalledWith('Backup renamed.')
+  expect(f.repository.getSessionsData()).toEqual(f.local)
+  expect(f.transport.__peekRemote!()).toHaveLength(2)
+
+  const { dialog, confirm } = await requestManualRestore(f)
+  expect(within(dialog).getByText('Before comp')).toBeVisible()
+  fireEvent.click(confirm)
+  expect(await screen.findByText('Backup restored.')).toBeVisible()
+  expect(f.repository.getSessionsData()).toEqual(f.original)
+})

@@ -5,6 +5,18 @@ and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
+## Backup names — 2027-01-01 (not released)
+
+A Google Drive backup can be renamed by selecting its name. `renameFullBackup` uploads the same
+verified bytes with `name`, `renamedAt` and `originalCreatedTime` in the file's Drive properties, marks the
+copy complete, then deletes the original. No persisted schema changes: the backup file (v2), its ID
+and its checksum are the same, and older builds ignore the added properties. A copy cut off midway
+is never listed and is deleted by cleanup after a day. Not checked against a real Google account.
+
+**Verification:** typecheck and lint; focused Vitest (`fullBackup`, `fullBackupDrive`, `driveTransport`,
+`DriveRestore`, `Onboarding`); `npm run check:data`; the full unit suite; Chromium `e2e/backup-names.spec.ts`
+(real transport against routed Google answers), `full-backup`, `backup-large`, `backup-merge`, `drive-sign-in`.
+
 ## Backup merging — 2027-01-01 (0.48.270101:0)
 
 Implemented pure, deterministic backup merging in `src/lib/backupMerge.ts` with no schema changes

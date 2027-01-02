@@ -30,6 +30,8 @@ function createDrive() {
     connected: false,
     busy: false,
     backingUp: false,
+    renamingId: null,
+    renameBackup: vi.fn(async () => true),
     reconnecting: false,
     remembered: false,
     error: null,

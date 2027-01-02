@@ -154,7 +154,10 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   `cubelab-full-backup-<uuid>.json.gz` snapshots. Upload only after a committed
   read. Verify every upload before marking it complete: Google's SHA-256 checksum
   and size must match the prepared file. If the checksum is missing or different,
-  download the file and compare its bytes. In Settings and first-run onboarding, a
+  download the file and compare its bytes. Renaming a backup (`renameFullBackup`)
+  uploads the same bytes with the name in the file's Drive properties, verifies the copy and
+  only then deletes the original. The copy keeps the backup ID and the original's date, and
+  `splitRenamed` hides an original that could not be deleted. In Settings and first-run onboarding, a
   backup's Restore button opens a CubeLab confirmation showing current and
   backup counts. Start Fresh and csTimer setup link without prompting to restore. In Settings
   and returning-user setup, a new Google connection with a successful nonempty

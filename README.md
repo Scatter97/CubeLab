@@ -1419,6 +1419,12 @@ missing or different. After that, CubeLab keeps the newest 10 complete backups
 for the account and does not select older `cubelab-backup-*` or
 `cubelab-training-*` files. Those older files are left in the account.
 
+Select a backup's name to rename it, then press Enter or **Save**. A backup without a
+name shows its date. CubeLab saves the same backup again under the new name, checks
+it, and only then deletes the original; a loading circle shows until that is done. If
+a step fails, the original stays. The backup keeps its date and its place in the
+list. An empty name removes the name. Named backups count toward the 10 that are kept.
+
 The **Automatic backup** solve count is **Off** unless you choose **Every 25 solves** or **Every
 100 solves**. The count includes newly saved timer solves, including +2 and
 DNF. It does not count edits, deletions, imports, restores or Training

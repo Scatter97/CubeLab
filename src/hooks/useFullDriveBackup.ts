@@ -39,6 +39,7 @@ import {
   loadOrCreateDeviceLabel,
   publishSealedBackup,
   pruneFullBackups,
+  renameFullBackup,
   saveFullBackupStatus,
   type SealedCloudBackup,
 } from '../lib/fullBackupDrive'
@@ -106,6 +107,8 @@ export function useFullDriveBackup(options: {
   const [connected, setConnected] = useState(() => transport?.isConnected() ?? false)
   const [busy, setBusy] = useState(false)
   const [backingUp, setBackingUp] = useState(false)
+  /** The backup whose new name is being saved. */
+  const [renamingId, setRenamingId] = useState<string | null>(null)
   const [reconnecting, setReconnecting] = useState(false)
   const [remembered, setRemembered] = useState(() => transport?.hasRememberedConnection?.() ?? false)
   const reconnectAttempted = useRef(false)
@@ -601,6 +604,38 @@ export function useFullDriveBackup(options: {
     }
     if (savedFileId) void tidy(savedFileId)
   }, [beginOperation, blockedReason, endOperation, onNotify, readBackups, showStep, startTransfer, tidy, timerStatusRef, transport, waitingSeal])
+
+  /** Saves the backup again under this name, then removes the original. True once the name is saved. */
+  const renameBackup = useCallback(async (backup: ListedFullBackup, name: string): Promise<boolean> => {
+    if (!transport || reviewRef.current) return false
+    if (!transport.isConnected()) {
+      setConnected(false)
+      setError('Connect Google Drive again to rename a backup.')
+      return false
+    }
+    if (!beginOperation()) return false
+    setRenamingId(backup.backupId)
+    setError(null)
+    setMessage(null)
+    try {
+      const renamed = await runWithDriveWriteLock(() => renameFullBackup(transport, backup, name))
+      if (!renamed.ok) {
+        setError(renamed.error)
+        return false
+      }
+      setBackups(previous => sortFullBackups(previous.map(entry => entry.fileId === backup.fileId ? renamed.backup : entry)))
+      const saved = renamed.warning ?? (renamed.backup.label ? 'Backup renamed.' : 'Backup name removed.')
+      setMessage(saved)
+      onNotify(saved)
+      return true
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'The backup could not be renamed.')
+      return false
+    } finally {
+      setRenamingId(null)
+      endOperation()
+    }
+  }, [beginOperation, endOperation, onNotify, transport])
 
   const discardUnfinished = useCallback(async () => {
     const repository = getApplicationRepository()
@@ -1250,6 +1285,8 @@ export function useFullDriveBackup(options: {
     connect,
     disconnect,
     backupNow,
+    renamingId,
+    renameBackup,
     discardUnfinished,
     requestRestore,
     confirmRestore,

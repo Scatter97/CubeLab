@@ -398,7 +398,7 @@ test('Settings offers only earlier snapshots in Older backups', async ({ page })
   const review = page.getByRole('dialog', { name: 'Restore backup?' })
   await expect(review.getByRole('row', { name: /Solves/ }).getByRole('cell')).toHaveText(['1', '0'])
   await review.getByRole('button', { name: 'Cancel' }).click()
-  await expect(older.getByRole('button')).toBeFocused()
+  await expect(older.getByRole('button', { name: 'Restore' })).toBeFocused()
   expect(await settings.locator('.settings-body').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
 })
 
