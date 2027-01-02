@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.46.270101:0",
+    "title": "Alg Helper",
+    "changes": [
+      "Alg Helper is a new tool: a text box for the algs you need. Press the wrench and choose it under Function. It opens above the time, and you can move and resize it.",
+      "When the timer fills the screen, your algs stay above the time. Tapping them still stops the timer.",
+      "Each session has its own algs, and backups include them. Enter starts a new line, and Escape gives Space back to the timer."
+    ]
+  },
+  {
     "version": "0.45.270101:0",
     "title": "Several goals and a pin",
     "changes": [

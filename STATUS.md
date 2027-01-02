@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2027-01-01. Release `0.45.270101:0`. This is the current implementation/verification record
+**Updated:** 2027-01-01. Release `0.46.270101:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Alg Helper — 2027-01-01
+## Alg Helper — 2027-01-01 (0.46.270101:0)
 
 Owner request: a text box for the algs they need, above the time and also while the timer fills the
 screen, with separate text per session that backups carry. It is a tool in the **Function** menu. Sessions
