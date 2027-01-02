@@ -166,7 +166,7 @@ describe('frozen fixtures for events added within v7 and v8', () => {
   })
 })
 
-describe('frozen settings fixtures v1–v43', () => {
+describe('frozen settings fixtures v1–v44', () => {
   for (let version = 1; version <= SETTINGS_STORAGE_VERSION; version += 1) {
     it(`round-trips v${version} with documented defaults`, () => {
       const raw = readText(`settings-v${version}.json`)
@@ -216,6 +216,7 @@ describe('frozen settings fixtures v1–v43', () => {
       expect(first.settings.multiplayerStartKeys).toEqual(
         version >= 43 ? { left: 'KeyF', right: 'KeyJ' } : { left: 'ControlLeft', right: 'ControlRight' },
       )
+      expect(first.settings.experimentalBackupMerge).toBe(version >= 44)
       expect(first.settings.practiceGoals).toEqual(version >= 42 ? fixture.settings.practiceGoals
         : version >= 37 ? [{ ...fixture.settings.practiceGoal as object, pinned: true }] : [])
       expect(first.settings.timerUpdateMode === 'none').toBe(version >= 28)

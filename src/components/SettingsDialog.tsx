@@ -1258,6 +1258,20 @@ function SettingsContent({
             <StorageHealthPanel storageOk={storageOk} />
           </section>
 
+          <section className="settings-section" aria-labelledby="settings-experimental-backup-title">
+            <h4 className="settings-subheading" id="settings-experimental-backup-title">Experimental</h4>
+            <SettingToggle
+              id="experimental-backup-merge"
+              testId="experimental-backup-merge"
+              spaced={false}
+              disabled={backupBusy}
+              label="Backup merge and smart restore (experimental)"
+              description="Adds Merge from file and a merge option when restoring a local backup, and automatically merges overlapping Google Drive restores instead of replacing all local data."
+              keywords="experimental backup merge restore combine deduplicate google drive local file"
+              {...toggle('experimentalBackupMerge')}
+            />
+          </section>
+
           <section aria-label="Advanced data management" data-testid="settings-developer">
             <div className="settings-developer-body">
               <Button

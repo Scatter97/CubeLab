@@ -38,6 +38,7 @@ afterEach(() => {
 function renderSettings(overrides: {
   onReorderColumns?: () => void
   settings?: Settings
+  backupBusy?: boolean
   solveCount?: number
   resetAllDisabledReason?: string | null
   deleteAllSessionsDisabledReason?: string | null
@@ -66,6 +67,7 @@ function renderSettings(overrides: {
       onDrawScrambleRotateChange={vi.fn()}
       onChange={overrides.onChange ?? vi.fn()}
       backupContent={<div>File and Drive actions</div>}
+      backupBusy={overrides.backupBusy}
       onOpenOnboarding={overrides.onOpenOnboarding ?? vi.fn()}
       onRequestResetAllSolveData={
         overrides.onRequestResetAllSolveData ?? vi.fn()
@@ -632,4 +634,24 @@ it('toggles Type to comment and disables it while Add solves by is Typing', () =
   })
   expect(screen.getByTestId('timer-type-to-comment')).toBeDisabled()
   expect(screen.getByText('Unavailable while Add solves by is set to Typing.')).toBeVisible()
+})
+
+it('toggles experimental backup merge in Data & backups, disables while busy, and matches search', () => {
+  const onChange = vi.fn()
+  const view = renderSettings({ onChange })
+  const toggle = screen.getByTestId('experimental-backup-merge')
+  expect(toggle).not.toBeChecked()
+  expect(toggle).toBeEnabled()
+  fireEvent.click(toggle)
+  expect(onChange).toHaveBeenCalledWith({ experimentalBackupMerge: true })
+
+  const search = screen.getByRole('searchbox', { name: 'Search settings' })
+  fireEvent.change(search, { target: { value: 'experimental' } })
+  expect(screen.getByTestId('experimental-backup-merge').closest('[data-search-control]')).not.toBeNull()
+  fireEvent.change(search, { target: { value: 'merge' } })
+  expect(screen.getByTestId('experimental-backup-merge').closest('[data-search-control]')).not.toBeNull()
+  view.unmount()
+
+  renderSettings({ backupBusy: true })
+  expect(screen.getByTestId('experimental-backup-merge')).toBeDisabled()
 })

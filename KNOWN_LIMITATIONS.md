@@ -72,9 +72,11 @@ These are current boundaries; dated repair details are in the
   Backups are prepared in a worker, but confirming a restore of 50,000 solves
   still pauses the page a few times, for up to about 0.12 s each.
   The previous solve and Training merge protocol has been removed from this
-  branch. Explicit backup merging (**Merge from file** and Drive restore
-  auto-merge when a verified backup overlaps local history and adds new
-  records) runs only on user confirmation and never starts an upload. It is
+  branch. Replace-only restore is the default. Explicit backup merging
+  (**Merge from file** and Drive restore auto-merge when a verified backup
+  overlaps local history and adds new records) is off by default behind
+  **Settings → Data & backups → Experimental** (`experimentalBackupMerge`),
+  runs only on user confirmation when enabled, and never starts an upload. It is
   union-only and cannot be undone (export first): deletions made only on the
   other device before its backup was exported are not propagated, and a solve
   whose raw time was edited on a different solve ID will not match by content

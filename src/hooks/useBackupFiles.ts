@@ -28,6 +28,7 @@ interface BackupFileOptions {
   settings: Settings
   trainingController: TrainingController
   matchesData?: MatchesData
+  mergeEnabled?: boolean
   timerStatus: TimerPhase
   commitDurableReplacement: (plan: DurableReplacementPlan) => Promise<boolean>
   restoreHeaderSettingsFocus: () => void
@@ -42,6 +43,7 @@ export function useBackupFiles({
   settings,
   trainingController,
   matchesData,
+  mergeEnabled = false,
   timerStatus,
   commitDurableReplacement,
   restoreHeaderSettingsFocus,
@@ -138,8 +140,10 @@ export function useBackupFiles({
     }
   }, [restoreHeaderSettingsFocus, sessionsData, setSettingsOpen, settings, showToast, timerStatus, trainingController])
 
+  const effectiveImportMode: 'replace' | 'merge' = mergeEnabled ? importMode : 'replace'
+
   const mergePreview = useMemo((): { result: BackupMergeResult | null; error: string | null } | null => {
-    if (!pendingImport || pendingImport.importMode === 'add' || importMode !== 'merge') return null
+    if (!mergeEnabled || !pendingImport || pendingImport.importMode === 'add' || importMode !== 'merge') return null
     const deletionRead = loadLocalDeletionsChecked()
     if (!deletionRead.ok) return { result: null, error: deletionRead.message }
     const trainingDeletions = pendingImport.training ? loadTrainingDeletions() : null
@@ -185,7 +189,7 @@ export function useBackupFiles({
         error: caught instanceof Error ? caught.message : 'The backup could not be merged safely.',
       }
     }
-  }, [importMode, includeDeleted, matchesData, mergeNow, pendingImport, sessionsData, settings, trainingController])
+  }, [importMode, includeDeleted, matchesData, mergeEnabled, mergeNow, pendingImport, sessionsData, settings, trainingController])
 
   const mergeReport: BackupMergeReport | null = mergePreview?.result?.report ?? null
   const mergeError: string | null = mergePreview?.error ?? null
@@ -195,11 +199,11 @@ export function useBackupFiles({
     setDriveOpen(false)
     reviewedRevision.current = getApplicationRepository()?.contentRevision()
     setMergeNow(Date.now())
-    setImportMode(backup.importMode === 'merge' ? 'merge' : 'replace')
+    setImportMode(mergeEnabled && backup.importMode === 'merge' ? 'merge' : 'replace')
     setIncludeDeleted(false)
     setImportChanged(false)
     setPendingImport(backup)
-  }, [setDriveOpen, setSettingsOpen])
+  }, [mergeEnabled, setDriveOpen, setSettingsOpen])
 
   const confirmImport = useCallback(async () => {
     if (!pendingImport) return
@@ -247,7 +251,7 @@ export function useBackupFiles({
       return
     }
 
-    if (importMode === 'merge') {
+    if (mergeEnabled && importMode === 'merge') {
       const deletionRead = loadLocalDeletionsChecked()
       if (!deletionRead.ok) {
         showToast({ message: `Backup merge blocked: ${deletionRead.message}` })
@@ -347,6 +351,7 @@ export function useBackupFiles({
     importMode,
     includeDeleted,
     matchesData,
+    mergeEnabled,
     mergeNow,
     pendingImport,
     sessionsData,
@@ -360,7 +365,7 @@ export function useBackupFiles({
 
   return {
     pendingImport,
-    importMode,
+    importMode: effectiveImportMode,
     setImportMode,
     includeDeleted,
     setIncludeDeleted,

@@ -794,6 +794,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     settings,
     trainingController: training.controller,
     matchesData,
+    mergeEnabled: settings.experimentalBackupMerge,
     timerStatus: timer.state.status,
     commitDurableReplacement,
     restoreHeaderSettingsFocus,
@@ -1681,6 +1682,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     timerStatus: timer.state.status,
     blockedReason: fullBackupBlockedReason,
     modalOpen,
+    mergeOnRestore: settings.experimentalBackupMerge,
     onAdopted: (restored) => {
       deletions.noteReplacedCollection({
         activeSessionId: restored.sessions.activeSessionId,
@@ -1724,14 +1726,16 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           void confirmImport()
         },
         matchesData.matches.length,
-        {
-          mode: importMode,
-          onModeChange: setImportMode,
-          includeDeleted,
-          onIncludeDeletedChange: setIncludeDeleted,
-          report: mergeReport,
-          error: mergeError,
-        },
+        settings.experimentalBackupMerge
+          ? {
+              mode: importMode,
+              onModeChange: setImportMode,
+              includeDeleted,
+              onIncludeDeletedChange: setIncludeDeleted,
+              report: mergeReport,
+              error: mergeError,
+            }
+          : undefined,
       )
     }
     if (convertToPracticeOpen) return confirmConvertToPracticeContent(activeSession.name, confirmConvertToPractice)
@@ -1758,6 +1762,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     mergeReport,
     setImportMode,
     setIncludeDeleted,
+    settings.experimentalBackupMerge,
     matchesData.matches.length,
     savedTrainingData,
     saveTagRename,
@@ -1936,6 +1941,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       trainingIncluded={trainingBackupSnapshot.status === 'ready'}
       trainingExportBlockedReason={trainingBackupSnapshot.status === 'blocked' ? trainingBackupSnapshot.reason : null}
       trainingImportBlockedReason={trainingImportBlockedReason()}
+      mergeEnabled={settings.experimentalBackupMerge}
       onClose={handleCloseDrive}
       onExport={async () => {
         const result = await exportBackup()
@@ -1951,6 +1957,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
           transport={driveTransport}
           drive={driveBackup}
           localBusy={localBackupBusy}
+          mergeOnRestore={settings.experimentalBackupMerge}
           onClose={handleCloseDrive}
         />
       )}
@@ -2606,6 +2613,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
             drive={driveBackup}
             onClose={handleCloseDrive}
             localBusy={localBackupBusy}
+            mergeOnRestore={settings.experimentalBackupMerge}
             localContent={localFiles}
           />
         </Suspense>

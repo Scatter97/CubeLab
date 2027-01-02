@@ -126,6 +126,8 @@ describe('complete backup format', () => {
     delete resealed.data.matches
     expect(resealed.data.settings.multiplayerStartKeys).toEqual({ left: 'ControlLeft', right: 'ControlRight' })
     delete resealed.data.settings.multiplayerStartKeys
+    expect(resealed.data.settings.experimentalBackupMerge).toBe(false)
+    delete resealed.data.settings.experimentalBackupMerge
     expect(resealed.data.settings.timerAverageStyle).toBe('stacked')
     delete resealed.data.settings.timerAverageStyle
     expect(resealed.data.settings.showTimerFooter).toBe(true)

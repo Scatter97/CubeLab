@@ -1971,6 +1971,26 @@ it('still reads and keeps the unused choice of controls', () => {
   expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 31, settings: { experimentalUiComponents: false } })
 })
 
+it('defaults experimentalBackupMerge off and round-trips an explicit opt-in', () => {
+  expect(DEFAULT_SETTINGS.experimentalBackupMerge).toBe(false)
+  const { experimentalBackupMerge: _merge, ...older } = DEFAULT_SETTINGS
+  expect(parseSettingsData(older)).toMatchObject({ experimentalBackupMerge: false })
+  for (const invalid of ['true', 1, null]) {
+    expect(parseSettingsData({ ...DEFAULT_SETTINGS, experimentalBackupMerge: invalid })).toMatchObject({ experimentalBackupMerge: false })
+  }
+  const storage = new MemoryStorage()
+  const chosen = { ...DEFAULT_SETTINGS, experimentalBackupMerge: true }
+  expect(saveSettings(chosen, storage)).toBe(true)
+  expect(loadSettings(storage)).toEqual(chosen)
+  const write = storage.setItem
+  storage.setItem = () => { throw new Error('quota') }
+  expect(saveSettings(DEFAULT_SETTINGS, storage)).toBe(false)
+  storage.setItem = write
+  expect(loadSettings(storage).experimentalBackupMerge).toBe(true)
+  storage.seed(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 43, settings: older }))
+  expect(loadSettingsChecked(storage)).toMatchObject({ ok: true, sourceVersion: 43, settings: { experimentalBackupMerge: false } })
+})
+
 it('migrates solve entry to the timer and keeps an explicit typing choice', () => {
   expect(DEFAULT_SETTINGS.solveEntryMode).toBe('timer')
   const { solveEntryMode: _mode, ...older } = DEFAULT_SETTINGS

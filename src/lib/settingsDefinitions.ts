@@ -297,6 +297,8 @@ const SETTING_DEFINITIONS: SettingDefinitions = {
   skipBlindInspection: toggle(false),
   // Not used since these controls became the only ones. It stays so the record and backups keep their format.
   experimentalUiComponents: toggle(false),
+  // v1–43 had no toggle. Off restores replace-only and hides backup merging.
+  experimentalBackupMerge: toggle(false),
   showTimerDecimalSmall: toggle(false),
   hideEvenTimerSeconds: toggle(false),
   uiZoomPercent: numberBetween(100, 70, 150),

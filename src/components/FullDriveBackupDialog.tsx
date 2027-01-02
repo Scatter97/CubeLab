@@ -30,6 +30,7 @@ export function FullDriveBackupDialog({
   onClose,
   localContent,
   localBusy = false,
+  mergeOnRestore = false,
 }: {
   open: boolean
   inline?: boolean
@@ -38,6 +39,7 @@ export function FullDriveBackupDialog({
   onClose: () => void
   localContent?: ReactNode
   localBusy?: boolean
+  mergeOnRestore?: boolean
 }) {
   const { dialogRef, handleKeyDown } = useModalDialog(open && !inline)
   const panelRef = useRef<HTMLElement>(null)
@@ -226,6 +228,7 @@ export function FullDriveBackupDialog({
     <DriveRestoreDialog
       request={open ? drive.restoreRequest : null}
       transport={transport}
+      mergeOnRestore={mergeOnRestore}
       onCancel={request => {
         if (drive.cancelRestore(request) && request.kind === 'connection') {
           window.requestAnimationFrame(() => latestRef.current?.focus())

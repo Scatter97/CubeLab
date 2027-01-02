@@ -1887,6 +1887,7 @@ export function Onboarding({
     <DriveRestoreDialog
       request={drive.restoreRequest}
       transport={transport}
+      mergeOnRestore={settings.experimentalBackupMerge}
       onCancel={(request, reason) => {
         if (!drive.cancelRestore(request) || request.kind !== 'connection') return
         if (reason === 'button' && draftRef.current?.path === 'returning') onSkip()

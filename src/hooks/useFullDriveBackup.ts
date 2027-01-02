@@ -93,6 +93,8 @@ export function useFullDriveBackup(options: {
   blockedReason: () => string | null
   /** An open dialog. Google's window never opens by itself over one. */
   modalOpen?: boolean
+  /** Automatically merge overlapping Drive restores instead of replacing all local data. */
+  mergeOnRestore?: boolean
   onAdopted: (restored: {
     sessions: SessionsData
     settings: Settings
@@ -141,10 +143,12 @@ export function useFullDriveBackup(options: {
   const offerAfterConnect = useRef(false)
   const blockedReasonRef = useRef(blockedReason)
   const modalOpenRef = useRef(options.modalOpen === true)
+  const mergeOnRestoreRef = useRef(options.mergeOnRestore === true)
   useLayoutEffect(() => {
     blockedReasonRef.current = blockedReason
     modalOpenRef.current = options.modalOpen === true
-  }, [blockedReason, options.modalOpen])
+    mergeOnRestoreRef.current = options.mergeOnRestore === true
+  }, [blockedReason, options.modalOpen, options.mergeOnRestore])
   /** Why the page asks for a click on Sign in, if it does. */
   const [signInNotice, setSignInNotice] = useState<{ reason: 'blocked' | 'account' | 'redirect'; message: string } | null>(null)
   /** A renewal finished. The unfinished upload and the list are read before any backup. */
@@ -736,31 +740,34 @@ export function useFullDriveBackup(options: {
         }
       }
       const incoming = opened
-      const localSettings = repository.settingsSnapshot()
-      const localTraining = repository.readTrainingLoad()
-      const merged = mergeBackupData({
-        primary: {
-          sessions: repository.getSessionsData(),
-          settings: localSettings.ok ? localSettings.settings : incoming.settings,
-          ...(localTraining.ok ? { training: localTraining.data } : {}),
-          matches: repository.getMatchesData(),
-        },
-        incoming: {
-          sessions: incoming.sessions,
-          settings: incoming.settings,
-          training: incoming.training,
-          matches: incoming.matches,
-        },
-        includeDeleted: true,
-        now: Date.now(),
-        editorId: getLocalDeviceId(),
-      })
-      const shouldMerge = merged.report.hasOverlap && merged.report.hasIncomingAdditions
+      let merged: ReturnType<typeof mergeBackupData> | null = null
+      if (mergeOnRestoreRef.current) {
+        const localSettings = repository.settingsSnapshot()
+        const localTraining = repository.readTrainingLoad()
+        merged = mergeBackupData({
+          primary: {
+            sessions: repository.getSessionsData(),
+            settings: localSettings.ok ? localSettings.settings : incoming.settings,
+            ...(localTraining.ok ? { training: localTraining.data } : {}),
+            matches: repository.getMatchesData(),
+          },
+          incoming: {
+            sessions: incoming.sessions,
+            settings: incoming.settings,
+            training: incoming.training,
+            matches: incoming.matches,
+          },
+          includeDeleted: true,
+          now: Date.now(),
+          editorId: getLocalDeviceId(),
+        })
+      }
+      const shouldMerge = merged !== null && merged.report.hasOverlap && merged.report.hasIncomingAdditions
       showStep('replace')
       const replaced = await runWithDriveWriteLock(() => exclusiveActivity(async () => {
         checkReady()
         return repository.replacePortableData(
-          shouldMerge
+          shouldMerge && merged
             ? {
                 sessions: merged.data.sessions,
                 ...(merged.data.training ? { training: merged.data.training } : {}),
@@ -809,7 +816,7 @@ export function useFullDriveBackup(options: {
         })
       }
       setStatus(next)
-      const restoredMessage = shouldMerge
+      const restoredMessage = shouldMerge && merged
         ? (replaced.cleanupWarning ?? formatMergeSummary(merged.report))
         : presentationSaved
           ? (replaced.cleanupWarning ?? 'Backup restored.')

@@ -17,6 +17,7 @@ const COUNT_ROWS: ReadonlyArray<{ label: string; key: keyof FullBackupCounts }> 
 function RestoreReview({
   request,
   transport,
+  mergeOnRestore = false,
   titleId,
   descriptionId,
   onCancel,
@@ -24,6 +25,7 @@ function RestoreReview({
 }: {
   request: DriveRestoreRequest
   transport: DriveTransport | null
+  mergeOnRestore?: boolean
   titleId: string
   descriptionId: string
   onCancel: () => void
@@ -45,8 +47,10 @@ function RestoreReview({
         {choosing
           ? `We found ${request.backups.length} ${request.backups.length === 1 ? 'backup' : 'backups'} in Google Drive. Choose a backup to restore on this device. `
           : ''}
-        <strong>This will replace your local sessions, solves, settings, Training history and match history.</strong>{' '}
-        If this backup shares history with your local data and includes additional solves, Training attempts, or matches, CubeLab merges them without duplicating solves and keeps your settings.
+        <strong>This will replace your local sessions, solves, settings, Training history and match history.</strong>
+        {mergeOnRestore
+          ? ' If this backup shares history with your local data and includes additional solves, Training attempts, or matches, CubeLab merges them without duplicating solves and keeps your settings.'
+          : null}
       </p>
       {choosing ? (
         <fieldset className="drive-restore-choices">
@@ -122,11 +126,13 @@ function RestoreReview({
 export function DriveRestoreDialog({
   request,
   transport,
+  mergeOnRestore = false,
   onCancel,
   onConfirm,
 }: {
   request: DriveRestoreRequest | null
   transport: DriveTransport | null
+  mergeOnRestore?: boolean
   onCancel: (request: DriveRestoreRequest, reason: 'button' | 'dismiss') => void
   onConfirm: (request: DriveRestoreRequest, fileId: string) => void
 }) {
@@ -173,6 +179,7 @@ export function DriveRestoreDialog({
         <RestoreReview
           request={request}
           transport={transport}
+          mergeOnRestore={mergeOnRestore}
           titleId={titleId}
           descriptionId={descriptionId}
           onCancel={() => cancel('button')}

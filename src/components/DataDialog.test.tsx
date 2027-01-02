@@ -49,6 +49,7 @@ function session(id: string, name: string): Session {
 function renderDataDialog(input: {
   embedded?: boolean
   externallyDisabled?: boolean
+  mergeEnabled?: boolean
   sessions?: readonly Session[]
   trainingData?: ReturnType<typeof closedTrainingHistory> | null
   trainingUnreadable?: boolean
@@ -74,6 +75,7 @@ function renderDataDialog(input: {
       }
       trainingExportBlockedReason={input.trainingExportBlockedReason}
       trainingImportBlockedReason={input.trainingImportBlockedReason}
+      mergeEnabled={input.mergeEnabled}
       onClose={vi.fn()}
       onExport={input.onExport ?? (async () => ({ ok: true }))}
       onImport={input.onImport ?? vi.fn()}
@@ -361,15 +363,24 @@ describe('csTimer import preview', () => {
 
 it('exposes direct local actions without a nested modal and blocks them during cloud operations', async () => {
   const onExport = vi.fn(async () => ({ ok: true as const }))
-  const view = renderDataDialog({ embedded: true, onExport })
+  const defaultView = renderDataDialog({ embedded: true, onExport })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByTestId('import-backup')).toBeEnabled()
+  expect(screen.queryByTestId('merge-backup')).toBeNull()
+  expect(screen.getByText('Restoring a CubeLab file replaces local sessions, settings, Training, and match history after confirmation.')).toBeVisible()
+  expect(screen.getByTestId('import-cstimer')).toBeEnabled()
+  defaultView.unmount()
+
+  const view = renderDataDialog({ embedded: true, mergeEnabled: true, onExport })
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(screen.getByTestId('import-backup')).toBeEnabled()
   expect(screen.getByTestId('merge-backup')).toBeEnabled()
+  expect(screen.getByText(/Merge adds missing solves, Training, and matches/)).toBeVisible()
   expect(screen.getByTestId('import-cstimer')).toBeEnabled()
   fireEvent.click(screen.getByTestId('export-backup'))
   await waitFor(() => expect(onExport).toHaveBeenCalledOnce())
   view.unmount()
-  renderDataDialog({ embedded: true, externallyDisabled: true })
+  renderDataDialog({ embedded: true, mergeEnabled: true, externallyDisabled: true })
   for (const id of ['import-backup', 'merge-backup', 'import-cstimer', 'export-backup']) {
     expect(screen.getByTestId(id)).toBeDisabled()
   }
@@ -388,6 +399,7 @@ it('passes importMode merge when selecting a native backup via Merge from file a
   )
   const view = renderDataDialog({
     embedded: true,
+    mergeEnabled: true,
     onImport,
     trainingData: closedTrainingHistory(),
   })
@@ -401,6 +413,7 @@ it('passes importMode merge when selecting a native backup via Merge from file a
   view.unmount()
   const blockedImport = vi.fn()
   renderDataDialog({
+    mergeEnabled: true,
     onImport: blockedImport,
     trainingData: closedTrainingHistory(),
     trainingImportBlockedReason: 'An active Training session is open.',

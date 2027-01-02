@@ -50,7 +50,7 @@ configurable trimmed statistics, the compact Time Trend/PB cards, the lazy
 Analytics dashboard, the Training workspace (cross, F2L, VLS, OLL, PLL, COLL, ZBLL, 1LLL), Local match (two-player local multiplayer with GAN Bluetooth, wired StackMat, keyboard and manual sources), practice goals with a daily mix, floating scramble/chart
 tools, native JSON/checked-gzip backup, additive csTimer import, optional solve
 and Training Drive sync, light/dark/system themes and an offline-capable PWA.
-Sessions use schema **v11**; settings use **v43**; Training remains **v1**; matches use **v1**; IndexedDB `cubelab`, Native Backup and Complete Drive Backup use **v2**. Storage-key
+Sessions use schema **v11**; settings use **v44**; Training remains **v1**; matches use **v1**; IndexedDB `cubelab`, Native Backup and Complete Drive Backup use **v2**. Storage-key
 suffixes remain `v1`; do not confuse key names with payload schema versions.
 
 | Area | Owner |
@@ -193,9 +193,12 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   switch. `src/lib/backupWorker.ts` seals, exports and opens backups, with the
   page as fallback; both run the same checks.
   A restore must never start an upload. A failure before that pointer leaves
-  the previous data in place. Explicit local backup merging (`Merge from file`,
+  the previous data in place. Replace-only restore is the default for local
+  files and Google Drive restores. Explicit local backup merging (`Merge from file`,
   `src/lib/backupMerge.ts`) and Drive restore auto-merge (when a confirmed Drive
-  backup both shares history with local data and adds new records) combine
+  backup both shares history with local data and adds new records) are gated
+  behind **Settings → Data & backups → Experimental** (`experimentalBackupMerge`,
+  default `false`). When enabled, they combine
   sessions/solves, Training v1, and matches v1 without duplicating solves,
   keeping local settings intact and never reviving the retired background cloud
   merge protocol. Solves match by ID first, then one-to-one by

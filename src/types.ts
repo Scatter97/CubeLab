@@ -341,6 +341,8 @@ export interface Settings {
   showConfirmTimeComment: boolean
   /** Not used. It chose the shadcn/ui controls, which are now the only ones. */
   experimentalUiComponents: boolean
+  /** Opt into backup merging for local files and automatic merging on overlapping Google Drive restores. */
+  experimentalBackupMerge: boolean
   showTimerDecimalSmall: boolean
   /** Mask the whole-second digits while the running second is even. */
   hideEvenTimerSeconds: boolean

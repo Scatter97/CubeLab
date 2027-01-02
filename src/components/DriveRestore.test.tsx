@@ -92,24 +92,26 @@ async function fixture() {
 
 type Fixture = Awaited<ReturnType<typeof fixture>>
 
-function renderScreen(entry: string, f: Fixture, connect = true) {
+function renderScreen(entry: string, f: Fixture, connect = true, options: { mergeOnRestore?: boolean } = {}) {
   const settings = f.repository.settingsSnapshot()
   if (!settings.ok) throw new Error(settings.message)
   const localSettings = settings.settings
+  const mergeOnRestore = options.mergeOnRestore ?? false
   function RestoreScreen() {
     const drive = useFullDriveBackup({
       transport: f.transport,
       timerStatus: f.timerStatusRef.current,
       timerStatusRef: f.timerStatusRef,
       blockedReason: () => null,
+      mergeOnRestore,
       onAdopted: f.onAdopted,
       onNotify: f.onNotify,
     })
     if (entry === 'Settings' || entry === 'Homepage') {
-      return <FullDriveBackupDialog open inline={entry === 'Settings'} drive={drive} transport={f.transport} onClose={vi.fn()} localContent={entry === 'Homepage' ? <DataDialog open embedded externallyDisabled={drive.busy || Boolean(drive.restoreRequest)} sessions={f.local.sessions} sessionCount={f.local.sessions.length} solveCount={countSolves(f.local.sessions)} onClose={vi.fn()} onExport={vi.fn()} onImport={vi.fn()}/> : undefined} />
+      return <FullDriveBackupDialog open inline={entry === 'Settings'} drive={drive} transport={f.transport} mergeOnRestore={mergeOnRestore} onClose={vi.fn()} localContent={entry === 'Homepage' ? <DataDialog open embedded externallyDisabled={drive.busy || Boolean(drive.restoreRequest)} sessions={f.local.sessions} sessionCount={f.local.sessions.length} solveCount={countSolves(f.local.sessions)} onClose={vi.fn()} onExport={vi.fn()} onImport={vi.fn()}/> : undefined} />
     }
     return <Onboarding mode="first-run" drive={drive} transport={f.transport}
-      sessionsData={f.local} settings={localSettings}
+      sessionsData={f.local} settings={{ ...localSettings, experimentalBackupMerge: mergeOnRestore }}
       drawScrambleMode="net" onDrawScrambleModeChange={vi.fn()} onChangeSettings={vi.fn()}
       onCommitSetup={f.onCommitSetup} onImportBackup={vi.fn()} onMarkComplete={vi.fn()}
       onSkip={f.onSkip} onClose={vi.fn()} onFinish={vi.fn()} />
@@ -1193,7 +1195,7 @@ it('merges a Drive backup that shares solves and adds new solves while keeping l
   expect(await f.repository.saveSettings({ ...localSettings.settings, holdDurationMs: 777 })).toBe(true)
 
   f.upload.mockClear()
-  renderScreen('Settings', f)
+  renderScreen('Settings', f, true, { mergeOnRestore: true })
   const restoreLatest = await screen.findByTestId('drive-restore-latest')
   await waitFor(() => expect(restoreLatest).toBeEnabled())
   fireEvent.click(restoreLatest)
@@ -1221,6 +1223,62 @@ it('merges a Drive backup that shares solves and adds new solves while keeping l
   expect(reopenedIds).toContain('drive-only-solve')
   expect(reopenedIds).toContain('local-only-extra')
   expect(new Set(reopenedIds).size).toBe(reopenedIds.length)
+})
+
+it('replaces local data without merging by default when restoring an overlapping Drive backup', async () => {
+  const f = await fixture()
+  await f.transport.connect()
+  const baseSession = f.original.sessions[0]!
+  const sharedSolve = baseSession.solves[0]!
+  const driveOnlySolve = { ...sharedSolve, id: 'drive-only-solve', rawMs: 14_321, createdAt: sharedSolve.createdAt + 5_000 }
+  const localOnlySolve = { ...sharedSolve, id: 'local-only-extra', rawMs: 11_222, createdAt: sharedSolve.createdAt + 9_000 }
+
+  // Publish a Drive backup containing sharedSolve + driveOnlySolve and the default holdDurationMs.
+  const baseSettings = f.repository.settingsSnapshot()
+  if (!baseSettings.ok) throw new Error(baseSettings.message)
+  const driveData = {
+    ...f.original,
+    sessions: f.original.sessions.map((session, index) =>
+      index === 0 ? { ...session, solves: [driveOnlySolve, ...session.solves] } : session,
+    ),
+  }
+  expect(await f.repository.saveSessions(driveData)).toBe(true)
+  const backup = await createSealedBackup(f.repository, 'Other PC')
+  if (!backup.ok) throw new Error(backup.error)
+  const published = await publishSealedBackup(f.transport, f.repository, backup.sealed)
+  if (!published.ok) throw new Error(published.error)
+
+  // Diverge local data with sharedSolve + localOnlySolve and a custom holdDurationMs.
+  const localData = {
+    ...f.original,
+    sessions: f.original.sessions.map((session, index) =>
+      index === 0 ? { ...session, solves: [localOnlySolve, ...session.solves] } : session,
+    ),
+  }
+  expect(await f.repository.saveSessions(localData)).toBe(true)
+  expect(await f.repository.saveSettings({ ...baseSettings.settings, holdDurationMs: 777 })).toBe(true)
+
+  f.upload.mockClear()
+  renderScreen('Settings', f)
+  const restoreLatest = await screen.findByTestId('drive-restore-latest')
+  await waitFor(() => expect(restoreLatest).toBeEnabled())
+  fireEvent.click(restoreLatest)
+  const dialog = await screen.findByRole('dialog', { name: 'Restore backup?' })
+  expect(within(dialog).queryByText(/merges them without duplicating solves/)).toBeNull()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Restore backup' }))
+
+  expect(await screen.findByText('Backup restored.')).toBeVisible()
+  expect(f.upload).not.toHaveBeenCalled()
+
+  const adopted = f.repository.getSessionsData()
+  const restoredSolveIds = adopted.sessions[0]!.solves.map((s) => s.id)
+  expect(restoredSolveIds).toContain('drive-only-solve')
+  expect(restoredSolveIds).toContain(sharedSolve.id)
+  expect(restoredSolveIds).not.toContain('local-only-extra')
+  const savedSettings = f.repository.settingsSnapshot()
+  expect(savedSettings.ok && savedSettings.settings.holdDurationMs).toBe(baseSettings.settings.holdDurationMs)
+  expect(screen.getByTestId('drive-current-backup')).toHaveTextContent('Other PC')
+  expect(screen.getByTestId('drive-current-backup')).toHaveTextContent('No changes since this backup.')
 })
 
 it('renames a backup from its name, with a loading circle until the original is replaced', async () => {

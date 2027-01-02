@@ -571,15 +571,17 @@ including interaction rules, settings defaults, session overrides and persistenc
   recovery uses a clearly labelled compatible session instead of mixing events,
   and native/manual backups include the pending solve.
 - **JSON backup, merge, and restore** covering every session, solve, setting,
-  match history, and the available Training history. Imports are validated and
-  replace local data only after explicit confirmation; **Merge from file** (or
-  switching an import confirmation to **Merge into local data**) combines
+  match history, and the available Training history. Imports and Google Drive
+  restores validate and replace local data only after explicit confirmation by
+  default. Turn on **Backup merge and smart restore (experimental)** under
+  **Settings → Data & backups → Experimental** to enable **Merge from file**,
+  switching a local import confirmation to **Merge into local data**, and
+  automatic merging when a confirmed Google Drive restore shares history with
+  your local data and contains new records. When enabled, merging combines
   solves, Training history, and match history without duplicating solves and
   keeps your settings. Solves match by ID first and then one-to-one by event,
   date, raw time, scramble, and phase splits. Large native backups use checked
-  gzip. When you confirm a Google Drive restore whose backup shares history with
-  your local data and also contains new records, CubeLab merges them instead of
-  dropping local-only records and keeps your settings.
+  gzip.
 - The collapsed **Danger Zone** at the bottom of **Data & backups**
   opens to three hold-to-confirm actions: **Reset All Solve Data** removes
   every solve while keeping session names, event assignments, preferences,
