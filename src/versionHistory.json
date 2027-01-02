@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.49.270101:0",
+    "title": "Backup names",
+    "changes": [
+      "You can now name your Google Drive backups. Click a backup’s name (its date until you give it one), type a new name, then press Enter or Save.",
+      "CubeLab saves the backup again under the new name, checks it, and only then deletes the original. A loading circle shows until it is done, and if something fails the original stays.",
+      "A renamed backup keeps its date and its place in the list. Save an empty name to remove it. Named backups still count toward the 10 that are kept."
+    ]
+  },
+  {
     "version": "0.48.270101:0",
     "title": "Backup merging",
     "changes": [

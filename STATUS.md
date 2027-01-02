@@ -1,11 +1,11 @@
 # CubeLab status
 
-**Updated:** 2027-01-01. Release `0.48.270101:0`. This is the current implementation/verification record
+**Updated:** 2027-01-01. Release `0.49.270101:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
 
-## Backup names — 2027-01-01 (not released)
+## Backup names — 2027-01-01 (0.49.270101:0)
 
 A Google Drive backup can be renamed by selecting its name. `renameFullBackup` uploads the same
 verified bytes with `name`, `renamedAt` and `originalCreatedTime` in the file's Drive properties, marks the
