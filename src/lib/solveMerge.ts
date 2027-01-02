@@ -10,6 +10,7 @@ export function solvesEqual(left: Solve, right: Solve): boolean {
     left.event === right.event &&
     left.rawMs === right.rawMs &&
     left.penalty === right.penalty &&
+    left.inspectionPenalty === right.inspectionPenalty &&
     left.scramble === right.scramble &&
     left.comment === right.comment &&
     (left.updatedAt ?? left.createdAt) === (right.updatedAt ?? right.createdAt)
@@ -157,6 +158,15 @@ export function mergeSolveFields(local: Solve, remote: Solve): Solve {
     fieldUpdates[field] = winner === 'local' ? getFieldUpdate(local, field) : getFieldUpdate(remote, field)
   }
 
+  const lockedInspectionPenalty =
+    local.inspectionPenalty === 'dnf' || remote.inspectionPenalty === 'dnf'
+      ? ('dnf' as const)
+      : local.inspectionPenalty === '+2' || remote.inspectionPenalty === '+2'
+        ? ('+2' as const)
+        : undefined
+  if (lockedInspectionPenalty) {
+    values.penalty = lockedInspectionPenalty
+  }
   const importSource = local.importSource ?? remote.importSource
   const round = mergeRoundMembership(local, remote)
   // Splits belong to the time that won. Equal times keep whichever copy has them.
@@ -168,6 +178,7 @@ export function mergeSolveFields(local: Solve, remote: Solve): Solve {
     event,
     rawMs: values.rawMs,
     penalty: values.penalty,
+    ...(lockedInspectionPenalty ? { inspectionPenalty: lockedInspectionPenalty } : {}),
     scramble: values.scramble,
     comment: values.comment,
     createdAt: Math.min(local.createdAt, remote.createdAt),

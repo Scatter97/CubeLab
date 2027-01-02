@@ -4,9 +4,10 @@ import { useHistoryMenu } from '../../hooks/useHistoryMenu'
 import { copyText } from '../../lib/clipboard'
 import { formatRelativeTime, formatSolveTime } from '../../lib/format'
 import { dateTimeAttribute } from '../../lib/dates'
+import { INSPECTION_PENALTY_LOCKED_REASON } from '../../lib/sessions'
 import { trainingCase } from '../../lib/training/catalog/trainingCases'
 import { trainingTime } from '../../lib/training/format'
-import { trainingAttemptMs, trainingPenalty } from '../../lib/training/results'
+import { isTrainingInspectionPenaltyLocked, trainingAttemptMs, trainingPenalty } from '../../lib/training/results'
 import { storedTrainingEstimate } from '../../lib/training/stats'
 import type { TrainingAttempt } from '../../lib/training/types'
 import type { Penalty } from '../../types'
@@ -41,6 +42,7 @@ export const TrainingAttempts = memo(function TrainingAttempts({
     useHistoryMenu(attempts, history.scrollRef, history.captureAnchor, locked)
   const attempt = openMenu?.item
   const penalty = attempt ? trainingPenalty(attempt) : null
+  const attemptPenaltyLocked = isTrainingInspectionPenaltyLocked(attempt)
   const shown = attempt ? formatSolveTime(attempt.rawMs, penalty ?? 'none') : null
   const time = shown ? `${shown.display}${shown.suffix ?? ''}` : ''
   const counted = attempt ? countedTime(attempt) : null
@@ -80,7 +82,9 @@ export const TrainingAttempts = memo(function TrainingAttempts({
               onClick: event => toggleMenu(attempt, event.currentTarget),
             }}
             actions={<PenaltyActions id={attempt.id} penalty={penalty} label={`attempt ${number}`}
-              disabled={locked || penalty === null} onSetPenalty={setPenalty} />}>
+              disabled={locked || penalty === null}
+              lockedReason={isTrainingInspectionPenaltyLocked(attempt) ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
+              onSetPenalty={setPenalty} />}>
             <span className="history-meta">
               <span>#{number}</span><span aria-hidden="true">·</span>
               <time dateTime={dateTimeAttribute(attempt.createdAt)} title={new Date(attempt.createdAt).toLocaleString()}>{formatRelativeTime(attempt.createdAt)}</time>
@@ -105,14 +109,18 @@ export const TrainingAttempts = memo(function TrainingAttempts({
           }}>Delete attempt</HistoryMenuAction>}
         >
           <HistoryMenuAction icon={<span className="solve-menu-action-icon" aria-hidden="true">+2</span>}
-            disabled={penalty === null} onClick={() => {
+            disabled={penalty === null || attemptPenaltyLocked}
+            title={attemptPenaltyLocked ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
+            onClick={() => {
               closeMenu()
               setPenalty(attempt.id, penalty === '+2' ? 'none' : '+2')
             }}>
             {penalty === '+2' ? 'Remove +2 penalty' : 'Add +2 penalty'}
           </HistoryMenuAction>
           <HistoryMenuAction icon={<span className="solve-menu-action-icon" aria-hidden="true">DNF</span>}
-            disabled={penalty === null} onClick={() => {
+            disabled={penalty === null || attemptPenaltyLocked}
+            title={attemptPenaltyLocked ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
+            onClick={() => {
               closeMenu()
               setPenalty(attempt.id, penalty === 'dnf' ? 'none' : 'dnf')
             }}>

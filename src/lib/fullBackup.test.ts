@@ -47,7 +47,7 @@ class MemoryStorage implements StorageLike {
   }
 }
 
-async function sealedFixture(sessionFile = 'sessions-v11.json') {
+async function sealedFixture(sessionFile = 'sessions-v12.json') {
   const idb = createMemoryIdb()
   const storage = new MemoryStorage({
     [SESSIONS_STORAGE_KEY]: readFileSync(join(FIXTURES, sessionFile), 'utf8'),
@@ -191,7 +191,10 @@ describe('complete backup format', () => {
     expect(sealed.opened.sessions.sessions.map((session) => session.algHelper)).toEqual([expect.stringMatching(/^T: .+\nSune: /), undefined, undefined])
     expect(sealed.opened.sessions.sessions.map((session) => session.unofficial)).toEqual([true, undefined, undefined])
     expect(sealed.opened.sessions.sessions[2]).toMatchObject({
-      kind: 'phased', phases: ['Cross', 'F2L', 'OLL', 'PLL'], solves: [{ phaseSplitsMs: [1500, 8200, 10100] }],
+      kind: 'phased', phases: ['Cross', 'F2L', 'OLL', 'PLL'], solves: [{ phaseSplitsMs: [1500, 8200, 10100], inspectionPenalty: '+2' }],
+    })
+    expect(sealed.opened.sessions.sessions[0]!.solves[1]).toMatchObject({
+      id: 'solve-v12-dnf', penalty: 'dnf', inspectionPenalty: 'dnf',
     })
     expect(sealed.opened.sessions.sessions[0]!.solves[0]!.tags).toEqual(['new cube', 'Lockup'])
     expect(sealed.opened.settings.fullscreenTimer).toBe(false)
@@ -247,6 +250,7 @@ describe('complete backup format', () => {
     ['splits', (session: { solves: Array<Record<string, unknown>> }) => { session.solves[0]!.phaseSplitsMs = [9_000, 8_000, 10_000] }],
     ['phases', (session: Record<string, unknown>) => { session.phases = ['Only'] }],
     ['tags', (session: { solves: Array<Record<string, unknown>> }) => { session.solves[0]!.tags = ['pop', 'pop'] }],
+    ['inspection penalty', (session: { solves: Array<Record<string, unknown>> }) => { session.solves[0]!.inspectionPenalty = 'dnf' }],
     ['Alg Helper text', (session: Record<string, unknown>) => { session.algHelper = 'x'.repeat(5_001) }],
   ])('refuses a snapshot whose %s it would have to change', async (_, damage) => {
     const sealed = await sealedFixture()

@@ -173,6 +173,7 @@ function sameSolveRecord(left: Solve, right: Solve): boolean {
     left.event === right.event &&
     left.rawMs === right.rawMs &&
     left.penalty === right.penalty &&
+    left.inspectionPenalty === right.inspectionPenalty &&
     left.scramble === right.scramble &&
     left.comment === right.comment &&
     left.createdAt === right.createdAt &&
@@ -189,6 +190,7 @@ function sameSolveRecord(left: Solve, right: Solve): boolean {
 function sameContentEditableFields(left: Solve, right: Solve): boolean {
   return (
     left.penalty === right.penalty &&
+    left.inspectionPenalty === right.inspectionPenalty &&
     left.comment === right.comment &&
     sameStringArray(left.tags, right.tags) &&
     sameJsonValue(left.importSource, right.importSource)

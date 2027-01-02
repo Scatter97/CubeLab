@@ -65,4 +65,14 @@ describe('PhoneSolveStrip', () => {
     expect(screen.getByText('Your latest solves appear here.')).toBeVisible()
     expect(screen.queryByRole('button')).toBeNull()
   })
+
+  it('disables penalty toggles when the latest solve was penalized from inspection', () => {
+    const locked: Solve = { ...solve(0, 12_560, '+2'), inspectionPenalty: '+2' }
+    const handlers = setup({ solves: [locked, ...solves.slice(1)] })
+    expect(screen.getByRole('button', { name: '+2' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'DNF' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Note' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: '+2' }))
+    expect(handlers.onSetPenalty).not.toHaveBeenCalled()
+  })
 })

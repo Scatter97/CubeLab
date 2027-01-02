@@ -70,6 +70,12 @@ import {
 } from '@/components/ui/popover'
 import { ChevronDownIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import {
+  advanceTypeahead,
+  EMPTY_TYPEAHEAD_STATE,
+  isTypeaheadKey,
+  type TypeaheadState,
+} from '../lib/typeahead'
 import { useLocalDayRefresh } from '../hooks/useLocalDayRefresh'
 import { AppVersion } from './AppVersion'
 import { ResetIcon, SlidersIcon } from './Icons'
@@ -1856,6 +1862,8 @@ export default function AnalyticsPage({
   const [selectedBin, setSelectedBin] = useState<HistogramBin | null>(null)
   const [solveListOpen, setSolveListOpen] = useState(false)
   const [sessionsMenuOpen, setSessionsMenuOpen] = useState(false)
+  const sessionsMenuRef = useRef<HTMLDivElement>(null)
+  const sessionsTypeaheadRef = useRef<TypeaheadState>(EMPTY_TYPEAHEAD_STATE)
   const [histogramIntervalMs, setHistogramIntervalMs] = useState<number | null>(null)
   const [progressSeries, setProgressSeries] = useState<ReadonlySet<string>>(
     () => new Set(['single', 'ao5', 'ao12']),
@@ -2385,7 +2393,13 @@ export default function AnalyticsPage({
 
           <div className="analytics-filter-field analytics-multiselect">
             <span>Sessions</span>
-            <Popover open={sessionsMenuOpen} onOpenChange={setSessionsMenuOpen}>
+            <Popover
+              open={sessionsMenuOpen}
+              onOpenChange={(nextOpen) => {
+                sessionsTypeaheadRef.current = EMPTY_TYPEAHEAD_STATE
+                setSessionsMenuOpen(nextOpen)
+              }}
+            >
               <PopoverTrigger asChild>
                 <Button
                   type="button"
@@ -2406,19 +2420,95 @@ export default function AnalyticsPage({
                 </Button>
               </PopoverTrigger>
               <PopoverContent
+                ref={sessionsMenuRef}
                 id="analytics-session-filter-menu"
                 role="group"
                 aria-label="Session filters"
                 align="start"
                 sideOffset={5}
                 className="shadcn-sessions-popover w-[min(330px,calc(100vw-28px))] max-h-[min(340px,var(--radix-popover-content-available-height))] overflow-y-auto p-1.5"
+                onOpenAutoFocus={(event) => {
+                  event.preventDefault()
+                  sessionsMenuRef.current
+                    ?.querySelector<HTMLElement>('[role="checkbox"]')
+                    ?.focus({ preventScroll: true })
+                }}
                 onEscapeKeyDown={(event) => {
                   event.stopPropagation()
+                }}
+                onKeyDown={(event) => {
+                  const checkboxes = Array.from(
+                    sessionsMenuRef.current?.querySelectorAll<HTMLElement>(
+                      '[role="checkbox"]',
+                    ) ?? [],
+                  )
+                  const current =
+                    event.target instanceof Element
+                      ? event.target.closest<HTMLElement>('[role="checkbox"]')
+                      : null
+                  const index = current ? checkboxes.indexOf(current) : -1
+                  if (
+                    checkboxes.length > 0 &&
+                    (event.key === 'ArrowDown' ||
+                      event.key === 'ArrowUp' ||
+                      event.key === 'Home' ||
+                      event.key === 'End')
+                  ) {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    sessionsTypeaheadRef.current = EMPTY_TYPEAHEAD_STATE
+                    let next = index
+                    if (event.key === 'ArrowDown')
+                      next = index < 0 ? 0 : (index + 1) % checkboxes.length
+                    else if (event.key === 'ArrowUp')
+                      next =
+                        index < 0
+                          ? checkboxes.length - 1
+                          : (index - 1 + checkboxes.length) % checkboxes.length
+                    else if (event.key === 'Home') next = 0
+                    else next = checkboxes.length - 1
+                    const target = checkboxes[next]
+                    if (target) {
+                      target.focus({ preventScroll: true })
+                      target
+                        .closest('.analytics-multiselect-row')
+                        ?.scrollIntoView?.({ block: 'nearest' })
+                    }
+                    return
+                  }
+                  const now = Date.now()
+                  if (
+                    isTypeaheadKey(
+                      event.nativeEvent,
+                      sessionsTypeaheadRef.current,
+                      now,
+                    )
+                  ) {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    const { nextState, matchIndex } = advanceTypeahead(
+                      checkboxes,
+                      (el) => el.dataset.sessionFilterLabel ?? '',
+                      index,
+                      event.key,
+                      sessionsTypeaheadRef.current,
+                      now,
+                    )
+                    sessionsTypeaheadRef.current = nextState
+                    if (matchIndex >= 0) {
+                      const target = checkboxes[matchIndex]!
+                      target.focus({ preventScroll: true })
+                      target
+                        .closest('.analytics-multiselect-row')
+                        ?.scrollIntoView?.({ block: 'nearest' })
+                    }
+                  }
                 }}
               >
                 <label className="analytics-multiselect-row">
                   <Checkbox
                     data-testid="analytics-sessions-all"
+                    data-session-filter-label="All sessions"
                     checked={allSessionsSelected}
                     mixed={partialSessionsSelected}
                     onCheckedChange={() =>
@@ -2446,6 +2536,7 @@ export default function AnalyticsPage({
                     >
                       <Checkbox
                         data-testid={`analytics-session-option-${session.id}`}
+                        data-session-filter-label={session.name}
                         checked={checked}
                         onCheckedChange={() => {
                           const base =

@@ -631,4 +631,42 @@ describe('mergeBackupData — Training and matches', () => {
     expect(merged.report.matchesUpdated).toBe(1)
     expect(merged.data.matches!.matches.map((m) => m.id)).toEqual(['match-extra', baseMatch.id])
   })
+
+  it('preserves locked inspectionPenalty across merges even when the other copy tries to clear penalty', () => {
+    const baseSolve = {
+      id: 'insp-locked',
+      event: '333',
+      rawMs: 12_000,
+      penalty: '+2' as const,
+      inspectionPenalty: '+2' as const,
+      scramble: 'R U',
+      comment: '',
+      createdAt: 1000,
+      updatedAt: 1000,
+      fieldUpdates: { penalty: { updatedAt: 1000, editorId: 'a' } },
+    }
+    const { inspectionPenalty: _removed, ...restBase } = baseSolve
+    const unlockedCopy = {
+      ...restBase,
+      penalty: 'none' as const,
+      updatedAt: 5000,
+      fieldUpdates: { penalty: { updatedAt: 5000, editorId: 'b' } },
+    }
+
+    const primarySessions = {
+      activeSessionId: 's1',
+      sessions: [{ id: 's1', name: 'Main', event: '333', createdAt: 1000, updatedAt: 1000, solves: [baseSolve] }],
+    }
+    const incomingSessions = {
+      activeSessionId: 's1',
+      sessions: [{ id: 's1', name: 'Main', event: '333', createdAt: 1000, updatedAt: 5000, solves: [unlockedCopy] }],
+    }
+    const merged = mergeBackupData({
+      primary: { sessions: primarySessions, settings: DEFAULT_SETTINGS },
+      incoming: { sessions: incomingSessions, settings: DEFAULT_SETTINGS },
+    })
+    const result = merged.data.sessions.sessions[0]!.solves[0]!
+    expect(result.penalty).toBe('+2')
+    expect(result.inspectionPenalty).toBe('+2')
+  })
 })

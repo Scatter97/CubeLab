@@ -61,7 +61,7 @@ class MemoryStorage implements StorageLike {
   }
 }
 
-describe('frozen sessions fixtures v1–v11', () => {
+describe('frozen sessions fixtures v1–v12', () => {
   for (let version = 1; version <= SESSIONS_VERSION; version += 1) {
     it(`round-trips v${version} without losing identities or solve fields`, () => {
       const raw = readText(`sessions-v${version}.json`)
@@ -107,6 +107,7 @@ describe('frozen sessions fixtures v1–v11', () => {
           expect(solve.id).toBe(fixtureSolve.id)
           expect(solve.rawMs).toBe(fixtureSolve.rawMs)
           expect(solve.penalty).toBe(fixtureSolve.penalty)
+          expect(solve.inspectionPenalty).toBe(fixtureSolve.inspectionPenalty)
           expect(solve.scramble).toBe(fixtureSolve.scramble)
           expect(solve.comment).toBe(fixtureSolve.comment)
           expect(solve.createdAt).toBe(fixtureSolve.createdAt)

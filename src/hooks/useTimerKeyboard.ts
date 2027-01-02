@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import type { AppView } from '../components/AppHeader'
-import { isModifierKey, isSpaceControlTarget, isTextEntryTarget } from '../lib/keyboardTargets'
+import { isModifierKey, isSpaceControlTarget, isTextEntryTarget, OPEN_POPUP_SELECTOR } from '../lib/keyboardTargets'
 import { trackPointerFocus, type PointerFocus } from '../lib/pointerFocus'
 import type { TimerInput, TimerPhase } from '../timer/machine'
 import type { Settings } from '../types'
@@ -123,7 +123,7 @@ export function useTimerKeyboard({
           !isTextEntryTarget(target) &&
           !isSpaceControlTarget(target) &&
           !(target instanceof Element && target.closest('select, .tool-panel, [data-sidebar-divider]')) &&
-          !document.querySelector('[role="menu"], [role="dialog"]')
+          !document.querySelector(OPEN_POPUP_SELECTOR)
         ) {
           timeEntryRef.current?.focus({ preventScroll: true })
         }
@@ -140,7 +140,7 @@ export function useTimerKeyboard({
         !isTextEntryTarget(target) &&
         !(target instanceof Element && target.closest('select, [data-sidebar-divider]')) &&
         (!isSpaceControlTarget(target) || (target as Element).closest('.confirm-time-tool')) &&
-        !document.querySelector('[role="menu"], [role="dialog"]')
+        !document.querySelector(OPEN_POPUP_SELECTOR)
       ) {
         comment.focus({ preventScroll: true })
         comment.setSelectionRange(comment.value.length, comment.value.length)
@@ -158,7 +158,7 @@ export function useTimerKeyboard({
         !isTextEntryTarget(target) &&
         !isSpaceControlTarget(target) &&
         !(target instanceof Element && target.closest('select, [data-sidebar-divider]')) &&
-        !document.querySelector('[role="menu"], [role="dialog"]')
+        !document.querySelector(OPEN_POPUP_SELECTOR)
       ) {
         flushSync(openQuickComment)
         return
@@ -210,7 +210,7 @@ export function useTimerKeyboard({
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return false
       // An open menu or small window handles its own keys.
-      if (!isActive && document.querySelector('[role="menu"], [role="dialog"]')) return false
+      if (!isActive && document.querySelector(OPEN_POPUP_SELECTOR)) return false
       if (typedEntry) {
         return timeEntryRef.current !== null &&
           (/^[0-9]$/.test(event.key) || event.key === 'Enter' || event.code === 'Space')

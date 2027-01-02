@@ -1,3 +1,6 @@
+export const OPEN_POPUP_SELECTOR =
+  '[role="menu"], [role="listbox"], [role="dialog"], [data-slot="popover-content"]'
+
 export function isTextEntryTarget(target: EventTarget | null): boolean {
   return (
     target instanceof Element &&

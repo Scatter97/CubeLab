@@ -33,6 +33,9 @@ export type PuzzleEvent = BuiltInPuzzleEvent | (string & {})
 /** A WCA penalty. Penalties are mutually exclusive. */
 export type Penalty = 'none' | '+2' | 'dnf'
 
+/** A penalty applied automatically for exceeding the WCA inspection limit. */
+export type InspectionPenalty = '+2' | 'dnf'
+
 export interface FieldUpdate {
   updatedAt: number
   editorId: string
@@ -112,6 +115,11 @@ export interface Solve {
   event: PuzzleEvent
   rawMs: number
   penalty: Penalty
+  /**
+   * Set when a `+2` or `dnf` was applied automatically from inspecting past the
+   * 15 s / 17 s WCA limits. Permanently locks the solve's penalty.
+   */
+  inspectionPenalty?: InspectionPenalty
   scramble: string
   comment: string
   createdAt: number

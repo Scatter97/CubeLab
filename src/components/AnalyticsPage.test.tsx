@@ -915,6 +915,29 @@ describe('AnalyticsPage', () => {
     expect(screen.queryByRole('group', { name: 'Session filters' })).toBeNull()
   })
 
+  it('supports typeahead focus navigation inside the Analytics session filter without toggling', () => {
+    render(
+      <Harness
+        data={[
+          { ...sessions[0]!, id: 's1', name: '3×3 Main' },
+          { ...sessions[1]!, id: 's2', name: '3×3 OH' },
+          { ...sessions[1]!, id: 's3', name: 'Practice' },
+        ]}
+      />,
+    )
+    const trigger = screen.getByTestId('analytics-sessions-trigger')
+    fireEvent.click(trigger)
+    const oh = screen.getByTestId('analytics-session-option-s2')
+    const all = screen.getByTestId('analytics-sessions-all')
+    expect(all).toHaveFocus()
+    expect(oh).toBeChecked()
+    for (const key of ['3', 'x', '3', ' ', 'o']) {
+      fireEvent.keyDown(document.activeElement!, { key })
+    }
+    expect(oh).toHaveFocus()
+    expect(oh).toBeChecked()
+  })
+
   it('uses a compact accessible zoom group with reset semantics', () => {
     render(<Harness />)
     const chart = screen.getByTestId('analytics-progression')

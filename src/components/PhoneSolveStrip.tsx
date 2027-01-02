@@ -2,6 +2,7 @@ import { Toggle } from '@/components/ui/controls'
 import { Button } from '@/components/ui/elements'
 import type { Penalty, Solve } from '../types'
 import { formatSolveTime } from '../lib/format'
+import { INSPECTION_PENALTY_LOCKED_REASON, isInspectionPenaltyLocked } from '../lib/sessions'
 import { effectiveTimeMs } from '../lib/stats'
 
 interface Props {
@@ -43,15 +44,20 @@ export function PhoneSolveStrip({
     )
   }
   const number = solves.length
+  const penaltyLocked = isInspectionPenaltyLocked(latest)
   const toggle = (penalty: Penalty) =>
     onSetPenalty(latest.id, latest.penalty === penalty ? 'none' : penalty)
   return (
     <section className="phone-strip" aria-label="Latest solve" data-testid="phone-solve-strip">
       <div className="phone-strip-actions" role="group" aria-label={`Solve ${number} actions`}>
         <Toggle type="button" className="phone-strip-action is-plus2" aria-pressed={latest.penalty === '+2'}
-          disabled={disabled} onClick={() => toggle('+2')} data-testid="phone-last-plus2">+2</Toggle>
+          disabled={disabled || penaltyLocked}
+          title={penaltyLocked ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
+          onClick={() => toggle('+2')} data-testid="phone-last-plus2">+2</Toggle>
         <Toggle type="button" className="phone-strip-action is-dnf" aria-pressed={latest.penalty === 'dnf'}
-          disabled={disabled} onClick={() => toggle('dnf')} data-testid="phone-last-dnf">DNF</Toggle>
+          disabled={disabled || penaltyLocked}
+          title={penaltyLocked ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
+          onClick={() => toggle('dnf')} data-testid="phone-last-dnf">DNF</Toggle>
         <Button type="button" className="phone-strip-action" disabled={disabled}
           onClick={() => onOpenDetails(latest.id, 1)} data-testid="phone-last-note">
           {latest.comment || latest.tags ? 'Note •' : 'Note'}

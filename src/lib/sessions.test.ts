@@ -1615,6 +1615,23 @@ describe('Alg Helper text', () => {
   })
 })
 
+describe('locked inspection penalties', () => {
+  it('refuses to change a solve penalized from inspecting too long', () => {
+    const plusTwo = solve({ id: 'insp-2', penalty: '+2', inspectionPenalty: '+2' })
+    const dnf = solve({ id: 'insp-dnf', penalty: 'dnf', inspectionPenalty: 'dnf' })
+    const manual = solve({ id: 'manual-2', penalty: '+2' })
+    const collection = data({ sessions: [session({ solves: [plusTwo, dnf, manual] })] })
+
+    expect(setSolvePenalty(collection, 'insp-2', 'none', 100)).toBe(collection)
+    expect(setSolvePenalty(collection, 'insp-2', 'dnf', 100)).toBe(collection)
+    expect(setSolvePenalty(collection, 'insp-dnf', 'none', 100)).toBe(collection)
+    expect(setSolvePenalty(collection, 'insp-dnf', '+2', 100)).toBe(collection)
+
+    const updated = setSolvePenalty(collection, 'manual-2', 'none', 100)
+    expect(updated.sessions[0]!.solves[2]!.penalty).toBe('none')
+  })
+})
+
 describe('unofficial sessions', () => {
   const solved = data({
     sessions: [

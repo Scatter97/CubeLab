@@ -494,4 +494,20 @@ describe('one-line Solves views', () => {
     fireEvent.click(screen.getByTestId('history-main'))
     expect(screen.queryByRole('menuitem', { name: /Show (2D net|3D)/ })).toBeNull()
   })
+
+  it('disables penalty buttons and menu actions for solves penalized from inspection', () => {
+    const lockedSolve: Solve = {
+      ...solve,
+      id: 'insp-1',
+      penalty: '+2',
+      inspectionPenalty: '+2',
+    }
+    render(<SolveHistory {...props} solves={[lockedSolve]} />)
+    expect(screen.getByTestId('solve-plus-two')).toBeDisabled()
+    expect(screen.getByTestId('solve-dnf')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('history-main'))
+    expect(screen.getByRole('menuitem', { name: 'Remove +2 penalty' })).toBeDisabled()
+    expect(screen.getByRole('menuitem', { name: 'Mark as DNF' })).toBeDisabled()
+    expect(screen.getByRole('menuitem', { name: 'Delete solve' })).toBeEnabled()
+  })
 })

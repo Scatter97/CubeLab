@@ -5,7 +5,7 @@
  * them and keeps its own keys.
  */
 const CONTROL = 'button, a[href], select, summary, input, [role="combobox"], [tabindex]:not([tabindex="-1"])'
-const POPUP = '[role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], dialog, [popover]'
+const POPUP = '[role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], dialog, [popover], [data-slot="popover-content"]'
 const OWNS_SPACE = '[aria-haspopup], [role="combobox"], [data-timer-space-ignore] *'
 const TYPED_INPUT = 'input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"])'
 

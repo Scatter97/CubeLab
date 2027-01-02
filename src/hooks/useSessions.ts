@@ -547,6 +547,9 @@ export function useSessions(initialSnapshot?: SessionsSnapshot): UseSessionsResu
         event: resolvedEvent,
         rawMs: Math.max(0, Math.floor(input.rawMs)),
         penalty: input.penalty,
+        ...(input.inspectionPenalty && input.inspectionPenalty === input.penalty
+          ? { inspectionPenalty: input.inspectionPenalty }
+          : {}),
         scramble: input.scramble,
         comment: '',
         createdAt: Date.now(),

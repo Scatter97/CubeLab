@@ -11,7 +11,11 @@ import { isDateTimestamp } from '../lib/dates'
 import { isUnscrambledEvent } from '../lib/events'
 import { formatEffectiveSolveTime, formatStatValue, formatTime } from '../lib/format'
 import { canDrawSolveScramble, solveScrambleButtonLabel } from '../lib/scrambleDiagram'
-import { MAX_SOLVE_COMMENT_LENGTH } from '../lib/sessions'
+import {
+  INSPECTION_PENALTY_LOCKED_REASON,
+  isInspectionPenaltyLocked,
+  MAX_SOLVE_COMMENT_LENGTH,
+} from '../lib/sessions'
 import { calculateAverage, calculateMeanOf3, effectiveTimeMs } from '../lib/stats'
 import type { AverageTrimming, Penalty, PuzzleEvent, Solve, StatPrecision } from '../types'
 import { CloseIcon, CopyIcon, CubeIcon, TrashIcon } from './Icons'
@@ -148,6 +152,7 @@ function SolveDetails(
   const [showDiagram, setShowDiagram] = useState(false)
   const [message, setMessage] = useState('')
   const number = solves.length - index
+  const penaltyLocked = isInspectionPenaltyLocked(solve)
   const time = resultText(solve)
   const date = isDateTimestamp(solve.createdAt) ? new Date(solve.createdAt).toLocaleString() : 'Unknown date'
   const text = report ? reportText(props) : ''
@@ -230,7 +235,9 @@ function SolveDetails(
           </div>
           <div className="solve-details-controls">
             {(['none', '+2', 'dnf'] as const).map(penalty => (
-              <Toggle type="button" key={penalty} aria-pressed={solve.penalty === penalty} disabled={busy}
+              <Toggle type="button" key={penalty} aria-pressed={solve.penalty === penalty}
+                disabled={busy || penaltyLocked}
+                title={penaltyLocked ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
                 aria-label={penalty === 'none' ? 'No penalty' : penalty.toUpperCase()}
                 onClick={() => void save(() => onSetPenalty(solve.id, penalty))}>
                 {penalty === 'none' ? 'OK' : penalty.toUpperCase()}
@@ -239,6 +246,9 @@ function SolveDetails(
             <Button type="button" title="Delete solve" aria-label="Delete solve" disabled={busy}
               onClick={() => { setShowDiagram(false); setDeleting(true) }}><TrashIcon size={16} /></Button>
           </div>
+          {penaltyLocked ? (
+            <p className="settings-note">{INSPECTION_PENALTY_LOCKED_REASON}.</p>
+          ) : null}
           <label className="solve-details-field">Comment
             <Textarea ref={commentRef} rows={2} value={draft} placeholder="Add a comment" disabled={busy}
               maxLength={MAX_SOLVE_COMMENT_LENGTH} onBlur={flush}

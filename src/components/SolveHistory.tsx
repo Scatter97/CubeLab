@@ -36,7 +36,12 @@ import type { DrawScrambleMode } from '../hooks/useDrawScrambleMode'
 import { solvePace, solveTableData, type SolveColumn, type SolveSort } from '../lib/solveTable'
 import { roundAggregateMs } from '../lib/stats'
 import type { StatWindow } from '../lib/statWindows'
-import { MAX_SOLVE_COMMENT_LENGTH, type SessionSummary } from '../lib/sessions'
+import {
+  INSPECTION_PENALTY_LOCKED_REASON,
+  isInspectionPenaltyLocked,
+  MAX_SOLVE_COMMENT_LENGTH,
+  type SessionSummary,
+} from '../lib/sessions'
 import {
   CloseIcon,
   CopyIcon,
@@ -170,7 +175,9 @@ const SolveRow = memo(function SolveRow({
         'data-testid': 'history-main',
         onClick: event => onOpenMenu(solve, event.currentTarget),
       }}
-      actions={<PenaltyActions id={solve.id} penalty={solve.penalty} label={`solve ${number}`} onSetPenalty={onSetPenalty} />}
+      actions={<PenaltyActions id={solve.id} penalty={solve.penalty} label={`solve ${number}`}
+        lockedReason={isInspectionPenaltyLocked(solve) ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
+        onSetPenalty={onSetPenalty} />}
     >
       <span className="history-meta">
         <span>#{number}</span>
@@ -545,6 +552,7 @@ export const SolveHistory = memo(function SolveHistory({
   }
 
   const solve = openMenu?.item
+  const solvePenaltyLocked = isInspectionPenaltyLocked(solve)
   const time = solve ? formatSolveTime(solve.rawMs, solve.penalty) : null
   const secondary = solve?.penalty === '+2'
     ? `Effective ${formatEffectiveSolveTime(solve)}`
@@ -598,12 +606,14 @@ export const SolveHistory = memo(function SolveHistory({
     >
       <div className="solve-card-penalties" role="none">
         <HistoryMenuAction active={solve.penalty === '+2'} dataPenalty="+2"
-          title={solve.penalty === '+2' ? 'Remove +2 penalty' : 'Add +2 penalty'}
+          disabled={solvePenaltyLocked}
+          title={solvePenaltyLocked ? INSPECTION_PENALTY_LOCKED_REASON : solve.penalty === '+2' ? 'Remove +2 penalty' : 'Add +2 penalty'}
           onClick={() => handlePenalty(solve.penalty === '+2' ? 'none' : '+2')}>
           +2
         </HistoryMenuAction>
         <HistoryMenuAction active={solve.penalty === 'dnf'} dataPenalty="dnf"
-          title={solve.penalty === 'dnf' ? 'Remove DNF' : 'Mark as DNF'}
+          disabled={solvePenaltyLocked}
+          title={solvePenaltyLocked ? INSPECTION_PENALTY_LOCKED_REASON : solve.penalty === 'dnf' ? 'Remove DNF' : 'Mark as DNF'}
           onClick={() => handlePenalty(solve.penalty === 'dnf' ? 'none' : 'dnf')}>
           DNF
         </HistoryMenuAction>
@@ -654,10 +664,14 @@ export const SolveHistory = memo(function SolveHistory({
       footer={<HistoryMenuAction icon={<TrashIcon size={14} />} danger onClick={handleDelete}>Delete solve</HistoryMenuAction>}
     >
       <HistoryMenuAction icon={<span className="solve-menu-action-icon" aria-hidden="true">+2</span>}
+        disabled={solvePenaltyLocked}
+        title={solvePenaltyLocked ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
         onClick={() => handlePenalty(solve.penalty === '+2' ? 'none' : '+2')}>
         {solve.penalty === '+2' ? 'Remove +2 penalty' : 'Add +2 penalty'}
       </HistoryMenuAction>
       <HistoryMenuAction icon={<span className="solve-menu-action-icon" aria-hidden="true">DNF</span>}
+        disabled={solvePenaltyLocked}
+        title={solvePenaltyLocked ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
         onClick={() => handlePenalty(solve.penalty === 'dnf' ? 'none' : 'dnf')}>
         {solve.penalty === 'dnf' ? 'Remove DNF' : 'Mark as DNF'}
       </HistoryMenuAction>
@@ -754,7 +768,9 @@ export const SolveHistory = memo(function SolveHistory({
       latest={latest ? (
         <div className="solve-latest" data-history-id={latest.id} data-selected={selected.has(latest.id)} data-testid="latest-solve">
           {lineTrigger(latest, solves.length, 'latest-main')}
-          <PenaltyActions id={latest.id} penalty={latest.penalty} label={`solve ${solves.length}`} onSetPenalty={handleRowPenalty} />
+          <PenaltyActions id={latest.id} penalty={latest.penalty} label={`solve ${solves.length}`}
+            lockedReason={isInspectionPenaltyLocked(latest) ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
+            onSetPenalty={handleRowPenalty} />
         </div>
       ) : null}
       title={competition ? 'Attempts' : 'Solves'}

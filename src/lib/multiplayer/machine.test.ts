@@ -129,6 +129,20 @@ describe('multiplayer live match state machine', () => {
 
     checkBoundary(15_000, 15_001, 'none', '+2')
     checkBoundary(17_000, 17_001, '+2', 'dnf')
+
+    // Over-inspection penalties cannot be overridden in round review.
+    let review = startActiveRound('gan', 'gan', true)
+    const goAt = review.inspectionStartedAt!
+    review = transitionLiveMatch(review, { type: 'external-start', seat: 'left', at: goAt + 15_001, sourceGeneration: 1 })
+    review = transitionLiveMatch(review, { type: 'external-start', seat: 'right', at: goAt + 17_001, sourceGeneration: 1 })
+    review = transitionLiveMatch(review, { type: 'external-stop', seat: 'left', rawMs: 9_500, at: goAt + 24_501, sourceGeneration: 1 })
+    review = transitionLiveMatch(review, { type: 'external-stop', seat: 'right', rawMs: 9_800, at: goAt + 26_801, sourceGeneration: 1 })
+    review = transitionLiveMatch(review, { type: 'review-edit', seat: 'left', rawMs: 9_500, penalty: 'none', inspectionRuling: 'none' })
+    review = transitionLiveMatch(review, { type: 'review-edit', seat: 'right', rawMs: 9_800, penalty: 'none', inspectionRuling: 'none' })
+    expect(review.lanes.left.result?.penalty).toBe('+2')
+    expect(review.lanes.left.result?.inspectionRuling).toBe('+2')
+    expect(review.lanes.right.result?.penalty).toBe('dnf')
+    expect(review.lanes.right.result?.inspectionRuling).toBe('dnf')
   })
 
   it('cancels countdown on early start without scoring a false start and requires reset/neutral', () => {

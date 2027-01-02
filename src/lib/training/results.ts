@@ -21,6 +21,13 @@ export function trainingPenalty(attempt: Recorded): Penalty | null {
   return attempt.result.status !== 'valid' || trainingOutcome(attempt) === 'unsupported' ? null : attempt.result.penalty
 }
 
+/** True when a +2 or DNF came from inspecting too long and cannot be changed. */
+export function isTrainingInspectionPenaltyLocked(
+  attempt: Pick<TrainingAttempt, 'inspectionPenalty'> | null | undefined,
+): boolean {
+  return attempt?.inspectionPenalty === '+2' || attempt?.inspectionPenalty === 'dnf'
+}
+
 /** The two seconds a +2 adds. Stored times and estimates never include them. */
 export function trainingPenaltyMs(attempt: Recorded): number {
   return trainingPenalty(attempt) === '+2' ? PLUS_TWO_MS : 0

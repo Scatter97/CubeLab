@@ -30,6 +30,12 @@ import {
 import { ChevronDownIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
+  advanceTypeahead,
+  EMPTY_TYPEAHEAD_STATE,
+  isTypeaheadKey,
+  type TypeaheadState,
+} from '../lib/typeahead'
+import {
   CheckIcon,
   GripVerticalIcon,
   PlusIcon,
@@ -85,13 +91,14 @@ export function SessionPanel({
   onReorder,
 }: SessionPanelProps) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [keyboardFocusedId, setKeyboardFocusedId] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const [dragState, setDragState] = useState<SessionDragState | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const activeOptionRef = useRef<HTMLButtonElement>(null)
-  const typeaheadRef = useRef({ text: '', at: 0 })
+  const typeaheadRef = useRef<TypeaheadState>(EMPTY_TYPEAHEAD_STATE)
   const dragRef = useRef<SessionDragGesture | null>(null)
   const autoScrollFrameRef = useRef<number | null>(null)
 
@@ -126,11 +133,15 @@ export function SessionPanel({
 
   const openMenu = () => {
     cancelDrag()
+    typeaheadRef.current = EMPTY_TYPEAHEAD_STATE
+    setKeyboardFocusedId(null)
     setMenuOpen(true)
   }
 
   const closeMenu = () => {
     cancelDrag()
+    typeaheadRef.current = EMPTY_TYPEAHEAD_STATE
+    setKeyboardFocusedId(null)
     setMenuOpen(false)
   }
 
@@ -423,52 +434,60 @@ export function SessionPanel({
   }
 
   const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const current = event.target
-    if (!(current instanceof HTMLButtonElement)) return
-    if (!current.hasAttribute('data-session-select-button')) return
     const buttons = Array.from(
       panelRef.current?.querySelectorAll<HTMLButtonElement>(
         '[data-session-select-button]',
       ) ?? [],
     )
-    const index = buttons.indexOf(current)
-    if (index < 0) return
+    const current = event.target instanceof Element ? event.target : null
+    const currentButton =
+      current?.closest<HTMLButtonElement>('[data-session-select-button]') ?? null
+    const index = currentButton ? buttons.indexOf(currentButton) : -1
     if (
-      event.key === 'ArrowDown' ||
-      event.key === 'ArrowUp' ||
-      event.key === 'Home' ||
-      event.key === 'End'
+      currentButton &&
+      index >= 0 &&
+      (event.key === 'ArrowDown' ||
+        event.key === 'ArrowUp' ||
+        event.key === 'Home' ||
+        event.key === 'End')
     ) {
       event.preventDefault()
       event.stopPropagation()
+      typeaheadRef.current = EMPTY_TYPEAHEAD_STATE
       let next = index
       if (event.key === 'ArrowDown') next = (index + 1) % buttons.length
       else if (event.key === 'ArrowUp')
         next = (index - 1 + buttons.length) % buttons.length
       else if (event.key === 'Home') next = 0
       else next = buttons.length - 1
-      buttons[next]?.focus()
+      const target = buttons[next]
+      if (target) {
+        target.focus({ preventScroll: true })
+        const row = target.closest<HTMLElement>('.session-picker-row')
+        setKeyboardFocusedId(row?.dataset.sessionId ?? null)
+        revealRowInPanel(row)
+      }
       return
     }
-    if (
-      event.key.length === 1 &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      !event.altKey
-    ) {
-      const now = Date.now()
-      const previous = typeaheadRef.current
-      const text =
-        now - previous.at > 700 ? event.key : `${previous.text}${event.key}`
-      typeaheadRef.current = { text, at: now }
-      const match = buttons.find((button) =>
-        (button.dataset.sessionName ?? '')
-          .toLocaleLowerCase()
-          .startsWith(text.toLocaleLowerCase()),
+    const now = Date.now()
+    if (isTypeaheadKey(event.nativeEvent, typeaheadRef.current, now)) {
+      event.preventDefault()
+      event.stopPropagation()
+      const { nextState, matchIndex } = advanceTypeahead(
+        buttons,
+        (button) => button.dataset.sessionName ?? '',
+        index,
+        event.key,
+        typeaheadRef.current,
+        now,
       )
-      if (match) {
-        event.preventDefault()
-        match.focus()
+      typeaheadRef.current = nextState
+      if (matchIndex >= 0) {
+        const match = buttons[matchIndex]!
+        match.focus({ preventScroll: true })
+        const row = match.closest<HTMLElement>('.session-picker-row')
+        setKeyboardFocusedId(row?.dataset.sessionId ?? null)
+        revealRowInPanel(row)
       }
     }
   }
@@ -541,6 +560,7 @@ export function SessionPanel({
                 aria-label={`Select session ${name}`}
                 data-session-select-button="true"
                 data-session-name={name}
+                data-keyboard-focus={keyboardFocusedId === session.id ? 'true' : undefined}
                 data-testid={`session-option-${session.id}`}
                 onClick={() => chooseSession(session, name)}
               >
@@ -643,7 +663,12 @@ export function SessionPanel({
                 }}
                 onOpenAutoFocus={(event) => {
                   event.preventDefault()
-                  activeOptionRef.current?.focus()
+                  const activeButton = activeOptionRef.current
+                  activeButton?.focus({ preventScroll: true })
+                  revealRowInPanel(activeButton?.closest<HTMLElement>('.session-picker-row') ?? null)
+                }}
+                onPointerMove={() => {
+                  if (keyboardFocusedId !== null) setKeyboardFocusedId(null)
                 }}
                 onEscapeKeyDown={(event) => {
                   event.stopPropagation()

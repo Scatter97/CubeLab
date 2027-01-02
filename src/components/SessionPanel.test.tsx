@@ -8,7 +8,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SessionPanel } from './SessionPanel'
 import type { Session } from '../types'
 
@@ -36,9 +36,11 @@ function session(id: string, name: string, solves = 0): Session {
 function Harness({
   initial = [session('a', 'Morning', 3), session('b', 'Evening', 2), session('c', 'Empty')],
   locked = false,
+  onSelect,
 }: {
   initial?: Session[]
   locked?: boolean
+  onSelect?: (id: string) => void
 }) {
   const [sessions, setSessions] = useState(initial)
   const [activeId, setActiveId] = useState(initial[0]!.id)
@@ -47,7 +49,10 @@ function Harness({
       sessions={sessions}
       activeSessionId={activeId}
       locked={locked}
-      onSelect={(id) => setActiveId(id)}
+      onSelect={(id) => {
+        setActiveId(id)
+        onSelect?.(id)
+      }}
       onOpenSessionSettings={() => undefined}
       onReorder={(id, targetIndex) =>
         setSessions((current) => {
@@ -507,5 +512,75 @@ describe('SessionPanel selector', () => {
         name: 'Select session Very long practice session name that must remain available',
       }),
     ).toBeVisible()
+  })
+
+  it('supports single-letter, multi-letter, x-for-×, mid-query Space, and repeated-letter cycling without switching immediately', () => {
+    const onSelect = vi.fn()
+    render(
+      <Harness
+        initial={[
+          session('m', 'Morning'),
+          session('3m', '3×3 Main'),
+          session('3oh', '3×3 OH'),
+          session('p1', 'Pyraminx'),
+          session('p2', 'Practice'),
+          session('p3', 'PLL'),
+        ]}
+        onSelect={onSelect}
+      />,
+    )
+    const trigger = screen.getByTestId('session-select')
+    fireEvent.click(trigger)
+    const panel = screen.getByRole('group', { name: 'Session list' })
+    const m = within(panel).getByTestId('session-option-m')
+    const threeMain = within(panel).getByTestId('session-option-3m')
+    const threeOh = within(panel).getByTestId('session-option-3oh')
+    const p1 = within(panel).getByTestId('session-option-p1')
+    const p2 = within(panel).getByTestId('session-option-p2')
+    const p3 = within(panel).getByTestId('session-option-p3')
+
+    // Multi-character with ASCII x for × and mid-query Space.
+    for (const key of ['3', 'x', '3', ' ', 'o']) {
+      fireEvent.keyDown(document.activeElement!, { key })
+    }
+    expect(threeOh).toHaveFocus()
+    expect(threeOh).toHaveAttribute('data-keyboard-focus', 'true')
+    // Must not switch immediately on typing.
+    expect(trigger).toHaveTextContent('Morning')
+    expect(onSelect).not.toHaveBeenCalled()
+
+    // Backspace trims query back to "3x3 " matching 3×3 Main.
+    fireEvent.keyDown(threeOh, { key: 'Backspace' })
+    expect(threeMain).toHaveFocus()
+
+    // Pause resets buffer; pressing p repeatedly cycles through P sessions.
+    let fakeNow = Date.now() + 2_000
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => fakeNow)
+    try {
+      fireEvent.keyDown(threeMain, { key: 'p' })
+      expect(p1).toHaveFocus()
+      fakeNow += 100
+      fireEvent.keyDown(p1, { key: 'p' })
+      expect(p2).toHaveFocus()
+      fakeNow += 100
+      fireEvent.keyDown(p2, { key: 'p' })
+      expect(p3).toHaveFocus()
+      fakeNow += 100
+      fireEvent.keyDown(p3, { key: 'p' })
+      expect(p1).toHaveFocus()
+
+      // Typing while focused on a drag handle also navigates to matching option.
+      fakeNow += 1_000
+      const handle = within(panel).getByTestId('session-drag-handle-m')
+      handle.focus()
+      fireEvent.keyDown(handle, { key: 'm' })
+      expect(m).toHaveFocus()
+      // Enter selects the focused session.
+      fireEvent.keyDown(threeOh, { key: 'Enter' })
+      fireEvent.click(threeOh)
+      expect(trigger).toHaveTextContent('3×3 OH')
+    } finally {
+      nowSpy.mockRestore()
+    }
   })
 })

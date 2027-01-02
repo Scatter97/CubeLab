@@ -135,7 +135,12 @@ import { getEventLabel, isBlindfoldedEvent, isUnscrambledEvent } from './lib/eve
 import { mixSessionToContinue, sessionForGoal, type MixTrainingBlock } from './lib/dailyMix'
 import { canHaveGoal, goalBelongsOn, goalKey, pinGoal, removeGoal, saveGoal, type PracticeGoal } from './lib/practiceGoal'
 import { formatSolveCount, formatStatValue, formatTime } from './lib/format'
-import { countSolves, getSessionSummary } from './lib/sessions'
+import {
+  countSolves,
+  getSessionSummary,
+  INSPECTION_PENALTY_LOCKED_REASON,
+  isInspectionPenaltyLocked,
+} from './lib/sessions'
 import { recordMessages } from './lib/recordMessages'
 import { bestGains, chosenBests, personalBests, solveWindows, windowLabel, type PersonalBest } from './lib/personalBests'
 import type { PbCardRequest } from './components/PbCardDialog'
@@ -500,6 +505,9 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         {
           rawMs: completion.rawMs,
           penalty: completion.penalty,
+          ...(completion.inspectionPenalty
+            ? { inspectionPenalty: completion.inspectionPenalty }
+            : {}),
           scramble: activeScramble,
           phaseSplitsMs: completion.phaseSplitsMs,
         },
@@ -608,7 +616,11 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
     onExternalRefused: () => bluetoothTimer.refused(),
     onSolve: (completion) => {
       if (view === 'training') {
-        const outcome = training.controller.completeAttempt(completion.rawMs, completion.penalty)
+        const outcome = training.controller.completeAttempt(
+          completion.rawMs,
+          completion.penalty,
+          completion.inspectionPenalty,
+        )
         const announce = (value: typeof outcome extends Promise<infer R> ? R : typeof outcome) => {
           setAnnouncement(value === 'sample' ? `Sample ${formatTime(completion.rawMs, settings.useMilliseconds)}. Review to keep or retry.`
             : value !== 'saved' ? '' : completion.penalty === 'dnf' ? 'Attempt recorded. DNF.'
@@ -1314,6 +1326,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
 
   const handleSetPenalty = useCallback(
     (id: string, penalty: Penalty, saved?: { message: string; actionLabel?: string; onAction?: () => void }) => {
+      if (isInspectionPenaltyLocked(solves.find((entry) => entry.id === id))) return
       whenSettled(setPenaltyWithUndo(id, penalty), (ok) => {
         if (ok) {
           if (saved) showToast(saved)
@@ -1325,7 +1338,7 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
         })
       })
     },
-    [setPenaltyWithUndo, showToast],
+    [setPenaltyWithUndo, showToast, solves],
   )
 
   const solveTags = useMemo(() => ({ getTags, setTag }), [getTags, setTag])
@@ -1515,8 +1528,12 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
       handleDelete(latestSolveId)
       return
     }
+    if (isInspectionPenaltyLocked(solves[0])) {
+      showToast({ message: INSPECTION_PENALTY_LOCKED_REASON })
+      return
+    }
     handleSetPenalty(latestSolveId, action.penalty, { message: `Last solve: ${resultLabel(action.penalty)}` })
-  }, [canChangeScramble, dismissToast, handleDelete, handleRegenerate, handleSetPenalty, hasPrevious, latestSolveId, previousScramble, showToast, undoStack])
+  }, [canChangeScramble, dismissToast, handleDelete, handleRegenerate, handleSetPenalty, hasPrevious, latestSolveId, previousScramble, showToast, solves, undoStack])
   useSolveShortcuts(
     settings.keyboardShortcuts && view === 'timer' && !timerActive && !modalOpen,
     timeEntryRef,
@@ -1524,16 +1541,20 @@ export default function App({ initialSessions, initialSettings, initialOnboardin
   )
 
   const latestPenalty = solves[0]?.penalty
+  const latestPenaltyLocked = isInspectionPenaltyLocked(solves[0])
   const swipeLabel = (action: SwipeAction): string | null => {
     if (action === 'scramble') return canChangeScramble ? 'New scramble' : null
     if (!latestPenalty) return null
-    return action === 'delete' ? 'Delete solve' : latestPenalty === '+2' ? 'Remove +2' : '+2'
+    if (action === 'delete') return 'Delete solve'
+    if (latestPenaltyLocked) return null
+    return latestPenalty === '+2' ? 'Remove +2' : '+2'
   }
   const handleSwipe = (action: SwipeAction) => {
     if (action === 'scramble') handleRegenerate()
     else if (latestSolveId && latestPenalty) {
       if (action === 'delete') handleDelete(latestSolveId)
       else {
+        if (latestPenaltyLocked) return
         const penalty = latestPenalty === '+2' ? 'none' : '+2'
         handleSetPenalty(latestSolveId, penalty, {
           message: `Last solve: ${resultLabel(penalty)}`,

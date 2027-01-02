@@ -11,12 +11,12 @@ import { acknowledgeTrainingReport, activeTrainingSession, beginTrainingSession,
 import { getTrainingDomainSettings } from './settings'
 import { bufferTrainingAttempt, correctBufferedTrainingAttempt, releaseTrainingAttempts } from './pendingAttempts'
 import { createPendingEditLog, isLeavingPage } from '../pendingEdits'
-import { trainingOutcome } from './results'
+import { isTrainingInspectionPenaltyLocked, trainingOutcome } from './results'
 import { algorithmSnapshot, prepareTrainingSetup } from './runtime'
 import { canPracticeCase, preferredAlgorithmSnapshot, resolveCapturedAlgorithm } from './algorithmSelection'
 import { browserTrainingDeletionLedger, type TrainingDeletionLedger } from '../trainingDeletion'
 import { trainingSetPreferences, withSetPreferences, mapStoredSets } from './setPreferences'
-import type { Penalty } from '../../types'
+import type { InspectionPenalty, Penalty } from '../../types'
 import { hasRecognition, TRAINING_SETS, trainingCategory, trainingSetOf, type TrainingAlgorithmOverrides, type TrainingAlgorithmSnapshot, type TrainingAttempt, type TrainingCalibrationSnapshot, type TrainingCaseId, type TrainingCategoryId, type TrainingCustomAlgorithm, type TrainingData, type TrainingDomainSettings, type TrainingPreset, type TrainingRecognitionSetId, type TrainingReportDestination, type TrainingSessionConfiguration, type TrainingSetId, type TrainingSetPreferences, type TrainingSetupSnapshot } from './types'
 import { trainingCase } from './catalog/trainingCases'
 import { trainingCategoryName } from './names'
@@ -703,7 +703,7 @@ export class TrainingController {
     this.busy = true
     return true
   }
-  completeAttempt = (rawMs: number, penalty: Penalty = 'none') => {
+  completeAttempt = (rawMs: number, penalty: Penalty = 'none', inspectionPenalty?: InspectionPenalty) => {
     this.busy = false
     if (this.calibrationRunning) {
       this.calibrationRunning = false
@@ -712,7 +712,13 @@ export class TrainingController {
     const context = this.context
     this.context = null // consume before save, notification or next generation
     if (!context || !this.state.data) return
-    const attempt = createTrainingAttempt({ ...context, rawMs, createdAt: this.now(), result: { status: 'valid', penalty } })
+    const attempt = createTrainingAttempt({
+      ...context,
+      rawMs,
+      createdAt: this.now(),
+      result: { status: 'valid', penalty },
+      ...(inspectionPenalty && inspectionPenalty === penalty ? { inspectionPenalty } : {}),
+    })
     const next = appendTrainingAttempt(this.state.data, attempt)
     const saved = this.commit(next)
     if (typeof saved !== 'boolean') bufferTrainingAttempt(attempt)
@@ -875,8 +881,9 @@ export class TrainingController {
   }
   correctResult = (id: string, penalty: Penalty) => {
     const a = this.state.data?.attempts.find(a => a.id === id)
+    if (!a || isTrainingInspectionPenaltyLocked(a)) return false
     // Attempts from before the current rules never had a +2.
-    if (a && (penalty !== '+2' || a.rulesVersion === 1)) return this.updateAttempt(correctTrainingResult(a, penalty, Math.max(this.now(), a.createdAt, a.resultCorrectedAt ?? 0)))
+    if (penalty !== '+2' || a.rulesVersion === 1) return this.updateAttempt(correctTrainingResult(a, penalty, Math.max(this.now(), a.createdAt, a.resultCorrectedAt ?? 0)))
   }
   correctAttribution = (id: string, algorithm: TrainingAlgorithmSnapshot | null) => {
     const data = this.state.data

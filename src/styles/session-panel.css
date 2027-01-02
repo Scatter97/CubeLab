@@ -167,11 +167,13 @@
 }
 
 .session-picker-option:hover,
-.session-picker-option:focus-visible {
+.session-picker-option:focus-visible,
+.session-picker-option[data-keyboard-focus='true']:focus {
   background: var(--surface-soft);
 }
 
-.session-picker-option:focus-visible {
+.session-picker-option:focus-visible,
+.session-picker-option[data-keyboard-focus='true']:focus {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }

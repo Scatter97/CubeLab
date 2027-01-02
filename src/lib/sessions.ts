@@ -32,6 +32,14 @@ export const MAX_SOLVE_COMMENT_LENGTH = 500
 /** Room for a few hundred algorithms in one session's Alg Helper. */
 export const MAX_ALG_HELPER_LENGTH = 5_000
 export const DEFAULT_SESSION_NAME = 'Session 1'
+export const INSPECTION_PENALTY_LOCKED_REASON =
+  'Applied from inspection and cannot be changed'
+
+export function isInspectionPenaltyLocked(
+  solve: Pick<Solve, 'inspectionPenalty'> | null | undefined,
+): boolean {
+  return solve?.inspectionPenalty === '+2' || solve?.inspectionPenalty === 'dnf'
+}
 
 export interface SessionNameCandidate {
   id: string
@@ -1192,7 +1200,7 @@ export function setSolvePenalty(
 ): SessionsData {
   return updateActiveSession(data, (session) => {
     const solve = session.solves.find((candidate) => candidate.id === solveId)
-    if (!solve || solve.penalty === penalty) return session
+    if (!solve || solve.penalty === penalty || isInspectionPenaltyLocked(solve)) return session
 
     return {
       ...session,

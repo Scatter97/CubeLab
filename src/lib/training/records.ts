@@ -2,8 +2,8 @@
 import { createId } from '../id'
 import { estimateRecognitionTime, isUsableTrainingCalibration, recognitionCounts } from './calibration'
 import { DEFAULT_TRAINING_DOMAIN_SETTINGS, assertTrainingDomainSettings } from './settings'
-import { trainingOutcome, trainingPenalty } from './results'
-import type { Penalty } from '../../types'
+import { isTrainingInspectionPenaltyLocked, trainingOutcome, trainingPenalty } from './results'
+import type { InspectionPenalty, Penalty } from '../../types'
 import type { TrainingDomainSettings } from './types'
 import { assertTrainingData, assertTrainingJson, validateTrainingAttempt, validateTrainingVisit } from './schema'
 import { hasInspection, hasRecognition, TRAINING_CATEGORIES, TRAINING_PRECURSORS, TRAINING_SETS, type TrainingAlgorithmSnapshot, type TrainingAttempt, type TrainingCompletedResult, type TrainingCalibrationSnapshot, type TrainingCategoryId, type TrainingData, type TrainingReportDestination, type TrainingSetId, type TrainingSetupSnapshot, type TrainingVisit, type TrainingVisitEndReason } from './types'
@@ -21,6 +21,7 @@ export interface CreateTrainingAttemptInput {
   readonly rawMs: number
   readonly createdAt?: number
   readonly result?: TrainingCompletedResult
+  readonly inspectionPenalty?: InspectionPenalty
   readonly preferredAlgorithm?: TrainingAlgorithmSnapshot | null
   readonly algorithmTracking?: boolean
   readonly calibration?: TrainingCalibrationSnapshot | null
@@ -36,6 +37,11 @@ export function createTrainingAttempt(input: CreateTrainingAttemptInput): Traini
   const result = input.result ?? { status: 'valid', penalty: 'none' } as const
   if (trainingOutcome({ result, rulesVersion: 1 }) === 'unsupported') throw new Error('Unsupported result for a new attempt')
   if (result.penalty === '+2' && !hasInspection(setId)) throw new Error('Only a set with inspection can record a +2')
+  if (input.inspectionPenalty !== undefined) {
+    if (!hasInspection(setId) || result.penalty !== input.inspectionPenalty) {
+      throw new Error('Inspection penalty must match the recorded result')
+    }
+  }
   if ('inspection' in input || 'inspectionMs' in input) throw new Error('Training does not store inspection')
   const createdAt = input.createdAt ?? Date.now()
   const c = input.calibration ?? null
@@ -46,6 +52,7 @@ export function createTrainingAttempt(input: CreateTrainingAttemptInput): Traini
     version: 1, rulesVersion: 1, id: input.id ?? createId(), setId: g.setId, mode: g.mode,
     categoryId: `${g.setId}:${g.mode}`, caseId: g.caseId,
     createdAt, visitId: input.visitId, rawMs: input.rawMs, result,
+    ...(input.inspectionPenalty ? { inspectionPenalty: input.inspectionPenalty } : {}),
     preferredAlgorithmAtStart: preferred,
     ...(input.algorithmTracking === undefined ? {} : { algorithmTracking: input.algorithmTracking }),
     attribution: preferred ? { kind: 'assumed-preferred', algorithm: preferred } : { kind: 'unknown', markedAt: null },
@@ -164,6 +171,9 @@ export function correctTrainingResult(attempt: TrainingAttempt, penalty: Penalty
   if (penalty !== 'none' && penalty !== '+2' && penalty !== 'dnf') throw new Error('Unknown Training result')
   if (penalty === '+2' && attempt.rulesVersion !== 1) throw new Error('Attempts from before the current rules cannot have a +2')
   const previous = trainingPenalty(attempt)
+  if (isTrainingInspectionPenaltyLocked(attempt) && penalty !== previous) {
+    throw new Error('Inspection penalty cannot be changed')
+  }
   if (previous === penalty) return detached(attempt)
   const corrected: TrainingAttempt = { ...attempt, result: { status: 'valid', penalty }, resultCorrectedAt: at }
   const losesEstimate = attempt.mode === 'recognition' && (penalty === 'dnf' || previous === 'dnf')

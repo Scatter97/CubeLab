@@ -92,6 +92,7 @@ describe('useTimer inspection and arming', () => {
     expect(timer.onSolve).toHaveBeenCalledExactlyOnceWith({
       rawMs: 10_000,
       penalty: '+2',
+      inspectionPenalty: '+2',
     })
   })
 
@@ -177,7 +178,11 @@ describe('useTimer input-boundary timestamps', () => {
         clock = capturedStop + 600
         result.current.release('pointer')
       })
-      expect(onSolve).toHaveBeenCalledExactlyOnceWith({ rawMs: 1234.75, penalty })
+      expect(onSolve).toHaveBeenCalledExactlyOnceWith({
+        rawMs: 1234.75,
+        penalty,
+        ...(penalty !== 'none' ? { inspectionPenalty: penalty } : {}),
+      })
       expect(result.current.state.status).toBe('idle')
     },
   )

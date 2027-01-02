@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { isInspectionPenaltyLocked } from '../lib/sessions'
 import { createUndoStack, resultLabel, type UndoStack } from '../lib/shortcuts'
 import type { Penalty, Solve } from '../types'
 
@@ -23,7 +24,10 @@ export function useSolveUndo(
   useEffect(() => () => undoStack.clear(), [sessionId, undoStack])
 
   const setPenaltyWithUndo = useCallback<SetPenalty>((id, penalty) => {
-    const penaltyNow = () => solvesRef.current.find((solve) => solve.id === id)?.penalty
+    const solveNow = () => solvesRef.current.find((solve) => solve.id === id)
+    const target = solveNow()
+    if (isInspectionPenaltyLocked(target)) return false
+    const penaltyNow = () => solveNow()?.penalty
     const previous = penaltyNow()
     const remember = (saved: boolean): boolean => {
       if (!saved || previous === undefined || previous === penalty) return saved

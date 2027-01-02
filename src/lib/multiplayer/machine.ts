@@ -2,7 +2,7 @@ import {
   HOLD_TO_ARM_MS,
   penaltyForInspection,
 } from '../../timer/machine'
-import type { Penalty } from '../../types'
+import type { InspectionPenalty, Penalty } from '../../types'
 import { deriveMatchScore, isSeatResultResolved } from './scoring'
 import {
   otherSeat,
@@ -314,6 +314,14 @@ function cancelCountdownForFalseStart(state: LiveMatchState, seat: Seat): LiveMa
       },
     },
   }
+}
+
+export function lockedSeatInspectionPenalty(
+  result: SeatResult | null | undefined,
+): InspectionPenalty | null {
+  if (!result || result.source === 'manual') return null
+  const ruling = result.originalReading?.inspectionRuling ?? result.inspectionRuling
+  return ruling === '+2' || ruling === 'dnf' ? ruling : null
 }
 
 function computeInspectionRuling(
@@ -865,16 +873,23 @@ export function transitionLiveMatch(
               inspectionRuling: current.inspectionRuling,
             }
           : null)
+      const lockedInspection = lockedSeatInspectionPenalty(current)
+      const effectivePenalty = lockedInspection ?? event.penalty
+      const effectiveInspectionRuling = lockedInspection
+        ? lockedInspection
+        : state.match.inspection.enabled
+          ? event.inspectionRuling
+          : null
       const rawChanged =
         preservedOriginal !== null &&
         (preservedOriginal.rawMs !== event.rawMs ||
-          preservedOriginal.penalty !== event.penalty ||
-          preservedOriginal.inspectionRuling !== event.inspectionRuling)
+          preservedOriginal.penalty !== effectivePenalty ||
+          preservedOriginal.inspectionRuling !== effectiveInspectionRuling)
       const result: SeatResult = {
         source,
         rawMs: event.rawMs === null ? null : Math.floor(event.rawMs),
-        penalty: event.penalty,
-        inspectionRuling: state.match.inspection.enabled ? event.inspectionRuling : null,
+        penalty: effectivePenalty,
+        inspectionRuling: effectiveInspectionRuling,
         originalReading: preservedOriginal,
         manualOverride: current?.manualOverride === true || rawChanged || (source !== 'manual' && current === null),
         ...(event.clearNeedsReview === true

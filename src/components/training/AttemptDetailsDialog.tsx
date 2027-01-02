@@ -5,7 +5,8 @@ import type { TrainingAttempt } from '../../lib/training/types'
 import type { TrainingController } from '../../lib/training/controller'
 import { copyText } from '../../lib/clipboard'
 import { dateTimeAttribute } from '../../lib/dates'
-import { trainingPenalty } from '../../lib/training/results'
+import { INSPECTION_PENALTY_LOCKED_REASON } from '../../lib/sessions'
+import { isTrainingInspectionPenaltyLocked, trainingPenalty } from '../../lib/training/results'
 import { trainingCase } from '../../lib/training/catalog/trainingCases'
 import { TrainingDialog } from './TrainingDialog'
 import { CaseDiagram } from './CaseDiagram'
@@ -37,6 +38,7 @@ export function AttemptDetailsDialog({
 }: Props) {
   const [copyStatus, setCopyStatus] = useState('')
   const penalty = trainingPenalty(attempt)
+  const penaltyLocked = isTrainingInspectionPenaltyLocked(attempt)
   const raw = trainingTime(attempt.rawMs)
   const setup = attempt.setup.generated.scramble
 
@@ -136,8 +138,10 @@ export function AttemptDetailsDialog({
               disabled={
                 locked ||
                 penalty === null ||
+                penaltyLocked ||
                 (value === '+2' && attempt.rulesVersion !== 1)
               }
+              title={penaltyLocked ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
               onClick={() => controller.correctResult(attempt.id, value)}
             >
               {value === 'none' ? 'OK' : value.toUpperCase()}

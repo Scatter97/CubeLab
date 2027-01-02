@@ -144,6 +144,8 @@ describe('shadcn/ui controls', () => {
     expect(screen.getByTestId('event-picker-option-333')).toHaveAttribute('data-selected', 'false')
 
     const search = screen.getByPlaceholderText('Search events…')
+    fireEvent.change(search, { target: { value: '3x3' } })
+    expect(screen.getByTestId('event-picker-option-333')).toBeVisible()
     fireEvent.change(search, { target: { value: 'fto' } })
     expect(screen.queryByTestId('event-picker-option-333')).toBeNull()
     const fto = screen.getByTestId('event-picker-option-fto')

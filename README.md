@@ -414,6 +414,8 @@ including interaction rules, settings defaults, session overrides and persistenc
   off. **Analytics → Weekly recap** opens it too, also on a phone on its side, which has
   no header. See [how the recap counts](#weekly-recap).
 - **CubeLab-themed dropdowns** replace native select menus in the established Timer and Analytics flows,
+  supporting single- and multi-character typeahead (with ASCII `x` matching `×` and
+  repeated letters cycling matches) to focus and scroll to a session without switching immediately,
   including Settings, session and event pickers, Analytics filters, import and
   Drive dialogs, and tool controls. They match both themes, support arrow keys,
   Home/End, Enter, Escape, type-ahead, touch and screen readers, close on outside
@@ -1641,7 +1643,10 @@ session keeps its own choice, which applies again when the setting is off.
 CubeLab does not implement competition-specific time limits or cutoffs, because
 those are set per competition rather than by the WCA solve regulations. The
 timer machine has no event input, so an event cannot change timing or penalty
-behavior.
+behavior. A `+2` or `DNF` applied automatically for exceeding the 15 s or 17 s
+inspection limit is permanently locked and cannot be changed via buttons,
+menus, shortcuts, or phone swipes (the solve can still be deleted, commented,
+tagged, or copied).
 
 ## Statistics
 

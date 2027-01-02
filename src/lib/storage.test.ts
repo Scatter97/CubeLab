@@ -1545,7 +1545,7 @@ describe('Alg Helper schema v11', () => {
     const storage = new MemoryStorage()
     const data = sessionsData({ sessions: [session({ algHelper: "T: R U R'\nSune" }), session({ id: 'other' })] })
     expect(saveSessions(data, storage)).toBe(true)
-    expect(JSON.parse(storage.getItem(SESSIONS_STORAGE_KEY)!).version).toBe(11)
+    expect(JSON.parse(storage.getItem(SESSIONS_STORAGE_KEY)!).version).toBe(SESSIONS_VERSION)
     expect(loadSessions(storage)).toEqual(data)
   })
 
@@ -1553,6 +1553,46 @@ describe('Alg Helper schema v11', () => {
     const loaded = load({ ...session(), algHelper })
     expect(loaded).toEqual(session())
     expect(loaded).not.toHaveProperty('algHelper')
+  })
+})
+
+describe('v12 locked inspection penalties', () => {
+  it('round-trips matching inspectionPenalty and drops mismatched or invalid values', () => {
+    const storage = new MemoryStorage()
+    const valid = sessionsData({
+      sessions: [
+        session({
+          solves: [
+            { id: 's1', event: '333', rawMs: 1000, penalty: '+2', inspectionPenalty: '+2', scramble: 'R', comment: '', createdAt: 10 },
+            { id: 's2', event: '333', rawMs: 2000, penalty: 'dnf', inspectionPenalty: 'dnf', scramble: 'U', comment: '', createdAt: 20 },
+            { id: 's3', event: '333', rawMs: 3000, penalty: 'none', scramble: 'F', comment: '', createdAt: 30 },
+          ],
+        }),
+      ],
+    })
+    expect(saveSessions(valid, storage)).toBe(true)
+    expect(JSON.parse(storage.getItem(SESSIONS_STORAGE_KEY)!).version).toBe(12)
+    expect(loadSessions(storage)).toEqual(valid)
+
+    const damaged = new MemoryStorage()
+    damaged.seed(
+      SESSIONS_STORAGE_KEY,
+      JSON.stringify({
+        version: 12,
+        activeSessionId: 'session-1',
+        sessions: [
+          session({
+            solves: [
+              { id: 'mismatched', event: '333', rawMs: 1000, penalty: 'none', inspectionPenalty: '+2', scramble: 'R', comment: '', createdAt: 10 },
+              { id: 'wrong-type', event: '333', rawMs: 2000, penalty: '+2', inspectionPenalty: true as unknown as '+2', scramble: 'U', comment: '', createdAt: 20 },
+            ],
+          }),
+        ],
+      }),
+    )
+    const loaded = loadSessions(damaged).sessions[0]!.solves
+    expect(loaded[0]).not.toHaveProperty('inspectionPenalty')
+    expect(loaded[1]).not.toHaveProperty('inspectionPenalty')
   })
 })
 

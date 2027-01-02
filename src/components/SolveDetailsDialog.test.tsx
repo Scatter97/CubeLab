@@ -254,3 +254,16 @@ it('toggles the scramble diagram using drawScrambleMode and unmounts it on repor
   rerender(<SolveDetailsDialog {...props} event="misc" solves={[{ ...props.solves[0]!, event: 'misc' }]} />)
   expect(screen.queryByRole('button', { name: /Show (2D net|3D)/ })).toBeNull()
 })
+
+it('disables penalty controls and explains why for inspection-locked solves', () => {
+  render(<SolveDetailsDialog
+    solves={[{ id: 'a', event: '333', rawMs: 12340, scramble: 'R U', penalty: 'dnf', inspectionPenalty: 'dnf', comment: '', createdAt: 100 }]}
+    index={0} size={1} event="333" trimming={DEFAULT_AVERAGE_TRIMMING} precision="centiseconds"
+    onNotify={vi.fn()} onSetPenalty={vi.fn()} onSetComment={vi.fn()} onDelete={vi.fn()} onReplay={vi.fn()} onClose={vi.fn()}
+  />)
+  expect(screen.getByRole('button', { name: 'No penalty' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: '+2' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'DNF' })).toBeDisabled()
+  expect(screen.getByText('Applied from inspection and cannot be changed.')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Delete solve' })).toBeEnabled()
+})

@@ -9,7 +9,8 @@ import {
 } from '../../lib/multiplayer/scoring'
 import { matchCsvFileName, matchesCsv } from '../../lib/multiplayer/csv'
 import { downloadFile } from '../../lib/downloadFile'
-import type { LiveMatchState } from '../../lib/multiplayer/machine'
+import { INSPECTION_PENALTY_LOCKED_REASON } from '../../lib/sessions'
+import { lockedSeatInspectionPenalty, type LiveMatchState } from '../../lib/multiplayer/machine'
 import { SEATS, type Seat, type SeatResult } from '../../lib/multiplayer/types'
 import type { Penalty } from '../../types'
 
@@ -201,6 +202,7 @@ export function RoundReview({
         {SEATS.map((seat) => {
           const result: SeatResult | null = live.lanes[seat].result
           const name = live.match.players[seat].name
+          const penaltyLocked = lockedSeatInspectionPenalty(result) !== null
           return (
             <div key={seat} className={`mp-review-seat is-${seat}`} data-testid={`mp-review-seat-${seat}`}>
               <div className="mp-review-seat-top">
@@ -235,7 +237,8 @@ export function RoundReview({
                     <Button
                       type="button"
                       className={`button button-small ${result.penalty === 'none' ? 'button-primary' : 'button-secondary'}`}
-                      disabled={result.rawMs === null}
+                      disabled={result.rawMs === null || penaltyLocked}
+                      title={penaltyLocked ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
                       onClick={() => applyPenalty(seat, 'none')}
                     >
                       OK
@@ -243,7 +246,8 @@ export function RoundReview({
                     <Button
                       type="button"
                       className={`button button-small ${result.penalty === '+2' ? 'button-primary' : 'button-secondary'}`}
-                      disabled={result.rawMs === null}
+                      disabled={result.rawMs === null || penaltyLocked}
+                      title={penaltyLocked ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
                       onClick={() => applyPenalty(seat, '+2')}
                     >
                       +2
@@ -251,6 +255,8 @@ export function RoundReview({
                     <Button
                       type="button"
                       className={`button button-small ${result.penalty === 'dnf' ? 'button-danger' : 'button-secondary'}`}
+                      disabled={penaltyLocked}
+                      title={penaltyLocked ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
                       onClick={() => applyPenalty(seat, 'dnf')}
                     >
                       DNF
@@ -274,6 +280,8 @@ export function RoundReview({
                           type="button"
                           className={`button button-small ${result.inspectionRuling === ruling ? 'button-primary' : 'button-secondary'}`}
                           aria-pressed={result.inspectionRuling === ruling}
+                          disabled={penaltyLocked}
+                          title={penaltyLocked ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
                           onClick={() => applyInspection(seat, ruling)}
                         >
                           {ruling === 'none' ? 'OK' : ruling === '+2' ? '+2' : 'DNF'}

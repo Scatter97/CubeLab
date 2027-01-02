@@ -7,7 +7,7 @@ import { builtInAlgorithm } from './catalog/trainingAlgorithms'
 import { CROSS_SCRAMBLE } from './catalog/crossCases'
 import { trainingCase } from './catalog/trainingCases'
 import { normalizeCatalogAlgorithm } from './notation'
-import { hasRecognition, TRAINING_CATEGORIES, TRAINING_PRECURSORS, TRAINING_SETS, TRAINING_STORED_SETS, trainingSetOf, type TrainingAlgorithmSnapshot, type TrainingCategoryId, type TrainingData, type TrainingSetId } from './types'
+import { hasInspection, hasRecognition, TRAINING_CATEGORIES, TRAINING_PRECURSORS, TRAINING_SETS, TRAINING_STORED_SETS, trainingSetOf, type TrainingAlgorithmSnapshot, type TrainingCategoryId, type TrainingData, type TrainingSetId } from './types'
 
 export class TrainingValidationError extends Error {
   constructor(path: string, detail: string) {
@@ -214,6 +214,16 @@ export function validateTrainingAttempt(value: unknown, path = 'attempt'): void 
   check(result.status === 'valid' || result.status === 'invalid', `${path}.result.status`)
   if (result.status === 'valid') check(['none', '+2', 'dnf'].includes(result.penalty as string), `${path}.result.penalty`)
   else text(result.reason, `${path}.result.reason`)
+  if (a.inspectionPenalty !== undefined) {
+    check(
+      (a.inspectionPenalty === '+2' || a.inspectionPenalty === 'dnf') &&
+        hasInspection(setId) &&
+        result.status === 'valid' &&
+        result.penalty === a.inspectionPenalty,
+      `${path}.inspectionPenalty`,
+      'inspection penalty must match the recorded result',
+    )
+  }
   if (a.rulesVersion === 1) {
     check(result.status === 'valid', path, 'Training supports only success, +2 or DNF')
     check(!('inspection' in a) && !('inspectionMs' in a), path, 'Training does not store inspection')

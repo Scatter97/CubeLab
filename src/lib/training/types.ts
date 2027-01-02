@@ -1,5 +1,5 @@
 /** Local Training domain. Never put these records in PuzzleEvent/Solve/Session. */
-import type { Penalty } from '../../types'
+import type { InspectionPenalty, Penalty } from '../../types'
 import type { AlgorithmVerificationMetadata, TrainingAlgorithmRecord } from './catalog/types'
 import type { PllStandardCaseId } from './catalog/standardCases'
 import { OLL_INSERTION, PLL_PRECURSOR } from './cube3'
@@ -137,6 +137,8 @@ export interface TrainingAttempt {
   readonly rawMs: number
   /** A +2 counts only with `rulesVersion` 1. An older +2 or invalid value stays readable and counts nowhere. */
   readonly result: TrainingAttemptResult
+  /** Set when a +2 or DNF came from inspecting past the limit; locks the result. */
+  readonly inspectionPenalty?: InspectionPenalty
   readonly preferredAlgorithmAtStart: TrainingAlgorithmSnapshot | null
   readonly attribution: TrainingAlgorithmAttribution
   readonly setup: TrainingSetupSnapshot

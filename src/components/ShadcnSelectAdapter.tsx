@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { CheckIcon, ChevronDownIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { normalizeTypeaheadText } from '../lib/typeahead'
 import {
   Select as UiSelect,
   SelectContent,
@@ -145,7 +146,7 @@ export function ShadcnSelect({
       key={option.value}
       value={encodeValue(option.value)}
       disabled={option.disabled}
-      textValue={selectOptionText(option)}
+      textValue={normalizeTypeaheadText(selectOptionText(option))}
       data-testid={testId ? `${testId}-option-${option.value}` : undefined}
     >
       {option.label}
@@ -183,6 +184,11 @@ export function ShadcnSelect({
         className={cn('shadcn-select-content', menuClassName)}
         onEscapeKeyDown={(event) => {
           event.stopPropagation()
+        }}
+        onKeyDown={(event) => {
+          if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            event.stopPropagation()
+          }
         }}
       >
         {options.length > 0 ? options.map(renderItem) : null}
@@ -333,15 +339,20 @@ export function ShadcnEventCombobox({
         onEscapeKeyDown={(event) => {
           event.stopPropagation()
         }}
+        onKeyDown={(event) => {
+          if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            event.stopPropagation()
+          }
+        }}
       >
         <Command
           className="min-h-0 flex-1 rounded-lg"
           value={highlighted}
           onValueChange={setHighlighted}
           filter={(_itemValue, query, keywords) => {
-            const needle = query.trim().toLocaleLowerCase()
+            const needle = normalizeTypeaheadText(query.trim())
             if (!needle) return 1
-            const haystack = (keywords ?? []).join(' ').toLocaleLowerCase()
+            const haystack = normalizeTypeaheadText((keywords ?? []).join(' '))
             return haystack.includes(needle) ? 1 : 0
           }}
         >

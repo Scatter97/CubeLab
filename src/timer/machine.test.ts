@@ -179,7 +179,11 @@ describe('timer state machine', () => {
       input: 'keyboard',
       inspectionEnabled: true,
     })
-    expect(stopped.completed).toEqual({ rawMs: 10_000, penalty: '+2' })
+    expect(stopped.completed).toEqual({
+      rawMs: 10_000,
+      penalty: '+2',
+      inspectionPenalty: '+2',
+    })
   })
 
   it('completes exactly once on a stop press', () => {
@@ -326,7 +330,11 @@ describe('timer state machine', () => {
       input: 'keyboard',
       inspectionEnabled: false,
     })
-    expect(plusTwo.completed).toEqual({ rawMs: 10_000, penalty: '+2' })
+    expect(plusTwo.completed).toEqual({
+      rawMs: 10_000,
+      penalty: '+2',
+      inspectionPenalty: '+2',
+    })
 
     const dnfStart = armAndStart(inspection, 1_000, 17_001)
     const dnf = transitionTimer(dnfStart, {
@@ -335,7 +343,11 @@ describe('timer state machine', () => {
       input: 'keyboard',
       inspectionEnabled: false,
     })
-    expect(dnf.completed).toEqual({ rawMs: 10_000, penalty: 'dnf' })
+    expect(dnf.completed).toEqual({
+      rawMs: 10_000,
+      penalty: 'dnf',
+      inspectionPenalty: 'dnf',
+    })
   })
 
   it('returns to inspection when an inspection hold is aborted', () => {
@@ -429,7 +441,11 @@ describe('outside timer', () => {
       const inspection: TimerState = { status: 'inspection', inspectionStartedAt: 1_000 }
       const holding = send(inspection, { type: 'press', at: 2_000, input: 'keyboard', inspectionEnabled: true })
       for (const from of [inspection, holding]) {
-        expect(stop(start(from, 1_000 + elapsed).state, 5_000).completed).toEqual({ rawMs: 5_000, penalty })
+        expect(stop(start(from, 1_000 + elapsed).state, 5_000).completed).toEqual({
+          rawMs: 5_000,
+          penalty,
+          ...(penalty !== 'none' ? { inspectionPenalty: penalty } : {}),
+        })
       }
     },
   )

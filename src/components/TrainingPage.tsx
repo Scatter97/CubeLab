@@ -6,6 +6,7 @@ import type { Penalty, Settings } from '../types'
 import { useSolveShortcuts } from '../hooks/useSolveShortcuts'
 import type { TimerController } from '../hooks/useTimer'
 import type { TimerInput } from '../timer/machine'
+import { INSPECTION_PENALTY_LOCKED_REASON } from '../lib/sessions'
 import { resultLabel } from '../lib/shortcuts'
 import { whenSettled } from '../lib/whenSettled'
 import { PRESENTATION_RESTORED_EVENT } from '../lib/presentationBackup'
@@ -16,7 +17,7 @@ import { trainingSetPreferences } from '../lib/training/setPreferences'
 import { trainingCategory, trainingSetOf, type TrainingAttempt, type TrainingCategoryId } from '../lib/training/types'
 import { trainingCase } from '../lib/training/catalog/trainingCases'
 import { getTrainingDomainSettings } from '../lib/training/settings'
-import { trainingPenalty } from '../lib/training/results'
+import { isTrainingInspectionPenaltyLocked, trainingPenalty } from '../lib/training/results'
 import { compareTrainingAttempts, storedTrainingEstimate, type TrainingMetric } from '../lib/training/stats'
 import {
   DEFAULT_TRAINING_STATISTICS, parseTrainingStatisticsPreferences, readTrainingPresentation, saveTrainingPresentation,
@@ -137,18 +138,26 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
   useLayoutEffect(() => () => onModalChange(false), [onModalChange])
 
   const setPenalty = useCallback((id: string, penalty: Penalty, message?: string) => {
+    if (isTrainingInspectionPenaltyLocked(records.find(attempt => attempt.id === id))) return
     whenSettled(controller.correctResult(id, penalty), (saved) => {
       if (controller.getSnapshot().pendingSave) setDetailId(id)
       else if (saved && message) onNotify(message)
     })
-  }, [controller, onNotify])
+  }, [controller, onNotify, records])
   useSolveShortcuts(
     settings.keyboardShortcuts && !locked && !lifecycleLocked && !modalOpen && !calibration,
     NO_TIME_ENTRY,
     (action) => {
       if (action.type !== 'penalty') return
-      if (last) setPenalty(last.id, action.penalty, `Last attempt: ${resultLabel(action.penalty)}`)
-      else onNotify('No attempts in this session yet')
+      if (!last) {
+        onNotify('No attempts in this session yet')
+        return
+      }
+      if (isTrainingInspectionPenaltyLocked(last)) {
+        onNotify(INSPECTION_PENALTY_LOCKED_REASON)
+        return
+      }
+      setPenalty(last.id, action.penalty, `Last attempt: ${resultLabel(action.penalty)}`)
     },
   )
   const deleteAttempt = useCallback((id: string) => {
@@ -187,6 +196,7 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
     </main>
   )
   const lastPenalty = last ? trainingPenalty(last) : null
+  const lastPenaltyLocked = isTrainingInspectionPenaltyLocked(last)
   const result = sample !== null ? { rawMs: sample, penalty: 'none' as const }
     : !calibration && last ? { rawMs: last.rawMs, penalty: lastPenalty ?? 'none' } : null
   const ready = !locked && !lifecycleLocked && (calibration ? calibration.status === 'collecting' && sample === null : Boolean(setup && data.activeVisitId))
@@ -271,7 +281,9 @@ export default function TrainingPage({ controller, state, timer, settings, onPre
               {last.setId === 'cross' ? <ShortestCross setup={last.setup} disabled={active} /> : null}
               <div className="training-actions">
                 {(['+2', 'dnf'] as const).map(penalty => (
-                  <Toggle key={penalty} type="button" className="button button-secondary button-small" disabled={locked || lastPenalty === null}
+                  <Toggle key={penalty} type="button" className="button button-secondary button-small"
+                    disabled={locked || lastPenalty === null || lastPenaltyLocked}
+                    title={lastPenaltyLocked ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
                     aria-pressed={lastPenalty === penalty} onClick={() => setPenalty(last.id, lastPenalty === penalty ? 'none' : penalty)}>
                     {penalty.toUpperCase()}
                   </Toggle>

@@ -1,6 +1,7 @@
 import { Toggle } from '@/components/ui/controls'
 import type { Penalty, Solve } from '../types'
 import { formatSolveTime } from '../lib/format'
+import { INSPECTION_PENALTY_LOCKED_REASON, isInspectionPenaltyLocked } from '../lib/sessions'
 
 const PENALTIES = [
   { value: 'none', label: 'OK', testId: 'confirm-time-ok' },
@@ -28,6 +29,7 @@ function groupLabel(solve: Solve | null): string {
  * deletion live in the solve menu.
  */
 export function ConfirmTimeTool({ solve, disabled = false, onSetPenalty }: Props) {
+  const penaltyLocked = isInspectionPenaltyLocked(solve)
   return (
     <div
       className="confirm-time-tool"
@@ -45,7 +47,8 @@ export function ConfirmTimeTool({ solve, disabled = false, onSetPenalty }: Props
               key={value}
               type="button"
               aria-pressed={solve?.penalty === value}
-              disabled={disabled || !solve || !onSetPenalty}
+              disabled={disabled || !solve || !onSetPenalty || penaltyLocked}
+              title={penaltyLocked ? INSPECTION_PENALTY_LOCKED_REASON : undefined}
               data-penalty={value}
               data-testid={testId}
               onClick={() => solve && onSetPenalty?.(solve.id, value)}

@@ -42,7 +42,7 @@ export const SOLVES_STORAGE_KEY = 'cubelab:solves:v1'
 export const SESSIONS_STORAGE_KEY = 'cubelab:sessions:v1'
 export const SETTINGS_STORAGE_KEY = 'cubelab:settings:v1'
 export const STORAGE_VERSION = 1
-export const SESSIONS_VERSION = 11
+export const SESSIONS_VERSION = 12
 export const SETTINGS_STORAGE_VERSION = 44
 
 export interface StorageLike {
@@ -189,6 +189,11 @@ export function parseSolve(value: unknown): Solve | null {
     return null
   }
   if (!isPenalty(value.penalty)) return null
+  const inspectionPenalty =
+    (value.inspectionPenalty === '+2' || value.inspectionPenalty === 'dnf') &&
+    value.penalty === value.inspectionPenalty
+      ? value.inspectionPenalty
+      : undefined
   if (typeof value.scramble !== 'string') {
     return null
   }
@@ -200,6 +205,7 @@ export function parseSolve(value: unknown): Solve | null {
     event,
     rawMs: value.rawMs,
     penalty: value.penalty,
+    ...(inspectionPenalty ? { inspectionPenalty } : {}),
     scramble: value.scramble,
     comment:
       typeof value.comment === 'string'

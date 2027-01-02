@@ -1,4 +1,4 @@
-import type { Penalty } from '../types'
+import type { InspectionPenalty, Penalty } from '../types'
 
 /** WCA inspection limits. */
 export const INSPECTION_LIMIT_MS = 15_000
@@ -77,6 +77,7 @@ export type TimerEvent =
 export interface TimerCompletion {
   rawMs: number
   penalty: Penalty
+  inspectionPenalty?: InspectionPenalty
   phaseSplitsMs?: number[]
 }
 
@@ -179,14 +180,16 @@ export function transitionTimer(
               }
             }
           }
+          const penalty = inspectionPenaltyAt(
+            state.startedAt,
+            state.inspectionStartedAt,
+          )
           return {
             state: { status: 'idle', restartAt: event.at + RESTART_GUARD_MS },
             completed: {
               rawMs,
-              penalty: inspectionPenaltyAt(
-                state.startedAt,
-                state.inspectionStartedAt,
-              ),
+              penalty,
+              ...(penalty !== 'none' ? { inspectionPenalty: penalty } : {}),
               ...(phases ? { phaseSplitsMs: [...phases.splitsMs] } : {}),
             },
           }
@@ -282,11 +285,13 @@ export function transitionTimer(
       // A stop whose start was never accepted must not record a solve.
       if (state.status !== 'running' || state.input !== 'external') return { state }
       if (!Number.isFinite(event.rawMs) || event.rawMs <= 0) return { state }
+      const penalty = inspectionPenaltyAt(state.startedAt, state.inspectionStartedAt)
       return {
         state: { status: 'idle', restartAt: event.at + RESTART_GUARD_MS },
         completed: {
           rawMs: event.rawMs,
-          penalty: inspectionPenaltyAt(state.startedAt, state.inspectionStartedAt),
+          penalty,
+          ...(penalty !== 'none' ? { inspectionPenalty: penalty } : {}),
         },
       }
     }

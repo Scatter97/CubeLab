@@ -168,18 +168,19 @@ describe('stored cross data', () => {
       await vi.waitFor(() => expect(controller.getSnapshot().setup).not.toBeNull())
       scramble.mockResolvedValueOnce(SCRAMBLES[1]!)
       expect(controller.beginAttempt()).toBe(true)
-      controller.completeAttempt(1500, penalty)
+      controller.completeAttempt(1500, penalty, penalty)
     }
     end()
     const saved = deserializeTrainingData(storage.values.get(TRAINING_STORAGE_KEY)!)
     const recorded = saved.attempts.slice(-2)
-    expect(recorded.map(({ rawMs, result }) => ({ rawMs, result }))).toEqual([
-      { rawMs: 1500, result: { status: 'valid', penalty: '+2' } },
-      { rawMs: 1500, result: { status: 'valid', penalty: 'dnf' } },
+    expect(recorded.map(({ rawMs, result, inspectionPenalty }) => ({ rawMs, result, inspectionPenalty }))).toEqual([
+      { rawMs: 1500, result: { status: 'valid', penalty: '+2' }, inspectionPenalty: '+2' },
+      { rawMs: 1500, result: { status: 'valid', penalty: 'dnf' }, inspectionPenalty: 'dnf' },
     ])
     expect(trainingAttemptMs(recorded[0]!)).toBe(3500)
-    // It can be taken off like one that was added afterwards.
-    expect(correctTrainingResult(recorded[0]!, 'none', recorded[0]!.createdAt)).toMatchObject({ rawMs: 1500, result: { penalty: 'none' } })
+    // Inspection-applied penalties cannot be changed.
+    expect(() => correctTrainingResult(recorded[0]!, 'none', recorded[0]!.createdAt)).toThrow('Inspection penalty cannot be changed')
+    expect(controller.correctResult(recorded[0]!.id, 'none')).toBe(false)
     const parsed = parseTrainingBackupSection(JSON.parse(JSON.stringify(createTrainingBackupSection(saved))))
     expect(parsed.ok && parsed.section.data).toEqual(saved)
   })
