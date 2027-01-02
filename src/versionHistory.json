@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.51.270102:0",
+    "title": "Experimental toggle for backup merging",
+    "changes": [
+      "Restoring a local backup file or a Google Drive backup now replaces local data again by default, without merging.",
+      "Added Backup merge and smart restore (experimental) under Settings → Data & backups → Experimental (off by default).",
+      "Turn it on to show Merge from file, the merge option on local backup imports, and automatic merging when a Google Drive restore overlaps local data and adds new records.",
+      "Backup names and duplicate solve counts in the backup list stay available whether the toggle is on or off."
+    ]
+  },
+  {
     "version": "0.50.270102:0",
     "title": "Duplicate solves in the backup list",
     "changes": [

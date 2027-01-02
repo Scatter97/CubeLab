@@ -1,9 +1,29 @@
 # CubeLab status
 
-**Updated:** 2027-01-02. Release `0.50.270102:0`. This is the current implementation/verification record
+**Updated:** 2027-01-02. Release `0.51.270102:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Experimental backup merge toggle — 2027-01-02 (0.51.270102:0)
+
+Restored replace-only backup restore as the default for both local files and Google Drive restores,
+and moved backup merging (`Merge from file` / `Merge backup`, the in-dialog merge option, and
+overlapping Google Drive restore auto-merge) behind **Settings → Data & backups → Experimental →
+Backup merge and smart restore (experimental)** (`experimentalBackupMerge`, default `false`).
+Backup names (`0.49`) and duplicate solve counts in the backup list (`0.50`) remain enabled by default.
+Settings advance from **v43** to **v44** with frozen fixture `tests/fixtures/storage/settings-v44.json`
+and safety review in `tests/fixtures/storage/README.md`; Sessions v11, Training v1, Matches v1,
+IndexedDB v2, Native Backup v2, and Complete Drive Backup v2 are unchanged.
+
+**Verification:** `npm run typecheck` and `npm run lint` (0 errors, 17 pre-existing warnings);
+focused Vitest (`settingsDefinitions`, `storage`, `frozenStorageCompatibility`, `fullBackup`,
+`backupMerge`, `DataDialog`, `DriveRestore`, `SettingsDialog` — 8 files, 358/358 tests);
+`npm run check:data` (18 files, 443/443 tests); Chromium Playwright `--workers=4` (`backup-merge`,
+`full-backup`, `backup-duplicates`, `backup-names`, `backup-large`, `settings-redesign` — 22/22 tests);
+clean non-mock `npm run build` (`dist/sw.js` precached 205 entries); `git diff --check`.
+`src/lib/versionHistory.test.ts` verified for the release commit. Not run: Firefox, WebKit,
+full Vitest/Playwright suites, and live Google Drive validation.
 
 ## Duplicate solves in the backup list — 2027-01-02 (0.50.270102:0)
 
