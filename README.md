@@ -1425,6 +1425,12 @@ it, and only then deletes the original; a loading circle shows until that is don
 a step fails, the original stays. The backup keeps its date and its place in the
 list. An empty name removes the name. Named backups count toward the 10 that are kept.
 
+Each listed backup shows how many of its solves are duplicates, meaning already in this
+browser, and how many are new. The rules are those of a merge: the same solve ID, or the same
+event, date, time, scramble and phase splits. Google's list has only totals, so CubeLab
+downloads a backup once, when its row is first on screen, and keeps fingerprints of its solves
+on this browser. Counting does not restore or change anything.
+
 The **Automatic backup** solve count is **Off** unless you choose **Every 25 solves** or **Every
 100 solves**. The count includes newly saved timer solves, including +2 and
 DNF. It does not count edits, deletions, imports, restores or Training
@@ -1470,7 +1476,7 @@ To restore manually, select **Restore latest** or expand **Older backups**
 and choose **Restore** beside the backup you want. Both flows
 use a CubeLab popup with the current and incoming sessions, solves and Training
 attempt counts, backup date and device details, and an explicit replacement
-warning. Only **Restore backup** in that popup begins the download. There is no
+warning. Only **Restore backup** in that popup begins the restore and its download. There is no
 typed confirmation, and the login offer needs no second dialog. Restoring
 replaces this browser’s sessions, solves, settings and Training history; it
 does not merge them. Connecting, listing, selecting or cancelling leaves local
@@ -2208,6 +2214,9 @@ the migration source and are not written again as the live collection.
 - The background picture is a JPEG copy, at most 2,560 pixels on its longer side
   and 2 MB, in its own IndexedDB database, `cubelab-background`, with its strength.
   Device-local: it is in no backup, and Reset All Site Data removes it.
+- `cubelab-backup-solves` — an IndexedDB database with solve fingerprints (two numbers per
+  solve) of up to 20 Google Drive backups, used to count duplicates. Device-local: it is in
+  no backup, can be lost safely, and Reset All Site Data removes it.
 - Panels 2–16 use the same three key names with a numbered suffix, such as
   `cubelab:toolPanelLayout:v1:2`. These preferences stay local, survive reload
   and are removed by Reset All Site Data. A restored first panel takes

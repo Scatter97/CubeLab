@@ -2,6 +2,7 @@ import { Button, ButtonGroup, Table } from '@/components/ui/elements'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useModalDialog } from '../hooks/useModalDialog'
 import type { DriveRestoreRequest } from '../hooks/useFullDriveBackup'
+import type { DriveTransport } from '../lib/driveTransport'
 import type { FullBackupCounts } from '../lib/fullBackup'
 import { DriveBackupSummary } from './DriveBackupList'
 import { AlertIcon, CheckIcon } from './Icons'
@@ -15,12 +16,14 @@ const COUNT_ROWS: ReadonlyArray<{ label: string; key: keyof FullBackupCounts }> 
 
 function RestoreReview({
   request,
+  transport,
   titleId,
   descriptionId,
   onCancel,
   onConfirm,
 }: {
   request: DriveRestoreRequest
+  transport: DriveTransport | null
   titleId: string
   descriptionId: string
   onCancel: () => void
@@ -60,7 +63,7 @@ function RestoreReview({
                     onChange={() => setFileId(backup.fileId)}
                     data-testid={`drive-restore-option-${backup.backupId}`}
                   />
-                  <DriveBackupSummary backup={backup} latest={index === 0} />
+                  <DriveBackupSummary backup={backup} latest={index === 0} transport={transport} />
                 </label>
               </li>
             ))}
@@ -69,7 +72,7 @@ function RestoreReview({
       ) : selected ? (
         <div className="confirm-details drive-restore-selected">
           <p><strong>Selected backup</strong></p>
-          <DriveBackupSummary backup={selected} />
+          <DriveBackupSummary backup={selected} transport={transport} />
         </div>
       ) : null}
       {selected ? (
@@ -118,10 +121,12 @@ function RestoreReview({
 /** Both entry points use this same themed, no-typing confirmation gate. */
 export function DriveRestoreDialog({
   request,
+  transport,
   onCancel,
   onConfirm,
 }: {
   request: DriveRestoreRequest | null
+  transport: DriveTransport | null
   onCancel: (request: DriveRestoreRequest, reason: 'button' | 'dismiss') => void
   onConfirm: (request: DriveRestoreRequest, fileId: string) => void
 }) {
@@ -167,6 +172,7 @@ export function DriveRestoreDialog({
       {request ? (
         <RestoreReview
           request={request}
+          transport={transport}
           titleId={titleId}
           descriptionId={descriptionId}
           onCancel={() => cancel('button')}

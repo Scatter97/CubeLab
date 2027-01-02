@@ -81,7 +81,7 @@ suffixes remain `v1`; do not confuse key names with payload schema versions.
 | Backup and csTimer parsing, and backup merging | `src/lib/backup.ts`, `src/lib/backupMerge.ts`, `src/lib/portableBackup.ts`, `src/lib/training/backupSection.ts`, `src/lib/csTimerImport.ts` |
 | Tool panels and display preferences in a backup, and what a phone does with them | `src/lib/presentationBackup.ts`, `src/lib/phoneDevice.ts`, `e2e/phone-widgets-backup.spec.ts` |
 | Training deletion records | `src/lib/trainingDeletion.ts` |
-| Complete Drive backup, schedule, replacement recovery and local deletions | `src/lib/fullBackup.ts`, `src/lib/fullBackupDrive.ts`, `src/lib/backupSchedule.ts`, `src/lib/personalBestBackup.ts`, `src/lib/currentBackup.ts`, `src/hooks/useFullDriveBackup.ts`, `src/lib/driveTransport.ts`, `src/lib/driveSignIn.ts`, `src/lib/replacement.ts`, `src/lib/localDeletions.ts`, `src/lib/startupRecovery.ts`, `src/lib/pendingCompletion.ts` |
+| Complete Drive backup, schedule, replacement recovery and local deletions | `src/lib/fullBackup.ts`, `src/lib/fullBackupDrive.ts`, `src/lib/backupSchedule.ts`, `src/lib/personalBestBackup.ts`, `src/lib/currentBackup.ts`, `src/lib/solveKeys.ts`, `src/lib/backupSolveKeys.ts`, `src/components/DuplicateSolves.tsx`, `src/hooks/useFullDriveBackup.ts`, `src/lib/driveTransport.ts`, `src/lib/driveSignIn.ts`, `src/lib/replacement.ts`, `src/lib/localDeletions.ts`, `src/lib/startupRecovery.ts`, `src/lib/pendingCompletion.ts` |
 | Recovery copies of settings, session and Training edits and new Training attempts not saved yet | `src/lib/pendingEdits.ts`, `src/lib/training/pendingAttempts.ts` |
 | Display release version, version history and release commands | `src/release.json`, `src/versionHistory.json`, `src/lib/version.ts`, `src/lib/versionHistory.ts`, `src/components/VersionHistory.tsx`, `scripts/release.mjs` |
 | Statistics, trimming, session summaries and trend data | `src/lib/stats.ts`, `src/lib/averageTrimming.ts`, `src/lib/timeTrend.ts`, `src/lib/sessions.ts` |
@@ -164,8 +164,10 @@ adaptation/rendering in components. The architecture skill gives the fuller map.
   listing opens a restore offer with the newest backup selected and older files
   selectable. Both use the same confirmation gate (no typed phrase). Explain
   the replacement scope beside the list and in the popup. Only the popup's
-  **Restore backup** button authorizes download, validation and staged activation
-  of the specific reviewed file. Reject changed local revisions and mismatched
+  **Restore backup** button authorizes validation and staged activation
+  of the specific reviewed file. A backup whose row is on screen may be downloaded once to count
+  its duplicate solves (owner request 2027-01-02, `src/lib/backupSolveKeys.ts`); that read never
+  restores or changes local history. Reject changed local revisions and mismatched
   backup counts. Connecting, browsing, selecting and cancelling never restore
   data. Do not repeat the offer on routine refresh or token renewal. Keep short-lived access
   tokens in memory and tab-only sessionStorage, never localStorage, IndexedDB,

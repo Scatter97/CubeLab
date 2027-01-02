@@ -90,3 +90,13 @@ export function outsideReview(automatic: boolean, work: () => Promise<void>): Pr
   return navigator.locks.request(REVIEW_LOCK, { mode: 'exclusive', ifAvailable: true },
     async lock => { if (lock) await work() })
 }
+
+/** For `useSyncExternalStore`: the saved data changed here or in another tab. */
+export function subscribeToSaves(onChange: () => void) {
+  window.addEventListener(DATA_COMMITTED, onChange)
+  window.addEventListener(TAB_REFRESH, onChange)
+  return () => {
+    window.removeEventListener(DATA_COMMITTED, onChange)
+    window.removeEventListener(TAB_REFRESH, onChange)
+  }
+}

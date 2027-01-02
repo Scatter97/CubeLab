@@ -289,6 +289,8 @@
   font-size: 0.78rem;
 }
 
+.drive-backup-summary > .drive-backup-duplicates { color: var(--text-soft); }
+
 .drive-restore-dialog {
   width: min(500px, calc(100vw - 24px));
 }

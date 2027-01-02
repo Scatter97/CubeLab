@@ -1,6 +1,8 @@
 import { Button, Input } from '@/components/ui/elements'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { MAX_BACKUP_NAME_LENGTH, sanitizeBackupName, type ListedFullBackup } from '../lib/fullBackup'
+import type { DriveTransport } from '../lib/driveTransport'
+import { DuplicateSolves } from './DuplicateSolves'
 import { PencilIcon } from './Icons'
 
 function countLabel(count: number, singular: string, plural: string): string {
@@ -22,13 +24,16 @@ export interface DriveBackupRename {
   onRename: (backup: ListedFullBackup, name: string) => Promise<boolean>
 }
 
-export function DriveBackupSummary({ backup, latest = false, current = false, rename }: {
+export function DriveBackupSummary({ backup, latest = false, current = false, rename, transport, busy }: {
   backup: ListedFullBackup
   latest?: boolean
   /** The backup this browser's data came from. */
   current?: boolean
   /** Makes the name a button that edits it. */
   rename?: DriveBackupRename
+  /** Reads the backup to count its duplicate solves. */
+  transport: DriveTransport | null
+  busy?: boolean
 }) {
   const when = new Date(backup.createdTime).toLocaleString()
   return (
@@ -45,6 +50,7 @@ export function DriveBackupSummary({ backup, latest = false, current = false, re
         {countLabel(backup.trainingAttempts, 'training attempt', 'training attempts')} ·{' '}
         {countLabel(backup.matches, 'match', 'matches')}
       </span>
+      {transport && <DuplicateSolves key={backup.sha256} backup={backup} transport={transport} paused={busy} />}
     </span>
   )
 }
@@ -117,12 +123,13 @@ function BackupName({ backup, title, busy, savingId, onRename }: DriveBackupRena
   )
 }
 
-export function DriveBackupList({ backups, busy, onRequestRestore, showWarning = true, currentId, rename }: {
+export function DriveBackupList({ backups, busy, onRequestRestore, showWarning = true, currentId, rename, transport }: {
   backups: readonly ListedFullBackup[]
   busy: boolean
   showWarning?: boolean
   currentId?: string
   rename?: DriveBackupRename
+  transport: DriveTransport | null
   onRequestRestore: (backup: ListedFullBackup) => void
 }) {
   return (
@@ -136,7 +143,7 @@ export function DriveBackupList({ backups, busy, onRequestRestore, showWarning =
         ) : (
           backups.map((backup) => (
             <li key={backup.backupId}>
-              <DriveBackupSummary backup={backup} current={backup.backupId === currentId} rename={rename} />
+              <DriveBackupSummary backup={backup} current={backup.backupId === currentId} rename={rename} transport={transport} busy={busy} />
               <Button
                 type="button"
                 className="button button-secondary"

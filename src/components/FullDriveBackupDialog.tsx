@@ -8,7 +8,7 @@ import type { DriveTransport } from '../lib/driveTransport'
 import type { CurrentBackup } from '../lib/currentBackup'
 import type { ListedFullBackup } from '../lib/fullBackup'
 import { getApplicationRepository } from '../lib/repository/authority'
-import { DATA_COMMITTED, TAB_REFRESH } from '../lib/repository/tabLocks'
+import { subscribeToSaves } from '../lib/repository/tabLocks'
 import { DriveBackupList, DriveBackupSummary } from './DriveBackupList'
 import { TransferProgressBar } from './TransferProgressBar'
 import { DriveRestoreDialog } from './DriveRestoreDialog'
@@ -204,10 +204,10 @@ export function FullDriveBackupDialog({
       {drive.connected && drive.backupListAvailable && latest && (
         <div className="drive-history">
           <div data-testid="drive-latest"><DriveBackupSummary key={latest.backupId} backup={latest} latest
-            current={latest.backupId === drive.currentBackup?.backupId} rename={rename} /></div>
+            current={latest.backupId === drive.currentBackup?.backupId} rename={rename} transport={transport} busy={busy} /></div>
           <p>Restoring a backup replaces this browser’s sessions, solves, settings, Training history, and match history.</p>
           {older.length > 0 && (
-            <OlderBackups backups={older} currentId={drive.currentBackup?.backupId} busy={busy} rename={rename} onRequestRestore={drive.requestRestore} />
+            <OlderBackups backups={older} currentId={drive.currentBackup?.backupId} busy={busy} rename={rename} transport={transport} onRequestRestore={drive.requestRestore} />
           )}
         </div>
       )}
@@ -225,6 +225,7 @@ export function FullDriveBackupDialog({
   const review = (
     <DriveRestoreDialog
       request={open ? drive.restoreRequest : null}
+      transport={transport}
       onCancel={request => {
         if (drive.cancelRestore(request) && request.kind === 'connection') {
           window.requestAnimationFrame(() => latestRef.current?.focus())
@@ -266,15 +267,6 @@ export function FullDriveBackupDialog({
       {review}
     </>
   )
-}
-
-function subscribeToSaves(onChange: () => void) {
-  window.addEventListener(DATA_COMMITTED, onChange)
-  window.addEventListener(TAB_REFRESH, onChange)
-  return () => {
-    window.removeEventListener(DATA_COMMITTED, onChange)
-    window.removeEventListener(TAB_REFRESH, onChange)
-  }
 }
 
 /** Names the backup this browser is on, also while Google Drive is disconnected. */

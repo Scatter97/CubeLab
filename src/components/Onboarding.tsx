@@ -1608,7 +1608,7 @@ export function Onboarding({
                             onClick={() => setShowBackupList((shown) => !shown)}>
                             {showBackupList ? 'Hide backups' : 'View existing backups'}
                           </Button>
-                          {showBackupList && <DriveBackupList backups={drive.backups} busy={backupBusy} onRequestRestore={drive.requestRestore} />}
+                          {showBackupList && <DriveBackupList backups={drive.backups} busy={backupBusy} transport={transport} onRequestRestore={drive.requestRestore} />}
                         </>
                       ) : <p className="onboarding-note">No complete backups yet.</p>
                     ) : !backupBusy && (
@@ -1693,7 +1693,7 @@ export function Onboarding({
               {drive.connected && drive.backupListAvailable && drive.backups.length > 0 ? (
                 <div className="onboarding-cloud-found">
                   <h2>Choose a complete backup</h2>
-                  <DriveBackupList backups={drive.backups} busy={drive.busy} onRequestRestore={drive.requestRestore} />
+                  <DriveBackupList backups={drive.backups} busy={drive.busy} transport={transport} onRequestRestore={drive.requestRestore} />
                   <div className="onboarding-actions is-start">
                     <Button
                       type="button"
@@ -1886,6 +1886,7 @@ export function Onboarding({
     </div>
     <DriveRestoreDialog
       request={drive.restoreRequest}
+      transport={transport}
       onCancel={(request, reason) => {
         if (!drive.cancelRestore(request) || request.kind !== 'connection') return
         if (reason === 'button' && draftRef.current?.path === 'returning') onSkip()

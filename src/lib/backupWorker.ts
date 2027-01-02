@@ -10,6 +10,7 @@ import { preparePortableBackupExport } from './portableBackup'
 import type { FullBackupPresentation } from './presentationBackup'
 import { openRepositoryDatabase } from './repository/idb'
 import { readStoredGeneration, type LoadedRepository } from './repository/repository'
+import { solveKeys } from './solveKeys'
 
 async function readStored(generation: string | null): Promise<LoadedRepository> {
   const database = await openRepositoryDatabase()
@@ -59,6 +60,12 @@ const jobs = {
   async inspect(input: { bytes: Uint8Array }) {
     const opened = await openSealedFullBackup(input.bytes)
     return opened.ok ? { ok: true as const, backup: backupSummary(opened.backup) } : opened
+  },
+
+  /** Null for a backup this version cannot open. */
+  async solveKeys(input: { bytes: Uint8Array }) {
+    const opened = await openSealedFullBackup(input.bytes)
+    return opened.ok ? solveKeys(opened.backup.sessions.sessions) : null
   },
 }
 

@@ -195,7 +195,7 @@ function sameContentEditableFields(left: Solve, right: Solve): boolean {
   )
 }
 
-function solveContentKey(solve: Solve): string {
+export function solveContentKey(solve: Solve): string {
   return `${solve.event}\u0000${solve.createdAt}\u0000${solve.rawMs}\u0000${solve.scramble}\u0000${solve.phaseSplitsMs?.join(',') ?? ''}`
 }
 

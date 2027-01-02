@@ -753,6 +753,16 @@ survives, and an older build that opens the data follows it again.
   database, which it lists by name. Older builds ignore it, and their reset
   removes it in browsers that can list databases.
 
+## Backup solve fingerprints safety review
+
+- `cubelab-backup-solves` v1 is a cache with one store, `keys`: two numbers per solve of a
+  Google Drive backup, under the file's SHA-256, for at most 20 backups. No persisted solve,
+  settings, Training or backup format changes, and no migration is needed.
+- The repository, recovery and every backup never read or write it. A missing, damaged or
+  other-version record is made again by downloading the backup.
+- Connections close after each request, and Reset All Site Data lists it by name. Older builds
+  ignore it.
+
 ## Training v1 safety review — F2L, COLL and ZBLL
 
 - Training stays at schema v1. `f2l`, `coll` and `zbll` are optional members of
