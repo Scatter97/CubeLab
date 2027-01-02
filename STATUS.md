@@ -1,9 +1,31 @@
 # CubeLab status
 
-**Updated:** 2027-01-02. Release `0.51.270102:1`. This is the current implementation/verification record
+**Updated:** 2027-01-02. Release `0.52.270102:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Scramble preview in solve menus — 2027-01-02 (0.52.270102:0)
+
+Added a **Show 2D net** / **Show 3D** toggle button in the solve card (Averages/Pace), the detailed
+list/table solve menu, and the csTimer solve menu dialog (`SolveDetailsDialog`), driven by the
+existing **Settings → Draw Scramble visualization** (`drawScrambleMode`) and **Drag to rotate 3D
+Draw Scramble** (`drawScrambleRotate`) preferences. Extracted pure diagram resolution into
+`src/lib/scrambleDiagram.ts` and shared the persistent offscreen `TwistyCube` renderer via
+`src/components/ScrambleDiagram.tsx` (separate slot for solve menus so a live 3D Draw Scramble panel
+and a solve menu 3D preview can stay open together, with `popover="manual"` top-layer display inside
+modal `<dialog>` elements, `MutationObserver` + `requestAnimationFrame` repositioning, container
+scroll clipping, and `data-solve-menu-portal="true"` pointer isolation in `useHistoryMenu.ts`).
+No persisted schema changes.
+
+**Verification:** `npm run typecheck` and `npm run lint` (0 errors, 17 pre-existing warnings);
+focused Vitest (`scrambleDiagram`, `ToolPanel`, `SolveHistory`, `SolveDetailsDialog` — 4 files,
+81/81 tests); Chromium Playwright `--workers=4` (`solve-scramble-view`, `cstimer-solves`,
+`solve-tags`, `pb-card` — 27/27 tests; `draw-scramble -g "3D|2D"` — 13/13 tests); clean non-mock
+`npm run build` (`dist/sw.js` precached 205 entries with `search-worker-entry-Dxx0jK4m.js`);
+`src/lib/versionHistory.test.ts` and `git diff --check`. Not run: Firefox, WebKit, the full
+Vitest/Playwright suites, and the pre-existing `draw-scramble.spec.ts:284` tool-count assertion
+(15 vs 16).
 
 ## Statistics table stays on one line — 2027-01-02 (0.51.270102:1)
 

@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.52.270102:0",
+    "title": "Scramble preview in solve menus",
+    "changes": [
+      "Added a Show 2D net / Show 3D button in the solve card, detailed list/table solve menu, and csTimer solve menu dialog.",
+      "The preview follows your Draw Scramble visualization setting (2D net or 3D puzzle) and Drag to rotate 3D Draw Scramble setting, and handles multi-cube MBLD and relay scrambles one leg at a time.",
+      "Events without a scramble or 2D net show the same honest availability state as Draw Scramble, and dragging to rotate a 3D preview keeps the solve menu open."
+    ]
+  },
+  {
     "version": "0.51.270102:1",
     "title": "Statistics stay on one line",
     "changes": [
