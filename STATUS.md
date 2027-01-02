@@ -1,9 +1,42 @@
 # CubeLab status
 
-**Updated:** 2027-01-01. Release `0.47.270101:0`. This is the current implementation/verification record
+**Updated:** 2027-01-01. Release `0.48.270101:0`. This is the current implementation/verification record
 and immediate work queue. [README.md](README.md) describes the product;
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) records current boundaries;
 [ROADMAP.md](ROADMAP.md) lists the retained follow-ups alongside delivered work.
+
+## Backup merging — 2027-01-01 (0.48.270101:0)
+
+Implemented pure, deterministic backup merging in `src/lib/backupMerge.ts` with no schema changes
+(sessions v11, settings v43, Training v1, matches v1, backup v2) and no revival of the retired
+background cloud merge protocol:
+
+- **Deduplication and placement:** solves match first by stable `solve.id` (`mergeSolveFields`
+  folding differing edits deterministically without fabricating metadata on exact duplicates), then
+  one-to-one by content key `(event, createdAt, rawMs, scramble, phaseSplitsMs)` so re-imported or
+  cross-device csTimer-derived solves do not duplicate while pre-existing duplicates stay intact.
+  Unmatched solves join their matching session ID, a single compatible overlap session, or a new
+  uniquely named session; incompatible ID collisions split safely into `(merged)` sessions.
+  Competition rounds, phased splits, session transfers, and `algHelper` text are preserved.
+- **Full scope:** Training history (v1) merges visits, attempts, calibrations, presets, newer
+  `resultCorrectedAt` corrections, and `recognitionCounts` high-water marks (validated with
+  `assertTrainingData` and `stripRetiredAlgorithmTracking`); Local multiplayer match history (v1)
+  merges by ID picking higher `revision` / `updatedAt` / round count (validated with
+  `assertMatchesData`). Local settings stay intact on merge.
+- **Entry points and deletion records:** **Merge from file** (and **Merge backup** in standalone
+  `DataDialog`) plus an in-dialog **Merge into local data / Replace local data** toggle reuse
+  `commitDurableReplacement` (`kind: 'additive-import'`). Local file merge skips active local
+  deletion tombstones by default with an opt-in checkbox (`merge-include-deleted`). Google Drive
+  restore keeps its single **Restore** button and automatically merges (with `includeDeleted: true`
+  and `keepSchedule: true`, never uploading) when the verified backup shares history with local data
+  and adds new records.
+
+**Verification (2027-01-01):** `npm run typecheck`, `npm run lint` (0 warnings / 0 errors across the
+7 touched files), focused Vitest (8 files, 291 tests including `src/lib/backupMerge.test.ts`,
+`src/components/DataDialog.test.tsx`, `src/components/DriveRestore.test.tsx`), `npm run check:data`
+(18 files, 441 tests), `npm run build`, and Playwright Chromium `--workers=4`: `e2e/backup-merge.spec.ts`
+(3 passed), `e2e/full-backup.spec.ts`, `e2e/training-backup.spec.ts`, and `e2e/backup-large.spec.ts`
+(13 passed, 16/16 total).
 
 ## Local multiplayer — 2027-01-01 (0.47.270101:0)
 

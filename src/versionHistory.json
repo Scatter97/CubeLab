@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.48.270101:0",
+    "title": "Backup merging",
+    "changes": [
+      "You can now merge a CubeLab backup file into your current data with Merge from file (or switch any backup import confirmation to Merge into local data). Missing solves, Training history, and match history are added without duplicating solves, and your settings stay as they are.",
+      "Solves match by ID first and then by event, date, time, scramble, and phase splits, so solves brought over from csTimer on two devices do not double up.",
+      "When you restore a Google Drive backup that shares history with this browser and also has newer solves, Training attempts, or matches, CubeLab merges them instead of dropping your local-only records and keeps your settings.",
+      "Local file merge skips items you deleted on this device by default, with a checkbox to include them when you want them back."
+    ]
+  },
+  {
     "version": "0.47.270101:0",
     "title": "Local match",
     "changes": [
