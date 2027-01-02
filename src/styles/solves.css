@@ -74,6 +74,7 @@
   gap: 8px;
   align-items: baseline;
   min-width: max-content;
+  margin-inline-end: auto;
   white-space: nowrap;
 }
 

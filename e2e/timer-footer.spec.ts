@@ -189,6 +189,13 @@ for (const { name, settings, width, height } of [
         parts.slice(i + 1).every(other => other.left >= part.right - 1 || other.top >= part.bottom - 1 || other.bottom <= part.top + 1))
     })).toBe(true)
     if (name !== 'csTimer table') {
+      const gap = await heading.evaluate(element => {
+        const title = element.querySelector('h2')!.getBoundingClientRect()
+        const progress = element.querySelector('[data-testid="session-solve-progress"]')!.getBoundingClientRect()
+        return progress.left - title.right
+      })
+      expect(gap).toBeGreaterThanOrEqual(4)
+      expect(gap).toBeLessThanOrEqual(14)
       // Neither total may add a line to its heading.
       const heights = () => Promise.all([heading, statistics].map(row => row.evaluate(element => element.getBoundingClientRect().height)))
       const shown = await heights()
